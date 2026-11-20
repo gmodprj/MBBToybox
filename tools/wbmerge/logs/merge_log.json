@@ -1006,7 +1006,9 @@
   "item itm_saphire_rune_crossbow: 공통 신규 내용 다름 → I",
   "item itm_ruby_rune_crossbow: 공통 신규 내용 다름 → I",
   "item itm_emerald_rune_crossbow: 공통 신규 내용 다름 → I",
-  "postfx.txt: U만 변경 → U 채택"
+  "game_variables.txt: 양쪽 변경, 파일 단위 병합기 없음 → I 채택 (U 변경 줄 3개 중 I에 없는 0개 버림)",
+  "postfx.txt: U만 변경 → U 채택",
+  "troops.txt: 양쪽 변경, 파일 단위 병합기 없음 → I 채택 (U 변경 줄 18개 중 I에 없는 2개 버림)"
  ],
  "stats": {
   "variables.txt": "I 1474 + U전용 5",
@@ -1016,14 +1018,21 @@
   "scripts.txt": "799개, I 대비 변경 18",
   "conversation.txt": "4526줄, I 대비 변경/추가 89",
   "menus.txt": "383개, I 대비 변경/추가 6",
-  "mission_templates.txt": "57개 섹션, 병합 변경 21",
+  "mission_templates.txt": "57개 섹션, 병합 변경 10",
   "simple_triggers.txt": "I 179 → 통합 179",
   "triggers.txt": "U 변경 없음 → I",
   "presentations.txt": "병합 변경 0",
   "item_kinds1.txt": "1664개, U 변경 반영 0",
-  "party_templates.txt": "U 변경 없음 → I",
+  "party_templates.txt": "U 변경 없음(또는 I와 동일) → I",
   "factions.txt": "토큰 병합 변경 줄 0",
   "parties.txt": "토큰 병합 변경 줄 2",
   "sounds.txt": "샘플 1350, 사운드 644"
+ },
+ "dropped_u_lines": {
+  "game_variables.txt": [],
+  "troops.txt": [
+   "trp_cattle Cattle Cattle 0 1024 0 0 3 0 0",
+   "0 167772160 0 10 0 0"
+  ]
  }
 }

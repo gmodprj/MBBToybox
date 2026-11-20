@@ -181,11 +181,10 @@
    "reduce_texture_loader_memory_usage": [
     "reduce_texture_loader_memory_usage = 1",
     "reduce_texture_loader_memory_usage = 0"
-   ],
-   "show_troop_upgrades_button": [
-    "show_troop_upgrades_button = 1",
-    "show_troop_upgrades_button = 1"
    ]
   }
- }
+ },
+ "ini_removed_duplicates": [
+  "show_troop_upgrades_button = 1"
+ ]
 }

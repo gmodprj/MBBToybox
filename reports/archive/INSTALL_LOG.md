@@ -1,5 +1,10 @@
 # PoP 3.9.5 모드 적용 기록
 
+> **2026-11-20 현재 이 문서의 모듈(Custom·Immersive·Enhanced·Unified·Complete)은 모두 삭제됨.**
+> 현재 구성은 `reports/Mount & Blade Warband PoP 통합 모듈 설치 정리 (Immersive·Enhanced·위키 트윅).md`와 루트 `HANDOFF.md` 참고
+> (`tools/build_complete.ps1`로 단일 모듈 재생성, 병합 도구 보완판). 아래는 이전 작업 기록이며,
+> 이전 Complete 빌드에는 중복 이름 레코드 덮어쓰기·무태그 ID 미처리 결함이 있었다.
+
 적용일: 2026-11-20 · Warband 1.174 (Steam)
 
 ## 실행 모듈
