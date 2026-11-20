@@ -1,0 +1,17 @@
+cat                keys   uniq   words  uwords   chars
+dialogs            4435   3689   66397   64168  366347
+game_strings       4745   4702  111528  110965  617907
+quick_strings      2981   2981   33058   33058  196553
+game_menus         1687   1533   11514   11223   71998
+troops             2299   1670    4535    3365   31847
+item_kinds         3326   1623    9950    4902   63286
+parties             213    205     367     351    2330
+party_templates     158    157     413     410    3067
+factions             70     63     155     136    1038
+quests               88     84     337     322    2265
+info_pages           24     24    8958    8958   54373
+skills               84     67     545     460    3513
+TOTAL             20110  16596  247757  237933
+ui.csv              780           2654
+uimain.csv          107           1373
+hints.csv            12            163

@@ -52,7 +52,7 @@
 | 나무·바위 충돌 누락(`bo_tree_*`, `bo_rock_g`) | 미해결 — Enhanced 나무 교체 유래. 충돌체 추출 brf 또는 원본 나무 복귀 |
 | `flying_bullet` 텍스처 누락 | 미해결 — Immersive 화기 리소스 유래(외형) |
 | 기존 세이브 + 새 메뉴(#383) 호환 | 미확인(새 게임 전용 운영) |
-| 한글화 | 계획 단계. 다음: 사용자가 네이버 카페에서 본체·PoP 3.9.5 한국어 패치·한글 폰트를 `download\ko\`에 받음 → P1 패치 분석부터(`reports/…한글화 정리…md`, `tools/l10n/`). 새 번역 1.1천 키(영단어 1.2만) |
+| 한글화 | 계획 단계 — 쓸 수 있는 한글패치 없음(카페 게시글 없음, 사용자 확인) → 영문 원문부터 번역. 범위: 키 2.0만(고유 영단어 23.8만) + UI 899줄. 다음: K0 표시 기반 검증(Noto Sans KR로 폰트 제작 → `languages\ko` 시험) → T1 UI 번역. 상세 `reports/Mount & Blade Warband PoP 한글화 정리 (자료 조사·번역 범위·작업 계획).md`, 도구 `tools/l10n/` |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요, 대상은 Complete 제자리 수정 + 백업 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 
