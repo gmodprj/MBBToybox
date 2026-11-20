@@ -1,0 +1,72 @@
+사전 확인: vars 1452, qstr 3141, states 1886, scripts 758, dialog_states 앞 1874개 원본 동일
+1j
+  [1j-1] conversation.txt 치환 1회
+  [1j-2] conversation.txt 치환 1회
+  [1j-3] conversation.txt 치환 1회
+  [1j-4] conversation.txt 치환 1회
+2q
+  [2q] 줄 교체
+2d
+  [2d] variables.txt 끝에 5줄 추가
+  [2d] quick_strings.txt 카운터 3141 -> 3145
+  [2d] quick_strings.txt 끝에 4줄 추가
+  [2d] dialog_states.txt 끝에 10줄 추가
+  [2d] conversation.txt 카운터 4303 -> 4322
+  [2d] 대화 19줄 삽입
+  [2d-trigger] simple_triggers.txt 치환 1회
+8d
+  [8d] sounds.txt 끝에 1줄 추가
+  [8d] sounds 샘플 1342->1343, 사운드 639->640
+  [8d] mst_lead_charge 트리거 1개 앞에 추가 (69 -> 70)
+  [8d] mst_village_attack_bandits 트리거 1개 앞에 추가 (28 -> 29)
+8j
+  [8j] 엔트리 3줄 교체
+8k
+  [8k] 연산 수 123->100, 블록 삭제
+15p
+  [15p] 메뉴 수 319->320, camp_action 옵션 10->11
+  [15p] menus.txt 끝에 2줄 추가
+  [15p] scripts.txt 카운터 758 -> 759
+  [15p] scripts.txt 끝에 2줄 추가
+  [15p] mst_visit_town_castle 트리거 2개 앞에 추가 (9 -> 11)
+  [15p] mst_visit_castle_castle 트리거 2개 앞에 추가 (9 -> 11)
+  [15p] mst_visit_town_castle_ghostlady 트리거 2개 앞에 추가 (10 -> 12)
+  [15p-conv] conversation.txt 치환 1회
+  [15p] quick_strings.txt 카운터 3145 -> 3147
+  [15p] quick_strings.txt 끝에 2줄 추가
+21m
+  [21m] variables.txt 끝에 1줄 추가
+  [21m] mst_town_default 트리거 1개 삭제 (16 -> 15)
+  [21m] mst_town_default 트리거 1개 삭제 (15 -> 14)
+  [21m] mst_town_default 트리거 1개 삭제 (14 -> 13)
+  [21m] mst_town_default 트리거 1개 교체
+  [21m] mst_town_default 트리거 1개 교체
+  [21m] mst_arena_melee_fight 트리거 1개 교체
+  [21m] mst_arena_melee_fight 트리거 1개 교체
+  [21m] mst_arena_melee_fight 트리거 1개 교체
+16l
+  [16l-conv] conversation.txt 치환 1회
+  [16l] mst_town_default 트리거 3개 끝에 추가 (13 -> 16)
+  [16l] mst_town_center 트리거 3개 끝에 추가 (19 -> 22)
+  [16l] mst_village_center 트리거 3개 끝에 추가 (9 -> 12)
+  [16l] mst_bandits_at_night 트리거 3개 끝에 추가 (9 -> 12)
+  [16l] mst_castle_visit 트리거 3개 끝에 추가 (12 -> 15)
+  [16l] mst_sneak_caught_fight 트리거 3개 끝에 추가 (13 -> 16)
+21b
+  [21b] 트리거 줄을 빈 트리거로 교체
+21h
+  [21h] 엔트리 32줄 768->512
+  섹션 mst_town_default: 트리거 16
+  섹션 mst_town_center: 트리거 22
+  섹션 mst_village_center: 트리거 12
+  섹션 mst_bandits_at_night: 트리거 12
+  섹션 mst_castle_visit: 트리거 15
+  섹션 mst_sneak_caught_fight: 트리거 16
+  섹션 mst_visit_town_castle: 트리거 11
+  섹션 mst_visit_castle_castle: 트리거 11
+  섹션 mst_visit_town_castle_ghostlady: 트리거 12
+  섹션 mst_lead_charge: 트리거 70
+  섹션 mst_village_attack_bandits: 트리거 29
+  섹션 mst_arena_melee_fight: 트리거 18
+  섹션 mst_conversation_encounter: 트리거 0
+사후 확인: vars 1458, qstr 3147, states 1896, scripts 759, menus 320, conv 4322

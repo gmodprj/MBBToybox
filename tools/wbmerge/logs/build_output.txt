@@ -1,0 +1,80 @@
+
+=== 1. 입력 압축 해제 (download\ → build\src\)
+  aziz       The Complete Arsenal of Al-Aziz v1.5-6315-v1-5-1616915448.zip (25 files)
+  immersive  ImmersivePendor 6794 0.45b 2026-10-17T19-17Z 81Qv140e.zip (55 files)
+  enhanced   Pendor-Enhanced-Tweaks.7z (209 files)
+  popot      Prophesy of Pendor v3-9-5 Optimized Textures-6208-3-5-1588962448.zip (1448 files)
+  patch      Prophesy of Pendor Unofficial Patch v2.2-6693-2-2-1758481410.7z (20 files)
+
+=== 2. I 조립: 원본 → 폰트 → 최적화 텍스처 → Al-Aziz → Immersive (공식 순서)
+
+=== 3. U 조립: 원본 → 폰트 → 최적화 텍스처 → Pendor Enhanced → 위키 트윅 11개 + 휘파람 소리
+
+사전 확인: vars 1452, qstr 3141, states 1886, scripts 758, dialog_states 앞 1874개 원본 동일
+사후 확인: vars 1458, qstr 3147, states 1896, scripts 759, menus 320, conv 4322
+완료: E:\Toybox's\MBB Toybox\build\U
+
+=== 4. txt 3-way 병합 (B=워크숍 원본, I 우선)
+stats:
+  variables.txt: I 1474 + U전용 5
+  dialog_states.txt: I 1977 + U전용 11
+  strings.txt: I 5119 + U전용 0
+  quick_strings.txt: I 3188 + U전용 7
+  scripts.txt: 799개, I 대비 변경 18
+  conversation.txt: 4526줄, I 대비 변경/추가 89
+  menus.txt: 383개, I 대비 변경/추가 6
+  mission_templates.txt: 57개 섹션, 병합 변경 10
+  simple_triggers.txt: I 179 → 통합 179
+  triggers.txt: U 변경 없음 → I
+  presentations.txt: 병합 변경 0
+  item_kinds1.txt: 1664개, U 변경 반영 0
+  party_templates.txt: U 변경 없음(또는 I와 동일) → I
+  factions.txt: 토큰 병합 변경 줄 0
+  parties.txt: 토큰 병합 변경 줄 2
+  sounds.txt: 샘플 1350, 사운드 644
+conflicts(I 채택): 8, dropped_dupe: 24
+  note: 통합 목록 var: U 전용 신규 5개 끝에 추가 ['order_quartermaster_days', 'order_quartermaster_asked_for_speedup', 'order_quartermaster_modifier', 'order_quartermaster_item', 'order_quartermaster_days_initial']
+  note: 통합 목록 qstr: U 전용 신규 7개 끝에 추가 ['qstr_enemy_num:{reg5}', 'qstr_upgr_horse_champion', 'qstr_upgr_horse_spirited', 'qstr_upgr_horse_heavy', 'qstr_order_horse_ready', 'qstr_You_need_to_have_9_fr', 'qstr_{s5}_returned_back_a']
+  note: 통합 목록 menu: U 전용 신규 1개 끝에 추가 ['menu_civilian_info']
+  note: 통합 목록 script: U 전용 신규 1개 끝에 추가 ['set_civilian_items']
+  note: 통합 목록 snd: U 전용 신규 1개 끝에 추가 ['snd_horse_whistle']
+  note: 통합 목록 state: U 전용 신규 11개 끝에 추가 ['lord_change_equipment', 'order_quartermaster_player_response_b', 'order_quartermaster_1_b', 'order_quartermaster_2_b', 'order_quartermaster_3_b', 'order_quartermaster_training_status', 'order_quartermaster_speedup', 'order_quartermaster_speedup_1']
+  note: mst mst_lead_charge triggers: U가 삭제한 원본 트리거 제거
+  note: mst mst_lead_charge triggers: U가 삭제한 원본 트리거 제거
+  note: mst mst_lead_charge triggers: U가 삭제한 원본 트리거 제거
+  note: mst mst_castle_attack_walls_belfry triggers: U가 삭제한 원본 트리거 제거
+  note: mst mst_castle_attack_walls_ladder triggers: U가 삭제한 원본 트리거 제거
+  note: item itm_strange_rune_crossbow: 공통 신규 내용 다름 → I
+  note: item itm_saphire_rune_crossbow: 공통 신규 내용 다름 → I
+  note: item itm_ruby_rune_crossbow: 공통 신규 내용 다름 → I
+  note: item itm_emerald_rune_crossbow: 공통 신규 내용 다름 → I
+  note: game_variables.txt: 양쪽 변경, 파일 단위 병합기 없음 → I 채택 (U 변경 줄 3개 중 I에 없는 0개 버림)
+  note: postfx.txt: U만 변경 → U 채택
+  note: troops.txt: 양쪽 변경, 파일 단위 병합기 없음 → I 채택 (U 변경 줄 18개 중 I에 없는 2개 버림)
+
+=== 5. 병합 결과 검증 (정적 + 의미 보존)
+오류 0건
+경고 0건 (태그 없는 ID 목록 밖)
+태그 없는 ID 검사 수: {'fac': 2, 'trp': 10, 'itm': 1}
+도달 안 되는 대화상태(들어오기만 하고 응답 없음): []
+[scripts] U만 15개 중 일치 15, I만 31개 중 일치 31, 변경없음 691개 중 일치 691 | 불일치 0 (로그에 사유 있음 0, 사유 없음 0)
+[conversation] U만 21개 중 일치 21, I만 112개 중 일치 112, 변경없음 3984개 중 일치 3984 | 불일치 0 (로그에 사유 있음 0, 사유 없음 0)
+의미 보존 테스트 통과
+
+=== 6. 모듈 조립 (I 자산 + U 자산 3-way + 병합 txt + module.ini 3-way)
+E:\Toybox's\MBB Toybox\tools\wbmerge\assets.py:4: SyntaxWarning: "\ " is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\ "? A raw string is also an option.
+  - I·U는 각각 "원본 + 공식 설치 순서"로 조립한 모듈 폴더(빌드 스크립트가 build\ 에 만듦)
+U 신규 자산 90, U 변경 채택 77, 양쪽 변경→I 3
+  양쪽 변경: ['main.bmp', 'languages\\en\\ui.csv', 'Resource\\ACOK_other.brf']
+  ini 충돌: []
+  ini 중복 키(원본 유래): {'reduce_texture_loader_memory_usage': ['reduce_texture_loader_memory_usage = 1', 'reduce_texture_loader_memory_usage = 0']}
+  ini 중복 줄 제거: ['show_troop_upgrades_button = 1']
+
+=== 7. 최종 모듈 검증
+오류 0건
+경고 0건 (태그 없는 ID 목록 밖)
+태그 없는 ID 검사 수: {'fac': 2, 'trp': 10, 'itm': 1}
+도달 안 되는 대화상태(들어오기만 하고 응답 없음): []
+  리소스 참조 누락 0
+  완료: E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete — 파일 4360개, 1,207 MB
+
