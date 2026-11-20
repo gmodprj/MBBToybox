@@ -1,0 +1,49 @@
+# wbmerge — Warband 컴파일 모듈 병합 도구
+
+Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모드를 **컴파일된 txt 수준에서** 합치는 도구.
+방식과 근거는 `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` 참고.
+
+실행: `py -I -X utf8 <스크립트>` (Python 3.14 확인)
+
+## 구성
+
+| 파일 | 역할 |
+| --- | --- |
+| `wbfmt.py` | txt 파서·ID 목록(`load_names`, 중복 이름은 `name#2`로 고유화), 연산 블록 파싱 |
+| `sigs.py` | 연산 시그니처 표: 연산 코드별 매개변수 ID 종류. 근거 `third_party/wreck/header_operations.py` |
+| `diff3.py` | 시퀀스 3-way 병합(우선 측 I, 충돌 기록) |
+| `merge.py` | B(원본)·I(우선)·U 3-way 병합 → 통합 txt. `merge.py <출력> <U> <I> [<B>]` |
+| `assets.py` | 모듈 폴더 조립: 자산 3-way + module.ini 3-way |
+| `validate.py` | 정적 검증: 헤더 수, 태그/무태그 ID 범위, `call_script`, 화자 필드, 대화 상태 도달성 |
+| `symdecode.py` | 모듈 레코드를 이름 기반 심볼로 해석(테스트용) |
+| `test_identity.py` | 항등 왕복 테스트: B·B·B=B, I·B·B=I, I·I·B=I (토큰 열 비교) |
+| `test_semantic.py` | 의미 보존 테스트: 한쪽만 바꾼 레코드가 결과에서 그 입력과 같은 의미인지 |
+| `brf.py`, `vc_plan.py`, `vc_import.py` | BRF 재질·텍스처 섹션 처리, VC 장비 이식(개인용) |
+| `diag.py`, `conflicts.py`, `similar.py`, `u_triggers.py`, `dlc_scan.py` | 진단·분석 |
+
+## ID 처리 범위
+
+- 태그 피연산자 `(tag << 56) | index` — 전부.
+- 태그 없는 ID 피연산자 — `sigs.py` 시그니처로 위치 판정, `UNTAGGED_KINDS`만(문자열 제외: 헤더가 레지스터 s0~s67에도 `<string_id>`를 써서 구분 불가, 실제 str_ ID는 항상 태그가 붙음).
+- 대화 화자 필드(하위 12비트 병종/파티 템플릿, 20비트 위 상대 화자), 대화 상태 번호.
+- 미션 템플릿 출현 항목의 아이템 번호, 아이템 세력 목록.
+- 해석기가 없는 파일(`party_templates`·`parties`·`factions`): U가 정수 필드를 바꾸면 **중단**(실수 좌표·관계값만 허용).
+- 파일 단위 병합기가 없는 파일(예: `troops.txt`): I 채택, 버린 U 변경 줄을 `merge_log.json`의 `dropped_u_lines`에 기록.
+
+## 테스트 (2026-11-20 결과)
+
+| 테스트 | 결과 |
+| --- | --- |
+| `test_identity.py` T1 B·B·B | 34파일 불일치 0 |
+| `test_identity.py` T2 I·B·B | 34파일 불일치 0 |
+| `test_identity.py` T3 I·I·B | 34파일 불일치 0 |
+| `test_semantic.py` Immersive+Enhanced | 스크립트 U만 15·I만 31·무변경 691, 대화 U만 21·I만 112·무변경 3984 전부 일치 |
+| `validate.py` 병합 결과 | 오류 0, 경고 0, 무태그 ID 검사 fac 2·trp 10·itm 1 |
+
+## 보완 이력
+
+- 2026-11-20: 무태그 ID(시그니처 표), 화자 필드, 미션 템플릿 아이템, 아이템 세력, 중복 이름 고유화(PoP 원본에 str 26·trp 3·itm·spr·snd 각 1 중복 — 이전 빌드에서 `itm_helmet_knight_helm_black` 두 번째 레코드가 첫 번째를 덮어쓰던 버그 수정), 헤더 형식 보존, 위치 기반 파일 가드, 항등·의미 테스트 추가.
+
+## 제3자 파일
+
+- `third_party/wreck/` — [Vetrogor/wreck](https://github.com/Vetrogor/wreck) 커밋 `027c968` 의 헤더 7개 + LICENSE(MIT). 실행하지 않고 주석만 파싱.

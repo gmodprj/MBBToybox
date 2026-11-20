@@ -40,8 +40,27 @@ def names_from_regex(path, rx, skip=0):
     return out
 
 
+def uniq(names):
+    """중복 이름을 등장 순번으로 고유화: 두 번째부터 'name#2', 'name#3' ...
+    (PoP 원본에도 str 26개·trp 3개·itm/spr/snd 각 1개가 같은 이름으로 두 번 나온다)"""
+    seen = {}; out = []
+    for n in names:
+        seen[n] = seen.get(n, 0) + 1
+        out.append(n if seen[n] == 1 else f'{n}#{seen[n]}')
+    return out
+
+
+def header_like(template, value):
+    """원문 헤더 줄 형식(앞 공백 등)을 유지한 채 숫자만 바꾼다."""
+    return template.replace(template.strip(), str(value)) if template.strip() else str(value)
+
+
 def load_names(d):
-    """ID 종류별 이름 목록(인덱스 순서)."""
+    """ID 종류별 이름 목록(인덱스 순서, 중복 이름은 uniq로 고유화)."""
+    return {k: uniq(v) for k, v in _load_names_raw(d).items()}
+
+
+def _load_names_raw(d):
     p = lambda f: os.path.join(d, f)
     n = {}
     n['var'] = [x for x in read_lines(p('variables.txt')) if x.strip()]

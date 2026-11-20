@@ -1,22 +1,23 @@
 """Immersive(I, 우선) + Unified(U) -> 통합 모듈 txt 병합.
 
-사용: py -I -X utf8 merge.py <출력폴더>
+사용: py -I -X utf8 merge.py <출력폴더> <U 폴더> <I 폴더> [<B 폴더>]
 원본(B)=워크숍 PoP 3.9.5. 모든 레코드를 이름 기반 심볼로 바꿔 3-way 병합 후 통합 번호로 재인코딩한다.
+ID 처리: 태그 피연산자 + 연산 시그니처로 판정한 태그 없는 ID 피연산자(sigs.py) + 대화 화자 필드 +
+미션 템플릿 출현 아이템 + 아이템 세력 목록. 해석기가 없는 데이터 필드를 U가 바꾸면 중단한다.
 """
 import json
 import os
 import shutil
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens, TAG_NAMES, TAG_SHIFT, IDX_MASK
+from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens, TAG_NAMES, TAG_SHIFT, IDX_MASK, uniq, header_like
 from diff3 import merge3
+from sigs import param_kinds, UNTAGGED_KINDS
 
-BASE = r"E:\SteamLibrary\steamapps\workshop\content\48700\875202420"
-MODS = r"E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules"
-DI = os.path.join(MODS, "Prophesy of Pendor Immersive")
 OUT = sys.argv[1]
-# U 입력: 원본 + Pendor Enhanced + A안 트윅 11개 (병종 트리 모드 제외본). 기본값은 Unified 모듈
-DU = sys.argv[2] if len(sys.argv) > 2 else os.path.join(MODS, "Prophesy of Pendor Unified")
+DU = sys.argv[2]
+DI = sys.argv[3]
+BASE = sys.argv[4] if len(sys.argv) > 4 else r"E:\SteamLibrary\steamapps\workshop\content\48700\875202420"
 os.makedirs(OUT, exist_ok=True)
 
 LOG = {'conflicts': [], 'dropped_dupe': [], 'notes': [], 'stats': {}}
@@ -61,13 +62,43 @@ def enc_arg(s):
     if isinstance(s, tuple):
         if s[0] == '#end':
             return (KIND_TAG[s[1]] << TAG_SHIFT) | (len(NM[s[1]]) + s[2])
+        if s[0] == '#u':                      # 태그 없는 ID: 통합 번호(태그 없이)
+            return NM_INDEX[s[1]][s[2]]
         kind, name = s
         return (KIND_TAG[kind] << TAG_SHIFT) | NM_INDEX[kind][name]
     return s
 
 
+def untagged_sym(src, kind, a):
+    """태그 없는 정수 a를 kind 목록의 이름으로(범위 밖이면 그대로)."""
+    lst = SRC_NAMES[src].get(kind)
+    if lst is not None and 0 <= a < len(lst):
+        return ('#u', kind, lst[a])
+    return a
+
+
 def sym_ops(src, ops):
-    return [(opc, tuple(sym_arg(src, a) for a in args)) for opc, args in ops]
+    out = []
+    for opc, args in ops:
+        kinds = param_kinds(opc) or []
+        res = []
+        for j, a in enumerate(args):
+            s = sym_arg(src, a)
+            if s == a and a >= 0 and (a >> TAG_SHIFT) == 0 and j < len(kinds) and kinds[j] in UNTAGGED_KINDS:
+                s = untagged_sym(src, kinds[j], a)
+            res.append(s)
+        out.append((opc, tuple(res)))
+    return out
+
+
+def ref_pair(x):
+    """심볼 튜플이 가리키는 (종류, 이름) 또는 None."""
+    if isinstance(x, tuple):
+        if len(x) == 3 and x[0] == '#u':
+            return (x[1], x[2])
+        if len(x) == 2 and isinstance(x[0], str) and isinstance(x[1], str):
+            return x
+    return None
 
 
 def enc_ops(sops):
@@ -87,14 +118,36 @@ def state_enc(s):
     return NM_INDEX['state'][s[1]] if isinstance(s, tuple) else s
 
 
+# 대화 화자 필드(header_dialogs.py): 하위 12비트 = 병종 번호(0xfff = anyone), party_tpl(0x20000)이면 파티 템플릿 번호,
+# 20비트 위(suf_other_bits) = 상대 화자 병종 번호. 나머지 비트는 플래그.
+SPK_ANYONE = 0xfff; SPK_PARTY_TPL = 0x20000; SPK_OTHER_SHIFT = 20
+
+
+def speaker_sym(src, v):
+    low = v & 0xfff; other = v >> SPK_OTHER_SHIFT; flags = v & ~0xfff & ((1 << SPK_OTHER_SHIFT) - 1)
+    lows = low if low == SPK_ANYONE else untagged_sym(src, 'pt' if v & SPK_PARTY_TPL else 'trp', low)
+    others = untagged_sym(src, 'trp', other) if other else 0
+    return ('#spk', flags, lows, others)
+
+
+def speaker_enc(s):
+    _, flags, lows, others = s
+    low = enc_arg(lows) if isinstance(lows, tuple) else lows
+    other = enc_arg(others) if isinstance(others, tuple) else others
+    if low > 0xfff:
+        raise SystemExit(f'화자 번호가 12비트를 넘음: {low}')
+    return flags | low | (other << SPK_OTHER_SHIFT)
+
+
 def refs_common(obj):
     """심볼 구조 안에 '양쪽 공통 신규' 이름 참조가 있는지."""
     hit = set()
     def walk(x):
         if isinstance(x, tuple):
-            if len(x) == 2 and isinstance(x[0], str) and x[0] in COMMON_NEW and x[1] in COMMON_NEW[x[0]]:
-                hit.add(x)
-            else:
+            r = ref_pair(x)
+            if r and r[0] in COMMON_NEW and r[1] in COMMON_NEW[r[0]]:
+                hit.add(r)
+            elif r is None:
                 for y in x:
                     walk(y)
         elif isinstance(x, list):
@@ -108,9 +161,10 @@ def refs_excluded(obj):
     hit = set()
     def walk(x):
         if isinstance(x, tuple):
-            if len(x) == 2 and isinstance(x[0], str) and (x[0], x[1]) in EXCLUDE:
-                hit.add(x)
-            else:
+            r = ref_pair(x)
+            if r and r in EXCLUDE:
+                hit.add(r)
+            elif r is None:
                 for y in x:
                     walk(y)
         elif isinstance(x, list):
@@ -187,8 +241,9 @@ def merge_namelist(f, kind):
 def merge_strings(f, kind, header_lines):
     li = L(DI, f); lu = L(DU, f)
     body_i = [x for x in li[header_lines:] if x.strip()]
-    umap = {x.split(' ', 1)[0]: x for x in lu[header_lines:] if x.strip()}
-    imap = {x.split(' ', 1)[0]: x for x in body_i}
+    body_u = [x for x in lu[header_lines:] if x.strip()]
+    umap = dict(zip(uniq([x.split(' ', 1)[0] for x in body_u]), body_u))
+    imap = dict(zip(uniq([x.split(' ', 1)[0] for x in body_i]), body_i))
     for n in COMMON_NEW[kind]:
         if umap[n].rstrip() != imap[n].rstrip():
             LOG['notes'].append(f'{f}: 공통 신규 {n} 텍스트가 다름 → I 사용')
@@ -213,7 +268,8 @@ def parse_scripts(d, src):
 
 def merge_scripts():
     sb, _ = parse_scripts(BASE, 'B'); si, ri = parse_scripts(DI, 'I'); su, _ = parse_scripts(DU, 'U')
-    lines = ['scriptsfile version 1', f' {len(NM["script"])}']
+    hi = L(DI, 'scripts.txt')
+    lines = [hi[0], header_like(hi[1], len(NM['script']))]
     nchg = 0
     for name in NM['script']:
         if name in si and name in sb and name in su:
@@ -249,14 +305,14 @@ def parse_conv(d, src, limit_to_header=True):
         text = t[i]; dst = int(t[i + 1])
         cons, j = parse_block(t, i + 2)
         voice = t[j] if j < len(t) else ''
-        recs[key] = {'id': cid, 'flags': t[1], 'src': state_sym(src, int(t[2])), 'cond': sym_ops(src, cond),
+        recs[key] = {'id': cid, 'flags': speaker_sym(src, int(t[1])), 'src': state_sym(src, int(t[2])), 'cond': sym_ops(src, cond),
                      'text': text, 'dst': state_sym(src, dst), 'cons': sym_ops(src, cons), 'voice': voice, 'raw': ln}
         order.append(key)
     return recs, order
 
 
 def conv_line(r):
-    return (f"{r['id']} {r['flags']} {state_enc(r['src'])}  {blk(r['cond'])} {r['text']}  "
+    return (f"{r['id']} {speaker_enc(r['flags'])} {state_enc(r['src'])}  {blk(r['cond'])} {r['text']}  "
             f"{state_enc(r['dst'])}  {blk(r['cons'])} {r['voice']} ")
 
 
@@ -330,7 +386,8 @@ def menu_lines(name, r):
 
 def merge_menus():
     mb, mi, mu = parse_menus(BASE, 'B'), parse_menus(DI, 'I'), parse_menus(DU, 'U')
-    out = ['menusfile version 1', f' {len(NM["menu"])}']; nchg = 0
+    hm = L(DI, 'menus.txt')
+    out = [hm[0], header_like(hm[1], len(NM['menu']))]; nchg = 0
     for name in NM['menu']:
         if name in mb and name in mi and name in mu:
             b, i, u = mb[name], mi[name], mu[name]
@@ -467,6 +524,22 @@ def merge_trigger_lists(tb, ti, tu, label):
 
 
 # ------------------------------------------------------------ 미션 템플릿
+# 출현 항목: entry_no spawn_flags alter_flags ai_flags num_troops num_overrides <아이템 번호 × num_overrides>
+# (첫 줄 맨 앞에는 항목 수가 붙음). 아이템 번호는 태그 없는 정수 → 이름으로 심볼화
+def entry_sym(src, line, first):
+    t = line.split()
+    if first:
+        t = t[1:]
+    no = int(t[5])
+    return tuple(t[:6]) + tuple(untagged_sym(src, 'itm', int(x)) for x in t[6:6 + no]) + tuple(t[6 + no:])
+
+
+def entry_line(e, count=None):
+    head = ' '.join(e[:6]); items = [str(enc_arg(x)) if isinstance(x, tuple) else str(x) for x in e[6:]]
+    s = (f'{count} ' if count is not None else '') + head + ('  ' + ' '.join(items) if items else '') + ' '
+    return s
+
+
 def parse_mt(d, src):
     Lm = L(d, 'mission_templates.txt'); secs = {}; order = []
     i = 0
@@ -477,7 +550,7 @@ def parse_mt(d, src):
             if n == 0:   # 엔트리 0개: '0 <트리거 수>' 한 줄
                 entries = []; c = i + 3; nt = int(Lm[c].split()[1])
             else:
-                entries = [x.rstrip() for x in Lm[i + 3:i + 3 + n]]
+                entries = [entry_sym(src, x, k == 0) for k, x in enumerate(Lm[i + 3:i + 3 + n])]
                 c = i + 3 + n; nt = int(Lm[c].strip())
             raw_tr = Lm[c + 1:c + 1 + nt]
             trs = [parse_trigger(x, src, 3) for x in raw_tr]
@@ -501,7 +574,12 @@ def merge_mt():
             head = scalar3(b['head'], i['head'], u['head']); desc = scalar3(b['desc'], i['desc'], u['desc'])
             ent = merge3(b['entries'], i['entries'], u['entries'], LOG['conflicts'], f'mst {name} entries')
             trs = merge_trigger_lists(b['tr'], i['tr'], u['tr'], f'mst {name} triggers')
-            cnt = [f'0 {len(trs)}'] if not ent else ent + [str(len(trs))]
+            if ent == i['entries']:          # 엔트리 변경 없음 → I 원문
+                n_i = len(i['entries'])
+                ent_lines = i['raw'][3:3 + n_i]
+            else:
+                ent_lines = [entry_line(e, len(ent) if k == 0 else None) for k, e in enumerate(ent)]
+            cnt = [f'0 {len(trs)}'] if not ent else ent_lines + [str(len(trs))]
             lines = [head, desc, ''] + cnt + [i['raw_tr'].get(t, trigger_line(t)) for t in trs]
             if lines != [x.rstrip() if k < 3 else x for k, x in enumerate(i['raw'])]:
                 nchg += 1
@@ -561,15 +639,17 @@ def merge_presentations():
 # ------------------------------------------------------------ 아이템
 def merge_items():
     def load(d, src):
-        Li = L(d, 'item_kinds1.txt'); recs = {}; i = 2
+        Li = L(d, 'item_kinds1.txt'); recs = {}; i = 2; seen = {}
         while i < len(Li):
             if Li[i].startswith(' itm_'):
-                name = Li[i].split()[0]
+                raw_name = Li[i].split()[0]; seen[raw_name] = seen.get(raw_name, 0) + 1
+                name = raw_name if seen[raw_name] == 1 else f'{raw_name}#{seen[raw_name]}'   # wbfmt.uniq 와 같은 규칙
                 nf = int(Li[i + 1].strip())   # 세력 수, 0보다 크면 다음 줄에 세력 목록
                 fac_lines = Li[i + 1:i + 2 + (1 if nf else 0)]
                 k = i + 1 + len(fac_lines); nt = int(Li[k].strip())
                 trs = [parse_trigger(x, src, 1) for x in Li[k + 1:k + 1 + nt]]
-                recs[name] = {'head': Li[i].split(), 'fac': [x.split() for x in fac_lines], 'tr': trs, 'raw': Li[i:k + 1 + nt]}
+                facs = tuple(untagged_sym(src, 'fac', int(x)) for x in fac_lines[1].split()) if nf else ()
+                recs[name] = {'head': Li[i].split(), 'fac': facs, 'tr': trs, 'raw': Li[i:k + 1 + nt]}
                 i = k + 1 + nt
             else:
                 i += 1
@@ -595,15 +675,20 @@ def merge_items():
         if h == i['head'] and fac == i['fac'] and trs == i['tr']:
             out += i['raw'] + ['']; continue
         nchg += 1
-        out += [' ' + ' '.join(h)] + [' ' + ' '.join(x) for x in fac] + [str(len(trs))] + [trigger_line(t) for t in trs] + ['']
+        fac_lines = [f' {len(fac)}'] + ([' ' + ' '.join(str(enc_arg(x) if isinstance(x, tuple) else x) for x in fac)] if fac else [])
+        out += [' ' + ' '.join(h)] + fac_lines + [str(len(trs))] + [trigger_line(t) for t in trs] + ['']
     write_lines(os.path.join(OUT, 'item_kinds1.txt'), out)
     LOG['stats']['item_kinds1.txt'] = f'{len(NM["itm"])}개, U 변경 반영 {nchg}'
 
 
 # ------------------------------------------------------------ 위치/토큰형 파일 (pt, factions, parties)
+# 병종·파티 템플릿·파티 번호가 태그 없이 들어 있는 파일. U가 정수 필드를 바꾸면 스키마 없이는 안전하지 않으므로 중단
+POSITIONAL_GUARD = {'party_templates.txt', 'parties.txt', 'factions.txt'}
+
+
 def merge_positional(f):
-    if unchanged_u(f):
-        shutil.copy(os.path.join(DI, f), os.path.join(OUT, f)); LOG['stats'][f] = 'U 변경 없음 → I'; return
+    if unchanged_u(f) or norm(L(DU, f)) == norm(L(DI, f)):
+        shutil.copy(os.path.join(DI, f), os.path.join(OUT, f)); LOG['stats'][f] = 'U 변경 없음(또는 I와 동일) → I'; return
     lb, li, lu = L(BASE, f), L(DI, f), L(DU, f)
     nb_ = [x for x in lb]; out = []; nchg = 0
     # 줄 정렬: base 와 U 줄 수가 같아야(끝 빈 줄 제외) 토큰 단위 병합 가능
@@ -616,6 +701,11 @@ def merge_positional(f):
         x = si[k]
         if k < len(sb) and sb[k].split() != su[k].split():
             tb, ti, tu = sb[k].split(), x.split(), su[k].split()
+            # ID 필드 해석기가 없는 파일: U가 바꾼 토큰이 실수(좌표·관계값)가 아니면 중단
+            if f in POSITIONAL_GUARD:
+                bad = [j for j, (p, r) in enumerate(zip(tb, tu)) if p != r and '.' not in p + r]
+                if bad or len(tb) != len(tu):
+                    raise SystemExit(f'{f} 줄{k}: U가 정수 필드를 바꿈(ID일 수 있음, 스키마 필요) 위치 {bad[:6]}')
             if len(tb) == len(ti) == len(tu):
                 tm = [scalar3(p, q, r) for p, q, r in zip(tb, ti, tu)]
                 cf = [j for j, (p, q, r) in enumerate(zip(tb, ti, tu)) if q != p and r != p and q != r]
@@ -656,8 +746,10 @@ def merge_sounds():
         for k in range(cnt):
             new += [str(have[usamp[int(t[3 + 2 * k])]]), t[4 + 2 * k]]
         snds.append(' '.join(new) + ' ')
-    assert [x.split()[0] for x in snds] == NM['snd'], '사운드 순서 불일치'
-    write_lines(os.path.join(OUT, 'sounds.txt'), [h, f' {len(samples)}'] + samples + [f' {len(snds)}'] + snds + [''])
+    assert uniq([x.split()[0] for x in snds]) == NM['snd'], '사운드 순서 불일치'
+    Ls = L(DI, 'sounds.txt'); ns_i = int(Ls[1].strip())
+    write_lines(os.path.join(OUT, 'sounds.txt'), [h, header_like(Ls[1], len(samples))] + samples
+                + [header_like(Ls[2 + ns_i], len(snds))] + snds + [''])
     LOG['stats']['sounds.txt'] = f'샘플 {len(samples)}, 사운드 {len(snds)}'
 
 
@@ -684,6 +776,14 @@ for f in sorted(os.listdir(DI)):
         shutil.copy(os.path.join(src, f), os.path.join(OUT, f))
         if src == DU:
             LOG['notes'].append(f'{f}: U만 변경 → U 채택')
+        elif os.path.exists(os.path.join(DU, f)) and not unchanged_u(f):
+            import difflib
+            bl, ul, il = norm(L(BASE, f)), norm(L(DU, f)), set(norm(L(DI, f)))
+            u_added = [x for t, a0, a1, b0, b1 in difflib.SequenceMatcher(a=bl, b=ul, autojunk=False).get_opcodes()
+                       if t in ('replace', 'insert') for x in ul[b0:b1]]
+            lost = [x for x in u_added if x not in il]      # I에도 같은 줄이 있으면 잃는 것 아님
+            LOG['notes'].append(f'{f}: 양쪽 변경, 파일 단위 병합기 없음 → I 채택 (U 변경 줄 {len(u_added)}개 중 I에 없는 {len(lost)}개 버림)')
+            LOG.setdefault('dropped_u_lines', {})[f] = lost
 
 with open(os.path.join(OUT, 'merge_log.json'), 'w', encoding='utf-8') as fp:
     json.dump(LOG, fp, ensure_ascii=False, indent=1, default=str)

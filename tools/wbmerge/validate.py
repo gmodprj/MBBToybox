@@ -5,20 +5,23 @@ import sys
 from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wbfmt import read_lines, load_names, parse_block, TAG_NAMES, TAG_SHIFT, IDX_MASK
+from sigs import param_kinds, UNTAGGED_KINDS
 
 D = sys.argv[1]
 N = load_names(D)
-errors = []; refs = defaultdict(Counter)   # kind -> Counter(name)
+errors = []; warnings = []; refs = defaultdict(Counter)   # kind -> Counter(name)
+untagged_seen = Counter()
 
 
 def check_ops(where, ops):
     for opc, args in ops:
         if opc == 1 and args:   # call_script
             a = args[0]
-            if (a >> TAG_SHIFT) != 13:
+            if (a >> TAG_SHIFT) != 13 and not (0 <= a < len(N['script'])):
                 errors.append(f'{where}: call_script 첫 인자가 스크립트 아님 {a}')
-        for a in args:
-            if a > 0:
+        kinds = param_kinds(opc) or []
+        for j, a in enumerate(args):
+            if a > 0 and (a >> TAG_SHIFT):
                 tag = a >> TAG_SHIFT
                 if tag in TAG_NAMES and TAG_NAMES[tag] in N:
                     k = TAG_NAMES[tag]; i = a & IDX_MASK
@@ -26,6 +29,12 @@ def check_ops(where, ops):
                         errors.append(f'{where}: {k} 인덱스 {i} 범위 밖(개수 {len(N[k])})')
                     elif i < len(N[k]):
                         refs[k][N[k][i]] += 1
+            elif a >= 0 and j < len(kinds) and kinds[j] in UNTAGGED_KINDS and kinds[j] in N:
+                k = kinds[j]; untagged_seen[k] += 1
+                if a >= len(N[k]):      # 태그 없는 ID가 목록 밖: 런타임 생성 파티 등일 수 있어 경고
+                    warnings.append(f'{where}: 태그 없는 {k} {a} 목록 밖(개수 {len(N[k])})')
+                else:
+                    refs[k][N[k][a]] += 1
 
 
 def blocks_of_trigger(line, nfloat):
@@ -51,6 +60,13 @@ if len(cl) != nc:
 ns_ = len(N['state']); src_states = Counter(); dst_states = Counter()
 for ln in cl:
     t = ln.split(); src = int(t[2]); cond, i = parse_block(t, 3); dst = int(t[i + 1]); cons, _ = parse_block(t, i + 2)
+    spk = int(t[1]); low = spk & 0xfff; other = spk >> 20
+    if low != 0xfff:
+        kk = 'pt' if spk & 0x20000 else 'trp'
+        if low >= len(N[kk]):
+            errors.append(f'{t[0]}: 화자 {kk} {low} 범위 밖(개수 {len(N[kk])})')
+    if other and other >= len(N['trp']):
+        errors.append(f'{t[0]}: 상대 화자 trp {other} 범위 밖')
     for s in (src, dst):
         if not (0 <= s < ns_):
             errors.append(f'{t[0]}: 대화상태 {s} 범위 밖')
@@ -123,6 +139,8 @@ for x in Snd[3 + nsamp:3 + nsamp + nsnd]:
             errors.append(f'sound {t[0]} 샘플 범위 밖')
 
 print(f'오류 {len(errors)}건'); [print('  ', e) for e in errors[:40]]
+print(f'경고 {len(warnings)}건 (태그 없는 ID 목록 밖)'); [print('  ', w) for w in warnings[:10]]
+print('태그 없는 ID 검사 수:', dict(untagged_seen))
 print('도달 안 되는 대화상태(들어오기만 하고 응답 없음):', dangling[:20])
 if len(sys.argv) > 2:
     for spec in sys.argv[2:]:

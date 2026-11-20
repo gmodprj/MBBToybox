@@ -1,6 +1,9 @@
 """통합 모듈 폴더 조립: I 모듈 복사 → U 쪽 리소스 병합 → 병합 txt 덮어쓰기 → module.ini 3-way 병합.
 
-사용: py -I -X utf8 assets.py <병합 txt 폴더> <대상 모듈 폴더>
+사용: py -I -X utf8 assets.py <병합 txt 폴더> <대상 모듈 폴더> <I 모듈 폴더> <U 모듈 폴더> <최적화 텍스처 폴더> <로그 json>
+- I·U는 각각 "원본 + 공식 설치 순서"로 조립한 모듈 폴더(빌드 스크립트가 build\ 에 만듦)
+- 자산 기준본: 폰트(OPTIONAL_FONT_ENG) > PoP 최적화 텍스처 > 워크숍 원본 (두 입력이 공통으로 출발한 상태)
+- module.ini: 원본/I/U 3-way, 충돌 시 I. 같은 설정 줄이 두 번 생기면 뒤의 것을 지움
 """
 import filecmp
 import hashlib
@@ -11,15 +14,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from diff3 import merge3
 
-TXT = sys.argv[1]; DST = sys.argv[2]
+TXT, DST, DI, DU, POPOT, LOGF = sys.argv[1:7]
 BASE = r"E:\SteamLibrary\steamapps\workshop\content\48700\875202420"
-MODS = r"E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules"
-DI = os.path.join(MODS, "Prophesy of Pendor Immersive")
-DU = os.path.join(MODS, "Prophesy of Pendor Unified")          # 자산(Enhanced·휘파람 등) 출처
-SCR = r"C:\Users\deepe\AppData\Local\Temp\claude\c4d082b6e5ee521e\dc6d8a75-ebcc-4a7c-84f4-6f3dc78d9b44\scratchpad\ex"
-POPOT = os.path.join(SCR, "popot", "Optimized Textures")        # 두 모듈 공통 적용분
 FONT = os.path.join(BASE, "_README_POP", "OPTIONAL_FONT_ENG")
-ENH_INI = os.path.join(SCR, "enhanced", "module.ini")            # 병종 트리 모드 제외한 순수 Enhanced 설정
+ENH_INI = os.path.join(DU, "module.ini")
 log = {'from_U_new': [], 'from_U_changed': [], 'both_changed_keep_I': [], 'ini': []}
 
 if os.path.exists(DST):
@@ -66,7 +64,18 @@ for fn in os.listdir(TXT):
 rd = lambda p: [x.rstrip() for x in open(p, 'rb').read().decode('latin-1').split('\r\n')]
 cf = []
 mi = merge3(rd(os.path.join(BASE, 'module.ini')), rd(os.path.join(DI, 'module.ini')), rd(ENH_INI), cf, 'module.ini')
-# A안 트윅 이식분과 무관한 키는 위 결과 그대로. 병합 결과 키 중복 확인
+# 같은 설정 줄(키=값 동일)이 양쪽 추가로 두 번 생긴 경우, I보다 많이 생긴 뒤쪽 줄을 제거
+from collections import Counter
+i_cnt = Counter(x.split('#', 1)[0].strip() for x in rd(os.path.join(DI, 'module.ini')))
+seen = Counter(); removed = []; mi2 = []
+for ln in mi:
+    s = ln.split('#', 1)[0].strip()
+    if s and '=' in s:
+        seen[s] += 1
+        if seen[s] > max(1, i_cnt[s]):
+            removed.append(s); continue
+    mi2.append(ln)
+mi = mi2; log['ini_removed_duplicates'] = removed
 keys = {}
 for ln in mi:
     s = ln.split('#', 1)[0].strip()
@@ -76,8 +85,8 @@ dups = {k: v for k, v in keys.items() if len(v) > 1}
 with open(os.path.join(DST, 'module.ini'), 'wb') as f:
     f.write('\r\n'.join(mi).encode('latin-1'))
 log['ini'] = {'conflicts_keep_I': [str(c[:2]) + ' I=' + str(c[4]) + ' U=' + str(c[5]) for c in cf], 'duplicate_keys': dups}
-with open(os.path.join(DST, '_merge_assets_log.json'), 'w', encoding='utf-8') as f:
+with open(LOGF, 'w', encoding='utf-8') as f:
     json.dump(log, f, ensure_ascii=False, indent=1)
 print(f"U 신규 자산 {len(log['from_U_new'])}, U 변경 채택 {len(log['from_U_changed'])}, 양쪽 변경→I {len(log['both_changed_keep_I'])}")
 print('  양쪽 변경:', log['both_changed_keep_I'][:30])
-print('  ini 충돌:', log['ini']['conflicts_keep_I']); print('  ini 중복 키:', dups)
+print('  ini 충돌:', log['ini']['conflicts_keep_I']); print('  ini 중복 키(원본 유래):', dups); print('  ini 중복 줄 제거:', removed)

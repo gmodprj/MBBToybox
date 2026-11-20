@@ -1,5 +1,6 @@
 # 위키 섹션에서 사전서식(앞 공백 1칸) 코드 블록을 추출하는 함수
-$script:SecDir = "C:\Users\deepe\AppData\Local\Temp\claude\c4d082b6e5ee521e\dc6d8a75-ebcc-4a7c-84f4-6f3dc78d9b44\scratchpad\wiki\sec"
+# 위키 Tweaks 섹션 원문(Template:Tweaks_N에서 추출, git 제외 build\wiki\sec)
+$script:SecDir = Join-Path (Split-Path $PSScriptRoot -Parent) 'build\wiki\sec'
 function Get-WikiBlocks([string]$key) {
   $raw = [IO.File]::ReadAllText("$script:SecDir\$key.txt")
   $raw = $raw -replace '<span[^>]*>', '' -replace '</span>', '' -replace "'''", '' -replace '</?div[^>]*>', ''
