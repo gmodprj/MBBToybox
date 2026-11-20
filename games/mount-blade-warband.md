@@ -13,7 +13,7 @@
 | 개발 / 배급 | TaleWorlds Entertainment | 2026-11-20 |
 | 플랫폼·스토어 | Steam AppID 48700 | 2026-11-20 |
 | 현재 빌드 | 1.174 (`rgl_log.txt`의 `Version: 1.174`) | 2026-11-20 |
-| 한국어 지원 | 공식 없음(게임 루트 `languages`에 `ko` 없음). 커뮤니티 한글패치(본체·PoP 3.9.5)와 한글 폰트가 네이버 M&B 공식 카페에서만 배포됨. PoP 3.9.5 동봉 `languages` 11종에도 `ko` 없음 | 2026-11-20 |
+| 한국어 지원 | 공식 없음(게임 루트 `languages`에 `ko` 없음). 커뮤니티 한글패치(본체·PoP 3.9.5)·한글 폰트는 과거 네이버 M&B 공식 카페에서만 배포됐고 현재 게시글 없음(사용자 확인). PoP 3.9.5 동봉 `languages` 11종에도 `ko` 없음 | 2026-11-20 |
 | 플레이 형태 | 싱글(이 작업 범위) | — |
 | 안티치트 | 없음(싱글) | — |
 
@@ -46,9 +46,10 @@
 
 ## 4. 설치 메모
 
-언어 파일(한글화 상세는 `reports/Mount & Blade Warband PoP 한글화 정리 (한글패치·누락 분석·작업 계획).md`):
+언어 파일(한글화 상세는 `reports/Mount & Blade Warband PoP 한글화 정리 (자료 조사·번역 범위·작업 계획).md`):
 - 번역은 `languages\<언어>\*.csv`(`키|번역`, 첫 줄 `lockitver|DO NOT DELETE THIS LINE! <번호>`, PoP 동봉본은 UTF-8 BOM). 키가 없으면 txt의 영문이 표시된다.
 - 대사 키는 `dlga_<입력상태>:<출력상태>`이고 같은 키 두 번째부터 `.1`·`.2` 순번이 붙는다 → 서브모드가 대사를 중간에 끼우면 순번이 밀려 기존 번역이 다른 문장에 붙는다.
+- 폰트 형식: `font_data.xml`(헤더 width·height·padding·font_size·font_scale·line_spacing, 글자별 code·page·u·v·w·h·preshift·yadjust·postshift — w·h는 끝 좌표로 보임) + `font.dds`(루트 영문 DXT3 2048×1024, cns DXT3 2048×3660 글자 6,991개, PoP 영문 폰트 DXT5 2048×1024). Pillow 12.1.1이 DXT3 DDS 저장 가능(확인).
 - 언어별 폰트: 게임 루트에 `Data\languages\cns\font_data.xml` + `Textures\languages\cns\font.dds`(cnt도 같음) 구조가 있음. 모듈 수준 언어별 폰트 인식은 미확인.
 - 키 추출·비교 도구: `tools/l10n/`.
 
@@ -77,6 +78,6 @@
 - `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` — Nov 20, 2026
 - `reports/Mount & Blade Warband PoP 통합 모듈 설치 정리 (Immersive·Enhanced·위키 트윅).md` — Nov 20, 2026 (현재 구성: `Modules\Prophesy of Pendor Complete` 단일 모듈, `tools/build_complete.ps1`로 재생성)
 - `reports/Mount & Blade Warband PoP Reports 메뉴 넘침 정리 (치트 모드·Resume travelling).md` — Nov 20, 2026
-- `reports/Mount & Blade Warband PoP 한글화 정리 (한글패치·누락 분석·작업 계획).md` — Nov 20, 2026 (한글패치 조사, Complete 번역 키 반영·누락 분석, 적용·번역 계획)
+- `reports/Mount & Blade Warband PoP 한글화 정리 (자료 조사·번역 범위·작업 계획).md` — Nov 20, 2026 (한글화 자료 조사 — 사용 가능한 자료 없음, Complete 번역 범위, 폰트 제작·원문 번역 계획)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)
