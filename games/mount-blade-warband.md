@@ -13,7 +13,7 @@
 | 개발 / 배급 | TaleWorlds Entertainment | 2026-11-20 |
 | 플랫폼·스토어 | Steam AppID 48700 | 2026-11-20 |
 | 현재 빌드 | 1.174 (`rgl_log.txt`의 `Version: 1.174`) | 2026-11-20 |
-| 한국어 지원 | 미확인(PoP 3.9.5에는 한국어 번역 없음: `languages` 11종) | 2026-11-20 |
+| 한국어 지원 | 공식 없음(게임 루트 `languages`에 `ko` 없음). 커뮤니티 한글패치(본체·PoP 3.9.5)와 한글 폰트가 네이버 M&B 공식 카페에서만 배포됨. PoP 3.9.5 동봉 `languages` 11종에도 `ko` 없음 | 2026-11-20 |
 | 플레이 형태 | 싱글(이 작업 범위) | — |
 | 안티치트 | 없음(싱글) | — |
 
@@ -46,6 +46,12 @@
 
 ## 4. 설치 메모
 
+언어 파일(한글화 상세는 `reports/Mount & Blade Warband PoP 한글화 정리 (한글패치·누락 분석·작업 계획).md`):
+- 번역은 `languages\<언어>\*.csv`(`키|번역`, 첫 줄 `lockitver|DO NOT DELETE THIS LINE! <번호>`, PoP 동봉본은 UTF-8 BOM). 키가 없으면 txt의 영문이 표시된다.
+- 대사 키는 `dlga_<입력상태>:<출력상태>`이고 같은 키 두 번째부터 `.1`·`.2` 순번이 붙는다 → 서브모드가 대사를 중간에 끼우면 순번이 밀려 기존 번역이 다른 문장에 붙는다.
+- 언어별 폰트: 게임 루트에 `Data\languages\cns\font_data.xml` + `Textures\languages\cns\font.dds`(cnt도 같음) 구조가 있음. 모듈 수준 언어별 폰트 인식은 미확인.
+- 키 추출·비교 도구: `tools/l10n/`.
+
 - 창작마당 모듈 폴더를 직접 수정하면 Steam 업데이트·검증 시 되돌아감 → `Modules`로 복사해 작업.
 - Steam "게임 파일 무결성 검사"는 본체 `Textures`·`TexturesHD`를 원래대로 복원할 수 있음.
 - 같은 txt를 교체하는 서브모드끼리는 덮어쓰기로 공존 불가(마지막 복사본이 이김).
@@ -55,6 +61,8 @@
 | 날짜 | 증상 | 원인 | 해결 |
 | --- | --- | --- | --- |
 | 2026-11-20 | PoP에서 물 위에 소 텍스처 | 본체 `TexturesHD` (PoP 공식 알려진 문제) | 본체 `TexturesHD` 비활성화(현재 `TexturesHD_backup`으로 이름 변경됨) |
+| 2026-11-20 | 펜도르 한글패치 후 메인 화면·설정 메뉴가 영어 | 본체 한글패치(루트 `languages\ko`) 없이 PoP 패치만 넣음(커뮤니티 보고) | 본체 한국어 패치도 함께 설치 |
+| 2026-11-20 | WSE2에서 펜도르 한글이 이상하게 표시 | 미확인(커뮤니티 보고) | WSE2와 한글패치 동시 사용 피함 |
 | 2026-11-20 | `UNABLE TO MAP SOUND/PRESENTATION/GAME SCRIPT CODE` 경고 10줄 | PoP가 엔진 선택 훅을 정의하지 않음(원본 PoP에서도 동일) | 무시 가능 |
 | 2026-11-20 | `get_object failed for body: bo_tree_*`, `bo_rock_g` | Pendor Enhanced가 원본 나무 리소스를 끄고 자체 메시로 교체, 충돌체가 꺼진 원본 brf에만 있음 → 나무·바위 충돌 판정 누락 | 미해결(충돌체 추출 brf 추가 또는 원본 나무 리소스 복귀) |
 | 2026-11-20 | `get_object failed for texture: flying_bullet` | Immersive Pendor `firearm_pack.brf`가 참조하는 텍스처 미동봉 | 미해결(외형 문제) |
@@ -69,5 +77,6 @@
 - `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` — Nov 20, 2026
 - `reports/Mount & Blade Warband PoP 통합 모듈 설치 정리 (Immersive·Enhanced·위키 트윅).md` — Nov 20, 2026 (현재 구성: `Modules\Prophesy of Pendor Complete` 단일 모듈, `tools/build_complete.ps1`로 재생성)
 - `reports/Mount & Blade Warband PoP Reports 메뉴 넘침 정리 (치트 모드·Resume travelling).md` — Nov 20, 2026
+- `reports/Mount & Blade Warband PoP 한글화 정리 (한글패치·누락 분석·작업 계획).md` — Nov 20, 2026 (한글패치 조사, Complete 번역 키 반영·누락 분석, 적용·번역 계획)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)
