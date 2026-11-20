@@ -1,3 +1,5 @@
 backup/
 download/
 .omc/
+build/
+__pycache__/
