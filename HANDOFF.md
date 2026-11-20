@@ -31,6 +31,7 @@
 | `tools/wbmerge/` | 병합기·검증·테스트·후처리. 사용법 `tools/wbmerge/README.md` |
 | `tools/wbmerge/postfix.py` | FIX-1(Reports 머리글 빈 줄 제거), FIX-2(Reports 하위 메뉴 분할) |
 | `tools/wbmerge/third_party/wreck/` | 연산 시그니처 근거 헤더(Vetrogor/wreck `027c968`, MIT) |
+| `tools/l10n/` | 번역 키 추출·원본 대비 재사용 분류(한글화 범위 분석) |
 | `reports/` | 리서치·설치·문제 해결 정리 문서, `archive/INSTALL_LOG.md`(이전 기록) |
 | `research_notes/` | 리서치 원자료 노트 4개 |
 | `backup/`(git 제외) | 덮어쓴 원본: `native_optimized_textures`(본체 Textures 원본), `complete_postfix_2026-11-20`(menus.txt 수정 전·1차) 등 |
@@ -51,6 +52,7 @@
 | 나무·바위 충돌 누락(`bo_tree_*`, `bo_rock_g`) | 미해결 — Enhanced 나무 교체 유래. 충돌체 추출 brf 또는 원본 나무 복귀 |
 | `flying_bullet` 텍스처 누락 | 미해결 — Immersive 화기 리소스 유래(외형) |
 | 기존 세이브 + 새 메뉴(#383) 호환 | 미확인(새 게임 전용 운영) |
+| 한글화 | 계획 단계. 다음: 사용자가 네이버 카페에서 본체·PoP 3.9.5 한국어 패치·한글 폰트를 `download\ko\`에 받음 → P1 패치 분석부터(`reports/…한글화 정리…md`, `tools/l10n/`). 새 번역 1.1천 키(영단어 1.2만) |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요, 대상은 Complete 제자리 수정 + 백업 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 
