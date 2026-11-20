@@ -1,9 +1,9 @@
-param([string]$OutDir)
+param([string]$OutDir, [string]$SrcDir = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Unified")
 # A안(비공식 패치) 전용 위키 트윅 11개를 Unified 모듈 파일에 이식한다.
 # 모든 위치 검사가 통과해야만 OutDir에 결과 파일을 쓴다(실패 시 예외로 중단).
 $ErrorActionPreference = 'Stop'
 . "C:\Users\deepe\AppData\Local\Temp\claude\c4d082b6e5ee521e\dc6d8a75-ebcc-4a7c-84f4-6f3dc78d9b44\scratchpad\wikicode.ps1"
-$dirU = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Unified"
+$dirU = $SrcDir
 $dirBase = "E:\SteamLibrary\steamapps\workshop\content\48700\875202420"
 $enc = [Text.Encoding]::GetEncoding(28591)   # Latin1: 바이트 그대로 보존
 $log = New-Object System.Collections.Generic.List[string]

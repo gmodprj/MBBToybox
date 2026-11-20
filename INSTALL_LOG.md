@@ -76,6 +76,35 @@ C안(`Enhanced` 모듈, 파일 4330개)을 복사한 뒤, A안 비공식 패치�
 
 `tools\*.ps1`은 기록용이며, 위키 덤프·임시 폴더 경로를 참조하므로 그대로 재실행되지는 않음.
 
+## 최종 통합 — `Modules\Prophesy of Pendor Complete` (Immersive + Unified, 병종은 Immersive)
+기존 4개 모듈은 그대로 두고 새로 조립. 도구: `tools\wbmerge\` (Python 3, `py -I -X utf8`).
+
+입력
+- **I(우선)**: `Prophesy of Pendor Immersive` (원본 + 폰트 + 최적화 텍스처 + Al-Aziz + Immersive 0.45b)
+- **U**: 원본 + **순수 Pendor Enhanced** + A안 트윅 11개(`tools\port.ps1`). Improved troop trees는 제외 —
+  병종 외에도 아이템 238·재상 대화 7·파티템플릿·`game_start` 등 자기 병종 설계용 변경을 함께 해서, Immersive 병종과 엇갈림.
+
+방식 (`merge.py`)
+- 모든 레코드의 ID 피연산자를 **이름 기반 심볼**로 바꿔 원본 대비 3-way 병합 → 통합 번호로 재인코딩.
+- I 레코드는 변경이 없으면 원문 그대로 보존. U 전용 신규 항목은 목록 끝에 추가(변수 5, 퀵스트링 7, 스크립트 1, 메뉴 1, 사운드 1, 대화상태 11).
+- 트리거 목록은 원본 트리거와 유사도로 짝지은 뒤 트리거 단위 병합(위치 이동으로 인한 중복 방지).
+- 진짜 충돌 8건은 I 채택: 포로 수용량 공식, 식량 저장 한도, 공성 궁수 배치(I는 위키 9g 적용본), 전리품 포로 처리, 영지 개선 기간, 마상시합 보상 2건, 세력표 한 칸(표기 차이).
+- 중복 기능 제거(I 채택): 경호원 트리거(I에 자체 구현 존재, 6개 섹션), 단순 트리거 1개.
+- 제외: Enhanced '둔기만 사용' 명령 개편 일체(Immersive가 같은 명령을 자체 개편) — `weapon_order`/`switch_weapon`/`blunt_weapons_order`와 이를 쓰는 트리거·전투 UI 변경. Enhanced 미로드 '원격 영지개선' 대화 진입 줄.
+- 자산(`assets.py`): I 모듈 복사 후 Enhanced 쪽 신규 90·변경 77 반영, 양쪽 변경 3개(main.bmp, ui.csv, ACOK_other.brf)는 I.
+- module.ini: 원본/I/순수 Enhanced 3-way. 웅크리기·고급 대형 ON, 나무·풀 메시 모듈판, `missile_damage_speed_power` 1.2 유지.
+
+들어간 것 요약
+- Immersive 전부: 외교 확장, 동료 퀘스트, 월드맵 이벤트, Freelancer, QoL, 신규 병종 6·아이템 13(화기·크라켄 갑옷 등), Immersive 병종 밸런스.
+- Enhanced: 기사단 개편, 원격 영지 개선 건설, 영주 장비 열람, 동적 재배치·재무장, 웅크리기·창 버티기, WFAS 고급 대형, 공성 수비대 돌격 금지, HD 스카이박스·지형·셰이더 등.
+- A안 트윅: Kailin 말 훈련, H 휘파람, 민간인 복장, 효과음 버그 수정, 기사단 승급 보상, 말 위 대화, 행운 감소 제거, 마을 습격 위치, 영주전 마을 장면 끄기 등(경호원은 Immersive 것 사용).
+
+검증
+- `validate.py`: 헤더 수, 모든 ID 피연산자 범위, `call_script` 대상, 대화상태 범위·막다른 상태 → 오류 0.
+- module.ini 리소스 참조 누락 0. 사운드 파일 누락 8개는 원본 PoP와 동일(기존 문제).
+- 로그: `tools\wbmerge\logs\` (merge_log.json, assets_log.json, module.ini.merged).
+- 게임 실행 테스트는 아직 안 함. **새 게임 전용.**
+
 ## 공통 검증
 - 모든 복사본 SHA-256 일치.
 - 세 모듈 모두 module.ini의 `load_mod_resource`/`load_resource`가 가리키는 `.brf` 누락 0.
