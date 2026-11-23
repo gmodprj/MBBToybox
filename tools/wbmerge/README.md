@@ -18,6 +18,10 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `symdecode.py` | 모듈 레코드를 이름 기반 심볼로 해석(테스트용) |
 | `test_identity.py` | 항등 왕복 테스트: B·B·B=B, I·B·B=I, I·I·B=I (토큰 열 비교) |
 | `test_semantic.py` | 의미 보존 테스트: 한쪽만 바꾼 레코드가 결과에서 그 입력과 같은 의미인지 |
+| `port_items.py` | 출발 모듈의 아이템·아이템 트리거를 이름 기준으로 대상 끝에 이식. `--src --dst --list --out [--unlock-npc-skills]`, 게임 `Modules` 아래 출력 금지. 개방 옵션은 대상에 없는 NPC 조건을 플레이어로 바꾸고 범위 피해에 아군 보호 조건을 넣는다 |
+| `test_port_items.py` | 이식 결과 검증: 빈 목록 항등, 기존 레코드 불변, 이식 레코드 의미 동일 |
+| `port_resources.py`, `brfmesh.py` | 이식 아이템이 쓰는 메시·재질·텍스처만 새 BRF로 추출. 메시 기하 바이트는 그대로 복사 |
+| `test_port_resources.py` | 리소스 누락·이름 충돌·메시 바이트·`module.ini` 변경 검증 |
 | `brf.py`, `vc_plan.py`, `vc_import.py` | BRF 재질·텍스처 섹션 처리, VC 장비 이식(개인용) |
 | `diag.py`, `conflicts.py`, `similar.py`, `u_triggers.py`, `dlc_scan.py` | 진단·분석 |
 
@@ -43,6 +47,8 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 ## 보완 이력
 
 - 2026-11-20: 무태그 ID(시그니처 표), 화자 필드, 미션 템플릿 아이템, 아이템 세력, 중복 이름 고유화(PoP 원본에 str 26·trp 3·itm·spr·snd 각 1 중복 — 이전 빌드에서 `itm_helmet_knight_helm_black` 두 번째 레코드가 첫 번째를 덮어쓰던 버그 수정), 헤더 형식 보존, 위치 기반 파일 가드, 항등·의미 테스트 추가.
+
+- 2026-11-23: `port_items.py` 추가. `wbfmt` 읽기·쓰기가 UTF-8 한글의 `0x85`·`0xA0` 바이트를 공백으로 처리하지 않도록 보존(항등 테스트 34파일 불일치 0).
 
 ## 제3자 파일
 
