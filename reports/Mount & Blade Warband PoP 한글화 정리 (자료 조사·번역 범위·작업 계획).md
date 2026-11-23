@@ -2,6 +2,8 @@
 
 Nov 20, 2026 · @claude
 
+> 2026-11-23 이후 실제 한글화는 로컬 `pandol` 번역을 재사용하는 방식으로 대체됐다. 현재 상태는 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`를 따른다.
+
 설치된 `Prophesy of Pendor Complete`(PoP 3.9.5 + Immersive Pendor 0.45b + Al-Aziz 1.5 + Pendor Enhanced 1.0 + 위키 트윅)에 쓸 한글화 자료를 국내외에서 조사하고, 번역 키 2.0만 개를 원본 PoP와 대조해 반영·누락 범위와 작업 계획을 정리했다. 쓸 수 있는 한글화는 네이버 M&B 공식 카페의 본체·PoP 3.9.5 한글패치와 한글 폰트뿐이며(서브모드 한글화는 국내외 모두 없음), 그 패치가 원본 키를 전부 번역했다고 해도 Complete에서 **1.1천 키(영단어 1.2만)가 새로 번역해야 할 몫**으로 남는다.
 
 ## 기준 정보

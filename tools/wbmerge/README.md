@@ -22,6 +22,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `test_port_items.py` | 이식 결과 검증: 빈 목록 항등, 기존 레코드 불변, 이식 레코드 의미 동일 |
 | `port_resources.py`, `brfmesh.py` | 이식 아이템이 쓰는 메시·재질·텍스처만 새 BRF로 추출. 메시 기하 바이트는 그대로 복사 |
 | `test_port_resources.py` | 리소스 누락·이름 충돌·메시 바이트·`module.ini` 변경 검증 |
+| `overlay.py` | 깨끗한 빌드와 완성 모듈의 차이를 저장·재적용. `capture <깨끗한 빌드> <완성 모듈> <오버레이>`, `apply <대상> <오버레이>`, `compare <A> <B>`. 오버레이는 모드 파일을 포함하므로 개인용, git 제외 |
 | `brf.py`, `vc_plan.py`, `vc_import.py` | BRF 재질·텍스처 섹션 처리, VC 장비 이식(개인용) |
 | `diag.py`, `conflicts.py`, `similar.py`, `u_triggers.py`, `dlc_scan.py` | 진단·분석 |
 
@@ -49,6 +50,8 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 - 2026-11-20: 무태그 ID(시그니처 표), 화자 필드, 미션 템플릿 아이템, 아이템 세력, 중복 이름 고유화(PoP 원본에 str 26·trp 3·itm·spr·snd 각 1 중복 — 이전 빌드에서 `itm_helmet_knight_helm_black` 두 번째 레코드가 첫 번째를 덮어쓰던 버그 수정), 헤더 형식 보존, 위치 기반 파일 가드, 항등·의미 테스트 추가.
 
 - 2026-11-23: `port_items.py` 추가. `wbfmt` 읽기·쓰기가 UTF-8 한글의 `0x85`·`0xA0` 바이트를 공백으로 처리하지 않도록 보존(항등 테스트 34파일 불일치 0).
+
+- 2026-11-23: `port_resources.py`가 장갑의 `_r` 메시를 함께 옮기고 분리 텍스처를 소문자 `.dds`로 기록하도록 수정. `overlay.py` 추가, 재빌드 결과가 완성 모듈과 파일 5,890개 모두 바이트 일치.
 
 ## 제3자 파일
 

@@ -39,7 +39,7 @@
 | --- | --- |
 | 게임 설치 폴더 | `E:\SteamLibrary\steamapps\common\MountBlade Warband` |
 | 모드 폴더 | `<설치 폴더>\Modules`, 창작마당 `E:\SteamLibrary\steamapps\workshop\content\48700\<id>` (PoP 3.9.5 = `875202420`) |
-| 세이브 / 프로필 | `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\Savegames\<모듈>` (OneDrive 문서 폴더 리디렉션 상태) |
+| 세이브 / 프로필 | 기본 실행: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\Savegames\<모듈>`. **WSE2 실행(현재)**: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband WSE2\<모듈>\Savegames` (OneDrive 문서 폴더 리디렉션 상태) |
 | 설정 파일 | `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\rgl_config.txt`, 레지스트리 `HKCU\Software\MountAndBladeWarbandKeys`(`last_module_warband`) |
 | 로그 파일 | `<설치 폴더>\rgl_log.txt` — 실행마다 새로 씀, **게임 종료 시 기록됨**(실행 중에는 갱신 안 됨, 이 PC에서 관찰) |
 | 클라우드 동기화 | 문서 폴더가 OneDrive 아래에 있음 |
@@ -52,8 +52,8 @@
 - 폰트 형식: `font_data.xml`(헤더 width·height·padding·font_size·font_scale·line_spacing, 글자별 code·page·u·v·w·h·preshift·yadjust·postshift — w·h는 끝 좌표로 보임) + `font.dds`(루트 영문 DXT3 2048×1024, cns DXT3 2048×3660 글자 6,991개, PoP 영문 폰트 DXT5 2048×1024). Pillow 12.1.1이 DXT3 DDS 저장 가능(확인).
 - 언어별 폰트: 게임 루트에 `Data\languages\cns\font_data.xml` + `Textures\languages\cns\font.dds`(cnt도 같음) 구조가 있음. 모듈 수준 언어별 폰트 인식은 미확인.
 - 키 추출·비교 도구: `tools/l10n/`.
-- 로컬 `Modules\pandol`의 `languages\en`은 영어가 아니라 한국어 CSV이고(2026-11-23 확인), 모듈 폰트 `Data\font_data.xml`·`Textures\font.dds`에 한글 2,350자가 있다. `cns`·`cnt`는 서로 같은 중국어 파일이다. Complete 키 대비 재사용 94.4%이고, 2026-11-23 품질 수정과 누락 번역까지 거친 1.9만 키(96.9%)와 `item_modifiers`·`skins`를 Complete `languages\en`에 적용했다(최종 적용본의 게임 표시는 미확인). pandol CSV에는 txt 원문이 같아도 다른 내용이 붙은 키가 있다(숫자만 있는 `qstr_*`, 안내 페이지 등). 상세는 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
-- txt의 `{!}` 접두 문자열은 CSV 번역 대상이 아니다. 2026-11-23 Complete의 화면 표시 문자열 207개는 `{!}`를 유지한 채 txt 글자를 UTF-8 한국어로 교체했다(WSE2 x64에서 로드·세이브·정상 종료 확인, 화면 표시는 미확인).
+- 로컬 `Modules\pandol`의 `languages\en`은 영어가 아니라 한국어 CSV이고(2026-11-23 확인), 모듈 폰트 `Data\font_data.xml`·`Textures\font.dds`에 한글 2,350자가 있다. `cns`·`cnt`는 서로 같은 중국어 파일이다. Complete 키 대비 재사용 94.4%이고, 2026-11-23 품질 수정과 누락 번역까지 거친 1.9만 키(96.9%)와 `item_modifiers`·`skins`를 Complete `languages\en`에 적용했다(사용자가 게임 표시 문제없음을 확인). pandol CSV에는 txt 원문이 같아도 다른 내용이 붙은 키가 있다(숫자만 있는 `qstr_*`, 안내 페이지 등). 상세는 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
+- txt의 `{!}` 접두 문자열은 CSV 번역 대상이 아니다. 2026-11-23 Complete의 화면 표시 문자열 207개는 `{!}`를 유지한 채 txt 글자를 UTF-8 한국어로 교체했다(WSE2 x64에서 로드·세이브·정상 종료 확인, 사용자가 화면 표시 문제없음을 확인).
 - 트리거 값: `ti_on_agent_hit` -28, `ti_on_init_item` -50, `ti_on_weapon_attack` -51, `ti_on_missile_hit` -52, `ti_on_shield_hit` -80 (wreck `integrated/header_triggers.py`).
 
 - 창작마당 모듈 폴더를 직접 수정하면 Steam 업데이트·검증 시 되돌아감 → `Modules`로 복사해 작업.
@@ -85,8 +85,8 @@
 - `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` — Nov 20, 2026
 - `reports/Mount & Blade Warband PoP 통합 모듈 설치 정리 (Immersive·Enhanced·위키 트윅).md` — Nov 20, 2026 (현재 구성: `Modules\Prophesy of Pendor Complete` 단일 모듈, `tools/build_complete.ps1`로 재생성)
 - `reports/Mount & Blade Warband PoP Reports 메뉴 넘침 정리 (치트 모드·Resume travelling).md` — Nov 20, 2026
-- `reports/Mount & Blade Warband PoP 한글화 정리 (자료 조사·번역 범위·작업 계획).md` — Nov 20, 2026 (한글화 자료 조사 — 사용 가능한 자료 없음, Complete 번역 범위, 폰트 제작·원문 번역 계획)
-- `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md` — Nov 23, 2026 (pandol 한국어 재사용, 누락 번역, 아이템·스킬 이관 계획)
+- `reports/Mount & Blade Warband PoP 한글화 정리 (자료 조사·번역 범위·작업 계획).md` — Nov 20, 2026 (초기 조사. 실제 한글화는 아래 pandol 문서로 대체됨)
+- `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md` — Nov 23, 2026 (pandol 한국어 재사용, 아이템 1,170개·효과·설명·획득 경로 이관, 재빌드 오버레이)
 - `reports/Mount & Blade Warband PoP PCTF 사전 조사 정리 (엔진 제약·승급 구조·설계 수정점).md` — Nov 23, 2026 (커스텀 병종 시스템 사전 조사. 승급 대상·병종 플래그를 쓰는 연산은 Native 헤더와 WSE2 SDK에 없음, 승급 대상은 병종당 최대 2개)
 - `reports/Mount & Blade Warband PoP PCTF Phase 0 Audit 정리 (병종 ID·슬롯·승급·메뉴).md` — Nov 23, 2026 (Complete 기준 병종 ID·슬롯·승급·메뉴 Audit. Complete는 WSE2 전용 연산을 쓰지 않음, 재현 도구 `tools/pctf/phase0_audit.py`)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
