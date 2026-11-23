@@ -19,14 +19,20 @@ TAG_NAMES = {
 }
 
 
+# latin-1로 읽으면 UTF-8 한글의 0x85·0xA0 바이트가 str.split()에서 공백으로 처리된다.
+# 읽을 때 사용자 영역 문자로 바꾸고 쓸 때 되돌려 바이트를 그대로 보존한다.
+_PROTECT = {0x85: 0xE085, 0xA0: 0xE0A0}
+_RESTORE = {v: k for k, v in _PROTECT.items()}
+
+
 def read_lines(path):
     with open(path, 'rb') as f:
-        return f.read().decode(ENC).split('\r\n')
+        return f.read().decode(ENC).translate(_PROTECT).split('\r\n')
 
 
 def write_lines(path, lines):
     with open(path, 'wb') as f:
-        f.write('\r\n'.join(lines).encode(ENC))
+        f.write('\r\n'.join(lines).translate(_RESTORE).encode(ENC))
 
 
 # ---------------------------------------------------------------- 이름 목록

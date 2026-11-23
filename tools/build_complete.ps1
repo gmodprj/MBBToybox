@@ -3,9 +3,10 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
-사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>]
+사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay]
+build\pandol_overlay가 있으면 마지막에 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 이 단계를 건너뛴다.
 #>
-param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete")
+param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $buildRoot = Join-Path $repoRoot 'build'
@@ -102,5 +103,16 @@ foreach ($ln in Get-Content "$Dst\module.ini") {
 }
 Need ($missing.Count -eq 0) "module.ini 리소스 누락: $($missing -join ', ')"
 Write-Output "  리소스 참조 누락 0"
+
+$overlay = Join-Path $buildRoot 'pandol_overlay'
+if ($NoOverlay) {
+  Step '8. 한글화·pandol 이관 오버레이: 건너뜀 (-NoOverlay)'
+} elseif (Test-Path -LiteralPath (Join-Path $overlay 'overlay_manifest.json')) {
+  Step '8. 한글화·pandol 이관 오버레이 적용'
+  Invoke-PyTool @("$toolDir\overlay.py", 'apply', $Dst, $overlay)
+  Invoke-PyTool @("$toolDir\validate.py", $Dst)
+} else {
+  Step '8. 한글화·pandol 이관 오버레이: 없음 (기본 통합 모듈만 빌드)'
+}
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

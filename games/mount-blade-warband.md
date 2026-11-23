@@ -2,7 +2,7 @@
 
 > 사실만 적는다. 규칙은 `CLAUDE.md`에 둔다.
 
-마지막 갱신: 2026-11-20
+마지막 갱신: 2026-11-23
 
 ## 1. 기본
 
@@ -22,7 +22,7 @@
 | 항목 | 내용 | 확인일 |
 | --- | --- | --- |
 | 방식 | 엔진 기본 모듈 방식: `Modules\<모듈>` 폴더 + `module.ini`, 런처에서 모듈 선택. Steam 창작마당 모듈은 `workshop\content\48700\<id>` | 2026-11-20 |
-| 로더·프레임워크 | 없음. 선택: WSE2(별도 exe `mb_warband_wse2.exe`, 자체 셰이더 형식 — 모듈 동봉 fxo와 충돌 가능) | 2026-11-20 |
+| 로더·프레임워크 | WSE2 설치됨. 2026-11-23 Complete를 `mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`로 실행 중인 것을 확인(`wse2_launcher.exe` 있음). 자체 셰이더 형식 — 모듈 동봉 fxo와 충돌 가능 | 2026-11-23 |
 | 필요 런타임 | 게임: 없음. 병합 도구: Python 3(`py -I -X utf8`). WSE2: x86 VC++ 2013(커뮤니티 안내) | 2026-11-20 |
 | 주요 모드 저장소 | Nexus Mods `mbwarband`, Steam 창작마당, ModDB | 2026-11-20 |
 | 모드 관리자 | 없음(수동 복사). Vortex 지원 미확인 | 2026-11-20 |
@@ -39,7 +39,7 @@
 | --- | --- |
 | 게임 설치 폴더 | `E:\SteamLibrary\steamapps\common\MountBlade Warband` |
 | 모드 폴더 | `<설치 폴더>\Modules`, 창작마당 `E:\SteamLibrary\steamapps\workshop\content\48700\<id>` (PoP 3.9.5 = `875202420`) |
-| 세이브 / 프로필 | `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\Savegames\<모듈>` (OneDrive 문서 폴더 리디렉션 상태) |
+| 세이브 / 프로필 | 기본 실행: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\Savegames\<모듈>`. **WSE2 실행(현재)**: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband WSE2\<모듈>\Savegames` (OneDrive 문서 폴더 리디렉션 상태) |
 | 설정 파일 | `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\rgl_config.txt`, 레지스트리 `HKCU\Software\MountAndBladeWarbandKeys`(`last_module_warband`) |
 | 로그 파일 | `<설치 폴더>\rgl_log.txt` — 실행마다 새로 씀, **게임 종료 시 기록됨**(실행 중에는 갱신 안 됨, 이 PC에서 관찰) |
 | 클라우드 동기화 | 문서 폴더가 OneDrive 아래에 있음 |
@@ -52,6 +52,9 @@
 - 폰트 형식: `font_data.xml`(헤더 width·height·padding·font_size·font_scale·line_spacing, 글자별 code·page·u·v·w·h·preshift·yadjust·postshift — w·h는 끝 좌표로 보임) + `font.dds`(루트 영문 DXT3 2048×1024, cns DXT3 2048×3660 글자 6,991개, PoP 영문 폰트 DXT5 2048×1024). Pillow 12.1.1이 DXT3 DDS 저장 가능(확인).
 - 언어별 폰트: 게임 루트에 `Data\languages\cns\font_data.xml` + `Textures\languages\cns\font.dds`(cnt도 같음) 구조가 있음. 모듈 수준 언어별 폰트 인식은 미확인.
 - 키 추출·비교 도구: `tools/l10n/`.
+- 로컬 `Modules\pandol`의 `languages\en`은 영어가 아니라 한국어 CSV이고(2026-11-23 확인), 모듈 폰트 `Data\font_data.xml`·`Textures\font.dds`에 한글 2,350자가 있다. `cns`·`cnt`는 서로 같은 중국어 파일이다. Complete 키 대비 재사용 94.4%이고, 2026-11-23 품질 수정과 누락 번역까지 거친 1.9만 키(96.9%)와 `item_modifiers`·`skins`를 Complete `languages\en`에 적용했다(사용자가 게임 표시 문제없음을 확인). pandol CSV에는 txt 원문이 같아도 다른 내용이 붙은 키가 있다(숫자만 있는 `qstr_*`, 안내 페이지 등). 상세는 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
+- txt의 `{!}` 접두 문자열은 CSV 번역 대상이 아니다. 2026-11-23 Complete의 화면 표시 문자열 207개는 `{!}`를 유지한 채 txt 글자를 UTF-8 한국어로 교체했다(WSE2 x64에서 로드·세이브·정상 종료 확인, 사용자가 화면 표시 문제없음을 확인).
+- 트리거 값: `ti_on_agent_hit` -28, `ti_on_init_item` -50, `ti_on_weapon_attack` -51, `ti_on_missile_hit` -52, `ti_on_shield_hit` -80 (wreck `integrated/header_triggers.py`).
 
 - 창작마당 모듈 폴더를 직접 수정하면 Steam 업데이트·검증 시 되돌아감 → `Modules`로 복사해 작업.
 - Steam "게임 파일 무결성 검사"는 본체 `Textures`·`TexturesHD`를 원래대로 복원할 수 있음.
@@ -63,7 +66,7 @@
 | --- | --- | --- | --- |
 | 2026-11-20 | PoP에서 물 위에 소 텍스처 | 본체 `TexturesHD` (PoP 공식 알려진 문제) | 본체 `TexturesHD` 비활성화(현재 `TexturesHD_backup`으로 이름 변경됨) |
 | 2026-11-20 | 펜도르 한글패치 후 메인 화면·설정 메뉴가 영어 | 본체 한글패치(루트 `languages\ko`) 없이 PoP 패치만 넣음(커뮤니티 보고) | 본체 한국어 패치도 함께 설치 |
-| 2026-11-20 | WSE2에서 펜도르 한글이 이상하게 표시 | 미확인(커뮤니티 보고) | WSE2와 한글패치 동시 사용 피함 |
+| 2026-11-20 | WSE2에서 펜도르 한글이 이상하게 표시 | 미확인(커뮤니티 보고) | 2026-11-23 이 PC의 WSE2 x64 + Complete + pandol 폰트에서 캐릭터 생성 메뉴 한글 정상 확인. 다른 화면은 미확인 |
 | 2026-11-20 | `UNABLE TO MAP SOUND/PRESENTATION/GAME SCRIPT CODE` 경고 10줄 | PoP가 엔진 선택 훅을 정의하지 않음(원본 PoP에서도 동일) | 무시 가능 |
 | 2026-11-20 | `get_object failed for body: bo_tree_*`, `bo_rock_g` | Pendor Enhanced가 원본 나무 리소스를 끄고 자체 메시로 교체, 충돌체가 꺼진 원본 brf에만 있음 → 나무·바위 충돌 판정 누락 | 미해결(충돌체 추출 brf 추가 또는 원본 나무 리소스 복귀) |
 | 2026-11-20 | `get_object failed for texture: flying_bullet` | Immersive Pendor `firearm_pack.brf`가 참조하는 텍스처 미동봉 | 미해결(외형 문제) |
@@ -72,12 +75,19 @@
 | 2026-11-20 | 태그 없이 기록된 ID: 원본 PoP 연산에 fac 2·trp 10·itm 1건, 문자열 레지스터 다수 | 컴파일러가 일부 매개변수를 태그 없이 기록 | 병합 시 연산 시그니처로 판정(`tools/wbmerge/sigs.py`) |
 | 2026-11-20 | 치트 모드에서 Reports 메뉴의 `Resume travelling`이 화면 밖으로 밀려 메뉴를 못 나감 | Immersive가 옵션 1개 추가(17개) + 머리글 10줄 중 빈 줄 3줄. 게임 메뉴는 스크롤 없음 | 머리글 빈 줄 제거(FIX-1)만으로는 여전히 잘림 → 보고서 5개를 하위 메뉴 `menu_reports_more`로 분리(FIX-2, `tools/wbmerge/postfix.py`). 게임에서 해결 확인(2026-11-20). 메뉴 옵션은 머리글 길이와 별개로 표시 개수 한계가 있는 것으로 보임(치트 OFF 15개는 표시됨) |
 | 2026-11-20 | 사운드 파일 8개 없음(`man_pain_cwe_*`, `woman_grunt_*`, `empty.wav`, `town_loop_4.ogg`) | PoP 3.9.5 원본에서도 동일 | 무시 가능 |
+| 2026-11-23 | 이식한 장갑의 `Unable to find LOD mesh *_r` | 아이템에는 `_L` 메시만 적혀 있고 엔진이 `_R`을 따로 찾음 | 장갑 이식 시 `_r` 메시와 LOD를 함께 옮김(`port_resources.py`) |
+| 2026-11-23 | 재질이 텍스처를 찾지 못함(`Unable to find texture pp_*`) | BRF 텍스처 레코드의 확장자가 대문자 `.DDS` | 레코드를 소문자 `.dds`로 기록 |
+| 2026-11-23 | 인벤토리 추가 설명이 서로 겹침 | `game_get_item_extra_text`의 칸 하나가 한 줄 높이로 잡혀 여러 줄 문자열이 다음 칸을 덮음 | 한 줄 항목을 앞 칸에, 여러 줄 설명을 마지막 7번 칸에 배치. 게임에서 해결 확인 |
+| 2026-11-23 | pandol 아이템 설명이 다음 아이템의 글로 표시됨 | 설명 스크립트의 문자열 번호가 일부 구간에서 한 칸 밀린 것으로 판단 | Complete 이식 시 번호-1로 복원, 확정 불가 항목은 제외 |
 
 ## 6. 관련 정리 문서
 
 - `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` — Nov 20, 2026
 - `reports/Mount & Blade Warband PoP 통합 모듈 설치 정리 (Immersive·Enhanced·위키 트윅).md` — Nov 20, 2026 (현재 구성: `Modules\Prophesy of Pendor Complete` 단일 모듈, `tools/build_complete.ps1`로 재생성)
 - `reports/Mount & Blade Warband PoP Reports 메뉴 넘침 정리 (치트 모드·Resume travelling).md` — Nov 20, 2026
-- `reports/Mount & Blade Warband PoP 한글화 정리 (자료 조사·번역 범위·작업 계획).md` — Nov 20, 2026 (한글화 자료 조사 — 사용 가능한 자료 없음, Complete 번역 범위, 폰트 제작·원문 번역 계획)
+- `reports/Mount & Blade Warband PoP 한글화 정리 (자료 조사·번역 범위·작업 계획).md` — Nov 20, 2026 (초기 조사. 실제 한글화는 아래 pandol 문서로 대체됨)
+- `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md` — Nov 23, 2026 (pandol 한국어 재사용, 아이템 1,170개·효과·설명·획득 경로 이관, 재빌드 오버레이)
+- `reports/Mount & Blade Warband PoP PCTF 사전 조사 정리 (엔진 제약·승급 구조·설계 수정점).md` — Nov 23, 2026 (커스텀 병종 시스템 사전 조사. 승급 대상·병종 플래그를 쓰는 연산은 Native 헤더와 WSE2 SDK에 없음, 승급 대상은 병종당 최대 2개)
+- `reports/Mount & Blade Warband PoP PCTF Phase 0 Audit 정리 (병종 ID·슬롯·승급·메뉴).md` — Nov 23, 2026 (Complete 기준 병종 ID·슬롯·승급·메뉴 Audit. Complete는 WSE2 전용 연산을 쓰지 않음, 재현 도구 `tools/pctf/phase0_audit.py`)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)
