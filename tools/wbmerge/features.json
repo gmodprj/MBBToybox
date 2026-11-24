@@ -1,0 +1,32 @@
+{
+ "about": "pandol 고유 기능 목록(F1). 근거: reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md. seeds는 종류:이름(script, prsnt, menu, var). hooks는 F3에서 채운다.",
+ "features": [
+  {"key": "inventory_sort", "name": "인벤토리 정렬", "stage": 1, "seeds": ["script:sort_troop_inventory_by_item_type", "script:sort_food"], "hooks": []},
+  {"key": "party_sort", "name": "부대 정렬", "stage": 1, "seeds": ["script:sort_party_by_troop_level"], "hooks": []},
+  {"key": "auto_prisoners", "name": "자동 포로 구출·획득", "stage": 1, "seeds": ["var:g_auto_rescue_soldiers", "var:g_auto_take_prisoners"], "hooks": []},
+  {"key": "auto_sell", "name": "전리품 자동 판매", "stage": 1, "seeds": ["var:g_price_threshold_for_picking", "script:auto_sell", "script:auto_sell_all", "script:loot_auto_sell", "prsnt:prsnt_set_price_threshold", "menu:menu_NPC_auto_sell"], "hooks": []},
+  {"key": "kill_count", "name": "처치 수 통계", "stage": 1, "seeds": ["var:g_print_kill_count_include_soldiers", "script:print_kill_count_to_s0_new"], "hooks": []},
+  {"key": "party_strength", "name": "월드맵 전투력 표시", "stage": 1, "seeds": ["var:g_party_strength"], "hooks": []},
+  {"key": "military_report", "name": "군사 동향·식량 보고", "stage": 1, "seeds": ["var:g_visible_battle_message", "var:g_food_consumption_display_message", "script:food_consumption_display_message"], "hooks": []},
+  {"key": "patrol_alert", "name": "순찰 알림 축소", "stage": 1, "seeds": ["var:g_no_message_about_enemy_patrol"], "hooks": []},
+  {"key": "battle_minimap", "name": "전장 미니맵", "stage": 1, "seeds": ["var:g_mini_map", "prsnt:prsnt_mini_map"], "hooks": []},
+  {"key": "faction_relations", "name": "세력 관계 화면", "stage": 1, "seeds": ["prsnt:prsnt_relations_with_factions", "prsnt:prsnt_faction_relations_report", "prsnt:prsnt_relations_with_lords_by_faction"], "hooks": []},
+  {"key": "horses_fade_out", "name": "주인 없는 말 이탈", "stage": 2, "seeds": ["var:g_horses_fade_out", "script:horses_fade_out"], "hooks": []},
+  {"key": "blood_inc", "name": "강인함 체력 회복", "stage": 2, "seeds": ["var:g_blood_inc", "script:blood_inc"], "hooks": []},
+  {"key": "horse_speed", "name": "말 부상 감속", "stage": 2, "seeds": ["var:g_horse_speed_system"], "hooks": []},
+  {"key": "fall_damage", "name": "기수 낙마 피해", "stage": 2, "seeds": ["var:g_agent_fall_off_the_horse", "script:agent_fall_off_the_horse"], "hooks": []},
+  {"key": "lance_break", "name": "기병창 파손", "stage": 2, "seeds": ["var:g_lance_broke", "script:lance_broke"], "hooks": []},
+  {"key": "battle_horn", "name": "전투 나팔", "stage": 2, "seeds": ["var:g_battle_horn", "var:g_horn_attacker", "var:g_horn_defender"], "hooks": []},
+  {"key": "perform_soldier", "name": "기절 후 병사 조종", "stage": 2, "seeds": ["var:g_perform_a_soilder", "script:perform_a_soilder"], "hooks": []},
+  {"key": "shooter_ai", "name": "보병 사격 AI", "stage": 3, "seeds": ["var:g_shooter_ai", "script:shooter_ai"], "hooks": []},
+  {"key": "lancer_shield_ai", "name": "창기병·방패 AI", "stage": 3, "seeds": ["script:lancer_ai", "script:shield_ai"], "hooks": []},
+  {"key": "weapon_exchange", "name": "AI 무기 교체", "stage": 3, "seeds": ["var:g_weapon_exchanged", "script:loot_the_best_weapons_for_troop"], "hooks": []},
+  {"key": "encumbrance", "name": "장비 무게 페널티", "stage": 3, "seeds": ["var:g_encumbrance_penalty", "script:get_total_equipment_weight"], "hooks": []},
+  {"key": "blood_bar", "name": "체력바 UI", "stage": 3, "seeds": ["script:blood_bar_show_ui_func"], "hooks": []},
+  {"key": "centers_sort", "name": "주둔군·AI 부대 정렬", "stage": 3, "seeds": ["var:g_centers_sort", "var:g_partys_sort"], "hooks": []},
+  {"key": "weapon_sets", "name": "NPC 무기 2세트", "stage": 3, "seeds": ["var:g_weapons_set_no", "script:hero_toggle_weapons_set", "script:all_toggle_weapons_set"], "hooks": []},
+  {"key": "soldier_armament", "name": "병사 장비 보기", "stage": 3, "seeds": ["prsnt:prsnt_soldier_armament", "script:init_show_soldier_armament"], "hooks": []},
+  {"key": "equip_npcs", "name": "NPC 장비 화면", "stage": 3, "seeds": ["prsnt:prsnt_equip_npcs", "script:npc_select_items"], "hooks": []},
+  {"key": "start_choice", "name": "시작 선택지", "stage": 3, "seeds": ["menu:menu_start_game_choice", "menu:menu_start_game_open_ammo_decrease_or_not", "menu:menu_start_game_kingdoms_have_accomplished_reformation_or_not", "menu:menu_start_game_build_all_knighthoods_or_not", "menu:menu_start_game_knights_mode"], "hooks": []}
+ ]
+}
