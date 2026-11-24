@@ -1,0 +1,32 @@
+# 빌드 10단계에서 이식할 pandol 기능 키(features.json). 한 줄에 하나, # 뒤는 주석.
+# 비어 있으면 이식하지 않는다(항등). 고른 기능은 설정 화면에 나오고 처음에는 꺼져 있다.
+# 2026-11-24 F3: 1단계 중 훅이 있는 7개(party_sort는 pandol에 플레이어용 훅이 없어 제외).
+inventory_sort
+auto_prisoners
+kill_count
+# party_strength  (2026-11-24 게임 내에서 지도에 문구가 표시되지 않음. 트리거 실행·문구 설정까지는 확인, 원인 미확인)
+military_report
+patrol_alert
+battle_minimap
+# 2026-11-24 F4: 2단계 전투 옵션 5개(battle_horn은 사기 시스템 의존, perform_soldier는 pandol 전용 병종 필요로 제외)
+horses_fade_out
+blood_inc
+horse_speed
+fall_damage
+lance_break
+# 2026-11-24 F5: 3단계 AI·장비 중 이식 가능한 5개(나머지 5개는 pandol 전용 병종·메시·템플릿 필요)
+shooter_ai
+lancer_shield_ai
+weapon_exchange
+encumbrance
+centers_sort
+# 2026-11-24 F6: 사용자가 고른 세계 시스템 10개 중 7개(kingdom_reform은 pandol 전용 병종 필요, village_recruit·merc_contract는 대화 훅 필요로 보류)
+lord_convert_prisoners
+lord_garrison
+lord_sell_prisoners
+faction_restoration
+enemy_land_slow
+prisoner_escape
+village_assistance
+# 2026-11-24 대화 훅: 신규 마을 모병(계약 용병단은 전용 템플릿·병종 필요로 보류)
+village_recruit

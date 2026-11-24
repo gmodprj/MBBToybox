@@ -1,0 +1,30 @@
+# 2026-11-20 B=E:/SteamLibrary/steamapps/workshop/content/48700/875202420 C=E:/SteamLibrary/steamapps/common/MountBlade Warband/Modules/Prophesy of Pendor Complete
+cat                   B      C   same    chg    new    rm      wC    wNew    wChg
+dialogs            4061   4435   4034     24    377     3   66397    5697     251
+game_strings       4685   4748   4684      1     63     0  111528     942       6
+quick_strings      2925   2981   2923      1     57     1   33058     799      90
+game_menus         1421   1687   1414      3    270     4   11514    3134      58
+troops             2287   2299   2177    110     12     0    4535      12     260
+item_kinds         3144   3326   3144      0    182     0    9950     660       0
+parties             213    213    213      0      0     0     367       0       0
+party_templates     157    158    157      0      1     0     413       2       0
+factions             70     70     70      0      0     0     155       0       0
+quests               77     88     74      3     11     0     337      36      15
+info_pages           24     24     24      0      0     0    8958       0       0
+skills               84     84     84      0      0     0     545       0       0
+TOTAL             19148  20113  18998    142    973     8  247757   11282     680
+
+cat                   C   same  shift   text   need  stale
+dialogs            4435   4034     11     22    368     24
+game_strings       4748   4684      0      0     64      1
+quick_strings      2981   2923      0      0     58      1
+game_menus         1687   1414      0      5    268      3
+troops             2299   2177      0      8    114    110
+item_kinds         3326   3144      0      0    182      0
+parties             213    213      0      0      0      0
+party_templates     158    157      0      0      1      0
+factions             70     70      0      0      0      0
+quests               88     74      0      0     14      3
+info_pages           24     24      0      0      0      0
+skills               84     84      0      0      0      0
+TOTAL             20113  18998     11     35   1069    142

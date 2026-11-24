@@ -1,0 +1,1239 @@
+{
+ "about": "pandol 고유 기능 목록(F1). 근거: reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md. seeds는 종류:이름(script, prsnt, menu, var). hooks 형식은 pf_hooks.py 머리말.",
+ "features": [
+  {
+   "key": "inventory_sort",
+   "name": "인벤토리 정렬",
+   "stage": 1,
+   "seeds": [
+    "script:sort_troop_inventory_by_item_type",
+    "script:sort_food"
+   ],
+   "hooks": [
+    {
+     "type": "menu_option",
+     "menu": "menu_camp_action",
+     "id": "mno_pf_sort_inventory",
+     "text": "인벤토리 정렬",
+     "src_menu": "menu_camp",
+     "src_option": "mno_camp_sort_inventory",
+     "before_last": true
+    }
+   ],
+   "toggles": []
+  },
+  {
+   "key": "party_sort",
+   "name": "부대 정렬",
+   "stage": 1,
+   "seeds": [
+    "script:sort_party_by_troop_level"
+   ],
+   "hooks": [],
+   "toggles": [],
+   "note": "pandol은 이 스크립트를 영주 주둔군 교환(단순 트리거)에서만 부른다. 플레이어용 훅이 없어 보류(2026-11-24 F3 조사)."
+  },
+  {
+   "key": "auto_prisoners",
+   "name": "자동 포로 구출·획득",
+   "stage": 1,
+   "seeds": [
+    "var:g_auto_rescue_soldiers",
+    "var:g_auto_take_prisoners"
+   ],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "menu:menu_total_victory",
+     "part": "head",
+     "anchor": [
+      "change_screen_exchange_with_party p_temp_party"
+     ],
+     "mode": "after",
+     "src": "menu:menu_total_victory",
+     "src_from": [
+      "try_begin",
+      "!eq g_auto_take_prisoners 0"
+     ],
+     "blocks": 2,
+     "fresh_locals_from": 55
+    }
+   ],
+   "toggles": [
+    "g_auto_rescue_soldiers",
+    "g_auto_take_prisoners"
+   ]
+  },
+  {
+   "key": "auto_sell",
+   "name": "전리품 자동 판매",
+   "stage": 1,
+   "seeds": [
+    "var:g_price_threshold_for_picking",
+    "script:auto_sell",
+    "script:auto_sell_all",
+    "script:loot_auto_sell",
+    "prsnt:prsnt_set_price_threshold",
+    "menu:menu_NPC_auto_sell"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "kill_count",
+   "name": "처치 수 통계",
+   "stage": 1,
+   "seeds": [
+    "var:g_print_kill_count_include_soldiers",
+    "script:print_kill_count_to_s0_new"
+   ],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "menu:menu_battle_debrief",
+     "part": "head",
+     "anchor": [
+      "call_script print_kill_count_to_s0"
+     ],
+     "mode": "replace",
+     "src": "menu:menu_battle_debrief",
+     "src_from": [
+      "try_begin",
+      "eq g_print_kill_count_include_soldiers 0"
+     ],
+     "blocks": 1
+    }
+   ],
+   "toggles": [
+    "g_print_kill_count_include_soldiers"
+   ]
+  },
+  {
+   "key": "party_strength",
+   "name": "월드맵 전투력 표시",
+   "stage": 1,
+   "seeds": [
+    "var:g_party_strength"
+   ],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_anchor": [
+      "!eq g_party_strength 0"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_party_strength"
+   ]
+  },
+  {
+   "key": "military_report",
+   "name": "군사 동향·식량 보고",
+   "stage": 1,
+   "seeds": [
+    "var:g_visible_battle_message",
+    "var:g_food_consumption_display_message",
+    "script:food_consumption_display_message"
+   ],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "simple:",
+     "target_simple": [
+      "!eq freelancer_state 1",
+      "eq g_player_is_captive 0",
+      "party_get_num_companion_stacks :l0 p_main_party"
+     ],
+     "mode": "end",
+     "src": "simple:",
+     "src_simple": [
+      "eq g_player_is_captive 0",
+      "party_get_num_companion_stacks :l0 p_main_party",
+      "assign :l1 0"
+     ],
+     "src_from": [
+      "try_begin",
+      "!eq g_food_consumption_display_message 0"
+     ],
+     "blocks": 1,
+     "fresh_locals_from": 8
+    },
+    {
+     "type": "splice",
+     "target": "script:decide_faction_ai",
+     "anchor": [
+      "try_begin",
+      "eq cheat_mode 1",
+      "str_store_faction_name 5 :l0",
+      "display_message str_s5_begins_offensive",
+      "end_try"
+     ],
+     "mode": "replace",
+     "src": "script:decide_faction_ai",
+     "src_from": [
+      "try_begin",
+      "!eq g_visible_battle_message 0"
+     ],
+     "blocks": 1,
+     "fresh_locals_from": 53
+    }
+   ],
+   "toggles": [
+    "g_visible_battle_message",
+    "g_food_consumption_display_message"
+   ]
+  },
+  {
+   "key": "patrol_alert",
+   "name": "순찰 알림 축소",
+   "stage": 1,
+   "seeds": [
+    "var:g_no_message_about_enemy_patrol"
+   ],
+   "hooks": [
+    {
+     "type": "replace_record",
+     "target": "script:process_alarms",
+     "src": "script:process_alarms"
+    }
+   ],
+   "toggles": [
+    "g_no_message_about_enemy_patrol"
+   ]
+  },
+  {
+   "key": "battle_minimap",
+   "name": "전장 미니맵",
+   "stage": 1,
+   "seeds": [
+    "var:g_mini_map",
+    "prsnt:prsnt_mini_map"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_mini_map 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_castle_attack_walls_belfry",
+      "mst_castle_attack_walls_ladder",
+      "mst_bandit_lair"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_mini_map"
+   ]
+  },
+  {
+   "key": "faction_relations",
+   "name": "세력 관계 화면",
+   "stage": 1,
+   "seeds": [
+    "prsnt:prsnt_relations_with_factions",
+    "prsnt:prsnt_faction_relations_report",
+    "prsnt:prsnt_relations_with_lords_by_faction"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "horses_fade_out",
+   "name": "주인 없는 말 이탈",
+   "stage": 2,
+   "seeds": [
+    "var:g_horses_fade_out",
+    "script:horses_fade_out"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_horses_fade_out 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_horses_fade_out"
+   ]
+  },
+  {
+   "key": "blood_inc",
+   "name": "강인함 체력 회복",
+   "stage": 2,
+   "seeds": [
+    "var:g_blood_inc",
+    "script:blood_inc"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_blood_inc 0"
+     ],
+     "targets": [
+      "mst_bandits_at_night",
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_castle",
+      "mst_besiege_inner_battle_town_center",
+      "mst_castle_attack_walls_defenders_sally",
+      "mst_castle_attack_walls_belfry",
+      "mst_castle_attack_walls_ladder",
+      "mst_sneak_caught_fight",
+      "mst_bandit_lair"
+     ],
+     "drop": [
+      "eq astraea_aid_snd 3",
+      "particle_system_burst psys_astraea_blessing 22 100",
+      "display_log_message qstr_Astraea_blessing 3211208"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_blood_inc"
+   ],
+   "note": "pandol은 아스트라이아 축복(astraea_aid_snd=3)일 때만 동작. Complete는 이 값의 설정 경로가 달라 조건·문구·파티클을 빼고 60초마다 강철 피부만큼 회복만 이식."
+  },
+  {
+   "key": "horse_speed",
+   "name": "말 부상 감속",
+   "stage": 2,
+   "seeds": [
+    "var:g_horse_speed_system"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "try_for_agents :l0",
+      "agent_is_alive :l0",
+      "agent_is_human :l0",
+      "agent_get_horse :l1 :l0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_arena_melee_fight"
+     ],
+     "guard": true
+    }
+   ],
+   "toggles": [
+    "g_horse_speed_system"
+   ]
+  },
+  {
+   "key": "fall_damage",
+   "name": "기수 낙마 피해",
+   "stage": 2,
+   "seeds": [
+    "var:g_agent_fall_off_the_horse",
+    "script:agent_fall_off_the_horse"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_agent_fall_off_the_horse 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_arena_melee_fight"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_agent_fall_off_the_horse"
+   ]
+  },
+  {
+   "key": "lance_break",
+   "name": "기병창 파손",
+   "stage": 2,
+   "seeds": [
+    "var:g_lance_broke",
+    "script:lance_broke"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_lance_broke 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits"
+     ]
+    },
+    {
+     "type": "script_drop",
+     "script": "lance_broke",
+     "drop": [
+      "set_trigger_result :l2"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_lance_broke"
+   ],
+   "note": "pandol 스크립트의 set_trigger_result(원래 피해)가 마지막 피격 트리거로 돌면 Immersive·아이템 효과의 피해 변경을 덮으므로 뺐다."
+  },
+  {
+   "key": "battle_horn",
+   "name": "전투 나팔",
+   "stage": 2,
+   "seeds": [
+    "var:g_battle_horn",
+    "var:g_horn_attacker",
+    "var:g_horn_defender"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_battle_horn"
+   ],
+   "note": "나팔 효과가 pandol 사기 시스템(에이전트 슬롯 16)을 올리는 것이라 사기 시스템 제외 결정(2026-11-23)에 따라 보류(2026-11-24 F4 조사)."
+  },
+  {
+   "key": "perform_soldier",
+   "name": "기절 후 병사 조종",
+   "stage": 2,
+   "seeds": [
+    "var:g_perform_a_soilder",
+    "script:perform_a_soilder"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_perform_a_soilder"
+   ]
+  },
+  {
+   "key": "shooter_ai",
+   "name": "보병 사격 AI",
+   "stage": 3,
+   "seeds": [
+    "var:g_shooter_ai",
+    "script:shooter_ai"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_shooter_ai 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_town_center",
+      "mst_castle_attack_walls_defenders_sally"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_shooter_ai"
+   ]
+  },
+  {
+   "key": "lancer_shield_ai",
+   "name": "창기병·방패 AI",
+   "stage": 3,
+   "seeds": [
+    "script:lancer_ai",
+    "script:shield_ai"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "call_script shield_ai"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_town_center",
+      "mst_castle_attack_walls_defenders_sally"
+     ],
+     "guard": true
+    },
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "call_script lancer_ai"
+     ],
+     "targets": [
+      "mst_bandits_at_night",
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_castle",
+      "mst_besiege_inner_battle_town_center",
+      "mst_castle_attack_walls_defenders_sally",
+      "mst_castle_attack_walls_belfry",
+      "mst_castle_attack_walls_ladder",
+      "mst_sneak_caught_fight",
+      "mst_bandit_lair"
+     ],
+     "guard": true
+    }
+   ],
+   "toggles": [],
+   "note": "pandol은 토글 없이 항상 동작. 설정 화면 토글(pf_on_lancer_shield_ai)을 트리거 조건으로 붙임. 멀티플레이·빠른 전투 미션 제외."
+  },
+  {
+   "key": "weapon_exchange",
+   "name": "AI 무기 교체",
+   "stage": 3,
+   "seeds": [
+    "var:g_weapon_exchanged",
+    "script:loot_the_best_weapons_for_troop"
+   ],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_weapon_exchanged 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_castle",
+      "mst_castle_attack_walls_defenders_sally",
+      "mst_castle_attack_walls_belfry",
+      "mst_castle_attack_walls_ladder"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_weapon_exchanged"
+   ]
+  },
+  {
+   "key": "encumbrance",
+   "name": "장비 무게 페널티",
+   "stage": 3,
+   "seeds": [
+    "var:g_encumbrance_penalty",
+    "script:get_total_equipment_weight"
+   ],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "script:game_get_skill_modifier_for_troop",
+     "anchor": [
+      "set_trigger_result :l2"
+     ],
+     "mode": "before",
+     "ops": [
+      "try_begin",
+      "!eq g_encumbrance_penalty 0",
+      "eq :l2 0",
+      "store_attribute_level :l3 :l0 0",
+      "store_attribute_level :l4 :l0 1",
+      "store_proficiency_level :l5 :l0 3",
+      "store_div :l6 :l5 100",
+      "val_max :l6 0",
+      "store_div :l7 :l5 150",
+      "val_max :l7 0",
+      "call_script get_total_equipment_weight :l0",
+      "assign :l8 reg0",
+      "gt :l8 0",
+      "try_begin",
+      "eq :l1 33",
+      "val_sub :l8 :l3",
+      "val_sub :l8 5",
+      "val_div :l8 10",
+      "store_sub :l2 0 :l8",
+      "val_add :l2 :l6",
+      "try_begin",
+      "troop_get_inventory_slot :l9 :l0 7",
+      "gt :l9 0",
+      "item_get_slot :l10 :l9 24",
+      "val_sub :l2 :l10",
+      "end_try",
+      "val_min :l2 0",
+      "else_try_begin",
+      "eq :l1 24",
+      "val_sub :l8 :l4",
+      "val_sub :l8 5",
+      "val_div :l8 10",
+      "store_sub :l2 0 :l8",
+      "val_min :l2 0",
+      "else_try_begin",
+      "eq :l1 23",
+      "val_mul :l8 2",
+      "val_sub :l8 :l3",
+      "val_sub :l8 :l4",
+      "val_sub :l8 10",
+      "val_div :l8 10",
+      "store_sub :l2 0 :l8",
+      "val_add :l2 :l7",
+      "val_min :l2 0",
+      "else_try_begin",
+      "eq :l1 25",
+      "val_sub :l8 :l3",
+      "val_sub :l8 5",
+      "val_div :l8 10",
+      "store_sub :l2 0 :l8",
+      "val_min :l2 0",
+      "end_try",
+      "end_try"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_encumbrance_penalty"
+   ],
+   "note": "pandol은 아이템 기술 보너스 else 사슬의 마지막에 둔다. Complete는 이 스크립트가 아이템 보너스로 바뀌어 있어, 보너스가 0일 때만 적용하는 독립 블록으로 재작성(활 힘·승마·기마 궁술·운동)."
+  },
+  {
+   "key": "blood_bar",
+   "name": "체력바 UI",
+   "stage": 3,
+   "seeds": [
+    "script:blood_bar_show_ui_func"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "centers_sort",
+   "name": "주둔군·AI 부대 정렬",
+   "stage": 3,
+   "seeds": [
+    "var:g_centers_sort",
+    "var:g_partys_sort"
+   ],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_anchor": [
+      "!eq g_centers_sort 0"
+     ]
+    },
+    {
+     "type": "simple_trigger",
+     "src_anchor": [
+      "!eq g_partys_sort 0"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_centers_sort",
+    "g_partys_sort"
+   ]
+  },
+  {
+   "key": "weapon_sets",
+   "name": "NPC 무기 2세트",
+   "stage": 3,
+   "seeds": [
+    "var:g_weapons_set_no",
+    "script:hero_toggle_weapons_set",
+    "script:all_toggle_weapons_set"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "soldier_armament",
+   "name": "병사 장비 보기",
+   "stage": 3,
+   "seeds": [
+    "prsnt:prsnt_soldier_armament",
+    "script:init_show_soldier_armament"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "equip_npcs",
+   "name": "NPC 장비 화면",
+   "stage": 3,
+   "seeds": [
+    "prsnt:prsnt_equip_npcs",
+    "script:npc_select_items"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "start_choice",
+   "name": "시작 선택지",
+   "stage": 3,
+   "seeds": [
+    "menu:menu_start_game_choice",
+    "menu:menu_start_game_open_ammo_decrease_or_not",
+    "menu:menu_start_game_kingdoms_have_accomplished_reformation_or_not",
+    "menu:menu_start_game_build_all_knighthoods_or_not",
+    "menu:menu_start_game_knights_mode"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "economy",
+   "name": "신규 경제",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_economics",
+    "script:center_food_grow_each_day",
+    "script:center_get_food_consumption_new",
+    "script:npc_get_troop_wage_new",
+    "script:calculate_weekly_party_wage_new"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_economics"
+   ]
+  },
+  {
+   "key": "lord_reinforce",
+   "name": "신규 영주 징병",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_reinforce_party",
+    "script:cf_reinforce_party_new"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_reinforce_party"
+   ]
+  },
+  {
+   "key": "village_recruit",
+   "name": "신규 마을 모병",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_update_volunteer_troops",
+    "script:update_volunteer_troops_in_village_new"
+   ],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "script:change_player_relation_with_center",
+     "anchor": [
+      "call_script update_volunteer_troops_in_village :l0"
+     ],
+     "mode": "replace",
+     "src": "script:change_player_relation_with_center",
+     "src_from": [
+      "try_begin",
+      "!eq g_the_new_system_of_update_volunteer_troops 0"
+     ],
+     "blocks": 1
+    },
+    {
+     "type": "splice",
+     "target": "simple:",
+     "target_simple": [
+      "call_script update_mercenary_units_of_towns",
+      "call_script update_ransom_brokers",
+      "call_script update_tavern_travellers"
+     ],
+     "anchor": [
+      "call_script update_volunteer_troops_in_village :l0"
+     ],
+     "mode": "replace",
+     "src": "simple:",
+     "src_simple": [
+      "call_script update_mercenary_units_of_towns",
+      "call_script update_ransom_brokers",
+      "call_script update_tavern_travellers"
+     ],
+     "src_from": [
+      "try_begin",
+      "!eq g_the_new_system_of_update_volunteer_troops 0"
+     ],
+     "blocks": 1
+    },
+    {
+     "type": "splice",
+     "target": "menu:menu_recruit_volunteers",
+     "part": "head",
+     "mode": "all",
+     "src": "menu:menu_recruit_volunteers",
+     "src_part": "head",
+     "src_all": true,
+     "expect": [
+      "party_get_slot :l0 current_town 92",
+      "party_get_slot :l1 current_town 93",
+      "party_get_free_companions_capacity :l2 p_main_party",
+      "store_troop_gold :l3 trp_player",
+      "store_div :l4 :l3 20",
+      "assign :l5 :l2",
+      "val_min :l5 :l4",
+      "try_begin",
+      "gt :l5 0",
+      "val_min :l1 :l5",
+      "end_try",
+      "assign reg5 :l1",
+      "assign reg7 0",
+      "try_begin",
+      "gt :l1 :l4",
+      "assign reg7 1",
+      "end_try",
+      "try_begin",
+      "eq :l1 0",
+      "str_store_string 18 qstr_No_one_here_seems_to",
+      "else_try_begin",
+      "store_mul reg6 :l1 20",
+      "str_store_troop_name_by_count 3 :l0 :l1",
+      "try_begin",
+      "eq reg5 1",
+      "str_store_string 18 qstr_One_{s3}_volunteer_t",
+      "else_try_begin",
+      "str_store_string 18 qstr_{reg5}_{s3}_voluntee",
+      "end_try",
+      "set_background_mesh mesh_pic_recruits",
+      "end_try"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "menu:menu_recruit_volunteers",
+     "part": "option:mno_recruit_them:cons",
+     "mode": "all",
+     "src": "menu:menu_recruit_volunteers",
+     "src_part": "option:mno_recruit_them:cons",
+     "src_all": true,
+     "expect": [
+      "call_script village_recruit_volunteers_recruit",
+      "jump_to_menu menu_village"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "dlg:dlga_village_elder_recruit_start:village_elder_talk",
+     "part": "cond",
+     "mode": "all",
+     "src": "dlg:dlga_village_elder_recruit_start:village_elder_talk",
+     "src_part": "cond",
+     "src_all": true,
+     "expect": [
+      "party_get_slot :l0 current_town 93",
+      "party_get_free_companions_capacity :l1 p_main_party",
+      "val_min :l0 :l1",
+      "store_troop_gold :l2 trp_player",
+      "store_div :l3 :l2 20",
+      "val_min :l0 :l3",
+      "!gt :l0 0"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "dlg:dlga_village_elder_recruit_start:village_elder_recruit_decision",
+     "part": "cond",
+     "mode": "all",
+     "src": "dlg:dlga_village_elder_recruit_start:village_elder_recruit_decision",
+     "src_part": "cond",
+     "src_all": true,
+     "expect": [
+      "party_get_slot :l0 current_town 93",
+      "party_get_free_companions_capacity :l1 p_main_party",
+      "val_min :l0 :l1",
+      "store_troop_gold :l2 trp_player",
+      "store_div :l3 :l2 20",
+      "val_min :l0 :l3",
+      "assign temp :l0",
+      "assign reg5 :l0",
+      "store_add reg7 :l0 -1"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "dlg:dlga_village_elder_recruit_decision:village_elder_pretalk",
+     "part": "cons",
+     "mode": "all",
+     "src": "dlg:dlga_village_elder_recruit_decision:village_elder_pretalk",
+     "src_part": "cons",
+     "src_all": true,
+     "expect": [
+      "call_script village_recruit_volunteers_recruit"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_the_new_system_of_update_volunteer_troops"
+   ],
+   "note": "훅 7곳: 관계 변화 스크립트, 72시간 지원병 갱신 트리거, 모병 메뉴 본문·모집 옵션, 촌장 대화 3줄(조건 2·결과 1). 모두 pandol 판이 \"켜짐이면 신규 방식, 꺼짐이면 기존 방식(가격 20)\" 분기라 꺼져 있으면 Complete와 같다. 영지 관리인 대화(steward_menu2)는 Complete에 없어 제외."
+  },
+  {
+   "key": "prisoner_system",
+   "name": "신규 포로",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_prisoner",
+    "script:prisoner"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_prisoner"
+   ]
+  },
+  {
+   "key": "disarmament",
+   "name": "신규 군축",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_disarmament",
+    "script:automatic_layoffs"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_disarmament"
+   ]
+  },
+  {
+   "key": "lord_knights",
+   "name": "영주 기사단 천거",
+   "stage": 4,
+   "seeds": [
+    "var:g_train_knights_and_sergeants",
+    "script:knights_and_sergeants"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_train_knights_and_sergeants"
+   ]
+  },
+  {
+   "key": "lord_convert_prisoners",
+   "name": "영주 포로 등용",
+   "stage": 4,
+   "seeds": [
+    "var:g_convert_between_prisoners_and_members"
+   ],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 131,
+     "src_anchor": [
+      "!eq g_convert_between_prisoners_and_members 0"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_convert_between_prisoners_and_members"
+   ]
+  },
+  {
+   "key": "lord_garrison",
+   "name": "영주 주둔군 관리",
+   "stage": 4,
+   "seeds": [
+    "var:g_exchange_troops_between_lord's_party_and_center"
+   ],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 132,
+     "src_anchor": [
+      "!eq g_exchange_troops_between_lord's_party_and_center 0"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_exchange_troops_between_lord's_party_and_center"
+   ]
+  },
+  {
+   "key": "lord_sell_prisoners",
+   "name": "영주 포로 매각",
+   "stage": 4,
+   "seeds": [
+    "var:g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center",
+    "script:lord_sell_prisoners"
+   ],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 147,
+     "src_anchor": [
+      "!eq g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center 0"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center"
+   ]
+  },
+  {
+   "key": "kingdom_reform",
+   "name": "진영 개혁",
+   "stage": 4,
+   "seeds": [
+    "var:g_kingdoms_reformation",
+    "script:initialize_kingdoms_reformation",
+    "menu:menu_kingdom_starts_to_reform"
+   ],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "interval": "24.000000",
+     "ops": [
+      "!eq g_kingdoms_reformation 0",
+      "eq @reform_inited 0",
+      "call_script initialize_kingdoms_reformation",
+      "assign @reform_inited 1"
+     ]
+    },
+    {
+     "type": "simple_trigger",
+     "src_index": 138,
+     "src_anchor": [
+      "!eq g_kingdoms_reformation 0"
+     ]
+    },
+    {
+     "type": "simple_trigger",
+     "src_index": 139,
+     "src_anchor": [
+      "!eq g_kingdoms_reformation 0"
+     ]
+    },
+    {
+     "type": "simple_trigger",
+     "src_index": 140,
+     "src_anchor": [
+      "!eq g_kingdoms_reformation 0"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_kingdoms_reformation"
+   ],
+   "note": "개혁 결과가 왕국 병종·부대를 pandol 전용 병종 17개·부대 템플릿·지도 아이콘으로 바꾸는 것이라 이식 불가(2026-11-24 F6 훅 측정). 보류."
+  },
+  {
+   "key": "faction_restoration",
+   "name": "세력 복벽",
+   "stage": 4,
+   "seeds": [
+    "var:g_faction_restoration",
+    "menu:menu_kingdom_rebellion"
+   ],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 164,
+     "src_anchor": [
+      "!eq g_faction_restoration 0"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_faction_restoration"
+   ],
+   "note": "pandol change_troop_faction의 차이는 복벽이 꺼졌을 때 원래 세력을 덮어쓰는 동작. Complete는 원래 세력을 항상 유지하므로(켠 상태와 같음) 손대지 않음."
+  },
+  {
+   "key": "family_support",
+   "name": "가문 지원",
+   "stage": 4,
+   "seeds": [
+    "var:g_lord_wife_reinforcement",
+    "script:player_wife_reinforcements",
+    "script:lords_wife_reinforcements"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_lord_wife_reinforcement"
+   ]
+  },
+  {
+   "key": "enemy_land_slow",
+   "name": "적 영토 감속",
+   "stage": 4,
+   "seeds": [
+    "var:g_party_speed"
+   ],
+   "hooks": [
+    {
+     "type": "add_script",
+     "script": "game_get_party_speed_multiplier",
+     "ops": [
+      "store_script_param_1 :l0",
+      "assign :l1 100",
+      "store_faction_of_party :l2 :l0",
+      "try_begin",
+      "!eq g_party_speed 0",
+      "try_begin",
+      "party_get_template_id :l3 :l0",
+      "or:eq :l0 p_main_party",
+      "or:party_slot_eq :l0 0 13",
+      "is_between :l3 pt_looters pt_merchant_caravan",
+      "try_for_range :l4 p_town_1 p_salt_mine",
+      "store_faction_of_party :l5 :l4",
+      "try_begin",
+      "eq :l0 p_main_party",
+      "store_relation :l6 fac_player_supporters_faction :l5",
+      "else_try_begin",
+      "store_relation :l6 :l2 :l5",
+      "end_try",
+      "!ge :l6 0",
+      "party_get_battle_opponent :l7 :l4",
+      "!ge :l7 0",
+      "store_distance_to_party_from_party :l8 :l0 :l4",
+      "try_begin",
+      "party_slot_eq :l4 0 3",
+      "!gt :l8 5",
+      "val_max :l8 1",
+      "val_mul :l1 :l8",
+      "val_div :l1 5",
+      "else_try_begin",
+      "party_slot_eq :l4 0 2",
+      "!gt :l8 4",
+      "val_max :l8 1",
+      "val_mul :l1 :l8",
+      "val_div :l1 4",
+      "else_try_begin",
+      "party_slot_eq :l4 0 4",
+      "!gt :l8 3",
+      "val_max :l8 1",
+      "val_mul :l1 :l8",
+      "val_div :l1 3",
+      "end_try",
+      "end_try",
+      "end_try",
+      "try_begin",
+      "!eq :l0 p_main_party",
+      "party_slot_eq :l0 4 11",
+      "party_slot_ge :l0 5 0",
+      "val_mul :l1 6",
+      "val_div :l1 5",
+      "end_try",
+      "store_add :l9 global_speed_modifier 100",
+      "val_mul :l1 :l9",
+      "val_div :l1 100",
+      "val_max :l1 0",
+      "end_try",
+      "set_trigger_result :l1"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_party_speed"
+   ],
+   "note": "엔진 콜백 game_get_party_speed_multiplier가 Complete에 없어(rgl_log에 Unable to map) 원래 이름으로 추가. pandol 전용 부대 템플릿 범위 6개와 진영 개혁 보너스(fac_kingdom_3 슬롯 153)를 빼고, Complete에도 있는 pt_looters~pt_merchant_caravan 범위·주 부대·영주 부대만 감속 대상으로 다시 씀. 꺼져 있으면 항상 100."
+  },
+  {
+   "key": "prisoner_escape",
+   "name": "포로 탈출",
+   "stage": 4,
+   "seeds": [
+    "var:g_prisoner_escape_from_party",
+    "script:get_desert_troops"
+   ],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 149,
+     "src_anchor": [
+      "!eq g_prisoner_escape_from_party 0"
+     ]
+    }
+   ],
+   "toggles": [
+    "g_prisoner_escape_from_party"
+   ]
+  },
+  {
+   "key": "village_assistance",
+   "name": "마을 지원",
+   "stage": 4,
+   "seeds": [
+    "menu:menu_village_assistance"
+   ],
+   "hooks": [
+    {
+     "type": "menu_option",
+     "menu": "menu_village",
+     "id": "mno_pf_village_assistance",
+     "text": "마을 지원",
+     "src_menu": "menu_village",
+     "src_option": "mno_village_assistance",
+     "before_last": true
+    }
+   ],
+   "toggles": []
+  },
+  {
+   "key": "lord_title",
+   "name": "작위·봉신",
+   "stage": 4,
+   "seeds": [
+    "var:g_lord_title",
+    "menu:menu_bestowed_baron_title",
+    "menu:menu_bestowed_count_title",
+    "menu:menu_bestowed_duke_title",
+    "menu:menu_lord_new_title_module"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_lord_title"
+   ]
+  },
+  {
+   "key": "praetorian",
+   "name": "칙령 기사",
+   "stage": 4,
+   "seeds": [
+    "var:g_praetorian",
+    "menu:menu_praetorian's_camp",
+    "menu:menu_praetorian_enhancement"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_praetorian"
+   ]
+  },
+  {
+   "key": "merc_contract",
+   "name": "계약 용병단",
+   "stage": 4,
+   "seeds": [
+    "var:g_merc_group_cd",
+    "var:popg_contract_days",
+    "var:popg_contract_add_troop"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_merc_group_cd"
+   ],
+   "note": "대화 외에도 pandol 전용 부대 템플릿(pt_merc_group)과 기사단 병종(trp_Order_Sergeant_*), pandol 대화 상태 흐름이 필요해 이식 불가(2026-11-24). 보류."
+  },
+  {
+   "key": "start_as_lord",
+   "name": "영주로 시작",
+   "stage": 4,
+   "seeds": [
+    "menu:menu_start_as_a_lord",
+    "menu:menu_start_as_a_lord_2"
+   ],
+   "hooks": [],
+   "toggles": []
+  }
+ ]
+}

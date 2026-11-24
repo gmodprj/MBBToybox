@@ -1,0 +1,255 @@
+"""port_features.py 시험(F1 완료 조건).
+
+1. 고른 기능이 없으면 모든 txt가 바이트 단위로 같다(항등).
+2. 기능마다(그리고 이식 가능한 기능 전부를 한 번에) 이식했을 때
+   - 기존 레코드(스크립트·화면·메뉴·변수·문자열·빠른 문자열·파티클·사운드)가 그대로다.
+   - validate.py 오류·경고 0.
+   - 추가된 스크립트·화면·메뉴가 pandol 원본과 기호 단위로 같다(이름 변환, pf_ 접두어, 슬롯 재배정, 없는 병종 비교만 다름).
+3. 막힌 기능은 막힌 까닭(대상에 없는 병종·메시 등)을 출력한다. 막힘 자체는 실패가 아니다(F3에서 기능별로 판단).
+4. 설정 화면(F2): 모드 옵션 화면은 버튼 연산만 더해지고, 기능 수만큼 체크박스와 토글 변수가 있다.
+   빌드 선택 목록(features_selected.txt)의 기능은 모두 이식 가능해야 한다.
+
+실행: py -I -X utf8 tools/wbmerge/test_port_features.py [<pandol 기능 미적용 모듈>] (기본 build/pctf_build)
+"""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import port_features as pf  # noqa: E402
+import port_items as pi  # noqa: E402
+from wbfmt import read_lines, TAG_SHIFT, IDX_MASK  # noqa: E402
+from sigs import param_kinds, UNTAGGED_KINDS  # noqa: E402
+
+# 기본 입력: 빌드 9단계(PCTF) 결과 txt. 10단계 이전 상태라 pandol 기능이 아직 없다. 전체 빌드를 한 번 돌리면 생긴다.
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+QUICK = '--quick' in sys.argv   # 기능별 전수 시험을 건너뛰고 빌드 선택 목록만 시험
+DST = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'pctf_build')
+if not os.path.exists(os.path.join(DST, 'scripts.txt')):
+    raise SystemExit(f'입력 없음: {DST} (tools/build_complete.ps1을 -Dst build/<폴더>로 한 번 실행)')
+fails = []
+
+
+def check(ok, msg):
+    if not ok:
+        fails.append(msg); print('  실패:', msg)
+
+
+def names(d):
+    n = pi.names_of(d); n['mesh'] = pf.mesh_names(d)
+    return n
+
+
+KINDS = dict(pi.KINDS); KINDS[20] = 'mesh'
+
+
+def sym_ops(ops, N, slot_map=None, rename=None, gated=False):
+    """번호와 무관한 기호 형태. P 쪽은 slot_map·rename을 적용해 기대값을 만든다."""
+    out = []
+    for opc, args in ops:
+        kinds = param_kinds(opc) or []; s = pf.slot_op(opc); res = []
+        for j, a in enumerate(args):
+            tag = a >> TAG_SHIFT if a > 0 else 0
+            if s and j == s[1] and tag == 0 and a >= 0:
+                res.append(('slot', s[0], (slot_map or {}).get((s[0], a), a)))
+            elif tag in KINDS and KINDS[tag] in N:
+                k = KINDS[tag]; i = a & IDX_MASK; nm = N[k][i] if i < len(N[k]) else f'#end{i - len(N[k])}'
+                if gated and k == 'trp' and pi.op_name(opc) in ('eq', 'neq') and nm in gated:
+                    res.append('NO_TROOP'); continue
+                res.append((k, rename(k, nm) if rename else nm))
+            elif a == pi.NO_TROOP and pi.op_name(opc) in ('eq', 'neq'):
+                res.append('NO_TROOP')
+            elif tag == 0 and 0 <= a and j < len(kinds) and kinds[j] in UNTAGGED_KINDS and kinds[j] in N and a < len(N[kinds[j]]):
+                nm = N[kinds[j]][a]; res.append(('u', kinds[j], rename(kinds[j], nm) if rename else nm))
+            else:
+                res.append(a)
+        out.append((opc, tuple(res)))
+    return tuple(out)
+
+
+def check_hooks(keys, out, log):
+    """훅으로 바뀐 기존 레코드가 편집 지점 밖에서는 원본과 같은지 확인한다."""
+    import pf_hooks
+    A, B = pf_hooks.Module(out, names(out)), pf_hooks.Module(DST, names(DST))
+    hooks = log['hooks']
+    groups = {}
+    for e in hooks:
+        if e['kind'] == 'splice':
+            groups.setdefault((e['target'], e['part']), []).append(e)
+    for (tgt, part), es in groups.items():
+        new, old = A.part(tgt, part), B.part(tgt, part)
+        rebuilt, i, j = [], 0, 0       # 원본 위치 기준 오름차순으로 되돌린다
+        for e in sorted(es, key=lambda x: x['at']):
+            rebuilt += new[j:j + (e['at'] - i)]; j += e['at'] - i
+            rebuilt += old[e['at']:e['at'] + e['cut']]; j += e['n_ops']; i = e['at'] + e['cut']
+        rebuilt += new[j:]
+        check(rebuilt == old, f'{keys}: {tgt} 편집 지점 밖이 바뀜')
+        check(len(new) == len(old) + sum(e['n_ops'] - e['cut'] for e in es), f'{keys}: {tgt} 길이 불일치')
+    for e in hooks:
+        if e['kind'] == 'menu_option':
+            n, o = A.menus()[e['menu']], B.menus()[e['menu']]
+            at = [x[0] for x in n[5]].index(e['id'])
+            check(n[:5] == o[:5] and n[5][:at] + n[5][at + 1:] == o[5], f'{keys}: 메뉴 {e["menu"]} 옵션 추가 외 변경')
+    # 대화: 편집한 줄 외에는 바이트까지 그대로
+    ed = {t[4:] for t, _ in groups if t.startswith('dlg:')}
+    la = read_lines(os.path.join(out, 'conversation.txt')); lb = read_lines(os.path.join(DST, 'conversation.txt'))
+    keep = lambda L: [x for x in L if x.split()[:1] and x.split()[0] not in ed]
+    check(len(la) == len(lb) and keep(la) == keep(lb), f'{keys}: 편집하지 않은 대화 줄이 바뀜')
+    sa, sb = A.simple(), B.simple(); edited = {int(t.split(':')[1]) for t, _ in groups if t.startswith('simple:')}
+    n_add = sum(1 for e in hooks if e['kind'] == 'simple_append')
+    check(len(sa) == len(sb) + n_add and all(x == y for k, (x, y) in enumerate(zip(sa, sb)) if k not in edited), f'{keys}: 단순 트리거 바뀜')
+    per = {}
+    for e in hooks:
+        if e['kind'] == 'mst_append':
+            per[e['mst']] = per.get(e['mst'], 0) + 1
+    for m, n in per.items():
+        ta, tb = A.mission_triggers(m), B.mission_triggers(m)
+        check(len(ta) == len(tb) + n and ta[:len(tb)] == tb, f'{keys}: 미션 {m} 기존 트리거 바뀜')
+
+
+def tables(d):
+    return dict(script=pi.script_table(d), prsnt=pf.presentation_table(d), menu=pf.menu_table(d))
+
+
+def check_port(keys, cat, src_tab, NP, base_tab, NB):
+    out = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        try:
+            log = pf.port(pf.DEF_SRC, DST, out, keys, cat)
+        except pi.PortError as e:
+            return str(e).splitlines()
+        NO = names(out); out_tab = tables(out)
+        # 기존 레코드 불변
+        edited = {e['target'] for e in log['hooks'] if e['kind'] == 'splice'} | {'menu:' + e['menu'] for e in log['hooks'] if e['kind'] == 'menu_option'}
+        for k in ('script', 'menu'):
+            a, b = out_tab[k][:len(base_tab[k])], base_tab[k]
+            check(len(a) == len(b) and all(x == y for x, y in zip(a, b) if f'{k}:{y[0]}' not in edited), f'{keys}: 기존 {k} 바뀜')
+        check_hooks(keys, out, log)
+        # 화면: 모드 옵션 화면만 버튼 연산이 더해지고 나머지는 그대로
+        import pf_settings
+        for a, b in zip(out_tab['prsnt'][:len(base_tab['prsnt'])], base_tab['prsnt']):
+            if b[0] != pf_settings.HOOK_PRSNT:
+                check(a == b, f'{keys}: 기존 화면 {b[0]} 바뀜'); continue
+            trig = []
+            for iv, o in a[3]:
+                if float(iv) == -60.0:
+                    o = o[:-4]
+                elif float(iv) == -62.0:
+                    o = o[:2] + o[6:]
+                trig.append((iv, o))
+            check((a[0], a[1], a[2], trig) == b, f'{keys}: 모드 옵션 화면이 버튼 외에도 바뀜')
+        st = log['settings']; sp_ = next(r for r in out_tab['prsnt'] if r[0] == pf_settings.PRSNT)
+        boxes = sum(1 for o, _ in sp_[3][0][1] if o == pi.OPC['create_check_box_overlay'])
+        check(boxes == len(keys) and len(st['rows']) == len(keys), f'{keys}: 설정 화면 줄 {boxes}/{len(keys)}')
+        check(all(v in NO['var'] for r in st['rows'] for v in r['vars']), f'{keys}: 토글 변수 없음')
+        check(len(out_tab['menu'][0:len(base_tab['menu'])]) == len(base_tab['menu']), f'{keys}: 메뉴 수 바뀜')
+        for k in ('var', 'str', 'qstr', 'psys', 'snd', 'trp', 'itm', 'mesh'):
+            check(NO[k][:len(NB[k])] == NB[k], f'{keys}: 기존 {k} 이름 목록 바뀜')
+        for f, pre in (('strings.txt', 'str_'), ('quick_strings.txt', 'qstr_')):
+            a = [x for x in read_lines(os.path.join(DST, f)) if x.startswith(pre)]
+            b = [x for x in read_lines(os.path.join(out, f)) if x.startswith(pre)]
+            check(b[:len(a)] == a, f'{keys}: 기존 {f} 줄 바뀜')
+        # 검증기
+        r = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.join(HERE, 'validate.py'), out], capture_output=True, text=True, encoding='utf-8')
+        check('오류 0건' in r.stdout and '경고 0건' in r.stdout, f'{keys}: validate {r.stdout[:300]}')
+        # 의미 동일
+        smap = {tuple(k.split(':')): v for k, v in log['slot_map'].items()}
+        smap = {(k, int(a)): v for (k, a), v in smap.items()}
+        added = {k: set(v) for k, v in log['added'].items()}
+        gated = {t for v in log['npc_gated'].values() for t in v}
+
+        def rename(k, nm):
+            return pf.PREFIX + nm.split('#')[0] if k in pf.RENAMED and pf.PREFIX + nm.split('#')[0] in added.get(k, ()) else nm
+        sp = {n: r for n, r in zip(NP['script'], src_tab['script'])}
+        import pf_hooks
+        drops = {h['script']: set(h['drop']) for k in keys for h in cat[k].get('hooks', []) if h['type'] == 'script_drop'}
+        psym = pf_hooks.Module(pf.DEF_SRC, NP)
+        for name, flag, ops in out_tab['script'][len(base_tab['script']):]:
+            if not name.startswith(pf.PREFIX):
+                continue        # 엔진 콜백을 원래 이름으로 추가한 것(add_script). 다시 쓴 판일 수 있어 기호 비교 제외, validate로 확인
+            orig = name[len(pf.PREFIX):]
+            check(orig in sp, f'{keys}: 원본 없는 스크립트 {name}')
+            if orig in sp:
+                src_ops = sp[orig][2]
+                if orig in drops:      # script_drop 훅으로 뺀 연산은 기대값에서도 뺀다
+                    src_ops = [o for o, s in zip(src_ops, psym.sym(src_ops)) if s not in drops[orig]]
+                check(sym_ops(ops, NO) == sym_ops(src_ops, NP, smap, rename, gated) and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
+        pp = {r[0]: r for r in src_tab['prsnt']}
+        for name, flags, mesh, trig in out_tab['prsnt'][len(base_tab['prsnt']):]:
+            if name == pf_settings.PRSNT:
+                continue
+            o = pp[name]
+            check(flags == o[1] and NO['mesh'][mesh] == NP['mesh'][o[2]] and len(trig) == len(o[3]), f'{keys}: 화면 {name} 머리 다름')
+            for (iv, a), (iv2, b) in zip(trig, o[3]):
+                check(iv == iv2 and sym_ops(a, NO) == sym_ops(b, NP, smap, rename, gated), f'{keys}: 화면 {name} 트리거 다름')
+        mp = {r[0]: r for r in src_tab['menu']}
+        for name, flags, text, mesh, cond, opts in out_tab['menu'][len(base_tab['menu']):]:
+            o = mp[name]
+            check((flags, text, mesh, len(opts)) == o[1:4] + (len(o[5]),) and sym_ops(cond, NO) == sym_ops(o[4], NP, smap, rename, gated), f'{keys}: 메뉴 {name} 머리 다름')
+            for x, y in zip(opts, o[5]):
+                check(x[0] == y[0] and x[2] == y[2] and x[4] == y[4] and sym_ops(x[1], NO) == sym_ops(y[1], NP, smap, rename, gated)
+                      and sym_ops(x[3], NO) == sym_ops(y[3], NP, smap, rename, gated), f'{keys}: 메뉴 {name}.{x[0]} 다름')
+        n = {k: len(v) for k, v in log['added'].items()}
+        print(f'  통과 {",".join(keys)}: 추가 {n}, 슬롯 재배정 {log["slot_map"]}, 계산 슬롯 {len(log["slot_dynamic"])}, 병종 비교 차단 {len(gated)}')
+        return None
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+
+def main():
+    cat = pf.load_catalog(pf.DEF_CATALOG)
+    print('1. 항등')
+    out = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        log = pf.port(pf.DEF_SRC, DST, out, [], cat)
+        same = all(open(os.path.join(DST, f), 'rb').read() == open(os.path.join(out, f), 'rb').read() for f in os.listdir(DST) if f.endswith('.txt'))
+        check(log['identity'] and same and sorted(os.listdir(out)) == sorted(f for f in os.listdir(DST) if f.endswith('.txt')), '항등 아님')
+        print('  항등', '통과' if same else '실패')
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    selected = pf.read_select(pf.DEF_SELECT, cat)
+
+    NP, NB = names(pf.DEF_SRC), names(DST); src_tab, base_tab = tables(pf.DEF_SRC), tables(DST)
+    ok, blocked = [], {}
+    if QUICK:
+        print('2·3. 기능별·전체 이식: 건너뜀(--quick)')
+        ok = list(selected)
+    for k in ([] if QUICK else cat):
+        why = check_port([k], cat, src_tab, NP, base_tab, NB)
+        if why is None:
+            ok.append(k)
+        else:
+            blocked[k] = why
+    if not QUICK:
+        print('3. 이식 가능한 기능 전부를 한 번에')
+        why = check_port(ok, cat, src_tab, NP, base_tab, NB)
+        check(why is None, f'전체 이식 막힘: {why}')
+    print(f'\n막힌 기능 {len(blocked)}개(대상에 없는 레코드):')
+    for k, w in blocked.items():
+        kinds = sorted({x.split('대상에 없는 ')[1].split()[0] for x in w if '대상에 없는 ' in x} | {'icon' for x in w if 'icon' in x} | {'슬롯' for x in w if '슬롯' in x} | {'PCTF 구간' for x in w if 'PCTF' in x})
+        print(f'  {k}: {", ".join(kinds)} — {w[0][:90]}')
+    print(f'\n이식 가능 {len(ok)}개: {", ".join(ok)}')
+    bad = [k for k in selected if k not in ok]
+    check(not bad, f'빌드 선택 목록에 이식 불가 기능: {bad}')
+    if selected:
+        print('4. 빌드 선택 목록:', ', '.join(selected))
+        check(check_port(selected, cat, src_tab, NP, base_tab, NB) is None, '빌드 선택 목록 이식 실패')
+        # 배치 고정 목록: 고정된 변수·단순 트리거가 같은 순서로 맨 앞에 와야 한다(세이브 호환)
+        lay = pf.load_layout(pf.DEF_LAYOUT); out = tempfile.mkdtemp(prefix='pf_test_')
+        try:
+            log = pf.port(pf.DEF_SRC, DST, out, selected, cat, layout=lay)
+            NO = names(out); base_n = len(NB['var'])
+            check(NO['var'][base_n:base_n + len(lay['vars'])] == lay['vars'], '배치 고정 목록과 변수 순서가 다름')
+            check(log['layout']['simple'][:len(lay['simple'])] == lay['simple'], '배치 고정 목록과 단순 트리거 순서가 다름')
+            print(f'5. 배치 고정: 변수 {len(lay["vars"])}개·단순 트리거 {len(lay["simple"])}개 순서 유지')
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+    print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == '__main__':
+    main()
