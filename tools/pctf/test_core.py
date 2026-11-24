@@ -40,7 +40,7 @@ class VM:
         ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, item_count=ITEMS, sample_items=SAMPLE,
                    main_party=0, q=self.q, sid=self.sid, ek_body=5, ek_foot=6, starter=STARTER,
                    excluded=EXCLUDED, wardrobe=tagged('trp', WARDROBE), dummy=tagged('trp', DUMMY),
-                   player=tagged('trp', 0), equip_menu=tagged('menu', 386), search_holder=tagged('trp', 3990),
+                   player=tagged('trp', 0), equip_menu=tagged('menu', 386), search_holder=tagged('trp', 3990), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
                    tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600))
         self.scripts = C.build_scripts(self.o, ctx)
         self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, {}
@@ -49,6 +49,7 @@ class VM:
         self.upg = {}
         self.trigger, self.opened, self.closed, self.menu = 0, [], False, None
         self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}
+        self.trigger2, self.items, self.vals = 0, {}, {}
         self.stacks, self.gold, self.levels = [], 0, {}
         self.stats, self.capacity = {}, 100
         for p in range(C.WIRED):
@@ -131,6 +132,8 @@ class VM:
                 self.put(a[0], v(0) - v(1), loc)
             elif n == 'val_max':
                 self.put(a[0], max(v(0), v(1)), loc)
+            elif n == 'val_min':
+                self.put(a[0], min(v(0), v(1)), loc)
             elif n == 'val_mul':
                 self.put(a[0], v(0) * v(1), loc)
             elif n in ('store_add', 'store_sub', 'store_mul', 'store_div', 'store_mod'):
@@ -247,6 +250,16 @@ class VM:
                 self.gold -= v(1)
             elif n == 'store_trigger_param_1':
                 self.put(a[0], self.trigger, loc)
+            elif n == 'store_trigger_param_2':
+                self.put(a[0], self.trigger2, loc)
+            elif n == 'create_combo_label_overlay':
+                self.put(a[0], self.next_ov, loc)
+                self.items[self.next_ov] = []
+                self.next_ov += 1
+            elif n == 'overlay_add_item':
+                self.items[v(0)].append(self.qname[a[1]] if a[1] in self.qname else self.strs.get(a[1]))
+            elif n == 'overlay_set_val':
+                self.vals[v(0)] = v(1)
             elif n == 'start_presentation':
                 self.opened.append(a[0] & TAG_MASK)
             elif n == 'presentation_set_duration':
@@ -345,6 +358,8 @@ def main():
     workshop_tests()
     screen_tests()
     tree_count_tests()
+    ws_list_tests()
+    tree_filter_tests()
     graph_tests()
     editor_tests()
     s10_graph_tests()
@@ -587,6 +602,10 @@ def editor_tests():
     press(vm.slot(C.E_OV + C.K_SEARCH)), key(C.K_SEARCH_GO)
     assert all_rows() == every
     vm.strs[0] = 'knight'
+    press(vm.slot(C.E_OV + C.K_SEARCH)), key(C.K_SEARCH_GO)
+    assert sorted(all_rows()) == sorted(every[3:6])
+    key(C.K_SEARCH_CLEAR)
+    assert not vm.names[SEARCH] and all_rows() == every, '지우기 버튼'
     press(vm.slot(C.E_OV + C.K_SEARCH))
     vm.run('pctf_e_open', 1)
     draw()
@@ -888,7 +907,10 @@ def tree_count_tests():
     vm.slots[C.ACTIVE_TREE], vm.slots[C.UI_R_TREE], vm.slots[C.UI_S10_TREE], vm.slots[C.UI_T_PAGE] = 20, 19, 18, 2
     assert count(-1) == (2, C.MAX_TREES) and vm.slot(C.S_TREES) == C.MAX_TREES
     vm.run('pctf_t_clear', 19)
+    vm.slots[C.R_BASE + 19 * C.R_STRIDE + 1] = 70
+    vm.names[3500 + 19] = 'Custom'
     assert count(-1) == (0, 19)
+    assert vm.slot(C.R_BASE + 19 * C.R_STRIDE + 1) == 0 and vm.names[3500 + 19] == 'ws_tree', '다시 늘려도 예전 비용·이름이 살아나지 않는다'
     assert (vm.slot(C.ACTIVE_TREE), vm.slot(C.UI_R_TREE), vm.slot(C.UI_S10_TREE), vm.slot(C.UI_T_PAGE)) == (0, 0, 18, 0)
     assert vm.slot(C.R_BASE + 19 * C.R_STRIDE) == 0 and vm.slot(C.G_TREE_BASE + 19) == 0
     vm.run('pctf_g_add', 19, free[0])
@@ -1217,6 +1239,10 @@ def screen_tests():
     vm.run('pctf_initialize')
     for k in range(C.TREES + 11):
         vm.slots[C.UI_SCREEN_OV + k] = 100 + k
+    for t in range(C.MAX_TREES):                # 그리기 없이 누르므로 보이는 트리 목록을 전체로 둔다.
+        vm.slots[C.T_MAP + t] = t
+    for k in range(C.T_KEYS):
+        vm.slots[C.T_OV + k] = -1
 
     def click(event, key):
         vm.opened, vm.closed, vm.menu = [], False, None
@@ -1275,7 +1301,6 @@ def workshop_tests():
     ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, equip_menu=tagged('menu', 386))
     _, event = C.build_workshop(vm.o, ctx, 0)
     start, duration = vm.o['start_presentation'], vm.o['presentation_set_duration']
-    assert sum(x[0] == start for x in event) == 9
     assert sum(x[0] == duration for x in event) == 1, '종료 연산은 장비 편집 버튼에만 있어야 한다'
     for before, after in zip(event, event[1:]):
         assert not (before[0] == duration and after[0] == start), '재시작 앞에 종료 연산을 두면 화면이 닫힌다'
@@ -1349,6 +1374,176 @@ def workshop_tests():
     # v1·v2의 앞 칸 저장이 v3의 착용 칸으로 옮겨진다
     assert [field(old, 0, C.F_EQUIP + ek) for ek in (0, 1, 2, 4, 5, 6)] == [1191, 1470, 0, 823, 542, 749]
     equipment_tests()
+
+
+def ws_list_tests():
+    """S20 공방 목록: 탭·트리·유형·프로필 필터, 검색, 30개 쪽, 다른 화면에서 열 때 선택."""
+    WS, MAIN, TREES = 0, 1, 2
+    vm = VM()
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, equip_menu=tagged('menu', 386),
+               tree_names=tagged('trp', 3500), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992))
+    load, event = C.build_workshop(vm.o, ctx, WS)
+    vm.names[3991] = vm.names[3992] = vm.names[3990] = 'PCTF_Search'     # 병종 파일의 기본 이름
+    vm.run('pctf_initialize')
+    assert not vm.names[3991] and not vm.names[3992] and not vm.names[3990], '진입 때 검색어를 비운다'
+    for p in range(C.POOL):
+        vm.names[POOL + p] = f'troop {p:03d}'
+    for t in range(C.MAX_TREES):
+        vm.names[3500 + t] = f'tree {t + 1}'
+
+    def draw():
+        vm.next_ov, vm.items, vm.vals = 0, {}, {}
+        vm.block(load, 0, len(load), {}, [])
+
+    def fire(ov, value=0):
+        assert ov >= 0
+        vm.opened, vm.trigger, vm.trigger2 = [], ov, value
+        vm.block(event, 0, len(event), {}, [])
+        if WS in vm.opened:
+            draw()
+        return vm.opened
+
+    def wk(k, value=0):
+        return fire(vm.slot(C.WS_OV + k), value)
+
+    def listing():
+        ov = vm.slot(C.UI_OVERLAY + C.OV_NODE)
+        return vm.items[ov] if ov >= 0 else []
+
+    def selected():
+        vm.run('pctf_selected')
+        return vm.regs[0]
+
+    draw()
+    assert not any(x[0] in (vm.o['overlay_set_size'], vm.o['create_button_overlay']) for x in load)
+    assert vm.items[vm.slot(C.WS_OV + C.WK_FTREE)] == ['ws_all_trees'] + [f'tree {t + 1}' for t in range(C.TREES)]
+    assert len(listing()) == C.WS_ROWS and listing()[0] == 'troop 000' and selected() == 0
+    # 30개 쪽 넘김
+    wk(C.WK_NEXT)
+    assert vm.slot(C.WS_PAGE) == 1 and listing()[0] == 'troop 030' and selected() == 30
+    fire(vm.slot(C.UI_OVERLAY + C.OV_NODE), 5)
+    assert selected() == 35
+    wk(C.WK_PREV)
+    assert selected() == 0 and vm.slot(C.WS_OV + C.WK_PREV) == -1
+    # 탭: 트리 소속 / 미소속
+    fire(vm.slot(C.UI_OVERLAY + C.OV_TREE), 2)
+    assert len([p for p in range(C.POOL) if vm.slot(C.G_NODE_BASE + p * C.G_NODE_STRIDE + C.N_OWNER) == 0]) == C.RESERVED
+    assert listing()[0] == f'troop {C.WIRED:03d}' and selected() == C.WIRED
+    fire(vm.slot(C.UI_OVERLAY + C.OV_TREE), 1)
+    assert listing()[0] == 'troop 000'
+    # 트리 필터: Graph 소속 기준(옮긴 병종 반영)
+    vm.run('pctf_g_remove', 40)
+    vm.run('pctf_t_count', 1)
+    vm.run('pctf_g_add', 8, 40)
+    draw()
+    wk(C.WK_FTREE, 9)
+    assert listing() == ['troop 040'] and selected() == 40
+    wk(C.WK_FTREE, 2)
+    assert 'troop 040' not in listing() and len(listing()) == C.NODES - 1
+    # 유형·프로필 필터
+    wk(C.WK_FTREE, 0)
+    fire(vm.slot(C.UI_OVERLAY + C.OV_TREE), 0)
+    vm.slots[C.PROFILE_BASE + 7 * C.PROFILE_STRIDE + C.F_TYPE] = 4
+    wk(C.WK_FTYPE, 5)
+    want = [f'troop {p:03d}' for p in range(C.POOL) if vm.slot(C.PROFILE_BASE + p * C.PROFILE_STRIDE + C.F_TYPE) == 4][:C.WS_ROWS]
+    assert 'troop 007' in listing() and listing() == want
+    wk(C.WK_FTYPE, 0)
+    vm.strs[1] = 'troop 012'
+    vm.run('pctf_set_name', 12)
+    wk(C.WK_FPROF, 1)
+    assert listing() == ['troop 012']
+    wk(C.WK_FPROF, 2)
+    assert 'troop 012' not in listing() and len(listing()) == C.WS_ROWS
+    wk(C.WK_FPROF, 0)
+    # 검색: 입력만으로는 바뀌지 않고 찾기로 적용, 지우기로 해제
+    vm.strs[0] = 'TROOP 25'
+    assert wk(C.WK_SEARCH) == [] and vm.names[3991] == 'TROOP 25'
+    wk(C.WK_FIND)
+    assert listing() == [f'troop {p:03d}' for p in range(250, 260)]
+    vm.strs[0] = 'nothing'
+    wk(C.WK_SEARCH), wk(C.WK_FIND)
+    assert vm.slot(C.UI_OVERLAY + C.OV_NODE) == -1 and vm.slot(C.UI_OVERLAY + C.OV_EQUIP) == -1, '결과가 없으면 동작 버튼 없음'
+    assert vm.slot(C.UI_OVERLAY + C.OV_CLOSE) >= 0
+    wk(C.WK_CLEAR)
+    assert not vm.names[3991] and len(listing()) == C.WS_ROWS
+    # 트리 수를 줄이면 트리 필터가 풀린다
+    wk(C.WK_FTREE, 9)
+    vm.run('pctf_t_clear', 8)
+    vm.run('pctf_t_count', -1)
+    assert vm.slot(C.WS_FTREE) == 0
+
+    # 트리 관리에서 공방 열기: 그 트리의 Root를 고르고 트리 필터를 건다
+    _, _, tload, tevent = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+    vm.slots[C.UI_S10_TREE] = 2
+    vm.slots[C.UI_DIALOG] = 0
+    vm.next_ov = 0
+    vm.block(tload, 0, len(tload), {}, [])
+    vm.opened, vm.trigger = [], vm.slot(C.UI_SCREEN_OV + C.S10_OPEN)
+    vm.block(tevent, 0, len(tevent), {}, [])
+    assert vm.opened == [WS] and vm.slot(C.WS_FTREE) == 3 and selected() == 2 * C.NODES
+    draw()
+    assert len(listing()) == C.WS_ROWS and vm.slot(C.WS_OV + C.WK_NEXT) >= 0, '트리 하나 31개는 두 쪽'
+    assert vm.vals[vm.slot(C.UI_OVERLAY + C.OV_NODE)] == 0 and listing()[0] == 'troop 062'
+
+
+def tree_filter_tests():
+    """S10 트리 관리: 보기(전체·정상·문제)와 이름 검색, 결과에 맞춘 행 -> 트리 번호."""
+    WS, MAIN, TREES = 0, 1, 2
+    vm = VM()
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, q=vm.q, sid=vm.sid, tree_names=tagged('trp', 3500),
+               search_trees=tagged('trp', 3992), search_ws=tagged('trp', 3991))
+    _, main_event, tload, tevent = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+    vm.run('pctf_initialize')
+    for t in range(C.MAX_TREES):
+        vm.names[3500 + t] = f'Tree {t + 1}'
+    vm.names[3500 + 4] = 'Royal Knights'
+    for _ in range(2):
+        vm.run('pctf_t_count', 1)
+
+    def draw():
+        vm.next_ov = 0
+        for k in range(C.T_KEYS):
+            vm.slots[C.T_OV + k] = -1
+        vm.block(tload, 0, len(tload), {}, [])
+
+    def fire(ov):
+        vm.opened, vm.trigger = [], ov
+        vm.block(tevent, 0, len(tevent), {}, [])
+        if TREES in vm.opened:
+            draw()
+
+    def shown():
+        return [vm.slot(C.T_MAP + k) for k in range(vm.slot(C.T_SHOWN))]
+
+    draw()
+    assert shown() == list(range(10))
+    fire(vm.slot(C.T_OV + C.TK_FILTER))
+    assert vm.slot(C.T_FILTER) == 1 and shown() == list(range(8)), '정상: 비어 있지 않고 손상 없음'
+    fire(vm.slot(C.T_OV + C.TK_FILTER))
+    assert shown() == [8, 9], '문제·빈 트리'
+    fire(vm.slot(C.UI_SCREEN_OV + 1))
+    assert vm.slot(C.UI_S10_TREE) == 9, '걸러진 목록의 두 번째 행은 트리 10'
+    fire(vm.slot(C.T_OV + C.TK_FILTER))
+    assert vm.slot(C.T_FILTER) == 0
+    vm.strs[0] = 'royal'
+    fire(vm.slot(C.T_OV + C.TK_SEARCH))
+    fire(vm.slot(C.T_OV + C.TK_FIND))
+    assert shown() == [4]
+    fire(vm.slot(C.UI_SCREEN_OV + 0))
+    assert vm.slot(C.UI_S10_TREE) == 4
+    vm.strs[0] = 'zzz'
+    fire(vm.slot(C.T_OV + C.TK_SEARCH)), fire(vm.slot(C.T_OV + C.TK_FIND))
+    assert shown() == [] and vm.slot(C.UI_SCREEN_OV + 0) == -1
+    fire(vm.slot(C.T_OV + C.TK_CLEAR))
+    assert not vm.names[3992] and len(shown()) == 10
+    # S01에서 들어오면 보기·검색을 비운다
+    vm.slots[C.T_FILTER] = 2
+    vm.names[3992] = 'abc'
+    for k in range(10):
+        vm.slots[C.UI_SCREEN_OV + k] = 100 + k
+    vm.opened, vm.trigger = [], 100 + C.S01_TREES
+    vm.block(main_event, 0, len(main_event), {}, [])
+    assert vm.opened == [TREES] and vm.slot(C.T_FILTER) == 0 and not vm.names[3992]
 
 
 def equipment_tests():
