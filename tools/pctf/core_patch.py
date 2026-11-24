@@ -22,10 +22,12 @@ from wbfmt import load_names, read_lines, write_lines  # noqa: E402
 
 NEG = 0x80000000
 LOCAL_TAG = 17
-MAGIC, VERSION = 1346585670, 4     # v2: 유형·장비 표시 분리, v3: 장비를 착용 칸 번호로 저장, v4: 트리 Graph
+MAGIC, VERSION = 1346585670, 5     # v2: 유형·장비 표시 분리, v3: 장비를 착용 칸 번호로 저장, v4: 트리 Graph, v5: 트리 수 1~20
+OLD_R_BASE = 9100                   # v4까지 모집 설정(트리 8개 x 2칸) 위치
 POOL_FLAGS = 0x0FF00000            # 장화·갑옷·투구·장갑·말·방패·원거리·폴암 보장(등록 후 변경 불가)
 ITP_UNIQUE = 0x1000
-TREES, NODES, RESERVED = 8, 31, 22
+TREES, NODES, RESERVED = 8, 31, 22       # TREES: 처음 Pool 배치에 쓰는 기본 트리 수
+MAX_TREES, MIN_TREES, TREE_ROWS = 20, 1, 8   # 사용 트리 수는 S_TREES 슬롯(1~20), 목록은 한 쪽에 8개
 WIRED = TREES * NODES
 POOL = WIRED + RESERVED
 BRANCH_NODES = 15       # 자식이 있는 노드 수(1-2-4-8-16)
@@ -46,7 +48,7 @@ UI_DIALOG, UI_S10_TREE = 4440, 4441     # S10 확인창 표시와 선택 트리(
 UI_SCREEN_OV = 4450                     # S01·S10 겹침 ID
 S01_TREES, S01_WORKSHOP, S01_VALIDATE, S01_CAMP, S01_UPGRADE, S01_RECRUIT, S01_CHECK, S01_HELP, S01_PRESET, S01_SETTINGS = range(10)
 S10_OPEN, S10_RESET, S10_BACK, S10_OK, S10_CANCEL, S10_EDIT = range(TREES, TREES + 6)
-S10_RENAME, S10_BOX, S10_CLEAR, S10_CLONE, S10_ACTIVE = range(TREES + 6, TREES + 11)
+S10_RENAME, S10_BOX, S10_CLEAR, S10_CLONE, S10_ACTIVE, S10_PAGE = range(TREES + 6, TREES + 12)
 D_RESET, D_RENAME, D_CLEAR, D_CLONE = 1, 2, 3, 4     # UI_DIALOG 값
 UI_SCRATCH = 4500
 # v4 Graph. 값은 모두 Pool 번호 + 1(0은 없음), 소유 트리도 트리 번호 + 1.
@@ -58,7 +60,7 @@ G_WORK = 6400                           # 탐색용 방문 표시 270칸 + 대�
 # S11 트리 편집기
 UI_E_NODE, UI_E_MODE, UI_E_PAGE, UI_E_DIRTY, UI_E_LEAVE = 4442, 4443, 4444, 4445, 4446   # 선택은 Pool 번호 + 1
 E_OV, E_VAL, E_KEYS = 6950, 7000, 40    # 겹침 ID와 행이 가리키는 Pool 번호
-G_SNAP = 7100                           # 편집 시작 시점의 Root 8칸 + 노드 표
+G_SNAP = 7100                           # 편집 시작 시점의 Root MAX_TREES칸 + 노드 표
 E_NORMAL, E_ADD, E_CONNECT, E_DISCONNECT, E_REMOVE, E_LEAVE, E_ROOT = range(7)
 E_ROWS, E_PARENTS, E_CHILDREN = 8, 3, 4      # 기본 버튼 크기에서 겹치지 않는 행 수
 K_PARENT, K_CHILD = E_ROWS, E_ROWS + E_PARENTS
@@ -87,11 +89,11 @@ STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, �
 STAT_TABS = (('속성', 0, 4), ('숙련', 4, 10), ('전투 스킬', 10, 17), ('기동 스킬', 17, 19))
 K_S_TAB, K_S_APPLY, K_S_REVERT, K_S_BACK, K_S_LEAVE_SAVE, K_S_LEAVE_DISCARD, K_S_STAY = 14, 18, 19, 20, 21, 22, 23
 # S30~S32 모집
-R_BASE, R_STRIDE, R_DEFAULT_COST = 9100, 2, 50      # 트리별 사용 여부, 1명당 비용 (능력치 버퍼 8950~8968과 분리)
+R_BASE, R_STRIDE, R_DEFAULT_COST = 13800, 2, 50     # 트리별 사용 여부, 1명당 비용 (MAX_TREES분, 다른 구역과 분리)
 UI_R_TREE, UI_R_QTY, UI_R_MODE = 8943, 8944, 8945
 R_OV = 9050
 K_R_TOGGLE, K_R_COST_DOWN, K_R_COST_UP, K_R_QTY_DOWN, K_R_QTY_UP, K_R_DO, K_R_CONFIRM, K_R_CANCEL, K_R_BACK = range(8, 17)
-R_KEYS = 17
+K_R_PAGE, R_KEYS = 17, 18
 R_OK, R_E_OFF, R_E_ROOT, R_E_QTY, R_E_GOLD = range(5)
 # 장비 편집 취소용 보관(사용 표시, Pool 번호 + 1, 장비 표시, 착용 칸 10개)
 EQ_SNAP = 9120
@@ -102,10 +104,14 @@ T_OK, T_E_NOT_EMPTY, T_E_POOL, T_E_SAME = range(4)
 # S60 설정, S40 프리셋, S25 미리보기
 SET_COST = 9420                         # 기본 모집 비용(0은 R_DEFAULT_COST, -1은 0디나르)
 UI_E_FILTER, ACTIVE_TREE = 9421, 9422   # 편집기 목록 필터, 활성 트리(트리 번호 + 1)
+UI_T_PAGE = 9423                        # 트리 목록 쪽(화면 공용)
+K_SEARCH, K_SEARCH_GO = 35, 36          # 편집기 검색창, 찾기 버튼
 UI_P_SLOT, UI_P_TREE, UI_P_MODE, UI_SET_MODE = 9426, 9427, 9428, 9429
-P_OV, P_KEYS = 9430, 17
+P_OV, P_KEYS = 9430, 18
+K_P_PAGE = 17
 K_P_SLOT, K_P_SAVE, K_P_LOAD, K_P_DELETE, K_P_BACK, K_P_OK, K_P_CANCEL = 8, 11, 12, 13, 14, 15, 16
-SET_OV, SET_KEYS = 9450, 7
+SET_OV, SET_KEYS = 9450, 9
+K_SET_TREE_DOWN, K_SET_TREE_UP = 7, 8
 K_SET_TOGGLE, K_SET_DOWN, K_SET_UP, K_SET_RESET, K_SET_BACK, K_SET_OK, K_SET_CANCEL = range(7)
 V_OV = 9460
 UI_WS_PREVIEW_OV = 4448
@@ -116,7 +122,7 @@ PS_BASE, PS_META = 9500, 3                                  # 사용 여부, 노
 PS_STRIDE = PS_META + PRESET_NODES * PN_STRIDE
 P_OK, P_E_EMPTY_SLOT, P_E_NOT_EMPTY, P_E_POOL, P_E_TOO_MANY, P_E_EMPTY_TREE = range(6)
 # S50 검증 센터
-C_OV, K_C_RECHECK, K_C_BACK, C_KEYS = 9080, 8, 9, 10
+C_OV, K_C_RECHECK, K_C_BACK, K_C_PAGE, C_KEYS = 9080, 8, 9, 10, 11
 G_OK, G_E_TREE, G_E_SELF, G_E_DUP, G_E_CYCLE, G_E_FULL, G_E_ROOT, G_E_OWNED, G_E_NO_EDGE, G_E_RANGE = range(10)
 EQ_RESERVED = 19                # 착용 칸 10개 + 장비 교체로 돌아오는 아이템 자리 9개
 SLOT_NAMES = ('무기 1', '무기 2', '무기 3', '무기 4', '머리', '몸통', '발', '손', '말')
@@ -139,7 +145,7 @@ SCRIPTS = ('pctf_reset', 'pctf_validate', 'pctf_restore_troop', 'pctf_initialize
            'pctf_e_focus', 'pctf_e_ancestors', 'pctf_u_find', 'pctf_u_cost', 'pctf_u_max', 'pctf_u_do',
            'pctf_s_open', 'pctf_s_apply', 'pctf_r_cost', 'pctf_r_do',
            'pctf_eq_begin', 'pctf_eq_end', 'pctf_eq_cancel', 'pctf_t_clear', 'pctf_t_clone',
-           'pctf_p_save', 'pctf_p_load', 'pctf_p_delete')
+           'pctf_p_save', 'pctf_p_load', 'pctf_p_delete', 'pctf_t_count')
 QSTR = {
     'not_ready': '{!}PCTF 검증 오류로 비활성화됨. 기존 게임은 영향 없음',
     'status': '{!}PCTF v{reg0} / 사용 {reg1} / 트리 {reg2} / Pool {reg3} / 오류 {reg4} / 로드 {reg5}',
@@ -214,6 +220,14 @@ QSTR = {
     's01_help': '{!}도움말',
     's01_preset': '{!}프리셋',
     's01_active': '{!}활성 트리: {s5}',
+    't_page': '{!}다음 트리 쪽 {reg1}/{reg2}',
+    'set_tree_down': '{!}트리 수 -1',
+    'set_tree_up': '{!}트리 수 +1',
+    'set_tree_limit': '{!}트리 수는 1~20개입니다',
+    'set_tree_busy': '{!}마지막 트리가 비어 있어야 줄일 수 있습니다. 트리 관리에서 비우세요',
+    'set_tree_done': '{!}트리 수를 {reg1}개로 바꿨습니다',
+    'blank': '{!}',
+    'e_search_go': '{!}이름 찾기',
     's10_active': '{!}활성 지정',
     's10_active_mark': '{!}활성',
     's10_activated': '{!}활성 트리로 지정했습니다',
@@ -241,7 +255,7 @@ QSTR = {
     'p_err4': '{!}프리셋은 노드 40개까지 저장합니다',
     'p_err5': '{!}빈 트리는 저장할 수 없습니다',
     'set_title': '{!}설정',
-    'set_info': '{!}PCTF 사용: {s1}^기본 모집 비용: {reg1}디나르(트리별 비용이 없을 때)',
+    'set_info': '{!}PCTF 사용: {s1}^기본 모집 비용: {reg1}디나르(트리별 비용이 없을 때)^트리 수: {reg2}개(1~20)',
     'set_on': '{!}켜짐',
     'set_off': '{!}꺼짐',
     'set_toggle': '{!}사용 켜기/끄기',
@@ -398,13 +412,13 @@ def check_slot_ranges():
     """PCTF 데이터 병종 슬롯 구역이 서로 겹치지 않는지 검사한다."""
     ranges = [('meta', 0, 8), ('tree', TREE_BASE, TREE_BASE + TREES * TREE_STRIDE),
               ('profile', PROFILE_BASE, PROFILE_BASE + POOL * PROFILE_STRIDE), ('ui', 4420, 4449),
-              ('ui_overlay', UI_SCREEN_OV, UI_SCREEN_OV + 20), ('scratch', UI_SCRATCH, UI_SCRATCH + 10),
-              ('g_tree', G_TREE_BASE, G_TREE_BASE + TREES), ('g_node', G_NODE_BASE, G_NODE_BASE + POOL * G_NODE_STRIDE),
+              ('ui_overlay', UI_SCREEN_OV, UI_SCREEN_OV + 22), ('scratch', UI_SCRATCH, UI_SCRATCH + 10),
+              ('g_tree', G_TREE_BASE, G_TREE_BASE + MAX_TREES), ('g_node', G_NODE_BASE, G_NODE_BASE + POOL * G_NODE_STRIDE),
               ('g_work', G_WORK, G_WORK + 2 * POOL), ('e_ov', E_OV, E_OV + E_KEYS), ('e_val', E_VAL, E_VAL + E_KEYS),
-              ('g_snap', G_SNAP, G_SNAP + TREES + POOL * G_NODE_STRIDE), ('u_ui', UI_U_TROOP, UI_U_PAGE + 1),
+              ('g_snap', G_SNAP, G_SNAP + MAX_TREES + POOL * G_NODE_STRIDE), ('u_ui', UI_U_TROOP, UI_U_PAGE + 1),
               ('u_ov', U_OV, U_OV + U_KEYS), ('u_val', U_VAL, U_VAL + U_KEYS), ('s_ui', 8940, 8947),
               ('s_buf', S_BUF, S_BUF + len(STAT_ROWS)), ('s_ov', S_OV, S_OV + S_KEYS), ('r_ov', R_OV, R_OV + R_KEYS),
-              ('c_ov', C_OV, C_OV + C_KEYS), ('r_base', R_BASE, R_BASE + TREES * R_STRIDE),
+              ('c_ov', C_OV, C_OV + C_KEYS), ('r_base', R_BASE, R_BASE + MAX_TREES * R_STRIDE),
               ('eq_snap', EQ_SNAP, EQ_SNAP + EQ_SNAP_LEN), ('clone_map', CLONE_MAP, CLONE_MAP + POOL),
               ('settings', SET_COST, UI_SET_MODE + 1), ('p_ov', P_OV, P_OV + P_KEYS), ('set_ov', SET_OV, SET_OV + SET_KEYS),
               ('v_ov', V_OV, V_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE)]
@@ -520,7 +534,7 @@ def build_scripts(o, c):
         op('else_try'), (neq, L(19), 0), op('val_add', L(0), 1),
         op('try_end'),
         op('try_end'),
-        op('try_for_range', L(23), 0, TREES),
+        op('try_for_range', L(23), 0, MAX_TREES),
         op('call_script', sid['pctf_g_check'], L(23)), op('val_add', L(0), reg(0)),
         op('try_end'),
         op('troop_set_slot', D, S_ERRORS, L(0)),
@@ -672,6 +686,26 @@ def build_scripts(o, c):
         op('troop_get_slot', L(1), D, S_VERSION),
         op('try_begin'), op('eq', L(1), 3),     # v3의 고정 트리를 Graph로 옮긴다.
         op('call_script', sid['pctf_g_seed']),
+        op('troop_set_slot', D, S_VERSION, 4),
+        op('try_end'),
+        op('troop_get_slot', L(1), D, S_VERSION),
+        op('try_begin'), op('eq', L(1), 4),     # v4의 모집 설정을 20개용 구역으로 옮기고 늘어난 Root 칸을 비운다.
+        op('try_for_range', L(2), 0, TREES * R_STRIDE),
+        op('store_add', L(3), OLD_R_BASE, L(2)), op('troop_get_slot', L(4), D, L(3)), op('troop_set_slot', D, L(3), 0),
+        op('store_add', L(3), R_BASE, L(2)), op('troop_set_slot', D, L(3), L(4)),
+        op('try_end'),
+        op('try_for_range', L(2), TREES * R_STRIDE, MAX_TREES * R_STRIDE),
+        op('store_add', L(3), R_BASE, L(2)), op('troop_set_slot', D, L(3), 0),
+        op('try_end'),
+        op('try_for_range', L(2), TREES, MAX_TREES),
+        op('store_add', L(3), G_TREE_BASE, L(2)), op('troop_set_slot', D, L(3), 0),
+        op('try_end'),
+        op('troop_set_slot', D, S_TREES, TREES), op('troop_set_slot', D, UI_T_PAGE, 0),
+        op('try_for_range', L(2), 0, TREES),
+        op('store_add', L(3), c.get('old_tree_names', 0), L(2)), op('str_store_troop_name', 7, L(3)),
+        op('store_add', L(3), c.get('tree_names', 0), L(2)),
+        op('troop_set_name', L(3), 7), op('troop_set_plural_name', L(3), 7),
+        op('try_end'),
         op('troop_set_slot', D, S_VERSION, VERSION),
         op('try_end'),
         op('call_script', sid['pctf_validate']),
@@ -905,6 +939,8 @@ def build_scripts(o, c):
         op('try_for_range', L(2), 0, G_NODE_STRIDE),
         op('store_add', L(3), L(1), L(2)), op('troop_set_slot', D, L(3), 0),
         op('try_end'), op('try_end'),
+        op('try_for_range', L(0), 0, MAX_TREES), op('store_add', L(1), G_TREE_BASE, L(0)),
+        op('troop_set_slot', D, L(1), 0), op('try_end'),
         op('try_for_range', L(0), 0, TREES),
         op('store_add', L(1), G_TREE_BASE, L(0)), op('store_mul', L(2), L(0), NODES), op('val_add', L(2), 1),
         op('troop_set_slot', D, L(1), L(2)),
@@ -988,7 +1024,7 @@ def build_scripts(o, c):
 
     g_add = [       # (트리, Pool) -> reg0 오류 코드
         param(L(0), 1), param(L(1), 2), op('assign', L(2), 0),
-        *out_of_range(L(2), L(0), TREES), *out_of_range(L(2), L(1), POOL),
+        op('troop_get_slot', L(15), D, S_TREES), *out_of_range(L(2), L(0), L(15)), *out_of_range(L(2), L(1), POOL),
         op('try_begin'), op('eq', L(2), 1), op('assign', reg(0), G_E_RANGE),
         op('else_try'), *node(L(3), L(1)), *get_field(L(4), L(3), N_OWNER, L(5)),
         op('try_begin'), op('gt', L(4), 0), op('assign', reg(0), G_E_OWNED),
@@ -1084,7 +1120,7 @@ def build_scripts(o, c):
 
     g_set_root = [  # (트리, Pool) -> reg0
         param(L(0), 1), param(L(1), 2), op('assign', L(2), 0),
-        *out_of_range(L(2), L(0), TREES), *out_of_range(L(2), L(1), POOL),
+        op('troop_get_slot', L(15), D, S_TREES), *out_of_range(L(2), L(0), L(15)), *out_of_range(L(2), L(1), POOL),
         op('try_begin'), op('eq', L(2), 1), op('assign', reg(0), G_E_RANGE),
         op('else_try'),
         *node(L(3), L(1)), *get_field(L(4), L(3), N_OWNER, L(5)), *get_field(L(6), L(3), N_PARENTS, L(5)),
@@ -1098,9 +1134,9 @@ def build_scripts(o, c):
     ]
     def copy_graph(to_snapshot):
         src_root, dst_root = (G_TREE_BASE, G_SNAP) if to_snapshot else (G_SNAP, G_TREE_BASE)
-        src_node, dst_node = (G_NODE_BASE, G_SNAP + TREES) if to_snapshot else (G_SNAP + TREES, G_NODE_BASE)
+        src_node, dst_node = (G_NODE_BASE, G_SNAP + MAX_TREES) if to_snapshot else (G_SNAP + MAX_TREES, G_NODE_BASE)
         return [
-            op('try_for_range', L(0), 0, TREES),
+            op('try_for_range', L(0), 0, MAX_TREES),
             op('store_add', L(1), src_root, L(0)), op('store_add', L(2), dst_root, L(0)),
             op('troop_get_slot', L(3), D, L(1)), op('troop_set_slot', D, L(2), L(3)),
             op('try_end'),
@@ -1123,6 +1159,7 @@ def build_scripts(o, c):
         op('troop_set_slot', D, UI_E_MODE, E_NORMAL), op('troop_set_slot', D, UI_E_PAGE, 0),
         op('troop_set_slot', D, UI_E_DIRTY, 0), op('troop_set_slot', D, UI_E_LEAVE, 0),
         op('troop_set_slot', D, UI_E_FILTER, 0),
+        op('str_store_string', 7, q['blank']), op('troop_set_name', c.get('search_holder', 0), 7),
         op('call_script', sid['pctf_e_focus']),
     ]
     e_focus = [     # 목록 쪽을 선택 노드가 보이는 쪽으로 맞춘다.
@@ -1481,16 +1518,44 @@ def build_scripts(o, c):
         op('assign', reg(0), L(30)),
     ]
     p_delete = [param(L(0), 1), *ps_base(L(1), L(0)), op('troop_set_slot', D, L(1), 0)]
+    t_count = [     # (+1 또는 -1) -> reg0 0 성공, 1 범위 밖, 2 마지막 트리가 비어 있지 않음. reg1 새 트리 수
+        param(L(0), 1), op('troop_get_slot', L(1), D, S_TREES), op('store_add', L(2), L(1), L(0)),
+        op('assign', reg(1), L(1)),
+        op('try_begin'), (lt, L(2), MIN_TREES), op('assign', reg(0), 1),
+        op('else_try'), op('gt', L(2), MAX_TREES), op('assign', reg(0), 1),
+        op('else_try'), (lt, L(0), 0),
+        op('assign', L(3), 0),
+        op('try_for_range', L(4), 0, POOL), *owned_by(L(4), L(1), L(5)), op('val_add', L(3), 1), op('try_end'),
+        op('try_begin'), op('gt', L(3), 0), op('assign', reg(0), 2),
+        op('else_try'),
+        op('troop_set_slot', D, S_TREES, L(2)), op('assign', reg(1), L(2)), op('assign', reg(0), 0),
+        op('store_sub', L(6), L(1), 1),
+        op('store_mul', L(7), L(6), R_STRIDE), op('val_add', L(7), R_BASE), op('troop_set_slot', D, L(7), 0),
+        op('store_add', L(8), G_TREE_BASE, L(6)), op('troop_set_slot', D, L(8), 0),
+        *[x for slot in ('UI_S10_TREE', 'UI_R_TREE', 'UI_P_TREE') for x in (
+            op('troop_get_slot', L(9), D, {'UI_S10_TREE': UI_S10_TREE, 'UI_R_TREE': UI_R_TREE, 'UI_P_TREE': UI_P_TREE}[slot]),
+            op('try_begin'), op('ge', L(9), L(2)),
+            op('troop_set_slot', D, {'UI_S10_TREE': UI_S10_TREE, 'UI_R_TREE': UI_R_TREE, 'UI_P_TREE': UI_P_TREE}[slot], 0),
+            op('try_end'))],
+        op('troop_get_slot', L(9), D, ACTIVE_TREE),
+        op('try_begin'), op('gt', L(9), L(2)), op('troop_set_slot', D, ACTIVE_TREE, 0), op('try_end'),
+        op('troop_set_slot', D, UI_T_PAGE, 0),
+        op('try_end'),
+        op('else_try'),
+        op('troop_set_slot', D, S_TREES, L(2)), op('assign', reg(1), L(2)), op('assign', reg(0), 0),
+        op('try_end'),
+    ]
     reset.append(op('call_script', sid['pctf_g_seed']))
     reset.append(op('troop_set_slot', D, UI_E_DIRTY, 0))
-    reset += [op('troop_set_slot', D, R_BASE + k, 0) for k in range(TREES * R_STRIDE)]
+    reset += [op('troop_set_slot', D, R_BASE + k, 0) for k in range(MAX_TREES * R_STRIDE)]
+    reset += [op('troop_set_slot', D, ACTIVE_TREE, 0), op('troop_set_slot', D, UI_T_PAGE, 0)]
     return dict(zip(SCRIPTS, (reset, validate, restore, initialize, sample, report, inject, toggle, loaded,
                               default_name, set_name, apply_equipment, reset_troop, clone, selected,
                               slot_accepts, item_allowed, place_item, default_equipment, eq_fill, eq_open, eq_collect,
                               g_seed, g_reach, g_check, g_add, g_remove, g_connect, g_disconnect, g_set_root,
                               e_snapshot, e_restore, e_open, e_focus, e_ancestors, u_find, u_cost, u_max, u_do,
                               s_open, s_apply, r_cost, r_do, eq_begin, eq_end, eq_cancel, t_clear, t_clone,
-                              p_save, p_load, p_delete)))
+                              p_save, p_load, p_delete, t_count)))
 
 
 def build_workshop(o, c, prsnt):
@@ -1700,7 +1765,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('store_trigger_param_1', L(0)),
         *[op('troop_get_slot', L(10 + k), D, UI_SCREEN_OV + k) for k in range(10)],
         op('try_begin'), op('eq', L(0), L(10 + S01_TREES)),
-        op('try_begin'), *ready, op('troop_set_slot', D, UI_DIALOG, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_S10_TREE, L(3)), op('try_end'), open_trees,
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_DIALOG, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_S10_TREE, L(3)), op('val_div', L(3), TREE_ROWS), op('troop_set_slot', D, UI_T_PAGE, L(3)), op('try_end'), open_trees,
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
         op('else_try'), op('eq', L(0), L(10 + S01_WORKSHOP)),
         op('try_begin'), *ready, op('start_presentation', tagged('prsnt', workshop_id)),
@@ -1709,11 +1774,11 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('try_begin'), *ready, op('troop_set_slot', D, UI_U_PAGE, 0), op('start_presentation', tagged('prsnt', upgrade_id)),
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
         op('else_try'), op('eq', L(0), L(10 + S01_RECRUIT)),
-        op('try_begin'), *ready, op('troop_set_slot', D, UI_R_MODE, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_R_TREE, L(3)), op('try_end'),  op('start_presentation', tagged('prsnt', recruit_id)),
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_R_MODE, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_R_TREE, L(3)), op('val_div', L(3), TREE_ROWS), op('troop_set_slot', D, UI_T_PAGE, L(3)), op('try_end'),  op('start_presentation', tagged('prsnt', recruit_id)),
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
         op('else_try'), op('eq', L(0), L(10 + S01_HELP)), op('start_presentation', tagged('prsnt', help_id)),
         op('else_try'), op('eq', L(0), L(10 + S01_PRESET)),
-        op('try_begin'), *ready, op('troop_set_slot', D, UI_P_MODE, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_P_TREE, L(3)), op('try_end'),  op('start_presentation', tagged('prsnt', preset_id)),
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_P_MODE, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_P_TREE, L(3)), op('val_div', L(3), TREE_ROWS), op('troop_set_slot', D, UI_T_PAGE, L(3)), op('try_end'),  op('start_presentation', tagged('prsnt', preset_id)),
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
         op('else_try'), op('eq', L(0), L(10 + S01_SETTINGS)),
         op('troop_set_slot', D, UI_SET_MODE, 0), op('start_presentation', tagged('prsnt', settings_id)),
@@ -1731,23 +1796,43 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
     def tree_name(reg_no, tree):
         return [op('store_add', L(29), tree_names, tree), op('str_store_troop_name', reg_no, L(29))]
 
+
+    def tree_page_vars(page, count):
+        return [op('troop_get_slot', page, D, UI_T_PAGE), op('troop_get_slot', count, D, S_TREES)]
+
+    def tree_page_button(make_button, page, count, tmp):
+        """트리가 8개를 넘으면 '다음 트리 쪽' 버튼을 만든다. make_button은 버튼 생성 연산 목록."""
+        return [op('try_begin'), op('gt', count, TREE_ROWS),
+                op('store_add', reg(1), page, 1), op('store_add', reg(2), count, TREE_ROWS - 1), op('val_div', reg(2), TREE_ROWS),
+                *make_button, op('try_end')]
+
+    def tree_page_next(tmp1, tmp2):
+        return [op('troop_get_slot', tmp1, D, UI_T_PAGE), op('troop_get_slot', tmp2, D, S_TREES),
+                op('val_add', tmp2, TREE_ROWS - 1), op('val_div', tmp2, TREE_ROWS), op('val_add', tmp1, 1),
+                op('try_begin'), op('ge', tmp1, tmp2), op('assign', tmp1, 0), op('try_end'),
+                op('troop_set_slot', D, UI_T_PAGE, tmp1)]
+
     def tree_rows(skip_selected):
-        out = []
-        for j in range(TREES):
+        out = [*tree_page_vars(L(33), L(34))]
+        for j in range(TREE_ROWS):
             y = 610 - j * 66
-            body = [*tree_name(5, j), op('create_game_button_overlay', L(9), q['name5']),
+            ti = L(35)
+            body = [*tree_name(5, ti), op('create_game_button_overlay', L(9), q['name5']),
                     op('troop_set_slot', D, UI_SCREEN_OV + j, L(9)), *place(L(9), 240, y)]
+            row = [op('store_mul', ti, L(33), TREE_ROWS), op('val_add', ti, j), op('try_begin'), op('gt', L(34), ti)]
             if skip_selected:
-                out += [op('try_begin'), (neq, L(1), j), *body, op('try_end')]
+                row += [op('try_begin'), (neq, L(1), ti), *body, op('try_end')]
             else:
-                out += body + [op('try_begin'), op('eq', L(1), j), *text('s10_mark', 70, y), op('try_end'),
-                               op('troop_get_slot', L(28), D, ACTIVE_TREE),
-                               op('try_begin'), op('eq', L(28), j + 1), *text('s10_active_mark', 370, y), op('try_end')]
+                row += body + [op('try_begin'), op('eq', L(1), ti), *text('s10_mark', 70, y), op('try_end'),
+                               op('troop_get_slot', L(28), D, ACTIVE_TREE), op('store_add', L(36), ti, 1),
+                               op('try_begin'), op('eq', L(28), L(36)), *text('s10_active_mark', 370, y), op('try_end')]
+            out += row + [op('try_end')]
+        out += tree_page_button([*button(S10_PAGE, 't_page', 240, 80)], L(33), L(34), L(36))
         return out
 
     trees_load = [
         op('set_fixed_point_multiplier', 1000),
-        *[op('troop_set_slot', D, UI_SCREEN_OV + k, -1) for k in range(TREES + 11)],
+        *[op('troop_set_slot', D, UI_SCREEN_OV + k, -1) for k in range(TREES + 12)],
         op('troop_get_slot', L(0), D, UI_DIALOG), op('troop_get_slot', L(1), D, UI_S10_TREE),
         op('store_add', reg(1), L(1), 1), op('store_add', L(6), L(1), 1),
         *tree_name(5, L(1)),
@@ -1789,7 +1874,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('try_end'),
         op('presentation_set_duration', 999999),
     ]
-    keys = TREES + 11
+    keys = TREES + 12
     trees_event = [
         op('store_trigger_param_1', L(0)),
         op('troop_get_slot', L(1), D, UI_DIALOG), op('troop_get_slot', L(2), D, UI_S10_TREE),
@@ -1812,7 +1897,9 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('try_end'),
         op('else_try'), op('eq', L(1), D_CLONE),
         op('assign', L(6), -1),
-        *[x for j in range(TREES) for x in (op('try_begin'), op('eq', L(0), L(10 + j)), op('assign', L(6), j), op('try_end'))],
+        op('troop_get_slot', L(40), D, UI_T_PAGE), op('val_mul', L(40), TREE_ROWS),
+        *[x for j in range(TREE_ROWS) for x in (op('try_begin'), op('eq', L(0), L(10 + j)), op('store_add', L(6), L(40), j), op('try_end'))],
+        op('try_begin'), op('eq', L(0), L(10 + S10_PAGE)), *tree_page_next(L(41), L(42)), open_trees, op('try_end'),
         op('try_begin'), op('ge', L(6), 0),
         op('call_script', sid['pctf_t_clone'], L(2), L(6)), op('assign', L(7), reg(0)),
         op('try_begin'), op('eq', L(7), T_OK), op('troop_set_slot', D, UI_DIALOG, 0),
@@ -1837,10 +1924,12 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('else_try'),
         op('assign', L(6), -1),
     ]
-    for j in range(TREES):
-        trees_event += [op('try_begin'), op('eq', L(0), L(10 + j)), op('assign', L(6), j), op('try_end')]
+    trees_event += [op('troop_get_slot', L(40), D, UI_T_PAGE), op('val_mul', L(40), TREE_ROWS)]
+    for j in range(TREE_ROWS):
+        trees_event += [op('try_begin'), op('eq', L(0), L(10 + j)), op('store_add', L(6), L(40), j), op('try_end')]
     trees_event += [
         op('try_begin'), op('ge', L(6), 0), op('troop_set_slot', D, UI_S10_TREE, L(6)), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_PAGE)), *tree_page_next(L(41), L(42)), open_trees,
         op('else_try'), op('eq', L(0), L(10 + S10_OPEN)),
         op('troop_set_slot', D, UI_TREE, L(2)), op('troop_set_slot', D, UI_NODE, 0),
         op('start_presentation', tagged('prsnt', workshop_id)),
@@ -1913,8 +2002,15 @@ def build_editor(o, c, editor_id, trees_id, workshop_id):
         op('store_add', L(30), G_TREE_BASE, L(0)), op('troop_get_slot', L(31), D, L(30)),
         op('try_begin'), op('gt', L(31), 0),
         op('store_sub', L(32), L(31), 1), op('val_add', L(32), c['pool']), op('str_store_troop_name', 1, L(32)),
-        *text('e_root_ok', 500, 675),
-        op('else_try'), *text('e_root_none', 500, 675), op('try_end'),
+        *text('e_root_ok', 645, 100),
+        op('else_try'), *text('e_root_none', 645, 100), op('try_end'),
+        op('str_store_troop_name', 9, c.get('search_holder', 0)), op('assign', L(44), 0),
+        op('try_begin'), (NEG | o['str_is_empty'], 9), op('assign', L(44), 1), op('try_end'),
+        op('try_begin'), op('eq', L(2), E_NORMAL),
+        op('create_simple_text_box_overlay', L(16)), op('troop_set_slot', D, E_OV + K_SEARCH, L(16)),
+        *place(L(16), 205, 660), op('overlay_set_text', L(16), 9),
+        *action(K_SEARCH_GO, 'e_search_go', 690, 672),
+        op('try_end'),
         op('try_begin'), (lt, L(2), E_REMOVE),      # 목록 화면
         op('troop_get_slot', L(43), D, UI_E_FILTER),
         op('try_begin'), op('eq', L(2), E_NORMAL), op('try_begin'), op('eq', L(43), 0), *action(K_FILTER, 'e_filter0', 110, 672), op('try_end'), op('try_begin'), op('eq', L(43), 1), *action(K_FILTER, 'e_filter1', 110, 672), op('try_end'), op('try_begin'), op('eq', L(43), 2), *action(K_FILTER, 'e_filter2', 110, 672), op('try_end'), op('try_begin'), op('eq', L(43), 3), *action(K_FILTER, 'e_filter3', 110, 672), op('try_end'), 
@@ -1939,6 +2035,8 @@ def build_editor(o, c, editor_id, trees_id, workshop_id):
         op('else_try'), op('eq', L(43), 2), op('gt', L(37), 0), op('assign', L(11), 0),
         op('else_try'), op('eq', L(43), 3), (lt, L(37), 2), op('assign', L(11), 0),
         op('try_end'),
+        op('try_begin'), op('eq', L(44), 1), op('store_add', L(39), L(8), c['pool']), op('str_store_troop_name', 8, L(39)),
+        (NEG | o['str_contains'], 8, 9, 1), op('assign', L(11), 0), op('try_end'),
         op('else_try'), op('eq', L(2), E_ADD), op('eq', L(10), 0), op('assign', L(11), 1),
         op('else_try'), op('eq', L(2), E_CONNECT), op('eq', L(10), L(5)),
         op('store_add', L(13), G_WORK, L(8)), op('troop_get_slot', L(13), D, L(13)), op('eq', L(13), 0),
@@ -2148,6 +2246,8 @@ def build_editor(o, c, editor_id, trees_id, workshop_id):
         op('else_try'), *ov(K_FILTER), op('troop_get_slot', L(6), D, UI_E_FILTER), op('val_add', L(6), 1),
         op('store_mod', L(6), L(6), len(E_FILTERS)), op('troop_set_slot', D, UI_E_FILTER, L(6)),
         op('troop_set_slot', D, UI_E_PAGE, 0), refresh,
+        op('else_try'), *ov(K_SEARCH), op('str_store_string', 7, 0), op('troop_set_name', c.get('search_holder', 0), 7),
+        op('else_try'), *ov(K_SEARCH_GO), op('troop_set_slot', D, UI_E_PAGE, 0), refresh,
         op('else_try'), *ov(K_ADD), *set_mode(E_ADD), refresh,
         op('else_try'), *ov(K_LINK), *need_sel([*count_children,
                                                  op('try_begin'), op('ge', L(13), G_MAX_CHILDREN),
@@ -2552,14 +2652,35 @@ def build_recruit(o, c, recruit_id, main_id):
         *action(K_R_CONFIRM, 'r_confirm', 340, 240), *action(K_R_CANCEL, 'e_cancel', 660, 240),
         op('else_try'),
     ]
-    for j in range(TREES):
+
+    def tree_page_vars(page, count):
+        return [op('troop_get_slot', page, D, UI_T_PAGE), op('troop_get_slot', count, D, S_TREES)]
+
+    def tree_page_button(make_button, page, count, tmp):
+        """트리가 8개를 넘으면 '다음 트리 쪽' 버튼을 만든다. make_button은 버튼 생성 연산 목록."""
+        return [op('try_begin'), op('gt', count, TREE_ROWS),
+                op('store_add', reg(1), page, 1), op('store_add', reg(2), count, TREE_ROWS - 1), op('val_div', reg(2), TREE_ROWS),
+                *make_button, op('try_end')]
+
+    def tree_page_next(tmp1, tmp2):
+        return [op('troop_get_slot', tmp1, D, UI_T_PAGE), op('troop_get_slot', tmp2, D, S_TREES),
+                op('val_add', tmp2, TREE_ROWS - 1), op('val_div', tmp2, TREE_ROWS), op('val_add', tmp1, 1),
+                op('try_begin'), op('ge', tmp1, tmp2), op('assign', tmp1, 0), op('try_end'),
+                op('troop_set_slot', D, UI_T_PAGE, tmp1)]
+
+    load += tree_page_vars(L(30), L(31))
+    for j in range(TREE_ROWS):
         y = 610 - j * 66
         load += [
-            op('store_add', L(17), c.get('tree_names', 0), j), op('str_store_troop_name', 5, L(17)),
+            op('store_mul', L(32), L(30), TREE_ROWS), op('val_add', L(32), j),
+            op('try_begin'), op('gt', L(31), L(32)),
+            op('store_add', L(17), c.get('tree_names', 0), L(32)), op('str_store_troop_name', 5, L(17)),
             op('create_game_button_overlay', L(16), q['name5']), op('troop_set_slot', D, R_OV + j, L(16)),
             *place(L(16), 110, y),
-            op('try_begin'), op('eq', L(0), j), *text('e_mark', 12, y), op('try_end'),
+            op('try_begin'), op('eq', L(0), L(32)), *text('e_mark', 12, y), op('try_end'),
+            op('try_end'),
         ]
+    load += tree_page_button([*action(K_R_PAGE, 't_page', 110, 80)], L(30), L(31), L(32))
     load += [
         op('store_add', reg(1), L(0), 1), op('assign', reg(2), L(6)),
         op('store_add', L(17), c.get('tree_names', 0), L(0)), op('str_store_troop_name', 5, L(17)),
@@ -2595,8 +2716,10 @@ def build_recruit(o, c, recruit_id, main_id):
         op('troop_get_slot', L(1), D, UI_R_TREE), op('troop_get_slot', L(2), D, UI_R_QTY),
         op('try_begin'), op('eq', 0, 1),
     ]
-    for j in range(TREES):
-        event += [op('else_try'), *ov(j), op('troop_set_slot', D, UI_R_TREE, j), op('troop_set_slot', D, UI_R_QTY, 1), refresh]
+    for j in range(TREE_ROWS):
+        event += [op('else_try'), *ov(j), op('troop_get_slot', L(5), D, UI_T_PAGE), op('val_mul', L(5), TREE_ROWS), op('val_add', L(5), j),
+                  op('troop_set_slot', D, UI_R_TREE, L(5)), op('troop_set_slot', D, UI_R_QTY, 1), refresh]
+    event += [op('else_try'), *ov(K_R_PAGE), *tree_page_next(L(5), L(6)), refresh]
     event += [
         op('else_try'), *ov(K_R_TOGGLE),
         op('store_mul', L(5), L(1), R_STRIDE), op('val_add', L(5), R_BASE), op('troop_get_slot', L(6), D, L(5)),
@@ -2657,9 +2780,29 @@ def build_check(o, c, check_id, main_id, editor_id):
         op('else_try'), op('str_store_string', 1, q['c_invalid']), op('try_end'),
         *text('c_summary', 500, 665),
     ]
-    for t in range(TREES):
-        y = 600 - t * 66
+
+    def tree_page_vars(page, count):
+        return [op('troop_get_slot', page, D, UI_T_PAGE), op('troop_get_slot', count, D, S_TREES)]
+
+    def tree_page_button(make_button, page, count, tmp):
+        """트리가 8개를 넘으면 '다음 트리 쪽' 버튼을 만든다. make_button은 버튼 생성 연산 목록."""
+        return [op('try_begin'), op('gt', count, TREE_ROWS),
+                op('store_add', reg(1), page, 1), op('store_add', reg(2), count, TREE_ROWS - 1), op('val_div', reg(2), TREE_ROWS),
+                *make_button, op('try_end')]
+
+    def tree_page_next(tmp1, tmp2):
+        return [op('troop_get_slot', tmp1, D, UI_T_PAGE), op('troop_get_slot', tmp2, D, S_TREES),
+                op('val_add', tmp2, TREE_ROWS - 1), op('val_div', tmp2, TREE_ROWS), op('val_add', tmp1, 1),
+                op('try_begin'), op('ge', tmp1, tmp2), op('assign', tmp1, 0), op('try_end'),
+                op('troop_set_slot', D, UI_T_PAGE, tmp1)]
+
+    load += tree_page_vars(L(30), L(31))
+    for j in range(TREE_ROWS):
+        y = 600 - j * 66
+        t = L(32)
         load += [
+            op('store_mul', t, L(30), TREE_ROWS), op('val_add', t, j),
+            op('try_begin'), op('gt', L(31), t),
             op('call_script', sid['pctf_g_check'], t),
             op('assign', reg(4), reg(0)), op('assign', reg(3), reg(2)),
             op('store_add', L(1), G_TREE_BASE, t), op('troop_get_slot', L(2), D, L(1)),
@@ -2669,13 +2812,15 @@ def build_check(o, c, check_id, main_id, editor_id):
             op('assign', reg(2), 0),
             op('try_for_range', L(3), 0, POOL),
             op('store_mul', L(4), L(3), G_NODE_STRIDE), op('val_add', L(4), G_NODE_BASE + N_OWNER),
-            op('troop_get_slot', L(4), D, L(4)), op('eq', L(4), t + 1), op('val_add', reg(2), 1),
+            op('troop_get_slot', L(4), D, L(4)), op('store_add', L(33), t, 1), op('eq', L(4), L(33)), op('val_add', reg(2), 1),
             op('try_end'),
-            op('assign', reg(1), t + 1),
+            op('store_add', reg(1), t, 1),
             op('store_add', L(5), c.get('tree_names', 0), t), op('str_store_troop_name', 5, L(5)),
             *text('c_row', 440, y),
-            *action(t, 'c_edit', 890, y),
+            *action(j, 'c_edit', 890, y),
+            op('try_end'),
         ]
+    load += tree_page_button([*action(K_C_PAGE, 't_page', 200, 45)], L(30), L(31), L(32))
     load += [
         *action(K_C_RECHECK, 'c_recheck', 560, 45), *action(K_C_BACK, 'e_back', 890, 45),
         op('presentation_set_duration', 999999),
@@ -2685,9 +2830,10 @@ def build_check(o, c, check_id, main_id, editor_id):
         return [op('troop_get_slot', L(10), D, C_OV + key), op('eq', L(0), L(10))]
 
     event = [op('store_trigger_param_1', L(0)), op('try_begin'), op('eq', 0, 1)]
-    for t in range(TREES):
-        event += [op('else_try'), *ov(t), op('call_script', sid['pctf_e_open'], t),
-                  op('start_presentation', tagged('prsnt', editor_id))]
+    for j in range(TREE_ROWS):
+        event += [op('else_try'), *ov(j), op('troop_get_slot', L(5), D, UI_T_PAGE), op('val_mul', L(5), TREE_ROWS), op('val_add', L(5), j),
+                  op('call_script', sid['pctf_e_open'], L(5)), op('start_presentation', tagged('prsnt', editor_id))]
+    event += [op('else_try'), *ov(K_C_PAGE), *tree_page_next(L(5), L(6)), op('start_presentation', tagged('prsnt', check_id))]
     event += [
         op('else_try'), *ov(K_C_RECHECK), op('call_script', sid['pctf_validate']),
         op('start_presentation', tagged('prsnt', check_id)),
@@ -2712,12 +2858,12 @@ def build_help(o, c, help_id, main_id):
         op('set_fixed_point_multiplier', 1000),
         op('create_text_overlay', L(0), q['h_title'], 16), *place(L(0), 500, 700),
         op('create_text_overlay', L(0), q['h_text'], 16), *place(L(0), 500, 330),
-        op('create_game_button_overlay', L(0), q['e_back']), op('troop_set_slot', D, UI_SCREEN_OV + 19, L(0)),
+        op('create_game_button_overlay', L(0), q['e_back']), op('troop_set_slot', D, UI_SCREEN_OV + 21, L(0)),
         *place(L(0), 820, 60),
         op('presentation_set_duration', 999999),
     ]
     event = [
-        op('store_trigger_param_1', L(0)), op('troop_get_slot', L(1), D, UI_SCREEN_OV + 19),
+        op('store_trigger_param_1', L(0)), op('troop_get_slot', L(1), D, UI_SCREEN_OV + 21),
         op('try_begin'), op('eq', L(0), L(1)), op('start_presentation', tagged('prsnt', main_id)), op('try_end'),
     ]
     return load, event
@@ -2761,12 +2907,32 @@ def build_presets(o, c, preset_id, main_id):
         op('else_try'),
         *text('p_trees', 110, 665), *text('p_slots', 360, 665),
     ]
-    for j in range(TREES):
+
+    def tree_page_vars(page, count):
+        return [op('troop_get_slot', page, D, UI_T_PAGE), op('troop_get_slot', count, D, S_TREES)]
+
+    def tree_page_button(make_button, page, count, tmp):
+        """트리가 8개를 넘으면 '다음 트리 쪽' 버튼을 만든다. make_button은 버튼 생성 연산 목록."""
+        return [op('try_begin'), op('gt', count, TREE_ROWS),
+                op('store_add', reg(1), page, 1), op('store_add', reg(2), count, TREE_ROWS - 1), op('val_div', reg(2), TREE_ROWS),
+                *make_button, op('try_end')]
+
+    def tree_page_next(tmp1, tmp2):
+        return [op('troop_get_slot', tmp1, D, UI_T_PAGE), op('troop_get_slot', tmp2, D, S_TREES),
+                op('val_add', tmp2, TREE_ROWS - 1), op('val_div', tmp2, TREE_ROWS), op('val_add', tmp1, 1),
+                op('try_begin'), op('ge', tmp1, tmp2), op('assign', tmp1, 0), op('try_end'),
+                op('troop_set_slot', D, UI_T_PAGE, tmp1)]
+
+    load += tree_page_vars(L(30), L(31))
+    for j in range(TREE_ROWS):
         y = 610 - j * 66
-        load += [op('store_add', L(4), tree_names, j), op('str_store_troop_name', 6, L(4)),
+        load += [op('store_mul', L(32), L(30), TREE_ROWS), op('val_add', L(32), j),
+                 op('try_begin'), op('gt', L(31), L(32)),
+                 op('store_add', L(4), tree_names, L(32)), op('str_store_troop_name', 6, L(4)),
                  op('create_game_button_overlay', L(16), q['name6']), op('troop_set_slot', D, P_OV + j, L(16)),
                  *place(L(16), 110, y),
-                 op('try_begin'), op('eq', L(0), j), *text('e_mark', 12, y), op('try_end')]
+                 op('try_begin'), op('eq', L(0), L(32)), *text('e_mark', 12, y), op('try_end'),
+                 op('try_end')]
     for k in range(PRESETS):
         y = 610 - k * 66
         load += [*used(L(5), k),
@@ -2784,6 +2950,7 @@ def build_presets(o, c, preset_id, main_id):
         op('else_try'), *text('p_info_empty', 760, 560), op('try_end'),
         *action(K_P_SAVE, 'p_save', 760, 430), *action(K_P_LOAD, 'p_load', 760, 360),
         *action(K_P_DELETE, 'p_delete', 760, 290), *action(K_P_BACK, 'e_back', 890, 45),
+        *tree_page_button([*action(K_P_PAGE, 't_page', 110, 80)], L(30), L(31), L(32)),
         op('try_end'),
         op('presentation_set_duration', 999999),
     ]
@@ -2814,8 +2981,10 @@ def build_presets(o, c, preset_id, main_id):
         op('else_try'), *ov(K_P_CANCEL), op('troop_set_slot', D, UI_P_MODE, 0), refresh, op('try_end'),
         op('else_try'), op('try_begin'), op('eq', 0, 1),
     ]
-    for j in range(TREES):
-        event += [op('else_try'), *ov(j), op('troop_set_slot', D, UI_P_TREE, j), refresh]
+    for j in range(TREE_ROWS):
+        event += [op('else_try'), *ov(j), op('troop_get_slot', L(5), D, UI_T_PAGE), op('val_mul', L(5), TREE_ROWS), op('val_add', L(5), j),
+                  op('troop_set_slot', D, UI_P_TREE, L(5)), refresh]
+    event += [op('else_try'), *ov(K_P_PAGE), *tree_page_next(L(5), L(6)), refresh]
     for k in range(PRESETS):
         event += [op('else_try'), *ov(K_P_SLOT + k), op('troop_set_slot', D, UI_P_SLOT, k), refresh]
     event += [
@@ -2873,11 +3042,12 @@ def build_settings(o, c, settings_id, main_id):
         op('troop_get_slot', L(1), D, S_ENABLED),
         op('try_begin'), op('eq', L(1), 1), op('str_store_string', 1, q['set_on']),
         op('else_try'), op('str_store_string', 1, q['set_off']), op('try_end'),
-        *effective(reg(1)),
-        *text('set_info', 500, 560),
-        *action(K_SET_TOGGLE, 'set_toggle', 500, 450),
-        *action(K_SET_DOWN, 'set_down', 330, 370), *action(K_SET_UP, 'set_up', 670, 370),
-        *action(K_SET_RESET, 'set_reset', 500, 250),
+        *effective(reg(1)), op('troop_get_slot', reg(2), D, S_TREES),
+        *text('set_info', 500, 575),
+        *action(K_SET_TOGGLE, 'set_toggle', 500, 470),
+        *action(K_SET_DOWN, 'set_down', 330, 400), *action(K_SET_UP, 'set_up', 670, 400),
+        *action(K_SET_TREE_DOWN, 'set_tree_down', 330, 330), *action(K_SET_TREE_UP, 'set_tree_up', 670, 330),
+        *action(K_SET_RESET, 'set_reset', 500, 230),
         *action(K_SET_BACK, 'e_back', 890, 45),
         op('try_end'),
         op('presentation_set_duration', 999999),
@@ -2902,6 +3072,11 @@ def build_settings(o, c, settings_id, main_id):
         op('else_try'), *ov(K_SET_DOWN), *cost(-10),
         op('else_try'), *ov(K_SET_UP), *cost(10),
         op('else_try'), *ov(K_SET_RESET), op('troop_set_slot', D, UI_SET_MODE, 1), refresh,
+        *[x for key, delta in ((K_SET_TREE_DOWN, -1), (K_SET_TREE_UP, 1)) for x in (
+            op('else_try'), *ov(key), op('call_script', sid['pctf_t_count'], delta), op('assign', L(3), reg(0)),
+            op('try_begin'), op('eq', L(3), 0), op('display_message', q['set_tree_done']),
+            op('else_try'), op('eq', L(3), 1), op('display_message', q['set_tree_limit']),
+            op('else_try'), op('display_message', q['set_tree_busy']), op('try_end'), refresh)],
         op('else_try'), *ov(K_SET_BACK), op('start_presentation', tagged('prsnt', main_id)),
         op('try_end'),
         op('try_end'),
@@ -2991,7 +3166,7 @@ def patch(d):
             'party_stack_get_num_wounded party_stack_get_num_upgradeable party_stack_set_num_upgradeable '
             'party_remove_members store_troop_gold troop_remove_gold set_trigger_result store_script_param_1 '
             'troop_set_attribute troop_set_proficiency troop_set_skill store_attribute_level store_proficiency_level '
-            'store_skill_level party_get_free_companions_capacity store_party_size').split()
+            'store_skill_level party_get_free_companions_capacity store_party_size str_contains').split()
     missing = [n for n in need if n not in o]
     if missing:
         raise SystemExit(f'연산 번호 없음: {missing}')
@@ -3032,7 +3207,7 @@ def patch(d):
     hint_name = txt('PCTF 전용 승급 화면')
     records.append(troop_record('trp_pctf_upgrade_hint', hint_name, hint_name, 0, 1, (0, 0), pairs, TIER_STATS[0], tpl, starter))
     tree_names = holders + POOL + 3
-    for t in range(TREES):
+    for t in range(TREES):                      # v4까지의 트리 이름(세이브 위치 유지용, v5에서 새 구역으로 복사)
         label = txt(f'트리 {t + 1}')
         records.append(troop_record(f'trp_pctf_tree_name_{t}', label, label, 16, 0, (0, 0), pairs,
                                     (5, 5, 5, 5, 1), tpl, []))
@@ -3045,6 +3220,12 @@ def patch(d):
             label = f'PCTF_Preset_{k}_{i:02d}'
             records.append(troop_record(f'trp_pctf_preset_name_{k}_{i:02d}', label, label, 16, 0, (0, 0), pairs,
                                         (5, 5, 5, 5, 1), tpl, []))
+    records.append(troop_record('trp_pctf_search', 'PCTF_Search', 'PCTF_Search', 16, 0, (0, 0), pairs,
+                                (5, 5, 5, 5, 1), tpl, []))
+    for t in range(MAX_TREES):                  # 트리 이름 20개. 기존 병종 위치가 밀리지 않게 맨 뒤에 둔다.
+        label = txt(f'트리 {t + 1}')
+        records.append(troop_record(f'trp_pctf_tree_{t}', label, label, 16, 0, (0, 0), pairs,
+                                    (5, 5, 5, 5, 1), tpl, []))
     T = T[:-1]
     for r in records:
         T += [''] + r
@@ -3073,9 +3254,11 @@ def patch(d):
                q=q, sid=sid, ek_body=5, ek_foot=6, starter=starter, excluded=excluded_ranges(names['itm']),
                wardrobe=tagged('trp', wardrobe), dummy=tagged('trp', dummy),
                player=tagged('trp', names['trp'].index('trp_player')),
-               equip_menu=tagged('menu', len(names['menu']) + 1), tree_names=tagged('trp', base + 1 + 2 * POOL + 3),
+               equip_menu=tagged('menu', len(names['menu']) + 1), old_tree_names=tagged('trp', base + 1 + 2 * POOL + 3),
                preset_titles=tagged('trp', base + 1 + 2 * POOL + 3 + TREES),
-               preset_names=tagged('trp', base + 1 + 2 * POOL + 3 + TREES + PRESETS))
+               preset_names=tagged('trp', base + 1 + 2 * POOL + 3 + TREES + PRESETS),
+               search_holder=tagged('trp', base + 1 + 2 * POOL + 3 + TREES + PRESETS + PRESETS * PRESET_NODES),
+               tree_names=tagged('trp', base + 1 + 2 * POOL + 3 + TREES + PRESETS + PRESETS * PRESET_NODES + 1))
     built = build_scripts(o, ctx)
     i_cost = next(k for k, x in enumerate(S) if x.startswith('game_get_upgrade_cost '))
     cost = S[i_cost + 1].split()
