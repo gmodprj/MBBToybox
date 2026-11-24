@@ -1,0 +1,12 @@
+{
+ "about": "Pendor Tweaks 설정 정의(docs/pendor-tweaks-design.md 5절). key는 변수 ptw_<key>가 된다. kind: pct(배율, 100=1.0배) / add(가감). 저장 0은 기본값으로 읽는다(ptw_validate). hooks가 비면 화면에 (미연결)로 표시한다. cat은 화면의 묶음 제목.",
+ "version": 1,
+ "settings": [
+  {"key": "party_size_add", "cat": "부대", "name": "부대 규모 가감", "kind": "add", "default": 0, "min": -50, "max": 200, "apply": "다음 계산", "stage": "P1", "hooks": []},
+  {"key": "prisoner_limit_add", "cat": "포로", "name": "포로 수용량 가감", "kind": "add", "default": 0, "min": -50, "max": 200, "apply": "다음 계산", "stage": "P1", "hooks": []},
+  {"key": "prisoner_price_pct", "cat": "포로", "name": "포로 매각 가격 %", "kind": "pct", "default": 100, "min": 25, "max": 400, "apply": "다음 거래", "stage": "P1", "hooks": []},
+  {"key": "join_cost_pct", "cat": "경제", "name": "병사 모집 비용 %", "kind": "pct", "default": 100, "min": 25, "max": 400, "apply": "다음 모집", "stage": "P1", "hooks": []},
+  {"key": "wage_pct", "cat": "경제", "name": "부대 임금 %", "kind": "pct", "default": 100, "min": 25, "max": 400, "apply": "주간 정산", "stage": "P1", "hooks": []},
+  {"key": "trade_price_pct", "cat": "경제", "name": "상점 거래 가격 %", "kind": "pct", "default": 100, "min": 50, "max": 200, "apply": "다음 거래", "stage": "P1", "hooks": []}
+ ]
+}

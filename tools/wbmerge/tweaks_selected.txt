@@ -1,0 +1,9 @@
+# 빌드 11단계(Pendor Tweaks)에 넣을 설정 키(tweaks.json). 한 줄에 하나, # 뒤는 주석.
+# 비어 있으면 11단계는 항등(출력 = 입력). 고른 설정은 화면에 나오고 처음 값은 기본값(원본 동작)이다.
+# 2026-11-24 P0: 설정 틀만. 6개 모두 (미연결) — 화면·저장·검증 확인용. 연결은 P1.
+party_size_add
+prisoner_limit_add
+prisoner_price_pct
+join_cost_pct
+wage_pct
+trade_price_pct
