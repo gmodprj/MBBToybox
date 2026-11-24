@@ -24,7 +24,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `test_port_resources.py` | 리소스 누락·이름 충돌·메시 바이트·`module.ini` 변경 검증 |
 | `port_features.py` | pandol 고유 기능(스크립트·화면·메뉴·변수와 그 참조)을 이름 기준으로 대상 끝에 이식. `<입력 모듈> <출력> [--select 목록|키,키|none]`. 새 스크립트·변수는 `pf_` 접두어, 충돌 슬롯은 빈 낮은 번호로 재배정, 병종 구간이 PCTF 병종에 닿으면 중단. 기능 정의 `features.json`, 빌드용 선택 `features_selected.txt`(비면 항등). 훅은 아직 없음(F3) |
 | `pf_settings.py` | 기능이 하나라도 이식되면 설정 화면 `prsnt_pf_settings`(기능별 체크박스, 토글 변수는 `features.json`의 `toggles` 또는 `pf_on_<키>`, 기본 0)와 `prsnt_mod_options`의 `pandol 기능` 버튼을 붙인다. 바꾸는 기존 레코드는 모드 옵션 화면 하나(연산 추가만) |
-| `pf_hooks.py` | `features.json`의 `hooks`로 이식 코드를 기존 흐름에 연결: 메뉴 옵션·단순 트리거·미션 트리거 추가(미션 트리거는 `guard` 토글 조건·`drop` 연산 제외 지원), 이식 스크립트의 연산 제외(`script_drop`), 기준 연산열 뒤·대체·끝에 pandol try 블록 끼워 넣기(지역 변수 재번호), 끼워 넣기만 있는 레코드 교체. 편집 기록으로 시험이 원본 복원을 확인 |
+| `pf_hooks.py` | `features.json`의 `hooks`로 이식 코드를 기존 흐름에 연결: 메뉴 옵션·단순 트리거·미션 트리거 추가(미션 트리거는 `guard` 토글 조건·`drop` 연산 제외 지원), 이식 스크립트의 연산 제외(`script_drop`), 기호 줄 조립(`splice`의 `ops`, 위치 `before`·`after`·`replace`·`end`), 기준 연산열 뒤·대체·끝에 pandol try 블록 끼워 넣기(지역 변수 재번호), 끼워 넣기만 있는 레코드 교체. 편집 기록으로 시험이 원본 복원을 확인 |
 | `features_layout.json` | 추가 변수·단순 트리거의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
 | `test_port_features.py` | 항등, 기존 레코드 불변, `validate.py` 오류·경고 0, 추가 레코드가 pandol 원본과 기호 단위 동일(슬롯 재배정·접두어·차단 병종 반영), 막힌 기능과 까닭 출력 |
 | `overlay.py` | 깨끗한 빌드와 완성 모듈의 차이를 저장·재적용. `capture <깨끗한 빌드> <완성 모듈> <오버레이>`, `apply <대상> <오버레이>`, `compare <A> <B>`. 오버레이는 모드 파일을 포함하므로 개인용, git 제외 |
