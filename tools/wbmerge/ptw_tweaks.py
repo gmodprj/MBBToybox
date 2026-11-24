@@ -20,6 +20,7 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 
@@ -147,6 +148,46 @@ def load_catalog(p):
     return S
 
 
+SKILL_MAX_LIMIT = 15      # troops.txt가 스킬을 4비트씩 묶어 저장(정수 하나에 8개) — 엔진 저장 한계
+BUILD_DEFAULT = dict(skill_max=10, attribute_required_per_skill_level=3)
+
+
+def load_build(p):
+    """tweaks.json의 build(로드 때 읽히는 값: skills.txt 최대 레벨, module.ini 스킬당 필요 속성). 없으면 원본 값."""
+    with open(p, encoding='utf-8') as f:
+        b = dict(BUILD_DEFAULT, **json.load(f).get('build', {}))
+    if not 1 <= b['skill_max'] <= SKILL_MAX_LIMIT:
+        raise PortError(f'build.skill_max {b["skill_max"]}: 1~{SKILL_MAX_LIMIT}(엔진 저장 한계)')
+    if not 1 <= b['attribute_required_per_skill_level'] <= 20:
+        raise PortError('build.attribute_required_per_skill_level: 1~20')
+    return b
+
+
+def apply_build(src, out, b):
+    """skills.txt 각 스킬(예약 스킬 제외)의 최대 레벨, module.ini의 attribute_required_per_skill_level을 b 값으로 쓴다."""
+    log = {}
+    L = read_lines(os.path.join(out, 'skills.txt')); n = 0
+    for i, x in enumerate(L):
+        t = x.split(' ')
+        if t and t[0].startswith('skl_') and not t[0].startswith('skl_reserved') and len(t) >= 5:
+            if t[3] != str(b['skill_max']):
+                t[3] = str(b['skill_max']); L[i] = ' '.join(t); n += 1
+    write_lines(os.path.join(out, 'skills.txt'), L); log['skills_changed'] = n
+    ini = os.path.join(src, 'module.ini')
+    if os.path.exists(ini):
+        with open(ini, 'rb') as f:
+            raw = f.read().decode('utf-8', 'surrogateescape')
+        new, k = re.subn(r'(?m)^(attribute_required_per_skill_level\s*=\s*)\d+', lambda m: m.group(1) + str(b['attribute_required_per_skill_level']), raw)
+        if k != 1:
+            raise PortError(f'module.ini의 attribute_required_per_skill_level 줄 {k}개(1개여야 함)')
+        with open(os.path.join(out, 'module.ini'), 'wb') as f:
+            f.write(new.encode('utf-8', 'surrogateescape'))
+        log['module_ini'] = 'written'
+    else:
+        log['module_ini'] = 'skip(입력에 없음)'
+    return log
+
+
 def read_select(spec, catalog):
     if spec == 'none':
         return []
@@ -189,7 +230,7 @@ def copy_txt(src, out):
             shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
 
 
-def build(src, out, keys, catalog, layout=None):
+def build(src, out, keys, catalog, layout=None, build_cfg=None):
     """out에 txt 전체를 쓴다. 로그 dict를 돌려준다(새 배치 목록은 log['layout'])."""
     so, oo = os.path.normcase(os.path.abspath(src)), os.path.normcase(os.path.abspath(out))
     if oo == so or oo.startswith(so + os.sep) or os.sep + 'modules' + os.sep in oo:
@@ -201,6 +242,8 @@ def build(src, out, keys, catalog, layout=None):
     if any(v.startswith('ptw_') for v in N['var']) or PRSNT in N['prsnt']:
         raise PortError('이미 Pendor Tweaks가 적용된 입력이다')
     sets = [catalog[k] for k in keys]
+    bcfg = build_cfg or dict(BUILD_DEFAULT)
+    build_log = apply_build(src, out, bcfg)
 
     # ---- 변수(배치 고정)
     n_in = len(N['var'])
@@ -224,6 +267,10 @@ def build(src, out, keys, catalog, layout=None):
             cats.append(s['cat'])
     texts += [(f'ptw_cat_{j}', '{!}' + c) for j, c in enumerate(cats)]
     texts += [(f'ptw_{s["key"]}', '{!}' + label(s)) for s in sets]
+    info = [f'스킬 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 스킬 레벨에 따라 60 + 40 x 레벨',
+            f'스킬 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
+            '이 두 값은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
+    texts += [('ptw_info_head', '{!}최대값(빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
     bad = [t for _, t in texts if not font_ok(t)]
     if bad:
         raise PortError(f'글꼴에 없는 문자: {bad}')
@@ -372,7 +419,7 @@ def build(src, out, keys, catalog, layout=None):
             op('str_clear', 0), op('create_text_overlay', r1, 0, TF_SCROLL), op('position_set_x', 1, 50), op('position_set_y', 1, 100),
             op('overlay_set_position', r1, 1), op('position_set_x', 1, 900), op('position_set_y', 1, 540), op('overlay_set_area_size', r1, 1),
             op('set_container_overlay', r1)]
-    y = ROW_H * len(sets) + HEAD_H * len(cats) + 10
+    y = ROW_H * len(sets) + HEAD_H * (len(cats) + 1) + ROW_H * len(info) + 10
     for j, c in enumerate(cats):
         y -= HEAD_H
         load += [op('create_text_overlay', r1, q[f'ptw_cat_{j}'], TF_LEFT), op('position_set_x', 0, 20), op('position_set_y', 0, y),
@@ -385,6 +432,13 @@ def build(src, out, keys, catalog, layout=None):
                      op('create_number_box_overlay', nb, s['min'], s['max'] + 1),
                      op('position_set_x', 0, 700), op('position_set_y', 0, y), op('overlay_set_position', nb, 0),
                      op('overlay_set_val', nb, var(f'ptw_{s["key"]}'))]
+    y -= HEAD_H
+    load += [op('create_text_overlay', r1, q['ptw_info_head'], TF_LEFT), op('position_set_x', 0, 20), op('position_set_y', 0, y),
+             op('overlay_set_position', r1, 0), op('overlay_set_color', r1, 0xFFDD8800)]
+    for j in range(len(info)):
+        y -= ROW_H
+        load += [op('create_text_overlay', r1, q[f'ptw_info_{j}'], TF_LEFT), op('position_set_x', 1, 800), op('position_set_y', 1, 800),
+                 op('overlay_set_size', r1, 1), op('position_set_x', 0, 40), op('position_set_y', 0, y), op('overlay_set_position', r1, 0)]
     done, rst = var('ptw_ui_done'), var('ptw_ui_reset')
     load += [op('set_container_overlay', -1),
              op('create_game_button_overlay', rst, q['ptw_reset']), op('position_set_x', 1, 250), op('position_set_y', 1, 24),
@@ -428,7 +482,7 @@ def build(src, out, keys, catalog, layout=None):
     new_layout = dict(base=lay['base'], vars=order)
     return dict(identity=False, settings=keys, pads=len(pads), var_base=lay['base'], new_vars=order,
                 scripts=new_scripts, hooked_scripts=hooked, results=results, tick=tick_hook, prsnt=PRSNT, hooked_prsnt=HOOK_PRSNT,
-                qstr=[f'qstr_{k}' for k, _ in texts], layout=new_layout)
+                qstr=[f'qstr_{k}' for k, _ in texts], layout=new_layout, build=dict(bcfg, **build_log))
 
 
 def main():
@@ -438,10 +492,10 @@ def main():
     a.add_argument('--layout', default=DEF_LAYOUT); a.add_argument('--log')
     a.add_argument('--update-layout', action='store_true', help='새 변수를 배치 고정 목록 끝에 더해 저장한다')
     o = a.parse_args()
-    catalog = load_catalog(o.catalog); keys = read_select(o.select, catalog)
+    catalog = load_catalog(o.catalog); keys = read_select(o.select, catalog); bcfg = load_build(o.catalog)
     lay = load_layout(o.layout)
     try:
-        log = build(o.src, o.out, keys, catalog, lay)
+        log = build(o.src, o.out, keys, catalog, lay, bcfg)
     except PortError as e:
         print('중단:', e); sys.exit(1)
     if log['identity']:
