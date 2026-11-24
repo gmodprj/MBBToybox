@@ -1703,8 +1703,8 @@ def equipment_tests():
         vm.run('pctf_slot_accepts', ek, typ)
         assert vm.regs[0] == want, (ek, typ)
 
-    # 고유·제외 아이템은 목록에서 빠진다
-    for item, typ, want in ((100, 2, 1), (101, 2, 0), (102, 2, 0), (103, 2, 0), (103, 1, 1), (104, 2, 1)):
+    # 제외(튜토리얼·연습용) 아이템만 빠지고 고유 아이템은 목록에 들어간다
+    for item, typ, want in ((100, 2, 1), (101, 2, 1), (102, 2, 0), (103, 2, 0), (103, 1, 1), (104, 2, 1)):
         vm.run('pctf_item_allowed', item, typ)
         assert vm.regs[0] == want, (item, typ)
 
@@ -1717,7 +1717,7 @@ def equipment_tests():
     # 장비 화면의 플레이어 캐릭터창(보관 영웅)과 대역 모두 선택한 병종 이름을 표시한다
     assert vm.names[WARDROBE] == vm.names[DUMMY] == 'picked'
     assert vm.names[(WARDROBE, 'pl')] == vm.names[(DUMMY, 'pl')] == 'picked'
-    assert vm.inv[WARDROBE] == [100, 104, 1190] and vm.slot(C.UI_EQ_TOTAL) == 3
+    assert vm.inv[WARDROBE] == [100, 101, 104, 1190] and vm.slot(C.UI_EQ_TOTAL) == 4
     assert vm.slot(C.UI_EQ_PER) == CAPACITY - C.EQ_RESERVED
     assert vm.gear[(DUMMY, 0)] == 1392 and vm.gear[(DUMMY, 6)] == 737
 

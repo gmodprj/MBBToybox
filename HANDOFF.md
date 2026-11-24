@@ -11,7 +11,7 @@
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), **실행은 WSE2 x64** (`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나를 사용. `Modules\pandol`은 참고 원본 |
 | 구성 | PoP 3.9.5 + PoP Optimized Textures 3.5 + Al-Aziz 1.5 + **Immersive Pendor 0.45b(우선)** ⊕ **Pendor Enhanced 1.0** + 위키 트윅 11개 + 후처리 FIX-1·2 + **pandol 한글화·아이템 오버레이** |
-| 한글화 | CSV 19,481/20,113키(96.9%) + `item_modifiers`·`skins` + txt의 화면 문자열 207개. 사용자가 표시 확인 |
+| 한글화 | CSV 19,481/20,113키(96.9%) + `item_modifiers`·`skins` + txt의 화면 문자열 207개. 사용자가 표시 확인. 2026-11-24 설치본 전체 키 대조: 화면에 영어로 남던 키는 이식 메뉴 5개(세력 복벽·마을 지원)뿐이었고 `features.json`의 `ko`로 보충함. 나머지 미등록 키는 변수·숫자만 있거나 표시되지 않는 키(예약 스킬, PCTF 보관 병종, 의도적으로 뺀 `trp_player`) |
 | 아이템 | 1,823개(M3 시점)에서 **2,834개**. pandol 전용 1,193개 중 누적 1,170개 이식, 23개는 pandol에도 모델이 없어 제외 |
 | 전투 효과 | `pp_item_hit_effects`: 무기 23종, 전용 갑옷 35종. 싱글 미션 40개에 연결, 멀티플레이·튜토리얼 제외 |
 | 설명·보너스 | 178개 아이템에 설명·`[효과]` 표시(사용자 확인), 18개 아이템의 소지 스킬 보너스 |
@@ -55,7 +55,7 @@
 | `research_notes/` | 리서치 원자료 노트 4개 |
 | `build/pandol_overlay/`(git 제외) | 재빌드에 필요한 한글화·이관 변경분 약 1.16GB. **이 PC에만 있음** |
 | `build/pandol_audit/`(git 제외) | 단계별 조립 스크립트(`l*_build.py`, `m*_build.py`)와 측정 결과 |
-| `backup/`(git 제외) | 단계별 변경 전 파일과 세이브. 이관은 `pandol_m5c_2026-11-23`, PCTF는 `pctf_*`, pandol 기능은 `pf_f2`~`pf_f7_2026-11-24`(최신 `pf_f7`), Pendor Tweaks는 `ptw_*_2026-11-24`(5-3절) |
+| `backup/`(git 제외) | 단계별 변경 전 파일과 세이브. 이관은 `pandol_m5c_2026-11-23`, PCTF는 `pctf_*`, 메뉴 번역·PCTF 고유 아이템 수정 전은 `l10n_pctfuniq_2026-11-24`(`scripts.txt`·`game_menus.csv`·세이브), pandol 기능은 `pf_f2`~`pf_f7_2026-11-24`(최신 `pf_f7`), Pendor Tweaks는 `ptw_*_2026-11-24`(5-3절) |
 
 ## 4. 결정 기록
 
@@ -101,6 +101,7 @@
 | 무엇 | 미리 등록한 Pool 병종 270개로 트리(1~20개)를 짜고, 전용 화면으로 승급·모집·능력치·장비·이름·유형을 편집하는 싱글 전용 모드 |
 | 설치본 | 전체 빌드 9단계 출력(병종 1,909개, PCTF 스크립트 52개, 메뉴 3개, Presentation 12개, 세이브 데이터 v5). 2026-11-24 장비 적용 수정(`8f76015`)은 생성기에 반영되어 있고, 19:07 설치본의 `pctf_apply_equipment`·`pctf_sample_edit`가 수정판과 같음을 확인 |
 | 진입 | 캠프 → 행동 → `병종 공방 (PCTF)` → `PCTF 열기` |
+| 장비 후보 | 장비 편집 분류 목록은 튜토리얼·연습용 44개만 빼고 전 아이템. 2026-11-24 사용자 지시로 `itp_unique`(전리품 미발생) 제외를 없애 고유 장비 407개(PoP 영주·국왕 장비 243, pandol 이관 164)를 넣음. 시험 `test_core.py` 통과, 게임 내 목록 표시는 미확인(화면 조작 권한 거부) |
 | 재빌드 | 전체 빌드의 9단계가 자동 적용(2절). **설치된 Complete의 txt를 생성기 출력으로 통째로 바꾸지 말 것**(10단계 pandol 기능분이 사라짐). 생성기만 따로 돌릴 때는 `py -I -X utf8 tools\pctf\core_patch.py <PCTF 미적용 모듈> build\<새 폴더>` 후 바뀐 txt만 복사. 입력은 반드시 PCTF 미적용 상태(`-NoPctf` 빌드 또는 `backup\pctf_proto_2026-11-23\module`). 이미 적용된 입력은 생성기가 거부한다 |
 | 시험 | `py -I -X utf8 tools\pctf\test_core.py` (실제 빌드로 12개 화면의 최근 결과 줄도 확인) |
 | 결과 문서 | `reports/Mount & Blade Warband PoP PCTF MVP 정리 (트리 편집·전용 승급·모집·능력치·장비).md` |
@@ -120,6 +121,7 @@
 | 게임 내 확인 | 설정 화면(켜기·끄기·저장·재로드·Esc·스크롤), 인벤토리 정렬(캠프 → 행동), 신규 마을 모병(꺼짐 3명 60데나르 → 켜짐 45데나르, 모집), 속도 콜백 인식(rgl_log), 설치마다 로드·정상 종료·스크립트 오류 0 |
 | 미확인 | 전투가 필요한 기능(자동 포로·처치 수·미니맵·말 이탈·강인함 회복·말 감속·낙마 피해·창 파손·AI 3종), 시간 경과·AI 행동이 필요한 세계 시스템과 군사 동향·순찰 알림, 마을 메뉴의 `마을 지원` 표시, 무게 페널티(시험 세이브 캐릭터가 힘 435라 0), 대규모 전투 부하 |
 | 보류·제외 | 월드맵 전투력 표시(트리거·문구 설정은 되나 지도에 안 보임, 원인 미확인), 부대 정렬(플레이어용 훅 없음), 전투 나팔(사기 의존), 진영 개혁·계약 용병단·기절 후 병사 조종·NPC 무기 2세트·전리품 자동 판매 등(pandol 전용 병종·메시·템플릿 필요) |
+| 번역 | 이식 메뉴의 csv 줄은 10단계가 `game_menus.csv`에도 붙인다. pandol 한국어에 없거나 틀린 키는 `features.json`의 `ko`로 고친다(세력 복벽 본문은 pandol 번역이 통치권 주체를 뒤바꿔 수정, 마을 지원 선택지 2개는 pandol에 없어 보충). 게임 내 표시는 미확인 |
 | 알려진 차이 | 기병창 파손의 아이템 구간 4개가 pandol과 담는 아이템 수가 다름(주 조건은 돌격창 속성). 낙마 피해·처치 수는 Complete에 없는 NPC 비교 분기가 꺼짐. 강인함 회복은 아스트라이아 조건을 빼고 60초마다 강철 피부만큼 회복. 적 영토 감속은 pandol 전용 부대 범위를 빼고 다시 씀 |
 | 기능 추가 방법 | `features.json`에 시작점·`hooks` 작성 → `features_selected.txt`에 키 추가 → `test_port_features.py --quick` → 2절 설치 절차. 훅 종류는 `pf_hooks.py` 머리말과 `tools/wbmerge/README.md` |
 | 복구 | 설치마다 직전 파일·세이브를 `backup\pf_f2`~`pf_f7_2026-11-24`에 둠. 기능 전체를 빼려면 `features_selected.txt`를 비우고 다시 빌드(추가 변수·트리거가 모두 빠지고 세이브의 해당 값은 무시됨). 일부만 빼면 변수·트리거 자리는 `features_layout.json`이 그대로 지킨다 |

@@ -22,7 +22,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `test_port_items.py` | 이식 결과 검증: 빈 목록 항등, 기존 레코드 불변, 이식 레코드 의미 동일 |
 | `port_resources.py`, `brfmesh.py` | 이식 아이템이 쓰는 메시·재질·텍스처만 새 BRF로 추출. 메시 기하 바이트는 그대로 복사 |
 | `test_port_resources.py` | 리소스 누락·이름 충돌·메시 바이트·`module.ini` 변경 검증 |
-| `port_features.py` | pandol 고유 기능(스크립트·화면·메뉴·변수와 그 참조)을 이름 기준으로 대상 끝에 이식. `<입력 모듈> <출력> [--select 목록|키,키|none]`. 새 스크립트·변수는 `pf_` 접두어, 충돌 슬롯은 빈 낮은 번호로 재배정, 병종 구간이 PCTF 병종에 닿으면 중단. 기능 정의 `features.json`, 빌드용 선택 `features_selected.txt`(비면 항등). 훅은 아직 없음(F3) |
+| `port_features.py` | pandol 고유 기능(스크립트·화면·메뉴·변수와 그 참조)을 이름 기준으로 대상 끝에 이식. `<입력 모듈> <출력> [--select 목록|키,키|none]`. 새 스크립트·변수는 `pf_` 접두어, 충돌 슬롯은 빈 낮은 번호로 재배정, 병종 구간이 PCTF 병종에 닿으면 중단. 기능 정의 `features.json`, 빌드용 선택 `features_selected.txt`(비면 항등). 추가한 문자열·빠른 문자열·메뉴(본문·선택지)의 번역은 pandol `languages/en`에서 대상 csv 끝에 붙이고, 기능 정의의 `ko`(csv 키 -> 문구)가 있으면 그것을 먼저 쓴다(pandol에 없는 키·오역 수정) |
 | `pf_settings.py` | 기능이 하나라도 이식되면 설정 화면 `prsnt_pf_settings`(기능별 체크박스, 토글 변수는 `features.json`의 `toggles` 또는 `pf_on_<키>`, 기본 0)와 `prsnt_mod_options`의 `pandol 기능` 버튼을 붙인다. 바꾸는 기존 레코드는 모드 옵션 화면 하나(연산 추가만) |
 | `pf_hooks.py` | `features.json`의 `hooks`로 이식 코드를 기존 흐름에 연결: 메뉴 옵션·단순 트리거·미션 트리거 추가(미션 트리거는 `guard` 토글 조건·`drop` 연산 제외 지원), 이식 스크립트의 연산 제외(`script_drop`), 기호 줄 조립(`splice`의 `ops`, 위치 `before`·`after`·`replace`·`end`), 엔진 콜백을 원래 이름으로 추가(`add_script`), 대화 줄 조건·결과 교체(`dlg:<id>`)와 부분 전체 교체(`mode: all`+`expect`), 단순 트리거 `src_index`·`ops`, 새 변수 `@이름`, 기준 연산열 뒤·대체·끝에 pandol try 블록 끼워 넣기(지역 변수 재번호), 끼워 넣기만 있는 레코드 교체. 편집 기록으로 시험이 원본 복원을 확인 |
 | `features_layout.json` | 추가 변수·단순 트리거의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
