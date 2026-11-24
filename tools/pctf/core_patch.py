@@ -44,8 +44,10 @@ OV_TREE, OV_NODE, OV_TYPE, OV_BOX, OV_APPLY, OV_SRC, OV_PASTE, OV_RESET, OV_CLOS
 UI_EQ_GROUP, UI_EQ_PAGE, UI_EQ_TOTAL, UI_EQ_PER, UI_EQ_STATE = 4424, 4425, 4426, 4427, 4428
 UI_DIALOG, UI_S10_TREE = 4440, 4441     # S10 확인창 표시와 선택 트리(병종 공방의 선택과 분리)
 UI_SCREEN_OV = 4450                     # S01·S10 겹침 ID
-S01_TREES, S01_WORKSHOP, S01_VALIDATE, S01_CAMP, S01_UPGRADE, S01_RECRUIT, S01_CHECK = range(7)
+S01_TREES, S01_WORKSHOP, S01_VALIDATE, S01_CAMP, S01_UPGRADE, S01_RECRUIT, S01_CHECK, S01_HELP = range(8)
 S10_OPEN, S10_RESET, S10_BACK, S10_OK, S10_CANCEL, S10_EDIT = range(TREES, TREES + 6)
+S10_RENAME, S10_BOX, S10_CLEAR, S10_CLONE = range(TREES + 6, TREES + 10)
+D_RESET, D_RENAME, D_CLEAR, D_CLONE = 1, 2, 3, 4     # UI_DIALOG 값
 UI_SCRATCH = 4500
 # v4 Graph. 값은 모두 Pool 번호 + 1(0은 없음), 소유 트리도 트리 번호 + 1.
 G_TREE_BASE = 4600                      # 트리별 Root
@@ -90,6 +92,12 @@ R_OV = 9050
 K_R_TOGGLE, K_R_COST_DOWN, K_R_COST_UP, K_R_QTY_DOWN, K_R_QTY_UP, K_R_DO, K_R_CONFIRM, K_R_CANCEL, K_R_BACK = range(8, 17)
 R_KEYS = 17
 R_OK, R_E_OFF, R_E_ROOT, R_E_QTY, R_E_GOLD = range(5)
+# 장비 편집 취소용 보관(사용 표시, Pool 번호 + 1, 장비 표시, 착용 칸 10개)
+EQ_SNAP = 9120
+EQ_SNAP_LEN = 3 + EQUIP_SLOTS
+# 트리 복제용 Pool 대응표
+CLONE_MAP = 9140
+T_OK, T_E_NOT_EMPTY, T_E_POOL, T_E_SAME = range(4)
 # S50 검증 센터
 C_OV, K_C_RECHECK, K_C_BACK, C_KEYS = 9080, 8, 9, 10
 G_OK, G_E_TREE, G_E_SELF, G_E_DUP, G_E_CYCLE, G_E_FULL, G_E_ROOT, G_E_OWNED, G_E_NO_EDGE, G_E_RANGE = range(10)
@@ -112,7 +120,8 @@ SCRIPTS = ('pctf_reset', 'pctf_validate', 'pctf_restore_troop', 'pctf_initialize
            'pctf_g_seed', 'pctf_g_reach', 'pctf_g_check', 'pctf_g_add', 'pctf_g_remove', 'pctf_g_connect',
            'pctf_g_disconnect', 'pctf_g_set_root', 'pctf_e_snapshot', 'pctf_e_restore', 'pctf_e_open',
            'pctf_e_focus', 'pctf_e_ancestors', 'pctf_u_find', 'pctf_u_cost', 'pctf_u_max', 'pctf_u_do',
-           'pctf_s_open', 'pctf_s_apply', 'pctf_r_cost', 'pctf_r_do')
+           'pctf_s_open', 'pctf_s_apply', 'pctf_r_cost', 'pctf_r_do',
+           'pctf_eq_begin', 'pctf_eq_end', 'pctf_eq_cancel', 'pctf_t_clear', 'pctf_t_clone')
 QSTR = {
     'not_ready': '{!}PCTF 검증 오류로 비활성화됨. 기존 게임은 영향 없음',
     'status': '{!}PCTF v{reg0} / 사용 {reg1} / 트리 {reg2} / Pool {reg3} / 오류 {reg4} / 로드 {reg5}',
@@ -145,6 +154,7 @@ QSTR = {
     **{f'type{j}': '{!}' + name for j, name in enumerate(TYPE_NAMES)},
     'ws_equip': '{!}장비 편집',
     'eq_default_done': '{!}기본 장비로 되돌렸습니다',
+    'eq_cancelled': '{!}장비 편집을 취소했습니다',
     **{f'eq_group{j}': '{!}' + g[0] for j, g in enumerate(EQ_GROUPS)},
     's01_title': '{!}병종 공방 메인',
     's01_summary': '{!}트리 {reg1} / {reg2}개   편집한 병종 {reg3} / {reg4}개',
@@ -158,7 +168,7 @@ QSTR = {
     's10_title': '{!}트리 관리',
     **{f's10_row{j}': f'{{!}}트리 {j + 1}' for j in range(TREES)},
     's10_mark': '{!}[선택]',
-    's10_detail': '{!}트리 {reg1}^Root: {s1}^노드 {reg2}개, 편집 {reg3}개',
+    's10_detail': '{!}{s5}^Root: {s1}^노드 {reg2}개, 편집 {reg3}개',
     's10_open': '{!}공방에서 열기',
     's10_reset': '{!}트리 병종 초기화',
     's10_back': '{!}뒤로',
@@ -168,8 +178,26 @@ QSTR = {
     's10_cancel': '{!}취소',
     's10_done': '{!}트리 {reg1}의 병종을 초기화했습니다',
     's10_edit': '{!}트리 편집',
-    'e_title': '{!}트리 편집기: 트리 {reg1}',
-    'e_title_dirty': '{!}트리 편집기: 트리 {reg1} * 적용 안 됨',
+    'name5': '{!}{s5}',
+    's10_rename': '{!}이름 변경',
+    's10_clear': '{!}트리 비우기',
+    's10_clone': '{!}다른 트리로 복제',
+    's10_rename_prompt': '{!}{s5}의 새 이름을 입력하고 적용을 누르세요',
+    's10_rename_ok': '{!}적용',
+    's10_renamed': '{!}트리 이름을 바꿨습니다',
+    's10_clear_confirm': '{!}{s5}의 노드 {reg2}개를 모두 트리에서 뺍니다.^병종의 이름과 장비는 남고, 이 트리의 모집은 꺼집니다.^되돌릴 수 없습니다.',
+    's10_clear_ok': '{!}트리 비우기',
+    's10_cleared': '{!}트리를 비웠습니다',
+    's10_clone_prompt': '{!}{s5}를 복제할 트리를 왼쪽에서 고르세요.^대상 트리는 비어 있어야 합니다.',
+    's10_cloned': '{!}트리를 복제했습니다',
+    't_err1': '{!}대상 트리가 비어 있지 않습니다. 먼저 트리 비우기를 하세요',
+    't_err2': '{!}트리에 넣지 않은 Pool 병종이 부족합니다',
+    't_err3': '{!}같은 트리로는 복제할 수 없습니다',
+    's01_help': '{!}도움말',
+    'h_title': '{!}도움말',
+    'h_text': '{!}트리 관리: 트리를 고르고 편집, 이름 변경, 비우기, 복제를 합니다.^트리 편집기: 노드 추가 후 연결로 승급 대상을 정하고 적용을 누릅니다.^병종 공방: 이름, 유형, 장비, 능력치를 바꿉니다.^전용 승급: 파티의 PCTF 병종을 연결된 대상으로 승급합니다.^모집: 트리별로 켜고 비용을 정한 뒤 Root 병종을 모집합니다.^검증 센터: 트리 상태를 보고 문제 트리의 편집기로 갑니다.^적용한 변경은 게임을 저장해야 세이브에 남습니다.^파티 화면의 PCTF 승급 버튼은 막혀 있으며 전용 승급을 쓰세요.',
+    'e_title': '{!}트리 편집기: {s5}',
+    'e_title_dirty': '{!}트리 편집기: {s5} * 적용 안 됨',
     'e_root_ok': '{!}Root: {s1}   미연결 {reg2}개',
     'e_root_none': '{!}Root 없음(초안)   미연결 {reg2}개',
     'e_list': '{!}트리 노드',
@@ -252,7 +280,7 @@ QSTR = {
     's_applied': '{!}능력치를 적용했습니다. 게임을 저장해야 세이브에 남습니다',
     's_limit': '{!}{reg2}~{reg3} 범위를 벗어날 수 없습니다',
     'r_title': '{!}모집',
-    'r_info': '{!}트리 {reg1}^Root: {s1}^모집: {s2}^1명당 {reg2}디나르',
+    'r_info': '{!}{s5}^Root: {s1}^모집: {s2}^1명당 {reg2}디나르',
     'r_on': '{!}켜짐',
     'r_off': '{!}꺼짐',
     'r_toggle': '{!}켜기/끄기',
@@ -275,7 +303,7 @@ QSTR = {
     'c_summary': '{!}데이터 상태: {s1}, 손상 {reg1}개',
     'c_valid': '{!}유효',
     'c_invalid': '{!}오류',
-    'c_row': '{!}트리 {reg1}: 노드 {reg2}개, Root {s1}, 미연결 {reg3}개, 손상 {reg4}개',
+    'c_row': '{!}{s5}: 노드 {reg2}개, Root {s1}, 미연결 {reg3}개, 손상 {reg4}개',
     'c_edit': '{!}편집',
     'c_recheck': '{!}다시 검사',
     'e_no_candidates': '{!}고를 수 있는 병종이 없습니다',
@@ -306,13 +334,14 @@ def check_slot_ranges():
     """PCTF 데이터 병종 슬롯 구역이 서로 겹치지 않는지 검사한다."""
     ranges = [('meta', 0, 8), ('tree', TREE_BASE, TREE_BASE + TREES * TREE_STRIDE),
               ('profile', PROFILE_BASE, PROFILE_BASE + POOL * PROFILE_STRIDE), ('ui', 4420, 4448),
-              ('ui_overlay', UI_SCREEN_OV, UI_SCREEN_OV + 16), ('scratch', UI_SCRATCH, UI_SCRATCH + 10),
+              ('ui_overlay', UI_SCREEN_OV, UI_SCREEN_OV + 20), ('scratch', UI_SCRATCH, UI_SCRATCH + 10),
               ('g_tree', G_TREE_BASE, G_TREE_BASE + TREES), ('g_node', G_NODE_BASE, G_NODE_BASE + POOL * G_NODE_STRIDE),
               ('g_work', G_WORK, G_WORK + 2 * POOL), ('e_ov', E_OV, E_OV + E_KEYS), ('e_val', E_VAL, E_VAL + E_KEYS),
               ('g_snap', G_SNAP, G_SNAP + TREES + POOL * G_NODE_STRIDE), ('u_ui', UI_U_TROOP, UI_U_PAGE + 1),
               ('u_ov', U_OV, U_OV + U_KEYS), ('u_val', U_VAL, U_VAL + U_KEYS), ('s_ui', 8940, 8947),
               ('s_buf', S_BUF, S_BUF + len(STAT_ROWS)), ('s_ov', S_OV, S_OV + S_KEYS), ('r_ov', R_OV, R_OV + R_KEYS),
-              ('c_ov', C_OV, C_OV + C_KEYS), ('r_base', R_BASE, R_BASE + TREES * R_STRIDE)]
+              ('c_ov', C_OV, C_OV + C_KEYS), ('r_base', R_BASE, R_BASE + TREES * R_STRIDE),
+              ('eq_snap', EQ_SNAP, EQ_SNAP + EQ_SNAP_LEN), ('clone_map', CLONE_MAP, CLONE_MAP + POOL)]
     ranges.sort(key=lambda r: r[1])
     for (n1, a1, b1), (n2, a2, b2) in zip(ranges, ranges[1:]):
         if a2 < b1:
@@ -780,6 +809,7 @@ def build_scripts(o, c):
         op('troop_set_slot', D, UI_EQ_STATE, 0),
         op('set_player_troop', c['player']),
         op('try_end'),
+        op('call_script', sid['pctf_eq_cancel']),
         op('troop_get_slot', L(9), D, UI_E_DIRTY),      # 적용하지 않은 편집은 세이브에 남기지 않는다.
         op('try_begin'), op('eq', L(9), 1),
         op('call_script', sid['pctf_e_restore']), op('troop_set_slot', D, UI_E_DIRTY, 0),
@@ -1134,14 +1164,14 @@ def build_scripts(o, c):
         else:
             s_open.append(op({0: 'store_attribute_level', 1: 'store_proficiency_level'}[kind], L(3), L(1), idx))
         s_open.append(op('troop_set_slot', D, S_BUF + g, L(3)))
-    s_apply = [     # 버퍼를 병종에 쓴다.
-        op('troop_get_slot', L(0), D, UI_S_TROOP), op('gt', L(0), 0),
+    s_apply = [     # 버퍼를 병종에 쓴다. 대상이 없으면 아무것도 하지 않는다.
+        op('troop_get_slot', L(0), D, UI_S_TROOP), op('try_begin'), op('gt', L(0), 0),
         op('val_sub', L(0), 1), op('store_add', L(1), L(0), c['pool']),
     ]
     for g, (kind, idx, _, _, _, _) in enumerate(STAT_ROWS):
         setter = {0: 'troop_set_attribute', 1: 'troop_set_proficiency', 2: 'troop_set_skill'}[kind]
         s_apply += [op('troop_get_slot', L(2), D, S_BUF + g), op(setter, L(1), idx, L(2))]
-    s_apply.append(op('troop_set_slot', D, UI_S_DIRTY, 0))
+    s_apply += [op('troop_set_slot', D, UI_S_DIRTY, 0), op('try_end')]
     r_cost = [      # (트리) -> reg0 1명당 비용. 0은 기본값
         param(L(0), 1), op('store_mul', L(1), L(0), R_STRIDE), op('val_add', L(1), R_BASE + 1),
         op('troop_get_slot', reg(0), D, L(1)),
@@ -1168,6 +1198,96 @@ def build_scripts(o, c):
         op('try_end'),
         op('assign', reg(0), L(9)),
     ]
+    tree_names = c.get('tree_names', 0)
+    eq_begin = [    # (Pool) 장비 편집 시작 시 현재 장비를 보관한다.
+        param(L(0), 1), *profile_base(L(1), L(0)),
+        op('troop_set_slot', D, EQ_SNAP, 1), op('store_add', L(2), L(0), 1), op('troop_set_slot', D, EQ_SNAP + 1, L(2)),
+        *get_field(L(3), L(1), F_EQUIP_SET, L(4)), op('troop_set_slot', D, EQ_SNAP + 2, L(3)),
+        op('try_for_range', L(5), 0, EQUIP_SLOTS),
+        op('store_add', L(6), L(5), F_EQUIP), *get_field(L(7), L(1), L(6), L(4)),
+        op('store_add', L(8), L(5), EQ_SNAP + 3), op('troop_set_slot', D, L(8), L(7)),
+        op('try_end'),
+    ]
+    eq_end = [op('troop_set_slot', D, EQ_SNAP, 0)]
+    eq_cancel = [   # 보관한 장비로 되돌린다. 보관본이 없으면 아무것도 하지 않는다(호출한 쪽으로 실패를 전파하지 않는다).
+        op('troop_get_slot', L(0), D, EQ_SNAP), op('try_begin'), op('eq', L(0), 1),
+        op('troop_get_slot', L(1), D, EQ_SNAP + 1), op('gt', L(1), 0), op('val_sub', L(1), 1),
+        *profile_base(L(2), L(1)),
+        op('troop_get_slot', L(3), D, EQ_SNAP + 2), *set_field(L(2), F_EQUIP_SET, L(3), L(4)),
+        op('try_for_range', L(5), 0, EQUIP_SLOTS),
+        op('store_add', L(6), L(5), EQ_SNAP + 3), op('troop_get_slot', L(7), D, L(6)),
+        op('store_add', L(8), L(5), F_EQUIP), *set_field(L(2), L(8), L(7), L(4)),
+        op('try_end'),
+        op('call_script', sid['pctf_apply_equipment'], L(1)),
+        op('troop_set_slot', D, EQ_SNAP, 0),
+        op('try_end'),
+    ]
+
+    def owned_by(p, owner, tmp):
+        return [*node(tmp, p), op('troop_get_slot', tmp, D, tmp), op('eq', tmp, owner)]
+
+    t_clear = [     # (트리) 모든 노드를 트리에서 빼고 모집을 끈다. 프로필은 유지한다.
+        param(L(0), 1), op('store_add', L(1), L(0), 1),
+        op('try_for_range', L(2), 0, POOL), *owned_by(L(2), L(1), L(3)),
+        op('call_script', sid['pctf_g_remove'], L(2)),
+        op('try_end'),
+        op('store_add', L(4), G_TREE_BASE, L(0)), op('troop_set_slot', D, L(4), 0),
+        op('store_mul', L(5), L(0), R_STRIDE), op('val_add', L(5), R_BASE), op('troop_set_slot', D, L(5), 0),
+    ]
+    t_clone = [     # (원본 트리, 대상 트리) -> reg0. 구조, 프로필(이름·유형·장비), 능력치를 복사한다.
+        param(L(0), 1), param(L(1), 2), op('store_add', L(2), L(0), 1), op('store_add', L(3), L(1), 1),
+        op('assign', L(4), 0), op('assign', L(5), 0), op('assign', L(6), 0),
+        op('try_for_range', L(7), 0, POOL), *node(L(8), L(7)), op('troop_get_slot', L(8), D, L(8)),
+        op('try_begin'), op('eq', L(8), L(2)), op('val_add', L(4), 1),
+        op('else_try'), op('eq', L(8), L(3)), op('val_add', L(5), 1),
+        op('else_try'), op('eq', L(8), 0), op('val_add', L(6), 1),
+        op('try_end'),
+        op('try_end'),
+        op('try_begin'), op('eq', L(0), L(1)), op('assign', L(20), T_E_SAME),
+        op('else_try'), op('gt', L(5), 0), op('assign', L(20), T_E_NOT_EMPTY),
+        op('else_try'), op('gt', L(4), L(6)), op('assign', L(20), T_E_POOL),
+        op('else_try'),
+        op('try_for_range', L(7), 0, POOL), op('store_add', L(8), CLONE_MAP, L(7)), op('troop_set_slot', D, L(8), 0), op('try_end'),
+        op('assign', L(9), 0),
+        op('try_for_range', L(7), 0, POOL), *owned_by(L(7), L(2), L(8)),
+        op('assign', L(10), -1),
+        op('try_for_range', L(11), L(9), POOL), op('eq', L(10), -1),
+        *node(L(12), L(11)), op('troop_get_slot', L(12), D, L(12)), op('eq', L(12), 0),
+        op('assign', L(10), L(11)),
+        op('try_end'),
+        op('call_script', sid['pctf_g_add'], L(1), L(10)),
+        op('call_script', sid['pctf_clone'], L(7), L(10)),
+        op('store_add', L(13), L(7), c['pool']), op('store_add', L(14), L(10), c['pool']),
+    ]
+    for kind, idx, _, _, _, _ in STAT_ROWS:
+        if kind == 2:
+            t_clone.append(op('store_skill_level', L(15), idx, L(13)))
+        else:
+            t_clone.append(op({0: 'store_attribute_level', 1: 'store_proficiency_level'}[kind], L(15), L(13), idx))
+        t_clone.append(op({0: 'troop_set_attribute', 1: 'troop_set_proficiency', 2: 'troop_set_skill'}[kind], L(14), idx, L(15)))
+    t_clone += [
+        op('store_add', L(16), CLONE_MAP, L(7)), op('store_add', L(17), L(10), 1), op('troop_set_slot', D, L(16), L(17)),
+        op('store_add', L(9), L(10), 1),
+        op('try_end'),
+        op('try_for_range', L(7), 0, POOL), *owned_by(L(7), L(2), L(8)),
+        op('store_add', L(16), CLONE_MAP, L(7)), op('troop_get_slot', L(17), D, L(16)), op('val_sub', L(17), 1),
+        *node(L(12), L(7)),
+        op('try_for_range', L(11), 0, G_MAX_CHILDREN),
+        op('store_add', L(18), L(12), N_CHILD), op('val_add', L(18), L(11)), op('troop_get_slot', L(18), D, L(18)),
+        op('gt', L(18), 0), op('val_sub', L(18), 1),
+        op('store_add', L(19), CLONE_MAP, L(18)), op('troop_get_slot', L(19), D, L(19)), op('val_sub', L(19), 1),
+        op('call_script', sid['pctf_g_connect'], L(17), L(19)),
+        op('try_end'),
+        op('try_end'),
+        op('store_add', L(16), G_TREE_BASE, L(0)), op('troop_get_slot', L(17), D, L(16)),
+        op('try_begin'), op('gt', L(17), 0), op('val_sub', L(17), 1),
+        op('store_add', L(16), CLONE_MAP, L(17)), op('troop_get_slot', L(18), D, L(16)), op('val_sub', L(18), 1),
+        op('call_script', sid['pctf_g_set_root'], L(1), L(18)),
+        op('try_end'),
+        op('assign', L(20), T_OK),
+        op('try_end'),
+        op('assign', reg(0), L(20)),
+    ]
     reset.append(op('call_script', sid['pctf_g_seed']))
     reset.append(op('troop_set_slot', D, UI_E_DIRTY, 0))
     reset += [op('troop_set_slot', D, R_BASE + k, 0) for k in range(TREES * R_STRIDE)]
@@ -1176,7 +1296,7 @@ def build_scripts(o, c):
                               slot_accepts, item_allowed, place_item, default_equipment, eq_fill, eq_open, eq_collect,
                               g_seed, g_reach, g_check, g_add, g_remove, g_connect, g_disconnect, g_set_root,
                               e_snapshot, e_restore, e_open, e_focus, e_ancestors, u_find, u_cost, u_max, u_do,
-                              s_open, s_apply, r_cost, r_do)))
+                              s_open, s_apply, r_cost, r_do, eq_begin, eq_end, eq_cancel, t_clear, t_clone)))
 
 
 def build_workshop(o, c, prsnt):
@@ -1297,6 +1417,7 @@ def build_workshop(o, c, prsnt):
         op('call_script', sid['pctf_reset_troop'], L(2)),
         op('display_message', q['ws_was_reset']), *refresh,
         op('else_try'), op('eq', L(0), L(10 + OV_EQUIP)),
+        op('call_script', sid['pctf_eq_begin'], L(2)),
         op('presentation_set_duration', 0),
         op('jump_to_menu', c['equip_menu']),
         op('else_try'), op('eq', L(0), L(25)),
@@ -1310,7 +1431,7 @@ def build_workshop(o, c, prsnt):
 
 
 def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_id=3, upgrade_id=4,
-                       recruit_id=6, check_id=7):
+                       recruit_id=6, check_id=7, help_id=8):
     """S01 메인과 S10 트리 관리(확인창 포함)의 (load, event) 연산을 만든다. 미구현 기능의 버튼은 만들지 않는다."""
     D, q, sid = c['data'], c['q'], c['sid']
     L = local
@@ -1368,13 +1489,13 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         *button(S01_TREES, 's01_trees', 300, 400), *button(S01_WORKSHOP, 's01_workshop', 700, 400),
         *button(S01_UPGRADE, 's01_upgrade', 300, 320), *button(S01_RECRUIT, 's01_recruit', 700, 320),
         *button(S01_CHECK, 's01_check', 300, 240), *button(S01_VALIDATE, 's01_validate', 700, 240),
-        *button(S01_CAMP, 's01_camp', 500, 160),
+        *button(S01_CAMP, 's01_camp', 300, 160), *button(S01_HELP, 's01_help', 700, 160),
         op('presentation_set_duration', 999999),
     ]
     ready = [op('troop_get_slot', L(1), D, S_STATE), op('eq', L(1), STATE_VALID)]
     main_event = [
         op('store_trigger_param_1', L(0)),
-        *[op('troop_get_slot', L(10 + k), D, UI_SCREEN_OV + k) for k in range(7)],
+        *[op('troop_get_slot', L(10 + k), D, UI_SCREEN_OV + k) for k in range(8)],
         op('try_begin'), op('eq', L(0), L(10 + S01_TREES)),
         op('try_begin'), *ready, op('troop_set_slot', D, UI_DIALOG, 0), open_trees,
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
@@ -1387,6 +1508,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('else_try'), op('eq', L(0), L(10 + S01_RECRUIT)),
         op('try_begin'), *ready, op('troop_set_slot', D, UI_R_MODE, 0), op('start_presentation', tagged('prsnt', recruit_id)),
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + S01_HELP)), op('start_presentation', tagged('prsnt', help_id)),
         op('else_try'), op('eq', L(0), L(10 + S01_CHECK)),
         op('call_script', sid['pctf_validate']), op('start_presentation', tagged('prsnt', check_id)),
         op('else_try'), op('eq', L(0), L(10 + S01_VALIDATE)),
@@ -1396,21 +1518,50 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('try_end'),
     ]
 
+    tree_names = c.get('tree_names', 0)
+
+    def tree_name(reg_no, tree):
+        return [op('store_add', L(29), tree_names, tree), op('str_store_troop_name', reg_no, L(29))]
+
+    def tree_rows(skip_selected):
+        out = []
+        for j in range(TREES):
+            y = 610 - j * 66
+            body = [*tree_name(5, j), op('create_game_button_overlay', L(9), q['name5']),
+                    op('troop_set_slot', D, UI_SCREEN_OV + j, L(9)), *place(L(9), 240, y)]
+            if skip_selected:
+                out += [op('try_begin'), (neq, L(1), j), *body, op('try_end')]
+            else:
+                out += body + [op('try_begin'), op('eq', L(1), j), *text('s10_mark', 70, y), op('try_end')]
+        return out
+
     trees_load = [
         op('set_fixed_point_multiplier', 1000),
+        *[op('troop_set_slot', D, UI_SCREEN_OV + k, -1) for k in range(TREES + 10)],
         op('troop_get_slot', L(0), D, UI_DIALOG), op('troop_get_slot', L(1), D, UI_S10_TREE),
         op('store_add', reg(1), L(1), 1), op('store_add', L(6), L(1), 1),
-        op('try_begin'), op('eq', L(0), 1),     # 확인창: 배경 버튼을 만들지 않아 눌릴 수 없다.
+        *tree_name(5, L(1)),
+        op('try_begin'), op('eq', L(0), D_RESET),     # 확인창: 배경 버튼을 만들지 않아 눌릴 수 없다.
         *count_nodes(reg(2), L(6)),
         *text('s10_confirm_title', 500, 580), *text('s10_confirm', 500, 420),
         *button(S10_OK, 's10_ok', 320, 220), *button(S10_CANCEL, 's10_cancel', 680, 220),
+        op('else_try'), op('eq', L(0), D_RENAME),
+        *text('s10_rename_prompt', 500, 560),
+        op('create_simple_text_box_overlay', L(9)), op('troop_set_slot', D, UI_SCREEN_OV + S10_BOX, L(9)),
+        *place(L(9), 330, 420), op('overlay_set_text', L(9), 5),
+        *button(S10_OK, 's10_rename_ok', 760, 420), *button(S10_CANCEL, 's10_cancel', 760, 320),
+        op('else_try'), op('eq', L(0), D_CLEAR),
+        *count_nodes(reg(2), L(6)),
+        *text('s10_clear_confirm', 500, 420),
+        *button(S10_OK, 's10_clear_ok', 320, 220), *button(S10_CANCEL, 's10_cancel', 680, 220),
+        op('else_try'), op('eq', L(0), D_CLONE),
+        *text('s10_clone_prompt', 680, 450),
+        *tree_rows(True),
+        *button(S10_CANCEL, 's10_cancel', 680, 300),
         op('else_try'),
         *text('s10_title', 500, 690),
+        *tree_rows(False),
     ]
-    for j in range(TREES):
-        y = 610 - j * 66
-        trees_load += button(j, f's10_row{j}', 240, y)
-        trees_load += [op('try_begin'), op('eq', L(1), j), *text('s10_mark', 70, y), op('try_end')]
     trees_load += [
         op('store_add', L(2), G_TREE_BASE, L(1)), op('troop_get_slot', L(3), D, L(2)),
         op('try_begin'), op('gt', L(3), 0),
@@ -1419,18 +1570,50 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('try_end'),
         *count_nodes(reg(2), L(6)),
         *count_edited(reg(3), 0, POOL, L(6)),
-        *text('s10_detail', 700, 520),
-        *button(S10_EDIT, 's10_edit', 700, 420), *button(S10_OPEN, 's10_open', 700, 325),
-        *button(S10_RESET, 's10_reset', 700, 230), *button(S10_BACK, 's10_back', 700, 135),
+        *tree_name(5, L(1)),
+        *text('s10_detail', 700, 545),
+        *button(S10_EDIT, 's10_edit', 700, 460), *button(S10_OPEN, 's10_open', 700, 394),
+        *button(S10_RENAME, 's10_rename', 700, 328), *button(S10_RESET, 's10_reset', 700, 262),
+        *button(S10_CLEAR, 's10_clear', 700, 196), *button(S10_CLONE, 's10_clone', 700, 130),
+        *button(S10_BACK, 's10_back', 700, 64),
         op('try_end'),
         op('presentation_set_duration', 999999),
     ]
-    keys = TREES + 6
+    keys = TREES + 10
     trees_event = [
         op('store_trigger_param_1', L(0)),
         op('troop_get_slot', L(1), D, UI_DIALOG), op('troop_get_slot', L(2), D, UI_S10_TREE),
         *[op('troop_get_slot', L(10 + k), D, UI_SCREEN_OV + k) for k in range(keys)],
-        op('try_begin'), op('eq', L(1), 1),     # 저장된 다른 화면의 겹침 ID와 섞이지 않게 확인창 버튼만 본다.
+        op('try_begin'), op('eq', L(1), D_RENAME),
+        op('try_begin'), op('eq', L(0), L(10 + S10_BOX)), op('str_store_string', 7, 0),
+        op('else_try'), op('eq', L(0), L(10 + S10_OK)),
+        op('try_begin'), (NEG | o['str_is_empty'], 7),
+        op('store_add', L(3), tree_names, L(2)), op('troop_set_name', L(3), 7), op('troop_set_plural_name', L(3), 7),
+        op('troop_set_slot', D, UI_DIALOG, 0), op('display_message', q['s10_renamed']), open_trees,
+        op('else_try'), op('display_message', q['ws_empty']),
+        op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + S10_CANCEL)), op('troop_set_slot', D, UI_DIALOG, 0), open_trees,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), D_CLEAR),
+        op('try_begin'), op('eq', L(0), L(10 + S10_OK)),
+        op('call_script', sid['pctf_t_clear'], L(2)),
+        op('troop_set_slot', D, UI_DIALOG, 0), op('display_message', q['s10_cleared']), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_CANCEL)), op('troop_set_slot', D, UI_DIALOG, 0), open_trees,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), D_CLONE),
+        op('assign', L(6), -1),
+        *[x for j in range(TREES) for x in (op('try_begin'), op('eq', L(0), L(10 + j)), op('assign', L(6), j), op('try_end'))],
+        op('try_begin'), op('ge', L(6), 0),
+        op('call_script', sid['pctf_t_clone'], L(2), L(6)), op('assign', L(7), reg(0)),
+        op('try_begin'), op('eq', L(7), T_OK), op('troop_set_slot', D, UI_DIALOG, 0),
+        op('troop_set_slot', D, UI_S10_TREE, L(6)), op('display_message', q['s10_cloned']), open_trees,
+        op('else_try'), op('eq', L(7), T_E_NOT_EMPTY), op('display_message', q['t_err1']),
+        op('else_try'), op('eq', L(7), T_E_POOL), op('display_message', q['t_err2']),
+        op('else_try'), op('display_message', q['t_err3']),
+        op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + S10_CANCEL)), op('troop_set_slot', D, UI_DIALOG, 0), open_trees,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), D_RESET),     # 저장된 다른 화면의 겹침 ID와 섞이지 않게 확인창 버튼만 본다.
         op('try_begin'), op('eq', L(0), L(10 + S10_OK)),
         op('store_add', L(3), L(2), 1),
         op('try_for_range', L(5), 0, POOL), *owned(L(5), L(3)),
@@ -1454,7 +1637,12 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('else_try'), op('eq', L(0), L(10 + S10_EDIT)),
         op('call_script', sid['pctf_e_open'], L(2)), op('start_presentation', tagged('prsnt', editor_id)),
         op('else_try'), op('eq', L(0), L(10 + S10_RESET)),
-        op('troop_set_slot', D, UI_DIALOG, 1), open_trees,
+        op('troop_set_slot', D, UI_DIALOG, D_RESET), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_RENAME)),
+        op('store_add', L(3), tree_names, L(2)), op('str_store_troop_name', 7, L(3)),
+        op('troop_set_slot', D, UI_DIALOG, D_RENAME), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_CLEAR)), op('troop_set_slot', D, UI_DIALOG, D_CLEAR), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_CLONE)), op('troop_set_slot', D, UI_DIALOG, D_CLONE), open_trees,
         op('else_try'), op('eq', L(0), L(10 + S10_BACK)), open_main,
         op('try_end'),
         op('try_end'),
@@ -1506,6 +1694,7 @@ def build_editor(o, c, editor_id, trees_id, workshop_id):
         op('troop_get_slot', L(4), D, UI_E_DIRTY), op('store_add', L(5), L(0), 1),
         op('store_sub', L(21), L(1), 1),
         op('assign', reg(1), L(5)),
+        op('store_add', L(40), c.get('tree_names', 0), L(0)), op('str_store_troop_name', 5, L(40)),
         op('try_begin'), op('eq', L(4), 1), *text('e_title_dirty', 500, 710),
         op('else_try'), *text('e_title', 500, 710), op('try_end'),
         op('call_script', sid['pctf_g_check'], L(0)),
@@ -2139,12 +2328,14 @@ def build_recruit(o, c, recruit_id, main_id):
     for j in range(TREES):
         y = 610 - j * 66
         load += [
-            op('create_game_button_overlay', L(16), q[f's10_row{j}']), op('troop_set_slot', D, R_OV + j, L(16)),
+            op('store_add', L(17), c.get('tree_names', 0), j), op('str_store_troop_name', 5, L(17)),
+            op('create_game_button_overlay', L(16), q['name5']), op('troop_set_slot', D, R_OV + j, L(16)),
             *place(L(16), 110, y),
             op('try_begin'), op('eq', L(0), j), *text('e_mark', 12, y), op('try_end'),
         ]
     load += [
         op('store_add', reg(1), L(0), 1), op('assign', reg(2), L(6)),
+        op('store_add', L(17), c.get('tree_names', 0), L(0)), op('str_store_troop_name', 5, L(17)),
         op('try_begin'), op('eq', L(8), 1), op('str_store_string', 2, q['r_on']),
         op('else_try'), op('str_store_string', 2, q['r_off']), op('try_end'),
         *text('r_info', 560, 540),
@@ -2254,6 +2445,7 @@ def build_check(o, c, check_id, main_id, editor_id):
             op('troop_get_slot', L(4), D, L(4)), op('eq', L(4), t + 1), op('val_add', reg(2), 1),
             op('try_end'),
             op('assign', reg(1), t + 1),
+            op('store_add', L(5), c.get('tree_names', 0), t), op('str_store_troop_name', 5, L(5)),
             *text('c_row', 440, y),
             *action(t, 'c_edit', 890, y),
         ]
@@ -2274,6 +2466,32 @@ def build_check(o, c, check_id, main_id, editor_id):
         op('start_presentation', tagged('prsnt', check_id)),
         op('else_try'), *ov(K_C_BACK), op('start_presentation', tagged('prsnt', main_id)),
         op('try_end'),
+    ]
+    return load, event
+
+
+def build_help(o, c, help_id, main_id):
+    """S70 도움말. 실제로 구현된 조작만 설명한다."""
+    D, q = c['data'], c['q']
+    L = local
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def place(ov, x, y):
+        return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
+
+    load = [
+        op('set_fixed_point_multiplier', 1000),
+        op('create_text_overlay', L(0), q['h_title'], 16), *place(L(0), 500, 700),
+        op('create_text_overlay', L(0), q['h_text'], 16), *place(L(0), 500, 330),
+        op('create_game_button_overlay', L(0), q['e_back']), op('troop_set_slot', D, UI_SCREEN_OV + 19, L(0)),
+        *place(L(0), 820, 60),
+        op('presentation_set_duration', 999999),
+    ]
+    event = [
+        op('store_trigger_param_1', L(0)), op('troop_get_slot', L(1), D, UI_SCREEN_OV + 19),
+        op('try_begin'), op('eq', L(0), L(1)), op('start_presentation', tagged('prsnt', main_id)), op('try_end'),
     ]
     return load, event
 
@@ -2354,6 +2572,11 @@ def patch(d):
         records.append(troop_record(tid, label, label, 16, 0, (0, 0), pairs, (63, 63, 63, 63, 60), strong, []))
     hint_name = txt('PCTF 전용 승급 화면')
     records.append(troop_record('trp_pctf_upgrade_hint', hint_name, hint_name, 0, 1, (0, 0), pairs, TIER_STATS[0], tpl, starter))
+    tree_names = holders + POOL + 3
+    for t in range(TREES):
+        label = txt(f'트리 {t + 1}')
+        records.append(troop_record(f'trp_pctf_tree_name_{t}', label, label, 16, 0, (0, 0), pairs,
+                                    (5, 5, 5, 5, 1), tpl, []))
     T = T[:-1]
     for r in records:
         T += [''] + r
@@ -2382,7 +2605,7 @@ def patch(d):
                q=q, sid=sid, ek_body=5, ek_foot=6, starter=starter, excluded=excluded_ranges(names['itm']),
                wardrobe=tagged('trp', wardrobe), dummy=tagged('trp', dummy),
                player=tagged('trp', names['trp'].index('trp_player')),
-               equip_menu=tagged('menu', len(names['menu']) + 1))
+               equip_menu=tagged('menu', len(names['menu']) + 1), tree_names=tagged('trp', base + 1 + 2 * POOL + 3))
     built = build_scripts(o, ctx)
     i_cost = next(k for k, x in enumerate(S) if x.startswith('game_get_upgrade_cost '))
     cost = S[i_cost + 1].split()
@@ -2412,7 +2635,9 @@ def patch(d):
                   '-62.000000  ' + block(ws_event) + ' ', '']
     camp_action = tagged('menu', names['menu'].index('menu_camp_action'))
     main_load, main_event, trees_load, trees_event = build_core_screens(o, ctx, pbase + 1, pbase + 2, pbase, camp_action,
-                                                                        pbase + 3, pbase + 4, pbase + 6, pbase + 7)
+                                                                        pbase + 3, pbase + 4, pbase + 6, pbase + 7,
+                                                                        pbase + 8)
+    help_load, help_event = build_help(o, ctx, pbase + 8, pbase + 1)
     stats_load, stats_event = build_stats(o, ctx, pbase + 5, pbase)
     recruit_load, recruit_event = build_recruit(o, ctx, pbase + 6, pbase + 1)
     check_load, check_event = build_check(o, ctx, pbase + 7, pbase + 1, pbase + 3)
@@ -2424,10 +2649,11 @@ def patch(d):
                                        ('prsnt_pctf_upgrade', upgrade_load, upgrade_event),
                                        ('prsnt_pctf_stats', stats_load, stats_event),
                                        ('prsnt_pctf_recruit', recruit_load, recruit_event),
-                                       ('prsnt_pctf_check', check_load, check_event)):
+                                       ('prsnt_pctf_check', check_load, check_event),
+                                       ('prsnt_pctf_help', help_load, help_event)):
         P = P[:-1] + [f'{pname} 2 {mesh} 2', '-60.000000  ' + block(load_ops) + ' ',
                       '-62.000000  ' + block(event_ops) + ' ', '']
-    P[1] = f' {pbase + 8}'
+    P[1] = f' {pbase + 9}'
 
     M = read_lines(os.path.join(d, 'menus.txt'))
     mbase = int(M[1])
@@ -2490,7 +2716,10 @@ def patch(d):
         ('default', '{!}기본 장비로 되돌리기', [], [(o['call_script'], sid['pctf_selected']),
                                             (o['call_script'], sid['pctf_default_equipment'], reg(0)),
                                             (o['display_message'], q['eq_default_done'])]),
-        ('back', '{!}병종 공방으로', [], [(o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
+        ('apply', '{!}적용하고 공방으로', [], [(o['call_script'], sid['pctf_eq_end']),
+                                          (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
+        ('cancel', '{!}취소하고 공방으로', [], [(o['call_script'], sid['pctf_eq_cancel']), (o['display_message'], q['eq_cancelled']),
+                                          (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
     ]
     eq_line = ' ' + ' '.join(f'mno_pctf_eq_{a} {block(u)} {txt(b)} {block(c)} . ' for a, b, u, c in eq_options)
     eq_title = txt('{!}장비 편집: {s1}^현재 분류 {s2}, {reg1} / {reg2} 쪽, 전체 {reg3}개^분류를 고르면 장비 화면이 열립니다')
@@ -2503,7 +2732,7 @@ def patch(d):
     write_lines(os.path.join(d, 'presentations.txt'), P)
     write_lines(os.path.join(d, 'menus.txt'), M)
     print(f'완료: 병종 {base}->{base + len(records)}, 스크립트 {sbase}->{sbase + len(SCRIPTS)}, '
-          f'메뉴 {mbase}->{mbase + 2}, Presentation {pbase}->{pbase + 8}, 빠른 문자열 {qbase}->{qbase + len(QSTR)}')
+          f'메뉴 {mbase}->{mbase + 2}, Presentation {pbase}->{pbase + 9}, 빠른 문자열 {qbase}->{qbase + len(QSTR)}')
 
 
 def main():

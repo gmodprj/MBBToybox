@@ -247,7 +247,13 @@ class VM:
                 self.closed = v(0) == 0
             elif n == 'jump_to_menu':
                 self.menu = a[0] & TAG_MASK
-            elif n in ('create_text_overlay', 'create_button_overlay', 'create_game_button_overlay'):
+            elif n == 'str_is_empty':
+                if (not self.strs.get(a[0])) == neg:
+                    raise Fail
+            elif n == 'overlay_set_text':
+                pass
+            elif n in ('create_text_overlay', 'create_button_overlay', 'create_game_button_overlay',
+                       'create_simple_text_box_overlay'):
                 self.put(a[0], self.next_ov, loc)
                 self.next_ov += 1
             elif n == 'position_set_x':
@@ -331,7 +337,8 @@ def main():
     s10_graph_tests()
     upgrade_tests()
     mvp_tests()
-    print('Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50 논리 시험 통과')
+    rest_tests()
+    print('Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리 논리 시험 통과')
 
 
 def field(vm, p, f):
@@ -661,6 +668,66 @@ def editor_tests():
     vm.slots[C.UI_E_DIRTY] = 1
     vm.run('pctf_reset')
     assert vm.slot(C.UI_E_DIRTY) == 0
+
+
+def rest_tests():
+    vm = VM()
+    vm.run('pctf_initialize')
+
+    def n(p, f):
+        return vm.slot(C.G_NODE_BASE + p * C.G_NODE_STRIDE + f)
+
+    # 장비 편집 취소: 보관본으로 되돌리고, 보관본이 없으면 실패를 전파하지 않는다
+    vm.run('pctf_eq_cancel')
+    vm.run('pctf_sample_edit')
+    before = [field(vm, 0, C.F_EQUIP + k) for k in range(C.EQUIP_SLOTS)]
+    vm.run('pctf_eq_begin', 0)
+    vm.slots[C.PROFILE_BASE + C.F_EQUIP] = 0
+    vm.run('pctf_eq_cancel')
+    assert [field(vm, 0, C.F_EQUIP + k) for k in range(C.EQUIP_SLOTS)] == before and vm.slot(C.EQ_SNAP) == 0
+    vm.run('pctf_eq_begin', 0)
+    vm.slots[C.PROFILE_BASE + C.F_EQUIP] = 0
+    vm.run('pctf_eq_end')
+    vm.run('pctf_eq_cancel')
+    assert field(vm, 0, C.F_EQUIP) == 0, '적용 뒤 취소는 아무것도 하지 않는다'
+    vm.slots[C.EQ_SNAP], vm.slots[C.EQ_SNAP + 1] = 1, 1
+    vm.slots[C.UI_E_DIRTY] = 0
+    vm.simulate_reload()
+    assert vm.slot(C.EQ_SNAP) == 0, '로드 때 미적용 장비 편집을 되돌린다'
+
+    # 트리 비우기와 복제
+    vm.slots[C.R_BASE + 7 * C.R_STRIDE] = 1
+    vm.run('pctf_t_clone', 0, 7)
+    assert vm.regs[0] == C.T_E_NOT_EMPTY
+    vm.run('pctf_t_clear', 7)
+    assert all(n(p, C.N_OWNER) != 8 for p in range(C.POOL)) and vm.slot(C.G_TREE_BASE + 7) == 0
+    assert vm.slot(C.R_BASE + 7 * C.R_STRIDE) == 0
+    vm.run('pctf_t_clone', 0, 0)
+    assert vm.regs[0] == C.T_E_SAME
+    vm.stats[(POOL + 1, 'a', 0)] = 30
+    vm.run('pctf_t_clone', 0, 7)
+    assert vm.regs[0] == C.T_OK
+    src = [p for p in range(C.POOL) if n(p, C.N_OWNER) == 1]
+    dst = [p for p in range(C.POOL) if n(p, C.N_OWNER) == 8]
+    assert len(src) == len(dst) == C.NODES
+    mapping = {p: vm.slot(C.CLONE_MAP + p) - 1 for p in src}
+    for p in src:
+        q = mapping[p]
+        kids = sorted(mapping[n(p, C.N_CHILD + k) - 1] for k in range(4) if n(p, C.N_CHILD + k))
+        assert sorted(n(q, C.N_CHILD + k) - 1 for k in range(4) if n(q, C.N_CHILD + k)) == kids
+    assert vm.slot(C.G_TREE_BASE + 7) == mapping[0] + 1
+    assert vm.names[POOL + mapping[0]] == vm.names[POOL + 0], '프로필 이름 복사'
+    assert vm.stats[(POOL + mapping[1], 'a', 0)] == 30, '능력치 복사'
+    vm.run('pctf_g_check', 7)
+    assert (vm.regs[0], vm.regs[1], vm.regs[2]) == (0, 0, 0)
+    vm.run('pctf_validate')
+    assert vm.regs[0] == 0
+    vm.run('pctf_t_clear', 6)
+    free = [p for p in range(C.POOL) if n(p, C.N_OWNER) == 0]
+    for p in free[:25]:
+        vm.run('pctf_g_add', 3, p)              # 남는 Pool을 28개로 줄인다.
+    vm.run('pctf_t_clone', 7, 6)
+    assert vm.regs[0] == C.T_E_POOL and all(n(p, C.N_OWNER) != 7 for p in range(C.POOL)), 'Pool 부족이면 아무것도 바꾸지 않는다'
 
 
 def mvp_tests():
