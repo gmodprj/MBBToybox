@@ -9,7 +9,9 @@
    입력 변수가 base를 넘으면 중단한다.
 4. ptw_validate를 작은 해석기로 돌려 저장 0 → 기본값, 범위 밖 → 경계, 범위 안 → 그대로를 확인한다. ptw_reset은 기본값.
 
-실행: py -I -X utf8 tools/wbmerge/test_ptw_tweaks.py [<11단계 미적용 모듈>] (기본: 설치된 Complete, 읽기만 함)
+5. 결과 보정 블록을 해석해 pct(저장 0이면 그대로)·add(하한) 계산을 확인한다.
+
+실행: py -I -X utf8 tools/wbmerge/test_ptw_tweaks.py [<11단계 미적용 모듈>] (기본: build/features_build — 전체 빌드를 한 번 돌리면 생긴다)
 """
 import filecmp
 import os
@@ -23,10 +25,11 @@ sys.path.insert(0, HERE)
 import ptw_tweaks as pt  # noqa: E402
 import port_items as pi  # noqa: E402
 import pf_hooks as ph  # noqa: E402
+import port_features as pf  # noqa: E402
 from wbfmt import read_lines, parse_block  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete'
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'features_build')   # 빌드 10단계 출력(11단계 전)
 fails = []
 
 
@@ -52,9 +55,20 @@ def prsnt_rows(d):
 
 
 def run_ops(ops, V, var_names):
-    """try_begin/eq/assign/val_clamp/end_try만 쓰는 연산열을 전역 변수 dict V에 돌린다."""
-    val =lambda a: V[var_names[a & ((1 << pt.TAG_SHIFT) - 1)]] if a > 0 and a >> pt.TAG_SHIFT == 2 else a
-    name_of = lambda a: var_names[a & ((1 << pt.TAG_SHIFT) - 1)]
+    """try/eq/gt/assign/val_*만 쓰는 연산열을 전역 변수·레지스터 dict V에 돌린다(레지스터는 'regN')."""
+    M = (1 << pt.TAG_SHIFT) - 1
+
+    def name_of(a):
+        t = a >> pt.TAG_SHIFT if a > 0 else 0
+        if t == 2:
+            return var_names[a & M]
+        if t == 1:
+            return f'reg{a & M}'
+        if t == 17:
+            return f'l{a & M}'
+        raise AssertionError(f'변수·레지스터가 아닌 대상 {a}')
+
+    val = lambda a: V[name_of(a)] if a > 0 and (a >> pt.TAG_SHIFT) in (1, 2, 17) else a
     skip = 0
     for opc, args in ops:
         n = pi.op_name(opc)
@@ -66,9 +80,18 @@ def run_ops(ops, V, var_names):
             continue
         if n in ('try_begin', 'end_try'):
             continue
-        if n == 'eq':
-            if val(args[0]) != val(args[1]):
+        if n in ('eq', 'gt'):
+            a0, a1 = val(args[0]), val(args[1])
+            if (n == 'eq' and a0 != a1) or (n == 'gt' and not a0 > a1):
                 skip = 1
+        elif n == 'val_mul':
+            V[name_of(args[0])] *= val(args[1])
+        elif n == 'val_div':
+            k = name_of(args[0]); V[k] = int(V[k] / val(args[1]))
+        elif n == 'val_add':
+            V[name_of(args[0])] += val(args[1])
+        elif n == 'val_max':
+            k = name_of(args[0]); V[k] = max(V[k], val(args[1]))
         elif n == 'assign':
             V[name_of(args[0])] = val(args[1])
         elif n == 'val_clamp':
@@ -93,19 +116,51 @@ def main():
         print('2. 적용')
         o1 = os.path.join(tmp, 'all'); log = pt.build(SRC, o1, keys, cat)
         changed = [f for f in txts(SRC) if not filecmp.cmp(os.path.join(SRC, f), os.path.join(o1, f), shallow=False)]
-        check(set(changed) == {'variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt'}, f'바뀐 파일 {changed}')
+        tick = any(hk['type'] == 'tick' for k in keys for hk in cat[k].get('hooks', []))
+        want_files = {'variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt'} | ({'simple_triggers.txt'} if tick else set())
+        check(set(changed) == want_files, f'바뀐 파일 {changed}')
         Ns, No = pi.names_of(SRC), pi.names_of(o1)
         for k in ('var', 'qstr', 'script', 'prsnt', 'str', 'mst', 'menu', 'trp'):
             check(No[k][:len(Ns[k])] == Ns[k], f'{k} 기존 이름·순서가 바뀜')
-        check(len(No['script']) == len(Ns['script']) + 2 and No['script'][-2:] == ['ptw_validate', 'ptw_reset'], '새 스크립트')
+        check(No['script'][len(Ns['script']):] == log['scripts'] and log['scripts'][:2] == ['ptw_validate', 'ptw_reset'], '새 스크립트')
         check(No['prsnt'][-1] == pt.PRSNT and len(No['prsnt']) == len(Ns['prsnt']) + 1, '새 화면')
         Ss = {r[0]: r for r in pi.script_table(SRC)}; So = {r[0]: r for r in pi.script_table(o1)}
-        other = [n for n in Ss if n not in pt.HOOK_SCRIPTS and Ss[n] != So[n]]
+        hooked_scripts = {r['script'] for r in log['results']}
+        other = [n for n in Ss if n not in pt.HOOK_SCRIPTS and n not in hooked_scripts and Ss[n] != So[n]]
         check(not other, f'훅 외 스크립트가 바뀜: {other[:5]}')
         K = dict(pi.KINDS)
+        # 보정 블록을 넣은 역순으로 빼면 원본이 나와야 한다. 블록은 try로 감싸고 그 설정 변수를 쓴다
+        cur = {n: [list(o) for o in So[n][2]] for n in hooked_scripts}; blocks = []
+        for r in reversed(log['results']):
+            ops = cur[r['script']]; blk = ops[r['at']:r['at'] + r['n']]; cur[r['script']] = ops[:r['at']] + ops[r['at'] + r['n']:]
+            sb_ = [ph.sym(o, No, K) for o in blk]
+            check(sb_[0] == 'try_begin' and sb_[-1] == 'end_try' and any(f'ptw_{r["key"]}' in x for x in sb_), f'{r["script"]} 보정 블록 모양({r["key"]})')
+            blocks.append((r, blk))
+        for n in hooked_scripts:
+            a = [list(o) for o in Ss[n][2]]
+            if n in pt.HOOK_SCRIPTS:
+                a = a + [list(So[n][2][-1])]
+            check(cur[n] == a, f'{n}: 보정 블록을 빼도 원본과 다르다')
+        if tick:
+            check(log['tick'] and 'ptw_tick' in log['scripts'], '시간 추적 스크립트')
+            T0 = pf.tokens(os.path.join(SRC, 'simple_triggers.txt')); T1 = pf.tokens(os.path.join(o1, 'simple_triggers.txt'))
+            check(int(T0[3]) == int(T1[3]), '단순 트리거 수가 바뀜')
+            i0 = i1 = 4
+            for k in range(int(T0[3])):
+                a, i0 = parse_block(T0, i0 + 1); b, i1 = parse_block(T1, i1 + 1)
+                if k == pt.TICK_TRIGGER:
+                    check(b[1:] == a and ph.sym(b[0], No, K) == 'call_script ptw_tick', '시간 추적 호출 위치')
+                else:
+                    check(a == b, f'단순 트리거 #{k}가 바뀜')
+            tk = [ph.sym(o, No, K) for o in So['ptw_tick'][2]]
+            for v in pt.TICK_KEYS:
+                check(any(f'ptw_{v}' in x for x in tk), f'ptw_tick이 ptw_{v}를 쓰지 않음')
+            d = 0
+            for x in tk:
+                d += x.startswith(('try_begin', 'try_for_range')) - (x == 'end_try')
+            check(d == 0, f'ptw_tick try 짝이 맞지 않음({d})')
         for n in pt.HOOK_SCRIPTS:
-            a, b = Ss[n][2], So[n][2]
-            check(b[:-1] == a and ph.sym(b[-1], No, K) == 'call_script ptw_validate', f'{n} 훅 모양')
+            check(ph.sym(So[n][2][-1], No, K) == 'call_script ptw_validate', f'{n} 훅 모양')
         Ps, Po = prsnt_rows(SRC), prsnt_rows(o1)
         other = [n for n in Ps if n != pt.HOOK_PRSNT and Ps[n] != Po[n]]
         check(not other, f'훅 외 화면이 바뀜: {other}')
@@ -171,6 +226,40 @@ def main():
             V[f'ptw_{k}'] = cat[k]['max']
         run_ops(So['ptw_reset'][2], V, No['var'])
         check(all(V[f'ptw_{k}'] == cat[k]['default'] for k in keys), 'ptw_reset')
+
+        # 5. 결과 보정 해석: 콜백 결과(reg0) 120에 보정 블록을 돌린다
+        print('5. 보정 블록 해석')
+        simulated = 0
+        MK = (1 << pt.TAG_SHIFT) - 1
+        for r, blk in blocks:
+            s = cat[r['key']]; v = f'ptw_{r["key"]}'
+            hk = next(h for h in s['hooks'] if h.get('script') == r['script'])
+            names = [pi.op_name(o[0]) for o in blk]
+            if any(n not in ('try_begin', 'end_try', 'eq', 'gt', 'val_mul', 'val_div', 'val_add', 'val_max') for n in names) \
+                    or any(o[0] & 0xC0000000 for o in blk):
+                continue                      # or:·슬롯 조건이 있는 블록은 모양 검사만(위 2)
+            body = [o for o in blk if pi.op_name(o[0]) in ('val_mul', 'val_add')]
+            target = body[0][1][0]
+            tname = f'reg{target & MK}' if target >> pt.TAG_SHIFT == 1 else f'l{target & MK}'
+            cond = [o for o in blk[1:] if pi.op_name(o[0]) == 'eq']      # when의 eq :lN 값 → 통과하도록 맞춘다
+            for start in (120, -120):
+                cases = [(0, start)]
+                if s['kind'] == 'pct':
+                    cases += [(100, start), (50, start // 2 if start > 0 else -60), (200, start * 2), (1, int(start / 100))]
+                else:
+                    fl = hk.get('floor')
+                    lim = (lambda x: x) if fl is None else (lambda x: max(fl, x))
+                    cases = [(0, lim(start)), (10, lim(start + 10)), (-200, lim(start - 200))]
+                for given, want in cases:
+                    V = {x: 0 for x in No['var']}; V[v] = given; V[tname] = start
+                    for c in cond:
+                        V[f'l{c[1][0] & MK}'] = c[1][1]
+                    if hk.get('positive_only') and start < 0:
+                        want = start
+                    run_ops(blk, V, No['var'])
+                    check(V[tname] == want, f'{r["script"]}({r["key"]}): {v}={given}, 값 {start} → {V[tname]}(기대 {want})')
+            simulated += 1
+        check(simulated >= 10, f'해석한 보정 블록이 적다({simulated})')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

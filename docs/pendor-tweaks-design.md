@@ -2,7 +2,7 @@
 
 Nov 24, 2026 · @claude
 
-외부 초안(`Pendor_Tweaks_상세설계서_구현착수문서.md` v1.0, 2026-11-24)을 이 저장소의 실제 빌드 구조와 `Prophesy of Pendor Complete` 실측 결과에 맞춰 고쳐 쓴 v2.0이다(v2.1: P0 결과와 PoP 원본 모드 설정 화면과의 겹침 반영, 14절). 초안이 "미확보"로 둔 자료는 모두 확보되어 있으므로, 이 판은 기능마다 **실측한 연결 지점**, 이미 있는 기능과의 **겹침**, **적용 가능한 방식**(인게임 / 외부 설정 / 미지원)을 정한다. 구현은 아직 시작하지 않았다.
+외부 초안(`Pendor_Tweaks_상세설계서_구현착수문서.md` v1.0, 2026-11-24)을 이 저장소의 실제 빌드 구조와 `Prophesy of Pendor Complete` 실측 결과에 맞춰 고쳐 쓴 v2.0이다(v2.1: P0 결과와 PoP 원본 모드 설정 화면과의 겹침 반영, 14절. v2.2: 설정 22개 연결, 15절 — 4절의 '외부·미지원·UNVERIFIED' 판정 중 경험치·숙련도·레벨당 포인트·CKO 유지비·동료 수·포로 탈출은 15절이 대체한다). 초안이 "미확보"로 둔 자료는 모두 확보되어 있으므로, 이 판은 기능마다 **실측한 연결 지점**, 이미 있는 기능과의 **겹침**, **적용 가능한 방식**(인게임 / 외부 설정 / 미지원)을 정한다. 구현은 아직 시작하지 않았다.
 
 ---
 
@@ -239,6 +239,34 @@ Nov 24, 2026 · @claude
 | 빌드 | 전체 빌드(11단계 포함) 오류 0, 설치본과 차이는 txt 4개(`variables`·`quick_strings`·`scripts`·`presentations`)뿐. 설치 후 재비교 0 |
 | 게임 내 | 숫자 상자의 화살표·직접 입력 동작, 다시 열기·`Save As` 저장·재로드 후 값 유지, `기본값으로`·Esc 정상, 기존 세이브 로드 시 기본값 주입 확인. 스크립트 오류 0, 정상 종료 |
 | 새로 안 것 | PoP 원본 모드 설정 화면에 전장 크기·일반/공성 증원 횟수·기마 궁수 AI·궁수 재배정·적 점령 영지 주둔군·전장 패주 비활성화·진형, 개인 기사단(훈련 능력치 상승 확률·장비 비용·장비 지급 시간)이 이미 있다. 4절 표와 P3·P4 범위를 이에 맞춰 줄였다 |
+
+## 15. 설정 22개 연결 결과 (2026-11-24)
+
+범위는 사용자 지시로 초안 값의 ×100(배율 최솟값은 1, 저장 0이 '기본값'이라 0 아래로 못 내림). 모든 보정 블록은 try로 감싸 실패해도 원래 흐름을 막지 않는다.
+
+| 묶음 | 설정(키) | 기본·범위 | 연결 방식 | 연결 지점 |
+| --- | --- | --- | --- | --- |
+| 부대 | 부대 규모 가감(party_size_add) | 0, -5000~20000 | result(하한 1) | `game_get_party_companion_limit`. 동료 영입(`hero_can_join`)도 이 한도를 쓴다 |
+| 포로 | 포로 수용량 가감(prisoner_limit_add) | 0, -5000~20000 | result(하한 0) | `game_get_party_prisoner_limit` |
+| 포로 | 포로 매각 가격 %(prisoner_price_pct) | 100, 1~40000 | result | `game_get_prisoner_price` |
+| 포로 | 영주 포로 탈출 확률 %(prisoner_escape_pct) | 100, 1~40000 | param 2(천분율 확률), 내 부대·내 영지만 | `randomly_make_prisoner_heroes_escape_from_party`(단순 트리거 #55가 48시간마다 호출) |
+| 경제 | 병사 모집 비용 %(join_cost_pct) | 100, 1~40000 | result | `game_get_join_cost`(선택 모집·대화 14곳·pandol 신규 마을 모병이 함께 씀) |
+| 경제 | 부대 주급 합계 %(wage_pct) | 100, 1~40000 | result | `game_get_total_wage`(엔진만 호출: 주간 정산·화면 합계) |
+| 경제 | 상점 구매·판매 가격 %(trade_price_pct, sell_price_pct) | 100, 1~20000 | result | `game_get_item_buy_price_factor`, `game_get_item_sell_price_factor` |
+| 경제 | 사업 순이익 %(enterprise_pct) | 100, 1~40000 | before `assign reg0 :l15`, 이익일 때만 | `process_player_enterprise`(주간 예산 보고가 이 값으로 지급) |
+| 기사단 | 개인 기사단 병사 주급 %(cko_wage_pct) | 100, 1~40000 | result, `trp_player_knight`·`trp_player_sergeant`만 | `game_get_troop_wage`. CKO 유지비의 실체는 이 두 병종의 주급. 장비 비용·지급 시간·훈련 확률은 PoP 원본 설정(`cko_*_var`) |
+| 평판 | 명성 획득 %(renown_pct) | 100, 1~40000 | param 2, 플레이어·양수만 | `change_troop_renown` |
+| 평판 | 명예 획득 %(honor_pct) | 100, 1~40000 | param 1, 양수만 | `change_player_honor` |
+| 평판 | 관계 변화 %(relation_pct) | 100, 1~40000 | param 2, 오르내림 모두 | `change_player_relation_with_troop`·`_center`·`_faction` |
+| 퀘스트 | 퀘스트 경험치 %(quest_xp_pct) | 100, 1~40000 | before `add_xp_as_reward` | `finish_quest`(:l4), `finish_quest_simple`(:l2). 대화에서 직접 주는 경험치는 아래 '플레이어 경험치 %'가 잡는다 |
+| 퀘스트 | 퀘스트 보상 금화 %(quest_gold_pct) | 100, 1~40000 | before `call_script troop_add_gold trp_player` | `finish_quest`(:l5), `finish_quest_simple`(:l3) |
+| 성장 | 플레이어·동료·병사 경험치 %(player_xp_pct, hero_xp_pct, troop_xp_pct) | 100, 1~40000 | tick | `ptw_tick`이 매시간 경험치 증가분을 재서 (배율-100)%만큼 더 준다(영웅 `troop_get_xp`/`add_xp_to_troop`, 병사 스택 WSE2 `party_stack_get_experience`/`party_add_xp_to_stack`). 전투·퀘스트·훈련 등 모든 출처를 포함 |
+| 성장 | 무기 숙련도 증가 %(prof_pct) | 100, 1~40000 | tick | 플레이어·동료의 숙련도 7종 증가분에 `troop_raise_proficiency_linear`. 직전 시간에 숙련 포인트를 배분했으면 그 시간은 보정하지 않음 |
+| 성장 | 레벨당 속성·스킬·무기 포인트 가감(attr/skill/weapon_points_add) | 0, -1~100 / -1~100 / -15~1500 | tick | 플레이어·동료의 레벨 상승 수 x 가감을 WSE2 `troop_get/set_*_points`로 미사용 포인트에 더함(0 미만은 0) |
+
+시간 추적의 기준값은 병종 슬롯 180(경험치), 181(레벨), 182~188(숙련도 7종), 189(미사용 숙련 포인트)에 '값+1'로 둔다(0 = 아직 기준 없음 → 처음 1시간은 기준만 잡음). 호출 위치는 매시간 단순 트리거 #2의 맨 앞이라 단순 트리거 수·순서가 바뀌지 않는다.
+
+남은 확인: 게임 내 최종 시험(설정 22개 반영, 시간 추적, 100% 미만 경험치 — 엔진이 음수 경험치 추가를 어떻게 처리하는지 미확인).
 
 ## 출처
 
