@@ -1,5 +1,5 @@
 {
- "about": "pandol 고유 기능 목록(F1). 근거: reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md. seeds는 종류:이름(script, prsnt, menu, var). hooks는 F3에서 채운다. toggles는 pandol 옵션 화면의 0/1 체크박스 변수(이식되면 pf_ 접두어)로, 설정 화면의 한 줄이 모두 함께 바꾼다. 비어 있으면 pf_on_<key>를 새로 만든다. 기본값 0(꺼짐).",
+ "about": "pandol 고유 기능 목록(F1). 근거: reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md. seeds는 종류:이름(script, prsnt, menu, var). hooks 형식은 pf_hooks.py 머리말.",
  "features": [
   {
    "key": "inventory_sort",
@@ -9,7 +9,17 @@
     "script:sort_troop_inventory_by_item_type",
     "script:sort_food"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "menu_option",
+     "menu": "menu_camp_action",
+     "id": "mno_pf_sort_inventory",
+     "text": "인벤토리 정렬",
+     "src_menu": "menu_camp",
+     "src_option": "mno_camp_sort_inventory",
+     "before_last": true
+    }
+   ],
    "toggles": []
   },
   {
@@ -20,7 +30,8 @@
     "script:sort_party_by_troop_level"
    ],
    "hooks": [],
-   "toggles": []
+   "toggles": [],
+   "note": "pandol은 이 스크립트를 영주 주둔군 교환(단순 트리거)에서만 부른다. 플레이어용 훅이 없어 보류(2026-11-24 F3 조사)."
   },
   {
    "key": "auto_prisoners",
@@ -30,7 +41,24 @@
     "var:g_auto_rescue_soldiers",
     "var:g_auto_take_prisoners"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "menu:menu_total_victory",
+     "part": "head",
+     "anchor": [
+      "change_screen_exchange_with_party p_temp_party"
+     ],
+     "mode": "after",
+     "src": "menu:menu_total_victory",
+     "src_from": [
+      "try_begin",
+      "!eq g_auto_take_prisoners 0"
+     ],
+     "blocks": 2,
+     "fresh_locals_from": 55
+    }
+   ],
    "toggles": [
     "g_auto_rescue_soldiers",
     "g_auto_take_prisoners"
@@ -59,7 +87,23 @@
     "var:g_print_kill_count_include_soldiers",
     "script:print_kill_count_to_s0_new"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "menu:menu_battle_debrief",
+     "part": "head",
+     "anchor": [
+      "call_script print_kill_count_to_s0"
+     ],
+     "mode": "replace",
+     "src": "menu:menu_battle_debrief",
+     "src_from": [
+      "try_begin",
+      "eq g_print_kill_count_include_soldiers 0"
+     ],
+     "blocks": 1
+    }
+   ],
    "toggles": [
     "g_print_kill_count_include_soldiers"
    ]
@@ -71,7 +115,14 @@
    "seeds": [
     "var:g_party_strength"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_anchor": [
+      "!eq g_party_strength 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_party_strength"
    ]
@@ -85,7 +136,49 @@
     "var:g_food_consumption_display_message",
     "script:food_consumption_display_message"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "simple:",
+     "target_simple": [
+      "!eq freelancer_state 1",
+      "eq g_player_is_captive 0",
+      "party_get_num_companion_stacks :l0 p_main_party"
+     ],
+     "mode": "end",
+     "src": "simple:",
+     "src_simple": [
+      "eq g_player_is_captive 0",
+      "party_get_num_companion_stacks :l0 p_main_party",
+      "assign :l1 0"
+     ],
+     "src_from": [
+      "try_begin",
+      "!eq g_food_consumption_display_message 0"
+     ],
+     "blocks": 1,
+     "fresh_locals_from": 8
+    },
+    {
+     "type": "splice",
+     "target": "script:decide_faction_ai",
+     "anchor": [
+      "try_begin",
+      "eq cheat_mode 1",
+      "str_store_faction_name 5 :l0",
+      "display_message str_s5_begins_offensive",
+      "end_try"
+     ],
+     "mode": "replace",
+     "src": "script:decide_faction_ai",
+     "src_from": [
+      "try_begin",
+      "!eq g_visible_battle_message 0"
+     ],
+     "blocks": 1,
+     "fresh_locals_from": 53
+    }
+   ],
    "toggles": [
     "g_visible_battle_message",
     "g_food_consumption_display_message"
@@ -98,7 +191,13 @@
    "seeds": [
     "var:g_no_message_about_enemy_patrol"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "replace_record",
+     "target": "script:process_alarms",
+     "src": "script:process_alarms"
+    }
+   ],
    "toggles": [
     "g_no_message_about_enemy_patrol"
    ]
@@ -111,7 +210,21 @@
     "var:g_mini_map",
     "prsnt:prsnt_mini_map"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_mini_map 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_castle_attack_walls_belfry",
+      "mst_castle_attack_walls_ladder",
+      "mst_bandit_lair"
+     ]
+    }
+   ],
    "toggles": [
     "g_mini_map"
    ]

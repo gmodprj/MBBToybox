@@ -1,0 +1,27 @@
+{
+ "vars": [
+  "pf_g_auto_rescue_soldiers",
+  "pf_g_auto_take_prisoners",
+  "pf_g_print_kill_count_include_soldiers",
+  "pf_g_party_strength",
+  "pf_g_visible_battle_message",
+  "pf_g_food_consumption_display_message",
+  "pf_g_no_message_about_enemy_patrol",
+  "pf_g_mini_map",
+  "pf_on_inventory_sort",
+  "pf_g_party_strength_modula",
+  "pf_g_strong_wall",
+  "pf_ui_open",
+  "pf_ui_done",
+  "pf_ui_cb_inventory_sort",
+  "pf_ui_cb_auto_prisoners",
+  "pf_ui_cb_kill_count",
+  "pf_ui_cb_party_strength",
+  "pf_ui_cb_military_report",
+  "pf_ui_cb_patrol_alert",
+  "pf_ui_cb_battle_minimap"
+ ],
+ "simple": [
+  "party_strength#0"
+ ]
+}

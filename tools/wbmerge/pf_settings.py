@@ -59,6 +59,15 @@ def toggle_vars(f):
     return [f'pf_{v}' for v in f.get('toggles', [])] or [f'pf_on_{f["key"]}']
 
 
+def var_names(keys, catalog):
+    """설정 화면이 쓰는 변수(배치 고정 목록에 미리 넣는다)."""
+    feats = [catalog[k] for k in keys]
+    want = [OPEN_VAR, DONE_VAR] + [f'pf_ui_cb_{f["key"]}' for f in feats]
+    for f in feats:
+        want += [v for v in toggle_vars(f) if v not in want]
+    return want
+
+
 def add(out, keys, catalog):
     """out의 txt에 설정 화면을 붙인다. 로그 dict를 돌려준다."""
     feats = [catalog[k] for k in keys]
@@ -67,9 +76,7 @@ def add(out, keys, catalog):
     want = [OPEN_VAR, DONE_VAR] + [f'pf_ui_cb_{f["key"]}' for f in feats]
     for f in feats:
         want += [v for v in toggle_vars(f) if v not in want]
-    have = set(N['var']); dup = [v for v in (OPEN_VAR, DONE_VAR) if v in have]
-    if dup:
-        raise PortError(f'이미 설정 화면이 있는 입력이다: {dup}')
+    have = set(N['var'])
     new_vars = [v for v in want if v not in have]
     for f in feats:
         for v in toggle_vars(f):

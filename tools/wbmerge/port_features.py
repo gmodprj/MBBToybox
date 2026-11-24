@@ -15,7 +15,7 @@
 - PCTF 데이터 구역은 데이터 병종 하나에만 있으므로 번호를 예약하지 않는다. 대신 이식 코드의 병종 반복 범위가
   PCTF 병종(trp_pctf_*)까지 닿으면 중단한다.
 - 고른 기능이 있으면 pf_settings.py가 설정 화면(기능별 켜기·끄기, 기본 꺼짐)과 모드 옵션 화면의 진입 버튼을 붙인다.
-- 기존 코드에 기능을 연결하는 훅(메뉴 옵션·미션 트리거·단순 트리거·대화)은 F3에서 기능별로 추가한다.
+- 기존 코드에 기능을 연결하는 훅은 pf_hooks.py가 features.json의 hooks대로 붙인다(메뉴 옵션·단순 트리거·미션 트리거·연산 끼워 넣기).
 - 게임 Modules 아래로는 출력하지 않는다.
 """
 import argparse
@@ -35,6 +35,7 @@ DEF_SRC = r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\pandol'
 DEF_BASE = r'E:\SteamLibrary\steamapps\workshop\content\48700\875202420'
 DEF_CATALOG = os.path.join(HERE, 'features.json')
 DEF_SELECT = os.path.join(HERE, 'features_selected.txt')
+DEF_LAYOUT = os.path.join(HERE, 'features_layout.json')
 PREFIX = 'pf_'
 RENAMED = ('script', 'var')
 SLOT_KINDS = ('trp', 'p', 'fac', 'scn', 'pt', 'agent', 'qst', 'itm', 'player', 'team', 'prop')
@@ -117,7 +118,7 @@ def slot_usage_text(d):
 
 
 class FeaturePorter(pi.Porter):
-    def __init__(self, src, dst, slot_map=None):
+    def __init__(self, src, dst, slot_map=None, layout_vars=()):
         super().__init__(src, dst, [])
         for k, f in (('mesh', mesh_names),):
             self.SN[k], self.DN[k] = f(src), f(dst); self.dst_ix[k] = {n: i for i, n in enumerate(self.DN[k])}
@@ -130,6 +131,11 @@ class FeaturePorter(pi.Porter):
         clash = [PREFIX + n for k in RENAMED for n in self.SN[k] if PREFIX + n in self.dst_ix[k]]
         if clash:
             raise pi.PortError(f'이미 pf_ 이름이 있는 입력이다(이식 적용본?): {clash[:5]}')
+        # 변수는 세이브에 번호로 저장되므로 배치 고정 목록(features_layout.json) 순서대로 먼저 자리를 잡는다
+        for v in layout_vars:
+            base = v[len(PREFIX):]
+            if base not in self.dst_ix['var']:
+                self._append_name('var', base)
 
     # 대상 이름
     def out_name(self, kind, n):
@@ -190,6 +196,18 @@ class FeaturePorter(pi.Porter):
 
     def _remap_ids(self, ops, where):
         """port_items.Porter.remap과 같되 메시(20) 태그를 처리한다."""
+        # 대상에 없는 부대 템플릿과의 eq·neq 비교는 병종과 같이 '어떤 것과도 같지 않은 값'으로 바꾼다
+        fixed = []
+        for opc, args in ops:
+            if pi.op_name(opc) in ('eq', 'neq'):
+                na = []
+                for a in args:
+                    if a > 0 and a >> TAG_SHIFT == 8 and (a & pi.IDX_MASK) < len(self.SN['pt']) and self.SN['pt'][a & pi.IDX_MASK] not in self.dst_ix['pt']:
+                        self.gated.setdefault(where, set()).add(self.SN['pt'][a & pi.IDX_MASK]); a = pi.NO_TROOP
+                    na.append(a)
+                args = na
+            fixed.append([opc, args])
+        ops = fixed
         saved = pi.KINDS
         pi.KINDS = self.kinds
         try:
@@ -291,27 +309,81 @@ def read_select(spec, catalog):
     return keys
 
 
-def port(src, dst, out, keys, catalog, base=DEF_BASE):
-    """keys 기능을 이식해 out에 txt 전체를 쓴다. 로그 dict를 돌려준다."""
+def load_layout(p):
+    if p and os.path.exists(p):
+        with open(p, encoding='utf-8') as f:
+            return json.load(f)
+    return dict(vars=[], simple=[])
+
+
+def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
+    """keys 기능을 이식해 out에 txt 전체를 쓴다. 로그 dict를 돌려준다(새 배치 목록은 log['layout'])."""
     os.makedirs(out, exist_ok=True)
     for f in os.listdir(dst):
         if f.endswith('.txt'):
             shutil.copyfile(os.path.join(dst, f), os.path.join(out, f))
     if not keys:
         return dict(features=[], identity=True)
+    lay = layout or dict(vars=[], simple=[])
     seeds = [s for k in keys for s in catalog[k]['seeds']]
-    probe = FeaturePorter(src, dst)          # 1차: 슬롯 사용만 모은다
+    import pf_hooks
+    import pf_settings
+    probe = FeaturePorter(src, dst, layout_vars=lay['vars'])          # 1차: 슬롯 사용만 모은다(훅 코드 포함)
     for s in seeds:
         probe.seed(s)
+    pf_hooks.collect(probe, keys, catalog)
     if probe.errors:
         raise pi.PortError('\n'.join(sorted(set(probe.errors))[:40]))
     smap = plan_slots(probe.slot_used, slot_usage_text(base), slot_usage_text(dst))
-    p = FeaturePorter(src, dst, smap)
+    p = FeaturePorter(src, dst, smap, layout_vars=lay['vars'])
     for s in seeds:
         p.seed(s)
+    edits = pf_hooks.collect(p, keys, catalog)
+    for v in pf_settings.var_names(keys, catalog):      # 설정 화면 변수도 같은 배치 규칙
+        if v[len(PREFIX):] not in p.dst_ix['var']:
+            p._append_name('var', v[len(PREFIX):])
     p.write(out)
-    import pf_settings
-    return dict(features=keys, identity=False, **p.report(), **pf_settings.add(out, keys, catalog))
+    simple = list(lay['simple']) + [e['slot'] for e in edits if e['kind'] == 'simple_append' and e['slot'] not in lay['simple']]
+    hooks = pf_hooks.apply(out, edits, simple)
+    csv_log = port_translations(src, dst, out, p.added)
+    new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple)
+    return dict(features=keys, identity=False, **p.report(), hooks=hooks, translations=csv_log, layout=new_layout,
+                **pf_settings.add(out, keys, catalog))
+
+
+CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv'}
+
+
+def port_translations(src, dst, out, added):
+    """추가한 문자열·빠른 문자열의 pandol 한국어(languages/en) 줄을 대상 csv 끝에 붙여 out/languages/en에 쓴다.
+    입력에 languages 폴더가 없으면(txt만 있는 시험 입력) 건너뛴다."""
+    if not os.path.isdir(os.path.join(dst, 'languages', 'en')):
+        return dict(skipped='입력에 languages/en 없음')
+    res = dict(added=[], missing=[])
+    for kind, f in CSV_FILES.items():
+        names = [n.split('#')[0] for n in added.get(kind, [])]
+        if not names:
+            continue
+        with open(os.path.join(src, 'languages', 'en', f), encoding='utf-8-sig') as fh:
+            pmap = {ln.split('|', 1)[0]: ln.rstrip('\n') for ln in fh if '|' in ln}
+        with open(os.path.join(dst, 'languages', 'en', f), 'rb') as fh:
+            data = fh.read()
+        have = {ln.split(b'|', 1)[0].decode('utf-8', 'replace').lstrip('﻿') for ln in data.split(b'\n') if b'|' in ln}
+        new = []
+        for n in names:
+            if n in have:
+                continue
+            if n in pmap:
+                new.append(pmap[n]); res['added'].append(n)
+            else:
+                res['missing'].append(n)
+        if new:
+            os.makedirs(os.path.join(out, 'languages', 'en'), exist_ok=True)
+            if not data.endswith(b'\n'):
+                data += b'\n'
+            with open(os.path.join(out, 'languages', 'en', f), 'wb') as fh:
+                fh.write(data + ('\n'.join(new) + '\n').encode('utf-8'))
+    return res
 
 
 def main():
@@ -319,7 +391,8 @@ def main():
     a.add_argument('dst'); a.add_argument('out')
     a.add_argument('--src', default=DEF_SRC); a.add_argument('--base', default=DEF_BASE)
     a.add_argument('--catalog', default=DEF_CATALOG); a.add_argument('--select', default=DEF_SELECT)
-    a.add_argument('--log')
+    a.add_argument('--log'); a.add_argument('--layout', default=DEF_LAYOUT)
+    a.add_argument('--update-layout', action='store_true', help='새 변수·단순 트리거를 배치 고정 목록 끝에 더해 저장한다')
     o = a.parse_args()
     out = os.path.abspath(o.out)
     if os.sep + 'modules' + os.sep in out.lower() + os.sep:
@@ -328,10 +401,19 @@ def main():
         raise SystemExit(f'출력 폴더가 이미 있다: {out}')
     cat = load_catalog(o.catalog); keys = read_select(o.select, cat)
     try:
-        log = port(o.src, o.dst, out, keys, cat, o.base)
+        lay = load_layout(o.layout)
+        log = port(o.src, o.dst, out, keys, cat, o.base, lay)
     except pi.PortError as e:
         shutil.rmtree(out, ignore_errors=True)
         raise SystemExit(f'이식 중단:\n{e}')
+    if not log['identity'] and log['layout'] != lay:
+        grown = log['layout']['vars'][:len(lay['vars'])] == lay['vars'] and log['layout']['simple'][:len(lay['simple'])] == lay['simple']
+        if o.update_layout and grown:
+            with open(o.layout, 'w', encoding='utf-8') as f:
+                json.dump(log['layout'], f, ensure_ascii=False, indent=1); f.write('\n')
+            print('  배치 고정 목록 갱신:', o.layout)
+        else:
+            print('  주의: 배치 고정 목록과 다름(--update-layout으로 저장). 세이브 호환을 위해 목록을 커밋할 것')
     lp = o.log or os.path.join(os.path.dirname(out), os.path.basename(out) + '_log.json')
     with open(lp, 'w', encoding='utf-8') as f:
         json.dump(log, f, ensure_ascii=False, indent=1)

@@ -1,11 +1,10 @@
 # 빌드 10단계에서 이식할 pandol 기능 키(features.json). 한 줄에 하나, # 뒤는 주석.
 # 비어 있으면 이식하지 않는다(항등). 고른 기능은 설정 화면에 나오고 처음에는 꺼져 있다.
-# 2026-11-24 F2: 1단계 중 이식 가능한 8개. 훅(F3) 전이라 켜도 동작하지 않는다.
+# 2026-11-24 F3: 1단계 중 훅이 있는 7개(party_sort는 pandol에 플레이어용 훅이 없어 제외).
 inventory_sort
-party_sort
 auto_prisoners
 kill_count
-party_strength
+# party_strength  (2026-11-24 게임 내에서 지도에 문구가 표시되지 않음. 트리거 실행·문구 설정까지는 확인, 원인 미확인)
 military_report
 patrol_alert
 battle_minimap
