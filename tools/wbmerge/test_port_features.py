@@ -68,6 +68,41 @@ def sym_ops(ops, N, slot_map=None, rename=None, gated=False):
     return tuple(out)
 
 
+def check_hooks(keys, out, log):
+    """훅으로 바뀐 기존 레코드가 편집 지점 밖에서는 원본과 같은지 확인한다."""
+    import pf_hooks
+    A, B = pf_hooks.Module(out, names(out)), pf_hooks.Module(DST, names(DST))
+    hooks = log['hooks']
+    groups = {}
+    for e in hooks:
+        if e['kind'] == 'splice':
+            groups.setdefault((e['target'], e['part']), []).append(e)
+    for (tgt, part), es in groups.items():
+        new, old = A.part(tgt, part), B.part(tgt, part)
+        rebuilt, i, j = [], 0, 0       # 원본 위치 기준 오름차순으로 되돌린다
+        for e in sorted(es, key=lambda x: x['at']):
+            rebuilt += new[j:j + (e['at'] - i)]; j += e['at'] - i
+            rebuilt += old[e['at']:e['at'] + e['cut']]; j += e['n_ops']; i = e['at'] + e['cut']
+        rebuilt += new[j:]
+        check(rebuilt == old, f'{keys}: {tgt} 편집 지점 밖이 바뀜')
+        check(len(new) == len(old) + sum(e['n_ops'] - e['cut'] for e in es), f'{keys}: {tgt} 길이 불일치')
+    for e in hooks:
+        if e['kind'] == 'menu_option':
+            n, o = A.menus()[e['menu']], B.menus()[e['menu']]
+            at = [x[0] for x in n[5]].index(e['id'])
+            check(n[:5] == o[:5] and n[5][:at] + n[5][at + 1:] == o[5], f'{keys}: 메뉴 {e["menu"]} 옵션 추가 외 변경')
+    sa, sb = A.simple(), B.simple(); edited = {int(t.split(':')[1]) for t, _ in groups if t.startswith('simple:')}
+    n_add = sum(1 for e in hooks if e['kind'] == 'simple_append')
+    check(len(sa) == len(sb) + n_add and all(x == y for k, (x, y) in enumerate(zip(sa, sb)) if k not in edited), f'{keys}: 단순 트리거 바뀜')
+    per = {}
+    for e in hooks:
+        if e['kind'] == 'mst_append':
+            per[e['mst']] = per.get(e['mst'], 0) + 1
+    for m, n in per.items():
+        ta, tb = A.mission_triggers(m), B.mission_triggers(m)
+        check(len(ta) == len(tb) + n and ta[:len(tb)] == tb, f'{keys}: 미션 {m} 기존 트리거 바뀜')
+
+
 def tables(d):
     return dict(script=pi.script_table(d), prsnt=pf.presentation_table(d), menu=pf.menu_table(d))
 
@@ -81,8 +116,11 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
             return str(e).splitlines()
         NO = names(out); out_tab = tables(out)
         # 기존 레코드 불변
+        edited = {e['target'] for e in log['hooks'] if e['kind'] == 'splice'} | {'menu:' + e['menu'] for e in log['hooks'] if e['kind'] == 'menu_option'}
         for k in ('script', 'menu'):
-            check(out_tab[k][:len(base_tab[k])] == base_tab[k], f'{keys}: 기존 {k} 바뀜')
+            a, b = out_tab[k][:len(base_tab[k])], base_tab[k]
+            check(len(a) == len(b) and all(x == y for x, y in zip(a, b) if f'{k}:{y[0]}' not in edited), f'{keys}: 기존 {k} 바뀜')
+        check_hooks(keys, out, log)
         # 화면: 모드 옵션 화면만 버튼 연산이 더해지고 나머지는 그대로
         import pf_settings
         for a, b in zip(out_tab['prsnt'][:len(base_tab['prsnt'])], base_tab['prsnt']):
@@ -181,6 +219,16 @@ def main():
     if selected:
         print('4. 빌드 선택 목록:', ', '.join(selected))
         check(check_port(selected, cat, src_tab, NP, base_tab, NB) is None, '빌드 선택 목록 이식 실패')
+        # 배치 고정 목록: 고정된 변수·단순 트리거가 같은 순서로 맨 앞에 와야 한다(세이브 호환)
+        lay = pf.load_layout(pf.DEF_LAYOUT); out = tempfile.mkdtemp(prefix='pf_test_')
+        try:
+            log = pf.port(pf.DEF_SRC, DST, out, selected, cat, layout=lay)
+            NO = names(out); base_n = len(NB['var'])
+            check(NO['var'][base_n:base_n + len(lay['vars'])] == lay['vars'], '배치 고정 목록과 변수 순서가 다름')
+            check(log['layout']['simple'][:len(lay['simple'])] == lay['simple'], '배치 고정 목록과 단순 트리거 순서가 다름')
+            print(f'5. 배치 고정: 변수 {len(lay["vars"])}개·단순 트리거 {len(lay["simple"])}개 순서 유지')
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

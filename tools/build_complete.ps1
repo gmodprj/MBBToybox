@@ -120,15 +120,24 @@ if ($NoOverlay) {
 
 # 9단계부터는 생성기 패치. 각 생성기는 앞 단계까지 만든 모듈 txt를 입력으로 받아 build\ 아래에 결과를 쓰고,
 # 바뀐 txt만 모듈로 복사한다. 순서: 기본 모듈 → 오버레이 → PCTF → (이후 pandol 기능 패치)
-function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [switch]$AllowNoChange) {
+function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [switch]$AllowNoChange, [string[]]$Extra = @()) {
   $out = Join-Path $buildRoot $outName
   if (Test-Path $out) { Remove-Item $out -Recurse -Force }
-  Invoke-PyTool @($script, $Dst, $out)
+  Invoke-PyTool (@($script, $Dst, $out) + $Extra)
   $n = 0
   foreach ($f in Get-ChildItem $out -Filter '*.txt') {
     $cur = Join-Path $Dst $f.Name
     if (-not (Test-Path -LiteralPath $cur) -or (Get-FileHash $cur).Hash -ne (Get-FileHash $f.FullName).Hash) {
       Copy-Item $f.FullName $cur -Force; $n++; Write-Output "  $name 반영: $($f.Name)"
+    }
+  }
+  $lang = Join-Path $out 'languages'
+  if (Test-Path $lang) {
+    foreach ($f in Get-ChildItem $lang -Recurse -File) {
+      $rel = $f.FullName.Substring($out.Length + 1); $cur = Join-Path $Dst $rel
+      if (-not (Test-Path -LiteralPath $cur) -or (Get-FileHash -LiteralPath $cur).Hash -ne (Get-FileHash -LiteralPath $f.FullName).Hash) {
+        Copy-Item -LiteralPath $f.FullName $cur -Force; $n++; Write-Output "  $name 반영: $rel"
+      }
     }
   }
   if ($n -eq 0 -and $AllowNoChange) { Write-Output "  $name 바뀐 파일 없음"; return }
@@ -145,7 +154,8 @@ if ($NoOverlay) {
   Step '10. pandol 기능 이식: 건너뜀'
 } else {
   Step '10. pandol 기능 이식 (tools\wbmerge\features_selected.txt)'
-  Invoke-TxtPatch 'pandol 기능' "$toolDir\port_features.py" 'features_build' -AllowNoChange
+  # 새 변수·단순 트리거는 tools\wbmergeeatures_layout.json 끝에만 더한다(세이브 호환). 바뀌면 커밋할 것
+  Invoke-TxtPatch 'pandol 기능' "$toolDir\port_features.py" 'features_build' -AllowNoChange -Extra @('--update-layout')
 }
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
