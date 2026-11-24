@@ -1,0 +1,239 @@
+# Pendor Tweaks — 상세 설계서 (저장소 기준 개정판)
+
+Nov 24, 2026 · @claude
+
+외부 초안(`Pendor_Tweaks_상세설계서_구현착수문서.md` v1.0, 2026-11-24)을 이 저장소의 실제 빌드 구조와 `Prophesy of Pendor Complete` 실측 결과에 맞춰 고쳐 쓴 v2.0이다. 초안이 "미확보"로 둔 자료는 모두 확보되어 있으므로, 이 판은 기능마다 **실측한 연결 지점**, 이미 있는 기능과의 **겹침**, **적용 가능한 방식**(인게임 / 외부 설정 / 미지원)을 정한다. 구현은 아직 시작하지 않았다.
+
+---
+
+## 0. 초안 대비 바뀐 점
+
+| 초안(v1.0) | 이 판(v2.0) | 근거 |
+| --- | --- | --- |
+| PoP 파일·헤더·WSE2 SDK 미제공 | 모두 확보. 2절 | 설치 폴더·`third_party/wreck`·`WSE2 SDK` 확인 |
+| `module_*.py`를 고쳐 컴파일 | **컴파일된 txt에 생성기로 붙이는 빌드 11단계** | 결정 기록: PoP 소스 비공개, 디컴파일 왕복 미입증(`HANDOFF.md` 4절) |
+| `Camp → Pendor Tweaks` 새 캠프 메뉴 | 캠프 메뉴는 바꾸지 않고 **모드 설정 화면에 버튼 추가** | 캠프 메뉴 넘침 미확인(`HANDOFF.md` 5절), `pf_settings.py`와 같은 방식 |
+| 설정 키 접두사 `pt_` | **`ptw_`** | `pt_`는 Warband의 party template 접두사(`pt_looters` 등). 기호 연산에서 이름 종류가 겹친다 |
+| 저장 방식 미정 | 세이브의 **전역 변수**, 순서는 배치 파일로 고정 | 2026-11-24 실측(전역 변수는 번호로 저장) |
+| 경험치 배율을 인게임 설정으로 | 전투 경험치는 **엔진 내부 + `module.ini`** → 외부 설정 전용 | 스크립트에 전투 경험치 경로 없음(4절) |
+| 기존 기능과 겹침 검토 없음 | 기능별 겹침 열 추가(4절), 겹칠 때 규칙(8절) | pandol 기능 24개·PCTF·위키 트윅·Immersive |
+
+## 1. 기준 정보
+
+| 항목 | 값 | 확인 |
+| --- | --- | --- |
+| 게임 | Mount & Blade: Warband 1.174 (Steam) | `games/mount-blade-warband.md` |
+| 실행 | WSE2 x64 **1.1.5.6** (`mb_warband_wse2_x64.exe` 파일 버전) | 2026-11-24 직접 확인 |
+| 대상 모듈 | `Modules\Prophesy of Pendor Complete` (PoP 3.9.5 + Immersive 0.45b + Enhanced 1.0 + 위키 트윅 11 + pandol 한글화·아이템·기능 24 + PCTF) | `HANDOFF.md` 1절 |
+| 빌드 | `tools\build_complete.ps1` 1~10단계, 재빌드 결과가 설치본과 파일 5,890개 바이트 일치(2026-11-24 19:07) | `HANDOFF.md` 1절 |
+| 범위 | **싱글 플레이 전용**, 개인용(재배포 없음) | `CLAUDE.md` 3-1, `HANDOFF.md` 1절 |
+| 기준일 | 2026-11-24 | — |
+
+## 2. 확보 자료
+
+| 자료 | 상태 | 위치 |
+| --- | --- | --- |
+| PoP 3.9.5 컴파일 txt | 확보·병합·색인 완료 | 설치 폴더, `build\src` |
+| PoP Module System 원본 | **비공개** — 쓰지 않음 | — |
+| Warband 연산 시그니처 | 확보 | `tools/wbmerge/third_party/wreck/header_*.py`(MIT, `027c968`) |
+| WSE2 1.1.5.6 SDK | 확보 | `<게임>\WSE2 SDK\header_operations_addon.py`, `header_triggers_addon.py`, `module_scripts_addon.py` |
+| 이름표·연산 해석 도구 | 있음 | `tools/wbmerge/symdecode.py`, `port_items.script_table()`, `pf_hooks.assemble()` |
+| 시험 세이브 | `sg01`만 시험용. `sg00`은 실제 진행 세이브라 쓰지 않음 | `HANDOFF.md` 5-1절 |
+
+## 3. 아키텍처
+
+### 3-1. 빌드 위치
+
+`build_complete.ps1`에 **11단계(Pendor Tweaks)**를 더한다. 10단계(pandol 기능 이식) 출력이 입력이다.
+
+```
+… 8 오버레이 → 9 PCTF 생성기 → 10 pandol 기능 → 11 Pendor Tweaks → 최종 검증
+```
+
+- 생성기: `tools/wbmerge/ptw_tweaks.py`(신규). 정의 파일 `tools/wbmerge/tweaks.json`, 빌드 선택 `tweaks_selected.txt`, 배치 고정 `tweaks_layout.json`.
+- 연산은 `pf_hooks.py`의 기호 표기(`'[!][or:]연산 인수…'`)와 `splice`·`add_script`·`simple_trigger`·`mission_trigger` 훅을 다시 쓴다. 다른 점은 **출발 모듈이 pandol이 아니라 대상(Complete) 자신**이라는 것이다(새 코드를 직접 쓰기 때문).
+- `-NoTweaks` 스위치로 11단계를 끈다. 선택 목록이 비면 항등(출력 = 입력).
+- 11단계가 바꾸는 txt는 9·10단계와 같이 **오버레이에 넣지 않는다**. Complete에서 직접 고치지 않고 생성기를 고친 뒤 다시 빌드한다(`HANDOFF.md` 2절 4).
+
+### 3-2. 계층
+
+| 층 | 구현 |
+| --- | --- |
+| 설정 화면 | 새 Presentation `prsnt_ptw_settings`. `prsnt_mod_options`의 아래쪽, `pandol 기능` 버튼 옆에 진입 버튼 |
+| 설정 값 | 새 전역 변수 `ptw_*`(목록 끝에 추가, `tweaks_layout.json`으로 순서 고정) |
+| 검증·이전 | 새 스크립트 `ptw_validate`: 범위 밖 값 보정, 버전 기록. `game_start`(새 게임)와 `wse_savegame_loaded`(로드마다) 끝에 호출을 붙인다 |
+| 적용 | 엔진 콜백·기존 스크립트의 **결과 직전 또는 끝**에 보정 블록 하나를 splice. 블록은 항상 `ptw_*` 값이 기본값이면 아무것도 하지 않는다 |
+| 기록 | 생성기가 바꾼 레코드와 위치를 로그로 남기고, 시험이 원본 복원을 확인한다(`pf_hooks` 방식) |
+
+## 4. 기능별 연결 지점 (실측)
+
+표기: **확정**은 Complete의 `scripts.txt`를 해석해 위치를 확인한 것. **근사**는 메뉴·미션·대화 txt에서 연산 번호 토큰만 센 것(오탐 가능, 구현 전 해석 필요). **UNVERIFIED**는 지점을 찾지 못한 것으로, 코드에서 참조하지 않는다.
+
+방식: **인게임** = 설정 화면에서 바꾸고 다음 계산부터 적용 / **외부** = `module.ini`를 바꾸고 게임 재시작 / **미지원** = 스크립트로 바꿀 경로 없음.
+
+| 기능 | 실측 지점 | 방식 | 겹치는 기존 기능 | 적용 시점 |
+| --- | --- | --- | --- | --- |
+| 전투 경험치 배율 | 엔진 내부. `module.ini`의 `player_xp_multiplier = 2.5`, `hero_xp_multiplier = 2.5`, `regulars_xp_multiplier = 1.5`(주석상 Tweak 21f로 이미 상향) | 외부 | 위키 트윅 21f | 재시작 |
+| 퀘스트 경험치 | 확정: `add_xp_as_reward`가 `finish_quest`, `finish_quest_simple`, `check_and_finish_active_army_quests_for_faction`. 근사: 대화 32곳·메뉴 2곳에서 직접 호출 | 인게임(부분) | — | 퀘스트 완료 |
+| 레벨당 속성·스킬·무기 포인트 | `module.ini` `attribute_points_per_level = 1`, `skill_points_per_level = 1`, `weapon_points_per_level = 15`. WSE2 `troop_set_skill_points`는 있으나 레벨업 콜백 UNVERIFIED | 외부 | — | 재시작 |
+| 숙련도 증가 | 엔진 내부(전투). 확정: 훈련장 `cf_training_ground_sub_routine_for_training_result`만 `troop_raise_proficiency` | 미지원(전투), 인게임(훈련장) | — | — |
+| 부대 규모 | 확정: 엔진 콜백 `game_get_party_companion_limit`. `module.ini` `skill_leadership_bonus = 20` | 인게임 | — | 다음 계산 |
+| 포로 수용량 | 확정: `game_get_party_prisoner_limit`. `module.ini` `skill_prisoner_management_bonus = 20` | 인게임 | — | 다음 계산 |
+| 포로 가격·매각 | 확정: `game_get_prisoner_price`, `game_check_prisoner_can_be_sold` | 인게임 | pandol `lord_sell_prisoners`(영주 쪽, 다른 경로) | 다음 거래 |
+| 포로 탈출·모집 확률 | UNVERIFIED(원본 경로 미추적) | — | pandol `prisoner_escape`, `auto_prisoners` | — |
+| 모집 비용 | 확정: `game_get_join_cost`, `game_get_join_cost_selectable` | 인게임 | pandol `village_recruit`(마을 모집 메뉴·대화를 splice) | 다음 모집 |
+| 마을 모집 인원 | 확정: `village_recruit_volunteers_recruit`, `cf_village_recruit_volunteers_cond` | 인게임 | **pandol `village_recruit`가 같은 흐름을 바꿈** — 켜짐/꺼짐 둘 다 시험 | 다음 갱신 |
+| 승급 비용·경험치 | 확정: `game_get_upgrade_cost`, `game_get_upgrade_xp`, `game_get_upgrade_xp_freelancer` | 인게임 | **PCTF 생성기가 `game_get_upgrade_cost`를 바꿈** | 다음 승급 |
+| 임금 | 확정: `game_get_total_wage`, `game_get_troop_wage` | 인게임 | — | 주간 정산 |
+| 거래 가격 | 확정: `game_get_item_buy_price_factor`, `game_get_item_sell_price_factor` | 인게임 | 희귀 재고 가격(오버레이, 아이템 값 자체) | 다음 거래 |
+| 사업 수익 | 확정: `process_player_enterprise` | 인게임 | — | 주간 정산 |
+| 명성 | 확정: `change_troop_renown`, `calculate_renown_value`(후자는 `options_get_battle_size`를 읽음) | 인게임 | 전투 규모 변경과 상호작용 | 값 변경 |
+| 명예 | 확정: `change_player_honor` | 인게임 | — | 값 변경 |
+| 관계 | 확정: `change_player_relation_with_troop`·`_center`·`_faction`·`_faction_ex`, `troop_change_relation_with_troop` | 인게임 | **pandol `village_recruit`가 `change_player_relation_with_center`를 splice** | 값 변경 |
+| 이동 속도 | 확정: `game_get_party_speed_multiplier` | 인게임 | **pandol `enemy_land_slow`가 이 콜백을 통째로 넣음**(`add_script`) | 다음 계산 |
+| 스킬 보정 | 확정: `game_get_skill_modifier_for_troop` | 인게임 | **pandol `encumbrance` splice**, 아이템 소지 스킬 보너스 18개 | 다음 계산 |
+| 플레이어·아군 피해 | Native `options_set_damage_to_player`/`_friends`(260~263). WSE2판은 선택 인수로 0~100% | 인게임 | — | 다음 전투 |
+| 세부 피해 보정 | Native `ti_on_agent_hit`(미션 트리거). `module.ini` 갑옷·속도 계수 | 인게임(트리거) / 외부 | **아이템 전투 효과(`pp_item_hit_effects`, 미션 40개)**, pandol `fall_damage`·`blood_inc` | 다음 전투 |
+| 전투 규모 | Native `options_get_battle_size`/`options_set_battle_size`(270·271). 근사: 미션 7·대화 2·메뉴 2·단순 트리거 1곳이 이미 `set` 호출. 확정: `setup_random_scene`·`calculate_renown_value`가 `get`. `module.ini` `battle_size_min = 100`, `battle_size_max = 530`. WSE2 SDK 헤더에 전투 규모 연산 없음 | 인게임(min~max 안), 상한은 외부 | 기존 `set` 호출 지점(먼저 해석해 의도 파악) | 다음 전투 |
+| 증원 | 근사: `add_reinforcements_to_entry`가 미션 10·대화 4곳. 스크립트 0곳. `cf_reinforce_party`는 월드맵 부대 보충(전투 증원 아님) | 조사 후 결정 | — | 전투 중 |
+| 전투 AI 수준 | Native `options_set_combat_ai`(265) | 인게임 | pandol `shooter_ai`·`lancer_shield_ai`·`weapon_exchange`, Immersive 명령 | 다음 전투 |
+| 진형 AI | WSE2 `module_config.ini` `[BattleAi] bUseAdvancedFormation`(SDK 템플릿). Complete에는 `module_config.ini`가 없음 | 외부, 시험 필요 | 위와 같음 | 재시작 |
+| 기사단 | 확정: `get_knighthood_order_info`, `change_rank_points_with_order`, `generate_minor_order_knight` | 조사 후 결정 | 위키 트윅 2q(기사단 승급 보상) | — |
+| CKO(플레이어 기사단) 비용·유지비 | UNVERIFIED | — | — | — |
+| Noldor | 확정: `spawn_noldor`, `noldor_setup_meet_lady`, `ip_noldor_grant`(Immersive) | 조사 후 결정 | Immersive | — |
+| 동료 수 제한 | UNVERIFIED(`recruit_troop_as_companion`만 확인) | — | — | — |
+
+### 조사 규칙
+
+초안의 규칙 1~6을 그대로 둔다. 추가:
+
+7. 엔진 콜백(`game_*`)은 이름으로 엔진이 부른다. 바꿀 때 이름을 바꾸지 않는다(`ptw_` 접두사를 붙이면 엔진이 못 찾음).
+8. 겹침 열에 굵게 표시한 지점은 기존 생성기의 출력 위에 splice하므로, 기준 연산열(`anchor`)을 **10단계 출력 기준**으로 잡는다.
+9. "근사" 지점은 `symdecode.py`로 해석해 확정한 뒤 표를 고친다.
+
+## 5. 설정 데이터 모델
+
+### 5-1. 원칙
+
+- 새 전역 변수의 처음 값은 **0**이다(새 게임·기존 세이브 모두). 그래서 **0 = 원본 동작**이 되도록 값을 정의한다.
+- 배율은 `100 = 1.0배`인 정수. 저장 값 0은 "설정 안 함"으로 읽고 100으로 다룬다.
+- 확률·수량 보정도 0이 "원본 유지"가 되도록 증감량(가감)으로 둔다.
+
+### 5-2. 키 (예시, P0에서 확정)
+
+| 키 | 유형 | 저장 0의 뜻 | 범위 | 비고 |
+| --- | --- | --- | --- | --- |
+| `ptw_cfg_version` | 정수 | 미초기화 | 1~ | `ptw_validate`가 기록 |
+| `ptw_quest_xp_pct` | 배율 | 100% | 10~1000 | P2 |
+| `ptw_party_size_add` | 가감 | +0 | -50~+200 | P1, 상한은 게임 내 시험 후 |
+| `ptw_prisoner_limit_add` | 가감 | +0 | -50~+200 | P1 |
+| `ptw_join_cost_pct` | 배율 | 100% | 25~400 | P1 |
+| `ptw_wage_pct` | 배율 | 100% | 25~400 | P1 |
+| `ptw_prisoner_price_pct` | 배율 | 100% | 25~400 | P1 |
+| `ptw_renown_pct` | 배율 | 100% | 10~500 | P2 |
+| `ptw_battle_size` | 정수 | 엔진 옵션 그대로 | `battle_size_min`~`max` 대응 값 | P3, 다음 전투 |
+| `ptw_preset` | 열거 | 사용자 지정 | 0~3 | 프리셋은 위 값을 한꺼번에 씀 |
+
+## 6. 저장·로드
+
+실측된 사실:
+
+- 전역 변수는 세이브에 **번호로** 저장된다. 순서가 바뀌면 기존 세이브 값이 다른 변수로 읽힌다(2026-11-24). → `tweaks_layout.json`으로 고정하고, 새 변수는 `features_layout.json`이 고정한 pandol 변수 **뒤**에 붙인다.
+- `wse_savegame_loaded`는 로드할 때마다 불린다. Complete에 이미 있으며(PCTF가 사용) 여기 끝에 `ptw_validate` 호출을 붙인다.
+- WSE2에 `dict_save`/`dict_load_file`(WSE가 관리하는 폴더의 파일)이 있지만 **쓰지 않는다**. 설정은 세이브를 따라가게 한다.
+
+절차:
+
+1. 새 게임: `game_start` 끝에서 `ptw_validate` → `ptw_cfg_version` 기록.
+2. 로드: `ptw_validate`가 범위 밖 값을 보정하고, 버전이 낮으면 이전 규칙을 적용.
+3. 초기화: 카테고리별·전체 초기화는 `ptw_*` 변수만 0으로. 캠페인 상태는 건드리지 않는다.
+4. 제거: `tweaks_selected.txt`를 비우고 다시 빌드하면 변수·코드가 빠지고, 세이브에 남은 값은 무시된다(pandol 기능과 같은 동작).
+
+## 7. 설정 화면
+
+- 진입: 캠프 → `[펜도르의 예언] 모드 설정` → 아래 `Pendor Tweaks` 버튼 → `prsnt_ptw_settings`. **캠프 메뉴는 바꾸지 않는다.**
+- 구성: 왼쪽 카테고리 목록(개요·부대·포로·경제·평판·퀘스트·전투·프리셋·초기화), 오른쪽에 항목별 이름 + 값 입력 + 적용 시점 표시.
+- 값 입력 후보: `create_number_box_overlay`, `create_slider_overlay`, `create_combo_button_overlay`(모두 연산 표에 있음). **이 저장소에서 아직 써 본 적이 없어** P0에서 게임 내 입력·저장·재로드를 먼저 확인한다.
+- 화면 문구 규칙: pandol 글꼴은 한글 완성형 2,350자 + ASCII만 지원. `→`·`…`·`—` 같은 기호를 쓰지 않는다(`pf_settings.font_ok()` 재사용).
+- 적용 시점 표시: `즉시` / `다음 계산` / `다음 전투` / `재시작 필요(외부)`. 외부 항목은 화면에서 값을 바꾸지 않고 현재 `module.ini` 값과 안내만 보여 준다.
+
+## 8. 기존 기능과 겹칠 때 규칙
+
+1. **결과 마지막에 한 번만 보정한다.** 콜백이 `reg0`(또는 `set_trigger_result`)에 값을 남기는 지점 직전에 보정 블록을 넣어, pandol·PCTF가 계산한 값 위에 곱하거나 더한다.
+2. 같은 레코드를 두 생성기가 바꾸면 `expect`로 10단계 출력 내용을 적어, 앞 단계가 바뀌면 11단계가 멈추게 한다.
+3. 시험은 겹치는 pandol 기능을 **켜짐·꺼짐** 두 상태로 돌린다.
+4. 같은 효과를 내는 기존 기능이 있으면(예: 위키 트윅 21f 경험치) 새로 만들지 않고 화면에 현재 값만 보여 준다.
+
+## 9. 전투 규모
+
+초안 8절의 원칙(엔진 설정 / 슬라이더 / 참가 병력 / 증원을 나눔, 다음 전투 적용)을 유지하고 실측을 더한다.
+
+- 엔진 옵션은 Native `options_set_battle_size`로 바꿀 수 있다. 범위는 `module.ini`의 `battle_size_min = 100`~`battle_size_max = 530`.
+- 상한 530을 넘기는 것은 `module.ini` 수정(외부·재시작)이며 성능 시험 없이 기본값으로 두지 않는다.
+- Complete가 이미 미션·대화·메뉴에서 `options_set_battle_size`를 부른다(근사 12곳). 이 호출의 의도(예: 특수전에서 임시 변경 후 복구)를 해석하기 전에는 전투 규모 설정을 만들지 않는다.
+- `calculate_renown_value`가 전투 규모를 읽으므로, 규모를 바꾸면 명성 보상이 달라진다. 화면에 함께 안내한다.
+
+## 10. 개발 단계
+
+| 단계 | 범위 | 완료 조건 |
+| --- | --- | --- |
+| P0 | 11단계 생성기 뼈대(`ptw_tweaks.py`, `-NoTweaks`, 항등 시험), 설정 화면, 변수·배치 고정, `ptw_validate`, 숫자 입력 위젯 확인 | 선택 비움 = 바이트 항등. 새 게임·`sg01` 로드에서 값 저장·재로드·범위 보정 확인 |
+| P1 | 엔진 콜백형: 부대 규모, 포로 수용, 모집 비용, 임금, 포로 가격, 거래 가격 | 콜백 하나씩. 원본 대비 값(설정 0) 동일, 설정값 반영을 게임 화면에서 확인 |
+| P2 | 스크립트형: 퀘스트 경험치(스크립트 3곳 + 대화 직접 호출 해석), 명성·명예·관계, 사업 | 중복 적용 없음, pandol `village_recruit` 켜짐·꺼짐 통과 |
+| P3 | 전투: 플레이어·아군 피해 옵션, 전투 규모 호출 해석 후 설정, 증원 경로 추적 | 야전·마을·공성·특수전 회귀, 아이템 전투 효과와 함께 동작 |
+| P4 | PoP 특화: 기사단·CKO·Noldor(먼저 UNVERIFIED 해소) | PoP 원본 기능 회귀 없음 |
+| P5 | AI·진형(`options_set_combat_ai`, WSE2 `module_config.ini`)·`module.ini` 외부 항목 안내 | 성능·안정성 확인 |
+
+각 단계 끝에 `HANDOFF.md`와 이 문서 4절 표를 갱신한다.
+
+## 11. 작업 규칙
+
+초안 11절 규칙을 유지하고, 이 저장소 규칙을 더한다.
+
+- 실제 파일을 해석하기 전에 script·menu·slot·trigger ID를 추측하지 않는다. 미확인은 `UNVERIFIED`로 두고 코드에서 참조하지 않는다.
+- 새 레코드(변수·스크립트·트리거·Presentation)는 **각 목록 끝에만** 붙인다. ID가 위치 기반이다.
+- Complete의 txt를 직접 고치지 않는다. 생성기를 고친 뒤 `-Dst build\<폴더>`로 빌드 → `overlay.py compare` → 백업(`backup\ptw_<단계>_<날짜>`) → 바뀐 파일만 복사 → 다시 compare(`HANDOFF.md` 2절 5).
+- 새 모듈 폴더를 만들지 않는다.
+- 게임 파일을 바꾸기 전 게임이 꺼져 있는지 확인한다.
+- 시험 세이브는 `sg01`만. 게임 내 확인은 에이전트가 직접 조작한다.
+- 전투 인원·AI·특수 세력·CKO 변경은 시험 없이 기본으로 켜지 않는다. 모든 설정의 처음 값은 원본 동작이다.
+- git: 작업 브랜치 → `develop` 병합까지(로컬 전용, 푸시·PR 없음).
+- 완료 보고에 빌드 로그·바뀐 파일·시험 결과를 넣는다.
+
+## 12. 시험 수용 기준
+
+| 영역 | 시험 | 수용 기준 |
+| --- | --- | --- |
+| 빌드 | 11단계 포함 전체 빌드, 선택 비움 빌드 | 오류 0, 비움 = 10단계 출력과 바이트 같음 |
+| 정적 | `validate.py`, 생성기 시험(`test_tweaks.py` 신규) | 오류 0, 바꾼 레코드 외 변경 0 |
+| UI | 진입·복귀·값 변경·Esc·스크롤 | 입력·전환 정상, 글꼴 밖 문자 0 |
+| 저장 | 값 변경 → 저장 → 재시작 → 로드 | 값 유지 |
+| 이전 | `ptw_` 없는 기존 세이브 로드 | 모든 값이 원본 동작, `ptw_cfg_version` 기록 |
+| 배치 | pandol 기능 일부를 뺀 빌드에서 기존 세이브 로드 | `ptw_*` 값이 밀리지 않음 |
+| 겹침 | 겹치는 pandol 기능 켜짐·꺼짐 × 트윅 0·비0 | 중복 적용 없음 |
+| 전투 | 야전·마을·공성·특수전 | 증원·피해 정상, 스크립트 오류 0 |
+| 안정성 | 장시간 진행 | 크래시·세이브 손상 없음 |
+
+## 13. 남은 확인 항목
+
+| 항목 | 해소 방법 | 필요 단계 |
+| --- | --- | --- |
+| 숫자 입력 위젯의 게임 내 동작 | P0에서 시험 화면 | P0 |
+| `game_get_*` 콜백의 결과 반환 위치(`reg0` / `set_trigger_result`) | 콜백마다 해석 | P1 |
+| 대화·메뉴의 `add_xp_as_reward` 직접 호출(근사 34곳) | `symdecode.py` 해석 | P2 |
+| 기존 `options_set_battle_size` 호출 12곳의 의도 | 해석 | P3 |
+| 전투 증원 경로(`add_reinforcements_to_entry` 근사 14곳) | 해석·호출자 추적 | P3 |
+| 포로 탈출·포로 모집 확률 경로 | 원본 경로 추적 | P1~P2 |
+| CKO 비용·유지비, 동료 수 제한 | 이름 검색으로는 못 찾음. 메뉴·대화 추적 | P4 |
+| 레벨업 시점 콜백 | WSE2 SDK·원본 추적 | 보류 |
+| 캠프 메뉴 넘침 | 이 설계는 캠프 메뉴를 바꾸지 않으므로 무관 | — |
+
+## 출처
+
+- 외부 초안: `Pendor_Tweaks_상세설계서_구현착수문서.md` v1.0 (2026-11-24, 사용자 제공)
+- 저장소: `HANDOFF.md`, `games/mount-blade-warband.md`, `tools/wbmerge/pf_settings.py`·`pf_hooks.py`·`features.json`·`features_layout.json`, `tools/pctf/core_patch.py`, `tools/port.ps1`
+- 실측(2026-11-24): `Modules\Prophesy of Pendor Complete\scripts.txt`(스크립트 885개 전수 해석), `module.ini`, 메뉴·미션·대화 txt 토큰 집계, `mb_warband_wse2_x64.exe` 파일 버전
+- WSE2 1.1.5.6 SDK: `<게임>\WSE2 SDK\header_operations_addon.py`, `header_triggers_addon.py`, `module_scripts_addon.py`, `module_config_template.ini`
+- Native 연산 시그니처: [Vetrogor/wreck](https://github.com/Vetrogor/wreck) `027c968` (`tools/wbmerge/third_party/wreck/`)
+- [PoP Tweaking Guide](https://pop3.fandom.com/wiki/Tweaking_guide)
+- [Mount & Blade Modding Wiki – ModuleSystem](https://mbmodwiki.github.io/ModuleSystem)

@@ -47,6 +47,7 @@
 | `tools/pctf/phase0_audit.py` | 커스텀 병종 Phase 0 감사 |
 | `tools/pctf/core_patch.py`, `tools/pctf/test_core.py` | PCTF 생성기(원본 모듈 txt → 패치된 txt)와 논리 시험(연산 해석기, 실제 빌드 확인 포함) |
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
+| `docs/pendor-tweaks-design.md` | Pendor Tweaks(인게임 수치 조정) 설계 v2.0. 외부 초안을 저장소 기준으로 개정, 빌드 11단계·`ptw_` 변수·기능별 실측 연결 지점과 겹침. **구현 전** |
 | `reports/` | 리서치·설치·문제 해결 정리 문서, `archive/INSTALL_LOG.md`(이전 기록) |
 | `research_notes/` | 리서치 원자료 노트 4개 |
 | `build/pandol_overlay/`(git 제외) | 재빌드에 필요한 한글화·이관 변경분 약 1.16GB. **이 PC에만 있음** |
@@ -83,6 +84,7 @@
 | 플레이어 이름 초기화 | 캐릭터창에서 이름을 바꿔도 닫으면 `플레이어`로 돌아옴. 원인은 한글화 `languages\en\troops.csv`의 `trp_player`·`trp_player_pl` 항목(PoP 원본에 없음). 두 줄을 뺀 파일을 Complete와 `build\pandol_overlay\files\languages\en\troops.csv`에 **설치함. 2026-11-24 게임 내에서 이름 유지 확인(해결)**. 이전 파일은 `backup\player_name_fix_2026-11-24\troops.csv` |
 | PCTF 남은 일 | 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
 | pandol 고유 기능 | 설치됨. 미확인 항목·보류 목록·작업 방법은 5-2절 |
+| Pendor Tweaks | 설계만 완료(`docs/pendor-tweaks-design.md`, 2026-11-24). 다음은 P0(11단계 생성기 뼈대·설정 화면·숫자 입력 위젯 게임 내 확인) |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 
