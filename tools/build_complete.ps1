@@ -132,6 +132,11 @@ function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [swit
       Copy-Item $f.FullName $cur -Force; $n++; Write-Output "  $name 반영: $($f.Name)"
     }
   }
+  # 생성기가 module.ini를 쓰면(11단계 build 설정) 함께 반영한다
+  $ini = Join-Path $out 'module.ini'
+  if ((Test-Path -LiteralPath $ini) -and (Get-FileHash -LiteralPath $ini).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Dst 'module.ini')).Hash) {
+    Copy-Item -LiteralPath $ini (Join-Path $Dst 'module.ini') -Force; $n++; Write-Output "  $name 반영: module.ini"
+  }
   $lang = Join-Path $out 'languages'
   if (Test-Path $lang) {
     foreach ($f in Get-ChildItem $lang -Recurse -File) {

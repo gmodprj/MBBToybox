@@ -114,12 +114,19 @@ def main():
 
         # 2. 적용
         print('2. 적용')
-        o1 = os.path.join(tmp, 'all'); log = pt.build(SRC, o1, keys, cat)
+        o1 = os.path.join(tmp, 'all'); log = pt.build(SRC, o1, keys, cat, None, pt.load_build(pt.DEF_CATALOG))
         changed = [f for f in txts(SRC) if not filecmp.cmp(os.path.join(SRC, f), os.path.join(o1, f), shallow=False)]
         tick = any(hk['type'] == 'tick' for k in keys for hk in cat[k].get('hooks', []))
         has_menu = any('menu' in hk for k in keys for hk in cat[k].get('hooks', []))
         want_files = {'variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt'} | ({'simple_triggers.txt'} if tick else set()) \
             | ({'menus.txt'} if has_menu else set())
+        bc = pt.load_build(pt.DEF_CATALOG)
+        if bc['skill_max'] != 10:
+            want_files |= {'skills.txt'}
+        for ln in read_lines(os.path.join(o1, 'skills.txt')):
+            t = ln.split(' ')
+            if t and t[0].startswith('skl_') and len(t) >= 5:
+                check(t[3] == (str(bc['skill_max']) if not t[0].startswith('skl_reserved') else '10'), f'{t[0]} 최대 레벨 {t[3]}')
         check(set(changed) == want_files, f'바뀐 파일 {changed}')
         Ns, No = pi.names_of(SRC), pi.names_of(o1)
         for k in ('var', 'qstr', 'script', 'prsnt', 'str', 'mst', 'menu', 'trp'):
