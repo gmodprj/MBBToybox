@@ -622,18 +622,21 @@ def build_scripts(o, c):
         *profile_base(L(1), L(0)),
         op('store_add', L(2), L(0), c['pool']),
         *get_field(L(3), L(1), F_EQUIP_SET, L(4)),
+        # troop_clear_inventory는 착용 칸(0~9)을 비우지 않고, troop_equip_items는 이미 찬 칸을 더 나은 아이템으로만 바꾼다.
+        # 착용 칸을 직접 비우고 저장한 칸에 그대로 넣어야 복사 뒤 낮은 등급으로 바꾼 장비도 반영된다.
         op('troop_clear_inventory', L(2)),
+        *[op('troop_set_inventory_slot', L(2), ek, -1) for ek in range(EQUIP_SLOTS)],
         op('try_begin'), op('eq', L(3), 1),
         op('try_for_range', L(5), 0, EQUIP_SLOTS),
         op('store_add', L(6), L(5), F_EQUIP),
         *get_field(L(7), L(1), L(6), L(4)),
         op('gt', L(7), 0), op('val_sub', L(7), 1),
-        op('troop_add_item', L(2), L(7), 0),
+        op('troop_set_inventory_slot', L(2), L(5), L(7)),
         op('try_end'),
         op('else_try'),
         *[op('troop_add_item', L(2), item, 0) for item in c['starter']],
-        op('try_end'),
         op('troop_equip_items', L(2)),
+        op('try_end'),
     ]
 
     default_name = [    # 컴파일된 기본 이름을 s1에 만든다.
@@ -845,6 +848,7 @@ def build_scripts(o, c):
         op('troop_set_name', tagged('trp', T0), 1), op('troop_set_plural_name', tagged('trp', T0), 1),
         op('troop_set_name', tagged('trp', H0), 1), op('troop_set_plural_name', tagged('trp', H0), 1),
         op('troop_clear_inventory', tagged('trp', T0)),
+        *[op('troop_set_inventory_slot', tagged('trp', T0), ek, -1) for ek in range(EQUIP_SLOTS)],
     ]
     for ek, item in zip(SAMPLE_SLOTS, c['sample_items']):
         sample += [op('troop_add_item', tagged('trp', T0), item, 0),
