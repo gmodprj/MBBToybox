@@ -93,6 +93,11 @@ def check_hooks(keys, out, log):
             n, o = A.menus()[e['menu']], B.menus()[e['menu']]
             at = [x[0] for x in n[5]].index(e['id'])
             check(n[:5] == o[:5] and n[5][:at] + n[5][at + 1:] == o[5], f'{keys}: 메뉴 {e["menu"]} 옵션 추가 외 변경')
+    # 대화: 편집한 줄 외에는 바이트까지 그대로
+    ed = {t[4:] for t, _ in groups if t.startswith('dlg:')}
+    la = read_lines(os.path.join(out, 'conversation.txt')); lb = read_lines(os.path.join(DST, 'conversation.txt'))
+    keep = lambda L: [x for x in L if x.split()[:1] and x.split()[0] not in ed]
+    check(len(la) == len(lb) and keep(la) == keep(lb), f'{keys}: 편집하지 않은 대화 줄이 바뀜')
     sa, sb = A.simple(), B.simple(); edited = {int(t.split(':')[1]) for t, _ in groups if t.startswith('simple:')}
     n_add = sum(1 for e in hooks if e['kind'] == 'simple_append')
     check(len(sa) == len(sb) + n_add and all(x == y for k, (x, y) in enumerate(zip(sa, sb)) if k not in edited), f'{keys}: 단순 트리거 바뀜')
