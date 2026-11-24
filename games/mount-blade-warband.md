@@ -100,6 +100,6 @@
 - `reports/Mount & Blade Warband PoP PCTF 사전 조사 정리 (엔진 제약·승급 구조·설계 수정점).md` — Nov 23, 2026 (커스텀 병종 시스템 사전 조사. 승급 대상·병종 플래그를 쓰는 연산은 Native 헤더와 WSE2 SDK에 없음, 승급 대상은 병종당 최대 2개)
 - `reports/Mount & Blade Warband PoP PCTF MVP 정리 (트리 편집·전용 승급·모집·능력치·장비).md` — Nov 24, 2026 (PCTF MVP 게임 내 검증. 승급 대상 쓰기 연산이 없어 안내 병종 + `game_get_upgrade_cost` 차단 + 전용 승급 화면으로 구현, 게임 버튼에 `overlay_set_size` 금지, 게임 창 클릭은 누름·뗌 분리 필요, 세이브 폴더는 외부 프로그램 쓰기 거부)
 - `reports/Mount & Blade Warband PoP PCTF Phase 0 Audit 정리 (병종 ID·슬롯·승급·메뉴).md` — Nov 23, 2026 (Complete 기준 병종 ID·슬롯·승급·메뉴 Audit. Complete는 WSE2 전용 연산을 쓰지 않음, 재현 도구 `tools/pctf/phase0_audit.py`)
-- `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md` — Nov 24, 2026 (pandol 전용 기능 62개 분류와 단계별 이관 계획. C·P는 병종 슬롯 16개와 부대 슬롯 2개를 서로 다른 뜻으로 사용)
+- `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md` — Nov 24, 2026 (pandol 전용 기능 62개 분류, 24개 이식·설치(기본 꺼짐, 설정 화면). C·P는 병종 슬롯 16개와 부대 슬롯 2개를 서로 다른 뜻으로 사용, 엔진 콜백 `game_get_party_speed_multiplier`는 Complete에 없었음)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)

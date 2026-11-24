@@ -2,7 +2,7 @@
 
 Nov 24, 2026 · @claude
 
-`pandol`에만 있는 기능 62개를 컴파일 txt에서 실측해 분류했다. **27개는 3단계로 이관을 권장**하고, 19개는 세계 밸런스를 바꾸므로 개별 결정, 7개는 Complete 기능과 겹쳐 보류, 7개는 제외, 2개는 호출 경로 확인이 필요하다. 구현 전 선행 조건이던 재빌드 경로는 2026-11-24 F0에서 고쳤다. 이제 재빌드가 PCTF까지 포함해 현재 Complete를 그대로 재현한다.
+`pandol`에만 있는 기능 62개를 컴파일 txt에서 실측해 분류하고, 권장 27개와 사용자가 고른 세계 시스템 10개를 대상으로 이식했다. **24개를 Complete에 설치**했고(모두 기본 꺼짐, 설정 화면에서 켬), 13개는 pandol 전용 병종·메시·템플릿 의존이나 훅 부재로 보류했다. 게임 내 동작은 설정 화면·인벤토리 정렬·신규 마을 모병까지 확인했고, 전투와 장기 진행이 필요한 기능은 미확인이다.
 
 ## 기준 정보
 
@@ -10,14 +10,14 @@ Nov 24, 2026 · @claude
 | --- | --- |
 | 게임 빌드 | Mount & Blade: Warband 1.174 (Steam) |
 | 로더·프레임워크 | WSE2 x64 (`mb_warband_wse2_x64.exe`), 2026-11-23 실행 확인 |
-| 대상 모듈(C) | `Prophesy of Pendor Complete` = PoP 3.9.5 + Immersive Pendor 0.45b + Al-Aziz 1.5 + Pendor Enhanced 1.0 + 위키 트윅 + pandol 번역·아이템 + PCTF 시험 구현 |
+| 대상 모듈(C) | `Prophesy of Pendor Complete` = PoP 3.9.5 + Immersive Pendor 0.45b + Al-Aziz 1.5 + Pendor Enhanced 1.0 + 위키 트윅 + pandol 번역·아이템 + PCTF |
 | 참고 모듈(P) | `Modules\pandol` (PoP 3.9.5 기반 G Revival·她城子·贾克斯 확장 묶음, 공개 배포처 미확인) |
 | 비교 원본(B) | [Prophesy of Pendor 3.9.5](https://steamcommunity.com/sharedfiles/filedetails/?id=875202420) 창작마당 `875202420` |
 | 필요 런타임 | 게임: 없음. 도구: Python 3 |
-| 호환 모드 수 | 이관 권장 27개. P의 설정 화면, 기능 설명서, 전용 레코드를 대조해 62개로 묶음 |
+| 호환 모드 수 | 62개 분류 중 이식 대상 37개(권장 27 + 선택 10), 설치 24개 |
 | 기준일 | 2026-11-24 |
 
-이 문서는 검토 단계다. **게임 폴더와 모듈 파일은 바꾸지 않았고 게임 내 동작도 시험하지 않았다.** 다운로드 수는 로컬 자료라 해당 없다. "토큰"은 컴파일 코드 규모를 비교하는 값이다.
+앞부분(기능 차이 요약~보류·제외)은 2026-11-24 오전 검토 결과이고, 실제 이식 결과는 `구현 계획` 아래 F1~F6 절에 있다. 검토 단계 판정과 다른 점(부대 정렬·진영 개혁·전투 나팔 보류 등)은 결과 절을 따른다. 다운로드 수는 로컬 자료라 해당 없다. "토큰"은 컴파일 코드 규모를 비교하는 값이다.
 
 ## 기능 차이 요약
 
@@ -227,7 +227,8 @@ pandol이 이식 코드를 부르는 지점을 실측해 훅을 정의했다(`fe
 
 ## 설치 시 참고
 
-- **백업**: 적용 단계마다 변경 txt와 세이브를 `backup\pandol_features_<단계>_<날짜>`에 복사한다.
+- **백업**: 설치마다 변경 파일과 세이브를 `backup\pf_f2_2026-11-24`~`backup\pf_f7_2026-11-24`에 복사했다. 되돌리려면 해당 폴더의 `module` 파일을 Complete에 덮어쓴다.
+- **설치 방법**: 생성기와 기능 목록을 고친 뒤 전체 빌드 → 설치본과 비교 → 바뀐 파일만 복사(`HANDOFF.md` 2절). 설치된 Complete의 txt를 직접 고치지 않는다.
 - **개인용 한정**: pandol 제작자가 원작자 허락 없이 친구 간 공유용으로 만들었다고 밝혔다. 이식 결과와 코드 추출물을 외부에 공유하지 않는다.
 - **치트 메뉴**: P의 테스트·치트 메뉴는 이관 대상이 아니다. 시험에 쓰더라도 싱글 플레이 한정이다.
 - **측정 한계**: 슬롯·연결 지점은 정적 분석이다. 미션 연결 수는 M4에서 C의 미션이 대부분 바뀌어 난이도 구분에 쓰지 않았다.
@@ -235,4 +236,4 @@ pandol이 이식 코드를 부르는 지점을 실측해 훅을 정의했다(`fe
 ## 출처
 
 - [Prophesy of Pendor 3.9.5 – Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=875202420)
-- 로컬: `Modules\pandol`(`内容一览.txt`, `贾克斯拓展包-更新内容一览.txt`, `说明.txt`, 컴파일 txt), `Modules\Prophesy of Pendor Complete`, `HANDOFF.md`
+- 로컬: `Modules\pandol`(`内容一览.txt`, `贾克斯拓展包-更新内容一览.txt`, `说明.txt`, 컴파일 txt), `Modules\Prophesy of Pendor Complete`, `HANDOFF.md`, `tools\wbmerge\features.json`(기능별 시작점·훅·메모)
