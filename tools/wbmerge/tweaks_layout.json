@@ -1,0 +1,21 @@
+{
+ "base": 1602,
+ "vars": [
+  "ptw_cfg_version",
+  "ptw_ui_open",
+  "ptw_ui_done",
+  "ptw_ui_reset",
+  "ptw_party_size_add",
+  "ptw_ui_party_size_add",
+  "ptw_prisoner_limit_add",
+  "ptw_ui_prisoner_limit_add",
+  "ptw_prisoner_price_pct",
+  "ptw_ui_prisoner_price_pct",
+  "ptw_join_cost_pct",
+  "ptw_ui_join_cost_pct",
+  "ptw_wage_pct",
+  "ptw_ui_wage_pct",
+  "ptw_trade_price_pct",
+  "ptw_ui_trade_price_pct"
+ ]
+}

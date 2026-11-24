@@ -26,6 +26,8 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `pf_settings.py` | 기능이 하나라도 이식되면 설정 화면 `prsnt_pf_settings`(기능별 체크박스, 토글 변수는 `features.json`의 `toggles` 또는 `pf_on_<키>`, 기본 0)와 `prsnt_mod_options`의 `pandol 기능` 버튼을 붙인다. 바꾸는 기존 레코드는 모드 옵션 화면 하나(연산 추가만) |
 | `pf_hooks.py` | `features.json`의 `hooks`로 이식 코드를 기존 흐름에 연결: 메뉴 옵션·단순 트리거·미션 트리거 추가(미션 트리거는 `guard` 토글 조건·`drop` 연산 제외 지원), 이식 스크립트의 연산 제외(`script_drop`), 기호 줄 조립(`splice`의 `ops`, 위치 `before`·`after`·`replace`·`end`), 엔진 콜백을 원래 이름으로 추가(`add_script`), 대화 줄 조건·결과 교체(`dlg:<id>`)와 부분 전체 교체(`mode: all`+`expect`), 단순 트리거 `src_index`·`ops`, 새 변수 `@이름`, 기준 연산열 뒤·대체·끝에 pandol try 블록 끼워 넣기(지역 변수 재번호), 끼워 넣기만 있는 레코드 교체. 편집 기록으로 시험이 원본 복원을 확인 |
 | `features_layout.json` | 추가 변수·단순 트리거의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
+| `ptw_tweaks.py` | 빌드 11단계 Pendor Tweaks. `<입력 모듈> <출력> [--select 목록|키,키|none] [--update-layout]`. `tweaks.json`의 설정마다 `ptw_<키>`·`ptw_ui_<키>` 변수, 화면 `prsnt_ptw_settings`(숫자 상자), `ptw_validate`·`ptw_reset`, `game_start`·`wse_savegame_loaded` 끝 호출, 모드 옵션 `Pendor Tweaks` 버튼. 변수는 `tweaks_layout.json`의 `base`까지 `ptw_pad_*`로 채운 뒤 배치 순서대로. 선택이 비면 항등 |
+| `test_ptw_tweaks.py` | 항등, 훅 외 기존 레코드 불변, `validate.py` 오류 0, 배치(일부 제외·pandol 변수 증가·base 초과 중단·이중 적용 중단), `ptw_validate`·`ptw_reset` 해석 |
 | `test_port_features.py` | `--quick`이면 빌드 선택 목록만 시험. 항등, 기존 레코드 불변, `validate.py` 오류·경고 0, 추가 레코드가 pandol 원본과 기호 단위 동일(슬롯 재배정·접두어·차단 병종 반영), 막힌 기능과 까닭 출력 |
 | `overlay.py` | 깨끗한 빌드와 완성 모듈의 차이를 저장·재적용. `capture <깨끗한 빌드> <완성 모듈> <오버레이>`, `apply <대상> <오버레이>`, `compare <A> <B>`. 오버레이는 모드 파일을 포함하므로 개인용, git 제외 |
 | `brf.py`, `vc_plan.py`, `vc_import.py` | BRF 재질·텍스처 섹션 처리, VC 장비 이식(개인용) |

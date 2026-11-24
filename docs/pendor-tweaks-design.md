@@ -2,7 +2,7 @@
 
 Nov 24, 2026 · @claude
 
-외부 초안(`Pendor_Tweaks_상세설계서_구현착수문서.md` v1.0, 2026-11-24)을 이 저장소의 실제 빌드 구조와 `Prophesy of Pendor Complete` 실측 결과에 맞춰 고쳐 쓴 v2.0이다. 초안이 "미확보"로 둔 자료는 모두 확보되어 있으므로, 이 판은 기능마다 **실측한 연결 지점**, 이미 있는 기능과의 **겹침**, **적용 가능한 방식**(인게임 / 외부 설정 / 미지원)을 정한다. 구현은 아직 시작하지 않았다.
+외부 초안(`Pendor_Tweaks_상세설계서_구현착수문서.md` v1.0, 2026-11-24)을 이 저장소의 실제 빌드 구조와 `Prophesy of Pendor Complete` 실측 결과에 맞춰 고쳐 쓴 v2.0이다(v2.1: P0 결과와 PoP 원본 모드 설정 화면과의 겹침 반영, 14절). 초안이 "미확보"로 둔 자료는 모두 확보되어 있으므로, 이 판은 기능마다 **실측한 연결 지점**, 이미 있는 기능과의 **겹침**, **적용 가능한 방식**(인게임 / 외부 설정 / 미지원)을 정한다. 구현은 아직 시작하지 않았다.
 
 ---
 
@@ -94,12 +94,12 @@ Nov 24, 2026 · @claude
 | 스킬 보정 | 확정: `game_get_skill_modifier_for_troop` | 인게임 | **pandol `encumbrance` splice**, 아이템 소지 스킬 보너스 18개 | 다음 계산 |
 | 플레이어·아군 피해 | Native `options_set_damage_to_player`/`_friends`(260~263). WSE2판은 선택 인수로 0~100% | 인게임 | — | 다음 전투 |
 | 세부 피해 보정 | Native `ti_on_agent_hit`(미션 트리거). `module.ini` 갑옷·속도 계수 | 인게임(트리거) / 외부 | **아이템 전투 효과(`pp_item_hit_effects`, 미션 40개)**, pandol `fall_damage`·`blood_inc` | 다음 전투 |
-| 전투 규모 | Native `options_get_battle_size`/`options_set_battle_size`(270·271). 근사: 미션 7·대화 2·메뉴 2·단순 트리거 1곳이 이미 `set` 호출. 확정: `setup_random_scene`·`calculate_renown_value`가 `get`. `module.ini` `battle_size_min = 100`, `battle_size_max = 530`. WSE2 SDK 헤더에 전투 규모 연산 없음 | 인게임(min~max 안), 상한은 외부 | 기존 `set` 호출 지점(먼저 해석해 의도 파악) | 다음 전투 |
-| 증원 | 근사: `add_reinforcements_to_entry`가 미션 10·대화 4곳. 스크립트 0곳. `cf_reinforce_party`는 월드맵 부대 보충(전투 증원 아님) | 조사 후 결정 | — | 전투 중 |
-| 전투 AI 수준 | Native `options_set_combat_ai`(265) | 인게임 | pandol `shooter_ai`·`lancer_shield_ai`·`weapon_exchange`, Immersive 명령 | 다음 전투 |
+| 전투 규모 | Native `options_get_battle_size`/`options_set_battle_size`(270·271). 근사: 미션 7·대화 2·메뉴 2·단순 트리거 1곳이 이미 `set` 호출. 확정: `setup_random_scene`·`calculate_renown_value`가 `get`. `module.ini` `battle_size_min = 100`, `battle_size_max = 530`. WSE2 SDK 헤더에 전투 규모 연산 없음 | **PoP 원본 설정에 있음**(상한은 외부) | PoP 모드 설정 `전장 크기`, 기존 `set` 호출 지점 | 다음 전투 |
+| 증원 | 근사: `add_reinforcements_to_entry`가 미션 10·대화 4곳. 스크립트 0곳. `cf_reinforce_party`는 월드맵 부대 보충(전투 증원 아님) | **PoP 원본 설정에 있음** | PoP 모드 설정 `일반 전투 증원 횟수`·`공성전 증원 횟수` | 전투 중 |
+| 전투 AI 수준 | Native `options_set_combat_ai`(265) | 인게임 | PoP 모드 설정 `향상된 기마 궁수 AI`·`진형 활성화`·`전장 패주 비활성화`, pandol `shooter_ai`·`lancer_shield_ai`·`weapon_exchange`, Immersive 명령 | 다음 전투 |
 | 진형 AI | WSE2 `module_config.ini` `[BattleAi] bUseAdvancedFormation`(SDK 템플릿). Complete에는 `module_config.ini`가 없음 | 외부, 시험 필요 | 위와 같음 | 재시작 |
 | 기사단 | 확정: `get_knighthood_order_info`, `change_rank_points_with_order`, `generate_minor_order_knight` | 조사 후 결정 | 위키 트윅 2q(기사단 승급 보상) | — |
-| CKO(플레이어 기사단) 비용·유지비 | UNVERIFIED | — | — | — |
+| CKO(플레이어 기사단) 비용·유지비 | UNVERIFIED(코드 위치) | **PoP 원본 설정에 일부 있음** | PoP 모드 설정 `개인 기사단`: 18시간 훈련 능력치 상승 확률, 장비 비용, 장비 지급 시간 | — |
 | Noldor | 확정: `spawn_noldor`, `noldor_setup_meet_lady`, `ip_noldor_grant`(Immersive) | 조사 후 결정 | Immersive | — |
 | 동료 수 제한 | UNVERIFIED(`recruit_troop_as_companion`만 확인) | — | — | — |
 
@@ -180,8 +180,8 @@ Nov 24, 2026 · @claude
 | P0 | 11단계 생성기 뼈대(`ptw_tweaks.py`, `-NoTweaks`, 항등 시험), 설정 화면, 변수·배치 고정, `ptw_validate`, 숫자 입력 위젯 확인 | 선택 비움 = 바이트 항등. 새 게임·`sg01` 로드에서 값 저장·재로드·범위 보정 확인 |
 | P1 | 엔진 콜백형: 부대 규모, 포로 수용, 모집 비용, 임금, 포로 가격, 거래 가격 | 콜백 하나씩. 원본 대비 값(설정 0) 동일, 설정값 반영을 게임 화면에서 확인 |
 | P2 | 스크립트형: 퀘스트 경험치(스크립트 3곳 + 대화 직접 호출 해석), 명성·명예·관계, 사업 | 중복 적용 없음, pandol `village_recruit` 켜짐·꺼짐 통과 |
-| P3 | 전투: 플레이어·아군 피해 옵션, 전투 규모 호출 해석 후 설정, 증원 경로 추적 | 야전·마을·공성·특수전 회귀, 아이템 전투 효과와 함께 동작 |
-| P4 | PoP 특화: 기사단·CKO·Noldor(먼저 UNVERIFIED 해소) | PoP 원본 기능 회귀 없음 |
+| P3 | 전투: 플레이어·아군 피해 옵션. 전투 규모·증원 횟수는 PoP 원본 설정이 이미 있으므로 **만들지 않는다**(14절) | 야전·마을·공성·특수전 회귀, 아이템 전투 효과와 함께 동작 |
+| P4 | PoP 특화: 원본 설정에 없는 기사단·CKO 항목(유지비 등)·Noldor만(먼저 UNVERIFIED 해소) | PoP 원본 기능 회귀 없음 |
 | P5 | AI·진형(`options_set_combat_ai`, WSE2 `module_config.ini`)·`module.ini` 외부 항목 안내 | 성능·안정성 확인 |
 
 각 단계 끝에 `HANDOFF.md`와 이 문서 4절 표를 갱신한다.
@@ -218,7 +218,8 @@ Nov 24, 2026 · @claude
 
 | 항목 | 해소 방법 | 필요 단계 |
 | --- | --- | --- |
-| 숫자 입력 위젯의 게임 내 동작 | P0에서 시험 화면 | P0 |
+| ~~숫자 입력 위젯의 게임 내 동작~~ | 해소(14절) | P0 |
+| 새 게임 시작 때 `game_start` 초기화 | 새 게임으로 화면 확인 | P1 |
 | `game_get_*` 콜백의 결과 반환 위치(`reg0` / `set_trigger_result`) | 콜백마다 해석 | P1 |
 | 대화·메뉴의 `add_xp_as_reward` 직접 호출(근사 34곳) | `symdecode.py` 해석 | P2 |
 | 기존 `options_set_battle_size` 호출 12곳의 의도 | 해석 | P3 |
@@ -227,6 +228,17 @@ Nov 24, 2026 · @claude
 | CKO 비용·유지비, 동료 수 제한 | 이름 검색으로는 못 찾음. 메뉴·대화 추적 | P4 |
 | 레벨업 시점 콜백 | WSE2 SDK·원본 추적 | 보류 |
 | 캠프 메뉴 넘침 | 이 설계는 캠프 메뉴를 바꾸지 않으므로 무관 | — |
+
+## 14. P0 결과 (2026-11-24)
+
+| 항목 | 결과 |
+| --- | --- |
+| 구현 | `tools/wbmerge/ptw_tweaks.py`(11단계), `tweaks.json`(설정 6개, 모두 미연결), `tweaks_selected.txt`, `tweaks_layout.json`(`base` 1602), `build_complete.ps1` 11단계·`-NoTweaks` |
+| 화면 | 7절 계획의 '왼쪽 카테고리 목록' 대신 한 화면에 묶음 제목 + 숫자 상자 목록(설정 수가 적어 단순화). 버튼은 모드 옵션 오른쪽 아래(800, 24) |
+| 시험 | `test_ptw_tweaks.py` 통과(항등, 훅 외 기존 레코드 불변, `validate.py` 오류 0, 배치 4종, 검증·초기화 해석) |
+| 빌드 | 전체 빌드(11단계 포함) 오류 0, 설치본과 차이는 txt 4개(`variables`·`quick_strings`·`scripts`·`presentations`)뿐. 설치 후 재비교 0 |
+| 게임 내 | 숫자 상자의 화살표·직접 입력 동작, 다시 열기·`Save As` 저장·재로드 후 값 유지, `기본값으로`·Esc 정상, 기존 세이브 로드 시 기본값 주입 확인. 스크립트 오류 0, 정상 종료 |
+| 새로 안 것 | PoP 원본 모드 설정 화면에 전장 크기·일반/공성 증원 횟수·기마 궁수 AI·궁수 재배정·적 점령 영지 주둔군·전장 패주 비활성화·진형, 개인 기사단(훈련 능력치 상승 확률·장비 비용·장비 지급 시간)이 이미 있다. 4절 표와 P3·P4 범위를 이에 맞춰 줄였다 |
 
 ## 출처
 

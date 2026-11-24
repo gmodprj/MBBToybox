@@ -20,13 +20,14 @@
 | 세이브 | 새 게임 권장. 기존 세이브도 로드·전투·저장 통과, 장기 진행은 미확인 |
 | PCTF | 커스텀 병종 트리 모드를 Complete에 설치함. 상세는 5-1절 |
 | pandol 고유 기능 | 24개 설치(모두 기본 꺼짐, 캠프 → 모드 설정 → `pandol 기능`). 게임 내 동작 확인은 인벤토리 정렬·신규 마을 모병, 나머지는 설치·로드·정상 종료까지. 상세는 5-2절 |
+| Pendor Tweaks | **P0 설치**(빌드 11단계, 캠프 → 모드 설정 → `Pendor Tweaks`). 설정 6개는 모두 (미연결) — 화면·저장·검증 틀만. 상세는 5-3절 |
 | 공유 | **개인용**. Immersive(2026-11-19 README)와 pandol 모두 재배포 불가. 모듈·번역·오버레이를 git이나 외부에 올리지 않음 |
 | git | **로컬 전용**(원격 없음). 작업 브랜치 → `develop` 병합까지, 푸시·PR 없음 |
 
 ## 2. 다시 만들기
 
 1. `download\`에 입력 압축(파일명·출처는 설치 정리 문서)과 `build\pandol_overlay`가 있는지 확인한다.
-2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용 → 10단계 pandol 기능 이식** 순서이고, 실패하면 그 단계에서 멈춘다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
+2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용 → 10단계 pandol 기능 이식** → **11단계 Pendor Tweaks** 순서이고, 실패하면 그 단계에서 멈춘다. `-NoTweaks`는 11단계만 건너뛴다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
 3. 기본 통합 모듈만 만들려면 `-NoOverlay`(8·9단계 생략), PCTF 미적용 모듈은 `-NoPctf`(9단계 생략)를 붙인다. 기본 빌드의 txt 해시 기준은 `tools\wbmerge\logs\complete_txt_sha256.txt`다.
 4. **오버레이는 PCTF·pandol 기능 미적용 상태 기준이다.** 9·10단계가 바꾸는 txt(`troops`·`scripts`·`menus`·`presentations`·`quick_strings`·`variables`·`strings`·`simple_triggers`·`mission_templates`·`conversation`·`particle_systems`)와 `languages\en\quick_strings.csv`·`game_strings.csv`는 Complete에서 직접 고치지 말고 생성기(`tools\pctf\core_patch.py`, `tools\wbmerge\port_features.py`와 `features.json`)를 고친 뒤 다시 빌드한다. 그 밖의 파일을 고쳐 오버레이를 다시 저장할 때는 `-NoOverlay -Dst <A>` 빌드와, Complete 사본에서 위 파일들을 `-NoPctf -Dst <B>`(10단계도 끄려면 `features_selected.txt`를 비운 빌드)의 것으로 바꾼 폴더를 `overlay.py capture <A> <그 폴더> build\pandol_overlay`로 비교한다.
 5. 설치 절차(게임 종료 확인 후): `-Dst build\<폴더>`로 빌드 → `overlay.py compare <Complete> build\<폴더>`로 바뀐 파일 확인 → 바뀐 파일과 세이브를 `backup\<이름>_<날짜>`에 복사 → 바뀐 파일만 Complete에 복사 → 다시 compare해 변경 0 확인. 10단계가 `features_layout.json`을 갱신하면 커밋한다.
@@ -47,7 +48,9 @@
 | `tools/pctf/phase0_audit.py` | 커스텀 병종 Phase 0 감사 |
 | `tools/pctf/core_patch.py`, `tools/pctf/test_core.py` | PCTF 생성기(원본 모듈 txt → 패치된 txt)와 논리 시험(연산 해석기, 실제 빌드 확인 포함) |
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
-| `docs/pendor-tweaks-design.md` | Pendor Tweaks(인게임 수치 조정) 설계 v2.0. 외부 초안을 저장소 기준으로 개정, 빌드 11단계·`ptw_` 변수·기능별 실측 연결 지점과 겹침. **구현 전** |
+| `docs/pendor-tweaks-design.md` | Pendor Tweaks(인게임 수치 조정) 설계 v2.1. 빌드 11단계·`ptw_` 변수·기능별 실측 연결 지점과 겹침, P0 결과 |
+| `tools/wbmerge/ptw_tweaks.py`, `test_ptw_tweaks.py` | Pendor Tweaks 생성기(11단계)와 시험(항등·기존 레코드 불변·배치·검증 스크립트 해석, 약 3초) |
+| `tools/wbmerge/tweaks.json`, `tweaks_selected.txt`, `tweaks_layout.json` | 설정 정의(키·종류·기본·범위·적용 시점·훅), 빌드에 넣을 설정, 변수 배치 고정(`base` 1602 = 입력 1,538 + 채움 64) |
 | `reports/` | 리서치·설치·문제 해결 정리 문서, `archive/INSTALL_LOG.md`(이전 기록) |
 | `research_notes/` | 리서치 원자료 노트 4개 |
 | `build/pandol_overlay/`(git 제외) | 재빌드에 필요한 한글화·이관 변경분 약 1.16GB. **이 PC에만 있음** |
@@ -84,7 +87,7 @@
 | 플레이어 이름 초기화 | 캐릭터창에서 이름을 바꿔도 닫으면 `플레이어`로 돌아옴. 원인은 한글화 `languages\en\troops.csv`의 `trp_player`·`trp_player_pl` 항목(PoP 원본에 없음). 두 줄을 뺀 파일을 Complete와 `build\pandol_overlay\files\languages\en\troops.csv`에 **설치함. 2026-11-24 게임 내에서 이름 유지 확인(해결)**. 이전 파일은 `backup\player_name_fix_2026-11-24\troops.csv` |
 | PCTF 남은 일 | 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
 | pandol 고유 기능 | 설치됨. 미확인 항목·보류 목록·작업 방법은 5-2절 |
-| Pendor Tweaks | 설계만 완료(`docs/pendor-tweaks-design.md`, 2026-11-24). 다음은 P0(11단계 생성기 뼈대·설정 화면·숫자 입력 위젯 게임 내 확인) |
+| Pendor Tweaks | P0 설치(5-3절). 다음은 P1(엔진 콜백형 6개 연결). 새 게임 시작 때의 `game_start` 초기화는 게임 내 미확인(해석기 시험만) |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 
@@ -134,6 +137,28 @@ PCTF 작업 시 주의:
 - 게임 글꼴에 `↓`·`▶` 같은 기호가 없다. 화면 문구는 한글과 ASCII만 쓴다.
 - 게임 조작 자동화는 클릭을 누름·뗌으로 나누고(0.2초), 글자는 한 자씩 입력한다. 메뉴 스크롤은 클릭 뒤 처음으로 돌아간다.
 - git 브랜치를 바꾸면 파일이 CRLF로 바뀔 수 있다. 패치 스크립트는 줄바꿈을 정규화해 비교한다.
+
+## 5-3. Pendor Tweaks 현재 상태 (2026-11-24)
+
+설계: `docs/pendor-tweaks-design.md`.
+
+| 항목 | 내용 |
+| --- | --- |
+| 단계 | P0 완료: 설정 틀(변수·화면·검증·로드 훅). 계산 연결은 없음 |
+| 진입 | 캠프 → `[펜도르의 예언] 모드 설정` → 오른쪽 아래 `Pendor Tweaks` → 묶음별 숫자 상자, `기본값으로`·`완료`·Esc |
+| 바꾼 기존 레코드 | `game_start`·`wse_savegame_loaded` 끝에 `call_script ptw_validate` 1개씩, `prsnt_mod_options` 버튼 연산. 새 스크립트 `ptw_validate`·`ptw_reset`, 화면 `prsnt_ptw_settings` |
+| 값 | 저장 0 = 기본값. `ptw_validate`가 0을 기본값으로 바꾸고 범위로 자름(로드마다·새 게임·`완료`) |
+| 게임 내 확인 | 2026-11-24 20:00~20:05: `sg01` 로드 → 기본값 표시(검증 동작) → 화살표·직접 입력 → 다시 열어 유지 → `Save As`로 `sg02`(PTWtest) 저장 → 메인 메뉴 → 재로드 후 유지 → `기본값으로`·Esc·`pandol 기능` 버튼 정상 → 정상 종료, 스크립트 오류 0. `sg00`·`sg01` 해시 불변 |
+| 미확인 | 새 게임 시작 때 초기화(해석기 시험만), WSE2 없이 실행할 때(로드 훅 없음 — 값 0은 P1 훅에서도 기본값으로 읽을 것) |
+| 세이브 | `sg02`(PTWtest)는 이 시험이 만든 세이브. 지워도 됨 |
+| 복구 | 설치 전 txt 4개와 세이브는 `backup\ptw_p0_2026-11-24`. 기능만 빼려면 `tweaks_selected.txt`를 비우고 다시 빌드(채움·`ptw_` 변수도 빠지고 세이브 값은 무시됨) |
+| 설정 추가 방법 | `tweaks.json`에 키 추가 → `tweaks_selected.txt` → `test_ptw_tweaks.py` → 2절 설치 절차. 빌드가 `tweaks_layout.json`을 갱신하면 커밋 |
+
+Pendor Tweaks 작업 시 주의:
+
+- 변수 배치: 입력 변수가 `base`(1602)를 넘으면 11단계가 멈춘다. pandol 기능 변수가 64개 넘게 늘 때만 해당하며, 그때는 기존 세이브 호환을 따져 `base`를 새로 정한다.
+- PoP 원본 모드 설정 화면에 이미 전장 크기·일반/공성 증원 횟수·기마 궁수 AI·궁수 재배정·패주·진형, 개인 기사단의 훈련 상승 확률·장비 비용·장비 지급 시간이 있다. 같은 설정을 새로 만들지 않는다(설계 4절).
+- 게임 내 저장 시험은 `Save As`로 빈 칸에 저장하면 `sg01`을 바꾸지 않는다.
 
 ## 6. 주의
 
