@@ -338,7 +338,8 @@ def main():
     upgrade_tests()
     mvp_tests()
     rest_tests()
-    print('Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리 논리 시험 통과')
+    preset_tests()
+    print('Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
 
 
 def field(vm, p, f):
@@ -670,6 +671,74 @@ def editor_tests():
     assert vm.slot(C.UI_E_DIRTY) == 0
 
 
+def preset_tests():
+    NAMES, TITLES, PNAMES = 3000, 3100, 3200
+    vm = VM()
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, item_count=ITEMS, sample_items=SAMPLE,
+               main_party=0, q=vm.q, sid=vm.sid, ek_body=5, ek_foot=6, starter=STARTER, excluded=EXCLUDED,
+               wardrobe=tagged('trp', WARDROBE), dummy=tagged('trp', DUMMY), player=tagged('trp', 0),
+               equip_menu=tagged('menu', 386), tree_names=tagged('trp', NAMES), preset_titles=tagged('trp', TITLES),
+               preset_names=tagged('trp', PNAMES))
+    vm.scripts = C.build_scripts(vm.o, ctx)
+    vm.run('pctf_initialize')
+
+    def n(p, f):
+        return vm.slot(C.G_NODE_BASE + p * C.G_NODE_STRIDE + f)
+
+    def shape(tree):
+        nodes = sorted(p for p in range(C.POOL) if n(p, C.N_OWNER) == tree + 1)
+        idx = {p: i for i, p in enumerate(nodes)}
+        root = vm.slot(C.G_TREE_BASE + tree) - 1
+        edges = sorted((idx[p], idx[n(p, C.N_CHILD + k) - 1]) for p in nodes for k in range(4) if n(p, C.N_CHILD + k))
+        return len(nodes), idx[root], edges
+
+    # 저장: 이름·유형·장비·능력치
+    vm.run('pctf_sample_edit')
+    vm.slots[C.PROFILE_BASE + 1 * C.PROFILE_STRIDE + C.F_TYPE] = 4
+    vm.stats[(POOL + 2, 'a', 0)] = 33
+    vm.names[NAMES] = '트리 1'
+    vm.run('pctf_p_save', 0, 1)
+    assert vm.regs[0] == C.P_OK and vm.slot(C.PS_BASE + C.PS_STRIDE) == 1
+    assert vm.names[TITLES + 1] == '트리 1' and vm.names[PNAMES + C.PRESET_NODES] == 'sample_name'
+    # 불러오기: 빈 트리 필요, 같은 모양으로 생성
+    vm.run('pctf_p_load', 1, 7)
+    assert vm.regs[0] == C.P_E_NOT_EMPTY
+    vm.run('pctf_p_load', 2, 7)
+    assert vm.regs[0] == C.P_E_EMPTY_SLOT
+    vm.run('pctf_t_clear', 7)
+    vm.run('pctf_p_load', 1, 7)
+    assert vm.regs[0] == C.P_OK
+    assert shape(7) == shape(0)
+    new = sorted(p for p in range(C.POOL) if n(p, C.N_OWNER) == 8)
+    assert vm.names[POOL + new[0]] == 'sample_name' and field(vm, new[1], C.F_TYPE) == 4
+    assert vm.equip[POOL + new[0]] == SAMPLE and vm.stats[(POOL + new[2], 'a', 0)] == 33
+    vm.run('pctf_validate')
+    assert vm.regs[0] == 0
+    # 노드가 40개를 넘거나 빈 트리는 저장하지 않는다
+    for p in [p for p in range(C.POOL) if n(p, C.N_OWNER) == 0][:10]:
+        vm.run('pctf_g_add', 0, p)
+    vm.run('pctf_p_save', 0, 2)
+    assert vm.regs[0] == C.P_E_TOO_MANY and vm.slot(C.PS_BASE + 2 * C.PS_STRIDE) == 0
+    vm.run('pctf_t_clear', 6)
+    vm.run('pctf_p_save', 6, 2)
+    assert vm.regs[0] == C.P_E_EMPTY_TREE
+    vm.run('pctf_p_delete', 1)
+    assert vm.slot(C.PS_BASE + C.PS_STRIDE) == 0
+
+    # 설정: 기본 모집 비용은 트리 비용이 없을 때 쓰인다
+    vm.run('pctf_r_cost', 0)
+    assert vm.regs[0] == C.R_DEFAULT_COST
+    vm.slots[C.SET_COST] = 30
+    vm.run('pctf_r_cost', 0)
+    assert vm.regs[0] == 30
+    vm.slots[C.SET_COST] = -1
+    vm.run('pctf_r_cost', 0)
+    assert vm.regs[0] == 0
+    vm.slots[C.R_BASE + 1] = 70
+    vm.run('pctf_r_cost', 0)
+    assert vm.regs[0] == 70
+
+
 def rest_tests():
     vm = VM()
     vm.run('pctf_initialize')
@@ -992,7 +1061,7 @@ def workshop_tests():
     ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, equip_menu=tagged('menu', 386))
     _, event = C.build_workshop(vm.o, ctx, 0)
     start, duration = vm.o['start_presentation'], vm.o['presentation_set_duration']
-    assert sum(x[0] == start for x in event) == 8
+    assert sum(x[0] == start for x in event) == 9
     assert sum(x[0] == duration for x in event) == 1, '종료 연산은 장비 편집 버튼에만 있어야 한다'
     for before, after in zip(event, event[1:]):
         assert not (before[0] == duration and after[0] == start), '재시작 앞에 종료 연산을 두면 화면이 닫힌다'
