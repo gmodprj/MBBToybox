@@ -771,6 +771,7 @@ def build_scripts(o, c):
         op('try_begin'), op('eq', L(9), 0), op('troop_set_slot', D, SEARCH_READY, 1),
         op('str_store_string', 6, q['blank']),      # 검색어 보관 영웅의 기본 이름(PCTF_Search)이 검색어로 쓰이지 않게 비운다.
         *[op('troop_set_name', c.get(k, 0), 6) for k in ('search_holder', 'search_trees', 'search_ws', 'status_holder', 'ws_name_buf')],
+        *[op('troop_set_slot', D, k, 0) for k in (WS_EDIT_POOL, WS_TYPE_BUF, WS_NAME_SET, WS_DIALOG)],     # 보관 이름과 함께 공방 입력 상태도 푼다
         op('try_end'),
         op('call_script', sid['pctf_validate']),
     ]
@@ -1644,7 +1645,8 @@ def ws_focus(o, c, pool1, tree1):
 def with_status(o, c, load, event):
     """화면 이벤트의 결과 알림을 보관해 다음 그리기에서 왼쪽 위에 한 번 보여 준다(게임 메시지는 그대로 둔다)."""
     holder, q = c.get('status_holder', 0), c['q']
-    out = []
+    # 이벤트마다 먼저 비운다. 다시 그리지 않는 분기의 알림이 나중 화면에 뒤늦게 뜨지 않게 한다.
+    out = [(o['str_store_string'], 15, q['blank']), (o['troop_set_name'], holder, 15)]
     for x in event:
         out.append(x)
         if x[0] == o['display_message']:
@@ -1776,7 +1778,7 @@ def build_workshop(o, c, prsnt):
         op('overlay_set_val', L(9), L(12)),
         op('create_simple_text_box_overlay', L(9)), op('troop_set_slot', D, WS_OV + WK_SEARCH, L(9)),
         *place(L(9), 60, 530), op('overlay_set_text', L(9), 9),
-        op('create_text_overlay', L(9), q['search_hint'], 16), *place(L(9), 160, 503),
+        op('create_text_overlay', L(9), q['search_hint'], 16), *place(L(9), 160, 556),
         *wbutton(WK_FIND, 'ws_find', 450, 540), *wbutton(WK_CLEAR, 'ws_clear', 630, 540),
         # 걸러진 병종 목록(한 쪽 30개)
         op('try_begin'), op('eq', L(6), 0), *[x for x in [op('create_text_overlay', L(9), q['ws_none'], 16)]], *place(L(9), 500, 470),
@@ -3664,7 +3666,7 @@ def patch(d):
         raise SystemExit('presentations.txt 구조가 예상과 다르다.')
     mesh = next(x for x in P if x.startswith('prsnt_name_party ')).split()[2]
     ctx['stats_prsnt'], ctx['main_prsnt'], ctx['preview_prsnt'] = pbase + 5, pbase + 1, pbase + 11
-    ws_load, ws_event = build_workshop(o, ctx, pbase)
+    ws_load, ws_event = with_status(o, ctx, *build_workshop(o, ctx, pbase))
     # 플래그 2(수동 종료): 같은 컨트롤 조합의 custom_battle_designer·admin_panel과 동일. 0이면 클릭에 닫혔다.
     P = P[:-1] + [f'prsnt_pctf_workshop 2 {mesh} 2', '-60.000000  ' + block(ws_load) + ' ',
                   '-62.000000  ' + block(ws_event) + ' ', '']

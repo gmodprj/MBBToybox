@@ -2,7 +2,10 @@
 
 실행: py -I -X utf8 tools/pctf/test_core.py
 """
+import contextlib
+import io
 import os
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -361,6 +364,7 @@ def main():
     tree_count_tests()
     ws_list_tests()
     tree_filter_tests()
+    build_tests()
     graph_tests()
     editor_tests()
     s10_graph_tests()
@@ -1405,6 +1409,9 @@ def ws_list_tests():
     vm.names[3991] = vm.names[3992] = vm.names[3990] = 'PCTF_Search'     # 병종 파일의 기본 이름
     vm.run('pctf_initialize')
     assert not vm.names[3991] and not vm.names[3992] and not vm.names[3990], '진입 때 검색어를 비운다'
+    vm.slots[C.WS_NAME_SET], vm.slots[C.WS_EDIT_POOL], vm.names[3994] = 1, 5, 'typed'
+    vm.simulate_reload()
+    assert (vm.slot(C.WS_NAME_SET), vm.slot(C.WS_EDIT_POOL)) == (0, 0) and not vm.names[3994], '로드 뒤 공방 입력 상태도 푼다'
     vm.names[3991] = 'kept'
     vm.run('pctf_initialize')
     assert vm.names[3991] == 'kept', '장비 편집에서 메뉴로 돌아와도 검색어 유지'
@@ -1549,6 +1556,9 @@ def ws_list_tests():
     before = vm.next_ov
     vm.block(sload[:16], 0, 16, {}, [])
     assert vm.next_ov == before + 1 and not vm.names[3993], '한 번 보이고 비운다'
+    vm.names[3993] = 'stale'
+    vm.block(sevent[:2], 0, 2, {}, [])
+    assert not vm.names[3993], '이벤트는 먼저 이전 알림을 비운다'
 
     # 트리 관리에서 공방 열기: 그 트리의 Root를 고르고 트리 필터를 건다
     _, _, tload, tevent = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
@@ -1634,6 +1644,28 @@ def tree_filter_tests():
     assert vm.slot(C.UI_SCREEN_OV + C.S10_CLEAR) == -1 and vm.slot(C.UI_SCREEN_OV + C.S10_BACK) >= 0
     vm.names[3992] = ''
     vm.slots[C.T_FILTER] = 0
+
+
+def build_tests():
+    """원본 모듈이 있으면 실제로 빌드해, 모든 PCTF 화면에 최근 결과 줄과 규칙이 적용됐는지 본다."""
+    import tempfile
+    src = os.path.join(os.path.dirname(__file__), '..', '..', 'backup', 'pctf_proto_2026-11-23', 'module')
+    if not os.path.isdir(src):
+        return
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in os.listdir(src):
+            if f.endswith('.txt'):
+                shutil.copy2(os.path.join(src, f), os.path.join(tmp, f))
+        with contextlib.redirect_stdout(io.StringIO()):
+            C.patch(tmp)
+        trp = [l.split()[0] for l in open(os.path.join(tmp, 'troops.txt'), encoding='utf-8') if l.startswith('trp_')]
+        holder = str(tagged('trp', trp.index('trp_pctf_status')))
+        lines = open(os.path.join(tmp, 'presentations.txt'), encoding='utf-8').read().split(chr(10))
+        names = [k for k, l in enumerate(lines) if l.startswith('prsnt_pctf_')]
+        assert len(names) == 12
+        for k in names:
+            load_line, event_line = lines[k + 1], lines[k + 2]
+            assert holder in load_line.split() and holder in event_line.split(), (lines[k].split()[0], '최근 결과 줄 누락')
 
 
 def equipment_tests():
