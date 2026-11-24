@@ -127,6 +127,7 @@ class FeaturePorter(pi.Porter):
             self.added[k] = []
         self.slot_map = slot_map or {}
         self.slot_used = {k: set() for k in SLOT_KINDS}; self.slot_dynamic = set(); self.shared = set()
+        self.keep_names = set()      # 엔진 콜백처럼 이름을 바꾸면 안 되는 스크립트
         self.pctf_first = next((i for i, n in enumerate(self.DN['trp']) if n.startswith('trp_pctf_')), None)
         clash = [PREFIX + n for k in RENAMED for n in self.SN[k] if PREFIX + n in self.dst_ix[k]]
         if clash:
@@ -140,6 +141,8 @@ class FeaturePorter(pi.Porter):
     # 대상 이름
     def out_name(self, kind, n):
         n = n.split('#')[0]
+        if kind == 'script' and n in self.keep_names:
+            return n
         if kind in RENAMED:
             return PREFIX + n
         return n

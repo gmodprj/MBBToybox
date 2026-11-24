@@ -25,7 +25,9 @@ from wbfmt import read_lines, TAG_SHIFT, IDX_MASK  # noqa: E402
 from sigs import param_kinds, UNTAGGED_KINDS  # noqa: E402
 
 # 기본 입력: 빌드 9단계(PCTF) 결과 txt. 10단계 이전 상태라 pandol 기능이 아직 없다. 전체 빌드를 한 번 돌리면 생긴다.
-DST = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'pctf_build')
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+QUICK = '--quick' in sys.argv   # 기능별 전수 시험을 건너뛰고 빌드 선택 목록만 시험
+DST = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'pctf_build')
 if not os.path.exists(os.path.join(DST, 'scripts.txt')):
     raise SystemExit(f'입력 없음: {DST} (tools/build_complete.ps1을 -Dst build/<폴더>로 한 번 실행)')
 fails = []
@@ -161,6 +163,8 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
         drops = {h['script']: set(h['drop']) for k in keys for h in cat[k].get('hooks', []) if h['type'] == 'script_drop'}
         psym = pf_hooks.Module(pf.DEF_SRC, NP)
         for name, flag, ops in out_tab['script'][len(base_tab['script']):]:
+            if not name.startswith(pf.PREFIX):
+                continue        # 엔진 콜백을 원래 이름으로 추가한 것(add_script). 다시 쓴 판일 수 있어 기호 비교 제외, validate로 확인
             orig = name[len(pf.PREFIX):]
             check(orig in sp, f'{keys}: 원본 없는 스크립트 {name}')
             if orig in sp:
@@ -203,18 +207,21 @@ def main():
         shutil.rmtree(out, ignore_errors=True)
     selected = pf.read_select(pf.DEF_SELECT, cat)
 
-    print('2. 기능별 이식')
     NP, NB = names(pf.DEF_SRC), names(DST); src_tab, base_tab = tables(pf.DEF_SRC), tables(DST)
     ok, blocked = [], {}
-    for k in cat:
+    if QUICK:
+        print('2·3. 기능별·전체 이식: 건너뜀(--quick)')
+        ok = list(selected)
+    for k in ([] if QUICK else cat):
         why = check_port([k], cat, src_tab, NP, base_tab, NB)
         if why is None:
             ok.append(k)
         else:
             blocked[k] = why
-    print('3. 이식 가능한 기능 전부를 한 번에')
-    why = check_port(ok, cat, src_tab, NP, base_tab, NB)
-    check(why is None, f'전체 이식 막힘: {why}')
+    if not QUICK:
+        print('3. 이식 가능한 기능 전부를 한 번에')
+        why = check_port(ok, cat, src_tab, NP, base_tab, NB)
+        check(why is None, f'전체 이식 막힘: {why}')
     print(f'\n막힌 기능 {len(blocked)}개(대상에 없는 레코드):')
     for k, w in blocked.items():
         kinds = sorted({x.split('대상에 없는 ')[1].split()[0] for x in w if '대상에 없는 ' in x} | {'icon' for x in w if 'icon' in x} | {'슬롯' for x in w if '슬롯' in x} | {'PCTF 구간' for x in w if 'PCTF' in x})

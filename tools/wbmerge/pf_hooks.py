@@ -77,6 +77,12 @@ def assemble(lines, mod, where):
                 args.append((1 << TAG_SHIFT) | int(a[3:]))
             elif a.lstrip('-').isdigit():
                 args.append(int(a))
+            elif a.startswith('@'):
+                # 새 전역 변수(pandol에 없는 이름). 출발 이름표 끝에 붙여 변환 때 pf_<이름>으로 추가되게 한다
+                v = a[1:]
+                if v not in mod.N['var']:
+                    mod.N['var'].append(v)
+                args.append((2 << TAG_SHIFT) | mod.N['var'].index(v))
             else:
                 hits = [k for k in tags if k in mod.N and a in mod.N[k]]
                 if len(hits) != 1:
@@ -203,7 +209,13 @@ def collect(p, keys, catalog):
             w = f'{key}/{h["type"]}'
             t = h['type']
             if t == 'simple_trigger':
-                i = simple_index(src, h['src_anchor'], w); iv, ops = src.simple()[i]
+                if 'ops' in h:          # 기호로 쓴 새 단순 트리거
+                    iv, ops = h['interval'], assemble(h['ops'], src, w)
+                else:
+                    i = h['src_index'] if 'src_index' in h else simple_index(src, h['src_anchor'], w)
+                    if 'src_anchor' in h and src.sym(src.simple()[i][1][:len(h['src_anchor'])]) != list(h['src_anchor']):
+                        raise pi.PortError(f'{w}: 단순 트리거 {i}의 시작이 기준과 다름')
+                    iv, ops = src.simple()[i]
                 n = sum(1 for e in edits if e['kind'] == 'simple_append' and e['key'] == key)
                 edits.append(dict(kind='simple_append', key=key, slot=f'{key}#{n}', interval=iv, ops=p.remap(ops, w)))
             elif t == 'mission_trigger':
@@ -225,6 +237,18 @@ def collect(p, keys, catalog):
                     if m not in p.dst_ix['mst']:
                         raise pi.PortError(f'{w}: 대상 미션 없음 {m}')
                     edits.append(dict(kind='mst_append', key=key, mst=m, head=head, blocks=new))
+            elif t == 'add_script':
+                # 엔진이 이름으로 부르는 콜백(game_*)을 원래 이름 그대로 추가한다
+                name = h['script']
+                if name in p.dst_ix['script']:
+                    raise pi.PortError(f'{w}: 대상에 이미 있는 스크립트 {name}')
+                p.keep_names.add(name)
+                if 'ops' in h:      # 기호로 다시 쓴 판
+                    j = p._append_name('script', name)
+                    p.lines.setdefault('script', []).append((j, f'{name} -1', p.remap(assemble(h['ops'], src, w), w)))
+                else:
+                    p.resolve('script', p.SN['script'].index(name), w)
+                edits.append(dict(kind='add_script', key=key, script=name))
             elif t == 'script_drop':
                 # 이식한 스크립트에서 대상 흐름을 깨는 연산을 뺀다(원본 기호로 찾는다)
                 name = h['script']; sops = src.scripts()[name][2]; drop = set(h['drop'])
@@ -243,7 +267,7 @@ def collect(p, keys, catalog):
                 var = 'on_' + key
                 if var not in p.dst_ix['var']:
                     p._append_name('var', var)
-                cond = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | p.dst_ix['var'][var], 0]]]
+                cond = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | p.dst_ix['var'][var], 0]]] + p.remap(o[1], w)
                 edits.append(dict(kind='menu_option', key=key, menu=h['menu'], id=h['id'], text='{!}' + h['text'], cond=cond, cons=p.remap(o[3], w),
                                   before_last=h.get('before_last', False)))
             elif t == 'splice':
