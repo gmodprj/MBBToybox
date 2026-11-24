@@ -46,7 +46,7 @@ UI_DIALOG, UI_S10_TREE = 4440, 4441     # S10 확인창 표시와 선택 트리(
 UI_SCREEN_OV = 4450                     # S01·S10 겹침 ID
 S01_TREES, S01_WORKSHOP, S01_VALIDATE, S01_CAMP, S01_UPGRADE, S01_RECRUIT, S01_CHECK, S01_HELP, S01_PRESET, S01_SETTINGS = range(10)
 S10_OPEN, S10_RESET, S10_BACK, S10_OK, S10_CANCEL, S10_EDIT = range(TREES, TREES + 6)
-S10_RENAME, S10_BOX, S10_CLEAR, S10_CLONE = range(TREES + 6, TREES + 10)
+S10_RENAME, S10_BOX, S10_CLEAR, S10_CLONE, S10_ACTIVE = range(TREES + 6, TREES + 11)
 D_RESET, D_RENAME, D_CLEAR, D_CLONE = 1, 2, 3, 4     # UI_DIALOG 값
 UI_SCRATCH = 4500
 # v4 Graph. 값은 모두 Pool 번호 + 1(0은 없음), 소유 트리도 트리 번호 + 1.
@@ -62,7 +62,8 @@ G_SNAP = 7100                           # 편집 시작 시점의 Root 8칸 + �
 E_NORMAL, E_ADD, E_CONNECT, E_DISCONNECT, E_REMOVE, E_LEAVE, E_ROOT = range(7)
 E_ROWS, E_PARENTS, E_CHILDREN = 8, 3, 4      # 기본 버튼 크기에서 겹치지 않는 행 수
 K_PARENT, K_CHILD = E_ROWS, E_ROWS + E_PARENTS
-K_ADD, K_LINK, K_UNLINK, K_REMOVE, K_ROOT, K_TROOP, K_CHECK, K_APPLY, K_BACK, K_PREV, K_NEXT, K_CANCEL, K_OK, K_DISCARD = range(20, 34)
+K_ADD, K_LINK, K_UNLINK, K_REMOVE, K_ROOT, K_TROOP, K_CHECK, K_APPLY, K_BACK, K_PREV, K_NEXT, K_CANCEL, K_OK, K_DISCARD, K_FILTER = range(20, 35)
+E_FILTERS = ('전체', '미연결', '말단', '분기점')
 # S33 전용 승급. Pool은 안내 병종을 승급 대상으로 두어 엔진이 승급 가능 수를 세게 하고,
 # 기본 승급 비용을 막아 파티 화면 버튼을 비활성으로 만든다.
 UI_U_TROOP, UI_U_TARGET, UI_U_QTY, UI_U_PAGE = 8790, 8791, 8792, 8793   # 병종 값은 Pool 번호 + 1
@@ -100,6 +101,7 @@ CLONE_MAP = 9140
 T_OK, T_E_NOT_EMPTY, T_E_POOL, T_E_SAME = range(4)
 # S60 설정, S40 프리셋, S25 미리보기
 SET_COST = 9420                         # 기본 모집 비용(0은 R_DEFAULT_COST, -1은 0디나르)
+UI_E_FILTER, ACTIVE_TREE = 9421, 9422   # 편집기 목록 필터, 활성 트리(트리 번호 + 1)
 UI_P_SLOT, UI_P_TREE, UI_P_MODE, UI_SET_MODE = 9426, 9427, 9428, 9429
 P_OV, P_KEYS = 9430, 17
 K_P_SLOT, K_P_SAVE, K_P_LOAD, K_P_DELETE, K_P_BACK, K_P_OK, K_P_CANCEL = 8, 11, 12, 13, 14, 15, 16
@@ -211,6 +213,11 @@ QSTR = {
     't_err3': '{!}같은 트리로는 복제할 수 없습니다',
     's01_help': '{!}도움말',
     's01_preset': '{!}프리셋',
+    's01_active': '{!}활성 트리: {s5}',
+    's10_active': '{!}활성 지정',
+    's10_active_mark': '{!}활성',
+    's10_activated': '{!}활성 트리로 지정했습니다',
+    **{f'e_filter{j}': '{!}보기: ' + f for j, f in enumerate(E_FILTERS)},
     's01_settings': '{!}설정',
     'name6': '{!}{s6}',
     'p_title': '{!}프리셋',
@@ -1115,6 +1122,7 @@ def build_scripts(o, c):
         op('troop_set_slot', D, UI_E_NODE, L(2)),
         op('troop_set_slot', D, UI_E_MODE, E_NORMAL), op('troop_set_slot', D, UI_E_PAGE, 0),
         op('troop_set_slot', D, UI_E_DIRTY, 0), op('troop_set_slot', D, UI_E_LEAVE, 0),
+        op('troop_set_slot', D, UI_E_FILTER, 0),
         op('call_script', sid['pctf_e_focus']),
     ]
     e_focus = [     # 목록 쪽을 선택 노드가 보이는 쪽으로 맞춘다.
@@ -1129,6 +1137,8 @@ def build_scripts(o, c):
         op('store_div', L(8), L(3), E_ROWS), op('troop_set_slot', D, UI_E_PAGE, L(8)),
         op('else_try'), op('troop_set_slot', D, UI_E_PAGE, 0),
         op('try_end'),
+        op('troop_get_slot', L(9), D, UI_E_FILTER),     # 필터 중에는 순서가 달라지므로 첫 쪽부터 보인다.
+        op('try_begin'), op('gt', L(9), 0), op('troop_set_slot', D, UI_E_PAGE, 0), op('try_end'),
     ]
     e_ancestors = [ # (Pool) 자신과 조상을 G_WORK에 1로 표시한다. 이들을 대상으로 연결하면 순환이 된다.
         param(L(0), 1),
@@ -1672,6 +1682,9 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('troop_get_slot', reg(4), D, S_POOL),
         *count_edited(reg(3), 0, POOL),
         *text('s01_summary', 500, 540),
+        op('troop_get_slot', L(2), D, ACTIVE_TREE),
+        op('try_begin'), op('gt', L(2), 0), op('val_sub', L(2), 1), op('val_add', L(2), c.get('tree_names', 0)),
+        op('str_store_troop_name', 5, L(2)), *text('s01_active', 500, 605), op('try_end'),
         op('troop_get_slot', L(0), D, S_STATE), op('troop_get_slot', reg(5), D, S_ERRORS),
         op('try_begin'), op('eq', L(0), STATE_VALID), *text('s01_valid', 500, 470),
         op('else_try'), *text('s01_invalid', 500, 470), op('try_end'),
@@ -1687,7 +1700,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('store_trigger_param_1', L(0)),
         *[op('troop_get_slot', L(10 + k), D, UI_SCREEN_OV + k) for k in range(10)],
         op('try_begin'), op('eq', L(0), L(10 + S01_TREES)),
-        op('try_begin'), *ready, op('troop_set_slot', D, UI_DIALOG, 0), open_trees,
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_DIALOG, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_S10_TREE, L(3)), op('try_end'), open_trees,
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
         op('else_try'), op('eq', L(0), L(10 + S01_WORKSHOP)),
         op('try_begin'), *ready, op('start_presentation', tagged('prsnt', workshop_id)),
@@ -1696,11 +1709,11 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('try_begin'), *ready, op('troop_set_slot', D, UI_U_PAGE, 0), op('start_presentation', tagged('prsnt', upgrade_id)),
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
         op('else_try'), op('eq', L(0), L(10 + S01_RECRUIT)),
-        op('try_begin'), *ready, op('troop_set_slot', D, UI_R_MODE, 0), op('start_presentation', tagged('prsnt', recruit_id)),
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_R_MODE, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_R_TREE, L(3)), op('try_end'),  op('start_presentation', tagged('prsnt', recruit_id)),
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
         op('else_try'), op('eq', L(0), L(10 + S01_HELP)), op('start_presentation', tagged('prsnt', help_id)),
         op('else_try'), op('eq', L(0), L(10 + S01_PRESET)),
-        op('try_begin'), *ready, op('troop_set_slot', D, UI_P_MODE, 0), op('start_presentation', tagged('prsnt', preset_id)),
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_P_MODE, 0), op('troop_get_slot', L(3), D, ACTIVE_TREE), op('try_begin'), op('gt', L(3), 0), op('val_sub', L(3), 1), op('troop_set_slot', D, UI_P_TREE, L(3)), op('try_end'),  op('start_presentation', tagged('prsnt', preset_id)),
         op('else_try'), op('display_message', q['not_ready']), op('try_end'),
         op('else_try'), op('eq', L(0), L(10 + S01_SETTINGS)),
         op('troop_set_slot', D, UI_SET_MODE, 0), op('start_presentation', tagged('prsnt', settings_id)),
@@ -1727,12 +1740,14 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
             if skip_selected:
                 out += [op('try_begin'), (neq, L(1), j), *body, op('try_end')]
             else:
-                out += body + [op('try_begin'), op('eq', L(1), j), *text('s10_mark', 70, y), op('try_end')]
+                out += body + [op('try_begin'), op('eq', L(1), j), *text('s10_mark', 70, y), op('try_end'),
+                               op('troop_get_slot', L(28), D, ACTIVE_TREE),
+                               op('try_begin'), op('eq', L(28), j + 1), *text('s10_active_mark', 370, y), op('try_end')]
         return out
 
     trees_load = [
         op('set_fixed_point_multiplier', 1000),
-        *[op('troop_set_slot', D, UI_SCREEN_OV + k, -1) for k in range(TREES + 10)],
+        *[op('troop_set_slot', D, UI_SCREEN_OV + k, -1) for k in range(TREES + 11)],
         op('troop_get_slot', L(0), D, UI_DIALOG), op('troop_get_slot', L(1), D, UI_S10_TREE),
         op('store_add', reg(1), L(1), 1), op('store_add', L(6), L(1), 1),
         *tree_name(5, L(1)),
@@ -1767,14 +1782,14 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         *count_edited(reg(3), 0, POOL, L(6)),
         *tree_name(5, L(1)),
         *text('s10_detail', 700, 545),
-        *button(S10_EDIT, 's10_edit', 700, 460), *button(S10_OPEN, 's10_open', 700, 394),
-        *button(S10_RENAME, 's10_rename', 700, 328), *button(S10_RESET, 's10_reset', 700, 262),
-        *button(S10_CLEAR, 's10_clear', 700, 196), *button(S10_CLONE, 's10_clone', 700, 130),
-        *button(S10_BACK, 's10_back', 700, 64),
+        *button(S10_EDIT, 's10_edit', 700, 470), *button(S10_OPEN, 's10_open', 700, 410),
+        *button(S10_RENAME, 's10_rename', 700, 350), *button(S10_ACTIVE, 's10_active', 700, 290),
+        *button(S10_RESET, 's10_reset', 700, 230), *button(S10_CLEAR, 's10_clear', 700, 170),
+        *button(S10_CLONE, 's10_clone', 700, 110), *button(S10_BACK, 's10_back', 700, 50),
         op('try_end'),
         op('presentation_set_duration', 999999),
     ]
-    keys = TREES + 10
+    keys = TREES + 11
     trees_event = [
         op('store_trigger_param_1', L(0)),
         op('troop_get_slot', L(1), D, UI_DIALOG), op('troop_get_slot', L(2), D, UI_S10_TREE),
@@ -1838,6 +1853,8 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('troop_set_slot', D, UI_DIALOG, D_RENAME), open_trees,
         op('else_try'), op('eq', L(0), L(10 + S10_CLEAR)), op('troop_set_slot', D, UI_DIALOG, D_CLEAR), open_trees,
         op('else_try'), op('eq', L(0), L(10 + S10_CLONE)), op('troop_set_slot', D, UI_DIALOG, D_CLONE), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_ACTIVE)), op('store_add', L(3), L(2), 1),
+        op('troop_set_slot', D, ACTIVE_TREE, L(3)), op('display_message', q['s10_activated']), open_trees,
         op('else_try'), op('eq', L(0), L(10 + S10_BACK)), open_main,
         op('try_end'),
         op('try_end'),
@@ -1899,7 +1916,8 @@ def build_editor(o, c, editor_id, trees_id, workshop_id):
         *text('e_root_ok', 500, 675),
         op('else_try'), *text('e_root_none', 500, 675), op('try_end'),
         op('try_begin'), (lt, L(2), E_REMOVE),      # 목록 화면
-        op('try_begin'), op('eq', L(2), E_NORMAL), *text('e_list', 110, 665),
+        op('troop_get_slot', L(43), D, UI_E_FILTER),
+        op('try_begin'), op('eq', L(2), E_NORMAL), op('try_begin'), op('eq', L(43), 0), *action(K_FILTER, 'e_filter0', 110, 672), op('try_end'), op('try_begin'), op('eq', L(43), 1), *action(K_FILTER, 'e_filter1', 110, 672), op('try_end'), op('try_begin'), op('eq', L(43), 2), *action(K_FILTER, 'e_filter2', 110, 672), op('try_end'), op('try_begin'), op('eq', L(43), 3), *action(K_FILTER, 'e_filter3', 110, 672), op('try_end'), 
         op('else_try'), op('eq', L(2), E_ADD), *text('e_list_add', 110, 665),
         op('else_try'), op('eq', L(2), E_CONNECT), *text('e_list_connect', 110, 665),
         op('else_try'), *text('e_list_disconnect', 110, 665), op('try_end'),
@@ -1910,6 +1928,17 @@ def build_editor(o, c, editor_id, trees_id, workshop_id):
         op('troop_get_slot', L(10), D, L(9)),
         op('assign', L(11), 0),
         op('try_begin'), op('eq', L(2), E_NORMAL), op('eq', L(10), L(5)), op('assign', L(11), 1),
+        op('assign', L(37), 0),
+        op('try_for_range', L(38), 0, G_MAX_CHILDREN),
+        op('store_add', L(39), L(9), N_CHILD), op('val_add', L(39), L(38)), op('troop_get_slot', L(39), D, L(39)),
+        op('gt', L(39), 0), op('val_add', L(37), 1),
+        op('try_end'),
+        op('try_begin'), op('eq', L(43), 1), op('gt', L(31), 0),      # 미연결: Root에서 닿지 않음(g_check의 방문 표시)
+        op('store_add', L(39), G_WORK, L(8)), op('troop_get_slot', L(39), D, L(39)),
+        op('eq', L(39), 1), op('assign', L(11), 0),
+        op('else_try'), op('eq', L(43), 2), op('gt', L(37), 0), op('assign', L(11), 0),
+        op('else_try'), op('eq', L(43), 3), (lt, L(37), 2), op('assign', L(11), 0),
+        op('try_end'),
         op('else_try'), op('eq', L(2), E_ADD), op('eq', L(10), 0), op('assign', L(11), 1),
         op('else_try'), op('eq', L(2), E_CONNECT), op('eq', L(10), L(5)),
         op('store_add', L(13), G_WORK, L(8)), op('troop_get_slot', L(13), D, L(13)), op('eq', L(13), 0),
@@ -2116,6 +2145,9 @@ def build_editor(o, c, editor_id, trees_id, workshop_id):
         op('try_begin'), op('eq', L(1), E_NORMAL),
         op('try_begin'), op('ge', L(5), 0), op('store_add', L(6), L(5), 1),
         op('troop_set_slot', D, UI_E_NODE, L(6)), refresh,
+        op('else_try'), *ov(K_FILTER), op('troop_get_slot', L(6), D, UI_E_FILTER), op('val_add', L(6), 1),
+        op('store_mod', L(6), L(6), len(E_FILTERS)), op('troop_set_slot', D, UI_E_FILTER, L(6)),
+        op('troop_set_slot', D, UI_E_PAGE, 0), refresh,
         op('else_try'), *ov(K_ADD), *set_mode(E_ADD), refresh,
         op('else_try'), *ov(K_LINK), *need_sel([*count_children,
                                                  op('try_begin'), op('ge', L(13), G_MAX_CHILDREN),

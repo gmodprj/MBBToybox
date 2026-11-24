@@ -531,6 +531,32 @@ def editor_tests():
         vm.slots[base + j] = saved_children[j]
     draw()
 
+    # 필터: 말단만, 분기점만
+    def all_rows():
+        out = []
+        while True:
+            out += rows()
+            if vm.slot(C.E_OV + C.K_NEXT) < 0:
+                break
+            key(C.K_NEXT)
+        while vm.slot(C.UI_E_PAGE) > 0:
+            key(C.K_PREV)
+        return out
+    every = all_rows()
+    key(C.K_FILTER), key(C.K_FILTER)
+    assert vm.slot(C.UI_E_FILTER) == 2
+    leaves = all_rows()
+    assert leaves and all(not any(vm.slot(C.G_NODE_BASE + p * C.G_NODE_STRIDE + C.N_CHILD + k) for k in range(4)) for p in leaves)
+    key(C.K_FILTER)
+    branches = all_rows()
+    assert len(leaves) + len(branches) == len(every) == C.NODES
+    key(C.K_FILTER)
+    assert vm.slot(C.UI_E_FILTER) == 0 and all_rows() == every
+    key(C.K_FILTER)
+    assert all_rows() == [], '모두 Root에서 닿으면 미연결 없음'
+    key(C.K_FILTER), key(C.K_FILTER), key(C.K_FILTER)
+    draw()
+
     # 변경이 없으면 뒤로는 바로 이동
     assert key(C.K_BACK) == [TREES]
 
@@ -1009,7 +1035,7 @@ def screen_tests():
     ctx = dict(data=tagged('trp', DATA), pool=POOL, q=vm.q, sid=vm.sid)
     _, main_event, _, tree_event = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', CAMP))
     vm.run('pctf_initialize')
-    for k in range(C.TREES + 6):
+    for k in range(C.TREES + 11):
         vm.slots[C.UI_SCREEN_OV + k] = 100 + k
 
     def click(event, key):
@@ -1030,6 +1056,14 @@ def screen_tests():
     vm.slots[C.S_STATE] = C.STATE_INVALID
     assert click(main_event, C.S01_TREES) == [] and click(main_event, C.S01_WORKSHOP) == []
     vm.slots[C.S_STATE] = C.STATE_VALID
+
+    # 활성 트리: 지정하면 트리 관리 진입 시 선택된다
+    vm.slots[C.UI_S10_TREE] = 5
+    click(tree_event, C.S10_ACTIVE)
+    assert vm.slot(C.ACTIVE_TREE) == 6 and 's10_activated' in vm.msgs
+    vm.slots[C.UI_S10_TREE] = 0
+    assert click(main_event, C.S01_TREES) == [TREES] and vm.slot(C.UI_S10_TREE) == 5
+    vm.slots[C.ACTIVE_TREE] = 0
 
     # S10 선택은 게임 데이터를 바꾸지 않는다
     before = dict(vm.slots)
