@@ -76,7 +76,7 @@
 | PCTF(커스텀 병종·승급 트리) | 완료·설치됨. 현재 상태·재빌드·주의는 5-1절 |
 | 플레이어 이름 초기화 | 캐릭터창에서 이름을 바꿔도 닫으면 `플레이어`로 돌아옴. 원인은 한글화 `languages\en\troops.csv`의 `trp_player`·`trp_player_pl` 항목(PoP 원본에 없음). 두 줄을 뺀 파일을 Complete와 `build\pandol_overlay\files\languages\en\troops.csv`에 **설치함. 2026-11-24 게임 내에서 이름 유지 확인(해결)**. 이전 파일은 `backup\player_name_fix_2026-11-24\troops.csv` |
 | PCTF 남은 일 | 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
-| pandol 고유 기능 추가 | **검토만 완료, 미구현**(2026-11-24). 62개 분류: 권장 27, 개별 결정 19, 중복 보류 7, 제외 7, 확인 필요 2. 문서 `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md`. **F0(빌드 통합)·F1(이식 기반) 완료**: 9단계가 PCTF를, 10단계가 `tools\wbmerge\features_selected.txt`의 기능을 `port_features.py`로 이식(현재 목록이 비어 결과 불변). 권장 27개 중 19개 이식 가능, 8개는 pandol 전용 병종·메시·템플릿 참조로 중단. 시험 `py -I -X utf8 tools\wbmerge\test_port_features.py`. 다음은 F2 설정 화면 |
+| pandol 고유 기능 추가 | **검토만 완료, 미구현**(2026-11-24). 62개 분류: 권장 27, 개별 결정 19, 중복 보류 7, 제외 7, 확인 필요 2. 문서 `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md`. **F0~F2 완료**: 9단계가 PCTF를, 10단계가 `tools\wbmerge\features_selected.txt`의 기능을 `port_features.py`로 이식하고 `pf_settings.py`가 설정 화면을 붙인다. 권장 27개 중 19개 이식 가능, 8개는 pandol 전용 병종·메시·템플릿 참조로 중단. **설치됨(2026-11-24)**: 1단계 8개(코드만, 훅 없음) + 설정 화면(캠프 → 모드 설정 → `pandol 기능`, 기본 꺼짐). 이전 파일·세이브 `backup\pf_f2_2026-11-24`. 시험 `py -I -X utf8 tools\wbmerge\test_port_features.py`. 다음은 F3(기능별 훅 연결) |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 

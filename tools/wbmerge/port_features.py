@@ -14,6 +14,7 @@
   변수로 계산하는 슬롯은 바꾸지 못하므로 로그의 slot_dynamic에 남긴다.
 - PCTF 데이터 구역은 데이터 병종 하나에만 있으므로 번호를 예약하지 않는다. 대신 이식 코드의 병종 반복 범위가
   PCTF 병종(trp_pctf_*)까지 닿으면 중단한다.
+- 고른 기능이 있으면 pf_settings.py가 설정 화면(기능별 켜기·끄기, 기본 꺼짐)과 모드 옵션 화면의 진입 버튼을 붙인다.
 - 기존 코드에 기능을 연결하는 훅(메뉴 옵션·미션 트리거·단순 트리거·대화)은 F3에서 기능별로 추가한다.
 - 게임 Modules 아래로는 출력하지 않는다.
 """
@@ -309,7 +310,8 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE):
     for s in seeds:
         p.seed(s)
     p.write(out)
-    return dict(features=keys, identity=False, **p.report())
+    import pf_settings
+    return dict(features=keys, identity=False, **p.report(), **pf_settings.add(out, keys, catalog))
 
 
 def main():
