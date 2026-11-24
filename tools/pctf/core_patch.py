@@ -105,6 +105,7 @@ T_OK, T_E_NOT_EMPTY, T_E_POOL, T_E_SAME = range(4)
 SET_COST = 9420                         # 기본 모집 비용(0은 R_DEFAULT_COST, -1은 0디나르)
 UI_E_FILTER, ACTIVE_TREE = 9421, 9422   # 편집기 목록 필터, 활성 트리(트리 번호 + 1)
 UI_T_PAGE = 9423                        # 트리 목록 쪽(화면 공용)
+SEARCH_READY = 9424                     # 1이면 이번 로드에서 검색어 보관 병종을 이미 비웠다
 K_SEARCH, K_SEARCH_GO, K_SEARCH_CLEAR = 35, 36, 37   # 편집기 검색창, 찾기, 지우기
 WS_POOL, WS_TAB, WS_FTREE, WS_FTYPE, WS_FPROF, WS_PAGE = range(14000, 14006)   # 공방 선택(Pool+1)·탭·필터·쪽
 WS_OV = 14010                           # 공방 추가 겹침 ID
@@ -741,8 +742,11 @@ def build_scripts(o, c):
         op('try_end'),
         op('troop_set_slot', D, S_VERSION, VERSION),
         op('try_end'),
+        op('troop_get_slot', L(9), D, SEARCH_READY),    # 로드 뒤 처음 한 번만 비운다(장비 편집에서 돌아와도 검색어 유지).
+        op('try_begin'), op('eq', L(9), 0), op('troop_set_slot', D, SEARCH_READY, 1),
         op('str_store_string', 6, q['blank']),      # 검색어 보관 영웅의 기본 이름(PCTF_Search)이 검색어로 쓰이지 않게 비운다.
         *[op('troop_set_name', c.get(k, 0), 6) for k in ('search_holder', 'search_trees', 'search_ws')],
+        op('try_end'),
         op('call_script', sid['pctf_validate']),
     ]
 
@@ -949,6 +953,7 @@ def build_scripts(o, c):
         op('try_begin'), op('eq', L(9), 1),
         op('call_script', sid['pctf_e_restore']), op('troop_set_slot', D, UI_E_DIRTY, 0),
         op('try_end'),
+        op('troop_set_slot', D, SEARCH_READY, 0),      # 세이브에는 이름이 남지 않으므로 다시 비우게 한다.
         op('call_script', sid['pctf_initialize']),
         op('assign', L(0), reg(0)),
         op('troop_get_slot', L(1), D, S_LOADS), op('val_add', L(1), 1), op('troop_set_slot', D, S_LOADS, L(1)),

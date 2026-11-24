@@ -1386,6 +1386,12 @@ def ws_list_tests():
     vm.names[3991] = vm.names[3992] = vm.names[3990] = 'PCTF_Search'     # 병종 파일의 기본 이름
     vm.run('pctf_initialize')
     assert not vm.names[3991] and not vm.names[3992] and not vm.names[3990], '진입 때 검색어를 비운다'
+    vm.names[3991] = 'kept'
+    vm.run('pctf_initialize')
+    assert vm.names[3991] == 'kept', '장비 편집에서 메뉴로 돌아와도 검색어 유지'
+    vm.names[3991] = 'PCTF_Search'
+    vm.simulate_reload()
+    assert not vm.names[3991], '로드 뒤에는 다시 비운다'
     for p in range(C.POOL):
         vm.names[POOL + p] = f'troop {p:03d}'
     for t in range(C.MAX_TREES):
