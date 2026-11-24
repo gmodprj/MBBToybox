@@ -25,3 +25,11 @@ quest_gold_pct
 enterprise_pct
 cko_wage_pct
 prisoner_escape_pct
+# 2026-11-24 기본 부대 규모 구성·부대 사기
+party_base
+party_per_leadership
+party_per_charisma
+party_renown_div
+morale_add
+morale_size_pct
+morale_leadership_pct
