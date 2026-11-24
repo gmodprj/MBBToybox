@@ -6,8 +6,10 @@
    - validate.py 오류·경고 0.
    - 추가된 스크립트·화면·메뉴가 pandol 원본과 기호 단위로 같다(이름 변환, pf_ 접두어, 슬롯 재배정, 없는 병종 비교만 다름).
 3. 막힌 기능은 막힌 까닭(대상에 없는 병종·메시 등)을 출력한다. 막힘 자체는 실패가 아니다(F3에서 기능별로 판단).
+4. 설정 화면(F2): 모드 옵션 화면은 버튼 연산만 더해지고, 기능 수만큼 체크박스와 토글 변수가 있다.
+   빌드 선택 목록(features_selected.txt)의 기능은 모두 이식 가능해야 한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_port_features.py [<입력 모듈>]
+실행: py -I -X utf8 tools/wbmerge/test_port_features.py [<pandol 기능 미적용 모듈>] (기본 build/pctf_build)
 """
 import os
 import shutil
@@ -22,7 +24,10 @@ import port_items as pi  # noqa: E402
 from wbfmt import read_lines, TAG_SHIFT, IDX_MASK  # noqa: E402
 from sigs import param_kinds, UNTAGGED_KINDS  # noqa: E402
 
-DST = sys.argv[1] if len(sys.argv) > 1 else r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete'
+# 기본 입력: 빌드 9단계(PCTF) 결과 txt. 10단계 이전 상태라 pandol 기능이 아직 없다. 전체 빌드를 한 번 돌리면 생긴다.
+DST = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'pctf_build')
+if not os.path.exists(os.path.join(DST, 'scripts.txt')):
+    raise SystemExit(f'입력 없음: {DST} (tools/build_complete.ps1을 -Dst build/<폴더>로 한 번 실행)')
 fails = []
 
 
@@ -76,8 +81,26 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
             return str(e).splitlines()
         NO = names(out); out_tab = tables(out)
         # 기존 레코드 불변
-        for k in ('script', 'prsnt', 'menu'):
+        for k in ('script', 'menu'):
             check(out_tab[k][:len(base_tab[k])] == base_tab[k], f'{keys}: 기존 {k} 바뀜')
+        # 화면: 모드 옵션 화면만 버튼 연산이 더해지고 나머지는 그대로
+        import pf_settings
+        for a, b in zip(out_tab['prsnt'][:len(base_tab['prsnt'])], base_tab['prsnt']):
+            if b[0] != pf_settings.HOOK_PRSNT:
+                check(a == b, f'{keys}: 기존 화면 {b[0]} 바뀜'); continue
+            trig = []
+            for iv, o in a[3]:
+                if float(iv) == -60.0:
+                    o = o[:-4]
+                elif float(iv) == -62.0:
+                    o = o[:2] + o[6:]
+                trig.append((iv, o))
+            check((a[0], a[1], a[2], trig) == b, f'{keys}: 모드 옵션 화면이 버튼 외에도 바뀜')
+        st = log['settings']; sp_ = next(r for r in out_tab['prsnt'] if r[0] == pf_settings.PRSNT)
+        boxes = sum(1 for o, _ in sp_[3][0][1] if o == pi.OPC['create_check_box_overlay'])
+        check(boxes == len(keys) and len(st['rows']) == len(keys), f'{keys}: 설정 화면 줄 {boxes}/{len(keys)}')
+        check(all(v in NO['var'] for r in st['rows'] for v in r['vars']), f'{keys}: 토글 변수 없음')
+        check(len(out_tab['menu'][0:len(base_tab['menu'])]) == len(base_tab['menu']), f'{keys}: 메뉴 수 바뀜')
         for k in ('var', 'str', 'qstr', 'psys', 'snd', 'trp', 'itm', 'mesh'):
             check(NO[k][:len(NB[k])] == NB[k], f'{keys}: 기존 {k} 이름 목록 바뀜')
         for f, pre in (('strings.txt', 'str_'), ('quick_strings.txt', 'qstr_')):
@@ -103,6 +126,8 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                 check(sym_ops(ops, NO) == sym_ops(sp[orig][2], NP, smap, rename, gated) and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
         pp = {r[0]: r for r in src_tab['prsnt']}
         for name, flags, mesh, trig in out_tab['prsnt'][len(base_tab['prsnt']):]:
+            if name == pf_settings.PRSNT:
+                continue
             o = pp[name]
             check(flags == o[1] and NO['mesh'][mesh] == NP['mesh'][o[2]] and len(trig) == len(o[3]), f'{keys}: 화면 {name} 머리 다름')
             for (iv, a), (iv2, b) in zip(trig, o[3]):
@@ -132,7 +157,7 @@ def main():
         print('  항등', '통과' if same else '실패')
     finally:
         shutil.rmtree(out, ignore_errors=True)
-    check(pf.read_select(pf.DEF_SELECT, cat) == [], '빌드용 선택 목록이 비어 있지 않음(F1 기준)')
+    selected = pf.read_select(pf.DEF_SELECT, cat)
 
     print('2. 기능별 이식')
     NP, NB = names(pf.DEF_SRC), names(DST); src_tab, base_tab = tables(pf.DEF_SRC), tables(DST)
@@ -151,6 +176,11 @@ def main():
         kinds = sorted({x.split('대상에 없는 ')[1].split()[0] for x in w if '대상에 없는 ' in x} | {'icon' for x in w if 'icon' in x} | {'슬롯' for x in w if '슬롯' in x} | {'PCTF 구간' for x in w if 'PCTF' in x})
         print(f'  {k}: {", ".join(kinds)} — {w[0][:90]}')
     print(f'\n이식 가능 {len(ok)}개: {", ".join(ok)}')
+    bad = [k for k in selected if k not in ok]
+    check(not bad, f'빌드 선택 목록에 이식 불가 기능: {bad}')
+    if selected:
+        print('4. 빌드 선택 목록:', ', '.join(selected))
+        check(check_port(selected, cat, src_tab, NP, base_tab, NB) is None, '빌드 선택 목록 이식 실패')
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

@@ -1,2 +1,11 @@
 # 빌드 10단계에서 이식할 pandol 기능 키(features.json). 한 줄에 하나, # 뒤는 주석.
-# 비어 있으면 이식하지 않는다(항등). 기능을 켜기 전에 F3 훅과 게임 내 확인이 필요하다.
+# 비어 있으면 이식하지 않는다(항등). 고른 기능은 설정 화면에 나오고 처음에는 꺼져 있다.
+# 2026-11-24 F2: 1단계 중 이식 가능한 8개. 훅(F3) 전이라 켜도 동작하지 않는다.
+inventory_sort
+party_sort
+auto_prisoners
+kill_count
+party_strength
+military_report
+patrol_alert
+battle_minimap
