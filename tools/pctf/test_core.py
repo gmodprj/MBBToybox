@@ -40,7 +40,8 @@ class VM:
         ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, item_count=ITEMS, sample_items=SAMPLE,
                    main_party=0, q=self.q, sid=self.sid, ek_body=5, ek_foot=6, starter=STARTER,
                    excluded=EXCLUDED, wardrobe=tagged('trp', WARDROBE), dummy=tagged('trp', DUMMY),
-                   player=tagged('trp', 0), equip_menu=tagged('menu', 386))
+                   player=tagged('trp', 0), equip_menu=tagged('menu', 386), search_holder=tagged('trp', 3990),
+                   tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600))
         self.scripts = C.build_scripts(self.o, ctx)
         self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, {}
         self.strs, self.msgs = {}, []
@@ -156,8 +157,13 @@ class VM:
                 self.names[v(0)] = self.strs.get(a[1])
             elif n == 'troop_set_plural_name':
                 self.names[(v(0), 'pl')] = self.strs.get(a[1])
-            elif n == 'str_store_string':
-                self.strs[a[0]] = self.qname.get(a[1], a[1])
+            elif n == 'str_store_string':     # 태그 없는 작은 수는 문자열 레지스터 복사
+                if a[1] in self.qname:
+                    self.strs[a[0]] = '' if self.qname[a[1]] == 'blank' else self.qname[a[1]]
+                elif isinstance(a[1], int) and 0 <= a[1] < 128:
+                    self.strs[a[0]] = self.strs.get(a[1])
+                else:
+                    self.strs[a[0]] = a[1]
             elif n == 'str_store_troop_name':
                 self.strs[a[0]] = self.names.get(v(1))
             elif n == 'str_store_troop_name_plural':
@@ -247,6 +253,12 @@ class VM:
                 self.closed = v(0) == 0
             elif n == 'jump_to_menu':
                 self.menu = a[0] & TAG_MASK
+            elif n == 'str_contains':
+                hay, needle = self.strs.get(a[0]) or '', self.strs.get(a[1]) or ''
+                if len(a) > 2 and a[2]:
+                    hay, needle = hay.lower(), needle.lower()
+                if (needle in hay) == neg:
+                    raise Fail
             elif n == 'str_is_empty':
                 if (not self.strs.get(a[0])) == neg:
                     raise Fail
@@ -332,6 +344,7 @@ def main():
 
     workshop_tests()
     screen_tests()
+    tree_count_tests()
     graph_tests()
     editor_tests()
     s10_graph_tests()
@@ -442,9 +455,9 @@ def child_spots(vm):
 
 
 def editor_tests():
-    WS, TREES, EDITOR = 0, 2, 3
+    WS, TREES, EDITOR, SEARCH = 0, 2, 3, 3990
     vm = VM()
-    ctx = dict(data=tagged('trp', DATA), pool=POOL, q=vm.q, sid=vm.sid)
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, q=vm.q, sid=vm.sid, search_holder=tagged('trp', SEARCH))
     load, event = C.build_editor(vm.o, ctx, EDITOR, TREES, WS)
     vm.run('pctf_initialize')
 
@@ -556,6 +569,28 @@ def editor_tests():
     assert all_rows() == [], '모두 Root에서 닿으면 미연결 없음'
     key(C.K_FILTER), key(C.K_FILTER), key(C.K_FILTER)
     draw()
+
+    # 이름 검색: 입력만으로는 다시 그리지 않고, 찾기를 눌러야 걸러진다. 대소문자 무시, 필터와 함께 적용
+    for p in every:
+        vm.names[POOL + p] = 'Pendor Knight' if p in every[3:6] else 'Footman'
+    vm.strs[0] = 'knight'
+    assert press(vm.slot(C.E_OV + C.K_SEARCH)) == [] and vm.names[SEARCH] == 'knight'
+    key(C.K_SEARCH_GO)
+    assert sorted(all_rows()) == sorted(every[3:6]) and vm.slot(C.UI_E_PAGE) == 0
+    key(C.K_FILTER), key(C.K_FILTER)
+    assert all(p in every[3:6] for p in all_rows())
+    key(C.K_FILTER), key(C.K_FILTER)
+    vm.strs[0] = 'nothing'
+    press(vm.slot(C.E_OV + C.K_SEARCH)), key(C.K_SEARCH_GO)
+    assert all_rows() == []
+    vm.strs[0] = ''
+    press(vm.slot(C.E_OV + C.K_SEARCH)), key(C.K_SEARCH_GO)
+    assert all_rows() == every
+    vm.strs[0] = 'knight'
+    press(vm.slot(C.E_OV + C.K_SEARCH))
+    vm.run('pctf_e_open', 1)
+    draw()
+    assert not vm.names[SEARCH] and all_rows() == every, '편집기를 새로 열면 검색어를 비운다'
 
     # 변경이 없으면 뒤로는 바로 이동
     assert key(C.K_BACK) == [TREES]
@@ -823,6 +858,151 @@ def rest_tests():
         vm.run('pctf_g_add', 3, p)              # 남는 Pool을 28개로 줄인다.
     vm.run('pctf_t_clone', 7, 6)
     assert vm.regs[0] == C.T_E_POOL and all(n(p, C.N_OWNER) != 7 for p in range(C.POOL)), 'Pool 부족이면 아무것도 바꾸지 않는다'
+
+
+def tree_count_tests():
+    WS, MAIN, TREES, EDITOR, RECRUIT, CHECK, PRESET, SETTINGS = 0, 1, 2, 3, 6, 7, 9, 10
+    vm = VM()
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, q=vm.q, sid=vm.sid, main_party=0, player=tagged('trp', 0))
+    vm.run('pctf_initialize')
+
+    def n(p, f):
+        return vm.slot(C.G_NODE_BASE + p * C.G_NODE_STRIDE + f)
+
+    def count(d):
+        vm.run('pctf_t_count', d)
+        return vm.regs[0], vm.regs[1]
+
+    # 1~20 범위, 마지막 트리가 비어 있어야 줄어든다
+    assert vm.slot(C.S_TREES) == C.TREES
+    for k in range(C.TREES + 1, C.MAX_TREES + 1):
+        assert count(1) == (0, k)
+    assert count(1) == (1, C.MAX_TREES)
+    free = [p for p in range(C.POOL) if n(p, C.N_OWNER) == 0]
+    vm.run('pctf_g_add', 19, free[0])
+    assert vm.regs[0] == C.G_OK
+    vm.run('pctf_g_set_root', 19, free[0])
+    vm.slots[C.R_BASE + 19 * C.R_STRIDE] = 1
+    vm.run('pctf_validate')
+    assert vm.regs[0] == 0
+    vm.slots[C.ACTIVE_TREE], vm.slots[C.UI_R_TREE], vm.slots[C.UI_S10_TREE], vm.slots[C.UI_T_PAGE] = 20, 19, 18, 2
+    assert count(-1) == (2, C.MAX_TREES) and vm.slot(C.S_TREES) == C.MAX_TREES
+    vm.run('pctf_t_clear', 19)
+    assert count(-1) == (0, 19)
+    assert (vm.slot(C.ACTIVE_TREE), vm.slot(C.UI_R_TREE), vm.slot(C.UI_S10_TREE), vm.slot(C.UI_T_PAGE)) == (0, 0, 18, 0)
+    assert vm.slot(C.R_BASE + 19 * C.R_STRIDE) == 0 and vm.slot(C.G_TREE_BASE + 19) == 0
+    vm.run('pctf_g_add', 19, free[0])
+    assert vm.regs[0] == C.G_E_RANGE, '사용 트리 수 밖은 거부'
+    while vm.slot(C.S_TREES) > C.TREES:
+        assert count(-1)[0] == 0
+    assert count(-1) == (2, C.TREES), '기본 트리는 노드가 있어 줄일 수 없다'
+    for t in range(1, C.TREES):
+        vm.run('pctf_t_clear', t)
+    for k in range(C.TREES - 1, 0, -1):
+        assert count(-1) == (0, k)
+    assert count(-1) == (1, 1)
+    vm.simulate_reload()
+    assert vm.slot(C.S_TREES) == 1 and vm.slot(C.S_STATE) == C.STATE_VALID
+    vm.run('pctf_reset')
+    assert vm.slot(C.S_TREES) == C.TREES and all(vm.slot(C.G_TREE_BASE + t) == 0 for t in range(C.TREES, C.MAX_TREES))
+
+    # v4 세이브: 모집 설정을 새 구역으로 옮긴다
+    old = VM()
+    old.run('pctf_initialize')
+    old.slots[C.S_VERSION] = 4
+    for k in range(C.TREES * C.R_STRIDE):
+        old.slots[C.OLD_R_BASE + k] = 100 + k
+        old.slots[C.R_BASE + k] = 0
+    old.slots[C.G_TREE_BASE + 12] = 5
+    old.names[3600 + 2] = 'Old Name'
+    old.simulate_reload()
+    assert old.names[3500 + 2] == 'Old Name' and old.names[(3500 + 2, 'pl')] == 'Old Name', '트리 이름을 새 구역으로 복사'
+    assert old.slot(C.S_VERSION) == C.VERSION and old.slot(C.S_STATE) == C.STATE_VALID
+    assert [old.slot(C.R_BASE + k) for k in range(C.TREES * C.R_STRIDE)] == [100 + k for k in range(C.TREES * C.R_STRIDE)]
+    assert all(old.slot(C.OLD_R_BASE + k) == 0 for k in range(C.TREES * C.R_STRIDE)) and old.slot(C.G_TREE_BASE + 12) == 0
+
+    # 목록 쪽 넘김: 트리 12개 -> 2쪽
+    vm.run('pctf_reset')
+    for _ in range(4):
+        count(1)
+
+    def ui(build, base, keys, screen):
+        load, event = build
+
+        def draw():
+            vm.next_ov = 0
+            for k in range(keys):
+                vm.slots[base + k] = -1
+            vm.block(load, 0, len(load), {}, [])
+
+        def key(k):
+            ov = vm.slot(base + k)
+            assert ov >= 0, f'버튼 {k} 없음'
+            vm.opened = []
+            vm.trigger = ov
+            vm.block(event, 0, len(event), {}, [])
+            if vm.opened and vm.opened[-1] == screen:
+                draw()
+            return vm.opened
+        draw()
+        return draw, key
+
+    vm.slots[C.UI_T_PAGE] = 0
+    draw, key = ui(C.build_recruit(vm.o, ctx, RECRUIT, MAIN), C.R_OV, C.R_KEYS, RECRUIT)
+    assert all(vm.slot(C.R_OV + j) >= 0 for j in range(8)) and vm.slot(C.R_OV + C.K_R_PAGE) >= 0
+    key(C.K_R_PAGE)
+    assert vm.slot(C.UI_T_PAGE) == 1 and [vm.slot(C.R_OV + j) >= 0 for j in range(8)] == [True] * 4 + [False] * 4
+    key(2)
+    assert vm.slot(C.UI_R_TREE) == 10
+    key(C.K_R_PAGE)
+    assert vm.slot(C.UI_T_PAGE) == 0, '마지막 쪽 다음은 첫 쪽'
+    draw, key = ui(C.build_check(vm.o, ctx, CHECK, MAIN, EDITOR), C.C_OV, C.C_KEYS, CHECK)
+    key(C.K_C_PAGE)
+    assert key(1) == [EDITOR] and vm.slot(C.UI_S10_TREE) == 9
+    vm.slots[C.UI_T_PAGE] = 0
+    ctx['tree_names'] = tagged('trp', 3000)
+    draw, key = ui(C.build_presets(vm.o, ctx, PRESET, MAIN), C.P_OV, C.P_KEYS, PRESET)
+    key(C.K_P_PAGE), key(3)
+    assert vm.slot(C.UI_P_TREE) == 11
+
+    # 트리 8개 이하면 쪽 버튼이 없다
+    for _ in range(4):
+        count(-1)
+    vm.slots[C.UI_T_PAGE] = 0
+    draw, key = ui(C.build_recruit(vm.o, ctx, RECRUIT, MAIN), C.R_OV, C.R_KEYS, RECRUIT)
+    assert vm.slot(C.R_OV + C.K_R_PAGE) == -1
+    vm.run('pctf_t_clear', 7)
+    count(-1)
+    draw()
+    assert [vm.slot(C.R_OV + j) >= 0 for j in range(8)] == [True] * 7 + [False]
+
+    # S60: 트리 수 버튼
+    draw, key = ui(C.build_settings(vm.o, ctx, SETTINGS, MAIN), C.SET_OV, C.SET_KEYS, SETTINGS)
+    vm.msgs = []
+    key(C.K_SET_TREE_UP)
+    assert vm.slot(C.S_TREES) == 8 and 'set_tree_done' in vm.msgs
+    vm.run('pctf_g_add', 7, [p for p in range(C.POOL) if n(p, C.N_OWNER) == 0][0])
+    key(C.K_SET_TREE_DOWN)
+    assert vm.slot(C.S_TREES) == 8 and 'set_tree_busy' in vm.msgs
+
+    # S10: 쪽 넘김 버튼과 행 -> 트리 번호
+    for _ in range(4):
+        count(1)
+    _, _, tload, tevent = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+    vm.slots[C.UI_T_PAGE] = 0
+    vm.next_ov = 0
+    vm.block(tload, 0, len(tload), {}, [])
+    page_ov = vm.slot(C.UI_SCREEN_OV + C.S10_PAGE)
+    assert page_ov >= 0
+    vm.opened, vm.trigger = [], page_ov
+    vm.block(tevent, 0, len(tevent), {}, [])
+    assert vm.slot(C.UI_T_PAGE) == 1 and vm.opened == [TREES]
+    vm.next_ov = 0
+    vm.block(tload, 0, len(tload), {}, [])
+    vm.opened, vm.trigger = [], vm.slot(C.UI_SCREEN_OV + 1)
+    vm.block(tevent, 0, len(tevent), {}, [])
+    assert vm.slot(C.UI_S10_TREE) == 9
+    C.check_slot_ranges()
 
 
 def mvp_tests():
