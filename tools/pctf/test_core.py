@@ -41,6 +41,7 @@ class VM:
                    main_party=0, q=self.q, sid=self.sid, ek_body=5, ek_foot=6, starter=STARTER,
                    excluded=EXCLUDED, wardrobe=tagged('trp', WARDROBE), dummy=tagged('trp', DUMMY),
                    player=tagged('trp', 0), equip_menu=tagged('menu', 386), search_holder=tagged('trp', 3990), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
+                   status_holder=tagged('trp', 3993), ws_name_buf=tagged('trp', 3994),
                    tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600))
         self.scripts = C.build_scripts(self.o, ctx)
         self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, {}
@@ -976,8 +977,9 @@ def tree_count_tests():
     assert vm.slot(C.UI_T_PAGE) == 1 and [vm.slot(C.R_OV + j) >= 0 for j in range(8)] == [True] * 4 + [False] * 4
     key(2)
     assert vm.slot(C.UI_R_TREE) == 10
-    key(C.K_R_PAGE)
-    assert vm.slot(C.UI_T_PAGE) == 0, '마지막 쪽 다음은 첫 쪽'
+    assert vm.slot(C.R_OV + C.K_R_PAGE) == -1 and vm.slot(C.R_OV + C.K_R_PREV) >= 0, '마지막 쪽에는 다음 버튼이 없다'
+    key(C.K_R_PREV)
+    assert vm.slot(C.UI_T_PAGE) == 0 and vm.slot(C.R_OV + C.K_R_PREV) == -1
     draw, key = ui(C.build_check(vm.o, ctx, CHECK, MAIN, EDITOR), C.C_OV, C.C_KEYS, CHECK)
     key(C.K_C_PAGE)
     assert key(1) == [EDITOR] and vm.slot(C.UI_S10_TREE) == 9
@@ -1100,6 +1102,16 @@ def mvp_tests():
     vm.gold, vm.capacity = 1000, 2
     key(C.K_R_DO), key(C.K_R_CONFIRM)
     assert 'r_err3' in vm.msgs and vm.stacks == [[POOL, 5, 0, 0]]
+    vm.gold, vm.capacity = 130, 30
+    key(C.K_R_QTY_MAX)
+    assert vm.slot(C.UI_R_QTY) == 3, '소지금 130, 1명 40 -> 최대 3'
+    vm.gold, vm.capacity = 1000, 2
+    key(C.K_R_QTY_MAX)
+    assert vm.slot(C.UI_R_QTY) == 2, '빈자리 2'
+    key(C.K_R_COST_UP100)
+    vm.run('pctf_r_cost', 0)
+    assert vm.regs[0] == 140
+    key(C.K_R_COST_DOWN100)
     for _ in range(10):
         key(C.K_R_COST_DOWN)
     vm.run('pctf_r_cost', 0)
@@ -1178,7 +1190,7 @@ def upgrade_tests():
     vm.gold = 19
     before = [list(x) for x in vm.stacks]
     vm.run('pctf_u_do', src, b, 1)
-    assert vm.regs[0] == C.U_E_QTY and vm.stacks == before and vm.gold == 19
+    assert vm.regs[0] == C.U_E_GOLD and vm.stacks == before and vm.gold == 19, '원인: 소지금'
     vm.gold = 1000
     # 연결되지 않은 대상, 파티에 없는 병종, 수량 초과 거부
     vm.run('pctf_u_do', src, 30, 1)
@@ -1186,7 +1198,13 @@ def upgrade_tests():
     vm.run('pctf_u_do', 40, 81, 1)
     assert vm.regs[0] == C.U_E_STACK
     vm.run('pctf_u_do', src, b, 4)
-    assert vm.regs[0] == C.U_E_QTY and vm.stacks == before and vm.gold == 1000
+    assert vm.regs[0] == C.U_E_UPG and vm.stacks == before and vm.gold == 1000, '원인: 승급 가능 수(7명 중 3)'
+    stack = next(x for x in vm.stacks if x[0] == POOL + src)
+    stack[3] = 7
+    vm.run('pctf_u_do', src, b, 6)
+    assert vm.regs[0] == C.U_E_HEALTHY and vm.gold == 1000, '원인: 건강한 인원(부상 2명)'
+    stack[3] = 3
+    before = [list(x) for x in vm.stacks]
 
     # 전원 승급하면 스택이 사라지고 선택이 해제된다
     vm.stacks = [[POOL + src, 2, 0, 2]]
@@ -1381,7 +1399,8 @@ def ws_list_tests():
     WS, MAIN, TREES = 0, 1, 2
     vm = VM()
     ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, equip_menu=tagged('menu', 386),
-               tree_names=tagged('trp', 3500), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992))
+               tree_names=tagged('trp', 3500), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
+               ws_name_buf=tagged('trp', 3994), player=tagged('trp', 0))
     load, event = C.build_workshop(vm.o, ctx, WS)
     vm.names[3991] = vm.names[3992] = vm.names[3990] = 'PCTF_Search'     # 병종 파일의 기본 이름
     vm.run('pctf_initialize')
@@ -1478,6 +1497,59 @@ def ws_list_tests():
     vm.run('pctf_t_count', -1)
     assert vm.slot(C.WS_FTREE) == 0
 
+    # 이름·유형 입력은 적용 전까지 보관되고, 다시 그려도 남으며, 적용·되돌리기·다른 병종 선택으로 정리된다
+    wk(C.WK_FTREE, 0), wk(C.WK_FPROF, 0)
+    fire(vm.slot(C.UI_OVERLAY + C.OV_TREE), 0)
+    p0 = selected()
+    type_slot = C.PROFILE_BASE + p0 * C.PROFILE_STRIDE + C.F_TYPE
+    old_type, old_name = vm.slot(type_slot), vm.names[POOL + p0]
+    vm.strs[0] = 'New Name'
+    assert fire(vm.slot(C.UI_OVERLAY + C.OV_BOX)) == [] and vm.names[3994] == 'New Name'
+    fire(vm.slot(C.UI_OVERLAY + C.OV_TYPE), 6)
+    assert vm.slot(type_slot) == old_type and vm.names[POOL + p0] == old_name, '적용 전에는 저장하지 않는다'
+    assert vm.slot(C.WS_OV + C.WK_REVERT) >= 0 and vm.vals[vm.slot(C.UI_OVERLAY + C.OV_TYPE)] == 6
+    assert vm.names[3994] == 'New Name', '유형을 바꿔 다시 그려도 이름 입력이 남는다'
+    fire(vm.slot(C.UI_OVERLAY + C.OV_APPLY))
+    assert vm.slot(type_slot) == 6 and vm.names[POOL + p0] == 'New Name' and 'ws_applied' in vm.msgs
+    assert vm.slot(C.WS_OV + C.WK_REVERT) == -1 and vm.slot(C.WS_EDIT_POOL) == 0
+    vm.msgs = []
+    fire(vm.slot(C.UI_OVERLAY + C.OV_APPLY))
+    assert 'ws_nothing' in vm.msgs
+    fire(vm.slot(C.UI_OVERLAY + C.OV_TYPE), 2)
+    wk(C.WK_REVERT)
+    assert vm.slot(type_slot) == 6 and vm.slot(C.WS_TYPE_BUF) == 0, '되돌리기'
+    fire(vm.slot(C.UI_OVERLAY + C.OV_TYPE), 2)
+    fire(vm.slot(C.UI_OVERLAY + C.OV_NODE), 3)
+    assert vm.slot(C.WS_TYPE_BUF) == 0 and 'ws_discarded' in vm.msgs and vm.slot(type_slot) == 6, '다른 병종을 고르면 입력을 버린다'
+    # 붙여넣기·초기화는 확인창을 거친다
+    fire(vm.slot(C.UI_OVERLAY + C.OV_NODE), 0)
+    p0 = selected()
+    fire(vm.slot(C.UI_OVERLAY + C.OV_SRC))
+    fire(vm.slot(C.UI_OVERLAY + C.OV_NODE), 4)
+    p1 = selected()
+    fire(vm.slot(C.UI_OVERLAY + C.OV_PASTE))
+    assert vm.slot(C.WS_DIALOG) == 1 and vm.names[POOL + p1] != vm.names[POOL + p0]
+    assert vm.slot(C.UI_OVERLAY + C.OV_NODE) == -1 and vm.slot(C.WS_OV + C.WK_OK) >= 0, '확인창에는 실행·취소만'
+    wk(C.WK_CANCEL)
+    assert vm.slot(C.WS_DIALOG) == 0 and vm.names[POOL + p1] != vm.names[POOL + p0]
+    fire(vm.slot(C.UI_OVERLAY + C.OV_PASTE)), wk(C.WK_OK)
+    assert vm.names[POOL + p1] == vm.names[POOL + p0] and 'ws_cloned' in vm.msgs
+    fire(vm.slot(C.UI_OVERLAY + C.OV_RESET))
+    assert vm.slot(C.WS_DIALOG) == 2 and vm.names[POOL + p1] == vm.names[POOL + p0]
+    wk(C.WK_OK)
+    assert 'ws_was_reset' in vm.msgs and vm.slot(C.WS_DIALOG) == 0
+
+    # 최근 결과 줄: 이벤트 알림을 보관하고 다음 그리기에서 한 번 보인 뒤 비운다
+    sload, sevent = C.with_status(vm.o, dict(ctx, status_holder=tagged('trp', 3993)), load, event)
+    assert sload[0][0] == vm.o['set_fixed_point_multiplier']
+    dm = [k for k, op_ in enumerate(sevent) if op_[0] == vm.o['display_message']]
+    assert dm and all(sevent[k + 2][0] == vm.o['troop_set_name'] for k in dm)
+    vm.names[3993] = 'done'
+    vm.next_ov = 0
+    before = vm.next_ov
+    vm.block(sload[:16], 0, 16, {}, [])
+    assert vm.next_ov == before + 1 and not vm.names[3993], '한 번 보이고 비운다'
+
     # 트리 관리에서 공방 열기: 그 트리의 Root를 고르고 트리 필터를 건다
     _, _, tload, tevent = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
     vm.slots[C.UI_S10_TREE] = 2
@@ -1550,6 +1622,18 @@ def tree_filter_tests():
     vm.opened, vm.trigger = [], 100 + C.S01_TREES
     vm.block(main_event, 0, len(main_event), {}, [])
     assert vm.opened == [TREES] and vm.slot(C.T_FILTER) == 0 and not vm.names[3992]
+
+    # 고른 트리가 걸러진 목록에 없으면 첫 줄로 옮기고, 보이는 트리가 없으면 동작 버튼을 숨긴다
+    vm.slots[C.UI_S10_TREE] = 9
+    vm.slots[C.UI_T_PAGE] = 0
+    vm.slots[C.T_FILTER] = 1
+    draw()
+    assert vm.slot(C.UI_S10_TREE) == 0 and vm.slot(C.UI_SCREEN_OV + C.S10_CLEAR) >= 0
+    vm.names[3992] = 'zzz'
+    draw()
+    assert vm.slot(C.UI_SCREEN_OV + C.S10_CLEAR) == -1 and vm.slot(C.UI_SCREEN_OV + C.S10_BACK) >= 0
+    vm.names[3992] = ''
+    vm.slots[C.T_FILTER] = 0
 
 
 def equipment_tests():
