@@ -3,10 +3,12 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
-사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay]
-build\pandol_overlay가 있으면 마지막에 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 이 단계를 건너뛴다.
+사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf]
+build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
+9단계에서 PCTF 생성기(tools\pctf\core_patch.py)를 적용한다. -NoPctf는 9단계를 건너뛴다(PCTF 미적용 원본이 필요할 때).
+오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
-param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay)
+param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $buildRoot = Join-Path $repoRoot 'build'
@@ -113,6 +115,29 @@ if ($NoOverlay) {
   Invoke-PyTool @("$toolDir\validate.py", $Dst)
 } else {
   Step '8. 한글화·pandol 이관 오버레이: 없음 (기본 통합 모듈만 빌드)'
+}
+
+# 9단계부터는 생성기 패치. 각 생성기는 앞 단계까지 만든 모듈 txt를 입력으로 받아 build\ 아래에 결과를 쓰고,
+# 바뀐 txt만 모듈로 복사한다. 순서: 기본 모듈 → 오버레이 → PCTF → (이후 pandol 기능 패치)
+function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName) {
+  $out = Join-Path $buildRoot $outName
+  if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+  Invoke-PyTool @($script, $Dst, $out)
+  $n = 0
+  foreach ($f in Get-ChildItem $out -Filter '*.txt') {
+    $cur = Join-Path $Dst $f.Name
+    if (-not (Test-Path -LiteralPath $cur) -or (Get-FileHash $cur).Hash -ne (Get-FileHash $f.FullName).Hash) {
+      Copy-Item $f.FullName $cur -Force; $n++; Write-Output "  $name 반영: $($f.Name)"
+    }
+  }
+  Need ($n -gt 0) "$name 패치가 아무 파일도 바꾸지 않음"
+  Invoke-PyTool @("$toolDir\validate.py", $Dst)
+}
+if ($NoOverlay -or $NoPctf) {
+  Step '9. PCTF(커스텀 병종 트리): 건너뜀'
+} else {
+  Step '9. PCTF(커스텀 병종 트리) 생성기 적용'
+  Invoke-TxtPatch 'PCTF' (Join-Path $repoRoot 'tools\pctf\core_patch.py') 'pctf_build'
 }
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
