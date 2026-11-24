@@ -17,7 +17,7 @@ DATA, POOL, HOLDERS = 1209, 1210, 1480
 ITEMS = 2834
 SAMPLE = [1190, 1469, 822, 541, 748]
 STARTER = [737, 1392]
-ITEM_TYPES = {1190: 2, 1469: 7, 822: 12, 541: 13, 748: 14, 737: 14, 1392: 4, 100: 2, 101: 2, 102: 2, 103: 1, 104: 2}
+ITEM_TYPES = {823: 12, 1190: 2, 1469: 7, 822: 12, 541: 13, 748: 14, 737: 14, 1392: 4, 100: 2, 101: 2, 102: 2, 103: 1, 104: 2}
 UNIQUE = {101}
 EXCLUDED = [(102, 103)]
 WARDROBE, DUMMY = HOLDERS + C.POOL, HOLDERS + C.POOL + 1
@@ -26,6 +26,24 @@ CAPACITY = 25
 
 class Fail(Exception):
     pass
+
+
+class Bag(list):
+    """착용 아이템 목록. 칸 순서와 무관하게 비교한다."""
+    def __eq__(self, other):
+        return sorted(self) == sorted(other)
+
+
+class Worn:
+    """병종이 실제로 착용한 아이템(착용 칸 0~9)."""
+    def __init__(self, vm):
+        self.vm = vm
+
+    def __getitem__(self, t):
+        return Bag(i for i in (self.vm.gear.get((t, k), -1) for k in range(C.EQUIP_SLOTS)) if i >= 0)
+
+    def __contains__(self, t):
+        return bool(self[t])
 
 
 class VM:
@@ -47,7 +65,7 @@ class VM:
                    status_holder=tagged('trp', 3993), ws_name_buf=tagged('trp', 3994),
                    tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600))
         self.scripts = C.build_scripts(self.o, ctx)
-        self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, {}
+        self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, Worn(self)
         self.strs, self.msgs = {}, []
         self.gear, self.player, self.screen = {}, 0, None
         self.upg = {}
@@ -177,16 +195,21 @@ class VM:
                 self.strs[a[0]] = self.names.get((v(1), 'pl'))
             elif n == 'str_store_item_name':
                 self.strs[a[0]] = v(1)
-            elif n == 'troop_clear_inventory':
+            elif n == 'troop_clear_inventory':      # 엔진처럼 착용 칸은 비우지 않는다
                 self.inv[v(0)] = []
-                self.equip[v(0)] = []
             elif n == 'troop_add_item':
                 self.inv.setdefault(v(0), []).append(v(1))
-            elif n == 'troop_equip_items':
-                self.equip[v(0)] = list(self.inv.get(v(0), []))
-                if v(0) == DUMMY:
-                    for item in self.inv.get(DUMMY, []):
-                        self.gear[(DUMMY, {14: 6, 4: 0}.get(ITEM_TYPES.get(item), 0))] = item
+            elif n == 'troop_equip_items':          # 엔진처럼 빈 착용 칸만 채운다(찬 칸은 유지)
+                rest = []
+                for item in self.inv.get(v(0), []):
+                    typ = ITEM_TYPES.get(item)
+                    spots = range(4) if typ in C.WEAPON_TYPES else [k for k, t in C.ARMOR_SLOT_TYPE.items() if t == typ]
+                    free = [k for k in spots if self.gear.get((v(0), k), -1) < 0]
+                    if free:
+                        self.gear[(v(0), free[0])] = item
+                    else:
+                        rest.append(item)
+                self.inv[v(0)] = rest
             elif n == 'troop_get_inventory_slot':
                 self.put(a[0], self.gear.get((v(1), v(2)), -1), loc)
             elif n == 'troop_set_inventory_slot':
@@ -309,7 +332,8 @@ class VM:
             self.names.pop(POOL + p, None)
             self.names.pop((POOL + p, 'pl'), None)
             self.inv.pop(POOL + p, None)
-            self.equip.pop(POOL + p, None)
+            for k in range(C.EQUIP_SLOTS):
+                self.gear.pop((POOL + p, k), None)
         self.run('wse_savegame_loaded')
 
 
@@ -372,6 +396,7 @@ def main():
     mvp_tests()
     rest_tests()
     preset_tests()
+    equip_copy_tests()
     print('Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
 
 
@@ -1739,6 +1764,59 @@ def equipment_tests():
     assert field(vm, 0, C.F_EQUIP_SET) == 0 and vm.equip[POOL] == STARTER
     vm.run('pctf_validate')
     assert vm.regs[0] == 0
+
+
+def equip_copy_tests():
+    """공방에서 A 장비를 B에 붙여넣은 뒤 B 장비를 바꾸면 B의 실제 착용 장비가 바뀐 것이어야 한다."""
+    vm = VM()
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, equip_menu=tagged('menu', 386),
+               tree_names=tagged('trp', 3500), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
+               ws_name_buf=tagged('trp', 3994), player=tagged('trp', 0))
+    load, event = C.build_workshop(vm.o, ctx, 0)
+    vm.run('pctf_initialize')
+    for p in range(C.POOL):
+        vm.names[POOL + p] = f'troop {p:03d}'
+
+    def draw():
+        vm.next_ov, vm.items, vm.vals = 0, {}, {}
+        vm.block(load, 0, len(load), {}, [])
+
+    def fire(ov, value=0):
+        vm.opened, vm.trigger, vm.trigger2 = [], ov, value
+        vm.block(event, 0, len(event), {}, [])
+        if 0 in vm.opened:
+            draw()
+
+    def edit(gear):
+        fire(vm.slot(C.UI_OVERLAY + C.OV_EQUIP))
+        vm.run('pctf_eq_open', 0)
+        for ek, item in gear.items():
+            vm.gear[(DUMMY, ek)] = item
+        vm.run('pctf_eq_collect')
+        vm.run('pctf_eq_end')
+        draw()
+
+    draw()
+    fire(vm.slot(C.UI_OVERLAY + C.OV_NODE), 0)
+    edit({0: 1190, 4: 822, 5: 541})
+    assert vm.equip[POOL] == [1190, 822, 541, 737]
+    fire(vm.slot(C.UI_OVERLAY + C.OV_SRC))
+    fire(vm.slot(C.UI_OVERLAY + C.OV_NODE), 4)
+    fire(vm.slot(C.UI_OVERLAY + C.OV_PASTE))
+    fire(vm.slot(C.WS_OV + C.WK_OK))
+    assert vm.equip[POOL + 4] == [1190, 822, 541, 737], '붙여넣기'
+    # 찬 칸을 다른 아이템으로 바꾸고, 다른 칸은 비운다
+    edit({4: 823, 5: -1, 0: 1469})
+    assert vm.equip[POOL + 4] == [1469, 823, 737], ('바꾼 장비가 실제 착용에 반영', vm.equip[POOL + 4])
+    assert vm.equip[POOL] == [1190, 822, 541, 737], '원본은 그대로'
+    # 기본 장비로 되돌리면 이전 착용이 남지 않는다
+    vm.run('pctf_default_equipment', 4)
+    assert vm.equip[POOL + 4] == STARTER
+    # 로드 복원도 같은 결과
+    edit({4: 823})
+    want = vm.equip[POOL + 4]
+    vm.simulate_reload()
+    assert vm.equip[POOL + 4] == want
 
 
 if __name__ == '__main__':

@@ -85,14 +85,14 @@
 | 항목 | 내용 |
 | --- | --- |
 | 무엇 | 미리 등록한 Pool 병종 270개로 트리(1~20개)를 짜고, 전용 화면으로 승급·모집·능력치·장비·이름·유형을 편집하는 싱글 전용 모드 |
-| 설치본 | `build\pctf_ux2` → Complete의 `troops`·`scripts`·`menus`·`presentations`·`quick_strings`. 병종 1,909개, 스크립트 853개, 메뉴 3개, Presentation 12개, 세이브 데이터 v5 |
+| 설치본 | `build\pctf_ux2` → Complete의 `troops`·`scripts`·`menus`·`presentations`·`quick_strings`. 병종 1,909개, 스크립트 853개, 메뉴 3개, Presentation 12개, 세이브 데이터 v5. 2026-11-24 장비 적용 수정은 설치된 `scripts.txt`의 `pctf_apply_equipment`·`pctf_sample_edit` 두 줄만 교체(설치 모듈에는 pandol 기능 이식분도 있어 생성기 출력 파일을 통째로 복사하면 안 됨) |
 | 진입 | 캠프 → 행동 → `병종 공방 (PCTF)` → `PCTF 열기` |
 | 재빌드 | 전체 빌드의 9단계가 자동 적용(2절). 생성기만 따로 돌릴 때는 `py -I -X utf8 tools\pctf\core_patch.py <PCTF 미적용 모듈> build\<새 폴더>` 후 바뀐 txt만 복사. 입력은 반드시 PCTF 미적용 상태(`-NoPctf` 빌드 또는 `backup\pctf_proto_2026-11-23\module`). 이미 적용된 입력은 생성기가 거부한다 |
 | 시험 | `py -I -X utf8 tools\pctf\test_core.py` (실제 빌드로 12개 화면의 최근 결과 줄도 확인) |
 | 결과 문서 | `reports/Mount & Blade Warband PoP PCTF MVP 정리 (트리 편집·전용 승급·모집·능력치·장비).md` |
 | 진행 기록 | `docs/ui/08-implementation-tracking.md`(단계 3~8.9, 화면별 상태, 명세 미달) |
 | 검증 | 단계마다 에이전트가 게임을 직접 조작해 확인. 독립 검증 세션(Fable 5.2) 2회, 지적은 모두 반영. 실제 전투는 사용자 지시로 제외 |
-| 복구 | 설치마다 직전 파일과 세이브를 `backup\pctf_*_2026-11-24`에 둠(최신 모듈 `pctf_ux2`, 최신 세이브 `pctf_ux`). PCTF 전체 제거는 `backup\pctf_proto_2026-11-23\module`의 파일 5개로 되돌림 |
+| 복구 | 설치마다 직전 파일과 세이브를 `backup\pctf_*_2026-11-24`에 둠(최신 모듈 `pctf_eqfix`, 최신 세이브 `pctf_eqbug`). PCTF 전체 제거는 `backup\pctf_proto_2026-11-23\module`의 파일 5개로 되돌림 |
 | 세이브 | 시험은 `sg01`(Ester1)로만, 저장하지 않고 강제 종료 후 해시 비교. `sg00`은 실제 진행 세이브라 시험에 쓰지 않음. `sg01`은 저장 검증 때 바뀐 상태로, 검증 전 상태는 `backup\pctf_mvp_2026-11-24\Savegames\sg01.sav`(에이전트는 세이브 폴더 쓰기 `Permission denied`라 사용자가 복사해야 함) |
 | 재빌드 | 해결(2026-11-24 F0). 오버레이는 PCTF 미적용 기준으로 두고 9단계에서 생성기로 PCTF를 붙인다 |
 
