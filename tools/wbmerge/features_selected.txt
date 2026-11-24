@@ -28,3 +28,5 @@ faction_restoration
 enemy_land_slow
 prisoner_escape
 village_assistance
+# 2026-11-24 대화 훅: 신규 마을 모병(계약 용병단은 전용 템플릿·병종 필요로 보류)
+village_recruit

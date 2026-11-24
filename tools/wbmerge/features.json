@@ -729,11 +729,155 @@
     "var:g_the_new_system_of_update_volunteer_troops",
     "script:update_volunteer_troops_in_village_new"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "script:change_player_relation_with_center",
+     "anchor": [
+      "call_script update_volunteer_troops_in_village :l0"
+     ],
+     "mode": "replace",
+     "src": "script:change_player_relation_with_center",
+     "src_from": [
+      "try_begin",
+      "!eq g_the_new_system_of_update_volunteer_troops 0"
+     ],
+     "blocks": 1
+    },
+    {
+     "type": "splice",
+     "target": "simple:",
+     "target_simple": [
+      "call_script update_mercenary_units_of_towns",
+      "call_script update_ransom_brokers",
+      "call_script update_tavern_travellers"
+     ],
+     "anchor": [
+      "call_script update_volunteer_troops_in_village :l0"
+     ],
+     "mode": "replace",
+     "src": "simple:",
+     "src_simple": [
+      "call_script update_mercenary_units_of_towns",
+      "call_script update_ransom_brokers",
+      "call_script update_tavern_travellers"
+     ],
+     "src_from": [
+      "try_begin",
+      "!eq g_the_new_system_of_update_volunteer_troops 0"
+     ],
+     "blocks": 1
+    },
+    {
+     "type": "splice",
+     "target": "menu:menu_recruit_volunteers",
+     "part": "head",
+     "mode": "all",
+     "src": "menu:menu_recruit_volunteers",
+     "src_part": "head",
+     "src_all": true,
+     "expect": [
+      "party_get_slot :l0 current_town 92",
+      "party_get_slot :l1 current_town 93",
+      "party_get_free_companions_capacity :l2 p_main_party",
+      "store_troop_gold :l3 trp_player",
+      "store_div :l4 :l3 20",
+      "assign :l5 :l2",
+      "val_min :l5 :l4",
+      "try_begin",
+      "gt :l5 0",
+      "val_min :l1 :l5",
+      "end_try",
+      "assign reg5 :l1",
+      "assign reg7 0",
+      "try_begin",
+      "gt :l1 :l4",
+      "assign reg7 1",
+      "end_try",
+      "try_begin",
+      "eq :l1 0",
+      "str_store_string 18 qstr_No_one_here_seems_to",
+      "else_try_begin",
+      "store_mul reg6 :l1 20",
+      "str_store_troop_name_by_count 3 :l0 :l1",
+      "try_begin",
+      "eq reg5 1",
+      "str_store_string 18 qstr_One_{s3}_volunteer_t",
+      "else_try_begin",
+      "str_store_string 18 qstr_{reg5}_{s3}_voluntee",
+      "end_try",
+      "set_background_mesh mesh_pic_recruits",
+      "end_try"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "menu:menu_recruit_volunteers",
+     "part": "option:mno_recruit_them:cons",
+     "mode": "all",
+     "src": "menu:menu_recruit_volunteers",
+     "src_part": "option:mno_recruit_them:cons",
+     "src_all": true,
+     "expect": [
+      "call_script village_recruit_volunteers_recruit",
+      "jump_to_menu menu_village"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "dlg:dlga_village_elder_recruit_start:village_elder_talk",
+     "part": "cond",
+     "mode": "all",
+     "src": "dlg:dlga_village_elder_recruit_start:village_elder_talk",
+     "src_part": "cond",
+     "src_all": true,
+     "expect": [
+      "party_get_slot :l0 current_town 93",
+      "party_get_free_companions_capacity :l1 p_main_party",
+      "val_min :l0 :l1",
+      "store_troop_gold :l2 trp_player",
+      "store_div :l3 :l2 20",
+      "val_min :l0 :l3",
+      "!gt :l0 0"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "dlg:dlga_village_elder_recruit_start:village_elder_recruit_decision",
+     "part": "cond",
+     "mode": "all",
+     "src": "dlg:dlga_village_elder_recruit_start:village_elder_recruit_decision",
+     "src_part": "cond",
+     "src_all": true,
+     "expect": [
+      "party_get_slot :l0 current_town 93",
+      "party_get_free_companions_capacity :l1 p_main_party",
+      "val_min :l0 :l1",
+      "store_troop_gold :l2 trp_player",
+      "store_div :l3 :l2 20",
+      "val_min :l0 :l3",
+      "assign temp :l0",
+      "assign reg5 :l0",
+      "store_add reg7 :l0 -1"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "dlg:dlga_village_elder_recruit_decision:village_elder_pretalk",
+     "part": "cons",
+     "mode": "all",
+     "src": "dlg:dlga_village_elder_recruit_decision:village_elder_pretalk",
+     "src_part": "cons",
+     "src_all": true,
+     "expect": [
+      "call_script village_recruit_volunteers_recruit"
+     ]
+    }
+   ],
    "toggles": [
     "g_the_new_system_of_update_volunteer_troops"
    ],
-   "note": "훅이 대화(촌장 모병) 3곳, game_start, 관계 변화, 모병 메뉴, 단순 트리거에 걸쳐 있음. 대화 훅이 필요해 보류(2026-11-24)."
+   "note": "훅 7곳: 관계 변화 스크립트, 72시간 지원병 갱신 트리거, 모병 메뉴 본문·모집 옵션, 촌장 대화 3줄(조건 2·결과 1). 모두 pandol 판이 \"켜짐이면 신규 방식, 꺼짐이면 기존 방식(가격 20)\" 분기라 꺼져 있으면 Complete와 같다. 영지 관리인 대화(steward_menu2)는 Complete에 없어 제외."
   },
   {
    "key": "prisoner_system",
@@ -1078,7 +1222,7 @@
    "toggles": [
     "g_merc_group_cd"
    ],
-   "note": "훅이 대화 3곳(몸값 중개인·홀 경비대), 캐릭터 보고 메뉴, 단순·일반 트리거에 걸쳐 있음. 대화 훅이 필요해 보류(2026-11-24)."
+   "note": "대화 외에도 pandol 전용 부대 템플릿(pt_merc_group)과 기사단 병종(trp_Order_Sergeant_*), pandol 대화 상태 흐름이 필요해 이식 불가(2026-11-24). 보류."
   },
   {
    "key": "start_as_lord",

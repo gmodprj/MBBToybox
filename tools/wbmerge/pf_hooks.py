@@ -186,7 +186,29 @@ class Module:
             return o[1] if which == 'cond' else o[3]
         if kind == 'simple':
             return self.simple()[int(name)][1]
+        if kind == 'dlg':
+            d = self.dialog(name)
+            return d['cond'] if part == 'cond' else d['cons']
         raise pi.PortError(f'처리할 수 없는 대상 {target}')
+
+    def dialogs(self):
+        """대화 줄: {id: [dict(line, toks, cond, text_at, cons, rest_at)]} (같은 id가 여럿일 수 있음)"""
+        if getattr(self, '_dialogs', None) is None:
+            L = pf.raw_lines(os.path.join(self.d, 'conversation.txt')); out = {}
+            for k in range(2, len(L)):
+                t = L[k].split()
+                if len(t) < 4 or not t[0].startswith('dlga_'):
+                    continue
+                c, i = parse_block(t, 3); cs, j = parse_block(t, i + 2)
+                out.setdefault(t[0], []).append(dict(line=k, toks=t, cond=c, text_at=i, cons=cs, rest_at=j))
+            self._dialogs = out
+        return self._dialogs
+
+    def dialog(self, name):
+        hits = self.dialogs().get(name, [])
+        if len(hits) != 1:
+            raise pi.PortError(f'대화 {name} {len(hits)}줄(1줄이어야 함)')
+        return hits[0]
 
     def sym(self, ops):
         return [sym(o, self.N, self.kinds) for o in ops]
@@ -277,6 +299,8 @@ def collect(p, keys, catalog):
                 if 'ops' in h:
                     # 기호로 직접 쓴 연산(pandol 이름 기준)을 조립해 변환한다
                     block = p.remap(assemble(h['ops'], src, w), w)
+                elif h.get('src_all'):
+                    block = p.remap(src.part(sref, h.get('src_part', 'head')), w)
                 else:
                     sops = src.part(sref, h.get('src_part', 'head'))
                     a = find(sops, h['src_from'], src.N, src.kinds, w + ' 원본'); b = blocks_from(sops, a, h.get('blocks', 1), w)
@@ -293,11 +317,16 @@ def collect(p, keys, catalog):
                     block = relocal(block, h['fresh_locals_from'], max(locals_in(tops) | {-1}) + 1)
                 if h['mode'] == 'end':
                     at, cut = len(tops), 0
+                elif h['mode'] == 'all':
+                    # 부분 전체 교체: 대상이 expect(기호)와 같을 때만(원본이 바뀌었으면 중단)
+                    if 'expect' in h and dst.sym(tops) != list(h['expect']):
+                        raise pi.PortError(f'{w}: 대상 {tgt} {part}가 기대와 다름')
+                    at, cut = 0, len(tops)
                 else:
                     at = find(tops, h['anchor'], dst.N, dst.kinds, w + ' 대상'); cut = len(h['anchor']) if h['mode'] == 'replace' else 0
                     if h['mode'] == 'after':
                         at += len(h['anchor'])
-                    elif h['mode'] not in ('before', 'replace'):
+                    elif h['mode'] not in ('before', 'replace', 'all'):
                         raise pi.PortError(f'{w}: 알 수 없는 mode {h["mode"]}')
                 edits.append(dict(kind='splice', key=key, target=tgt, part=part, at=at, cut=cut, ops=block))
             elif t == 'replace_record':
@@ -375,6 +404,18 @@ def apply(out, edits, simple_layout=None):
         changed = True
     if changed:
         write_lines(os.path.join(out, 'menus.txt'), M)
+    # 대화
+    dl = {tgt[4:]: {} for (tgt, part) in new_parts if tgt.startswith('dlg:')}
+    for (tgt, part), ops in new_parts.items():
+        if tgt.startswith('dlg:'):
+            dl[tgt[4:]][part] = ops
+    if dl:
+        Cv = read_lines(os.path.join(out, 'conversation.txt'))
+        for name, ch in dl.items():
+            d = mod.dialog(name); t = d['toks']
+            cond = ch.get('cond', d['cond']); cons = ch.get('cons', d['cons'])
+            Cv[d['line']] = ' '.join(t[:3] + block_tokens(cond) + t[d['text_at']:d['text_at'] + 2] + block_tokens(cons) + t[d['rest_at']:]) + ' '
+        write_lines(os.path.join(out, 'conversation.txt'), Cv)
     # 단순 트리거
     T = read_lines(os.path.join(out, 'simple_triggers.txt')); changed = False
     for (tgt, part), ops in new_parts.items():
