@@ -19,7 +19,17 @@
   "pf_ui_cb_party_strength",
   "pf_ui_cb_military_report",
   "pf_ui_cb_patrol_alert",
-  "pf_ui_cb_battle_minimap"
+  "pf_ui_cb_battle_minimap",
+  "pf_g_horses_fade_out",
+  "pf_g_blood_inc",
+  "pf_g_horse_speed_system",
+  "pf_g_agent_fall_off_the_horse",
+  "pf_g_lance_broke",
+  "pf_ui_cb_horses_fade_out",
+  "pf_ui_cb_blood_inc",
+  "pf_ui_cb_horse_speed",
+  "pf_ui_cb_fall_damage",
+  "pf_ui_cb_lance_break"
  ],
  "simple": [
   "party_strength#0"

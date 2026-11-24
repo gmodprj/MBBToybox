@@ -8,3 +8,9 @@ kill_count
 military_report
 patrol_alert
 battle_minimap
+# 2026-11-24 F4: 2단계 전투 옵션 5개(battle_horn은 사기 시스템 의존, perform_soldier는 pandol 전용 병종 필요로 제외)
+horses_fade_out
+blood_inc
+horse_speed
+fall_damage
+lance_break

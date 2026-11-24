@@ -157,11 +157,17 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
         def rename(k, nm):
             return pf.PREFIX + nm.split('#')[0] if k in pf.RENAMED and pf.PREFIX + nm.split('#')[0] in added.get(k, ()) else nm
         sp = {n: r for n, r in zip(NP['script'], src_tab['script'])}
+        import pf_hooks
+        drops = {h['script']: set(h['drop']) for k in keys for h in cat[k].get('hooks', []) if h['type'] == 'script_drop'}
+        psym = pf_hooks.Module(pf.DEF_SRC, NP)
         for name, flag, ops in out_tab['script'][len(base_tab['script']):]:
             orig = name[len(pf.PREFIX):]
             check(orig in sp, f'{keys}: 원본 없는 스크립트 {name}')
             if orig in sp:
-                check(sym_ops(ops, NO) == sym_ops(sp[orig][2], NP, smap, rename, gated) and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
+                src_ops = sp[orig][2]
+                if orig in drops:      # script_drop 훅으로 뺀 연산은 기대값에서도 뺀다
+                    src_ops = [o for o, s in zip(src_ops, psym.sym(src_ops)) if s not in drops[orig]]
+                check(sym_ops(ops, NO) == sym_ops(src_ops, NP, smap, rename, gated) and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
         pp = {r[0]: r for r in src_tab['prsnt']}
         for name, flags, mesh, trig in out_tab['prsnt'][len(base_tab['prsnt']):]:
             if name == pf_settings.PRSNT:
