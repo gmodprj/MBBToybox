@@ -54,6 +54,8 @@
 - 키 추출·비교 도구: `tools/l10n/`.
 - 로컬 `Modules\pandol`의 `languages\en`은 영어가 아니라 한국어 CSV이고(2026-11-23 확인), 모듈 폰트 `Data\font_data.xml`·`Textures\font.dds`에 한글 2,350자가 있다. `cns`·`cnt`는 서로 같은 중국어 파일이다. Complete 키 대비 재사용 94.4%이고, 2026-11-23 품질 수정과 누락 번역까지 거친 1.9만 키(96.9%)와 `item_modifiers`·`skins`를 Complete `languages\en`에 적용했다(사용자가 게임 표시 문제없음을 확인). pandol CSV에는 txt 원문이 같아도 다른 내용이 붙은 키가 있다(숫자만 있는 `qstr_*`, 안내 페이지 등). 상세는 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 - txt의 `{!}` 접두 문자열은 CSV 번역 대상이 아니다. 2026-11-23 Complete의 화면 표시 문자열 207개는 `{!}`를 유지한 채 txt 글자를 UTF-8 한국어로 교체했다(WSE2 x64에서 로드·세이브·정상 종료 확인, 사용자가 화면 표시 문제없음을 확인).
+- 세이브 파일의 병종 기록(WSE2 x64, 2026-11-23 바이트 비교): 슬롯, 능력치, 숙련도, 스킬은 기록된다. 이름 문자열과 일반 병종의 편집 장비는 기록되지 않았고, 재로드하면 이름은 `troops.txt` 기본값으로 돌아가고 인벤토리 첫 칸이 빈다(게임 화면 확인). 슬롯과 STR은 재로드 뒤 유지된다. 영웅 병종의 이름은 세이브에 기록되어 재로드 뒤 유지된다. WSE2의 `wse_savegame_loaded`는 로드마다 호출되고, 여기서 일반 병종 이름·인벤토리를 재적용할 수 있다. Presentation 텍스트 상자의 한글 입력도 동작한다. 일반 병종도 `troop_add_item` 뒤 `troop_equip_items`를 호출해야 착용 칸과 파티 화면 외형이 바뀐다(2026-11-23 게임 내 확인, 전투 착용은 사용자 확인). 슬롯 배열은 0번부터 통째로 저장되어 높은 번호의 슬롯 하나가 병종당 약 8KB를 차지한다. 병종 1,750개(541개 추가)로 새 게임 시작과 저장·재로드가 동작한다. 기존 세이브는 병종 4개가 추가된 모듈에서 로드·저장됐다.
+- `Modules\pandol`의 일부 txt(`scripts`·`factions` 등)는 UTF-8 BOM + LF이고 Complete는 CRLF다. `wbfmt.read_lines`로 직접 읽으면 해당 파일의 레코드가 0개로 잡히므로 BOM 제거와 LF 분할이 필요하다(2026-11-24 확인).
 - 트리거 값: `ti_on_agent_hit` -28, `ti_on_init_item` -50, `ti_on_weapon_attack` -51, `ti_on_missile_hit` -52, `ti_on_shield_hit` -80 (wreck `integrated/header_triggers.py`).
 
 - 창작마당 모듈 폴더를 직접 수정하면 Steam 업데이트·검증 시 되돌아감 → `Modules`로 복사해 작업.
@@ -88,6 +90,8 @@
 - `reports/Mount & Blade Warband PoP 한글화 정리 (자료 조사·번역 범위·작업 계획).md` — Nov 20, 2026 (초기 조사. 실제 한글화는 아래 pandol 문서로 대체됨)
 - `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md` — Nov 23, 2026 (pandol 한국어 재사용, 아이템 1,170개·효과·설명·획득 경로 이관, 재빌드 오버레이)
 - `reports/Mount & Blade Warband PoP PCTF 사전 조사 정리 (엔진 제약·승급 구조·설계 수정점).md` — Nov 23, 2026 (커스텀 병종 시스템 사전 조사. 승급 대상·병종 플래그를 쓰는 연산은 Native 헤더와 WSE2 SDK에 없음, 승급 대상은 병종당 최대 2개)
+- `reports/Mount & Blade Warband PoP PCTF MVP 정리 (트리 편집·전용 승급·모집·능력치·장비).md` — Nov 24, 2026 (PCTF MVP 게임 내 검증. 승급 대상 쓰기 연산이 없어 안내 병종 + `game_get_upgrade_cost` 차단 + 전용 승급 화면으로 구현, 게임 버튼에 `overlay_set_size` 금지, 게임 창 클릭은 누름·뗌 분리 필요, 세이브 폴더는 외부 프로그램 쓰기 거부)
 - `reports/Mount & Blade Warband PoP PCTF Phase 0 Audit 정리 (병종 ID·슬롯·승급·메뉴).md` — Nov 23, 2026 (Complete 기준 병종 ID·슬롯·승급·메뉴 Audit. Complete는 WSE2 전용 연산을 쓰지 않음, 재현 도구 `tools/pctf/phase0_audit.py`)
+- `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md` — Nov 24, 2026 (pandol 전용 기능 62개 분류와 단계별 이관 계획. C·P는 병종 슬롯 16개와 부대 슬롯 2개를 서로 다른 뜻으로 사용)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)
