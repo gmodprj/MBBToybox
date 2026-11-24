@@ -249,7 +249,19 @@
     "var:g_horses_fade_out",
     "script:horses_fade_out"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_horses_fade_out 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits"
+     ]
+    }
+   ],
    "toggles": [
     "g_horses_fade_out"
    ]
@@ -262,10 +274,37 @@
     "var:g_blood_inc",
     "script:blood_inc"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_blood_inc 0"
+     ],
+     "targets": [
+      "mst_bandits_at_night",
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_castle",
+      "mst_besiege_inner_battle_town_center",
+      "mst_castle_attack_walls_defenders_sally",
+      "mst_castle_attack_walls_belfry",
+      "mst_castle_attack_walls_ladder",
+      "mst_sneak_caught_fight",
+      "mst_bandit_lair"
+     ],
+     "drop": [
+      "eq astraea_aid_snd 3",
+      "particle_system_burst psys_astraea_blessing 22 100",
+      "display_log_message qstr_Astraea_blessing 3211208"
+     ]
+    }
+   ],
    "toggles": [
     "g_blood_inc"
-   ]
+   ],
+   "note": "pandol은 아스트라이아 축복(astraea_aid_snd=3)일 때만 동작. Complete는 이 값의 설정 경로가 달라 조건·문구·파티클을 빼고 60초마다 강철 피부만큼 회복만 이식."
   },
   {
    "key": "horse_speed",
@@ -274,7 +313,24 @@
    "seeds": [
     "var:g_horse_speed_system"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "try_for_agents :l0",
+      "agent_is_alive :l0",
+      "agent_is_human :l0",
+      "agent_get_horse :l1 :l0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_arena_melee_fight"
+     ],
+     "guard": true
+    }
+   ],
    "toggles": [
     "g_horse_speed_system"
    ]
@@ -287,7 +343,20 @@
     "var:g_agent_fall_off_the_horse",
     "script:agent_fall_off_the_horse"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_agent_fall_off_the_horse 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_arena_melee_fight"
+     ]
+    }
+   ],
    "toggles": [
     "g_agent_fall_off_the_horse"
    ]
@@ -300,10 +369,30 @@
     "var:g_lance_broke",
     "script:lance_broke"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_lance_broke 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits"
+     ]
+    },
+    {
+     "type": "script_drop",
+     "script": "lance_broke",
+     "drop": [
+      "set_trigger_result :l2"
+     ]
+    }
+   ],
    "toggles": [
     "g_lance_broke"
-   ]
+   ],
+   "note": "pandol 스크립트의 set_trigger_result(원래 피해)가 마지막 피격 트리거로 돌면 Immersive·아이템 효과의 피해 변경을 덮으므로 뺐다."
   },
   {
    "key": "battle_horn",
@@ -317,7 +406,8 @@
    "hooks": [],
    "toggles": [
     "g_battle_horn"
-   ]
+   ],
+   "note": "나팔 효과가 pandol 사기 시스템(에이전트 슬롯 16)을 올리는 것이라 사기 시스템 제외 결정(2026-11-23)에 따라 보류(2026-11-24 F4 조사)."
   },
   {
    "key": "perform_soldier",

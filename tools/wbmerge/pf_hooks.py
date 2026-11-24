@@ -174,10 +174,34 @@ def collect(p, keys, catalog):
                 if len(trig) != 1:
                     raise pi.PortError(f'{w}: 미션 트리거 {len(trig)}개')
                 head, bl = trig[0]
+                drop = set(h.get('drop', []))
+                if drop:
+                    found = {s for b in bl for s in src.sym(b)} & drop
+                    if found != drop:
+                        raise pi.PortError(f'{w}: 뺄 연산을 찾지 못함 {sorted(drop - found)}')
+                    bl = [[o for o, s in zip(b, src.sym(b)) if s not in drop] for b in bl]
+                new = [p.remap(b, w) for b in bl]
+                if h.get('guard'):
+                    # 토글이 꺼져 있으면 트리거 전체가 돌지 않게 조건 블록 앞에 '토글 != 0'을 둔다
+                    tv = catalog[key]['toggles'][0]
+                    new[0] = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | p.dst_ix['var'][tv], 0]]] + new[0]
                 for m in h['targets']:
                     if m not in p.dst_ix['mst']:
                         raise pi.PortError(f'{w}: 대상 미션 없음 {m}')
-                    edits.append(dict(kind='mst_append', key=key, mst=m, head=head, blocks=[p.remap(b, w) for b in bl]))
+                    edits.append(dict(kind='mst_append', key=key, mst=m, head=head, blocks=new))
+            elif t == 'script_drop':
+                # 이식한 스크립트에서 대상 흐름을 깨는 연산을 뺀다(원본 기호로 찾는다)
+                name = h['script']; sops = src.scripts()[name][2]; drop = set(h['drop'])
+                keep = [s not in drop for s in src.sym(sops)]
+                if sum(1 for k in keep if not k) == 0:
+                    raise pi.PortError(f'{w}: 뺄 연산을 찾지 못함 {sorted(drop)}')
+                lines = p.lines.get('script', [])
+                k = next((i for i, x in enumerate(lines) if p.DN['script'][x[0]] == name), None)
+                if k is None:
+                    raise pi.PortError(f'{w}: 이식된 스크립트가 아님 {name}')
+                j, head, ops = lines[k]
+                lines[k] = (j, head, [o for o, ok in zip(ops, keep) if ok])
+                edits.append(dict(kind='script_drop', key=key, script=name, dropped=len(keep) - sum(keep)))
             elif t == 'menu_option':
                 r = src.menus()[h['src_menu']]; o = next(x for x in r[5] if x[0] == h['src_option'])
                 var = 'on_' + key
