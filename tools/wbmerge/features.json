@@ -430,7 +430,22 @@
     "var:g_shooter_ai",
     "script:shooter_ai"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_shooter_ai 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_town_center",
+      "mst_castle_attack_walls_defenders_sally"
+     ]
+    }
+   ],
    "toggles": [
     "g_shooter_ai"
    ]
@@ -443,8 +458,46 @@
     "script:lancer_ai",
     "script:shield_ai"
    ],
-   "hooks": [],
-   "toggles": []
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "call_script shield_ai"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_town_center",
+      "mst_castle_attack_walls_defenders_sally"
+     ],
+     "guard": true
+    },
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "call_script lancer_ai"
+     ],
+     "targets": [
+      "mst_bandits_at_night",
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_castle",
+      "mst_besiege_inner_battle_town_center",
+      "mst_castle_attack_walls_defenders_sally",
+      "mst_castle_attack_walls_belfry",
+      "mst_castle_attack_walls_ladder",
+      "mst_sneak_caught_fight",
+      "mst_bandit_lair"
+     ],
+     "guard": true
+    }
+   ],
+   "toggles": [],
+   "note": "pandol은 토글 없이 항상 동작. 설정 화면 토글(pf_on_lancer_shield_ai)을 트리거 조건으로 붙임. 멀티플레이·빠른 전투 미션 제외."
   },
   {
    "key": "weapon_exchange",
@@ -454,7 +507,24 @@
     "var:g_weapon_exchanged",
     "script:loot_the_best_weapons_for_troop"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "mission_trigger",
+     "src_mst": "mst_lead_charge",
+     "src_anchor": [
+      "!eq g_weapon_exchanged 0"
+     ],
+     "targets": [
+      "mst_lead_charge",
+      "mst_village_attack_bandits",
+      "mst_village_raid",
+      "mst_besiege_inner_battle_castle",
+      "mst_castle_attack_walls_defenders_sally",
+      "mst_castle_attack_walls_belfry",
+      "mst_castle_attack_walls_ladder"
+     ]
+    }
+   ],
    "toggles": [
     "g_weapon_exchanged"
    ]
@@ -467,10 +537,75 @@
     "var:g_encumbrance_penalty",
     "script:get_total_equipment_weight"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "script:game_get_skill_modifier_for_troop",
+     "anchor": [
+      "set_trigger_result :l2"
+     ],
+     "mode": "before",
+     "ops": [
+      "try_begin",
+      "!eq g_encumbrance_penalty 0",
+      "eq :l2 0",
+      "store_attribute_level :l3 :l0 0",
+      "store_attribute_level :l4 :l0 1",
+      "store_proficiency_level :l5 :l0 3",
+      "store_div :l6 :l5 100",
+      "val_max :l6 0",
+      "store_div :l7 :l5 150",
+      "val_max :l7 0",
+      "call_script get_total_equipment_weight :l0",
+      "assign :l8 reg0",
+      "gt :l8 0",
+      "try_begin",
+      "eq :l1 33",
+      "val_sub :l8 :l3",
+      "val_sub :l8 5",
+      "val_div :l8 10",
+      "store_sub :l2 0 :l8",
+      "val_add :l2 :l6",
+      "try_begin",
+      "troop_get_inventory_slot :l9 :l0 7",
+      "gt :l9 0",
+      "item_get_slot :l10 :l9 24",
+      "val_sub :l2 :l10",
+      "end_try",
+      "val_min :l2 0",
+      "else_try_begin",
+      "eq :l1 24",
+      "val_sub :l8 :l4",
+      "val_sub :l8 5",
+      "val_div :l8 10",
+      "store_sub :l2 0 :l8",
+      "val_min :l2 0",
+      "else_try_begin",
+      "eq :l1 23",
+      "val_mul :l8 2",
+      "val_sub :l8 :l3",
+      "val_sub :l8 :l4",
+      "val_sub :l8 10",
+      "val_div :l8 10",
+      "store_sub :l2 0 :l8",
+      "val_add :l2 :l7",
+      "val_min :l2 0",
+      "else_try_begin",
+      "eq :l1 25",
+      "val_sub :l8 :l3",
+      "val_sub :l8 5",
+      "val_div :l8 10",
+      "store_sub :l2 0 :l8",
+      "val_min :l2 0",
+      "end_try",
+      "end_try"
+     ]
+    }
+   ],
    "toggles": [
     "g_encumbrance_penalty"
-   ]
+   ],
+   "note": "pandol은 아이템 기술 보너스 else 사슬의 마지막에 둔다. Complete는 이 스크립트가 아이템 보너스로 바뀌어 있어, 보너스가 0일 때만 적용하는 독립 블록으로 재작성(활 힘·승마·기마 궁술·운동)."
   },
   {
    "key": "blood_bar",
@@ -490,7 +625,20 @@
     "var:g_centers_sort",
     "var:g_partys_sort"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_anchor": [
+      "!eq g_centers_sort 0"
+     ]
+    },
+    {
+     "type": "simple_trigger",
+     "src_anchor": [
+      "!eq g_partys_sort 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_centers_sort",
     "g_partys_sort"
@@ -540,6 +688,255 @@
     "menu:menu_start_game_kingdoms_have_accomplished_reformation_or_not",
     "menu:menu_start_game_build_all_knighthoods_or_not",
     "menu:menu_start_game_knights_mode"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "economy",
+   "name": "신규 경제",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_economics",
+    "script:center_food_grow_each_day",
+    "script:center_get_food_consumption_new",
+    "script:npc_get_troop_wage_new",
+    "script:calculate_weekly_party_wage_new"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_economics"
+   ]
+  },
+  {
+   "key": "lord_reinforce",
+   "name": "신규 영주 징병",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_reinforce_party",
+    "script:cf_reinforce_party_new"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_reinforce_party"
+   ]
+  },
+  {
+   "key": "village_recruit",
+   "name": "신규 마을 모병",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_update_volunteer_troops",
+    "script:update_volunteer_troops_in_village_new"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_update_volunteer_troops"
+   ]
+  },
+  {
+   "key": "prisoner_system",
+   "name": "신규 포로",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_prisoner",
+    "script:prisoner"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_prisoner"
+   ]
+  },
+  {
+   "key": "disarmament",
+   "name": "신규 군축",
+   "stage": 4,
+   "seeds": [
+    "var:g_the_new_system_of_disarmament",
+    "script:automatic_layoffs"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_the_new_system_of_disarmament"
+   ]
+  },
+  {
+   "key": "lord_knights",
+   "name": "영주 기사단 천거",
+   "stage": 4,
+   "seeds": [
+    "var:g_train_knights_and_sergeants",
+    "script:knights_and_sergeants"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_train_knights_and_sergeants"
+   ]
+  },
+  {
+   "key": "lord_convert_prisoners",
+   "name": "영주 포로 등용",
+   "stage": 4,
+   "seeds": [
+    "var:g_convert_between_prisoners_and_members"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_convert_between_prisoners_and_members"
+   ]
+  },
+  {
+   "key": "lord_garrison",
+   "name": "영주 주둔군 관리",
+   "stage": 4,
+   "seeds": [
+    "var:g_exchange_troops_between_lord's_party_and_center"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_exchange_troops_between_lord's_party_and_center"
+   ]
+  },
+  {
+   "key": "lord_sell_prisoners",
+   "name": "영주 포로 매각",
+   "stage": 4,
+   "seeds": [
+    "var:g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center",
+    "script:lord_sell_prisoners"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center"
+   ]
+  },
+  {
+   "key": "kingdom_reform",
+   "name": "진영 개혁",
+   "stage": 4,
+   "seeds": [
+    "var:g_kingdoms_reformation",
+    "script:initialize_kingdoms_reformation",
+    "menu:menu_kingdom_starts_to_reform"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_kingdoms_reformation"
+   ]
+  },
+  {
+   "key": "faction_restoration",
+   "name": "세력 복벽",
+   "stage": 4,
+   "seeds": [
+    "var:g_faction_restoration",
+    "menu:menu_kingdom_rebellion"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_faction_restoration"
+   ]
+  },
+  {
+   "key": "family_support",
+   "name": "가문 지원",
+   "stage": 4,
+   "seeds": [
+    "var:g_lord_wife_reinforcement",
+    "script:player_wife_reinforcements",
+    "script:lords_wife_reinforcements"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_lord_wife_reinforcement"
+   ]
+  },
+  {
+   "key": "enemy_land_slow",
+   "name": "적 영토 감속",
+   "stage": 4,
+   "seeds": [
+    "var:g_party_speed"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_party_speed"
+   ]
+  },
+  {
+   "key": "prisoner_escape",
+   "name": "포로 탈출",
+   "stage": 4,
+   "seeds": [
+    "var:g_prisoner_escape_from_party",
+    "script:get_desert_troops"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_prisoner_escape_from_party"
+   ]
+  },
+  {
+   "key": "village_assistance",
+   "name": "마을 지원",
+   "stage": 4,
+   "seeds": [
+    "menu:menu_village_assistance"
+   ],
+   "hooks": [],
+   "toggles": []
+  },
+  {
+   "key": "lord_title",
+   "name": "작위·봉신",
+   "stage": 4,
+   "seeds": [
+    "var:g_lord_title",
+    "menu:menu_bestowed_baron_title",
+    "menu:menu_bestowed_count_title",
+    "menu:menu_bestowed_duke_title",
+    "menu:menu_lord_new_title_module"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_lord_title"
+   ]
+  },
+  {
+   "key": "praetorian",
+   "name": "칙령 기사",
+   "stage": 4,
+   "seeds": [
+    "var:g_praetorian",
+    "menu:menu_praetorian's_camp",
+    "menu:menu_praetorian_enhancement"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_praetorian"
+   ]
+  },
+  {
+   "key": "merc_contract",
+   "name": "계약 용병단",
+   "stage": 4,
+   "seeds": [
+    "var:g_merc_group_cd",
+    "var:popg_contract_days",
+    "var:popg_contract_add_troop"
+   ],
+   "hooks": [],
+   "toggles": [
+    "g_merc_group_cd"
+   ]
+  },
+  {
+   "key": "start_as_lord",
+   "name": "영주로 시작",
+   "stage": 4,
+   "seeds": [
+    "menu:menu_start_as_a_lord",
+    "menu:menu_start_as_a_lord_2"
    ],
    "hooks": [],
    "toggles": []

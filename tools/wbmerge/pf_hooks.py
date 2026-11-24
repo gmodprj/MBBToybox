@@ -49,6 +49,43 @@ def sym(op, N, kinds):
     return ' '.join(out)
 
 
+def toggle_var(p, f):
+    """기능의 첫 토글 변수 번호(대상 기준). toggles가 없으면 pf_on_<키>를 만든다."""
+    v = f['toggles'][0] if f.get('toggles') else 'on_' + f['key']
+    if v not in p.dst_ix['var']:
+        p._append_name('var', v)
+    return p.dst_ix['var'][v]
+
+
+def assemble(lines, mod, where):
+    """'[!][or:]연산 인수…' 기호 줄을 mod(출발 모듈) 번호의 연산으로 만든다."""
+    tags = {v: k for k, v in mod.kinds.items()}
+    ops = []
+    for ln in lines:
+        t = ln.split(); name = t[0]; opc = 0
+        if name.startswith('!'):
+            opc |= NEG; name = name[1:]
+        if name.startswith('or:'):
+            opc |= OR; name = name[3:]
+        if name not in pi.OPC:
+            raise pi.PortError(f'{where}: 연산 이름 없음 {name}')
+        opc |= pi.OPC[name]; args = []
+        for a in t[1:]:
+            if a.startswith(':l'):
+                args.append((LOCAL << TAG_SHIFT) | int(a[2:]))
+            elif a.startswith('reg') and a[3:].isdigit():
+                args.append((1 << TAG_SHIFT) | int(a[3:]))
+            elif a.lstrip('-').isdigit():
+                args.append(int(a))
+            else:
+                hits = [k for k in tags if k in mod.N and a in mod.N[k]]
+                if len(hits) != 1:
+                    raise pi.PortError(f'{where}: 이름 {a}의 종류 {hits}(하나여야 함)')
+                args.append((tags[hits[0]] << TAG_SHIFT) | mod.N[hits[0]].index(a))
+        ops.append([opc, args])
+    return ops
+
+
 def find(ops, anchor, N, kinds, where):
     S = [sym(o, N, kinds) for o in ops]; k = len(anchor)
     hits = [i for i in range(len(S) - k + 1) if S[i:i + k] == list(anchor)]
@@ -183,8 +220,7 @@ def collect(p, keys, catalog):
                 new = [p.remap(b, w) for b in bl]
                 if h.get('guard'):
                     # 토글이 꺼져 있으면 트리거 전체가 돌지 않게 조건 블록 앞에 '토글 != 0'을 둔다
-                    tv = catalog[key]['toggles'][0]
-                    new[0] = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | p.dst_ix['var'][tv], 0]]] + new[0]
+                    new[0] = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | toggle_var(p, catalog[key]), 0]]] + new[0]
                 for m in h['targets']:
                     if m not in p.dst_ix['mst']:
                         raise pi.PortError(f'{w}: 대상 미션 없음 {m}')
@@ -211,12 +247,16 @@ def collect(p, keys, catalog):
                 edits.append(dict(kind='menu_option', key=key, menu=h['menu'], id=h['id'], text='{!}' + h['text'], cond=cond, cons=p.remap(o[3], w),
                                   before_last=h.get('before_last', False)))
             elif t == 'splice':
-                sref = h['src']
+                sref = h.get('src', '')
                 if sref == 'simple:':
                     sref = f'simple:{simple_index(src, h["src_simple"], w)}'
-                sops = src.part(sref, h.get('src_part', 'head'))
-                a = find(sops, h['src_from'], src.N, src.kinds, w + ' 원본'); b = blocks_from(sops, a, h.get('blocks', 1), w)
-                block = p.remap(sops[a:b], w)
+                if 'ops' in h:
+                    # 기호로 직접 쓴 연산(pandol 이름 기준)을 조립해 변환한다
+                    block = p.remap(assemble(h['ops'], src, w), w)
+                else:
+                    sops = src.part(sref, h.get('src_part', 'head'))
+                    a = find(sops, h['src_from'], src.N, src.kinds, w + ' 원본'); b = blocks_from(sops, a, h.get('blocks', 1), w)
+                    block = p.remap(sops[a:b], w)
                 tgt, part = h['target'], h.get('part', 'head')
                 if tgt.startswith('simple:'):
                     tgt = f'simple:{simple_index(dst, h["target_simple"], w)}'
@@ -233,6 +273,8 @@ def collect(p, keys, catalog):
                     at = find(tops, h['anchor'], dst.N, dst.kinds, w + ' 대상'); cut = len(h['anchor']) if h['mode'] == 'replace' else 0
                     if h['mode'] == 'after':
                         at += len(h['anchor'])
+                    elif h['mode'] not in ('before', 'replace'):
+                        raise pi.PortError(f'{w}: 알 수 없는 mode {h["mode"]}')
                 edits.append(dict(kind='splice', key=key, target=tgt, part=part, at=at, cut=cut, ops=block))
             elif t == 'replace_record':
                 sops = src.part(h['src'], 'head'); tops = dst.part(h['target'], 'head')

@@ -29,9 +29,22 @@
   "pf_ui_cb_blood_inc",
   "pf_ui_cb_horse_speed",
   "pf_ui_cb_fall_damage",
-  "pf_ui_cb_lance_break"
+  "pf_ui_cb_lance_break",
+  "pf_g_shooter_ai",
+  "pf_g_weapon_exchanged",
+  "pf_g_encumbrance_penalty",
+  "pf_g_centers_sort",
+  "pf_g_partys_sort",
+  "pf_on_lancer_shield_ai",
+  "pf_ui_cb_shooter_ai",
+  "pf_ui_cb_lancer_shield_ai",
+  "pf_ui_cb_weapon_exchange",
+  "pf_ui_cb_encumbrance",
+  "pf_ui_cb_centers_sort"
  ],
  "simple": [
-  "party_strength#0"
+  "party_strength#0",
+  "centers_sort#0",
+  "centers_sort#1"
  ]
 }

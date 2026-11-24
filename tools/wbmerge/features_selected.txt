@@ -14,3 +14,9 @@ blood_inc
 horse_speed
 fall_damage
 lance_break
+# 2026-11-24 F5: 3단계 AI·장비 중 이식 가능한 5개(나머지 5개는 pandol 전용 병종·메시·템플릿 필요)
+shooter_ai
+lancer_shield_ai
+weapon_exchange
+encumbrance
+centers_sort
