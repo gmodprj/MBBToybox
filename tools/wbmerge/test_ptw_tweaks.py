@@ -251,6 +251,8 @@ def main():
         for r, blk in blocks:
             s = cat[r['key']]; v = f'ptw_{r["key"]}'
             hk = next(h for h in s['hooks'] if (h.get('script') or h.get('menu')) == r['script'])
+            if hk.get('custom') or s['kind'] == 'val':
+                continue                      # 직접 쓴 블록은 모양 검사만(위 2)
             names = [pi.op_name(o[0]) for o in blk]
             if any(n not in ('try_begin', 'end_try', 'eq', 'gt', 'val_mul', 'val_div', 'val_add', 'val_max') for n in names) \
                     or any(o[0] & 0xC0000000 for o in blk):

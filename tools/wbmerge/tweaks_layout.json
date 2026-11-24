@@ -48,6 +48,20 @@
   "ptw_cko_wage_pct",
   "ptw_ui_cko_wage_pct",
   "ptw_prisoner_escape_pct",
-  "ptw_ui_prisoner_escape_pct"
+  "ptw_ui_prisoner_escape_pct",
+  "ptw_party_base",
+  "ptw_ui_party_base",
+  "ptw_party_per_leadership",
+  "ptw_ui_party_per_leadership",
+  "ptw_party_per_charisma",
+  "ptw_ui_party_per_charisma",
+  "ptw_party_renown_div",
+  "ptw_ui_party_renown_div",
+  "ptw_morale_add",
+  "ptw_ui_morale_add",
+  "ptw_morale_size_pct",
+  "ptw_ui_morale_size_pct",
+  "ptw_morale_leadership_pct",
+  "ptw_ui_morale_leadership_pct"
  ]
 }

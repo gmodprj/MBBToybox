@@ -343,9 +343,9 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
                 at = [i for i, o in enumerate(ops) if o == want]
                 if len(at) != 1:
                     raise PortError(f'{w}: 기준 연산 "{hk["op"]}" {len(at)}개(1개여야 함)')
-                target = ops[at[0]][1][hk['arg']]; at = at[0] + 1
-                if target >> TAG_SHIFT != TAG['local']:
-                    raise PortError(f'{w}: 보정 대상이 지역 변수가 아니다')
+                target = ops[at[0]][1][hk['arg']] if 'arg' in hk else None; at = at[0] + 1
+                if target is not None and target >> TAG_SHIFT not in (TAG['local'], TAG['var']):
+                    raise PortError(f'{w}: 보정 대상이 지역·전역 변수가 아니다')
             elif hk['type'] == 'result':
                 at = [i for i, o in enumerate(ops) if o == op('set_trigger_result', REG0)]
                 if at != [len(ops) - 1]:
@@ -365,13 +365,19 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
                 at = [i for i, o in enumerate(ops) if o == want]
                 if len(at) != 1:
                     raise PortError(f'{w}: 기준 연산 "{hk["op"]}" {len(at)}개(1개여야 함)')
-                at = at[0]; target = ops[at][1][hk['arg']]
-                if target >> TAG_SHIFT != TAG['local']:
-                    raise PortError(f'{w}: 보정 대상이 지역 변수가 아니다')
+                at = at[0]; target = ops[at][1][hk['arg']] if 'arg' in hk else None
+                if target is not None and target >> TAG_SHIFT not in (TAG['local'], TAG['var']):
+                    raise PortError(f'{w}: 보정 대상이 지역·전역 변수가 아니다')
             else:
                 raise PortError(f'{w}: 모르는 훅 종류')
             cond = asm(hk['when'], w) if hk.get('when') else []
-            blk = correction(s, hk, var(f'ptw_{s["key"]}'), target, cond)
+            if hk.get('custom'):
+                # 직접 쓴 보정 연산($V = 이 설정 변수). 원래 상수를 설정 값으로 바꾸는 데 쓴다
+                blk = [op('try_begin')] + cond + asm([x.replace('$V', f'ptw_{s["key"]}') for x in hk['custom']], w) + [op('end_try')]
+            else:
+                if target is None:
+                    raise PortError(f'{w}: arg 또는 custom이 필요하다')
+                blk = correction(s, hk, var(f'ptw_{s["key"]}'), target, cond)
             ops[at:at] = blk
             if 'menu' in hk:
                 ML[mline] = ' '.join(mt[:4] + block_tokens(ops) + mt[mend:]) + ' '; menus_changed = True
