@@ -25,9 +25,10 @@
 ## 2. 다시 만들기
 
 1. `download\`에 입력 압축(파일명·출처는 설치 정리 문서)과 `build\pandol_overlay`가 있는지 확인한다.
-2. 기존 모듈을 백업·제거한 뒤 `pwsh -File tools\build_complete.ps1`를 실행한다. 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용** 순서이고, 실패하면 그 단계에서 멈춘다.
-3. 기본 통합 모듈만 만들려면 `-NoOverlay`를 붙인다. 기본 빌드의 txt 해시 기준은 `tools\wbmerge\logs\complete_txt_sha256.txt`다.
-4. **게임 모듈을 고친 뒤에는 오버레이를 다시 저장한다.** 별도 폴더에 `-NoOverlay -Dst <폴더>`로 빌드하고 `py -I -X utf8 tools\wbmerge\overlay.py capture <폴더> <Complete> build\pandol_overlay`를 실행한다.
+2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용** 순서이고, 실패하면 그 단계에서 멈춘다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
+3. 기본 통합 모듈만 만들려면 `-NoOverlay`(8·9단계 생략), PCTF 미적용 모듈은 `-NoPctf`(9단계 생략)를 붙인다. 기본 빌드의 txt 해시 기준은 `tools\wbmerge\logs\complete_txt_sha256.txt`다.
+4. **오버레이는 PCTF 미적용 상태 기준이다.** PCTF가 바꾸는 `troops`·`scripts`·`menus`·`presentations`·`quick_strings` txt는 Complete에서 직접 고치지 말고 생성기(`tools\pctf\core_patch.py`, 이후 pandol 기능 패치)를 고친다. 그 밖의 파일을 고쳐 오버레이를 다시 저장할 때는 `-NoOverlay -Dst <A>` 빌드와, Complete 사본에서 위 5개 txt를 `-NoPctf -Dst <B>` 빌드의 것으로 바꾼 폴더를 `overlay.py capture <A> <그 폴더> build\pandol_overlay`로 비교한다.
+5. 2026-11-24 F0 확인: 9단계까지 시험 빌드한 결과가 현재 Complete와 파일 5,890개 바이트 일치(`overlay.py compare` 변경 0). 이때 오버레이의 `languages/en/troops.csv` 기록 해시가 이름 초기화 수정 전 값이라 갱신했다(이전 매니페스트 `backup\f0_overlay_manifest_2026-11-24`).
 
 ## 3. 핵심 파일
 
@@ -74,7 +75,7 @@
 | PCTF(커스텀 병종·승급 트리) | 완료·설치됨. 현재 상태·재빌드·주의는 5-1절 |
 | 플레이어 이름 초기화 | 캐릭터창에서 이름을 바꿔도 닫으면 `플레이어`로 돌아옴. 원인은 한글화 `languages\en\troops.csv`의 `trp_player`·`trp_player_pl` 항목(PoP 원본에 없음). 두 줄을 뺀 파일을 Complete와 `build\pandol_overlay\files\languages\en\troops.csv`에 **설치함. 2026-11-24 게임 내에서 이름 유지 확인(해결)**. 이전 파일은 `backup\player_name_fix_2026-11-24\troops.csv` |
 | PCTF 남은 일 | 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
-| pandol 고유 기능 추가 | **검토만 완료, 미구현**(2026-11-24). 62개 분류: 권장 27, 개별 결정 19, 중복 보류 7, 제외 7, 확인 필요 2. 문서 `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md`. **현재 `build\pandol_overlay`는 PCTF 이전 상태라 `build_complete.ps1` 재빌드 시 PCTF가 사라짐.** 구현 전에 PCTF와 기능 패치를 단일 빌드로 통합할 것 |
+| pandol 고유 기능 추가 | **검토만 완료, 미구현**(2026-11-24). 62개 분류: 권장 27, 개별 결정 19, 중복 보류 7, 제외 7, 확인 필요 2. 문서 `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md`. **F0(빌드 통합) 완료**: `build_complete.ps1` 9단계가 PCTF를 적용해 재빌드로 현재 Complete가 재현됨. 다음은 F1 이식 기반(기능 패치를 10단계로 추가) |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 
@@ -85,14 +86,14 @@
 | 무엇 | 미리 등록한 Pool 병종 270개로 트리(1~20개)를 짜고, 전용 화면으로 승급·모집·능력치·장비·이름·유형을 편집하는 싱글 전용 모드 |
 | 설치본 | `build\pctf_ux2` → Complete의 `troops`·`scripts`·`menus`·`presentations`·`quick_strings`. 병종 1,909개, 스크립트 853개, 메뉴 3개, Presentation 12개, 세이브 데이터 v5 |
 | 진입 | 캠프 → 행동 → `병종 공방 (PCTF)` → `PCTF 열기` |
-| 재빌드 | `py -I -X utf8 tools\pctf\core_patch.py "backup\pctf_proto_2026-11-23\module" build\<새 폴더>` 후 바뀐 txt만 Complete에 복사. 입력은 반드시 PCTF 미적용 원본 |
+| 재빌드 | 전체 빌드의 9단계가 자동 적용(2절). 생성기만 따로 돌릴 때는 `py -I -X utf8 tools\pctf\core_patch.py <PCTF 미적용 모듈> build\<새 폴더>` 후 바뀐 txt만 복사. 입력은 반드시 PCTF 미적용 상태(`-NoPctf` 빌드 또는 `backup\pctf_proto_2026-11-23\module`). 이미 적용된 입력은 생성기가 거부한다 |
 | 시험 | `py -I -X utf8 tools\pctf\test_core.py` (실제 빌드로 12개 화면의 최근 결과 줄도 확인) |
 | 결과 문서 | `reports/Mount & Blade Warband PoP PCTF MVP 정리 (트리 편집·전용 승급·모집·능력치·장비).md` |
 | 진행 기록 | `docs/ui/08-implementation-tracking.md`(단계 3~8.9, 화면별 상태, 명세 미달) |
 | 검증 | 단계마다 에이전트가 게임을 직접 조작해 확인. 독립 검증 세션(Fable 5.2) 2회, 지적은 모두 반영. 실제 전투는 사용자 지시로 제외 |
 | 복구 | 설치마다 직전 파일과 세이브를 `backup\pctf_*_2026-11-24`에 둠(최신 모듈 `pctf_ux2`, 최신 세이브 `pctf_ux`). PCTF 전체 제거는 `backup\pctf_proto_2026-11-23\module`의 파일 5개로 되돌림 |
 | 세이브 | 시험은 `sg01`(Ester1)로만, 저장하지 않고 강제 종료 후 해시 비교. `sg00`은 실제 진행 세이브라 시험에 쓰지 않음. `sg01`은 저장 검증 때 바뀐 상태로, 검증 전 상태는 `backup\pctf_mvp_2026-11-24\Savegames\sg01.sav`(에이전트는 세이브 폴더 쓰기 `Permission denied`라 사용자가 복사해야 함) |
-| 재빌드 충돌 | `build\pandol_overlay`는 PCTF 이전 상태라 `tools\build_complete.ps1` 재빌드 시 PCTF가 사라진다. 재빌드 후 PCTF 패치를 다시 적용하거나, 오버레이를 다시 저장할 것 |
+| 재빌드 | 해결(2026-11-24 F0). 오버레이는 PCTF 미적용 기준으로 두고 9단계에서 생성기로 PCTF를 붙인다 |
 
 PCTF 작업 시 주의:
 
