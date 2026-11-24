@@ -1046,7 +1046,10 @@
    "toggles": [
     "g_faction_restoration"
    ],
-   "note": "pandol change_troop_faction의 차이는 복벽이 꺼졌을 때 원래 세력을 덮어쓰는 동작. Complete는 원래 세력을 항상 유지하므로(켠 상태와 같음) 손대지 않음."
+   "note": "pandol change_troop_faction의 차이는 복벽이 꺼졌을 때 원래 세력을 덮어쓰는 동작. Complete는 원래 세력을 항상 유지하므로(켠 상태와 같음) 손대지 않음.",
+   "ko": {
+    "menu_kingdom_rebellion": "개혁의 실패로 {s33}의 {s35}의 위망이 바닥에 떨어졌습니다. 막강한 병력과 높은 명성을 거머쥔 {s33}의 {s34}(이)가 정변을 일으켜, {s35}의 손에서 {s33}의 최고 통치권을 빼앗았습니다!"
+   }
   },
   {
    "key": "family_support",
@@ -1177,7 +1180,13 @@
      "before_last": true
     }
    ],
-   "toggles": []
+   "toggles": [],
+   "ko": {
+    "menu_village_assistance": "마을을 위해 무엇을 하시겠습니까?",
+    "mno_village_assistance_gold": "마을에 500 디나르 기부",
+    "mno_village_assistance_refugee": "난민 한 명을 보내 마을 건설 지원",
+    "mno_village_assistance_farm_work": "직접 마을 농사일 돕기"
+   }
   },
   {
    "key": "lord_title",

@@ -25,7 +25,7 @@ LOCAL_TAG = 17
 MAGIC, VERSION = 1346585670, 5     # v2: 유형·장비 표시 분리, v3: 장비를 착용 칸 번호로 저장, v4: 트리 Graph, v5: 트리 수 1~20
 OLD_R_BASE = 9100                   # v4까지 모집 설정(트리 8개 x 2칸) 위치
 POOL_FLAGS = 0x0FF00000            # 장화·갑옷·투구·장갑·말·방패·원거리·폴암 보장(등록 후 변경 불가)
-ITP_UNIQUE = 0x1000
+ITP_UNIQUE = 0x1000     # 쓰지 않음: 고유(전리품 미발생) 아이템도 병종 장비 후보에 넣는다(2026-11-24 사용자 지시)
 TREES, NODES, RESERVED = 8, 31, 22       # TREES: 처음 Pool 배치에 쓰는 기본 트리 수
 MAX_TREES, MIN_TREES, TREE_ROWS = 20, 1, 8   # 사용 트리 수는 S_TREES 슬롯(1~20), 목록은 한 쪽에 8개
 WIRED = TREES * NODES
@@ -795,7 +795,7 @@ def build_scripts(o, c):
         slot_accepts += [op('try_begin'), op('eq', L(0), ek), op('eq', L(1), t), op('assign', L(9), 1), op('try_end')]
     slot_accepts.append(op('assign', reg(0), L(9)))
 
-    item_allowed = [    # (아이템, 유형) -> reg0 1/0. 고유·튜토리얼·연습용 아이템은 목록에서 뺀다.
+    item_allowed = [    # (아이템, 유형) -> reg0 1/0. 튜토리얼·연습용 아이템은 목록에서 뺀다(고유 아이템은 넣는다).
         param(L(0), 1), param(L(1), 2),
         op('assign', reg(0), 0),
         op('assign', L(3), 0),
@@ -805,7 +805,6 @@ def build_scripts(o, c):
     item_allowed += [
         op('try_begin'), op('eq', L(3), 0),
         op('item_get_type', L(2), L(0)), op('eq', L(2), L(1)),
-        (NEG | o['item_has_property'], L(0), ITP_UNIQUE),
         op('assign', reg(0), 1),
         op('try_end'),
     ]
