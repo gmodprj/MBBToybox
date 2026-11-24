@@ -20,7 +20,7 @@
 | 세이브 | 새 게임 권장. 기존 세이브도 로드·전투·저장 통과, 장기 진행은 미확인 |
 | PCTF | 커스텀 병종 트리 모드를 Complete에 설치함. 상세는 5-1절 |
 | pandol 고유 기능 | 24개 설치(모두 기본 꺼짐, 캠프 → 모드 설정 → `pandol 기능`). 게임 내 동작 확인은 인벤토리 정렬·신규 마을 모병, 나머지는 설치·로드·정상 종료까지. 상세는 5-2절 |
-| Pendor Tweaks | **P0 설치**(빌드 11단계, 캠프 → 모드 설정 → `Pendor Tweaks`). 설정 6개는 모두 (미연결) — 화면·저장·검증 틀만. 상세는 5-3절 |
+| Pendor Tweaks | **설정 22개 설치·전부 연결**(빌드 11단계, 캠프 → 모드 설정 → `Pendor Tweaks`). 범위는 초안의 ×100. 게임 내 최종 시험 전. 상세는 5-3절 |
 | 공유 | **개인용**. Immersive(2026-11-19 README)와 pandol 모두 재배포 불가. 모듈·번역·오버레이를 git이나 외부에 올리지 않음 |
 | git | **로컬 전용**(원격 없음). 작업 브랜치 → `develop` 병합까지, 푸시·PR 없음 |
 
@@ -48,8 +48,8 @@
 | `tools/pctf/phase0_audit.py` | 커스텀 병종 Phase 0 감사 |
 | `tools/pctf/core_patch.py`, `tools/pctf/test_core.py` | PCTF 생성기(원본 모듈 txt → 패치된 txt)와 논리 시험(연산 해석기, 실제 빌드 확인 포함) |
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
-| `docs/pendor-tweaks-design.md` | Pendor Tweaks(인게임 수치 조정) 설계 v2.1. 빌드 11단계·`ptw_` 변수·기능별 실측 연결 지점과 겹침, P0 결과 |
-| `tools/wbmerge/ptw_tweaks.py`, `test_ptw_tweaks.py` | Pendor Tweaks 생성기(11단계)와 시험(항등·기존 레코드 불변·배치·검증 스크립트 해석, 약 3초) |
+| `docs/pendor-tweaks-design.md` | Pendor Tweaks(인게임 수치 조정) 설계 v2.2. 빌드 11단계·`ptw_` 변수·실측 연결 지점과 겹침, 설정 22개 연결표(15절) |
+| `tools/wbmerge/ptw_tweaks.py`, `test_ptw_tweaks.py` | Pendor Tweaks 생성기(11단계, 훅 result·param·before·tick)와 시험(항등·보정 블록 제거 시 원본 복원·배치·검증·보정 해석, 약 5초). 기본 입력 `build\features_build`(10단계 출력) |
 | `tools/wbmerge/tweaks.json`, `tweaks_selected.txt`, `tweaks_layout.json` | 설정 정의(키·종류·기본·범위·적용 시점·훅), 빌드에 넣을 설정, 변수 배치 고정(`base` 1602 = 입력 1,538 + 채움 64) |
 | `reports/` | 리서치·설치·문제 해결 정리 문서, `archive/INSTALL_LOG.md`(이전 기록) |
 | `research_notes/` | 리서치 원자료 노트 4개 |
@@ -87,7 +87,7 @@
 | 플레이어 이름 초기화 | 캐릭터창에서 이름을 바꿔도 닫으면 `플레이어`로 돌아옴. 원인은 한글화 `languages\en\troops.csv`의 `trp_player`·`trp_player_pl` 항목(PoP 원본에 없음). 두 줄을 뺀 파일을 Complete와 `build\pandol_overlay\files\languages\en\troops.csv`에 **설치함. 2026-11-24 게임 내에서 이름 유지 확인(해결)**. 이전 파일은 `backup\player_name_fix_2026-11-24\troops.csv` |
 | PCTF 남은 일 | 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
 | pandol 고유 기능 | 설치됨. 미확인 항목·보류 목록·작업 방법은 5-2절 |
-| Pendor Tweaks | P0 설치(5-3절). 다음은 P1(엔진 콜백형 6개 연결). 새 게임 시작 때의 `game_start` 초기화는 게임 내 미확인(해석기 시험만) |
+| Pendor Tweaks | 설정 22개 설치(5-3절). 게임 내 최종 시험 남음 |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 
@@ -144,14 +144,14 @@ PCTF 작업 시 주의:
 
 | 항목 | 내용 |
 | --- | --- |
-| 단계 | P0 완료: 설정 틀(변수·화면·검증·로드 훅). 계산 연결은 없음 |
+| 단계 | 설정 22개 연결 완료(설계 15절 표). 범위는 사용자 지시로 초안의 ×100(배율 1~40000/20000, 가감 -5000~20000 등) |
 | 진입 | 캠프 → `[펜도르의 예언] 모드 설정` → 오른쪽 아래 `Pendor Tweaks` → 묶음별 숫자 상자, `기본값으로`·`완료`·Esc |
-| 바꾼 기존 레코드 | `game_start`·`wse_savegame_loaded` 끝에 `call_script ptw_validate` 1개씩, `prsnt_mod_options` 버튼 연산. 새 스크립트 `ptw_validate`·`ptw_reset`, 화면 `prsnt_ptw_settings` |
+| 바꾼 기존 레코드 | `game_start`·`wse_savegame_loaded` 끝에 `call_script ptw_validate`, `prsnt_mod_options` 버튼 연산, 단순 트리거 #2(매시간) 맨 앞에 `call_script ptw_tick`, 연결 스크립트 17개에 보정 블록(try로 감쌈). 새 스크립트 `ptw_validate`·`ptw_reset`·`ptw_tick`, 화면 `prsnt_ptw_settings`. 단순 트리거 수는 그대로 |
 | 값 | 저장 0 = 기본값. `ptw_validate`가 0을 기본값으로 바꾸고 범위로 자름(로드마다·새 게임·`완료`) |
-| 게임 내 확인 | 2026-11-24 20:00~20:05: `sg01` 로드 → 기본값 표시(검증 동작) → 화살표·직접 입력 → 다시 열어 유지 → `Save As`로 `sg02`(PTWtest) 저장 → 메인 메뉴 → 재로드 후 유지 → `기본값으로`·Esc·`pandol 기능` 버튼 정상 → 정상 종료, 스크립트 오류 0. `sg00`·`sg01` 해시 불변 |
-| 미확인 | 새 게임 시작 때 초기화(해석기 시험만), WSE2 없이 실행할 때(로드 훅 없음 — 값 0은 P1 훅에서도 기본값으로 읽을 것) |
-| 세이브 | `sg02`(PTWtest)는 이 시험이 만든 세이브. 지워도 됨 |
-| 복구 | 설치 전 txt 4개와 세이브는 `backup\ptw_p0_2026-11-24`. 기능만 빼려면 `tweaks_selected.txt`를 비우고 다시 빌드(채움·`ptw_` 변수도 빠지고 세이브 값은 무시됨) |
+| 게임 내 확인 | P1(2026-11-24 20:12~20:22): 부대 규모 +10(918→928)·포로 수용 +20(35→55)·주급 150→100%(232→155)·구매 200%(139→279)·판매 200%(38→76) 반영, 새 게임에서 기본값 주입 확인. 모집 비용·포로 가격은 게임 내 미확인. P0(20:00~20:05): `sg01` 로드 → 기본값 표시(검증 동작) → 화살표·직접 입력 → 다시 열어 유지 → `Save As`로 `sg02`(PTWtest) 저장 → 메인 메뉴 → 재로드 후 유지 → `기본값으로`·Esc·`pandol 기능` 버튼 정상 → 정상 종료, 스크립트 오류 0. `sg00`·`sg01` 해시 불변 |
+| 미확인 | 15절 설정 중 P2 15개 전체(시간 추적·평판·퀘스트·사업·기사단 주급·포로 탈출)의 게임 내 동작, 경험치 배율 100% 미만(음수 경험치 추가의 엔진 동작), WSE2 없이 실행(시간 추적·포인트 연산은 WSE2 전용) |
+| 세이브 | `sg02`(PTWtest)·`sg03`(새 게임 시험)은 시험이 만든 세이브. 지워도 됨 |
+| 복구 | 설치마다 직전 txt와 세이브: `backup\ptw_p0_2026-11-24`(P0 전), `ptw_p1_2026-11-24`(P1 전), `ptw_range_2026-11-24`(범위 확대 전), `ptw_all_2026-11-24`(22개 전). 기능만 빼려면 `tweaks_selected.txt`를 비우고 다시 빌드(채움·`ptw_` 변수도 빠지고 세이브 값은 무시됨) |
 | 설정 추가 방법 | `tweaks.json`에 키 추가 → `tweaks_selected.txt` → `test_ptw_tweaks.py` → 2절 설치 절차. 빌드가 `tweaks_layout.json`을 갱신하면 커밋 |
 
 Pendor Tweaks 작업 시 주의:
@@ -159,6 +159,8 @@ Pendor Tweaks 작업 시 주의:
 - 변수 배치: 입력 변수가 `base`(1602)를 넘으면 11단계가 멈춘다. pandol 기능 변수가 64개 넘게 늘 때만 해당하며, 그때는 기존 세이브 호환을 따져 `base`를 새로 정한다.
 - PoP 원본 모드 설정 화면에 이미 전장 크기·일반/공성 증원 횟수·기마 궁수 AI·궁수 재배정·패주·진형, 개인 기사단의 훈련 상승 확률·장비 비용·장비 지급 시간이 있다. 같은 설정을 새로 만들지 않는다(설계 4절).
 - 게임 내 저장 시험은 `Save As`로 빈 칸에 저장하면 `sg01`을 바꾸지 않는다.
+- 시간 추적(`ptw_tick`)은 병종 슬롯 180~189를 쓴다(상수 사용처 없음 확인). 새 기능이 이 구역을 쓰지 않게 한다.
+- 동료 수 제한은 별도로 없다. 동료 영입 대화가 `hero_can_join`만 검사하고, 이것이 부대 인원 한도(`game_get_party_companion_limit`)를 본다 → `부대 규모 가감`이 함께 조정한다.
 
 ## 6. 주의
 

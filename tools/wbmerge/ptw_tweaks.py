@@ -13,7 +13,8 @@
   ptw_validate는 game_start(새 게임)와 wse_savegame_loaded(로드마다) 끝에서 부른다.
 - 화면 prsnt_ptw_settings: 묶음 제목 + 설정마다 '이름(기본·범위·적용 시점)' + 숫자 상자. 아래에 '기본값으로'·'완료'.
   진입은 모드 옵션 화면(prsnt_mod_options) 아래쪽 버튼. 캠프 메뉴는 바꾸지 않는다.
-- 기존 레코드는 game_start·wse_savegame_loaded(끝에 호출 1개)와 prsnt_mod_options(버튼 연산)만 바뀐다.
+- 기존 레코드는 game_start·wse_savegame_loaded(끝에 호출 1개), prsnt_mod_options(버튼 연산),
+  훅(result)이 있는 설정의 엔진 콜백(마지막 'set_trigger_result reg0' 앞에 reg0 보정 블록)만 바뀐다.
 - 게임 Modules 아래로는 출력하지 않는다.
 """
 import argparse
@@ -27,6 +28,8 @@ sys.path.insert(0, HERE)
 from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens, TAG_SHIFT  # noqa: E402
 from port_items import OPC, split_tail, PortError  # noqa: E402
 from pf_settings import txt, font_ok  # noqa: E402
+from port_items import KINDS  # noqa: E402
+from pf_hooks import assemble  # noqa: E402
 
 DEF_CATALOG = os.path.join(HERE, 'tweaks.json')
 DEF_SELECT = os.path.join(HERE, 'tweaks_selected.txt')
@@ -51,6 +54,80 @@ def op(name, *args):
     if name not in OPC:
         raise PortError(f'연산 이름 없음 {name}')
     return [OPC[name], list(args)]
+
+
+REG0 = TAG['reg'] << TAG_SHIFT
+
+
+def correction(s, hk, v, target=None, cond=()):
+    """target(기본 reg0)을 설정 값 v로 보정하는 try 블록. pct는 저장 0(WSE2 로드 훅 없이 읽힌 옛 세이브)이면 건드리지 않는다.
+    hk의 positive_only면 양수일 때만, cond(조건 연산)가 있으면 그 조건이 맞을 때만 보정한다."""
+    target = REG0 if target is None else target
+    body = list(cond)
+    if hk.get('positive_only'):
+        body.append(op('gt', target, 0))
+    if s['kind'] == 'pct':
+        body += [op('gt', v, 0), op('val_mul', target, v), op('val_div', target, 100)]
+    elif s['kind'] == 'add':
+        body += [op('val_add', target, v)] + ([op('val_max', target, hk['floor'])] if 'floor' in hk else [])
+    else:
+        raise PortError(f'{s["key"]}: 모르는 종류 {s["kind"]}')
+    return [op('try_begin')] + body + [op('end_try')]
+
+
+# ---- 시간 추적(ptw_tick): 매시간 플레이어 부대의 경험치·숙련도·레벨 변화를 재서 설정 배율·가감만큼 더 준다.
+# 병종 슬롯 180~189(상수 사용처 없음, 2026-11-24 slot_usage 확인)에 마지막 값+1을 둔다(0 = 아직 기준 없음).
+SLOT_XP, SLOT_LEVEL, SLOT_PROF0, SLOT_PROF_PTS = 180, 181, 182, 189
+TICK_KEYS = ('player_xp_pct', 'hero_xp_pct', 'troop_xp_pct', 'prof_pct', 'attr_points_add', 'skill_points_add', 'weapon_points_add')
+TICK_TRIGGER = 2          # 간격 1시간, 훈련장 위치 한 번 고정하는 트리거(조건이 try 안이라 매시간 끝까지 돈다)
+TICK_EXPECT_OPS = ['try_begin', 'eq training_ground_position_changed 0']
+
+
+def _scale(delta, pct, out):
+    """out = delta*(pct-100)/100 (pct가 0이거나 100이면 실패해 블록을 건너뛴다)"""
+    return [f'gt {pct} 0', f'!eq {pct} 100', f'store_sub {out} {pct} 100', f'val_mul {out} {delta}', f'val_div {out} 100']
+
+
+def _points(get, set_, key):
+    return ['try_begin', f'!eq ptw_{key} 0', f'{get} :l8 :l2', f'store_mul :l7 :l5 ptw_{key}', 'val_add :l8 :l7', 'val_max :l8 0',
+            f'{set_} :l2 :l8', 'end_try']
+
+
+TICK_OPS = (
+    ['party_get_num_companion_stacks :l0 p_main_party', 'try_for_range :l1 0 :l0', 'party_stack_get_troop_id :l2 p_main_party :l1',
+     'try_begin', 'troop_is_hero :l2',
+     # 경험치(영웅): 플레이어와 동료를 따로
+     'troop_get_xp :l3 :l2',
+     'try_begin', 'eq :l2 trp_player', 'assign :l6 ptw_player_xp_pct', 'else_try_begin', 'assign :l6 ptw_hero_xp_pct', 'end_try',
+     f'troop_get_slot :l4 :l2 {SLOT_XP}',
+     'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
+    + _scale(':l5', ':l6', ':l7')
+    + ['add_xp_to_troop :l7 :l2', 'troop_get_xp :l3 :l2', 'end_try',
+       'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
+       # 레벨당 포인트: 오른 레벨 수 x 가감
+       'store_character_level :l10 :l2', f'troop_get_slot :l4 :l2 {SLOT_LEVEL}',
+       'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l10 :l4', 'gt :l5 0']
+    + _points('troop_get_attribute_points', 'troop_set_attribute_points', 'attr_points_add')
+    + _points('troop_get_skill_points', 'troop_set_skill_points', 'skill_points_add')
+    + _points('troop_get_proficiency_points', 'troop_set_proficiency_points', 'weapon_points_add')
+    + ['end_try', 'store_add :l8 :l10 1', f'troop_set_slot :l2 {SLOT_LEVEL} :l8',
+       # 숙련도: 직전 시간에 미사용 숙련 포인트를 썼으면(캐릭터 화면 배분) 이번에는 보정하지 않고 기준만 새로 잡는다
+       'troop_get_proficiency_points :l11 :l2', f'troop_get_slot :l12 :l2 {SLOT_PROF_PTS}', 'assign :l13 1',
+       'try_begin', 'gt :l12 0', 'val_sub :l12 1', '!ge :l11 :l12', 'assign :l13 0', 'end_try',
+       'try_for_range :l9 0 7', 'store_proficiency_level :l3 :l2 :l9', f'store_add :l14 :l9 {SLOT_PROF0}', 'troop_get_slot :l4 :l2 :l14',
+       'try_begin', 'gt :l4 0', 'eq :l13 1', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
+    + _scale(':l5', 'ptw_prof_pct', ':l7')
+    + ['troop_raise_proficiency_linear :l2 :l9 :l7', 'store_proficiency_level :l3 :l2 :l9', 'end_try',
+       'store_add :l8 :l3 1', 'troop_set_slot :l2 :l14 :l8', 'end_try',
+       'troop_get_proficiency_points :l11 :l2', 'store_add :l8 :l11 1', f'troop_set_slot :l2 {SLOT_PROF_PTS} :l8',
+       # 경험치(일반 병종): 스택 경험치
+       'else_try_begin', 'party_stack_get_experience :l3 p_main_party :l1', f'troop_get_slot :l4 :l2 {SLOT_XP}',
+       'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
+    + _scale(':l5', 'ptw_troop_xp_pct', ':l7')
+    + ['party_add_xp_to_stack p_main_party :l1 :l7', 'party_stack_get_experience :l3 p_main_party :l1', 'end_try',
+       'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
+       'end_try', 'end_try']
+)
 
 
 def ops_line(ops, iv=None):
@@ -176,9 +253,81 @@ def build(src, out, keys, catalog, layout=None):
             raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
         ops.append(op('call_script', tg('script', sid['ptw_validate'])))
         sb[h[0] + 1] = ops_line(ops); hooked.append(name)
-    sb[1] = sb[1].replace(sb[1].strip(), str(nsc + len(NEW_SCRIPTS)))
+    # 기호 연산 조립기(대상 이름표 + 새 변수)
+    amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = dict(N); amod.N['var'] = N['var'] + pads + order
+    asm = lambda lines, where: assemble(lines, amod, where)
+
+    def script_ops(name, where):
+        h = [i for i, x in enumerate(sb) if x == f'{name} -1']
+        if len(h) != 1:
+            raise PortError(f'{where}: 스크립트 {name} 위치 {len(h)}개(1개여야 함)')
+        t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
+        if end != len(t):
+            raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
+        return h[0] + 1, ops
+
+    # 설정별 스크립트 훅: result(콜백 결과 reg0) / param(인수를 읽은 직후 그 지역 변수) / before(지정 연산 직전 그 인수)
+    results = []
+    tick_keys = []
+    for s in sets:
+        for hk in s.get('hooks', []):
+            w = f'{s["key"]}:{hk["type"]}'
+            if hk['type'] == 'tick':
+                tick_keys.append(s['key']); continue
+            line, ops = script_ops(hk['script'], w)
+            if hk['type'] == 'result':
+                at = [i for i, o in enumerate(ops) if o == op('set_trigger_result', REG0)]
+                if at != [len(ops) - 1]:
+                    raise PortError(f'{w}: set_trigger_result reg0가 마지막 하나가 아니다({at}/{len(ops)})')
+                at, target = at[0], REG0
+            elif hk['type'] == 'param':
+                n = hk['param']; at = []
+                for i, (opc, args) in enumerate(ops):
+                    if (opc == OPC.get(f'store_script_param_{n}') or (opc == OPC['store_script_param'] and args[1:] == [n])) \
+                            and args[0] >> TAG_SHIFT == TAG['local']:
+                        at.append(i)
+                if len(at) != 1:
+                    raise PortError(f'{w}: 인수 {n}을 읽는 연산 {len(at)}개(1개여야 함)')
+                target = ops[at[0]][1][0]; at = at[0] + 1
+            elif hk['type'] == 'before':
+                want = asm([hk['op']], w)[0]
+                at = [i for i, o in enumerate(ops) if o == want]
+                if len(at) != 1:
+                    raise PortError(f'{w}: 기준 연산 "{hk["op"]}" {len(at)}개(1개여야 함)')
+                at = at[0]; target = ops[at][1][hk['arg']]
+                if target >> TAG_SHIFT != TAG['local']:
+                    raise PortError(f'{w}: 보정 대상이 지역 변수가 아니다')
+            else:
+                raise PortError(f'{w}: 모르는 훅 종류')
+            cond = asm(hk['when'], w) if hk.get('when') else []
+            blk = correction(s, hk, var(f'ptw_{s["key"]}'), target, cond)
+            ops[at:at] = blk
+            sb[line] = ops_line(ops); results.append(dict(key=s['key'], script=hk['script'], type=hk['type'], at=at, n=len(blk)))
+    new_scripts = list(NEW_SCRIPTS)
+    tick = None
+    if tick_keys:
+        miss = [k for k in TICK_KEYS if k not in keys]
+        if miss:
+            raise PortError(f'시간 추적 설정은 함께 골라야 한다. 빠진 키: {miss}')
+        tick = asm(TICK_OPS, 'ptw_tick'); new_scripts.append('ptw_tick')
+    sb[1] = sb[1].replace(sb[1].strip(), str(nsc + len(new_scripts)))
     sb += ['ptw_validate -1', ops_line(validate), 'ptw_reset -1', ops_line(reset)]
+    if tick:
+        sb += ['ptw_tick -1', ops_line(tick)]
     write_lines(os.path.join(out, 'scripts.txt'), sb + [''] * max(st, 1))
+    # 시간 추적: 매시간 단순 트리거 하나의 맨 앞에서 ptw_tick을 부른다(새 단순 트리거를 만들지 않아 세이브 배치 불변)
+    tick_hook = None
+    if tick:
+        TL = read_lines(os.path.join(out, 'simple_triggers.txt')); tb, tt = split_tail(TL)
+        k = 2 + TICK_TRIGGER; t = tb[k].split(); iv = t[0]; ops, end = parse_block(t, 1)
+        if end != len(t) or float(iv) != 1.0:
+            raise PortError(f'단순 트리거 #{TICK_TRIGGER} 구조·간격이 예상과 다르다({iv})')
+        if ops[:len(TICK_EXPECT_OPS)] != asm(TICK_EXPECT_OPS, 'tick 기준'):
+            raise PortError(f'단순 트리거 #{TICK_TRIGGER}의 시작 연산이 예상과 다르다')
+        ops[0:0] = [op('call_script', tg('script', nsc + new_scripts.index('ptw_tick')))]
+        tb[k] = f'{iv}  ' + ' '.join(block_tokens(ops)) + ' '
+        write_lines(os.path.join(out, 'simple_triggers.txt'), tb + [''] * max(tt, 1))
+        tick_hook = dict(trigger=TICK_TRIGGER, keys=tick_keys, slots=f'{SLOT_XP}~{SLOT_PROF_PTS}')
 
     # ---- 화면
     mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}
@@ -248,7 +397,7 @@ def build(src, out, keys, catalog, layout=None):
     write_lines(os.path.join(out, 'presentations.txt'), pb + [''] * max(pt, 1))
     new_layout = dict(base=lay['base'], vars=order)
     return dict(identity=False, settings=keys, pads=len(pads), var_base=lay['base'], new_vars=order,
-                scripts=list(NEW_SCRIPTS), hooked_scripts=hooked, prsnt=PRSNT, hooked_prsnt=HOOK_PRSNT,
+                scripts=new_scripts, hooked_scripts=hooked, results=results, tick=tick_hook, prsnt=PRSNT, hooked_prsnt=HOOK_PRSNT,
                 qstr=[f'qstr_{k}' for k, _ in texts], layout=new_layout)
 
 
@@ -269,7 +418,7 @@ def main():
         print('  고른 설정 없음: 항등 복사')
     else:
         print(f'  설정 {len(keys)}개, 채움 변수 {log["pads"]}개(base {log["var_base"]}), 변수 {len(log["new_vars"])}개, '
-              f'스크립트 {len(log["scripts"])}개, 훅 {log["hooked_scripts"]} + {log["hooked_prsnt"]}')
+              f'스크립트 {len(log["scripts"])}개, 훅 {log["hooked_scripts"]} + {log["hooked_prsnt"]}, 결과 보정 {[r["script"] for r in log["results"]]}')
         if log['layout'] != lay:
             grown = lay is None or (log['layout']['base'] == lay['base'] and log['layout']['vars'][:len(lay['vars'])] == lay['vars'])
             if o.update_layout and grown:
