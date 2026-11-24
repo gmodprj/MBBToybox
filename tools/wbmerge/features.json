@@ -732,7 +732,8 @@
    "hooks": [],
    "toggles": [
     "g_the_new_system_of_update_volunteer_troops"
-   ]
+   ],
+   "note": "훅이 대화(촌장 모병) 3곳, game_start, 관계 변화, 모병 메뉴, 단순 트리거에 걸쳐 있음. 대화 훅이 필요해 보류(2026-11-24)."
   },
   {
    "key": "prisoner_system",
@@ -780,7 +781,15 @@
    "seeds": [
     "var:g_convert_between_prisoners_and_members"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 131,
+     "src_anchor": [
+      "!eq g_convert_between_prisoners_and_members 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_convert_between_prisoners_and_members"
    ]
@@ -792,7 +801,15 @@
    "seeds": [
     "var:g_exchange_troops_between_lord's_party_and_center"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 132,
+     "src_anchor": [
+      "!eq g_exchange_troops_between_lord's_party_and_center 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_exchange_troops_between_lord's_party_and_center"
    ]
@@ -805,7 +822,15 @@
     "var:g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center",
     "script:lord_sell_prisoners"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 147,
+     "src_anchor": [
+      "!eq g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center"
    ]
@@ -819,10 +844,43 @@
     "script:initialize_kingdoms_reformation",
     "menu:menu_kingdom_starts_to_reform"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "interval": "24.000000",
+     "ops": [
+      "!eq g_kingdoms_reformation 0",
+      "eq @reform_inited 0",
+      "call_script initialize_kingdoms_reformation",
+      "assign @reform_inited 1"
+     ]
+    },
+    {
+     "type": "simple_trigger",
+     "src_index": 138,
+     "src_anchor": [
+      "!eq g_kingdoms_reformation 0"
+     ]
+    },
+    {
+     "type": "simple_trigger",
+     "src_index": 139,
+     "src_anchor": [
+      "!eq g_kingdoms_reformation 0"
+     ]
+    },
+    {
+     "type": "simple_trigger",
+     "src_index": 140,
+     "src_anchor": [
+      "!eq g_kingdoms_reformation 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_kingdoms_reformation"
-   ]
+   ],
+   "note": "개혁 결과가 왕국 병종·부대를 pandol 전용 병종 17개·부대 템플릿·지도 아이콘으로 바꾸는 것이라 이식 불가(2026-11-24 F6 훅 측정). 보류."
   },
   {
    "key": "faction_restoration",
@@ -832,10 +890,19 @@
     "var:g_faction_restoration",
     "menu:menu_kingdom_rebellion"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 164,
+     "src_anchor": [
+      "!eq g_faction_restoration 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_faction_restoration"
-   ]
+   ],
+   "note": "pandol change_troop_faction의 차이는 복벽이 꺼졌을 때 원래 세력을 덮어쓰는 동작. Complete는 원래 세력을 항상 유지하므로(켠 상태와 같음) 손대지 않음."
   },
   {
    "key": "family_support",
@@ -858,10 +925,74 @@
    "seeds": [
     "var:g_party_speed"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "add_script",
+     "script": "game_get_party_speed_multiplier",
+     "ops": [
+      "store_script_param_1 :l0",
+      "assign :l1 100",
+      "store_faction_of_party :l2 :l0",
+      "try_begin",
+      "!eq g_party_speed 0",
+      "try_begin",
+      "party_get_template_id :l3 :l0",
+      "or:eq :l0 p_main_party",
+      "or:party_slot_eq :l0 0 13",
+      "is_between :l3 pt_looters pt_merchant_caravan",
+      "try_for_range :l4 p_town_1 p_salt_mine",
+      "store_faction_of_party :l5 :l4",
+      "try_begin",
+      "eq :l0 p_main_party",
+      "store_relation :l6 fac_player_supporters_faction :l5",
+      "else_try_begin",
+      "store_relation :l6 :l2 :l5",
+      "end_try",
+      "!ge :l6 0",
+      "party_get_battle_opponent :l7 :l4",
+      "!ge :l7 0",
+      "store_distance_to_party_from_party :l8 :l0 :l4",
+      "try_begin",
+      "party_slot_eq :l4 0 3",
+      "!gt :l8 5",
+      "val_max :l8 1",
+      "val_mul :l1 :l8",
+      "val_div :l1 5",
+      "else_try_begin",
+      "party_slot_eq :l4 0 2",
+      "!gt :l8 4",
+      "val_max :l8 1",
+      "val_mul :l1 :l8",
+      "val_div :l1 4",
+      "else_try_begin",
+      "party_slot_eq :l4 0 4",
+      "!gt :l8 3",
+      "val_max :l8 1",
+      "val_mul :l1 :l8",
+      "val_div :l1 3",
+      "end_try",
+      "end_try",
+      "end_try",
+      "try_begin",
+      "!eq :l0 p_main_party",
+      "party_slot_eq :l0 4 11",
+      "party_slot_ge :l0 5 0",
+      "val_mul :l1 6",
+      "val_div :l1 5",
+      "end_try",
+      "store_add :l9 global_speed_modifier 100",
+      "val_mul :l1 :l9",
+      "val_div :l1 100",
+      "val_max :l1 0",
+      "end_try",
+      "set_trigger_result :l1"
+     ]
+    }
+   ],
    "toggles": [
     "g_party_speed"
-   ]
+   ],
+   "note": "엔진 콜백 game_get_party_speed_multiplier가 Complete에 없어(rgl_log에 Unable to map) 원래 이름으로 추가. pandol 전용 부대 템플릿 범위 6개와 진영 개혁 보너스(fac_kingdom_3 슬롯 153)를 빼고, Complete에도 있는 pt_looters~pt_merchant_caravan 범위·주 부대·영주 부대만 감속 대상으로 다시 씀. 꺼져 있으면 항상 100."
   },
   {
    "key": "prisoner_escape",
@@ -871,7 +1002,15 @@
     "var:g_prisoner_escape_from_party",
     "script:get_desert_troops"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_index": 149,
+     "src_anchor": [
+      "!eq g_prisoner_escape_from_party 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_prisoner_escape_from_party"
    ]
@@ -883,7 +1022,17 @@
    "seeds": [
     "menu:menu_village_assistance"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "menu_option",
+     "menu": "menu_village",
+     "id": "mno_pf_village_assistance",
+     "text": "마을 지원",
+     "src_menu": "menu_village",
+     "src_option": "mno_village_assistance",
+     "before_last": true
+    }
+   ],
    "toggles": []
   },
   {
@@ -928,7 +1077,8 @@
    "hooks": [],
    "toggles": [
     "g_merc_group_cd"
-   ]
+   ],
+   "note": "훅이 대화 3곳(몸값 중개인·홀 경비대), 캐릭터 보고 메뉴, 단순·일반 트리거에 걸쳐 있음. 대화 훅이 필요해 보류(2026-11-24)."
   },
   {
    "key": "start_as_lord",

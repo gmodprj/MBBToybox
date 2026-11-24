@@ -40,11 +40,32 @@
   "pf_ui_cb_lancer_shield_ai",
   "pf_ui_cb_weapon_exchange",
   "pf_ui_cb_encumbrance",
-  "pf_ui_cb_centers_sort"
+  "pf_ui_cb_centers_sort",
+  "pf_g_convert_between_prisoners_and_members",
+  "pf_g_exchange_troops_between_lord's_party_and_center",
+  "pf_g_moving_and_sell_prisoners_to_the_center_when_a_lord_in_a_center",
+  "pf_g_faction_restoration",
+  "pf_g_party_speed",
+  "pf_g_prisoner_escape_from_party",
+  "pf_g_fac_culture_6",
+  "pf_global_speed_modifier",
+  "pf_on_village_assistance",
+  "pf_ui_cb_lord_convert_prisoners",
+  "pf_ui_cb_lord_garrison",
+  "pf_ui_cb_lord_sell_prisoners",
+  "pf_ui_cb_faction_restoration",
+  "pf_ui_cb_enemy_land_slow",
+  "pf_ui_cb_prisoner_escape",
+  "pf_ui_cb_village_assistance"
  ],
  "simple": [
   "party_strength#0",
   "centers_sort#0",
-  "centers_sort#1"
+  "centers_sort#1",
+  "lord_convert_prisoners#0",
+  "lord_garrison#0",
+  "lord_sell_prisoners#0",
+  "faction_restoration#0",
+  "prisoner_escape#0"
  ]
 }
