@@ -117,7 +117,9 @@ def main():
         o1 = os.path.join(tmp, 'all'); log = pt.build(SRC, o1, keys, cat)
         changed = [f for f in txts(SRC) if not filecmp.cmp(os.path.join(SRC, f), os.path.join(o1, f), shallow=False)]
         tick = any(hk['type'] == 'tick' for k in keys for hk in cat[k].get('hooks', []))
-        want_files = {'variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt'} | ({'simple_triggers.txt'} if tick else set())
+        has_menu = any('menu' in hk for k in keys for hk in cat[k].get('hooks', []))
+        want_files = {'variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt'} | ({'simple_triggers.txt'} if tick else set()) \
+            | ({'menus.txt'} if has_menu else set())
         check(set(changed) == want_files, f'바뀐 파일 {changed}')
         Ns, No = pi.names_of(SRC), pi.names_of(o1)
         for k in ('var', 'qstr', 'script', 'prsnt', 'str', 'mst', 'menu', 'trp'):
@@ -125,14 +127,20 @@ def main():
         check(No['script'][len(Ns['script']):] == log['scripts'] and log['scripts'][:2] == ['ptw_validate', 'ptw_reset'], '새 스크립트')
         check(No['prsnt'][-1] == pt.PRSNT and len(No['prsnt']) == len(Ns['prsnt']) + 1, '새 화면')
         Ss = {r[0]: r for r in pi.script_table(SRC)}; So = {r[0]: r for r in pi.script_table(o1)}
-        hooked_scripts = {r['script'] for r in log['results']}
+        hooked_scripts = {r['script'] for r in log['results'] if r['target'].startswith('script:')}
+        Ms = {m[0]: m for m in pf.menu_table(SRC)}; Mo = {m[0]: m for m in pf.menu_table(o1)}
+        hooked_menus = {r['script'] for r in log['results'] if r['target'].startswith('menu:')}
+        check(all(Ms[n] == Mo[n] for n in Ms if n not in hooked_menus) and len(Ms) == len(Mo), '훅 외 메뉴가 바뀜')
+        for n in hooked_menus:
+            check(Ms[n][5] == Mo[n][5] and Ms[n][:4] == Mo[n][:4], f'{n}: 메뉴 옵션·머리가 바뀜')
         other = [n for n in Ss if n not in pt.HOOK_SCRIPTS and n not in hooked_scripts and Ss[n] != So[n]]
         check(not other, f'훅 외 스크립트가 바뀜: {other[:5]}')
         K = dict(pi.KINDS)
         # 보정 블록을 넣은 역순으로 빼면 원본이 나와야 한다. 블록은 try로 감싸고 그 설정 변수를 쓴다
-        cur = {n: [list(o) for o in So[n][2]] for n in hooked_scripts}; blocks = []
+        cur = {f'script:{n}': [list(o) for o in So[n][2]] for n in hooked_scripts}
+        cur.update({f'menu:{n}': [list(o) for o in Mo[n][4]] for n in hooked_menus}); blocks = []
         for r in reversed(log['results']):
-            ops = cur[r['script']]; blk = ops[r['at']:r['at'] + r['n']]; cur[r['script']] = ops[:r['at']] + ops[r['at'] + r['n']:]
+            ops = cur[r['target']]; blk = ops[r['at']:r['at'] + r['n']]; cur[r['target']] = ops[:r['at']] + ops[r['at'] + r['n']:]
             sb_ = [ph.sym(o, No, K) for o in blk]
             check(sb_[0] == 'try_begin' and sb_[-1] == 'end_try' and any(f'ptw_{r["key"]}' in x for x in sb_), f'{r["script"]} 보정 블록 모양({r["key"]})')
             blocks.append((r, blk))
@@ -140,7 +148,9 @@ def main():
             a = [list(o) for o in Ss[n][2]]
             if n in pt.HOOK_SCRIPTS:
                 a = a + [list(So[n][2][-1])]
-            check(cur[n] == a, f'{n}: 보정 블록을 빼도 원본과 다르다')
+            check(cur[f'script:{n}'] == a, f'{n}: 보정 블록을 빼도 원본과 다르다')
+        for n in hooked_menus:
+            check(cur[f'menu:{n}'] == [list(o) for o in Ms[n][4]], f'{n}: 메뉴 보정 블록을 빼도 원본과 다르다')
         if tick:
             check(log['tick'] and 'ptw_tick' in log['scripts'], '시간 추적 스크립트')
             T0 = pf.tokens(os.path.join(SRC, 'simple_triggers.txt')); T1 = pf.tokens(os.path.join(o1, 'simple_triggers.txt'))
@@ -233,7 +243,7 @@ def main():
         MK = (1 << pt.TAG_SHIFT) - 1
         for r, blk in blocks:
             s = cat[r['key']]; v = f'ptw_{r["key"]}'
-            hk = next(h for h in s['hooks'] if h.get('script') == r['script'])
+            hk = next(h for h in s['hooks'] if (h.get('script') or h.get('menu')) == r['script'])
             names = [pi.op_name(o[0]) for o in blk]
             if any(n not in ('try_begin', 'end_try', 'eq', 'gt', 'val_mul', 'val_div', 'val_add', 'val_max') for n in names) \
                     or any(o[0] & 0xC0000000 for o in blk):
