@@ -1,0 +1,346 @@
+"""pandol 고유 기능을 이름 기준으로 대상 모듈(Complete) 끝에 이식한다. (F1 이식 기반)
+
+사용: py -I -X utf8 port_features.py <입력 모듈> <출력 폴더> [--src <pandol>] [--select <목록 파일|키,키|none>]
+                                     [--catalog <features.json>] [--log <로그 json>]
+
+- 기능 정의는 features.json(키, 이름, 단계, 시작점)이고, 고른 기능은 features_selected.txt(한 줄에 키 하나, # 주석)다.
+- 고른 기능이 없으면 입력 txt를 그대로 복사한다(항등).
+- 시작점(스크립트·화면·메뉴·변수)에서 참조를 따라가며 대상에 없는 스크립트·화면·메뉴·변수·문자열·
+  빠른 문자열·파티클·사운드를 각 목록의 끝에만 추가한다. 기존 레코드는 바꾸지 않는다.
+- 같은 이름이 대상에 있으면 대상 것을 쓴다(공용 레코드). 그 목록은 로그의 shared에 남긴다.
+- 새 스크립트·변수 이름에는 pf_ 접두어를 붙인다. 화면·메뉴·문자열은 번역 키가 이름이라 그대로 둔다.
+- 병종·부대·아이템 등 대상에 없으면 안 되는 ID는 오류로 중단한다. eq·neq 비교의 대상 없는 병종만 '없는 병종'으로 바꾼다.
+- 슬롯: 이식 코드가 상수로 쓰는 슬롯 번호가 원본(B)에 없고 대상(C)이 이미 쓰면 비어 있는 가장 낮은 번호로 바꾼다.
+  변수로 계산하는 슬롯은 바꾸지 못하므로 로그의 slot_dynamic에 남긴다.
+- PCTF 데이터 구역은 데이터 병종 하나에만 있으므로 번호를 예약하지 않는다. 대신 이식 코드의 병종 반복 범위가
+  PCTF 병종(trp_pctf_*)까지 닿으면 중단한다.
+- 기존 코드에 기능을 연결하는 훅(메뉴 옵션·미션 트리거·단순 트리거·대화)은 F3에서 기능별로 추가한다.
+- 게임 Modules 아래로는 출력하지 않는다.
+"""
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from wbfmt import read_lines, write_lines, parse_block, block_tokens, uniq, _PROTECT, TAG_SHIFT  # noqa: E402
+from sigs import OPCODE_MASK  # noqa: E402
+import port_items as pi  # noqa: E402
+
+DEF_SRC = r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\pandol'
+DEF_BASE = r'E:\SteamLibrary\steamapps\workshop\content\48700\875202420'
+DEF_CATALOG = os.path.join(HERE, 'features.json')
+DEF_SELECT = os.path.join(HERE, 'features_selected.txt')
+PREFIX = 'pf_'
+RENAMED = ('script', 'var')
+SLOT_KINDS = ('trp', 'p', 'fac', 'scn', 'pt', 'agent', 'qst', 'itm', 'player', 'team', 'prop')
+SLOT_BASES = (500, 520, 540, 560)
+SLOT_MAX = 1000          # 재배정 번호 상한(슬롯 배열이 0번부터 저장되므로 낮을수록 좋다)
+
+
+def slot_op(opc):
+    """슬롯 연산이면 (대상 종류, 슬롯 인수 위치)를 돌려준다."""
+    c = opc & OPCODE_MASK
+    for b in SLOT_BASES:
+        if b <= c <= b + 10:
+            return SLOT_KINDS[c - b], (2 if b == 520 else 1)
+    return None
+
+
+def tokens(path):
+    with open(path, 'rb') as f:
+        b = f.read()
+    if b.startswith(b'\xef\xbb\xbf'):
+        b = b[3:]
+    return b.decode('latin-1').translate(_PROTECT).split()
+
+
+def raw_lines(path):
+    """BOM·LF 파일(pandol scripts)도 줄로 읽는다."""
+    with open(path, 'rb') as f:
+        b = f.read()
+    if b.startswith(b'\xef\xbb\xbf'):
+        b = b[3:]
+    return re.split(r'\r?\n', b.decode('latin-1').translate(_PROTECT))
+
+
+def mesh_names(d):
+    return uniq([x.split()[0] for x in read_lines(os.path.join(d, 'meshes.txt')) if x.startswith('mesh_')])
+
+
+def presentation_table(d):
+    """[(이름, 플래그, 메시 번호, [(간격, 연산)])]"""
+    t = tokens(os.path.join(d, 'presentations.txt')); n = int(t[3]); i = 4; rows = []
+    for _ in range(n):
+        name, flags, mesh, nt = t[i], t[i + 1], int(t[i + 2]), int(t[i + 3]); i += 4; trig = []
+        for _ in range(nt):
+            iv = t[i]; ops, i = parse_block(t, i + 1); trig.append((iv, ops))
+        rows.append((name, flags, mesh, trig))
+    if i != len(t):
+        raise pi.PortError(f'{d}: presentations.txt 끝 불일치')
+    return rows
+
+
+def menu_table(d):
+    """[(이름, 플래그, 문구, 메시 이름, 조건 연산, [(옵션 이름, 조건, 문구, 결과, 문 문구)])]"""
+    t = tokens(os.path.join(d, 'menus.txt')); n = int(t[3]); i = 4; rows = []
+    for _ in range(n):
+        name, flags, text, mesh = t[i:i + 4]; cond, i = parse_block(t, i + 4); no = int(t[i]); i += 1; opts = []
+        for _ in range(no):
+            oid = t[i]; c, i = parse_block(t, i + 1); otext = t[i]; cs, i = parse_block(t, i + 1); door = t[i]; i += 1
+            opts.append((oid, c, otext, cs, door))
+        rows.append((name, flags, text, mesh, cond, opts))
+    if i != len(t):
+        raise pi.PortError(f'{d}: menus.txt 끝 불일치')
+    return rows
+
+
+def slot_usage_text(d):
+    """모듈 txt 전체에서 상수 슬롯 번호 사용을 모은다(보수적: 연산처럼 보이는 숫자열 전부)."""
+    rx = re.compile(r'(?<![\d.-])(\d+) 3 (-?\d+) (-?\d+) (-?\d+)(?=\s|$)'); used = {k: set() for k in SLOT_KINDS}
+    for f in ('scripts', 'menus', 'mission_templates', 'simple_triggers', 'triggers', 'presentations', 'conversation', 'item_kinds1'):
+        p = os.path.join(d, f + '.txt')
+        if not os.path.exists(p):
+            continue
+        for ln in raw_lines(p):
+            for m in rx.finditer(ln):
+                s = slot_op(int(m.group(1)))
+                if s:
+                    v = int(m.group(2 + s[1]))
+                    if 0 <= v < 1 << 31:
+                        used[s[0]].add(v)
+    return used
+
+
+class FeaturePorter(pi.Porter):
+    def __init__(self, src, dst, slot_map=None):
+        super().__init__(src, dst, [])
+        for k, f in (('mesh', mesh_names),):
+            self.SN[k], self.DN[k] = f(src), f(dst); self.dst_ix[k] = {n: i for i, n in enumerate(self.DN[k])}
+        self.kinds = dict(pi.KINDS); self.kinds[20] = 'mesh'
+        for k in ('prsnt', 'menu'):
+            self.added[k] = []
+        self.slot_map = slot_map or {}
+        self.slot_used = {k: set() for k in SLOT_KINDS}; self.slot_dynamic = set(); self.shared = set()
+        self.pctf_first = next((i for i, n in enumerate(self.DN['trp']) if n.startswith('trp_pctf_')), None)
+        clash = [PREFIX + n for k in RENAMED for n in self.SN[k] if PREFIX + n in self.dst_ix[k]]
+        if clash:
+            raise pi.PortError(f'이미 pf_ 이름이 있는 입력이다(이식 적용본?): {clash[:5]}')
+
+    # 대상 이름
+    def out_name(self, kind, n):
+        n = n.split('#')[0]
+        if kind in RENAMED:
+            return PREFIX + n
+        return n
+
+    def resolve(self, kind, i, where):
+        names = self.SN.get(kind)
+        if names is not None and 0 <= i < len(names) and names[i] in self.dst_ix.get(kind, {}) and names[i] not in self.added.get(kind, ()):
+            self.shared.add((kind, names[i]))
+        if kind in ('prsnt', 'menu') and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix[kind]:
+            n = names[i]; j = self._append_name(kind, n)
+            if kind == 'prsnt':
+                name, flags, mesh, trig = self._table('prsnt')[n]
+                m = self.resolve('mesh', mesh, f'prsnt {n}') if mesh >= 0 else mesh
+                self.lines.setdefault('prsnt', []).append((j, name, flags, m, [(iv, self.remap(o, f'prsnt {n}')) for iv, o in trig]))
+            else:
+                name, flags, text, mesh, cond, opts = self._table('menu')[n]
+                ro = [(oid, self.remap(c, f'menu {n}.{oid}'), ot, self.remap(cs, f'menu {n}.{oid}'), door) for oid, c, ot, cs, door in opts]
+                self.lines.setdefault('menu', []).append((j, name, flags, text, mesh, self.remap(cond, f'menu {n}'), ro))
+            return j
+        return super().resolve(kind, i, where)
+
+    def _table(self, kind):
+        if kind not in self.raw:
+            rows = presentation_table(self.src) if kind == 'prsnt' else menu_table(self.src)
+            self.raw[kind] = {n: r for n, r in zip(self.SN[kind], rows)}
+        return self.raw[kind]
+
+    def remap(self, ops, where):
+        out = []
+        for (opc, args), (_, new) in zip(ops, self._remap_ids(ops, where)):
+            self._check_pctf_range(opc, args, new, where)
+            s = slot_op(opc)
+            if s and len(args) > s[1]:
+                a = args[s[1]]; tag = a >> TAG_SHIFT if a > 0 else 0
+                if tag == 0 and a >= 0:
+                    self.slot_used[s[0]].add(a); new = list(new); new[s[1]] = self.slot_map.get((s[0], a), a)
+                else:
+                    self.slot_dynamic.add((s[0], where))
+            out.append([opc, new])
+        return out
+
+    def _check_pctf_range(self, opc, src_args, args, where):
+        """병종 번호 구간을 쓰는 연산의 끝이 PCTF 병종을 넘으면 오류. 대상에 없는 병종은 따로 오류가 나므로 건너뛴다."""
+        if self.pctf_first is None or pi.op_name(opc) not in ('try_for_range', 'try_for_range_backwards', 'is_between', 'store_random_in_range') or len(args) < 3:
+            return
+        for s, a in zip(src_args[1:3], args[1:3]):
+            if not (s > 0 and s >> TAG_SHIFT == 5):
+                continue
+            i = s & pi.IDX_MASK
+            if i < len(self.SN['trp']) and self.SN['trp'][i] not in self.dst_ix['trp']:
+                continue
+            if (a & pi.IDX_MASK) > self.pctf_first:
+                self.errors.append(f'{where}: 병종 구간이 PCTF 병종까지 닿음')
+
+    def _remap_ids(self, ops, where):
+        """port_items.Porter.remap과 같되 메시(20) 태그를 처리한다."""
+        saved = pi.KINDS
+        pi.KINDS = self.kinds
+        try:
+            return pi.Porter.remap(self, ops, where)
+        finally:
+            pi.KINDS = saved
+
+    # 시작점
+    def seed(self, spec):
+        kind, n = spec.split(':', 1)
+        if n not in self.SN.get(kind, ()):
+            self.errors.append(f'시작점 없음: {spec}'); return
+        i = self.SN[kind].index(n)
+        if kind == 'var' and n not in self.dst_ix['var']:
+            self._append_name('var', n)
+        elif kind in ('script', 'prsnt', 'menu'):
+            self.resolve(kind, i, f'seed {spec}')
+
+    # 쓰기
+    def write(self, out):
+        if self.errors:
+            raise pi.PortError('\n'.join(sorted(set(self.errors))[:40]))
+        self._write_named(out, 'str'); self._write_named(out, 'qstr')
+        self._write_psys(out); self._write_sounds(out)
+        if self.added['var']:
+            L = read_lines(os.path.join(self.dst, 'variables.txt')); body, tail = pi.split_tail(L)
+            write_lines(os.path.join(out, 'variables.txt'), body + [self.out_name('var', n) for n in self.added['var']] + [''] * tail)
+        new = sorted(self.lines.get('script', []), key=lambda x: x[0])
+        if new:
+            L = read_lines(os.path.join(self.dst, 'scripts.txt')); body, tail = pi.split_tail(L)
+            body[1] = body[1].replace(body[1].strip(), str(len(self.DN['script'])))
+            for j, head, ops in new:
+                name, flag = head.split()
+                body += [f'{self.out_name("script", self.DN["script"][j])} {flag}', ' ' + ' '.join(block_tokens(ops)) + ' ']
+            write_lines(os.path.join(out, 'scripts.txt'), body + [''] * tail)
+        new = sorted(self.lines.get('prsnt', []), key=lambda x: x[0])
+        if new:
+            L = read_lines(os.path.join(self.dst, 'presentations.txt')); body, tail = pi.split_tail(L)
+            body[1] = body[1].replace(body[1].strip(), str(len(self.DN['prsnt'])))
+            for _, name, flags, mesh, trig in new:
+                body.append(f'{name} {flags} {mesh} {len(trig)}')
+                body += [f'{iv}  ' + ' '.join(block_tokens(o)) + ' ' for iv, o in trig]
+                body.append('')
+            body, _ = pi.split_tail(body)
+            write_lines(os.path.join(out, 'presentations.txt'), body + [''] * max(tail, 1))
+        new = sorted(self.lines.get('menu', []), key=lambda x: x[0])
+        if new:
+            L = read_lines(os.path.join(self.dst, 'menus.txt')); body, tail = pi.split_tail(L)
+            body[1] = body[1].replace(body[1].strip(), str(len(self.DN['menu'])))
+            for _, name, flags, text, mesh, cond, opts in new:
+                body.append(f'{name} {flags} {text} {mesh} {" ".join(block_tokens(cond))} {len(opts)}')
+                body.append(' ' + ' '.join(f'{oid} {" ".join(block_tokens(c))} {ot} {" ".join(block_tokens(cs))} {door} ' for oid, c, ot, cs, door in opts))
+            write_lines(os.path.join(out, 'menus.txt'), body + [''] * max(tail, 1))
+
+    def report(self):
+        return dict(added={k: [self.out_name(k, n) for n in v] for k, v in self.added.items() if v},
+                    shared=sorted(f'{k}:{n}' for k, n in self.shared if k in ('script', 'prsnt', 'menu', 'var')),
+                    npc_gated={k: sorted(v) for k, v in self.gated.items()}, range_warnings=[list(map(str, x)) for x in self.range_warn],
+                    slot_used={k: sorted(v) for k, v in self.slot_used.items() if v},
+                    slot_map={f'{k}:{a}': b for (k, a), b in sorted(self.slot_map.items())},
+                    slot_dynamic=sorted(f'{k} @ {w}' for k, w in self.slot_dynamic))
+
+
+def plan_slots(used, base_used, dst_used):
+    """이식 코드의 상수 슬롯 중 충돌하는 번호를 비어 있는 낮은 번호로 바꾸는 표."""
+    m = {}
+    for k in SLOT_KINDS:
+        taken = set(dst_used[k]) | set(used[k])
+        for a in sorted(used[k]):
+            if a in base_used[k]:
+                continue                     # 원본 PoP 슬롯: 같은 뜻으로 공유
+            if a not in dst_used[k]:
+                continue                     # 대상이 쓰지 않는 번호
+            b = next((x for x in range(SLOT_MAX) if x not in taken), None)
+            if b is None:
+                raise pi.PortError(f'{k} 슬롯 재배정 번호 없음')
+            m[(k, a)] = b; taken.add(b)
+    return m
+
+
+def load_catalog(p):
+    with open(p, encoding='utf-8') as f:
+        cat = json.load(f)
+    return {x['key']: x for x in cat['features']}
+
+
+def read_select(spec, catalog):
+    if spec == 'none':
+        keys = []
+    elif os.path.exists(spec):
+        with open(spec, encoding='utf-8-sig') as f:
+            keys = [ln.split('#', 1)[0].strip() for ln in f]
+    else:
+        keys = spec.split(',')
+    keys = [k for k in keys if k]
+    bad = [k for k in keys if k not in catalog]
+    if bad:
+        raise SystemExit(f'목록에 없는 기능 키: {bad}')
+    return keys
+
+
+def port(src, dst, out, keys, catalog, base=DEF_BASE):
+    """keys 기능을 이식해 out에 txt 전체를 쓴다. 로그 dict를 돌려준다."""
+    os.makedirs(out, exist_ok=True)
+    for f in os.listdir(dst):
+        if f.endswith('.txt'):
+            shutil.copyfile(os.path.join(dst, f), os.path.join(out, f))
+    if not keys:
+        return dict(features=[], identity=True)
+    seeds = [s for k in keys for s in catalog[k]['seeds']]
+    probe = FeaturePorter(src, dst)          # 1차: 슬롯 사용만 모은다
+    for s in seeds:
+        probe.seed(s)
+    if probe.errors:
+        raise pi.PortError('\n'.join(sorted(set(probe.errors))[:40]))
+    smap = plan_slots(probe.slot_used, slot_usage_text(base), slot_usage_text(dst))
+    p = FeaturePorter(src, dst, smap)
+    for s in seeds:
+        p.seed(s)
+    p.write(out)
+    return dict(features=keys, identity=False, **p.report())
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument('dst'); a.add_argument('out')
+    a.add_argument('--src', default=DEF_SRC); a.add_argument('--base', default=DEF_BASE)
+    a.add_argument('--catalog', default=DEF_CATALOG); a.add_argument('--select', default=DEF_SELECT)
+    a.add_argument('--log')
+    o = a.parse_args()
+    out = os.path.abspath(o.out)
+    if os.sep + 'modules' + os.sep in out.lower() + os.sep:
+        raise SystemExit('출력 폴더는 Modules 밖이어야 한다.')
+    if os.path.exists(out):
+        raise SystemExit(f'출력 폴더가 이미 있다: {out}')
+    cat = load_catalog(o.catalog); keys = read_select(o.select, cat)
+    try:
+        log = port(o.src, o.dst, out, keys, cat, o.base)
+    except pi.PortError as e:
+        shutil.rmtree(out, ignore_errors=True)
+        raise SystemExit(f'이식 중단:\n{e}')
+    lp = o.log or os.path.join(os.path.dirname(out), os.path.basename(out) + '_log.json')
+    with open(lp, 'w', encoding='utf-8') as f:
+        json.dump(log, f, ensure_ascii=False, indent=1)
+    if log['identity']:
+        print('pandol 기능: 고른 기능 없음, 입력 그대로')
+    else:
+        print('pandol 기능:', ', '.join(keys))
+        print('  추가', {k: len(v) for k, v in log['added'].items()}, '공용 참조', len(log['shared']),
+              '슬롯 재배정', len(log['slot_map']), '계산 슬롯', len(log['slot_dynamic']), '병종 비교 차단', len(log['npc_gated']))
+    print('  로그', lp)
+
+
+if __name__ == '__main__':
+    main()
