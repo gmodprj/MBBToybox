@@ -250,7 +250,7 @@ Nov 24, 2026 · @claude
 | 포로 | 포로 수용량 가감(prisoner_limit_add) | 0, -5000~20000 | result(하한 0) | `game_get_party_prisoner_limit` |
 | 포로 | 포로 매각 가격 %(prisoner_price_pct) | 100, 1~40000 | result | `game_get_prisoner_price` |
 | 포로 | 영주 포로 탈출 확률 %(prisoner_escape_pct) | 100, 1~40000 | param 2(천분율 확률), 내 부대·내 영지만 | `randomly_make_prisoner_heroes_escape_from_party`(단순 트리거 #55가 48시간마다 호출) |
-| 경제 | 병사 모집 비용 %(join_cost_pct) | 100, 1~40000 | result | `game_get_join_cost`(선택 모집·대화 14곳·pandol 신규 마을 모병이 함께 씀) |
+| 경제 | 병사 모집 비용 %(join_cost_pct) | 100, 1~40000 | result + after 2곳 | `game_get_join_cost`(선택 모집·대화 14곳·pandol 신규 마을 모병이 함께 씀). pandol 신규 마을 모병이 꺼져 있으면 마을 모병은 1명 20디나르 고정이라 `menu_recruit_volunteers`(`assign :l4 20` 뒤, 표시)와 `village_recruit_volunteers_recruit`(`store_mul :l5 :l1 20` 뒤, 차감)도 보정 |
 | 경제 | 부대 주급 합계 %(wage_pct) | 100, 1~40000 | result | `game_get_total_wage`(엔진만 호출: 주간 정산·화면 합계) |
 | 경제 | 상점 구매·판매 가격 %(trade_price_pct, sell_price_pct) | 100, 1~20000 | result | `game_get_item_buy_price_factor`, `game_get_item_sell_price_factor` |
 | 경제 | 사업 순이익 %(enterprise_pct) | 100, 1~40000 | before `assign reg0 :l15`, 이익일 때만 | `process_player_enterprise`(주간 예산 보고가 이 값으로 지급) |
@@ -266,7 +266,9 @@ Nov 24, 2026 · @claude
 
 시간 추적의 기준값은 병종 슬롯 180(경험치), 181(레벨), 182~188(숙련도 7종), 189(미사용 숙련 포인트)에 '값+1'로 둔다(0 = 아직 기준 없음 → 처음 1시간은 기준만 잡음). 호출 위치는 매시간 단순 트리거 #2의 맨 앞이라 단순 트리거 수·순서가 바뀌지 않는다.
 
-남은 확인: 게임 내 최종 시험(설정 22개 반영, 시간 추적, 100% 미만 경험치 — 엔진이 음수 경험치 추가를 어떻게 처리하는지 미확인).
+게임 내 시험(2026-11-24 20:40~20:54): 22행 화면·입력, 새 설정 기본값 주입, 마을 모병 50% → 120→60디나르(표시·차감), 약 1주일 시간 경과 동안 `ptw_tick` 스크립트 오류 0. 처음 시험에서 마을 모병 비용이 안 바뀌어 고정 20디나르 경로를 찾아 after 훅(메뉴 대상 포함)을 추가했다.
+
+남은 확인: 경험치를 실제로 얻는 전투 승리 뒤 성장 배율 반영(자동 진행 전투에서 적 피해 0이라 경험치가 생기지 않았다), 100% 미만 경험치(엔진의 음수 경험치 추가 처리), 평판·퀘스트·사업·기사단 주급·포로 탈출의 게임 내 수치.
 
 ## 출처
 

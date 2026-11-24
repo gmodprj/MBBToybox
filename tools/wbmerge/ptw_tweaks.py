@@ -266,7 +266,18 @@ def build(src, out, keys, catalog, layout=None):
             raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
         return h[0] + 1, ops
 
-    # 설정별 스크립트 훅: result(콜백 결과 reg0) / param(인수를 읽은 직후 그 지역 변수) / before(지정 연산 직전 그 인수)
+    # 메뉴(자기 조건 블록) 편집: 메뉴 하나가 한 줄
+    ML = read_lines(os.path.join(out, 'menus.txt')); menus_changed = False
+
+    def menu_ops(name, w):
+        h = [i for i, x in enumerate(ML) if x.split()[:1] == [name]]
+        if len(h) != 1:
+            raise PortError(f'{w}: 메뉴 {name} 위치 {len(h)}개(1개여야 함)')
+        t = ML[h[0]].split(); ops, end = parse_block(t, 4)
+        return h[0], t, end, ops
+
+    # 설정별 훅: result(콜백 결과 reg0) / param(인수를 읽은 직후 그 지역 변수) / before·after(지정 연산 직전·직후 그 인수)
+    # 대상은 script 또는 menu(메뉴 자기 조건 블록)
     results = []
     tick_keys = []
     for s in sets:
@@ -274,8 +285,21 @@ def build(src, out, keys, catalog, layout=None):
             w = f'{s["key"]}:{hk["type"]}'
             if hk['type'] == 'tick':
                 tick_keys.append(s['key']); continue
-            line, ops = script_ops(hk['script'], w)
-            if hk['type'] == 'result':
+            if 'menu' in hk:
+                tgt = f'menu:{hk["menu"]}'; mline, mt, mend, ops = menu_ops(hk['menu'], w)
+            else:
+                tgt = f'script:{hk["script"]}'; line, ops = script_ops(hk['script'], w)
+            if hk['type'] in ('result', 'param') and 'menu' in hk:
+                raise PortError(f'{w}: 메뉴에는 before·after만 쓴다')
+            if hk['type'] == 'after':
+                want = asm([hk['op']], w)[0]
+                at = [i for i, o in enumerate(ops) if o == want]
+                if len(at) != 1:
+                    raise PortError(f'{w}: 기준 연산 "{hk["op"]}" {len(at)}개(1개여야 함)')
+                target = ops[at[0]][1][hk['arg']]; at = at[0] + 1
+                if target >> TAG_SHIFT != TAG['local']:
+                    raise PortError(f'{w}: 보정 대상이 지역 변수가 아니다')
+            elif hk['type'] == 'result':
                 at = [i for i, o in enumerate(ops) if o == op('set_trigger_result', REG0)]
                 if at != [len(ops) - 1]:
                     raise PortError(f'{w}: set_trigger_result reg0가 마지막 하나가 아니다({at}/{len(ops)})')
@@ -302,7 +326,13 @@ def build(src, out, keys, catalog, layout=None):
             cond = asm(hk['when'], w) if hk.get('when') else []
             blk = correction(s, hk, var(f'ptw_{s["key"]}'), target, cond)
             ops[at:at] = blk
-            sb[line] = ops_line(ops); results.append(dict(key=s['key'], script=hk['script'], type=hk['type'], at=at, n=len(blk)))
+            if 'menu' in hk:
+                ML[mline] = ' '.join(mt[:4] + block_tokens(ops) + mt[mend:]) + ' '; menus_changed = True
+            else:
+                sb[line] = ops_line(ops)
+            results.append(dict(key=s['key'], target=tgt, script=hk.get('script') or hk['menu'], type=hk['type'], at=at, n=len(blk)))
+    if menus_changed:
+        write_lines(os.path.join(out, 'menus.txt'), ML)
     new_scripts = list(NEW_SCRIPTS)
     tick = None
     if tick_keys:
