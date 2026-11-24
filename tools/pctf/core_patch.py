@@ -1,0 +1,2525 @@
+"""PCTF Phase 1 Core 패치.
+
+Complete 원본 txt를 출력 폴더로 복사한 뒤 각 목록 끝에 다음을 추가한다. 입력 폴더는 바꾸지 않는다.
+- 데이터 병종 1개, Pool 병종 270개(트리 8개 x 노드 31개 + 예비 22개), 이름 보관 영웅 270개
+- 초기화·검증·복원 스크립트, WSE2 로드 훅, 캠프 행동 메뉴의 진입 옵션과 Core 시험 메뉴
+
+저장 구조(Phase 0 시험 결과 기준):
+- 슬롯 배열은 0번부터 통째로 저장되므로 Pool 병종에는 슬롯을 쓰지 않고 데이터 병종의 표에 모은다.
+- 일반 병종의 이름·장비는 세이브에 남지 않으므로, 이름은 보관 영웅에, 장비는 표에 두고 로드 때 재적용한다.
+
+실행: py -I -X utf8 tools/pctf/core_patch.py <PCTF 미적용 모듈 폴더> <출력 폴더>
+"""
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'wbmerge'))
+from proto_patch import block, load_opcodes, tagged, troop_record, txt  # noqa: E402
+from wbfmt import load_names, read_lines, write_lines  # noqa: E402
+
+NEG = 0x80000000
+LOCAL_TAG = 17
+MAGIC, VERSION = 1346585670, 4     # v2: 유형·장비 표시 분리, v3: 장비를 착용 칸 번호로 저장, v4: 트리 Graph
+POOL_FLAGS = 0x0FF00000            # 장화·갑옷·투구·장갑·말·방패·원거리·폴암 보장(등록 후 변경 불가)
+ITP_UNIQUE = 0x1000
+TREES, NODES, RESERVED = 8, 31, 22
+WIRED = TREES * NODES
+POOL = WIRED + RESERVED
+BRANCH_NODES = 15       # 자식이 있는 노드 수(1-2-4-8-16)
+
+S_MAGIC, S_VERSION, S_ENABLED, S_TREES, S_POOL, S_STATE, S_ERRORS, S_LOADS = range(8)
+STATE_VALID, STATE_INVALID = 1, 3
+TREE_BASE, TREE_STRIDE = 20, 8
+T_STATUS, T_ROOT, T_NODES = 0, 1, 2
+PROFILE_BASE, PROFILE_STRIDE = 100, 16
+F_EDITED, F_TREE, F_NODE, F_TYPE, F_EQUIP_SET, F_EQUIP = 0, 1, 2, 3, 4, 6   # F_EDITED는 이름 편집 표시
+EQUIP_SLOTS = 10
+TYPE_NAMES = ('신병', '보병', '중보병', '창병', '궁병', '석궁병', '기병', '중기병', '궁기병', '특수병')
+UI_TREE, UI_NODE, UI_CLONE = 4420, 4421, 4422   # 값은 UI_CLONE만 Pool 번호 + 1 (0은 없음)
+UI_OVERLAY = 4430
+OV_TREE, OV_NODE, OV_TYPE, OV_BOX, OV_APPLY, OV_SRC, OV_PASTE, OV_RESET, OV_CLOSE, OV_EQUIP = range(10)
+UI_EQ_GROUP, UI_EQ_PAGE, UI_EQ_TOTAL, UI_EQ_PER, UI_EQ_STATE = 4424, 4425, 4426, 4427, 4428
+UI_DIALOG, UI_S10_TREE = 4440, 4441     # S10 확인창 표시와 선택 트리(병종 공방의 선택과 분리)
+UI_SCREEN_OV = 4450                     # S01·S10 겹침 ID
+S01_TREES, S01_WORKSHOP, S01_VALIDATE, S01_CAMP, S01_UPGRADE, S01_RECRUIT, S01_CHECK = range(7)
+S10_OPEN, S10_RESET, S10_BACK, S10_OK, S10_CANCEL, S10_EDIT = range(TREES, TREES + 6)
+UI_SCRATCH = 4500
+# v4 Graph. 값은 모두 Pool 번호 + 1(0은 없음), 소유 트리도 트리 번호 + 1.
+G_TREE_BASE = 4600                      # 트리별 Root
+G_NODE_BASE, G_NODE_STRIDE = 4700, 6    # 노드당 소유 트리, 부모 수, 자식 4개
+N_OWNER, N_PARENTS, N_CHILD = 0, 1, 2
+G_MAX_CHILDREN = 4
+G_WORK = 6400                           # 탐색용 방문 표시 270칸 + 대기열 270칸
+# S11 트리 편집기
+UI_E_NODE, UI_E_MODE, UI_E_PAGE, UI_E_DIRTY, UI_E_LEAVE = 4442, 4443, 4444, 4445, 4446   # 선택은 Pool 번호 + 1
+E_OV, E_VAL, E_KEYS = 6950, 7000, 40    # 겹침 ID와 행이 가리키는 Pool 번호
+G_SNAP = 7100                           # 편집 시작 시점의 Root 8칸 + 노드 표
+E_NORMAL, E_ADD, E_CONNECT, E_DISCONNECT, E_REMOVE, E_LEAVE, E_ROOT = range(7)
+E_ROWS, E_PARENTS, E_CHILDREN = 8, 3, 4      # 기본 버튼 크기에서 겹치지 않는 행 수
+K_PARENT, K_CHILD = E_ROWS, E_ROWS + E_PARENTS
+K_ADD, K_LINK, K_UNLINK, K_REMOVE, K_ROOT, K_TROOP, K_CHECK, K_APPLY, K_BACK, K_PREV, K_NEXT, K_CANCEL, K_OK, K_DISCARD = range(20, 34)
+# S33 전용 승급. Pool은 안내 병종을 승급 대상으로 두어 엔진이 승급 가능 수를 세게 하고,
+# 기본 승급 비용을 막아 파티 화면 버튼을 비활성으로 만든다.
+UI_U_TROOP, UI_U_TARGET, UI_U_QTY, UI_U_PAGE = 8790, 8791, 8792, 8793   # 병종 값은 Pool 번호 + 1
+U_OV, U_VAL, U_KEYS = 8800, 8850, 19
+U_ROWS, U_TARGETS = 8, 4
+K_U_TARGET, K_U_MINUS, K_U_PLUS, K_U_MAX, K_U_DO, K_U_BACK, K_U_PREV, K_U_NEXT = 8, 12, 13, 14, 15, 16, 17, 18
+UPGRADE_BLOCK_COST = 2000000000
+U_OK, U_E_STACK, U_E_EDGE, U_E_QTY = range(4)
+# S22 능력치 편집
+UI_WS_STATS_OV = 4447                   # 공방의 능력치 버튼 겹침 ID
+UI_S_TROOP, UI_S_TAB, UI_S_DIRTY, UI_S_MODE = 8940, 8941, 8942, 8946   # 병종은 Pool 번호 + 1
+S_BUF, S_OV, S_KEYS = 8950, 9000, 24
+STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, 최소, 최대)
+    (0, 0, '힘', 1, 3, 63), (0, 1, '민첩', 1, 3, 63), (0, 2, '지능', 1, 3, 63), (0, 3, '카리스마', 1, 3, 63),
+    (1, 0, '한손 무기', 10, 0, 500), (1, 1, '양손 무기', 10, 0, 500), (1, 2, '폴암', 10, 0, 500),
+    (1, 3, '활', 10, 0, 500), (1, 4, '석궁', 10, 0, 500), (1, 5, '투척', 10, 0, 500),
+    (2, 36, '강철 피부', 1, 0, 10), (2, 35, '강타', 1, 0, 10), (2, 34, '강투', 1, 0, 10), (2, 33, '강궁', 1, 0, 10),
+    (2, 27, '무기 숙련', 1, 0, 10), (2, 26, '방패', 1, 0, 10), (2, 25, '운동', 1, 0, 10),
+    (2, 24, '승마', 1, 0, 10), (2, 23, '기마 궁술', 1, 0, 10),
+)
+STAT_TABS = (('속성', 0, 4), ('숙련', 4, 10), ('전투 스킬', 10, 17), ('기동 스킬', 17, 19))
+K_S_TAB, K_S_APPLY, K_S_REVERT, K_S_BACK, K_S_LEAVE_SAVE, K_S_LEAVE_DISCARD, K_S_STAY = 14, 18, 19, 20, 21, 22, 23
+# S30~S32 모집
+R_BASE, R_STRIDE, R_DEFAULT_COST = 9100, 2, 50      # 트리별 사용 여부, 1명당 비용 (능력치 버퍼 8950~8968과 분리)
+UI_R_TREE, UI_R_QTY, UI_R_MODE = 8943, 8944, 8945
+R_OV = 9050
+K_R_TOGGLE, K_R_COST_DOWN, K_R_COST_UP, K_R_QTY_DOWN, K_R_QTY_UP, K_R_DO, K_R_CONFIRM, K_R_CANCEL, K_R_BACK = range(8, 17)
+R_KEYS = 17
+R_OK, R_E_OFF, R_E_ROOT, R_E_QTY, R_E_GOLD = range(5)
+# S50 검증 센터
+C_OV, K_C_RECHECK, K_C_BACK, C_KEYS = 9080, 8, 9, 10
+G_OK, G_E_TREE, G_E_SELF, G_E_DUP, G_E_CYCLE, G_E_FULL, G_E_ROOT, G_E_OWNED, G_E_NO_EDGE, G_E_RANGE = range(10)
+EQ_RESERVED = 19                # 착용 칸 10개 + 장비 교체로 돌아오는 아이템 자리 9개
+SLOT_NAMES = ('무기 1', '무기 2', '무기 3', '무기 4', '머리', '몸통', '발', '손', '말')
+ARMOR_SLOT_TYPE = {4: 12, 5: 13, 6: 14, 7: 15, 8: 1}    # 착용 칸 -> 아이템 유형
+WEAPON_TYPES = (2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18)
+EQ_GROUPS = (('한손 무기', (2,)), ('양손 무기', (3,)), ('폴암', (4,)), ('방패', (7,)), ('활과 화살', (8, 5)),
+             ('석궁과 볼트', (9, 6)), ('투척과 총기', (10, 16, 17, 18)), ('머리', (12,)), ('몸통', (13,)),
+             ('손과 발', (15, 14)), ('말', (1,)))
+SAMPLE_SLOTS = (0, 1, 4, 5, 6)
+TIER_STATS = ((9, 9, 6, 6, 5), (12, 11, 6, 6, 10), (15, 13, 7, 7, 16), (18, 15, 8, 8, 22), (21, 18, 9, 9, 28))
+SAMPLE_ITEMS = ('itm_sword_medieval_a', 'itm_tab_shield_kite_a', 'itm_nasal_helmet',
+                'itm_mail_hauberk', 'itm_mail_chausses')
+SCRIPTS = ('pctf_reset', 'pctf_validate', 'pctf_restore_troop', 'pctf_initialize', 'pctf_sample_edit',
+           'pctf_report', 'pctf_inject_error', 'pctf_toggle', 'wse_savegame_loaded',
+           'pctf_default_name', 'pctf_set_name', 'pctf_apply_equipment', 'pctf_reset_troop', 'pctf_clone',
+           'pctf_selected', 'pctf_slot_accepts', 'pctf_item_allowed', 'pctf_place_item',
+           'pctf_default_equipment', 'pctf_eq_fill', 'pctf_eq_open', 'pctf_eq_collect',
+           'pctf_g_seed', 'pctf_g_reach', 'pctf_g_check', 'pctf_g_add', 'pctf_g_remove', 'pctf_g_connect',
+           'pctf_g_disconnect', 'pctf_g_set_root', 'pctf_e_snapshot', 'pctf_e_restore', 'pctf_e_open',
+           'pctf_e_focus', 'pctf_e_ancestors', 'pctf_u_find', 'pctf_u_cost', 'pctf_u_max', 'pctf_u_do',
+           'pctf_s_open', 'pctf_s_apply', 'pctf_r_cost', 'pctf_r_do')
+QSTR = {
+    'not_ready': '{!}PCTF 검증 오류로 비활성화됨. 기존 게임은 영향 없음',
+    'status': '{!}PCTF v{reg0} / 사용 {reg1} / 트리 {reg2} / Pool {reg3} / 오류 {reg4} / 로드 {reg5}',
+    'sample': '{!}시험 병종 {s1} / 편집 {reg1} / 몸통 {s2} / 발 {s3}',
+    'none': '{!}없음',
+    'sample_name': '{!}공방 시험병',
+    'sample_done': '{!}시험 병종 편집과 3명 추가 완료',
+    'injected': '{!}오류 데이터를 넣었습니다',
+    'reset_done': '{!}PCTF 초기화 완료',
+    'toggled': '{!}PCTF 사용 상태 {reg0}',
+    'dflt_lo': '{!}PCTF T{reg0} N0{reg1}',
+    'dflt_hi': '{!}PCTF T{reg0} N{reg1}',
+    'dflt_res_lo': '{!}PCTF Reserve 0{reg1}',
+    'dflt_res_hi': '{!}PCTF Reserve {reg1}',
+    'ws_title': '{!}병종 공방',
+    'ws_info': '{!}{s1} / 유형 {s2} / 레벨 {reg1} / Pool {reg2}',
+    'ws_tree': '{!}트리 {reg1}',
+    'ws_reserve': '{!}예비 병종',
+    'ws_apply': '{!}이름 적용',
+    'ws_src': '{!}복제 원본 지정',
+    'ws_paste': '{!}여기에 붙여넣기',
+    'ws_reset': '{!}이 병종 초기화',
+    'ws_close': '{!}닫기',
+    'ws_src_set': '{!}복제 원본: {s1}',
+    'ws_no_src': '{!}복제 원본을 먼저 지정하세요',
+    'ws_same': '{!}원본과 같은 병종입니다',
+    'ws_empty': '{!}이름이 비어 있습니다',
+    'ws_cloned': '{!}복제 완료: {s1}',
+    'ws_was_reset': '{!}병종 초기화 완료',
+    **{f'type{j}': '{!}' + name for j, name in enumerate(TYPE_NAMES)},
+    'ws_equip': '{!}장비 편집',
+    'eq_default_done': '{!}기본 장비로 되돌렸습니다',
+    **{f'eq_group{j}': '{!}' + g[0] for j, g in enumerate(EQ_GROUPS)},
+    's01_title': '{!}병종 공방 메인',
+    's01_summary': '{!}트리 {reg1} / {reg2}개   편집한 병종 {reg3} / {reg4}개',
+    's01_valid': '{!}검증 상태: 유효',
+    's01_invalid': '{!}검증 상태: 오류 {reg5}개 - 검증 후 초기화가 필요합니다',
+    's01_trees': '{!}트리 관리',
+    's01_workshop': '{!}병종 공방',
+    's01_validate': '{!}전체 검증',
+    's01_camp': '{!}캠프로',
+    's01_checked': '{!}검증 완료: 오류 {reg0}개',
+    's10_title': '{!}트리 관리',
+    **{f's10_row{j}': f'{{!}}트리 {j + 1}' for j in range(TREES)},
+    's10_mark': '{!}[선택]',
+    's10_detail': '{!}트리 {reg1}^Root: {s1}^노드 {reg2}개, 편집 {reg3}개',
+    's10_open': '{!}공방에서 열기',
+    's10_reset': '{!}트리 병종 초기화',
+    's10_back': '{!}뒤로',
+    's10_confirm_title': '{!}트리 병종 초기화',
+    's10_confirm': '{!}트리 {reg1}의 병종 {reg2}개를 기본값으로 되돌립니다.^이름, 유형, 장비가 바뀌고 되돌릴 수 없습니다.^파티의 병력 수는 바뀌지 않습니다.',
+    's10_ok': '{!}초기화',
+    's10_cancel': '{!}취소',
+    's10_done': '{!}트리 {reg1}의 병종을 초기화했습니다',
+    's10_edit': '{!}트리 편집',
+    'e_title': '{!}트리 편집기: 트리 {reg1}',
+    'e_title_dirty': '{!}트리 편집기: 트리 {reg1} * 적용 안 됨',
+    'e_root_ok': '{!}Root: {s1}   미연결 {reg2}개',
+    'e_root_none': '{!}Root 없음(초안)   미연결 {reg2}개',
+    'e_list': '{!}트리 노드',
+    'e_list_add': '{!}추가할 병종',
+    'e_list_connect': '{!}승급 대상 선택',
+    'e_list_disconnect': '{!}끊을 대상 선택',
+    'e_page': '{!}{reg1} / {reg2} 쪽',
+    'e_prev': '{!}이전',
+    'e_next': '{!}다음',
+    'e_mark': '{!}>',
+    'e_name': '{!}{s1}',
+    'e_parents': '{!}부모',
+    'e_no_parent': '{!}부모 없음',
+    'e_more_parents': '{!}외 {reg1}개',
+    'e_selected': '{!}선택 병종',
+    'e_targets': '{!}승급 대상',
+    'e_no_target': '{!}승급 대상 없음(말단)',
+    'e_down': '{!}v',
+    'e_nosel': '{!}왼쪽 목록에서 노드를 선택하세요',
+    'e_detail': '{!}{s1}^유형 {s2}^레벨 {reg1}^부모 {reg2} / 대상 {reg3}',
+    'e_add': '{!}노드 추가',
+    'e_link': '{!}연결',
+    'e_unlink': '{!}분리',
+    'e_remove': '{!}트리에서 제거',
+    'e_root': '{!}Root 지정',
+    'e_troop': '{!}병종 편집',
+    'e_check': '{!}검사',
+    'e_apply': '{!}적용',
+    'e_back': '{!}뒤로',
+    'e_cancel': '{!}취소',
+    'e_prompt_add': '{!}왼쪽에서 트리에 넣을 병종을 고르세요',
+    'e_prompt_connect': '{!}{s1} -> 승급 대상을 왼쪽에서 고르세요',
+    'e_prompt_disconnect': '{!}{s1}에서 끊을 대상을 왼쪽에서 고르세요',
+    'e_confirm_remove': '{!}{s1}을(를) 이 트리에서 제거합니다.^연결된 승급 관계도 함께 지워집니다.^병종의 이름과 장비는 유지됩니다.',
+    'e_confirm_remove_ok': '{!}노드 제거',
+    'e_confirm_root': '{!}{s1}을(를) Root로 지정합니다.^기존 Root는 트리에 남습니다.',
+    'e_confirm_root_ok': '{!}Root 교체',
+    'e_confirm_leave': '{!}적용하지 않은 변경이 있습니다.',
+    'e_leave_save': '{!}적용 후 이동',
+    'e_leave_discard': '{!}변경 버리기',
+    'e_leave_stay': '{!}머무르기',
+    'e_need_sel': '{!}먼저 노드를 선택하세요',
+    'e_applied': '{!}적용했습니다. 게임을 저장해야 세이브에 남습니다',
+    'e_checked': '{!}검사: 손상 {reg0}개, Root 없음 {reg1}, 미연결 {reg2}개',
+    'e_linked': '{!}연결했습니다',
+    's01_upgrade': '{!}전용 승급',
+    'u_title': '{!}전용 승급',
+    'u_list': '{!}파티 병종',
+    'u_none': '{!}파티에 PCTF 병종이 없습니다',
+    'u_row': '{!}{reg1} / {reg2}',
+    'u_nosel': '{!}왼쪽에서 승급할 병종을 고르세요',
+    'u_info': '{!}{s1}^인원 {reg1}, 부상 {reg2}^승급 가능 {reg3}^1명당 {reg4}디나르',
+    'u_targets': '{!}승급 대상',
+    'u_no_target': '{!}승급 대상 없음(말단). 트리 편집기에서 연결하세요',
+    'u_mark': '{!}[선택]',
+    'u_qty': '{!}수량 {reg1} / 최대 {reg2}',
+    'u_total': '{!}합계 {reg1}디나르 / 소지금 {reg2}디나르',
+    'u_minus': '{!}- 1',
+    'u_plus': '{!}+ 1',
+    'u_max': '{!}최대',
+    'u_do': '{!}승급',
+    'u_done': '{!}{s1} {reg1}명을 {s2}(으)로 승급했습니다',
+    'u_need_target': '{!}승급 대상을 먼저 고르세요',
+    'u_err1': '{!}파티에 해당 병종이 없습니다',
+    'u_err2': '{!}트리에 연결된 승급 대상이 아닙니다',
+    'u_err3': '{!}승급 가능 수, 건강한 인원 또는 소지금이 부족합니다',
+    's01_recruit': '{!}모집',
+    's01_check': '{!}검증 센터',
+    'ws_stats': '{!}능력치 편집',
+    **{f'stat{j}': '{!}' + r[2] for j, r in enumerate(STAT_ROWS)},
+    **{f'stab{j}': '{!}' + t[0] for j, t in enumerate(STAT_TABS)},
+    's_title': '{!}능력치 편집: {s1}',
+    's_title_dirty': '{!}능력치 편집: {s1} * 적용 안 됨',
+    's_value': '{!}{reg1}   ({reg2}~{reg3})',
+    's_minus': '{!}-',
+    's_plus': '{!}+',
+    's_apply': '{!}적용',
+    's_revert': '{!}되돌리기',
+    's_back': '{!}공방으로',
+    's_applied': '{!}능력치를 적용했습니다. 게임을 저장해야 세이브에 남습니다',
+    's_limit': '{!}{reg2}~{reg3} 범위를 벗어날 수 없습니다',
+    'r_title': '{!}모집',
+    'r_info': '{!}트리 {reg1}^Root: {s1}^모집: {s2}^1명당 {reg2}디나르',
+    'r_on': '{!}켜짐',
+    'r_off': '{!}꺼짐',
+    'r_toggle': '{!}켜기/끄기',
+    'r_cost': '{!}비용 {reg1}디나르',
+    'r_cost_down': '{!}비용 -10',
+    'r_cost_up': '{!}비용 +10',
+    'r_qty': '{!}수량 {reg1}',
+    'r_qty_down': '{!}수량 -1',
+    'r_qty_up': '{!}수량 +1',
+    'r_total': '{!}합계 {reg1}디나르 / 소지금 {reg2}디나르 / 빈자리 {reg3}',
+    'r_do': '{!}모집',
+    'r_confirm_text': '{!}{s1} {reg1}명을 모집합니다.^합계 {reg2}디나르를 지불합니다.^파티 인원 {reg3} -> {reg4}',
+    'r_confirm': '{!}모집 확정',
+    'r_done': '{!}{s1} {reg1}명을 모집했습니다',
+    'r_err1': '{!}이 트리의 모집이 꺼져 있습니다',
+    'r_err2': '{!}Root가 없는 트리는 모집할 수 없습니다',
+    'r_err3': '{!}수량이 1 미만이거나 파티 빈자리가 부족합니다',
+    'r_err4': '{!}소지금이 부족합니다',
+    'c_title': '{!}검증 센터',
+    'c_summary': '{!}데이터 상태: {s1}, 손상 {reg1}개',
+    'c_valid': '{!}유효',
+    'c_invalid': '{!}오류',
+    'c_row': '{!}트리 {reg1}: 노드 {reg2}개, Root {s1}, 미연결 {reg3}개, 손상 {reg4}개',
+    'c_edit': '{!}편집',
+    'c_recheck': '{!}다시 검사',
+    'e_no_candidates': '{!}고를 수 있는 병종이 없습니다',
+    'e_no_children': '{!}끊을 승급 대상이 없습니다(말단)',
+    'e_already_root': '{!}이미 이 트리의 Root입니다',
+    'e_root_has_parent': '{!}부모가 있는 노드는 Root가 될 수 없습니다. 먼저 분리하세요',
+    'e_err1': '{!}같은 트리에 속한 노드가 아닙니다',
+    'e_err2': '{!}자기 자신에게 연결할 수 없습니다',
+    'e_err3': '{!}이미 연결되어 있습니다',
+    'e_err4': '{!}순환이 생겨 연결할 수 없습니다',
+    'e_err5': '{!}승급 대상은 노드당 4개까지입니다',
+    'e_err6': '{!}Root는 들어오는 연결을 가질 수 없습니다',
+    'e_err7': '{!}이미 다른 트리에 속한 병종입니다',
+    'e_err8': '{!}해당 연결이 없습니다',
+    'e_err9': '{!}잘못된 병종 번호입니다',
+}
+
+
+def local(i):
+    return (LOCAL_TAG << 56) | i
+
+
+def reg(i):
+    return tagged('reg', i)
+
+
+def check_slot_ranges():
+    """PCTF 데이터 병종 슬롯 구역이 서로 겹치지 않는지 검사한다."""
+    ranges = [('meta', 0, 8), ('tree', TREE_BASE, TREE_BASE + TREES * TREE_STRIDE),
+              ('profile', PROFILE_BASE, PROFILE_BASE + POOL * PROFILE_STRIDE), ('ui', 4420, 4448),
+              ('ui_overlay', UI_SCREEN_OV, UI_SCREEN_OV + 16), ('scratch', UI_SCRATCH, UI_SCRATCH + 10),
+              ('g_tree', G_TREE_BASE, G_TREE_BASE + TREES), ('g_node', G_NODE_BASE, G_NODE_BASE + POOL * G_NODE_STRIDE),
+              ('g_work', G_WORK, G_WORK + 2 * POOL), ('e_ov', E_OV, E_OV + E_KEYS), ('e_val', E_VAL, E_VAL + E_KEYS),
+              ('g_snap', G_SNAP, G_SNAP + TREES + POOL * G_NODE_STRIDE), ('u_ui', UI_U_TROOP, UI_U_PAGE + 1),
+              ('u_ov', U_OV, U_OV + U_KEYS), ('u_val', U_VAL, U_VAL + U_KEYS), ('s_ui', 8940, 8947),
+              ('s_buf', S_BUF, S_BUF + len(STAT_ROWS)), ('s_ov', S_OV, S_OV + S_KEYS), ('r_ov', R_OV, R_OV + R_KEYS),
+              ('c_ov', C_OV, C_OV + C_KEYS), ('r_base', R_BASE, R_BASE + TREES * R_STRIDE)]
+    ranges.sort(key=lambda r: r[1])
+    for (n1, a1, b1), (n2, a2, b2) in zip(ranges, ranges[1:]):
+        if a2 < b1:
+            raise SystemExit(f'슬롯 구역 겹침: {n1} {a1}~{b1 - 1} / {n2} {a2}~{b2 - 1}')
+
+
+def build_scripts(o, c):
+    """c: data, pool, holders, item_count, sample_items, main_party, q, sid, ek_body, ek_foot"""
+    D, q, sid = c['data'], c['q'], c['sid']
+    L = local
+    neq = NEG | o['eq']
+    lt = NEG | o['ge']
+    le = NEG | o['gt']
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def param(dest, n):
+        return op('store_script_param', dest, n)
+
+    def profile_base(dest, p):
+        return [op('store_mul', dest, p, PROFILE_STRIDE), op('val_add', dest, PROFILE_BASE)]
+
+    def get_field(dest, base, field, tmp):
+        return [op('store_add', tmp, base, field), op('troop_get_slot', dest, D, tmp)]
+
+    def set_field(base, field, value, tmp):
+        return [op('store_add', tmp, base, field), op('troop_set_slot', D, tmp, value)]
+
+    def expected_position(p, tree, node):
+        """p번 Pool 병종의 1부터 시작하는 트리·노드 번호. 예비 병종은 호출하지 않는다."""
+        return [op('store_div', tree, p, NODES), op('val_add', tree, 1),
+                op('store_mod', node, p, NODES), op('val_add', node, 1)]
+
+    reset = [
+        op('try_for_range', L(0), 0, POOL),     # 편집된 병종의 이름·장비를 먼저 되돌린다.
+        *profile_base(L(1), L(0)),
+        *get_field(L(2), L(1), F_EDITED, L(3)),
+        *get_field(L(4), L(1), F_EQUIP_SET, L(3)),
+        op('val_add', L(2), L(4)),
+        op('gt', L(2), 0),
+        op('call_script', sid['pctf_reset_troop'], L(0)),
+        op('try_end'),
+        op('troop_set_slot', D, UI_TREE, 0), op('troop_set_slot', D, UI_NODE, 0),
+        op('troop_set_slot', D, UI_CLONE, 0),
+        op('troop_set_slot', D, S_MAGIC, MAGIC), op('troop_set_slot', D, S_VERSION, VERSION),
+        op('troop_set_slot', D, S_ENABLED, 1), op('troop_set_slot', D, S_TREES, TREES),
+        op('troop_set_slot', D, S_POOL, POOL), op('troop_set_slot', D, S_STATE, 0),
+        op('troop_set_slot', D, S_ERRORS, 0),
+        op('try_for_range', L(0), 0, TREES),
+        op('store_mul', L(1), L(0), TREE_STRIDE), op('val_add', L(1), TREE_BASE),
+        op('store_mul', L(2), L(0), NODES), op('val_add', L(2), c['pool']),
+        *set_field(L(1), T_STATUS, 1, L(3)), *set_field(L(1), T_ROOT, L(2), L(3)),
+        *set_field(L(1), T_NODES, NODES, L(3)),
+        op('try_end'),
+        op('try_for_range', L(0), 0, POOL),
+        *profile_base(L(1), L(0)),
+        op('try_for_range', L(2), 0, PROFILE_STRIDE),
+        *set_field(L(1), L(2), 0, L(3)),
+        op('try_end'),
+        op('try_begin'), (lt, L(0), WIRED),
+        *expected_position(L(0), L(4), L(5)),
+        *set_field(L(1), F_TREE, L(4), L(3)), *set_field(L(1), F_NODE, L(5), L(3)),
+        op('try_end'),
+        op('try_end'),
+    ]
+
+    validate = [
+        op('assign', L(0), 0),
+        op('troop_get_slot', L(1), D, S_MAGIC),
+        op('try_begin'), (neq, L(1), MAGIC), op('val_add', L(0), 1), op('try_end'),
+        op('troop_get_slot', L(1), D, S_VERSION),
+        op('try_begin'), (neq, L(1), VERSION), op('val_add', L(0), 1), op('try_end'),
+        op('try_for_range', L(2), 0, TREES),
+        op('store_mul', L(3), L(2), TREE_STRIDE), op('val_add', L(3), TREE_BASE),
+        *get_field(L(4), L(3), T_ROOT, L(5)),
+        op('store_mul', L(6), L(2), NODES), op('val_add', L(6), c['pool']),
+        op('try_begin'), (neq, L(4), L(6)), op('val_add', L(0), 1), op('try_end'),
+        *get_field(L(4), L(3), T_NODES, L(5)),
+        op('try_begin'), (neq, L(4), NODES), op('val_add', L(0), 1), op('try_end'),
+        op('try_end'),
+        op('try_for_range', L(2), 0, POOL),
+        *profile_base(L(3), L(2)),
+        *get_field(L(4), L(3), F_TREE, L(5)),
+        *get_field(L(6), L(3), F_NODE, L(5)),
+        op('assign', L(7), 0), op('assign', L(8), 0),
+        op('try_begin'), (lt, L(2), WIRED), *expected_position(L(2), L(7), L(8)), op('try_end'),
+        op('try_begin'), (neq, L(4), L(7)), op('val_add', L(0), 1),
+        op('else_try'), (neq, L(6), L(8)), op('val_add', L(0), 1), op('try_end'),
+        *get_field(L(15), L(3), F_EDITED, L(5)),
+        op('try_begin'), op('gt', L(15), 1), op('val_add', L(0), 1),
+        op('else_try'), (lt, L(15), 0), op('val_add', L(0), 1), op('try_end'),
+        *get_field(L(20), L(3), F_TYPE, L(5)),
+        op('try_begin'), op('ge', L(20), len(TYPE_NAMES)), op('val_add', L(0), 1),
+        op('else_try'), (lt, L(20), 0), op('val_add', L(0), 1), op('try_end'),
+        *get_field(L(19), L(3), F_EQUIP_SET, L(5)),
+        op('try_begin'), op('eq', L(19), 1),
+        op('try_for_range', L(16), 0, EQUIP_SLOTS),
+        op('store_add', L(17), L(16), F_EQUIP),
+        *get_field(L(18), L(3), L(17), L(5)),
+        op('try_begin'), op('gt', L(18), c['item_count']), op('val_add', L(0), 1),
+        op('else_try'), (lt, L(18), 0), op('val_add', L(0), 1),
+        op('else_try'), op('gt', L(18), 0),     # 아이템 유형이 착용 칸과 맞는지 검사한다.
+        op('store_sub', L(21), L(18), 1),
+        op('item_get_type', L(22), L(21)),
+        op('call_script', sid['pctf_slot_accepts'], L(16), L(22)),
+        op('try_begin'), op('eq', reg(0), 0), op('val_add', L(0), 1), op('try_end'),
+        op('try_end'),
+        op('try_end'),
+        op('else_try'), (neq, L(19), 0), op('val_add', L(0), 1),
+        op('try_end'),
+        op('try_end'),
+        op('try_for_range', L(23), 0, TREES),
+        op('call_script', sid['pctf_g_check'], L(23)), op('val_add', L(0), reg(0)),
+        op('try_end'),
+        op('troop_set_slot', D, S_ERRORS, L(0)),
+        op('assign', L(1), STATE_VALID),
+        op('try_begin'), op('gt', L(0), 0), op('assign', L(1), STATE_INVALID), op('try_end'),
+        op('troop_set_slot', D, S_STATE, L(1)),
+        op('assign', reg(0), L(0)),
+    ]
+
+    restore = [
+        param(L(0), 1),
+        *profile_base(L(1), L(0)),
+        *get_field(L(2), L(1), F_EDITED, L(3)),
+        op('try_begin'), op('eq', L(2), 1),
+        op('store_add', L(4), L(0), c['pool']),
+        op('store_add', L(5), L(0), c['holders']),
+        op('str_store_troop_name', 1, L(5)), op('troop_set_name', L(4), 1),
+        op('str_store_troop_name_plural', 1, L(5)), op('troop_set_plural_name', L(4), 1),
+        op('try_end'),
+        *get_field(L(6), L(1), F_EQUIP_SET, L(3)),
+        op('try_begin'), op('eq', L(6), 1),
+        op('call_script', sid['pctf_apply_equipment'], L(0)),
+        op('try_end'),
+    ]
+
+    apply_equipment = [
+        param(L(0), 1),
+        *profile_base(L(1), L(0)),
+        op('store_add', L(2), L(0), c['pool']),
+        *get_field(L(3), L(1), F_EQUIP_SET, L(4)),
+        op('troop_clear_inventory', L(2)),
+        op('try_begin'), op('eq', L(3), 1),
+        op('try_for_range', L(5), 0, EQUIP_SLOTS),
+        op('store_add', L(6), L(5), F_EQUIP),
+        *get_field(L(7), L(1), L(6), L(4)),
+        op('gt', L(7), 0), op('val_sub', L(7), 1),
+        op('troop_add_item', L(2), L(7), 0),
+        op('try_end'),
+        op('else_try'),
+        *[op('troop_add_item', L(2), item, 0) for item in c['starter']],
+        op('try_end'),
+        op('troop_equip_items', L(2)),
+    ]
+
+    default_name = [    # 컴파일된 기본 이름을 s1에 만든다.
+        param(L(0), 1),
+        op('try_begin'), (lt, L(0), WIRED),
+        *expected_position(L(0), reg(0), reg(1)),
+        op('try_begin'), (lt, reg(1), 10), op('str_store_string', 1, q['dflt_lo']),
+        op('else_try'), op('str_store_string', 1, q['dflt_hi']), op('try_end'),
+        op('else_try'),
+        op('store_sub', reg(1), L(0), WIRED), op('val_add', reg(1), 1),
+        op('try_begin'), (lt, reg(1), 10), op('str_store_string', 1, q['dflt_res_lo']),
+        op('else_try'), op('str_store_string', 1, q['dflt_res_hi']), op('try_end'),
+        op('try_end'),
+    ]
+
+    def write_names(p, troop, holder):
+        return [op('store_add', troop, p, c['pool']), op('store_add', holder, p, c['holders']),
+                op('troop_set_name', troop, 1), op('troop_set_plural_name', troop, 1),
+                op('troop_set_name', holder, 1), op('troop_set_plural_name', holder, 1)]
+
+    set_name = [    # s1의 이름을 병종과 보관 영웅에 쓴다.
+        param(L(0), 1),
+        *write_names(L(0), L(1), L(2)),
+        *profile_base(L(3), L(0)),
+        *set_field(L(3), F_EDITED, 1, L(4)),
+    ]
+
+    reset_troop = [
+        param(L(0), 1),
+        *profile_base(L(1), L(0)),
+        *set_field(L(1), F_EDITED, 0, L(2)),
+        *set_field(L(1), F_TYPE, 0, L(2)),
+        *set_field(L(1), F_EQUIP_SET, 0, L(2)),
+        op('try_for_range', L(3), 0, EQUIP_SLOTS),
+        op('store_add', L(4), L(3), F_EQUIP),
+        *set_field(L(1), L(4), 0, L(2)),
+        op('try_end'),
+        op('call_script', sid['pctf_default_name'], L(0)),
+        *write_names(L(0), L(5), L(6)),
+        op('call_script', sid['pctf_apply_equipment'], L(0)),
+    ]
+
+    clone = [
+        param(L(0), 1), param(L(1), 2),
+        *profile_base(L(2), L(0)),
+        *profile_base(L(3), L(1)),
+        op('store_add', L(4), L(0), c['pool']),
+        op('str_store_troop_name', 1, L(4)),
+        op('call_script', sid['pctf_set_name'], L(1)),
+        *get_field(L(5), L(2), F_TYPE, L(6)),
+        *set_field(L(3), F_TYPE, L(5), L(6)),
+        *get_field(L(5), L(2), F_EQUIP_SET, L(6)),
+        *set_field(L(3), F_EQUIP_SET, L(5), L(6)),
+        op('try_for_range', L(7), 0, EQUIP_SLOTS),
+        op('store_add', L(8), L(7), F_EQUIP),
+        *get_field(L(5), L(2), L(8), L(6)),
+        *set_field(L(3), L(8), L(5), L(6)),
+        op('try_end'),
+        op('call_script', sid['pctf_apply_equipment'], L(1)),
+    ]
+
+    selected = [    # 화면에서 선택한 Pool 번호를 reg0에 돌려준다.
+        op('troop_get_slot', L(0), D, UI_TREE),
+        op('troop_get_slot', L(1), D, UI_NODE),
+        op('try_begin'), (lt, L(0), TREES),
+        op('store_mul', reg(0), L(0), NODES), op('val_add', reg(0), L(1)),
+        op('else_try'),
+        op('store_add', reg(0), WIRED, L(1)),
+        op('try_end'),
+    ]
+
+    initialize = [
+        op('troop_get_slot', L(0), D, S_MAGIC),
+        op('troop_get_slot', L(1), D, S_VERSION),
+        op('try_begin'), (neq, L(0), MAGIC), op('call_script', sid['pctf_reset']),
+        op('else_try'), op('eq', L(1), 1),      # v1은 편집 표시 하나로 이름과 장비를 함께 나타냈다.
+        op('try_for_range', L(2), 0, POOL),
+        *profile_base(L(3), L(2)),
+        *get_field(L(4), L(3), F_EDITED, L(5)),
+        op('eq', L(4), 1),
+        *set_field(L(3), F_EQUIP_SET, 1, L(5)),
+        op('try_end'),
+        op('troop_set_slot', D, S_VERSION, 2),
+        op('try_end'),
+        op('troop_get_slot', L(1), D, S_VERSION),
+        op('try_begin'), op('eq', L(1), 2),     # v2는 장비를 앞 칸부터 저장했다. 착용 칸으로 다시 배치한다.
+        op('try_for_range', L(2), 0, POOL),
+        *profile_base(L(3), L(2)),
+        *get_field(L(4), L(3), F_EQUIP_SET, L(5)),
+        op('eq', L(4), 1),
+        op('try_for_range', L(6), 0, EQUIP_SLOTS),
+        op('store_add', L(7), L(6), F_EQUIP),
+        *get_field(L(8), L(3), L(7), L(5)),
+        op('store_add', L(9), L(6), UI_SCRATCH),
+        op('troop_set_slot', D, L(9), L(8)),
+        *set_field(L(3), L(7), 0, L(5)),
+        op('try_end'),
+        op('try_for_range', L(6), 0, EQUIP_SLOTS),
+        op('store_add', L(9), L(6), UI_SCRATCH),
+        op('troop_get_slot', L(8), D, L(9)),
+        op('gt', L(8), 0), op('val_sub', L(8), 1),
+        op('call_script', sid['pctf_place_item'], L(2), L(8)),
+        op('try_end'),
+        op('try_end'),
+        op('troop_set_slot', D, S_VERSION, 3),
+        op('try_end'),
+        op('troop_get_slot', L(1), D, S_VERSION),
+        op('try_begin'), op('eq', L(1), 3),     # v3의 고정 트리를 Graph로 옮긴다.
+        op('call_script', sid['pctf_g_seed']),
+        op('troop_set_slot', D, S_VERSION, VERSION),
+        op('try_end'),
+        op('call_script', sid['pctf_validate']),
+    ]
+
+    def in_type(value, types):
+        """value가 types 중 하나이면 L(9)를 1로 만든다."""
+        out = []
+        for t in types:
+            out += [op('try_begin'), op('eq', value, t), op('assign', L(9), 1), op('try_end')]
+        return out
+
+    slot_accepts = [    # (착용 칸, 아이템 유형) -> reg0 1/0
+        param(L(0), 1), param(L(1), 2),
+        op('assign', L(9), 0),
+        op('try_begin'), (lt, L(0), 4), *in_type(L(1), WEAPON_TYPES), op('try_end'),
+    ]
+    for ek, t in ARMOR_SLOT_TYPE.items():
+        slot_accepts += [op('try_begin'), op('eq', L(0), ek), op('eq', L(1), t), op('assign', L(9), 1), op('try_end')]
+    slot_accepts.append(op('assign', reg(0), L(9)))
+
+    item_allowed = [    # (아이템, 유형) -> reg0 1/0. 고유·튜토리얼·연습용 아이템은 목록에서 뺀다.
+        param(L(0), 1), param(L(1), 2),
+        op('assign', reg(0), 0),
+        op('assign', L(3), 0),
+    ]
+    for lo, hi in c['excluded']:
+        item_allowed += [op('try_begin'), op('ge', L(0), lo), (lt, L(0), hi), op('assign', L(3), 1), op('try_end')]
+    item_allowed += [
+        op('try_begin'), op('eq', L(3), 0),
+        op('item_get_type', L(2), L(0)), op('eq', L(2), L(1)),
+        (NEG | o['item_has_property'], L(0), ITP_UNIQUE),
+        op('assign', reg(0), 1),
+        op('try_end'),
+    ]
+
+    place_item = [      # (Pool 번호, 아이템): 유형에 맞는 첫 빈 칸에 넣는다.
+        param(L(0), 1), param(L(1), 2),
+        *profile_base(L(2), L(0)),
+        op('item_get_type', L(3), L(1)),
+        op('assign', L(4), -1),
+        op('try_for_range', L(5), 0, len(SLOT_NAMES)),
+        op('eq', L(4), -1),
+        op('call_script', sid['pctf_slot_accepts'], L(5), L(3)),
+        op('eq', reg(0), 1),
+        op('store_add', L(6), L(5), F_EQUIP),
+        *get_field(L(7), L(2), L(6), L(8)),
+        op('eq', L(7), 0),
+        op('assign', L(4), L(6)),
+        op('try_end'),
+        op('try_begin'), op('ge', L(4), 0),
+        op('store_add', L(9), L(1), 1),
+        *set_field(L(2), L(4), L(9), L(8)),
+        op('try_end'),
+    ]
+
+    default_equipment = [
+        param(L(0), 1),
+        *profile_base(L(1), L(0)),
+        *set_field(L(1), F_EQUIP_SET, 0, L(2)),
+        op('try_for_range', L(3), 0, EQUIP_SLOTS),
+        op('store_add', L(4), L(3), F_EQUIP),
+        *set_field(L(1), L(4), 0, L(2)),
+        op('try_end'),
+        op('call_script', sid['pctf_apply_equipment'], L(0)),
+    ]
+
+    T0, H0 = c['pool'], c['holders']
+    b0 = PROFILE_BASE
+    sample = [
+        op('str_store_string', 1, q['sample_name']),
+        op('troop_set_name', tagged('trp', T0), 1), op('troop_set_plural_name', tagged('trp', T0), 1),
+        op('troop_set_name', tagged('trp', H0), 1), op('troop_set_plural_name', tagged('trp', H0), 1),
+        op('troop_clear_inventory', tagged('trp', T0)),
+    ]
+    for ek, item in zip(SAMPLE_SLOTS, c['sample_items']):
+        sample += [op('troop_add_item', tagged('trp', T0), item, 0),
+                   op('troop_set_slot', D, b0 + F_EQUIP + ek, item + 1)]
+    sample += [
+        op('troop_equip_items', tagged('trp', T0)),
+        op('troop_set_slot', D, b0 + F_EDITED, 1),
+        op('troop_set_slot', D, b0 + F_EQUIP_SET, 1),
+        op('party_add_members', tagged('party', c['main_party']), tagged('trp', T0), 3),
+        op('display_message', q['sample_done']),
+    ]
+
+    W, DUMMY = c['wardrobe'], c['dummy']
+    in_group = []
+    for g, (_, types) in enumerate(EQ_GROUPS):
+        for t in types:
+            in_group += [op('try_begin'), op('eq', L(0), g), op('eq', L(5), t), op('assign', L(6), 1), op('try_end')]
+
+    eq_fill = [         # 현재 분류·쪽의 아이템을 보관 영웅의 인벤토리에 넣는다.
+        op('troop_get_slot', L(0), D, UI_EQ_GROUP),
+        op('troop_get_slot', L(1), D, UI_EQ_PAGE),
+        op('troop_get_inventory_capacity', L(2), W),
+        op('val_sub', L(2), EQ_RESERVED), op('val_max', L(2), 1),
+        op('store_mul', L(3), L(1), L(2)),
+        op('store_add', L(4), L(3), L(2)),
+        op('assign', L(8), 0),
+        op('set_show_messages', 0),
+        op('troop_clear_inventory', W),
+        *[op('troop_set_inventory_slot', W, ek, -1) for ek in range(EQUIP_SLOTS)],
+        op('try_for_range', L(7), 1, c['item_count']),
+        op('item_get_type', L(5), L(7)),
+        op('assign', L(6), 0),
+        *in_group,
+        op('eq', L(6), 1),
+        op('call_script', sid['pctf_item_allowed'], L(7), L(5)),
+        op('eq', reg(0), 1),
+        op('try_begin'), op('ge', L(8), L(3)), (lt, L(8), L(4)), op('troop_add_item', W, L(7), 0), op('try_end'),
+        op('val_add', L(8), 1),
+        op('try_end'),
+        op('troop_sort_inventory', W),
+        op('set_show_messages', 1),
+        op('troop_set_slot', D, UI_EQ_TOTAL, L(8)),
+        op('troop_set_slot', D, UI_EQ_PER, L(2)),
+    ]
+
+    eq_open = [         # (분류 또는 -1): 대역 병종을 꾸며 게임 기본 장비 화면을 연다.
+        param(L(0), 1),
+        op('try_begin'), op('ge', L(0), 0),
+        op('troop_set_slot', D, UI_EQ_GROUP, L(0)), op('troop_set_slot', D, UI_EQ_PAGE, 0),
+        op('try_end'),
+        op('call_script', sid['pctf_eq_fill']),
+        op('call_script', sid['pctf_selected']), op('assign', L(1), reg(0)),
+        *profile_base(L(2), L(1)),
+        op('store_add', L(3), L(1), c['pool']),
+        op('str_store_troop_name', 1, L(3)),
+        # 장비 화면의 플레이어 캐릭터창은 보관 영웅을 표시하므로 양쪽 모두 선택한 병종으로 맞춘다.
+        op('troop_set_name', DUMMY, 1), op('troop_set_plural_name', DUMMY, 1),
+        op('troop_set_name', W, 1), op('troop_set_plural_name', W, 1),
+        op('troop_get_type', L(4), L(3)), op('troop_set_type', DUMMY, L(4)), op('troop_set_type', W, L(4)),
+        op('str_store_troop_face_keys', 4, L(3), 0),
+        op('troop_set_face_keys', DUMMY, 4, 0), op('troop_set_face_keys', DUMMY, 4, 1),
+        op('troop_set_face_keys', W, 4, 0), op('troop_set_face_keys', W, 4, 1),
+        op('set_show_messages', 0),
+        op('troop_clear_inventory', DUMMY),
+        *[op('troop_set_inventory_slot', DUMMY, ek, -1) for ek in range(EQUIP_SLOTS)],
+        *get_field(L(5), L(2), F_EQUIP_SET, L(6)),
+        op('try_begin'), op('eq', L(5), 1),
+        op('try_for_range', L(7), 0, EQUIP_SLOTS),
+        op('store_add', L(8), L(7), F_EQUIP),
+        *get_field(L(9), L(2), L(8), L(6)),
+        op('gt', L(9), 0), op('val_sub', L(9), 1),
+        op('troop_set_inventory_slot', DUMMY, L(7), L(9)),
+        op('try_end'),
+        op('else_try'),
+        *[op('troop_add_item', DUMMY, item, 0) for item in c['starter']],
+        op('troop_equip_items', DUMMY),
+        op('try_end'),
+        op('set_show_messages', 1),
+        op('troop_set_slot', D, UI_EQ_STATE, 1),
+        op('set_player_troop', W),
+        op('change_screen_equip_other', DUMMY),
+    ]
+
+    eq_collect = [      # 장비 화면에서 돌아오면 플레이어를 복구하고 대역의 장비를 병종에 적용한다.
+        op('troop_get_slot', L(0), D, UI_EQ_STATE),
+        op('try_begin'), op('eq', L(0), 1),
+        op('troop_set_slot', D, UI_EQ_STATE, 0),
+        op('set_player_troop', c['player']),
+        op('call_script', sid['pctf_selected']), op('assign', L(1), reg(0)),
+        *profile_base(L(2), L(1)),
+        *set_field(L(2), F_EQUIP_SET, 1, L(3)),
+        op('try_for_range', L(4), 0, EQUIP_SLOTS),
+        op('store_add', L(5), L(4), F_EQUIP),
+        op('assign', L(6), -1),
+        op('try_begin'), (lt, L(4), len(SLOT_NAMES)),
+        op('troop_get_inventory_slot', L(6), DUMMY, L(4)),
+        op('try_end'),
+        op('val_add', L(6), 1), op('val_max', L(6), 0),
+        *set_field(L(2), L(5), L(6), L(3)),
+        op('try_end'),
+        op('call_script', sid['pctf_apply_equipment'], L(1)),
+        op('try_end'),
+    ]
+
+    report = [op('call_script', sid['pctf_validate']), op('assign', reg(4), reg(0))]
+    report += [op('troop_get_slot', reg(0), D, S_VERSION), op('troop_get_slot', reg(1), D, S_ENABLED),
+               op('troop_get_slot', reg(2), D, S_TREES), op('troop_get_slot', reg(3), D, S_POOL),
+               op('troop_get_slot', reg(5), D, S_LOADS), op('display_message', q['status']),
+               op('str_store_troop_name', 1, tagged('trp', T0)),
+               op('troop_get_slot', reg(1), D, b0 + F_EDITED)]
+    for s_reg, ek in ((2, c['ek_body']), (3, c['ek_foot'])):
+        report += [op('str_store_string', s_reg, q['none']),
+                   op('troop_get_inventory_slot', L(0), tagged('trp', T0), ek),
+                   op('try_begin'), op('ge', L(0), 0), op('str_store_item_name', s_reg, L(0)), op('try_end')]
+    report.append(op('display_message', q['sample']))
+
+    inject = [op('troop_set_slot', D, b0 + F_NODE, 99), op('display_message', q['injected'])]
+    toggle = [
+        op('troop_get_slot', reg(0), D, S_ENABLED),
+        op('store_sub', reg(0), 1, reg(0)),
+        op('troop_set_slot', D, S_ENABLED, reg(0)),
+        op('display_message', q['toggled']),
+    ]
+    loaded = [
+        op('troop_get_slot', L(9), D, UI_EQ_STATE),     # 장비 화면 도중의 상태가 남아 있으면 복구한다.
+        op('try_begin'), op('eq', L(9), 1),
+        op('troop_set_slot', D, UI_EQ_STATE, 0),
+        op('set_player_troop', c['player']),
+        op('try_end'),
+        op('troop_get_slot', L(9), D, UI_E_DIRTY),      # 적용하지 않은 편집은 세이브에 남기지 않는다.
+        op('try_begin'), op('eq', L(9), 1),
+        op('call_script', sid['pctf_e_restore']), op('troop_set_slot', D, UI_E_DIRTY, 0),
+        op('try_end'),
+        op('call_script', sid['pctf_initialize']),
+        op('assign', L(0), reg(0)),
+        op('troop_get_slot', L(1), D, S_LOADS), op('val_add', L(1), 1), op('troop_set_slot', D, S_LOADS, L(1)),
+        op('try_begin'), op('gt', L(0), 0),
+        op('troop_set_slot', D, S_ENABLED, 0),
+        op('display_message', q['not_ready']),
+        op('else_try'),
+        op('troop_get_slot', L(2), D, S_ENABLED), op('eq', L(2), 1),
+        op('try_for_range', L(3), 0, POOL),
+        op('call_script', sid['pctf_restore_troop'], L(3)),
+        op('try_end'),
+        op('try_end'),
+    ]
+    def node(dest, p):
+        return [op('store_mul', dest, p, G_NODE_STRIDE), op('val_add', dest, G_NODE_BASE)]
+
+    def out_of_range(flag, value, limit):
+        return [op('try_begin'), (lt, value, 0), op('assign', flag, 1),
+                op('else_try'), op('ge', value, limit), op('assign', flag, 1), op('try_end')]
+
+    g_seed = [      # 기존 1-2-4-8-16 고정 트리를 Graph로 만든다.
+        op('try_for_range', L(0), 0, POOL), *node(L(1), L(0)),
+        op('try_for_range', L(2), 0, G_NODE_STRIDE),
+        op('store_add', L(3), L(1), L(2)), op('troop_set_slot', D, L(3), 0),
+        op('try_end'), op('try_end'),
+        op('try_for_range', L(0), 0, TREES),
+        op('store_add', L(1), G_TREE_BASE, L(0)), op('store_mul', L(2), L(0), NODES), op('val_add', L(2), 1),
+        op('troop_set_slot', D, L(1), L(2)),
+        op('try_end'),
+        op('try_for_range', L(0), 0, WIRED), *node(L(1), L(0)),
+        op('store_div', L(2), L(0), NODES), op('store_mod', L(3), L(0), NODES), op('val_add', L(3), 1),
+        op('store_add', L(4), L(2), 1), *set_field(L(1), N_OWNER, L(4), L(5)),
+        op('try_begin'), op('gt', L(3), 1), *set_field(L(1), N_PARENTS, 1, L(5)), op('try_end'),
+        op('try_begin'), (le, L(3), BRANCH_NODES),
+        op('store_mul', L(6), L(2), NODES), op('store_mul', L(7), L(3), 2), op('val_add', L(6), L(7)),
+        *set_field(L(1), N_CHILD, L(6), L(5)),
+        op('store_add', L(8), L(6), 1), *set_field(L(1), N_CHILD + 1, L(8), L(5)),
+        op('try_end'),
+        op('try_end'),
+    ]
+
+    g_reach = [     # (시작, 대상) -> reg0 1/0. 방문 표시는 G_WORK에 남는다.
+        param(L(0), 1), param(L(1), 2),
+        op('try_for_range', L(2), 0, POOL),
+        op('store_add', L(3), G_WORK, L(2)), op('troop_set_slot', D, L(3), 0),
+        op('try_end'),
+        op('store_add', L(3), G_WORK, L(0)), op('troop_set_slot', D, L(3), 1),
+        op('troop_set_slot', D, G_WORK + POOL, L(0)),
+        op('assign', L(4), 1),
+        op('try_for_range', L(5), 0, POOL),     # 노드는 한 번만 들어가므로 POOL칸이면 충분하다.
+        op('gt', L(4), L(5)),
+        op('store_add', L(6), G_WORK + POOL, L(5)), op('troop_get_slot', L(7), D, L(6)),
+        *node(L(8), L(7)),
+        op('try_for_range', L(9), 0, G_MAX_CHILDREN),
+        op('store_add', L(10), L(8), N_CHILD), op('val_add', L(10), L(9)),
+        op('troop_get_slot', L(11), D, L(10)),
+        op('gt', L(11), 0), (le, L(11), POOL), op('val_sub', L(11), 1),
+        op('store_add', L(12), G_WORK, L(11)), op('troop_get_slot', L(13), D, L(12)),
+        op('eq', L(13), 0),
+        op('troop_set_slot', D, L(12), 1),
+        op('store_add', L(14), G_WORK + POOL, L(4)), op('troop_set_slot', D, L(14), L(11)),
+        op('val_add', L(4), 1),
+        op('try_end'),
+        op('try_end'),
+        op('store_add', L(3), G_WORK, L(1)), op('troop_get_slot', reg(0), D, L(3)),
+    ]
+
+    g_check = [     # (트리) -> reg0 손상 수, reg1 Root 없음 1/0, reg2 Root에서 닿지 않는 노드 수
+        param(L(0), 1),
+        op('assign', L(1), 0), op('assign', L(2), 0), op('assign', L(12), 0),
+        op('store_add', L(4), L(0), 1),
+        op('store_add', L(5), G_TREE_BASE, L(0)), op('troop_get_slot', L(6), D, L(5)),
+        op('try_begin'), op('eq', L(6), 0), op('assign', L(2), 1),
+        op('else_try'), op('gt', L(6), POOL), op('val_add', L(1), 1),
+        op('else_try'), (lt, L(6), 0), op('val_add', L(1), 1),
+        op('else_try'),
+        op('store_sub', L(7), L(6), 1), *node(L(8), L(7)),
+        *get_field(L(9), L(8), N_OWNER, L(10)), *get_field(L(11), L(8), N_PARENTS, L(10)),
+        op('try_begin'), (neq, L(9), L(4)), op('val_add', L(1), 1),
+        op('else_try'), op('gt', L(11), 0), op('val_add', L(1), 1),
+        op('else_try'), op('call_script', sid['pctf_g_reach'], L(7), L(7)), op('assign', L(12), 1),
+        op('try_end'),
+        op('try_end'),
+        op('assign', L(3), 0),
+        op('try_for_range', L(13), 0, POOL), *node(L(14), L(13)),
+        *get_field(L(15), L(14), N_OWNER, L(10)),
+        op('eq', L(15), L(4)),
+        op('try_begin'), op('eq', L(12), 1),
+        op('store_add', L(16), G_WORK, L(13)), op('troop_get_slot', L(17), D, L(16)),
+        op('eq', L(17), 0), op('val_add', L(3), 1),
+        op('try_end'),
+        op('try_for_range', L(18), 0, G_MAX_CHILDREN),
+        op('store_add', L(19), L(14), N_CHILD), op('val_add', L(19), L(18)),
+        op('troop_get_slot', L(20), D, L(19)),
+        op('try_begin'), (lt, L(20), 0), op('val_add', L(1), 1),
+        op('else_try'), op('gt', L(20), POOL), op('val_add', L(1), 1),
+        op('else_try'), op('gt', L(20), 0),
+        op('store_sub', L(21), L(20), 1), *node(L(22), L(21)),
+        *get_field(L(23), L(22), N_OWNER, L(10)),
+        op('try_begin'), (neq, L(23), L(4)), op('val_add', L(1), 1), op('try_end'),
+        op('try_end'),
+        op('try_end'),
+        op('try_end'),
+        op('assign', reg(0), L(1)), op('assign', reg(1), L(2)), op('assign', reg(2), L(3)),
+    ]
+
+    g_add = [       # (트리, Pool) -> reg0 오류 코드
+        param(L(0), 1), param(L(1), 2), op('assign', L(2), 0),
+        *out_of_range(L(2), L(0), TREES), *out_of_range(L(2), L(1), POOL),
+        op('try_begin'), op('eq', L(2), 1), op('assign', reg(0), G_E_RANGE),
+        op('else_try'), *node(L(3), L(1)), *get_field(L(4), L(3), N_OWNER, L(5)),
+        op('try_begin'), op('gt', L(4), 0), op('assign', reg(0), G_E_OWNED),
+        op('else_try'), op('store_add', L(6), L(0), 1), *set_field(L(3), N_OWNER, L(6), L(5)),
+        *set_field(L(3), N_PARENTS, 0, L(5)), op('assign', reg(0), G_OK),
+        op('try_end'),
+        op('try_end'),
+    ]
+
+    g_remove = [    # (Pool) -> reg0. 노드와 연결만 지우고 병종 프로필은 유지한다.
+        param(L(0), 1), op('assign', L(1), 0), *out_of_range(L(1), L(0), POOL),
+        op('try_begin'), op('eq', L(1), 1), op('assign', reg(0), G_E_RANGE),
+        op('else_try'), *node(L(2), L(0)), *get_field(L(3), L(2), N_OWNER, L(4)),
+        op('try_begin'), op('eq', L(3), 0), op('assign', reg(0), G_E_TREE),
+        op('else_try'),
+        op('try_for_range', L(5), 0, G_MAX_CHILDREN),      # 나가는 연결
+        op('store_add', L(6), L(2), N_CHILD), op('val_add', L(6), L(5)),
+        op('troop_get_slot', L(7), D, L(6)), op('gt', L(7), 0),
+        op('troop_set_slot', D, L(6), 0), op('val_sub', L(7), 1), *node(L(8), L(7)),
+        *get_field(L(9), L(8), N_PARENTS, L(4)), op('val_sub', L(9), 1), op('val_max', L(9), 0),
+        *set_field(L(8), N_PARENTS, L(9), L(4)),
+        op('try_end'),
+        op('store_add', L(10), L(0), 1),
+        op('try_for_range', L(11), 0, POOL), *node(L(12), L(11)),                 # 들어오는 연결
+        op('try_for_range', L(13), 0, G_MAX_CHILDREN),
+        op('store_add', L(14), L(12), N_CHILD), op('val_add', L(14), L(13)),
+        op('troop_get_slot', L(15), D, L(14)), op('eq', L(15), L(10)),
+        op('troop_set_slot', D, L(14), 0),
+        op('try_end'),
+        op('try_end'),
+        op('store_sub', L(16), L(3), 1), op('val_add', L(16), G_TREE_BASE),
+        op('try_begin'), op('troop_get_slot', L(17), D, L(16)), op('eq', L(17), L(10)),
+        op('troop_set_slot', D, L(16), 0), op('try_end'),
+        *set_field(L(2), N_OWNER, 0, L(4)), *set_field(L(2), N_PARENTS, 0, L(4)),
+        op('assign', reg(0), G_OK),
+        op('try_end'),
+        op('try_end'),
+    ]
+
+    g_connect = [   # (Source, Target) -> reg0 오류 코드
+        param(L(0), 1), param(L(1), 2), op('assign', L(20), 0),
+        *out_of_range(L(20), L(0), POOL), *out_of_range(L(20), L(1), POOL),
+        op('try_begin'), op('eq', L(20), 1), op('assign', reg(0), G_E_RANGE),
+        op('else_try'),
+        *node(L(2), L(0)), *node(L(3), L(1)),
+        *get_field(L(4), L(2), N_OWNER, L(16)), *get_field(L(5), L(3), N_OWNER, L(16)),
+        op('store_sub', L(6), L(4), 1), op('val_add', L(6), G_TREE_BASE), op('troop_get_slot', L(8), D, L(6)),
+        op('store_add', L(14), L(1), 1),
+        op('assign', L(9), 0), op('assign', L(10), -1),
+        op('try_for_range', L(11), 0, G_MAX_CHILDREN),
+        op('store_add', L(12), L(2), N_CHILD), op('val_add', L(12), L(11)),
+        op('troop_get_slot', L(13), D, L(12)),
+        op('try_begin'), op('eq', L(13), 0),
+        op('try_begin'), op('eq', L(10), -1), op('assign', L(10), L(12)), op('try_end'),
+        op('else_try'), op('eq', L(13), L(14)), op('assign', L(9), 1),
+        op('try_end'),
+        op('try_end'),
+        op('call_script', sid['pctf_g_reach'], L(1), L(0)), op('assign', L(15), reg(0)),
+        op('try_begin'), op('eq', L(4), 0), op('assign', L(21), G_E_TREE),
+        op('else_try'), (neq, L(4), L(5)), op('assign', L(21), G_E_TREE),
+        op('else_try'), op('eq', L(0), L(1)), op('assign', L(21), G_E_SELF),
+        op('else_try'), op('eq', L(9), 1), op('assign', L(21), G_E_DUP),
+        op('else_try'), op('eq', L(8), L(14)), op('assign', L(21), G_E_ROOT),
+        op('else_try'), op('eq', L(10), -1), op('assign', L(21), G_E_FULL),
+        op('else_try'), op('eq', L(15), 1), op('assign', L(21), G_E_CYCLE),
+        op('else_try'),
+        op('troop_set_slot', D, L(10), L(14)),
+        *get_field(L(17), L(3), N_PARENTS, L(16)), op('val_add', L(17), 1), *set_field(L(3), N_PARENTS, L(17), L(16)),
+        op('assign', L(21), G_OK),
+        op('try_end'),
+        op('assign', reg(0), L(21)),
+        op('try_end'),
+    ]
+
+    g_disconnect = [    # (Source, Target) -> reg0. 두 노드는 유지한다.
+        param(L(0), 1), param(L(1), 2), op('assign', L(2), 0),
+        *out_of_range(L(2), L(0), POOL), *out_of_range(L(2), L(1), POOL),
+        op('try_begin'), op('eq', L(2), 1), op('assign', reg(0), G_E_RANGE),
+        op('else_try'),
+        *node(L(3), L(0)), *node(L(4), L(1)), op('store_add', L(5), L(1), 1), op('assign', L(6), G_E_NO_EDGE),
+        op('try_for_range', L(7), 0, G_MAX_CHILDREN),
+        op('store_add', L(8), L(3), N_CHILD), op('val_add', L(8), L(7)),
+        op('troop_get_slot', L(9), D, L(8)), op('eq', L(9), L(5)),
+        op('troop_set_slot', D, L(8), 0), op('assign', L(6), G_OK),
+        op('try_end'),
+        op('try_begin'), op('eq', L(6), G_OK),
+        *get_field(L(10), L(4), N_PARENTS, L(11)), op('val_sub', L(10), 1), op('val_max', L(10), 0),
+        *set_field(L(4), N_PARENTS, L(10), L(11)),
+        op('try_end'),
+        op('assign', reg(0), L(6)),
+        op('try_end'),
+    ]
+
+    g_set_root = [  # (트리, Pool) -> reg0
+        param(L(0), 1), param(L(1), 2), op('assign', L(2), 0),
+        *out_of_range(L(2), L(0), TREES), *out_of_range(L(2), L(1), POOL),
+        op('try_begin'), op('eq', L(2), 1), op('assign', reg(0), G_E_RANGE),
+        op('else_try'),
+        *node(L(3), L(1)), *get_field(L(4), L(3), N_OWNER, L(5)), *get_field(L(6), L(3), N_PARENTS, L(5)),
+        op('store_add', L(7), L(0), 1),
+        op('try_begin'), (neq, L(4), L(7)), op('assign', reg(0), G_E_TREE),
+        op('else_try'), op('gt', L(6), 0), op('assign', reg(0), G_E_ROOT),
+        op('else_try'), op('store_add', L(8), G_TREE_BASE, L(0)), op('store_add', L(9), L(1), 1),
+        op('troop_set_slot', D, L(8), L(9)), op('assign', reg(0), G_OK),
+        op('try_end'),
+        op('try_end'),
+    ]
+    def copy_graph(to_snapshot):
+        src_root, dst_root = (G_TREE_BASE, G_SNAP) if to_snapshot else (G_SNAP, G_TREE_BASE)
+        src_node, dst_node = (G_NODE_BASE, G_SNAP + TREES) if to_snapshot else (G_SNAP + TREES, G_NODE_BASE)
+        return [
+            op('try_for_range', L(0), 0, TREES),
+            op('store_add', L(1), src_root, L(0)), op('store_add', L(2), dst_root, L(0)),
+            op('troop_get_slot', L(3), D, L(1)), op('troop_set_slot', D, L(2), L(3)),
+            op('try_end'),
+            op('try_for_range', L(0), 0, POOL * G_NODE_STRIDE),
+            op('store_add', L(1), src_node, L(0)), op('store_add', L(2), dst_node, L(0)),
+            op('troop_get_slot', L(3), D, L(1)), op('troop_set_slot', D, L(2), L(3)),
+            op('try_end'),
+        ]
+
+    e_snapshot = copy_graph(True)
+    e_restore = copy_graph(False)
+    e_open = [      # (트리) 편집 시작: 현재 Graph를 보관하고 Root를 선택한다.
+        param(L(0), 1),
+        op('troop_get_slot', L(3), D, UI_E_DIRTY),      # 적용 없이 닫힌 편집이 기준값이 되지 않게 되돌린다.
+        op('try_begin'), op('eq', L(3), 1), op('call_script', sid['pctf_e_restore']), op('try_end'),
+        op('call_script', sid['pctf_e_snapshot']),
+        op('troop_set_slot', D, UI_S10_TREE, L(0)),
+        op('store_add', L(1), G_TREE_BASE, L(0)), op('troop_get_slot', L(2), D, L(1)),
+        op('troop_set_slot', D, UI_E_NODE, L(2)),
+        op('troop_set_slot', D, UI_E_MODE, E_NORMAL), op('troop_set_slot', D, UI_E_PAGE, 0),
+        op('troop_set_slot', D, UI_E_DIRTY, 0), op('troop_set_slot', D, UI_E_LEAVE, 0),
+        op('call_script', sid['pctf_e_focus']),
+    ]
+    e_focus = [     # 목록 쪽을 선택 노드가 보이는 쪽으로 맞춘다.
+        op('troop_get_slot', L(0), D, UI_S10_TREE), op('troop_get_slot', L(1), D, UI_E_NODE),
+        op('store_add', L(2), L(0), 1), op('assign', L(3), 0),
+        op('try_begin'), op('gt', L(1), 0),
+        op('store_sub', L(4), L(1), 1),
+        op('try_for_range', L(5), 0, L(4)),
+        *node(L(6), L(5)), op('troop_get_slot', L(7), D, L(6)), op('eq', L(7), L(2)),
+        op('val_add', L(3), 1),
+        op('try_end'),
+        op('store_div', L(8), L(3), E_ROWS), op('troop_set_slot', D, UI_E_PAGE, L(8)),
+        op('else_try'), op('troop_set_slot', D, UI_E_PAGE, 0),
+        op('try_end'),
+    ]
+    e_ancestors = [ # (Pool) 자신과 조상을 G_WORK에 1로 표시한다. 이들을 대상으로 연결하면 순환이 된다.
+        param(L(0), 1),
+        op('try_for_range', L(1), 0, POOL),
+        op('store_add', L(2), G_WORK, L(1)), op('troop_set_slot', D, L(2), 0),
+        op('try_end'),
+        op('store_add', L(2), G_WORK, L(0)), op('troop_set_slot', D, L(2), 1),
+        op('assign', L(3), 1),
+        op('try_for_range', L(4), 0, POOL),
+        op('eq', L(3), 1), op('assign', L(3), 0),
+        op('try_for_range', L(5), 0, POOL),
+        op('store_add', L(6), G_WORK, L(5)), op('troop_get_slot', L(7), D, L(6)), op('eq', L(7), 0),
+        *node(L(8), L(5)),
+        op('try_for_range', L(9), 0, G_MAX_CHILDREN),
+        op('store_add', L(10), L(8), N_CHILD), op('val_add', L(10), L(9)),
+        op('troop_get_slot', L(11), D, L(10)), op('gt', L(11), 0), (le, L(11), POOL),
+        op('val_sub', L(11), 1), op('val_add', L(11), G_WORK),
+        op('troop_get_slot', L(12), D, L(11)), op('eq', L(12), 1),
+        op('troop_set_slot', D, L(6), 1), op('assign', L(3), 1),
+        op('try_end'),
+        op('try_end'),
+        op('try_end'),
+    ]
+    party = tagged('party', c['main_party'])
+    u_find = [      # (Pool) -> reg0 스택 또는 -1, reg1 인원, reg2 부상, reg3 승급 가능
+        param(L(0), 1), op('store_add', L(1), L(0), c['pool']),
+        op('assign', reg(0), -1), op('assign', reg(1), 0), op('assign', reg(2), 0), op('assign', reg(3), 0),
+        op('party_get_num_companion_stacks', L(2), party),
+        op('try_for_range', L(3), 0, L(2)),
+        op('party_stack_get_troop_id', L(4), party, L(3)), op('eq', L(4), L(1)),
+        op('assign', reg(0), L(3)),
+        op('party_stack_get_size', reg(1), party, L(3)),
+        op('party_stack_get_num_wounded', reg(2), party, L(3)),
+        op('party_stack_get_num_upgradeable', reg(3), party, L(3)),
+        op('try_end'),
+    ]
+    u_cost = [      # (Pool) -> reg0 1명당 비용. game_get_upgrade_cost의 원래 구간과 같다.
+        param(L(0), 1), op('store_add', L(1), L(0), c['pool']), op('store_character_level', L(2), L(1)),
+        op('assign', reg(0), 200), op('assign', L(9), 0),
+    ]
+    for limit, cost in ((5, 10), (10, 20), (15, 40), (20, 80), (25, 120), (30, 160)):
+        u_cost += [op('try_begin'), (le, L(2), limit), (lt, L(9), 1), op('assign', reg(0), cost), op('assign', L(9), 1), op('try_end')]
+    u_max = [       # (Pool) -> reg0 지금 승급할 수 있는 최대 인원
+        param(L(0), 1), op('assign', L(1), 0),
+        op('call_script', sid['pctf_u_find'], L(0)),
+        op('try_begin'), op('ge', reg(0), 0),
+        op('store_sub', L(1), reg(1), reg(2)),
+        op('try_begin'), op('gt', L(1), reg(3)), op('assign', L(1), reg(3)), op('try_end'),
+        op('call_script', sid['pctf_u_cost'], L(0)), op('assign', L(2), reg(0)),
+        op('store_troop_gold', L(3), c['player']), op('store_div', L(4), L(3), L(2)),
+        op('try_begin'), op('gt', L(1), L(4)), op('assign', L(1), L(4)), op('try_end'),
+        op('val_max', L(1), 0),
+        op('try_end'),
+        op('assign', reg(0), L(1)),
+    ]
+    u_do = [        # (원본, 대상, 수량) -> reg0 오류 코드. 검사를 모두 통과한 뒤에만 변경한다.
+        param(L(0), 1), param(L(1), 2), param(L(2), 3),
+        op('call_script', sid['pctf_u_find'], L(0)), op('assign', L(3), reg(0)), op('assign', L(4), reg(3)),
+        *node(L(5), L(0)), op('store_add', L(6), L(1), 1), op('assign', L(7), 0),
+        op('try_for_range', L(8), 0, G_MAX_CHILDREN),
+        op('store_add', L(9), L(5), N_CHILD), op('val_add', L(9), L(8)),
+        op('troop_get_slot', L(9), D, L(9)), op('eq', L(9), L(6)), op('assign', L(7), 1),
+        op('try_end'),
+        op('call_script', sid['pctf_u_max'], L(0)), op('assign', L(10), reg(0)),
+        op('try_begin'), (lt, L(3), 0), op('assign', L(11), U_E_STACK),
+        op('else_try'), op('eq', L(7), 0), op('assign', L(11), U_E_EDGE),
+        op('else_try'), (lt, L(2), 1), op('assign', L(11), U_E_QTY),
+        op('else_try'), op('gt', L(2), L(10)), op('assign', L(11), U_E_QTY),
+        op('else_try'),
+        op('call_script', sid['pctf_u_cost'], L(0)), op('store_mul', L(12), reg(0), L(2)),
+        op('troop_remove_gold', c['player'], L(12)),
+        op('store_add', L(13), L(0), c['pool']), op('store_add', L(14), L(1), c['pool']),
+        op('party_remove_members', party, L(13), L(2)),
+        op('party_add_members', party, L(14), L(2)),
+        op('call_script', sid['pctf_u_find'], L(0)),
+        op('try_begin'), op('ge', reg(0), 0),
+        op('store_sub', L(15), L(4), L(2)), op('val_max', L(15), 0),
+        op('party_stack_set_num_upgradeable', party, reg(0), L(15)),
+        op('try_end'),
+        op('assign', L(11), U_OK),
+        op('try_end'),
+        op('assign', reg(0), L(11)),
+    ]
+    s_open = [      # (Pool) 편집 버퍼에 병종의 현재 능력치를 읽는다.
+        param(L(0), 1), op('store_add', L(1), L(0), c['pool']),
+        op('store_add', L(2), L(0), 1), op('troop_set_slot', D, UI_S_TROOP, L(2)),
+        op('troop_set_slot', D, UI_S_DIRTY, 0), op('troop_set_slot', D, UI_S_MODE, 0),
+    ]
+    for g, (kind, idx, _, _, _, _) in enumerate(STAT_ROWS):
+        if kind == 2:
+            s_open.append(op('store_skill_level', L(3), idx, L(1)))
+        else:
+            s_open.append(op({0: 'store_attribute_level', 1: 'store_proficiency_level'}[kind], L(3), L(1), idx))
+        s_open.append(op('troop_set_slot', D, S_BUF + g, L(3)))
+    s_apply = [     # 버퍼를 병종에 쓴다.
+        op('troop_get_slot', L(0), D, UI_S_TROOP), op('gt', L(0), 0),
+        op('val_sub', L(0), 1), op('store_add', L(1), L(0), c['pool']),
+    ]
+    for g, (kind, idx, _, _, _, _) in enumerate(STAT_ROWS):
+        setter = {0: 'troop_set_attribute', 1: 'troop_set_proficiency', 2: 'troop_set_skill'}[kind]
+        s_apply += [op('troop_get_slot', L(2), D, S_BUF + g), op(setter, L(1), idx, L(2))]
+    s_apply.append(op('troop_set_slot', D, UI_S_DIRTY, 0))
+    r_cost = [      # (트리) -> reg0 1명당 비용. 0은 기본값
+        param(L(0), 1), op('store_mul', L(1), L(0), R_STRIDE), op('val_add', L(1), R_BASE + 1),
+        op('troop_get_slot', reg(0), D, L(1)),
+        op('try_begin'), op('eq', reg(0), 0), op('assign', reg(0), R_DEFAULT_COST), op('try_end'),
+        op('try_begin'), (lt, reg(0), 0), op('assign', reg(0), 0), op('try_end'),
+    ]
+    r_do = [        # (트리, 수량) -> reg0 오류 코드. 모든 검사를 통과한 뒤에만 골드와 병력을 바꾼다.
+        param(L(0), 1), param(L(1), 2),
+        op('store_mul', L(2), L(0), R_STRIDE), op('val_add', L(2), R_BASE), op('troop_get_slot', L(3), D, L(2)),
+        op('store_add', L(4), G_TREE_BASE, L(0)), op('troop_get_slot', L(5), D, L(4)),
+        op('call_script', sid['pctf_r_cost'], L(0)), op('store_mul', L(6), reg(0), L(1)),
+        op('party_get_free_companions_capacity', L(7), party),
+        op('store_troop_gold', L(8), c['player']),
+        op('try_begin'), (neq, L(3), 1), op('assign', L(9), R_E_OFF),
+        op('else_try'), op('eq', L(5), 0), op('assign', L(9), R_E_ROOT),
+        op('else_try'), (lt, L(1), 1), op('assign', L(9), R_E_QTY),
+        op('else_try'), op('gt', L(1), L(7)), op('assign', L(9), R_E_QTY),
+        op('else_try'), op('gt', L(6), L(8)), op('assign', L(9), R_E_GOLD),
+        op('else_try'),
+        op('troop_remove_gold', c['player'], L(6)),
+        op('store_sub', L(10), L(5), 1), op('val_add', L(10), c['pool']),
+        op('party_add_members', party, L(10), L(1)),
+        op('assign', L(9), R_OK),
+        op('try_end'),
+        op('assign', reg(0), L(9)),
+    ]
+    reset.append(op('call_script', sid['pctf_g_seed']))
+    reset.append(op('troop_set_slot', D, UI_E_DIRTY, 0))
+    reset += [op('troop_set_slot', D, R_BASE + k, 0) for k in range(TREES * R_STRIDE)]
+    return dict(zip(SCRIPTS, (reset, validate, restore, initialize, sample, report, inject, toggle, loaded,
+                              default_name, set_name, apply_equipment, reset_troop, clone, selected,
+                              slot_accepts, item_allowed, place_item, default_equipment, eq_fill, eq_open, eq_collect,
+                              g_seed, g_reach, g_check, g_add, g_remove, g_connect, g_disconnect, g_set_root,
+                              e_snapshot, e_restore, e_open, e_focus, e_ancestors, u_find, u_cost, u_max, u_do,
+                              s_open, s_apply, r_cost, r_do)))
+
+
+def build_workshop(o, c, prsnt):
+    """병종 공방 Presentation의 (load, event) 연산을 만든다."""
+    D, q, sid = c['data'], c['q'], c['sid']
+    L = local
+    neg_empty = NEG | o['str_is_empty']
+    lt = NEG | o['ge']
+    neq = NEG | o['eq']
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def place(ov, x, y):
+        return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
+
+    def keep(key, ov):
+        return op('troop_set_slot', D, UI_OVERLAY + key, ov)
+
+    def button(key, label, x, y):
+        return [op('create_game_button_overlay', L(9), q[label]), keep(key, L(9)), *place(L(9), x, y)]
+
+    load = [
+        op('set_fixed_point_multiplier', 1000),
+        op('call_script', sid['pctf_selected']), op('assign', L(0), reg(0)),
+        op('troop_get_slot', L(1), D, UI_TREE),
+        op('troop_get_slot', L(2), D, UI_NODE),
+        op('store_add', L(3), L(0), c['pool']),
+        op('store_mul', L(4), L(0), PROFILE_STRIDE), op('val_add', L(4), PROFILE_BASE + F_TYPE),
+        op('troop_get_slot', L(5), D, L(4)),
+        op('create_text_overlay', L(9), q['ws_title'], 16), *place(L(9), 500, 690),
+        op('create_combo_label_overlay', L(9)), keep(OV_TREE, L(9)), *place(L(9), 280, 620),
+        op('try_for_range', L(6), 0, TREES),
+        op('store_add', reg(1), L(6), 1), op('str_store_string', 1, q['ws_tree']),
+        op('overlay_add_item', L(9), 1),
+        op('try_end'),
+        op('overlay_add_item', L(9), q['ws_reserve']),
+        op('overlay_set_val', L(9), L(1)),
+        op('create_combo_label_overlay', L(9)), keep(OV_NODE, L(9)), *place(L(9), 700, 620),
+        op('assign', L(7), NODES),
+        op('assign', L(8), 0),
+        op('try_begin'), (NEG | o['gt'], TREES, L(1)), op('assign', L(7), RESERVED), op('assign', L(8), WIRED),
+        op('else_try'), op('store_mul', L(8), L(1), NODES), op('try_end'),
+        op('val_add', L(7), L(8)),
+        op('try_for_range', L(6), L(8), L(7)),
+        op('store_add', L(10), L(6), c['pool']),
+        op('str_store_troop_name', 1, L(10)),
+        op('overlay_add_item', L(9), 1),
+        op('try_end'),
+        op('overlay_set_val', L(9), L(2)),
+        op('str_store_troop_name', 1, L(3)),
+        op('store_character_level', reg(1), L(3)),
+        op('store_add', reg(2), L(0), 1),
+    ]
+    for j in range(len(TYPE_NAMES)):
+        load += [op('try_begin'), op('eq', L(5), j), op('str_store_string', 2, q[f'type{j}']), op('try_end')]
+    load += [
+        op('create_text_overlay', L(9), q['ws_info'], 16), *place(L(9), 500, 540),
+        op('create_simple_text_box_overlay', L(9)), keep(OV_BOX, L(9)), *place(L(9), 240, 440),
+        op('str_store_troop_name', 7, L(3)), op('overlay_set_text', L(9), 7),
+        *button(OV_APPLY, 'ws_apply', 720, 430),
+        op('create_combo_label_overlay', L(9)), keep(OV_TYPE, L(9)), *place(L(9), 500, 350),
+    ]
+    for j in range(len(TYPE_NAMES)):
+        load.append(op('overlay_add_item', L(9), q[f'type{j}']))
+    load += [
+        op('overlay_set_val', L(9), L(5)),
+        *button(OV_SRC, 'ws_src', 190, 220),
+        *button(OV_PASTE, 'ws_paste', 500, 220),
+        *button(OV_RESET, 'ws_reset', 810, 220),
+        *button(OV_EQUIP, 'ws_equip', 190, 90),
+        *button(OV_CLOSE, 'ws_close', 500, 90),
+        op('create_game_button_overlay', L(9), q['ws_stats']), op('troop_set_slot', D, UI_WS_STATS_OV, L(9)),
+        *place(L(9), 810, 90),
+        op('presentation_set_duration', 999999),
+    ]
+
+    # 캠프 메뉴에서 여는 기존 화면(mod_options, faction_troop_trees, custom_banner)과 같이
+    # presentation_set_duration 0 없이 start_presentation만 호출한다.
+    refresh = [op('start_presentation', tagged('prsnt', prsnt))]
+    event = [
+        op('store_trigger_param_1', L(0)), op('store_trigger_param_2', L(1)),
+        op('call_script', sid['pctf_selected']), op('assign', L(2), reg(0)),
+        op('store_mul', L(3), L(2), PROFILE_STRIDE), op('val_add', L(3), PROFILE_BASE + F_TYPE),
+        op('troop_get_slot', L(4), D, UI_CLONE),
+        op('store_add', L(5), L(2), 1),
+        op('store_add', L(6), L(2), c['pool']),
+    ]
+    event += [op('troop_get_slot', L(10 + k), D, UI_OVERLAY + k) for k in range(10)]
+    event.append(op('troop_get_slot', L(25), D, UI_WS_STATS_OV))
+    event += [
+        op('try_begin'), op('eq', L(0), L(10 + OV_TREE)),
+        op('troop_set_slot', D, UI_TREE, L(1)), op('troop_set_slot', D, UI_NODE, 0), *refresh,
+        op('else_try'), op('eq', L(0), L(10 + OV_NODE)),
+        op('troop_set_slot', D, UI_NODE, L(1)), *refresh,
+        op('else_try'), op('eq', L(0), L(10 + OV_TYPE)),
+        op('troop_set_slot', D, L(3), L(1)), *refresh,
+        op('else_try'), op('eq', L(0), L(10 + OV_BOX)),
+        op('str_store_string', 7, 0),
+        op('else_try'), op('eq', L(0), L(10 + OV_APPLY)),
+        op('try_begin'), (neg_empty, 7),
+        op('str_store_string', 1, 7),
+        op('call_script', sid['pctf_set_name'], L(2)), *refresh,
+        op('else_try'), op('display_message', q['ws_empty']),
+        op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + OV_SRC)),
+        op('troop_set_slot', D, UI_CLONE, L(5)),
+        op('str_store_troop_name', 1, L(6)), op('display_message', q['ws_src_set']),
+        op('else_try'), op('eq', L(0), L(10 + OV_PASTE)),
+        op('try_begin'), op('eq', L(4), 0), op('display_message', q['ws_no_src']),
+        op('else_try'), op('eq', L(4), L(5)), op('display_message', q['ws_same']),
+        op('else_try'),
+        op('store_sub', L(7), L(4), 1),
+        op('call_script', sid['pctf_clone'], L(7), L(2)),
+        op('str_store_troop_name', 1, L(6)), op('display_message', q['ws_cloned']), *refresh,
+        op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + OV_RESET)),
+        op('call_script', sid['pctf_reset_troop'], L(2)),
+        op('display_message', q['ws_was_reset']), *refresh,
+        op('else_try'), op('eq', L(0), L(10 + OV_EQUIP)),
+        op('presentation_set_duration', 0),
+        op('jump_to_menu', c['equip_menu']),
+        op('else_try'), op('eq', L(0), L(25)),
+        op('call_script', sid['pctf_s_open'], L(2)), op('troop_set_slot', D, UI_S_TAB, 0),
+        op('start_presentation', tagged('prsnt', c.get('stats_prsnt', prsnt + 5))),
+        op('else_try'), op('eq', L(0), L(10 + OV_CLOSE)),
+        op('start_presentation', tagged('prsnt', c.get('main_prsnt', prsnt + 1))),
+        op('try_end'),
+    ]
+    return load, event
+
+
+def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_id=3, upgrade_id=4,
+                       recruit_id=6, check_id=7):
+    """S01 메인과 S10 트리 관리(확인창 포함)의 (load, event) 연산을 만든다. 미구현 기능의 버튼은 만들지 않는다."""
+    D, q, sid = c['data'], c['q'], c['sid']
+    L = local
+    neq = NEG | o['eq']
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def place(ov, x, y):
+        return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
+
+    def text(label, x, y):
+        return [op('create_text_overlay', L(9), q[label], 16), *place(L(9), x, y)]
+
+    def button(key, label, x, y):
+        return [op('create_game_button_overlay', L(9), q[label]),
+                op('troop_set_slot', D, UI_SCREEN_OV + key, L(9)), *place(L(9), x, y)]
+
+    def owned(p, owner):
+        """p번 Pool 병종이 owner(트리 번호 + 1) 소속이 아니면 실패한다. L(24)를 쓴다."""
+        return [op('store_mul', L(24), p, G_NODE_STRIDE), op('val_add', L(24), G_NODE_BASE + N_OWNER),
+                op('troop_get_slot', L(24), D, L(24)), op('eq', L(24), owner)]
+
+    def count_nodes(dest, owner):
+        return [op('assign', dest, 0), op('try_for_range', L(20), 0, POOL), *owned(L(20), owner),
+                op('val_add', dest, 1), op('try_end')]
+
+    def count_edited(dest, start, stop, owner=None):
+        """dest에 start~stop-1 Pool 병종 중 이름·유형·장비를 편집한 수를 넣는다. L(20)~L(24)를 쓴다."""
+        return [
+            op('assign', dest, 0),
+            op('try_for_range', L(20), start, stop),
+            *(owned(L(20), owner) if owner is not None else []),
+            op('store_mul', L(21), L(20), PROFILE_STRIDE), op('val_add', L(21), PROFILE_BASE),
+            op('troop_get_slot', L(22), D, L(21)),
+            op('store_add', L(23), L(21), F_TYPE), op('troop_get_slot', L(23), D, L(23)), op('val_add', L(22), L(23)),
+            op('store_add', L(23), L(21), F_EQUIP_SET), op('troop_get_slot', L(23), D, L(23)), op('val_add', L(22), L(23)),
+            op('gt', L(22), 0),
+            op('val_add', dest, 1),
+            op('try_end'),
+        ]
+
+    open_main = op('start_presentation', tagged('prsnt', main_id))
+    open_trees = op('start_presentation', tagged('prsnt', trees_id))
+    main_load = [
+        op('set_fixed_point_multiplier', 1000),
+        *text('s01_title', 500, 680),
+        op('troop_get_slot', reg(2), D, S_TREES), op('assign', reg(1), reg(2)),
+        op('troop_get_slot', reg(4), D, S_POOL),
+        *count_edited(reg(3), 0, POOL),
+        *text('s01_summary', 500, 540),
+        op('troop_get_slot', L(0), D, S_STATE), op('troop_get_slot', reg(5), D, S_ERRORS),
+        op('try_begin'), op('eq', L(0), STATE_VALID), *text('s01_valid', 500, 470),
+        op('else_try'), *text('s01_invalid', 500, 470), op('try_end'),
+        *button(S01_TREES, 's01_trees', 300, 400), *button(S01_WORKSHOP, 's01_workshop', 700, 400),
+        *button(S01_UPGRADE, 's01_upgrade', 300, 320), *button(S01_RECRUIT, 's01_recruit', 700, 320),
+        *button(S01_CHECK, 's01_check', 300, 240), *button(S01_VALIDATE, 's01_validate', 700, 240),
+        *button(S01_CAMP, 's01_camp', 500, 160),
+        op('presentation_set_duration', 999999),
+    ]
+    ready = [op('troop_get_slot', L(1), D, S_STATE), op('eq', L(1), STATE_VALID)]
+    main_event = [
+        op('store_trigger_param_1', L(0)),
+        *[op('troop_get_slot', L(10 + k), D, UI_SCREEN_OV + k) for k in range(7)],
+        op('try_begin'), op('eq', L(0), L(10 + S01_TREES)),
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_DIALOG, 0), open_trees,
+        op('else_try'), op('display_message', q['not_ready']), op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + S01_WORKSHOP)),
+        op('try_begin'), *ready, op('start_presentation', tagged('prsnt', workshop_id)),
+        op('else_try'), op('display_message', q['not_ready']), op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + S01_UPGRADE)),
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_U_PAGE, 0), op('start_presentation', tagged('prsnt', upgrade_id)),
+        op('else_try'), op('display_message', q['not_ready']), op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + S01_RECRUIT)),
+        op('try_begin'), *ready, op('troop_set_slot', D, UI_R_MODE, 0), op('start_presentation', tagged('prsnt', recruit_id)),
+        op('else_try'), op('display_message', q['not_ready']), op('try_end'),
+        op('else_try'), op('eq', L(0), L(10 + S01_CHECK)),
+        op('call_script', sid['pctf_validate']), op('start_presentation', tagged('prsnt', check_id)),
+        op('else_try'), op('eq', L(0), L(10 + S01_VALIDATE)),
+        op('call_script', sid['pctf_validate']), op('display_message', q['s01_checked']), open_main,
+        op('else_try'), op('eq', L(0), L(10 + S01_CAMP)),
+        op('presentation_set_duration', 0), op('jump_to_menu', camp_menu),
+        op('try_end'),
+    ]
+
+    trees_load = [
+        op('set_fixed_point_multiplier', 1000),
+        op('troop_get_slot', L(0), D, UI_DIALOG), op('troop_get_slot', L(1), D, UI_S10_TREE),
+        op('store_add', reg(1), L(1), 1), op('store_add', L(6), L(1), 1),
+        op('try_begin'), op('eq', L(0), 1),     # 확인창: 배경 버튼을 만들지 않아 눌릴 수 없다.
+        *count_nodes(reg(2), L(6)),
+        *text('s10_confirm_title', 500, 580), *text('s10_confirm', 500, 420),
+        *button(S10_OK, 's10_ok', 320, 220), *button(S10_CANCEL, 's10_cancel', 680, 220),
+        op('else_try'),
+        *text('s10_title', 500, 690),
+    ]
+    for j in range(TREES):
+        y = 610 - j * 66
+        trees_load += button(j, f's10_row{j}', 240, y)
+        trees_load += [op('try_begin'), op('eq', L(1), j), *text('s10_mark', 70, y), op('try_end')]
+    trees_load += [
+        op('store_add', L(2), G_TREE_BASE, L(1)), op('troop_get_slot', L(3), D, L(2)),
+        op('try_begin'), op('gt', L(3), 0),
+        op('store_sub', L(4), L(3), 1), op('val_add', L(4), c['pool']), op('str_store_troop_name', 1, L(4)),
+        op('else_try'), op('str_store_string', 1, q['none']),
+        op('try_end'),
+        *count_nodes(reg(2), L(6)),
+        *count_edited(reg(3), 0, POOL, L(6)),
+        *text('s10_detail', 700, 520),
+        *button(S10_EDIT, 's10_edit', 700, 420), *button(S10_OPEN, 's10_open', 700, 325),
+        *button(S10_RESET, 's10_reset', 700, 230), *button(S10_BACK, 's10_back', 700, 135),
+        op('try_end'),
+        op('presentation_set_duration', 999999),
+    ]
+    keys = TREES + 6
+    trees_event = [
+        op('store_trigger_param_1', L(0)),
+        op('troop_get_slot', L(1), D, UI_DIALOG), op('troop_get_slot', L(2), D, UI_S10_TREE),
+        *[op('troop_get_slot', L(10 + k), D, UI_SCREEN_OV + k) for k in range(keys)],
+        op('try_begin'), op('eq', L(1), 1),     # 저장된 다른 화면의 겹침 ID와 섞이지 않게 확인창 버튼만 본다.
+        op('try_begin'), op('eq', L(0), L(10 + S10_OK)),
+        op('store_add', L(3), L(2), 1),
+        op('try_for_range', L(5), 0, POOL), *owned(L(5), L(3)),
+        op('call_script', sid['pctf_reset_troop'], L(5)),
+        op('try_end'),
+        op('troop_set_slot', D, UI_DIALOG, 0),
+        op('store_add', reg(1), L(2), 1), op('display_message', q['s10_done']), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_CANCEL)),
+        op('troop_set_slot', D, UI_DIALOG, 0), open_trees,
+        op('try_end'),
+        op('else_try'),
+        op('assign', L(6), -1),
+    ]
+    for j in range(TREES):
+        trees_event += [op('try_begin'), op('eq', L(0), L(10 + j)), op('assign', L(6), j), op('try_end')]
+    trees_event += [
+        op('try_begin'), op('ge', L(6), 0), op('troop_set_slot', D, UI_S10_TREE, L(6)), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_OPEN)),
+        op('troop_set_slot', D, UI_TREE, L(2)), op('troop_set_slot', D, UI_NODE, 0),
+        op('start_presentation', tagged('prsnt', workshop_id)),
+        op('else_try'), op('eq', L(0), L(10 + S10_EDIT)),
+        op('call_script', sid['pctf_e_open'], L(2)), op('start_presentation', tagged('prsnt', editor_id)),
+        op('else_try'), op('eq', L(0), L(10 + S10_RESET)),
+        op('troop_set_slot', D, UI_DIALOG, 1), open_trees,
+        op('else_try'), op('eq', L(0), L(10 + S10_BACK)), open_main,
+        op('try_end'),
+        op('try_end'),
+    ]
+    return main_load, main_event, trees_load, trees_event
+
+
+def build_editor(o, c, editor_id, trees_id, workshop_id):
+    """S11 트리 편집기의 (load, event) 연산을 만든다. 왼쪽 목록, 가운데 부모·선택·대상, 오른쪽 상세와 동작."""
+    D, q, sid = c['data'], c['q'], c['sid']
+    L = local
+    neq = NEG | o['eq']
+    lt = NEG | o['ge']
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def place(ov, x, y):
+        return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
+
+    def text(label, x, y):
+        return [op('create_text_overlay', L(16), q[label], 16), *place(L(16), x, y)]
+
+    def action(key, label, x, y):
+        """게임 기본 버튼. overlay_set_size는 비율이 아니라 화면 단위라 쓰지 않고 기본 크기를 유지한다."""
+        return [op('create_game_button_overlay', L(16), q[label]),
+                op('troop_set_slot', D, E_OV + key, L(16)), *place(L(16), x, y)]
+
+    def target(key_value, p_value, x, y):
+        """병종 이름 버튼을 만들고 겹침 ID와 Pool 번호를 key 위치에 저장한다."""
+        return [
+            op('store_add', L(18), p_value, c['pool']), op('str_store_troop_name', 1, L(18)),
+            op('create_game_button_overlay', L(16), q['e_name']),
+            op('store_add', L(19), E_OV, key_value), op('troop_set_slot', D, L(19), L(16)),
+            op('store_add', L(19), E_VAL, key_value), op('troop_set_slot', D, L(19), p_value),
+            *place(L(16), x, y),
+        ]
+
+    def node(dest, p):
+        return [op('store_mul', dest, p, G_NODE_STRIDE), op('val_add', dest, G_NODE_BASE)]
+
+    load = [
+        op('set_fixed_point_multiplier', 1000),
+        op('try_for_range', L(6), 0, E_KEYS),
+        op('store_add', L(7), E_OV, L(6)), op('troop_set_slot', D, L(7), -1),
+        op('try_end'),
+        op('troop_get_slot', L(0), D, UI_S10_TREE), op('troop_get_slot', L(1), D, UI_E_NODE),
+        op('troop_get_slot', L(2), D, UI_E_MODE), op('troop_get_slot', L(3), D, UI_E_PAGE),
+        op('troop_get_slot', L(4), D, UI_E_DIRTY), op('store_add', L(5), L(0), 1),
+        op('store_sub', L(21), L(1), 1),
+        op('assign', reg(1), L(5)),
+        op('try_begin'), op('eq', L(4), 1), *text('e_title_dirty', 500, 710),
+        op('else_try'), *text('e_title', 500, 710), op('try_end'),
+        op('call_script', sid['pctf_g_check'], L(0)),
+        op('store_add', L(30), G_TREE_BASE, L(0)), op('troop_get_slot', L(31), D, L(30)),
+        op('try_begin'), op('gt', L(31), 0),
+        op('store_sub', L(32), L(31), 1), op('val_add', L(32), c['pool']), op('str_store_troop_name', 1, L(32)),
+        *text('e_root_ok', 500, 675),
+        op('else_try'), *text('e_root_none', 500, 675), op('try_end'),
+        op('try_begin'), (lt, L(2), E_REMOVE),      # 목록 화면
+        op('try_begin'), op('eq', L(2), E_NORMAL), *text('e_list', 110, 665),
+        op('else_try'), op('eq', L(2), E_ADD), *text('e_list_add', 110, 665),
+        op('else_try'), op('eq', L(2), E_CONNECT), *text('e_list_connect', 110, 665),
+        op('else_try'), *text('e_list_disconnect', 110, 665), op('try_end'),
+        op('try_begin'), op('eq', L(2), E_CONNECT), op('call_script', sid['pctf_e_ancestors'], L(21)), op('try_end'),
+        op('assign', L(6), 0), op('store_mul', L(7), L(3), E_ROWS),
+        op('try_for_range', L(8), 0, POOL),
+        *node(L(9), L(8)),
+        op('troop_get_slot', L(10), D, L(9)),
+        op('assign', L(11), 0),
+        op('try_begin'), op('eq', L(2), E_NORMAL), op('eq', L(10), L(5)), op('assign', L(11), 1),
+        op('else_try'), op('eq', L(2), E_ADD), op('eq', L(10), 0), op('assign', L(11), 1),
+        op('else_try'), op('eq', L(2), E_CONNECT), op('eq', L(10), L(5)),
+        op('store_add', L(13), G_WORK, L(8)), op('troop_get_slot', L(13), D, L(13)), op('eq', L(13), 0),
+        op('store_add', L(13), L(8), 1), (neq, L(13), L(31)),
+        op('assign', L(42), 0),
+        op('store_mul', L(14), L(21), G_NODE_STRIDE), op('val_add', L(14), G_NODE_BASE + N_CHILD),
+        op('try_for_range', L(15), 0, G_MAX_CHILDREN),
+        op('store_add', L(20), L(14), L(15)), op('troop_get_slot', L(20), D, L(20)),
+        op('eq', L(20), L(13)), op('assign', L(42), 1),
+        op('try_end'),
+        op('eq', L(42), 0), op('assign', L(11), 1),
+        op('else_try'), op('eq', L(2), E_DISCONNECT),
+        op('store_add', L(13), L(8), 1), op('store_mul', L(14), L(21), G_NODE_STRIDE),
+        op('val_add', L(14), G_NODE_BASE + N_CHILD),
+        op('try_for_range', L(15), 0, G_MAX_CHILDREN),
+        op('store_add', L(20), L(14), L(15)), op('troop_get_slot', L(20), D, L(20)),
+        op('eq', L(20), L(13)), op('assign', L(11), 1),
+        op('try_end'),
+        op('try_end'),
+        op('eq', L(11), 1),
+        op('store_sub', L(12), L(6), L(7)), op('val_add', L(6), 1),
+        op('ge', L(12), 0), op('gt', E_ROWS, L(12)),
+        op('store_mul', L(17), L(12), 66), op('store_sub', L(17), 610, L(17)),
+        *target(L(12), L(8), 110, L(17)),
+        op('try_begin'), op('eq', L(8), L(21)), op('eq', L(2), E_NORMAL), *text('e_mark', 12, L(17)), op('try_end'),
+        op('try_end'),
+        op('try_begin'), op('eq', L(6), 0), (neq, L(2), E_NORMAL), *text('e_no_candidates', 620, 520), op('try_end'),
+        op('store_add', reg(2), L(6), E_ROWS - 1), op('val_div', reg(2), E_ROWS), op('val_max', reg(2), 1),
+        op('store_add', reg(1), L(3), 1),
+        *text('e_page', 185, 100),
+        op('try_begin'), op('gt', L(3), 0), *action(K_PREV, 'e_prev', 95, 45), op('try_end'),
+        op('store_add', L(33), L(3), 1), op('val_mul', L(33), E_ROWS),
+        op('try_begin'), op('gt', L(6), L(33)), *action(K_NEXT, 'e_next', 275, 45), op('try_end'),
+        op('try_end'),
+    ]
+
+    center = [
+        op('try_begin'), (neq, L(2), E_NORMAL),
+        op('else_try'), op('eq', L(1), 0), *text('e_nosel', 500, 420),
+        op('else_try'),
+        *text('e_parents', 500, 635),
+        op('assign', L(37), 0),     # 표시할 부모 수를 먼저 세어 가운데 정렬한다.
+        op('try_for_range', L(23), 0, POOL),
+        *node(L(24), L(23)),
+        op('try_for_range', L(25), 0, G_MAX_CHILDREN),
+        op('store_add', L(26), L(24), N_CHILD), op('val_add', L(26), L(25)),
+        op('troop_get_slot', L(27), D, L(26)), op('eq', L(27), L(1)),
+        op('val_add', L(37), 1),
+        op('try_end'),
+        op('try_end'),
+        op('try_begin'), op('gt', L(37), E_PARENTS), op('assign', L(37), E_PARENTS), op('try_end'),
+        op('assign', L(22), 0),
+        op('try_for_range', L(23), 0, POOL),
+        *node(L(24), L(23)),
+        op('try_for_range', L(25), 0, G_MAX_CHILDREN),
+        op('store_add', L(26), L(24), N_CHILD), op('val_add', L(26), L(25)),
+        op('troop_get_slot', L(27), D, L(26)), op('eq', L(27), L(1)),
+        op('try_begin'), op('gt', E_PARENTS, L(22)),
+        op('store_mul', L(28), L(22), 2), op('val_add', L(28), 1), op('val_sub', L(28), L(37)),
+        op('val_mul', L(28), 88), op('val_add', L(28), 500),
+        op('store_add', L(29), K_PARENT, L(22)),
+        *target(L(29), L(23), L(28), 570),
+        op('try_end'),
+        op('val_add', L(22), 1),
+        op('try_end'),
+        op('try_end'),
+        op('try_begin'), op('eq', L(22), 0), *text('e_no_parent', 500, 580),
+        op('else_try'), op('gt', L(22), E_PARENTS), op('store_sub', reg(1), L(22), E_PARENTS),
+        *text('e_more_parents', 500, 535), op('try_end'),
+        *text('e_down', 500, 505),
+        *text('e_selected', 500, 470),
+        op('store_add', L(18), L(21), c['pool']), op('str_store_troop_name', 1, L(18)),
+        *text('e_name', 500, 430),
+        *text('e_down', 500, 385),
+        *text('e_targets', 500, 340),
+        *node(L(24), L(21)),
+        op('assign', L(37), 0),     # 대상 수를 먼저 세어 2열로 가운데 정렬한다.
+        op('try_for_range', L(25), 0, G_MAX_CHILDREN),
+        op('store_add', L(26), L(24), N_CHILD), op('val_add', L(26), L(25)),
+        op('troop_get_slot', L(27), D, L(26)), op('gt', L(27), 0),
+        op('val_add', L(37), 1),
+        op('try_end'),
+        op('assign', L(29), 0),
+        op('try_for_range', L(25), 0, G_MAX_CHILDREN),
+        op('store_add', L(26), L(24), N_CHILD), op('val_add', L(26), L(25)),
+        op('troop_get_slot', L(27), D, L(26)), op('gt', L(27), 0), op('val_sub', L(27), 1),
+        op('store_mod', L(38), L(29), 2), op('store_div', L(39), L(29), 2),
+        op('try_begin'), op('eq', L(39), 0), op('assign', L(40), L(37)), op('val_max', L(40), 0),
+        op('try_begin'), op('gt', L(40), 2), op('assign', L(40), 2), op('try_end'),
+        op('else_try'), op('store_sub', L(40), L(37), 2),
+        op('try_end'),
+        op('try_begin'), op('eq', L(40), 1), op('assign', L(28), 500),
+        op('else_try'), op('store_mul', L(28), L(38), 180), op('val_add', L(28), 410),
+        op('try_end'),
+        op('store_mul', L(41), L(39), 66), op('store_sub', L(41), 295, L(41)),
+        op('store_add', L(34), K_CHILD, L(29)),
+        *target(L(34), L(27), L(28), L(41)),
+        op('val_add', L(29), 1),
+        op('try_end'),
+        op('try_begin'), op('eq', L(29), 0), *text('e_no_target', 500, 300), op('try_end'),
+        # 오른쪽 상세
+        op('assign', reg(3), L(29)), op('assign', reg(2), L(22)),
+        op('store_add', L(18), L(21), c['pool']), op('str_store_troop_name', 1, L(18)),
+        op('store_character_level', reg(1), L(18)),
+        op('store_mul', L(35), L(21), PROFILE_STRIDE), op('val_add', L(35), PROFILE_BASE + F_TYPE),
+        op('troop_get_slot', L(36), D, L(35)),
+    ]
+    for j in range(len(TYPE_NAMES)):
+        center += [op('try_begin'), op('eq', L(36), j), op('str_store_string', 2, q[f'type{j}']), op('try_end')]
+    center += [*text('e_detail', 890, 545), op('try_end')]
+    load += center
+    labels = (('e_add', K_ADD), ('e_link', K_LINK), ('e_unlink', K_UNLINK), ('e_remove', K_REMOVE), ('e_root', K_ROOT),
+              ('e_troop', K_TROOP), ('e_check', K_CHECK), ('e_apply', K_APPLY), ('e_back', K_BACK))
+    load += [op('try_begin'), op('eq', L(2), E_NORMAL)]
+    spots = [(890, 470 - j * 66) for j in range(6)] + [(470, 45), (645, 45), (820, 45)]
+    for (label, key), (x, y) in zip(labels, spots):
+        load += action(key, label, x, y)
+    load += [
+        op('else_try'), op('eq', L(2), E_ADD), *text('e_prompt_add', 620, 420), *action(K_CANCEL, 'e_cancel', 620, 330),
+        op('else_try'), op('eq', L(2), E_CONNECT),
+        op('store_add', L(18), L(21), c['pool']), op('str_store_troop_name', 1, L(18)),
+        *text('e_prompt_connect', 620, 420), *action(K_CANCEL, 'e_cancel', 620, 330),
+        op('else_try'), op('eq', L(2), E_DISCONNECT),
+        op('store_add', L(18), L(21), c['pool']), op('str_store_troop_name', 1, L(18)),
+        *text('e_prompt_disconnect', 620, 420), *action(K_CANCEL, 'e_cancel', 620, 330),
+        op('else_try'), op('eq', L(2), E_REMOVE),
+        op('store_add', L(18), L(21), c['pool']), op('str_store_troop_name', 1, L(18)),
+        *text('e_confirm_remove', 500, 400),
+        *action(K_OK, 'e_confirm_remove_ok', 340, 240), *action(K_CANCEL, 'e_cancel', 660, 240),
+        op('else_try'), op('eq', L(2), E_ROOT),
+        op('store_add', L(18), L(21), c['pool']), op('str_store_troop_name', 1, L(18)),
+        *text('e_confirm_root', 500, 400),
+        *action(K_OK, 'e_confirm_root_ok', 340, 240), *action(K_CANCEL, 'e_cancel', 660, 240),
+        op('else_try'),
+        *text('e_confirm_leave', 500, 420),
+        *action(K_OK, 'e_leave_save', 250, 280), *action(K_DISCARD, 'e_leave_discard', 500, 280),
+        *action(K_CANCEL, 'e_leave_stay', 750, 280),
+        op('try_end'),
+        op('presentation_set_duration', 999999),
+    ]
+
+    refresh = op('start_presentation', tagged('prsnt', editor_id))
+
+    def set_mode(m):
+        return [op('troop_set_slot', D, UI_E_MODE, m), op('troop_set_slot', D, UI_E_PAGE, 0)]
+
+    back_to_list = [op('troop_set_slot', D, UI_E_MODE, E_NORMAL), op('call_script', sid['pctf_e_focus'])]
+
+    # 선택 노드의 대상 수를 L(13)에 넣는다.
+    count_children = [
+        op('store_sub', L(11), L(2), 1), *node(L(12), L(11)), op('assign', L(13), 0),
+        op('try_for_range', L(14), 0, G_MAX_CHILDREN),
+        op('store_add', L(15), L(12), N_CHILD), op('val_add', L(15), L(14)),
+        op('troop_get_slot', L(15), D, L(15)), op('gt', L(15), 0), op('val_add', L(13), 1),
+        op('try_end'),
+    ]
+
+    def report(code):
+        out = []
+        for j in range(1, 10):
+            out += [op('try_begin'), op('eq', code, j), op('display_message', q[f'e_err{j}']), op('try_end')]
+        return out
+
+    go = [      # 저장된 이동 목적지로 간다.
+        op('troop_get_slot', L(7), D, UI_E_LEAVE),
+        op('troop_set_slot', D, UI_E_MODE, E_NORMAL),
+        op('try_begin'), op('eq', L(7), 1),
+        op('store_sub', L(8), L(2), 1),
+        op('try_begin'), op('ge', L(8), WIRED), op('troop_set_slot', D, UI_TREE, TREES),
+        op('store_sub', L(9), L(8), WIRED), op('troop_set_slot', D, UI_NODE, L(9)),
+        op('else_try'), op('store_div', L(9), L(8), NODES), op('troop_set_slot', D, UI_TREE, L(9)),
+        op('store_mod', L(9), L(8), NODES), op('troop_set_slot', D, UI_NODE, L(9)),
+        op('try_end'),
+        op('start_presentation', tagged('prsnt', workshop_id)),
+        op('else_try'), op('start_presentation', tagged('prsnt', trees_id)),
+        op('try_end'),
+    ]
+
+    def leave(dest):
+        return [
+            op('troop_set_slot', D, UI_E_LEAVE, dest),
+            op('try_begin'), op('eq', L(3), 1), op('troop_set_slot', D, UI_E_MODE, E_LEAVE), refresh,
+            op('else_try'), *go,
+            op('try_end'),
+        ]
+
+    def need_sel(body):
+        return [op('try_begin'), op('gt', L(2), 0), *body,
+                op('else_try'), op('display_message', q['e_need_sel']), op('try_end')]
+
+    event = [
+        op('store_trigger_param_1', L(0)),
+        op('troop_get_slot', L(1), D, UI_E_MODE), op('troop_get_slot', L(2), D, UI_E_NODE),
+        op('troop_get_slot', L(3), D, UI_E_DIRTY), op('troop_get_slot', L(4), D, UI_S10_TREE),
+        op('assign', L(5), -1),     # 누른 병종 버튼의 Pool 번호
+        op('try_for_range', L(6), 0, K_CHILD + E_CHILDREN),
+        op('store_add', L(7), E_OV, L(6)), op('troop_get_slot', L(8), D, L(7)),
+        op('eq', L(8), L(0)),
+        op('store_add', L(7), E_VAL, L(6)), op('troop_get_slot', L(5), D, L(7)),
+        op('try_end'),
+    ]
+    ov = lambda key: [op('troop_get_slot', L(10), D, E_OV + key), op('eq', L(0), L(10))]
+    event += [
+        op('try_begin'), op('eq', L(1), E_NORMAL),
+        op('try_begin'), op('ge', L(5), 0), op('store_add', L(6), L(5), 1),
+        op('troop_set_slot', D, UI_E_NODE, L(6)), refresh,
+        op('else_try'), *ov(K_ADD), *set_mode(E_ADD), refresh,
+        op('else_try'), *ov(K_LINK), *need_sel([*count_children,
+                                                 op('try_begin'), op('ge', L(13), G_MAX_CHILDREN),
+                                                 op('display_message', q['e_err5']),
+                                                 op('else_try'), *set_mode(E_CONNECT), refresh, op('try_end')]),
+        op('else_try'), *ov(K_UNLINK), *need_sel([*count_children,
+                                                   op('try_begin'), op('eq', L(13), 0),
+                                                   op('display_message', q['e_no_children']),
+                                                   op('else_try'), *set_mode(E_DISCONNECT), refresh, op('try_end')]),
+        op('else_try'), *ov(K_REMOVE), *need_sel([op('troop_set_slot', D, UI_E_MODE, E_REMOVE), refresh]),
+        op('else_try'), *ov(K_ROOT), *need_sel([
+            op('store_sub', L(11), L(2), 1), *node(L(12), L(11)),
+            op('store_add', L(13), L(12), N_PARENTS), op('troop_get_slot', L(13), D, L(13)),
+            op('store_add', L(14), G_TREE_BASE, L(4)), op('troop_get_slot', L(14), D, L(14)),
+            op('try_begin'), op('eq', L(14), L(2)), op('display_message', q['e_already_root']),
+            op('else_try'), op('gt', L(13), 0), op('display_message', q['e_root_has_parent']),
+            op('else_try'), op('troop_set_slot', D, UI_E_MODE, E_ROOT), refresh,
+            op('try_end')]),
+        op('else_try'), *ov(K_TROOP), *need_sel(leave(1)),
+        op('else_try'), *ov(K_CHECK), op('call_script', sid['pctf_g_check'], L(4)), op('display_message', q['e_checked']),
+        op('else_try'), *ov(K_APPLY),
+        op('call_script', sid['pctf_e_snapshot']), op('troop_set_slot', D, UI_E_DIRTY, 0),
+        op('display_message', q['e_applied']), refresh,
+        op('else_try'), *ov(K_BACK), *leave(0),
+        op('else_try'), *ov(K_PREV), op('troop_get_slot', L(6), D, UI_E_PAGE), op('val_sub', L(6), 1),
+        op('val_max', L(6), 0), op('troop_set_slot', D, UI_E_PAGE, L(6)), refresh,
+        op('else_try'), *ov(K_NEXT), op('troop_get_slot', L(6), D, UI_E_PAGE), op('val_add', L(6), 1),
+        op('troop_set_slot', D, UI_E_PAGE, L(6)), refresh,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), E_ADD),
+        op('try_begin'), op('ge', L(5), 0),
+        op('call_script', sid['pctf_g_add'], L(4), L(5)), op('assign', L(6), reg(0)),
+        op('try_begin'), op('eq', L(6), G_OK), op('store_add', L(7), L(5), 1), op('troop_set_slot', D, UI_E_NODE, L(7)),
+        op('troop_set_slot', D, UI_E_DIRTY, 1), *back_to_list, refresh,
+        op('else_try'), *report(L(6)), op('try_end'),
+        op('else_try'), *ov(K_PREV), op('troop_get_slot', L(6), D, UI_E_PAGE), op('val_sub', L(6), 1),
+        op('val_max', L(6), 0), op('troop_set_slot', D, UI_E_PAGE, L(6)), refresh,
+        op('else_try'), *ov(K_NEXT), op('troop_get_slot', L(6), D, UI_E_PAGE), op('val_add', L(6), 1),
+        op('troop_set_slot', D, UI_E_PAGE, L(6)), refresh,
+        op('else_try'), *ov(K_CANCEL), *back_to_list, refresh,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), E_CONNECT),
+        op('try_begin'), op('ge', L(5), 0), op('store_sub', L(9), L(2), 1),
+        op('call_script', sid['pctf_g_connect'], L(9), L(5)), op('assign', L(6), reg(0)),
+        op('try_begin'), op('eq', L(6), G_OK), op('store_add', L(7), L(5), 1), op('troop_set_slot', D, UI_E_NODE, L(7)),
+        op('troop_set_slot', D, UI_E_DIRTY, 1), op('display_message', q['e_linked']), *back_to_list, refresh,
+        op('else_try'), *report(L(6)), op('try_end'),
+        op('else_try'), *ov(K_PREV), op('troop_get_slot', L(6), D, UI_E_PAGE), op('val_sub', L(6), 1),
+        op('val_max', L(6), 0), op('troop_set_slot', D, UI_E_PAGE, L(6)), refresh,
+        op('else_try'), *ov(K_NEXT), op('troop_get_slot', L(6), D, UI_E_PAGE), op('val_add', L(6), 1),
+        op('troop_set_slot', D, UI_E_PAGE, L(6)), refresh,
+        op('else_try'), *ov(K_CANCEL), *back_to_list, refresh,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), E_DISCONNECT),
+        op('try_begin'), op('ge', L(5), 0), op('store_sub', L(9), L(2), 1),
+        op('call_script', sid['pctf_g_disconnect'], L(9), L(5)), op('assign', L(6), reg(0)),
+        op('try_begin'), op('eq', L(6), G_OK), op('troop_set_slot', D, UI_E_DIRTY, 1), *back_to_list, refresh,
+        op('else_try'), *report(L(6)), op('try_end'),
+        op('else_try'), *ov(K_CANCEL), *back_to_list, refresh,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), E_REMOVE),
+        op('try_begin'), *ov(K_OK), op('store_sub', L(9), L(2), 1),
+        op('call_script', sid['pctf_g_remove'], L(9)), op('assign', L(6), reg(0)),
+        op('try_begin'), op('eq', L(6), G_OK), op('troop_set_slot', D, UI_E_NODE, 0), op('troop_set_slot', D, UI_E_DIRTY, 1),
+        op('else_try'), *report(L(6)), op('try_end'),
+        *back_to_list, refresh,
+        op('else_try'), *ov(K_CANCEL), op('troop_set_slot', D, UI_E_MODE, E_NORMAL), refresh,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), E_ROOT),
+        op('try_begin'), *ov(K_OK), op('store_sub', L(9), L(2), 1),
+        op('call_script', sid['pctf_g_set_root'], L(4), L(9)), op('assign', L(6), reg(0)),
+        op('try_begin'), op('eq', L(6), G_OK), op('troop_set_slot', D, UI_E_DIRTY, 1),
+        op('else_try'), *report(L(6)), op('try_end'),
+        op('troop_set_slot', D, UI_E_MODE, E_NORMAL), refresh,
+        op('else_try'), *ov(K_CANCEL), op('troop_set_slot', D, UI_E_MODE, E_NORMAL), refresh,
+        op('try_end'),
+        op('else_try'), op('eq', L(1), E_LEAVE),
+        op('try_begin'), *ov(K_OK),
+        op('call_script', sid['pctf_e_snapshot']), op('troop_set_slot', D, UI_E_DIRTY, 0), *go,
+        op('else_try'), *ov(K_DISCARD),
+        op('call_script', sid['pctf_e_restore']), op('troop_set_slot', D, UI_E_DIRTY, 0), *go,
+        op('else_try'), *ov(K_CANCEL), op('troop_set_slot', D, UI_E_MODE, E_NORMAL), refresh,
+        op('try_end'),
+        op('try_end'),
+    ]
+    return load, event
+
+
+def build_upgrade(o, c, upgrade_id, main_id):
+    """S33 전용 승급의 (load, event) 연산을 만든다. 게임 기본 버튼을 기본 크기로 쓴다."""
+    D, q, sid = c['data'], c['q'], c['sid']
+    party = tagged('party', c['main_party'])
+    L = local
+    lt = NEG | o['ge']
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def place(ov, x, y):
+        return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
+
+    def text(label, x, y):
+        return [op('create_text_overlay', L(16), q[label], 16), *place(L(16), x, y)]
+
+    def action(key, label, x, y):
+        return [op('create_game_button_overlay', L(16), q[label]),
+                op('troop_set_slot', D, U_OV + key, L(16)), *place(L(16), x, y)]
+
+    def target(key_value, p_value, x, y):
+        return [
+            op('store_add', L(18), p_value, c['pool']), op('str_store_troop_name', 1, L(18)),
+            op('create_game_button_overlay', L(16), q['e_name']),
+            op('store_add', L(19), U_OV, key_value), op('troop_set_slot', D, L(19), L(16)),
+            op('store_add', L(19), U_VAL, key_value), op('troop_set_slot', D, L(19), p_value),
+            *place(L(16), x, y),
+        ]
+
+    load = [
+        op('set_fixed_point_multiplier', 1000),
+        op('try_for_range', L(0), 0, U_KEYS),
+        op('store_add', L(1), U_OV, L(0)), op('troop_set_slot', D, L(1), -1),
+        op('try_end'),
+        op('troop_get_slot', L(1), D, UI_U_TROOP), op('troop_get_slot', L(2), D, UI_U_TARGET),
+        op('troop_get_slot', L(3), D, UI_U_QTY), op('troop_get_slot', L(4), D, UI_U_PAGE),
+        # 파티에서 사라진 병종의 선택을 해제한다.
+        op('try_begin'), op('gt', L(1), 0), op('store_sub', L(5), L(1), 1),
+        op('call_script', sid['pctf_u_find'], L(5)),
+        op('try_begin'), (lt, reg(0), 0), op('assign', L(1), 0), op('assign', L(2), 0),
+        op('troop_set_slot', D, UI_U_TROOP, 0), op('troop_set_slot', D, UI_U_TARGET, 0),
+        op('try_end'),
+        op('try_end'),
+        *text('u_title', 500, 700),
+        *text('u_list', 110, 665),
+        op('assign', L(6), 0), op('store_mul', L(7), L(4), U_ROWS),
+        op('party_get_num_companion_stacks', L(8), party),
+        op('try_for_range', L(9), 0, L(8)),
+        op('party_stack_get_troop_id', L(10), party, L(9)),
+        op('ge', L(10), c['pool']), op('gt', c['pool'] + POOL, L(10)),
+        op('store_sub', L(11), L(10), c['pool']),
+        op('store_sub', L(12), L(6), L(7)), op('val_add', L(6), 1),
+        op('ge', L(12), 0), op('gt', U_ROWS, L(12)),
+        op('store_mul', L(17), L(12), 66), op('store_sub', L(17), 610, L(17)),
+        *target(L(12), L(11), 110, L(17)),
+        op('party_stack_get_num_upgradeable', reg(1), party, L(9)),
+        op('party_stack_get_size', reg(2), party, L(9)),
+        *text('u_row', 245, L(17)),
+        op('store_add', L(13), L(11), 1),
+        op('try_begin'), op('eq', L(13), L(1)), *text('e_mark', 12, L(17)), op('try_end'),
+        op('try_end'),
+        op('try_begin'), op('eq', L(6), 0), *text('u_none', 550, 420), op('try_end'),
+        op('store_add', reg(2), L(6), U_ROWS - 1), op('val_div', reg(2), U_ROWS), op('val_max', reg(2), 1),
+        op('store_add', reg(1), L(4), 1),
+        *text('e_page', 185, 100),
+        op('try_begin'), op('gt', L(4), 0), *action(K_U_PREV, 'e_prev', 95, 45), op('try_end'),
+        op('store_add', L(14), L(4), 1), op('val_mul', L(14), U_ROWS),
+        op('try_begin'), op('gt', L(6), L(14)), *action(K_U_NEXT, 'e_next', 275, 45), op('try_end'),
+        op('try_begin'), op('eq', L(1), 0),
+        op('try_begin'), op('gt', L(6), 0), *text('u_nosel', 550, 420), op('try_end'),
+        op('else_try'),
+        op('store_sub', L(5), L(1), 1),
+        op('call_script', sid['pctf_u_find'], L(5)),
+        op('assign', L(20), reg(1)), op('assign', L(21), reg(2)), op('assign', L(22), reg(3)),
+        op('call_script', sid['pctf_u_cost'], L(5)), op('assign', reg(4), reg(0)), op('assign', L(23), reg(0)),
+        op('assign', reg(1), L(20)), op('assign', reg(2), L(21)), op('assign', reg(3), L(22)),
+        op('store_add', L(18), L(5), c['pool']), op('str_store_troop_name', 1, L(18)),
+        *text('u_info', 520, 500),
+        *text('u_targets', 520, 435),
+        # 대상 버튼. 현재 선택이 대상이 아니면 첫 대상을 고른다.
+        op('store_mul', L(24), L(5), G_NODE_STRIDE), op('val_add', L(24), G_NODE_BASE + N_CHILD),
+        op('assign', L(25), 0), op('assign', L(26), 0), op('assign', L(27), 0),
+        op('try_for_range', L(28), 0, G_MAX_CHILDREN),
+        op('store_add', L(29), L(24), L(28)), op('troop_get_slot', L(29), D, L(29)), op('gt', L(29), 0),
+        op('val_add', L(25), 1),
+        op('try_begin'), op('eq', L(26), 0), op('assign', L(26), L(29)), op('try_end'),
+        op('try_begin'), op('eq', L(29), L(2)), op('assign', L(27), 1), op('try_end'),
+        op('try_end'),
+        op('try_begin'), op('eq', L(27), 0), op('assign', L(2), L(26)), op('troop_set_slot', D, UI_U_TARGET, L(2)), op('try_end'),
+        op('assign', L(30), 0),
+        op('try_for_range', L(28), 0, G_MAX_CHILDREN),
+        op('store_add', L(29), L(24), L(28)), op('troop_get_slot', L(29), D, L(29)), op('gt', L(29), 0),
+        op('store_sub', L(31), L(29), 1),
+        op('store_mod', L(32), L(30), 2), op('store_div', L(33), L(30), 2),
+        op('try_begin'), op('eq', L(33), 0), op('assign', L(34), L(25)),
+        op('try_begin'), op('gt', L(34), 2), op('assign', L(34), 2), op('try_end'),
+        op('else_try'), op('store_sub', L(34), L(25), 2),
+        op('try_end'),
+        op('try_begin'), op('eq', L(34), 1), op('assign', L(35), 520),
+        op('else_try'), op('store_mul', L(35), L(32), 190), op('val_add', L(35), 425),
+        op('try_end'),
+        op('store_mul', L(36), L(33), 66), op('store_sub', L(36), 380, L(36)),
+        op('store_add', L(37), K_U_TARGET, L(30)),
+        *target(L(37), L(31), L(35), L(36)),
+        op('try_begin'), op('eq', L(29), L(2)), op('store_add', L(38), L(36), 34), *text('u_mark', L(35), L(38)), op('try_end'),
+        op('val_add', L(30), 1),
+        op('try_end'),
+        op('try_begin'), op('eq', L(25), 0), *text('u_no_target', 520, 380),
+        op('else_try'),
+        op('call_script', sid['pctf_u_max'], L(5)), op('assign', L(39), reg(0)),
+        op('try_begin'), op('gt', L(3), L(39)), op('assign', L(3), L(39)), op('try_end'),
+        op('try_begin'), (lt, L(3), 1), op('gt', L(39), 0), op('assign', L(3), 1), op('try_end'),
+        op('troop_set_slot', D, UI_U_QTY, L(3)),
+        op('assign', reg(1), L(3)), op('assign', reg(2), L(39)),
+        *text('u_qty', 520, 225),
+        *action(K_U_MINUS, 'u_minus', 335, 205), *action(K_U_PLUS, 'u_plus', 705, 205),
+        op('store_mul', reg(1), L(3), L(23)), op('store_troop_gold', reg(2), c['player']),
+        *text('u_total', 520, 150),
+        *action(K_U_MAX, 'u_max', 890, 400), *action(K_U_DO, 'u_do', 890, 300),
+        op('try_end'),
+        op('try_end'),
+        *action(K_U_BACK, 'e_back', 820, 45),
+        op('presentation_set_duration', 999999),
+    ]
+
+    refresh = op('start_presentation', tagged('prsnt', upgrade_id))
+
+    def ov(key):
+        return [op('troop_get_slot', L(10), D, U_OV + key), op('eq', L(0), L(10))]
+
+    event = [
+        op('store_trigger_param_1', L(0)),
+        op('troop_get_slot', L(1), D, UI_U_TROOP), op('troop_get_slot', L(2), D, UI_U_TARGET),
+        op('troop_get_slot', L(3), D, UI_U_QTY),
+        op('assign', L(4), -1), op('assign', L(5), -1),
+        op('try_for_range', L(6), 0, K_U_TARGET + U_TARGETS),
+        op('store_add', L(7), U_OV, L(6)), op('troop_get_slot', L(8), D, L(7)), op('eq', L(8), L(0)),
+        op('assign', L(5), L(6)),
+        op('store_add', L(7), U_VAL, L(6)), op('troop_get_slot', L(4), D, L(7)),
+        op('try_end'),
+        op('store_sub', L(9), L(1), 1),
+        op('try_begin'), op('ge', L(5), K_U_TARGET),      # 승급 대상 선택
+        op('store_add', L(11), L(4), 1), op('troop_set_slot', D, UI_U_TARGET, L(11)), refresh,
+        op('else_try'), op('ge', L(5), 0),               # 파티 병종 선택
+        op('store_add', L(11), L(4), 1), op('troop_set_slot', D, UI_U_TROOP, L(11)),
+        op('troop_set_slot', D, UI_U_TARGET, 0), op('troop_set_slot', D, UI_U_QTY, 1), refresh,
+        op('else_try'), *ov(K_U_MINUS), op('val_sub', L(3), 1), op('val_max', L(3), 1),
+        op('troop_set_slot', D, UI_U_QTY, L(3)), refresh,
+        op('else_try'), *ov(K_U_PLUS), op('val_add', L(3), 1), op('troop_set_slot', D, UI_U_QTY, L(3)), refresh,
+        op('else_try'), *ov(K_U_MAX), op('call_script', sid['pctf_u_max'], L(9)),
+        op('troop_set_slot', D, UI_U_QTY, reg(0)), refresh,
+        op('else_try'), *ov(K_U_DO),
+        op('try_begin'), op('eq', L(2), 0), op('display_message', q['u_need_target']),
+        op('else_try'),
+        op('store_sub', L(11), L(2), 1),
+        op('call_script', sid['pctf_u_do'], L(9), L(11), L(3)), op('assign', L(12), reg(0)),
+        op('try_begin'), op('eq', L(12), U_OK),
+        op('store_add', L(13), L(9), c['pool']), op('str_store_troop_name', 1, L(13)),
+        op('store_add', L(14), L(11), c['pool']), op('str_store_troop_name', 2, L(14)),
+        op('assign', reg(1), L(3)), op('display_message', q['u_done']),
+        op('troop_set_slot', D, UI_U_QTY, 1), refresh,
+        op('else_try'), op('eq', L(12), U_E_STACK), op('display_message', q['u_err1']), refresh,
+        op('else_try'), op('eq', L(12), U_E_EDGE), op('display_message', q['u_err2']), refresh,
+        op('else_try'), op('display_message', q['u_err3']), refresh,
+        op('try_end'),
+        op('try_end'),
+        op('else_try'), *ov(K_U_PREV), op('troop_get_slot', L(11), D, UI_U_PAGE), op('val_sub', L(11), 1),
+        op('val_max', L(11), 0), op('troop_set_slot', D, UI_U_PAGE, L(11)), refresh,
+        op('else_try'), *ov(K_U_NEXT), op('troop_get_slot', L(11), D, UI_U_PAGE), op('val_add', L(11), 1),
+        op('troop_set_slot', D, UI_U_PAGE, L(11)), refresh,
+        op('else_try'), *ov(K_U_BACK), op('start_presentation', tagged('prsnt', main_id)),
+        op('try_end'),
+    ]
+    return load, event
+
+
+def build_stats(o, c, stats_id, workshop_id):
+    """S22 능력치 편집. 탭별 7행, 각 행에 값과 - + 기본 버튼. 버퍼에서 편집하고 적용 때 병종에 쓴다."""
+    D, q = c['data'], c['q']
+    sid = c['sid']
+    L = local
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def place(ov, x, y):
+        return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
+
+    def text(label, x, y):
+        return [op('create_text_overlay', L(16), q[label], 16), *place(L(16), x, y)]
+
+    def action(key, label, x, y):
+        return [op('create_game_button_overlay', L(16), q[label]),
+                op('troop_set_slot', D, S_OV + key, L(16)), *place(L(16), x, y)]
+
+    load = [
+        op('set_fixed_point_multiplier', 1000),
+        *[op('troop_set_slot', D, S_OV + k, -1) for k in range(S_KEYS)],
+        op('troop_get_slot', L(0), D, UI_S_TROOP), op('troop_get_slot', L(1), D, UI_S_TAB),
+        op('troop_get_slot', L(2), D, UI_S_DIRTY), op('troop_get_slot', L(3), D, UI_S_MODE),
+        op('store_sub', L(4), L(0), 1), op('val_add', L(4), c['pool']), op('str_store_troop_name', 1, L(4)),
+        op('try_begin'), op('eq', L(2), 1), *text('s_title_dirty', 500, 705),
+        op('else_try'), *text('s_title', 500, 705), op('try_end'),
+        op('try_begin'), op('eq', L(3), 1),
+        *text('e_confirm_leave', 500, 420),
+        *action(K_S_LEAVE_SAVE, 'e_leave_save', 250, 280), *action(K_S_LEAVE_DISCARD, 'e_leave_discard', 500, 280),
+        *action(K_S_STAY, 'e_leave_stay', 750, 280),
+        op('else_try'),
+    ]
+    for t, (_, start, stop) in enumerate(STAT_TABS):
+        x = 200 + t * 200
+        load += action(K_S_TAB + t, f'stab{t}', x, 630)
+        load += [op('try_begin'), op('eq', L(1), t), *text('u_mark', x, 665), op('try_end')]
+    for t, (_, start, stop) in enumerate(STAT_TABS):
+        load += [op('try_begin'), op('eq', L(1), t)]
+        for k, g in enumerate(range(start, stop)):
+            _, _, _, step, lo, hi = STAT_ROWS[g]
+            y = 560 - k * 66
+            load += [
+                *text(f'stat{g}', 230, y),
+                op('troop_get_slot', reg(1), D, S_BUF + g), op('assign', reg(2), lo), op('assign', reg(3), hi),
+                *text('s_value', 430, y),
+                *action(k, 's_minus', 610, y), *action(7 + k, 's_plus', 790, y),
+            ]
+        load.append(op('try_end'))
+    load += [
+        *action(K_S_APPLY, 's_apply', 300, 60), *action(K_S_REVERT, 's_revert', 520, 60),
+        *action(K_S_BACK, 's_back', 820, 60),
+        op('try_end'),
+        op('presentation_set_duration', 999999),
+    ]
+
+    refresh = op('start_presentation', tagged('prsnt', stats_id))
+    to_workshop = op('start_presentation', tagged('prsnt', workshop_id))
+
+    def ov(key):
+        return [op('troop_get_slot', L(10), D, S_OV + key), op('eq', L(0), L(10))]
+
+    event = [
+        op('store_trigger_param_1', L(0)),
+        op('troop_get_slot', L(1), D, UI_S_TAB), op('troop_get_slot', L(2), D, UI_S_DIRTY),
+        op('troop_get_slot', L(3), D, UI_S_TROOP), op('store_sub', L(3), L(3), 1),
+        op('try_begin'), op('eq', 0, 1),
+    ]
+    for t, (_, start, stop) in enumerate(STAT_TABS):
+        event += [op('else_try'), *ov(K_S_TAB + t), op('troop_set_slot', D, UI_S_TAB, t), refresh]
+        for k, g in enumerate(range(start, stop)):
+            _, _, _, step, lo, hi = STAT_ROWS[g]
+            for key, delta in ((k, -step), (7 + k, step)):
+                event += [
+                    op('else_try'), op('eq', L(1), t), *ov(key),
+                    op('troop_get_slot', L(4), D, S_BUF + g), op('store_add', L(5), L(4), delta),
+                    op('try_begin'), op('ge', L(5), lo), op('ge', hi, L(5)),
+                    op('troop_set_slot', D, S_BUF + g, L(5)), op('troop_set_slot', D, UI_S_DIRTY, 1), refresh,
+                    op('else_try'), op('assign', reg(2), lo), op('assign', reg(3), hi), op('display_message', q['s_limit']),
+                    op('try_end'),
+                ]
+    event += [
+        op('else_try'), *ov(K_S_APPLY), op('call_script', sid['pctf_s_apply']),
+        op('display_message', q['s_applied']), refresh,
+        op('else_try'), *ov(K_S_REVERT), op('call_script', sid['pctf_s_open'], L(3)), refresh,
+        op('else_try'), *ov(K_S_BACK),
+        op('try_begin'), op('eq', L(2), 1), op('troop_set_slot', D, UI_S_MODE, 1), refresh,
+        op('else_try'), to_workshop, op('try_end'),
+        op('else_try'), *ov(K_S_LEAVE_SAVE), op('call_script', sid['pctf_s_apply']),
+        op('troop_set_slot', D, UI_S_MODE, 0), to_workshop,
+        op('else_try'), *ov(K_S_LEAVE_DISCARD), op('troop_set_slot', D, UI_S_DIRTY, 0),
+        op('troop_set_slot', D, UI_S_MODE, 0), to_workshop,
+        op('else_try'), *ov(K_S_STAY), op('troop_set_slot', D, UI_S_MODE, 0), refresh,
+        op('try_end'),
+    ]
+    return load, event
+
+
+def build_recruit(o, c, recruit_id, main_id):
+    """S30~S32 모집. 트리 선택, 사용 여부와 비용 설정, 수량, 확인창, 실제 모집."""
+    D, q, sid = c['data'], c['q'], c['sid']
+    party = tagged('party', c['main_party'])
+    L = local
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def place(ov, x, y):
+        return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
+
+    def text(label, x, y):
+        return [op('create_text_overlay', L(16), q[label], 16), *place(L(16), x, y)]
+
+    def action(key, label, x, y):
+        return [op('create_game_button_overlay', L(16), q[label]),
+                op('troop_set_slot', D, R_OV + key, L(16)), *place(L(16), x, y)]
+
+    load = [
+        op('set_fixed_point_multiplier', 1000),
+        *[op('troop_set_slot', D, R_OV + k, -1) for k in range(R_KEYS)],
+        op('troop_get_slot', L(0), D, UI_R_TREE), op('troop_get_slot', L(1), D, UI_R_QTY),
+        op('troop_get_slot', L(2), D, UI_R_MODE),
+        op('val_max', L(1), 1), op('troop_set_slot', D, UI_R_QTY, L(1)),
+        op('store_add', L(3), G_TREE_BASE, L(0)), op('troop_get_slot', L(4), D, L(3)),
+        op('try_begin'), op('gt', L(4), 0), op('store_sub', L(5), L(4), 1), op('val_add', L(5), c['pool']),
+        op('str_store_troop_name', 1, L(5)),
+        op('else_try'), op('str_store_string', 1, q['none']), op('try_end'),
+        op('call_script', sid['pctf_r_cost'], L(0)), op('assign', L(6), reg(0)),
+        op('store_mul', L(7), L(0), R_STRIDE), op('val_add', L(7), R_BASE), op('troop_get_slot', L(8), D, L(7)),
+        op('party_get_free_companions_capacity', L(9), party),
+        op('store_troop_gold', L(10), c['player']),
+        op('store_party_size', L(11), party),
+        *text('r_title', 500, 705),
+        op('try_begin'), op('eq', L(2), 1),
+        op('assign', reg(1), L(1)), op('store_mul', reg(2), L(1), L(6)),
+        op('assign', reg(3), L(11)), op('store_add', reg(4), L(11), L(1)),
+        *text('r_confirm_text', 500, 400),
+        *action(K_R_CONFIRM, 'r_confirm', 340, 240), *action(K_R_CANCEL, 'e_cancel', 660, 240),
+        op('else_try'),
+    ]
+    for j in range(TREES):
+        y = 610 - j * 66
+        load += [
+            op('create_game_button_overlay', L(16), q[f's10_row{j}']), op('troop_set_slot', D, R_OV + j, L(16)),
+            *place(L(16), 110, y),
+            op('try_begin'), op('eq', L(0), j), *text('e_mark', 12, y), op('try_end'),
+        ]
+    load += [
+        op('store_add', reg(1), L(0), 1), op('assign', reg(2), L(6)),
+        op('try_begin'), op('eq', L(8), 1), op('str_store_string', 2, q['r_on']),
+        op('else_try'), op('str_store_string', 2, q['r_off']), op('try_end'),
+        *text('r_info', 560, 540),
+        *action(K_R_TOGGLE, 'r_toggle', 890, 470),
+        op('assign', reg(1), L(6)), *text('r_cost', 560, 420),
+        *action(K_R_COST_DOWN, 'r_cost_down', 380, 360), *action(K_R_COST_UP, 'r_cost_up', 740, 360),
+        op('assign', reg(1), L(1)), *text('r_qty', 560, 300),
+        *action(K_R_QTY_DOWN, 'r_qty_down', 380, 240), *action(K_R_QTY_UP, 'r_qty_up', 740, 240),
+        op('store_mul', reg(1), L(1), L(6)), op('assign', reg(2), L(10)), op('assign', reg(3), L(9)),
+        *text('r_total', 560, 170),
+        *action(K_R_DO, 'r_do', 890, 330),
+        *action(K_R_BACK, 'e_back', 890, 45),
+        op('try_end'),
+        op('presentation_set_duration', 999999),
+    ]
+
+    refresh = op('start_presentation', tagged('prsnt', recruit_id))
+
+    def ov(key):
+        return [op('troop_get_slot', L(10), D, R_OV + key), op('eq', L(0), L(10))]
+
+    def cost_change(delta):
+        return [op('store_mul', L(5), L(1), R_STRIDE), op('val_add', L(5), R_BASE + 1),
+                op('call_script', sid['pctf_r_cost'], L(1)), op('store_add', L(6), reg(0), delta),
+                op('val_max', L(6), 0), op('try_begin'), op('eq', L(6), 0), op('assign', L(6), -1), op('try_end'),
+                op('troop_set_slot', D, L(5), L(6)), refresh]
+
+    event = [
+        op('store_trigger_param_1', L(0)),
+        op('troop_get_slot', L(1), D, UI_R_TREE), op('troop_get_slot', L(2), D, UI_R_QTY),
+        op('try_begin'), op('eq', 0, 1),
+    ]
+    for j in range(TREES):
+        event += [op('else_try'), *ov(j), op('troop_set_slot', D, UI_R_TREE, j), op('troop_set_slot', D, UI_R_QTY, 1), refresh]
+    event += [
+        op('else_try'), *ov(K_R_TOGGLE),
+        op('store_mul', L(5), L(1), R_STRIDE), op('val_add', L(5), R_BASE), op('troop_get_slot', L(6), D, L(5)),
+        op('store_add', L(7), G_TREE_BASE, L(1)), op('troop_get_slot', L(7), D, L(7)),
+        op('try_begin'), op('eq', L(6), 1), op('troop_set_slot', D, L(5), 0), refresh,
+        op('else_try'), op('eq', L(7), 0), op('display_message', q['r_err2']),
+        op('else_try'), op('troop_set_slot', D, L(5), 1), refresh,
+        op('try_end'),
+        op('else_try'), *ov(K_R_COST_DOWN), *cost_change(-10),
+        op('else_try'), *ov(K_R_COST_UP), *cost_change(10),
+        op('else_try'), *ov(K_R_QTY_DOWN), op('val_sub', L(2), 1), op('val_max', L(2), 1),
+        op('troop_set_slot', D, UI_R_QTY, L(2)), refresh,
+        op('else_try'), *ov(K_R_QTY_UP), op('val_add', L(2), 1), op('troop_set_slot', D, UI_R_QTY, L(2)), refresh,
+        op('else_try'), *ov(K_R_DO), op('troop_set_slot', D, UI_R_MODE, 1), refresh,
+        op('else_try'), *ov(K_R_CANCEL), op('troop_set_slot', D, UI_R_MODE, 0), refresh,
+        op('else_try'), *ov(K_R_CONFIRM),
+        op('call_script', sid['pctf_r_do'], L(1), L(2)), op('assign', L(8), reg(0)),
+        op('troop_set_slot', D, UI_R_MODE, 0),
+        op('try_begin'), op('eq', L(8), R_OK),
+        op('store_add', L(9), G_TREE_BASE, L(1)), op('troop_get_slot', L(9), D, L(9)),
+        op('val_sub', L(9), 1), op('val_add', L(9), c['pool']), op('str_store_troop_name', 1, L(9)),
+        op('assign', reg(1), L(2)), op('display_message', q['r_done']),
+    ]
+    for code in range(1, 5):
+        event += [op('else_try'), op('eq', L(8), code), op('display_message', q[f'r_err{code}'])]
+    event += [
+        op('try_end'), refresh,
+        op('else_try'), *ov(K_R_BACK), op('start_presentation', tagged('prsnt', main_id)),
+        op('try_end'),
+    ]
+    return load, event
+
+
+def build_check(o, c, check_id, main_id, editor_id):
+    """S50 검증 센터. 전체 상태와 트리별 결과, 해당 트리 편집기로 이동."""
+    D, q, sid = c['data'], c['q'], c['sid']
+    L = local
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def place(ov, x, y):
+        return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
+
+    def text(label, x, y):
+        return [op('create_text_overlay', L(16), q[label], 16), *place(L(16), x, y)]
+
+    def action(key, label, x, y):
+        return [op('create_game_button_overlay', L(16), q[label]),
+                op('troop_set_slot', D, C_OV + key, L(16)), *place(L(16), x, y)]
+
+    load = [
+        op('set_fixed_point_multiplier', 1000),
+        *[op('troop_set_slot', D, C_OV + k, -1) for k in range(C_KEYS)],
+        *text('c_title', 500, 705),
+        op('troop_get_slot', L(0), D, S_STATE), op('troop_get_slot', reg(1), D, S_ERRORS),
+        op('try_begin'), op('eq', L(0), STATE_VALID), op('str_store_string', 1, q['c_valid']),
+        op('else_try'), op('str_store_string', 1, q['c_invalid']), op('try_end'),
+        *text('c_summary', 500, 665),
+    ]
+    for t in range(TREES):
+        y = 600 - t * 66
+        load += [
+            op('call_script', sid['pctf_g_check'], t),
+            op('assign', reg(4), reg(0)), op('assign', reg(3), reg(2)),
+            op('store_add', L(1), G_TREE_BASE, t), op('troop_get_slot', L(2), D, L(1)),
+            op('try_begin'), op('gt', L(2), 0), op('val_sub', L(2), 1), op('val_add', L(2), c['pool']),
+            op('str_store_troop_name', 1, L(2)),
+            op('else_try'), op('str_store_string', 1, q['none']), op('try_end'),
+            op('assign', reg(2), 0),
+            op('try_for_range', L(3), 0, POOL),
+            op('store_mul', L(4), L(3), G_NODE_STRIDE), op('val_add', L(4), G_NODE_BASE + N_OWNER),
+            op('troop_get_slot', L(4), D, L(4)), op('eq', L(4), t + 1), op('val_add', reg(2), 1),
+            op('try_end'),
+            op('assign', reg(1), t + 1),
+            *text('c_row', 440, y),
+            *action(t, 'c_edit', 890, y),
+        ]
+    load += [
+        *action(K_C_RECHECK, 'c_recheck', 560, 45), *action(K_C_BACK, 'e_back', 890, 45),
+        op('presentation_set_duration', 999999),
+    ]
+
+    def ov(key):
+        return [op('troop_get_slot', L(10), D, C_OV + key), op('eq', L(0), L(10))]
+
+    event = [op('store_trigger_param_1', L(0)), op('try_begin'), op('eq', 0, 1)]
+    for t in range(TREES):
+        event += [op('else_try'), *ov(t), op('call_script', sid['pctf_e_open'], t),
+                  op('start_presentation', tagged('prsnt', editor_id))]
+    event += [
+        op('else_try'), *ov(K_C_RECHECK), op('call_script', sid['pctf_validate']),
+        op('start_presentation', tagged('prsnt', check_id)),
+        op('else_try'), *ov(K_C_BACK), op('start_presentation', tagged('prsnt', main_id)),
+        op('try_end'),
+    ]
+    return load, event
+
+
+def excluded_ranges(item_names):
+    """튜토리얼·연습용 아이템의 연속 구간 [시작, 끝)을 돌려준다."""
+    out = []
+    for i, name in enumerate(item_names):
+        if 'tutorial' in name or 'practice' in name:
+            if out and out[-1][1] == i:
+                out[-1][1] = i + 1
+            else:
+                out.append([i, i + 1])
+    return [tuple(x) for x in out]
+
+
+def patch(d):
+    names = load_names(d)
+    if any('pctf' in n for k in ('trp', 'script', 'menu', 'prsnt', 'qstr') for n in names[k]):
+        raise SystemExit('이미 PCTF가 적용된 입력이다. PCTF 미적용 백업에서 다시 실행할 것.')
+    if 'wse_savegame_loaded' in names['script']:
+        raise SystemExit('wse_savegame_loaded가 이미 있다. 기존 스크립트와 병합이 필요하다.')
+    check_slot_ranges()
+    o = load_opcodes()
+    need = ('assign eq ge gt try_begin try_end else_try try_for_range call_script store_script_param val_add '
+            'val_sub val_mul store_add store_sub store_mul store_div store_mod troop_get_slot troop_set_slot '
+            'troop_get_upgrade_troop troop_get_inventory_slot troop_set_name troop_set_plural_name '
+            'troop_clear_inventory troop_add_item troop_equip_items party_add_members display_message '
+            'jump_to_menu str_store_string str_store_troop_name str_store_troop_name_plural '
+            'str_store_item_name str_is_empty store_character_level store_trigger_param_1 store_trigger_param_2 '
+            'start_presentation presentation_set_duration set_fixed_point_multiplier position_set_x position_set_y '
+            'overlay_set_position overlay_set_text overlay_set_val overlay_add_item create_text_overlay '
+            'create_simple_text_box_overlay create_game_button_overlay create_combo_label_overlay '
+            'item_get_type item_has_property val_div val_max troop_get_inventory_capacity '
+            'troop_set_inventory_slot troop_sort_inventory troop_get_type troop_set_type '
+            'str_store_troop_face_keys troop_set_face_keys set_show_messages set_player_troop '
+            'change_screen_equip_other party_get_num_companion_stacks party_stack_get_troop_id party_stack_get_size '
+            'party_stack_get_num_wounded party_stack_get_num_upgradeable party_stack_set_num_upgradeable '
+            'party_remove_members store_troop_gold troop_remove_gold set_trigger_result store_script_param_1 '
+            'troop_set_attribute troop_set_proficiency troop_set_skill store_attribute_level store_proficiency_level '
+            'store_skill_level party_get_free_companions_capacity store_party_size').split()
+    missing = [n for n in need if n not in o]
+    if missing:
+        raise SystemExit(f'연산 번호 없음: {missing}')
+    itm = {n: i for i, n in enumerate(names['itm'])}
+
+    T = read_lines(os.path.join(d, 'troops.txt'))
+    base = int(T[1])
+    if base != len(names['trp']) or T[-1] != '':
+        raise SystemExit('troops.txt 구조가 예상과 다르다.')
+    k = next(i for i, x in enumerate(T) if x.startswith('trp_farmer '))
+    tpl = T[k:k + 6]
+    pairs = len(tpl[1].split()) // 2
+    data, pool, holders = base, base + 1, base + 1 + POOL
+    upgrade_hint = holders + POOL + 2
+    starter = [itm['itm_hide_boots'], itm['itm_spear']]
+    records = [troop_record('trp_pctf_data_0', 'PCTF_Data', 'PCTF_Data', 16, 0, (0, 0), pairs,
+                            (5, 5, 5, 5, 1), tpl, [])]
+    for p in range(POOL):
+        if p < WIRED:
+            tree, node = p // NODES, p % NODES + 1
+            depth = len(bin(node)) - 3
+            upg = (upgrade_hint, 0)     # 승급 가능 수를 엔진이 세게 하는 안내 대상. 실제 승급은 S33이 처리한다.
+            tid, label = f'trp_pctf_t{tree + 1}_n{node:02d}', f'PCTF_T{tree + 1}_N{node:02d}'
+        else:
+            depth, upg = 0, (upgrade_hint, 0)
+            tid, label = f'trp_pctf_reserve_{p - WIRED + 1:02d}', f'PCTF_Reserve_{p - WIRED + 1:02d}'
+        records.append(troop_record(tid, label, label, POOL_FLAGS, 1, upg, pairs, TIER_STATS[depth], tpl, starter))
+    for p in range(POOL):
+        label = f'PCTF_Name_{p:03d}'
+        records.append(troop_record(f'trp_pctf_name_{p:03d}', label, label, 16, 0, (0, 0), pairs,
+                                    (5, 5, 5, 5, 1), tpl, []))
+    # 장비 화면용 영웅 2개. 모든 아이템을 착용할 수 있게 능력치와 스킬을 최대로 둔다.
+    wardrobe, dummy = holders + POOL, holders + POOL + 1
+    strong = list(tpl)
+    strong[4] = ' '.join(['2863311530'] * 5 + ['170'])
+    for tid, label in (('trp_pctf_wardrobe', 'PCTF_Items'), ('trp_pctf_dummy', 'PCTF_Dummy')):
+        records.append(troop_record(tid, label, label, 16, 0, (0, 0), pairs, (63, 63, 63, 63, 60), strong, []))
+    hint_name = txt('PCTF 전용 승급 화면')
+    records.append(troop_record('trp_pctf_upgrade_hint', hint_name, hint_name, 0, 1, (0, 0), pairs, TIER_STATS[0], tpl, starter))
+    T = T[:-1]
+    for r in records:
+        T += [''] + r
+    T += ['']
+    T[1] = str(base + len(records))
+
+    Q = read_lines(os.path.join(d, 'quick_strings.txt'))
+    qbase = int(Q[0])
+    if Q[-1] != '':
+        raise SystemExit('quick_strings.txt 구조가 예상과 다르다.')
+    q = {}
+    Q = Q[:-1]
+    for j, (key, val) in enumerate(QSTR.items()):
+        q[key] = tagged('qstr', qbase + j)
+        Q.append(f'qstr_pctf_{key} {txt(val)}')
+    Q.append('')
+    Q[0] = str(qbase + len(QSTR))
+
+    S = read_lines(os.path.join(d, 'scripts.txt'))
+    sbase = int(S[1])
+    if sbase != len(names['script']) or S[-1] != '':
+        raise SystemExit('scripts.txt 구조가 예상과 다르다.')
+    sid = {n: tagged('script', sbase + j) for j, n in enumerate(SCRIPTS)}
+    ctx = dict(data=tagged('trp', data), pool=pool, holders=holders, item_count=len(names['itm']),
+               sample_items=[itm[x] for x in SAMPLE_ITEMS], main_party=names['p'].index('p_main_party'),
+               q=q, sid=sid, ek_body=5, ek_foot=6, starter=starter, excluded=excluded_ranges(names['itm']),
+               wardrobe=tagged('trp', wardrobe), dummy=tagged('trp', dummy),
+               player=tagged('trp', names['trp'].index('trp_player')),
+               equip_menu=tagged('menu', len(names['menu']) + 1))
+    built = build_scripts(o, ctx)
+    i_cost = next(k for k, x in enumerate(S) if x.startswith('game_get_upgrade_cost '))
+    cost = S[i_cost + 1].split()
+    tail = [str(o['set_trigger_result']), '1', str(reg(0))]
+    if cost[-3:] != tail or cost[1:3] != [str(o['store_script_param_1']), '1'] or cost[3] != str(local(0)):
+        raise SystemExit('game_get_upgrade_cost 구조가 예상과 다르다.')
+    guard = [(o['try_begin'],), (o['ge'], local(0), pool), (o['gt'], pool + POOL, local(0)),
+             (o['assign'], reg(0), UPGRADE_BLOCK_COST), (o['try_end'],)]
+    guard_tokens = block(guard).split()[1:]
+    cost = [str(int(cost[0]) + len(guard))] + cost[1:-3] + guard_tokens + tail
+    S[i_cost + 1] = ' ' + ' '.join(cost) + ' '
+    S = S[:-1]
+    for name in SCRIPTS:
+        S += [f'{name} -1', ' ' + block(built[name]) + ' ']
+    S.append('')
+    S[1] = str(sbase + len(SCRIPTS))
+
+    P = read_lines(os.path.join(d, 'presentations.txt'))
+    pbase = int(P[1])
+    if pbase != len(names['prsnt']) or P[-1] != '':
+        raise SystemExit('presentations.txt 구조가 예상과 다르다.')
+    mesh = next(x for x in P if x.startswith('prsnt_name_party ')).split()[2]
+    ctx['stats_prsnt'], ctx['main_prsnt'] = pbase + 5, pbase + 1
+    ws_load, ws_event = build_workshop(o, ctx, pbase)
+    # 플래그 2(수동 종료): 같은 컨트롤 조합의 custom_battle_designer·admin_panel과 동일. 0이면 클릭에 닫혔다.
+    P = P[:-1] + [f'prsnt_pctf_workshop 2 {mesh} 2', '-60.000000  ' + block(ws_load) + ' ',
+                  '-62.000000  ' + block(ws_event) + ' ', '']
+    camp_action = tagged('menu', names['menu'].index('menu_camp_action'))
+    main_load, main_event, trees_load, trees_event = build_core_screens(o, ctx, pbase + 1, pbase + 2, pbase, camp_action,
+                                                                        pbase + 3, pbase + 4, pbase + 6, pbase + 7)
+    stats_load, stats_event = build_stats(o, ctx, pbase + 5, pbase)
+    recruit_load, recruit_event = build_recruit(o, ctx, pbase + 6, pbase + 1)
+    check_load, check_event = build_check(o, ctx, pbase + 7, pbase + 1, pbase + 3)
+    upgrade_load, upgrade_event = build_upgrade(o, ctx, pbase + 4, pbase + 1)
+    editor_load, editor_event = build_editor(o, ctx, pbase + 3, pbase + 2, pbase)
+    for pname, load_ops, event_ops in (('prsnt_pctf_main', main_load, main_event),
+                                       ('prsnt_pctf_trees', trees_load, trees_event),
+                                       ('prsnt_pctf_editor', editor_load, editor_event),
+                                       ('prsnt_pctf_upgrade', upgrade_load, upgrade_event),
+                                       ('prsnt_pctf_stats', stats_load, stats_event),
+                                       ('prsnt_pctf_recruit', recruit_load, recruit_event),
+                                       ('prsnt_pctf_check', check_load, check_event)):
+        P = P[:-1] + [f'{pname} 2 {mesh} 2', '-60.000000  ' + block(load_ops) + ' ',
+                      '-62.000000  ' + block(event_ops) + ' ', '']
+    P[1] = f' {pbase + 8}'
+
+    M = read_lines(os.path.join(d, 'menus.txt'))
+    mbase = int(M[1])
+    if mbase != len(names['menu']) or M[-1] != '':
+        raise SystemExit('menus.txt 구조가 예상과 다르다.')
+    ca = next(i for i, x in enumerate(M) if x.startswith('menu_camp_action '))
+    head = M[ca].split()
+    if head[-1] != '11' or ' mno_action_retire ' not in ' ' + M[ca + 1]:
+        raise SystemExit('menu_camp_action 구조가 예상과 다르다.')
+    menu_new = tagged('menu', mbase)
+    M[ca] = M[ca][:M[ca].rfind(head[-1])] + '12'
+    enter = f"mno_action_pctf 0 {txt('{!}병종 공방 (PCTF)')} {block([(o['jump_to_menu'], menu_new)])} . "
+    pos = M[ca + 1].index('mno_action_retire')
+    M[ca + 1] = M[ca + 1][:pos] + enter + ' ' + M[ca + 1][pos:]
+    call = lambda n: [(o['call_script'], sid[n])]
+    usable = [(o['troop_get_slot'], reg(0), ctx['data'], S_ENABLED), (o['eq'], reg(0), 1),
+              (o['troop_get_slot'], reg(0), ctx['data'], S_STATE), (o['eq'], reg(0), STATE_VALID)]
+    options = [
+        ('workshop', '{!}PCTF 열기', [(o['start_presentation'], tagged('prsnt', pbase + 1))], usable),
+        ('status', '{!}1. 상태 표시와 검증', call('pctf_report'), []),
+        ('sample', '{!}2. 시험 병종 편집과 3명 추가', call('pctf_sample_edit'), []),
+        ('inject', '{!}3. 오류 데이터 넣기', call('pctf_inject_error'), []),
+        ('reset', '{!}4. PCTF 초기화', call('pctf_reset') + [(o['display_message'], q['reset_done'])], []),
+        ('toggle', '{!}5. 사용 켜기 끄기', call('pctf_toggle'), []),
+        ('back', '{!}돌아가기', [(o['jump_to_menu'], tagged('menu', names['menu'].index('menu_camp_action')))], []),
+    ]
+    line = ' ' + ' '.join(f'mno_pctf_{a} {block(u)} {txt(b)} {block(c)} . ' for a, b, c, u in options)
+    M = M[:-1] + [f"menu_pctf_main 4096 {txt('{!}병종 공방 Core 시험')} none {block(call('pctf_initialize'))} {len(options)}",
+                  line, '']
+    L = local
+    eq_head = [
+        (o['call_script'], sid['pctf_eq_collect']),
+        (o['call_script'], sid['pctf_selected']),
+        (o['store_add'], L(0), reg(0), pool),
+        (o['str_store_troop_name'], 1, L(0)),
+        (o['troop_get_slot'], L(1), ctx['data'], UI_EQ_GROUP),
+    ]
+    for j in range(len(EQ_GROUPS)):
+        eq_head += [(o['try_begin'],), (o['eq'], L(1), j), (o['str_store_string'], 2, q[f'eq_group{j}']), (o['try_end'],)]
+    eq_head += [
+        (o['troop_get_slot'], L(2), ctx['data'], UI_EQ_PAGE),
+        (o['troop_get_slot'], L(3), ctx['data'], UI_EQ_TOTAL),
+        (o['troop_get_slot'], L(4), ctx['data'], UI_EQ_PER),
+        (o['val_max'], L(4), 1),
+        (o['store_add'], reg(1), L(2), 1),
+        (o['store_add'], reg(2), L(3), L(4)), (o['val_sub'], reg(2), 1), (o['val_div'], reg(2), L(4)), (o['val_max'], reg(2), 1),
+        (o['assign'], reg(3), L(3)),
+    ]
+    has_prev = [(o['troop_get_slot'], L(0), ctx['data'], UI_EQ_PAGE), (o['gt'], L(0), 0)]
+    has_next = [(o['troop_get_slot'], L(0), ctx['data'], UI_EQ_PAGE), (o['troop_get_slot'], L(1), ctx['data'], UI_EQ_PER),
+                (o['troop_get_slot'], L(2), ctx['data'], UI_EQ_TOTAL), (o['val_add'], L(0), 1), (o['val_mul'], L(0), L(1)),
+                (o['gt'], L(2), L(0))]
+    flip = lambda d: [(o['troop_get_slot'], L(0), ctx['data'], UI_EQ_PAGE), (o['val_add'], L(0), d),
+                      (o['troop_set_slot'], ctx['data'], UI_EQ_PAGE, L(0)), (o['call_script'], sid['pctf_eq_open'], -1)]
+    eq_options = [(f'group{j}', '{!}' + g[0], [], [(o['call_script'], sid['pctf_eq_open'], j)])
+                  for j, g in enumerate(EQ_GROUPS)]
+    eq_options += [
+        ('prev', '{!}이전 쪽 열기', has_prev, flip(-1)),
+        ('next', '{!}다음 쪽 열기', has_next, flip(1)),
+        ('default', '{!}기본 장비로 되돌리기', [], [(o['call_script'], sid['pctf_selected']),
+                                            (o['call_script'], sid['pctf_default_equipment'], reg(0)),
+                                            (o['display_message'], q['eq_default_done'])]),
+        ('back', '{!}병종 공방으로', [], [(o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
+    ]
+    eq_line = ' ' + ' '.join(f'mno_pctf_eq_{a} {block(u)} {txt(b)} {block(c)} . ' for a, b, u, c in eq_options)
+    eq_title = txt('{!}장비 편집: {s1}^현재 분류 {s2}, {reg1} / {reg2} 쪽, 전체 {reg3}개^분류를 고르면 장비 화면이 열립니다')
+    M = M[:-1] + [f'menu_pctf_equip 4096 {eq_title} none {block(eq_head)} {len(eq_options)}', eq_line, '']
+    M[1] = str(mbase + 2)
+
+    write_lines(os.path.join(d, 'troops.txt'), T)
+    write_lines(os.path.join(d, 'quick_strings.txt'), Q)
+    write_lines(os.path.join(d, 'scripts.txt'), S)
+    write_lines(os.path.join(d, 'presentations.txt'), P)
+    write_lines(os.path.join(d, 'menus.txt'), M)
+    print(f'완료: 병종 {base}->{base + len(records)}, 스크립트 {sbase}->{sbase + len(SCRIPTS)}, '
+          f'메뉴 {mbase}->{mbase + 2}, Presentation {pbase}->{pbase + 8}, 빠른 문자열 {qbase}->{qbase + len(QSTR)}')
+
+
+def main():
+    if len(sys.argv) != 3:
+        raise SystemExit(__doc__)
+    src, out = map(os.path.abspath, sys.argv[1:])
+    if os.sep + 'modules' + os.sep in out.lower() + os.sep:
+        raise SystemExit('출력 폴더는 Modules 밖이어야 한다.')
+    if os.path.exists(out):
+        raise SystemExit(f'출력 폴더가 이미 있다: {out}')
+    os.makedirs(out)
+    for f in os.listdir(src):
+        if f.endswith('.txt'):
+            shutil.copy2(os.path.join(src, f), os.path.join(out, f))
+    patch(out)
+
+
+if __name__ == '__main__':
+    main()
