@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'wbmerge'))
 from proto_patch import block, load_opcodes, tagged, troop_record, txt  # noqa: E402
 from wbfmt import load_names, read_lines, write_lines  # noqa: E402
+import imods as IM  # noqa: E402
 
 NEG = 0x80000000
 LOCAL_TAG = 17
@@ -46,6 +47,17 @@ UI_TREE, UI_NODE, UI_CLONE = 4420, 4421, 4422   # 값은 UI_CLONE만 Pool 번호
 UI_OVERLAY = 4430
 OV_TREE, OV_NODE, OV_TYPE, OV_BOX, OV_APPLY, OV_SRC, OV_PASTE, OV_RESET, OV_CLOSE, OV_EQUIP = range(10)
 UI_EQ_GROUP, UI_EQ_PAGE, UI_EQ_TOTAL, UI_EQ_PER, UI_EQ_STATE = 4424, 4425, 4426, 4427, 4428
+UI_EQ_IMOD = 4429                       # 장비 화면 후보에 붙일 강화(접두사): 0 기본, -1 최고 등급(자동), 그 밖 imod 번호
+# 장비 값 = (아이템 번호 + 1) + 접두사 x IMOD_MUL. 기존 값(접두사 없음)은 그대로 읽힌다(세이브·공용 파일·프리셋 호환).
+IMOD_MUL = 65536
+# 강화 등급 메뉴(14개 + 돌아가기). 지원하지 않는 아이템은 기본으로 들어간다. 능력치는 imods.STATS(StrategyWiki)
+ENCHANTS = (('기본 (접두사 없음)', 0), ('최고 등급 (아이템마다 가장 좋은 접두사)', -1),
+            ('위엄 있는 (갑옷 방어 +6)', IM.IMOD['lordly']), ('강화된 (갑옷과 방패 방어 +4)', IM.IMOD['reinforced']),
+            ('단단한 (천과 가죽 방어 +3)', IM.IMOD['hardened']), ('두꺼운 (갑옷과 방패 방어 +2)', IM.IMOD['thick']),
+            ('뛰어난 (몸통과 다리 갑옷)', IM.IMOD['superb']), ('걸작 (무기 피해 +5, 속도 +1)', IM.IMOD['masterwork']),
+            ('단련된 (검 피해 +4)', IM.IMOD['tempered']), ('균형 잡힌 (피해 +3, 속도 +3)', IM.IMOD['balanced']),
+            ('튼튼한 활 (피해 +3, 속도 -3)', IM.IMOD['strong']), ('무거운 (무기 피해 +2, 말 방어 +3)', IM.IMOD['heavy']),
+            ('명마 (말 속도, 기동, 돌격 +2)', IM.IMOD['champion']), ('큰 자루에 든 (탄약 수 증가)', IM.IMOD['large_bag']))
 UI_DIALOG, UI_S10_TREE = 4440, 4441     # S10 확인창 표시와 선택 트리(병종 공방의 선택과 분리)
 UI_SCREEN_OV = 4450                     # S01·S10 겹침 ID
 S01_TREES, S01_WORKSHOP, S01_VALIDATE, S01_CAMP, S01_UPGRADE, S01_RECRUIT, S01_CHECK, S01_HELP, S01_PRESET, S01_SETTINGS = range(10)
@@ -243,6 +255,8 @@ QSTR = {
     **{f'type{j}': '{!}' + name for j, name in enumerate(TYPE_NAMES)},
     'ws_equip': '{!}장비 편집',
     'eq_default_done': '{!}기본 장비로 되돌렸습니다',
+    **{f'ench{j}': '{!}' + e[0] for j, e in enumerate(ENCHANTS)},
+    **{f'ench_s{j}': '{!}' + e[0].split(' (')[0] for j, e in enumerate(ENCHANTS)},
     'eq_cancelled': '{!}장비 편집을 취소했습니다',
     **{f'eq_group{j}': '{!}' + g[0] for j, g in enumerate(EQ_GROUPS)},
     's01_title': '{!}병종 공방 메인',
@@ -612,9 +626,12 @@ def build_scripts(o, c):
         op('try_begin'), op('eq', L(19), 1),
         op('try_for_range', L(16), 0, EQUIP_SLOTS),
         op('store_add', L(17), L(16), F_EQUIP),
-        *get_field(L(18), L(3), L(17), L(5)),
+        *get_field(L(24), L(3), L(17), L(5)),
+        op('store_mod', L(18), L(24), IMOD_MUL), op('store_div', L(25), L(24), IMOD_MUL),     # 아이템+1, 접두사
         op('try_begin'), op('gt', L(18), c['item_count']), op('val_add', L(0), 1),
-        op('else_try'), (lt, L(18), 0), op('val_add', L(0), 1),
+        op('else_try'), (lt, L(24), 0), op('val_add', L(0), 1),
+        op('else_try'), op('ge', L(25), IM.N_IMODS), op('val_add', L(0), 1),
+        op('else_try'), op('eq', L(18), 0), op('gt', L(25), 0), op('val_add', L(0), 1),
         op('else_try'), op('gt', L(18), 0),     # 아이템 유형이 착용 칸과 맞는지 검사한다.
         op('store_sub', L(21), L(18), 1),
         op('item_get_type', L(22), L(21)),
@@ -663,9 +680,11 @@ def build_scripts(o, c):
         op('try_begin'), op('eq', L(3), 1),
         op('try_for_range', L(5), 0, EQUIP_SLOTS),
         op('store_add', L(6), L(5), F_EQUIP),
-        *get_field(L(7), L(1), L(6), L(4)),
+        *get_field(L(8), L(1), L(6), L(4)),
+        op('store_mod', L(7), L(8), IMOD_MUL), op('store_div', L(9), L(8), IMOD_MUL),
         op('gt', L(7), 0), op('val_sub', L(7), 1),
         op('troop_set_inventory_slot', L(2), L(5), L(7)),
+        op('troop_set_inventory_slot_modifier', L(2), L(5), L(9)),
         op('try_end'),
         op('else_try'),
         *[op('troop_add_item', L(2), item, 0) for item in c['starter']],
@@ -906,7 +925,11 @@ def build_scripts(o, c):
         for t in types:
             in_group += [op('try_begin'), op('eq', L(0), g), op('eq', L(5), t), op('assign', L(6), 1), op('try_end')]
 
-    eq_fill = [         # 현재 분류·쪽의 아이템을 보관 영웅의 인벤토리에 넣는다.
+    ench_auto = []
+    for im in IM.AUTO_ORDER:
+        ench_auto += [op('try_begin'), op('eq', L(11), 0), op('item_has_modifier', L(7), im), op('assign', L(11), im), op('try_end')]
+    eq_fill = [         # 현재 분류·쪽의 아이템을 보관 영웅의 인벤토리에 넣는다(고른 강화 등급을 붙여서).
+        op('troop_get_slot', L(10), D, UI_EQ_IMOD),
         op('troop_get_slot', L(0), D, UI_EQ_GROUP),
         op('troop_get_slot', L(1), D, UI_EQ_PAGE),
         op('troop_get_inventory_capacity', L(2), W),
@@ -924,7 +947,13 @@ def build_scripts(o, c):
         op('eq', L(6), 1),
         op('call_script', sid['pctf_item_allowed'], L(7), L(5)),
         op('eq', reg(0), 1),
-        op('try_begin'), op('ge', L(8), L(3)), (lt, L(8), L(4)), op('troop_add_item', W, L(7), 0), op('try_end'),
+        op('try_begin'), op('ge', L(8), L(3)), (lt, L(8), L(4)),
+        op('assign', L(11), 0),
+        op('try_begin'), op('eq', L(10), -1),       # 최고 등급: 허용 접두사 중 가격 배율이 가장 높은 것
+        *ench_auto,
+        op('else_try'), op('gt', L(10), 0), op('item_has_modifier', L(7), L(10)), op('assign', L(11), L(10)),
+        op('try_end'),
+        op('troop_add_item', W, L(7), L(11)), op('try_end'),
         op('val_add', L(8), 1),
         op('try_end'),
         op('troop_sort_inventory', W),
@@ -957,9 +986,11 @@ def build_scripts(o, c):
         op('try_begin'), op('eq', L(5), 1),
         op('try_for_range', L(7), 0, EQUIP_SLOTS),
         op('store_add', L(8), L(7), F_EQUIP),
-        *get_field(L(9), L(2), L(8), L(6)),
+        *get_field(L(10), L(2), L(8), L(6)),
+        op('store_mod', L(9), L(10), IMOD_MUL), op('store_div', L(11), L(10), IMOD_MUL),
         op('gt', L(9), 0), op('val_sub', L(9), 1),
         op('troop_set_inventory_slot', DUMMY, L(7), L(9)),
+        op('troop_set_inventory_slot_modifier', DUMMY, L(7), L(11)),
         op('try_end'),
         op('else_try'),
         *[op('troop_add_item', DUMMY, item, 0) for item in c['starter']],
@@ -982,10 +1013,13 @@ def build_scripts(o, c):
         op('try_for_range', L(4), 0, EQUIP_SLOTS),
         op('store_add', L(5), L(4), F_EQUIP),
         op('assign', L(6), -1),
+        op('assign', L(7), 0),
         op('try_begin'), (lt, L(4), len(SLOT_NAMES)),
         op('troop_get_inventory_slot', L(6), DUMMY, L(4)),
+        op('try_begin'), op('ge', L(6), 0), op('troop_get_inventory_slot_modifier', L(7), DUMMY, L(4)), op('try_end'),
         op('try_end'),
         op('val_add', L(6), 1), op('val_max', L(6), 0),
+        op('try_begin'), op('gt', L(6), 0), op('val_mul', L(7), IMOD_MUL), op('val_add', L(6), L(7)), op('try_end'),
         *set_field(L(2), L(5), L(6), L(3)),
         op('try_end'),
         op('call_script', sid['pctf_apply_equipment'], L(1)),
@@ -3708,7 +3742,8 @@ def patch(d):
     check_slot_ranges()
     o = load_opcodes()
     o.update(WSE_JSON)
-    need = ('assign eq ge gt try_begin try_end else_try try_for_range call_script store_script_param val_add '
+    need = ('item_has_modifier troop_get_inventory_slot_modifier troop_set_inventory_slot_modifier '
+            'assign eq ge gt try_begin try_end else_try try_for_range call_script store_script_param val_add '
             'val_sub val_mul store_add store_sub store_mul store_div store_mod troop_get_slot troop_set_slot '
             'troop_get_upgrade_troop troop_get_inventory_slot troop_set_name troop_set_plural_name '
             'troop_clear_inventory troop_add_item troop_equip_items party_add_members display_message '
@@ -3934,7 +3969,11 @@ def patch(d):
         (o['store_add'], reg(1), L(2), 1),
         (o['store_add'], reg(2), L(3), L(4)), (o['val_sub'], reg(2), 1), (o['val_div'], reg(2), L(4)), (o['val_max'], reg(2), 1),
         (o['assign'], reg(3), L(3)),
+        (o['troop_get_slot'], L(5), ctx['data'], UI_EQ_IMOD), (o['str_store_string'], 3, q['ench_s0']),
     ]
+    for j, (_, im) in enumerate(ENCHANTS):
+        if j:
+            eq_head += [(o['try_begin'],), (o['eq'], L(5), im), (o['str_store_string'], 3, q[f'ench_s{j}']), (o['try_end'],)]
     has_prev = [(o['troop_get_slot'], L(0), ctx['data'], UI_EQ_PAGE), (o['gt'], L(0), 0)]
     has_next = [(o['troop_get_slot'], L(0), ctx['data'], UI_EQ_PAGE), (o['troop_get_slot'], L(1), ctx['data'], UI_EQ_PER),
                 (o['troop_get_slot'], L(2), ctx['data'], UI_EQ_TOTAL), (o['val_add'], L(0), 1), (o['val_mul'], L(0), L(1)),
@@ -3946,6 +3985,7 @@ def patch(d):
     eq_options += [
         ('prev', '{!}이전 쪽 열기', has_prev, flip(-1)),
         ('next', '{!}다음 쪽 열기', has_next, flip(1)),
+        ('enchant', '{!}강화 등급 고르기', [], [(o['jump_to_menu'], tagged('menu', mbase + 3))]),
         ('default', '{!}기본 장비로 되돌리기', [], [(o['call_script'], sid['pctf_selected']),
                                             (o['call_script'], sid['pctf_default_equipment'], reg(0)),
                                             (o['display_message'], q['eq_default_done'])]),
@@ -3955,7 +3995,7 @@ def patch(d):
                                           (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
     ]
     eq_line = ' ' + ' '.join(f'mno_pctf_eq_{a} {block(u)} {txt(b)} {block(c)} . ' for a, b, u, c in eq_options)
-    eq_title = txt('{!}장비 편집: {s1}^현재 분류 {s2}, {reg1} / {reg2} 쪽, 전체 {reg3}개^분류를 고르면 장비 화면이 열립니다')
+    eq_title = txt('{!}장비 편집: {s1}^현재 분류 {s2}, {reg1} / {reg2} 쪽, 전체 {reg3}개^강화 등급: {s3}^분류를 고르면 장비 화면이 열립니다')
     M = M[:-1] + [f'menu_pctf_equip 4096 {eq_title} none {block(eq_head)} {len(eq_options)}', eq_line, '']
     confirm_options = [
         ('ok', '{!}모두 초기화', call('pctf_reset') + [(o['display_message'], q['reset_done']), (o['jump_to_menu'], menu_new)]),
@@ -3964,7 +4004,19 @@ def patch(d):
     confirm_line = ' ' + ' '.join(f'mno_pctf_reset_{a} {block([])} {txt(b)} {block(c)} . ' for a, b, c in confirm_options)
     confirm_title = txt('{!}PCTF 데이터에 오류가 있습니다.^모든 트리·병종 이름·장비·능력치 편집을 지우고 처음 상태로 되돌립니다.^되돌릴 수 없습니다.')
     M = M[:-1] + [f'menu_pctf_reset_confirm 4096 {confirm_title} none {block([])} {len(confirm_options)}', confirm_line, '']
-    M[1] = str(mbase + 3)
+    equip_menu = tagged('menu', mbase + 1)
+    ench_options = [(f'e{j}', '{!}' + e[0], [(o['troop_set_slot'], ctx['data'], UI_EQ_IMOD, e[1]), (o['jump_to_menu'], equip_menu)])
+                    for j, e in enumerate(ENCHANTS)]
+    ench_options.append(('back', '{!}돌아가기', [(o['jump_to_menu'], equip_menu)]))
+    ench_line = ' ' + ' '.join(f'mno_pctf_ench_{a} {block([])} {txt(b)} {block(c)} . ' for a, b, c in ench_options)
+    ench_title = txt('{!}강화 등급 고르기: {s3}^고른 등급의 접두사가 장비 화면 후보 아이템에 붙습니다.^'
+                     '그 접두사를 지원하지 않는 아이템은 기본으로 들어갑니다(아이템마다 붙을 수 있는 접두사가 다릅니다).')
+    ench_head = [(o['troop_get_slot'], L(5), ctx['data'], UI_EQ_IMOD), (o['str_store_string'], 3, q['ench_s0'])]
+    for j, (_, im) in enumerate(ENCHANTS):
+        if j:
+            ench_head += [(o['try_begin'],), (o['eq'], L(5), im), (o['str_store_string'], 3, q[f'ench_s{j}']), (o['try_end'],)]
+    M = M[:-1] + [f'menu_pctf_enchant 4096 {ench_title} none {block(ench_head)} {len(ench_options)}', ench_line, '']
+    M[1] = str(mbase + 4)
 
     write_lines(os.path.join(d, 'troops.txt'), T)
     write_lines(os.path.join(d, 'quick_strings.txt'), Q)
@@ -3972,7 +4024,7 @@ def patch(d):
     write_lines(os.path.join(d, 'presentations.txt'), P)
     write_lines(os.path.join(d, 'menus.txt'), M)
     print(f'완료: 병종 {base}->{base + len(records)}, 스크립트 {sbase}->{sbase + len(SCRIPTS)}, '
-          f'메뉴 {mbase}->{mbase + 3}, Presentation {pbase}->{pbase + 12}, 빠른 문자열 {qbase}->{qbase + len(QSTR)}')
+          f'메뉴 {mbase}->{mbase + 4}, Presentation {pbase}->{pbase + 12}, 빠른 문자열 {qbase}->{qbase + len(QSTR)}')
 
 
 def main():
