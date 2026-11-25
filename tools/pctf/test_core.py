@@ -25,6 +25,7 @@ EXCLUDED = [(102, 103)]
 WARDROBE, DUMMY = HOLDERS + C.POOL, HOLDERS + C.POOL + 1
 CAPACITY = 25
 PRESET_TITLES, PRESET_NAMES = 3700, 3710
+UPF = 5000      # 연결 병종 첫 번호(시험용)
 
 
 class Fail(Exception):
@@ -69,7 +70,7 @@ class VM:
                    player=tagged('trp', 0), equip_menu=tagged('menu', 386), search_holder=tagged('trp', 3990), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
                    status_holder=tagged('trp', 3993), ws_name_buf=tagged('trp', 3994),
                    tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600),
-                   preset_titles=tagged('trp', PRESET_TITLES), preset_names=tagged('trp', PRESET_NAMES))
+                   preset_titles=tagged('trp', PRESET_TITLES), preset_names=tagged('trp', PRESET_NAMES), up_first=UPF)
         self.scripts = C.build_scripts(self.o, ctx)
         self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, Worn(self)
         self.strs, self.msgs = {}, []
@@ -1526,6 +1527,7 @@ def workshop_tests():
     # v1·v2의 앞 칸 저장이 v3의 착용 칸으로 옮겨진다
     assert [field(old, 0, C.F_EQUIP + ek) for ek in (0, 1, 2, 4, 5, 6)] == [1191, 1470, 0, 823, 542, 749]
     equipment_tests()
+    link_tests()
     equip_editor_tests()
 
 
@@ -1962,6 +1964,61 @@ def equip_editor_tests():
     assert vm.opened == [0] and vm.slot(C.EQ_SNAP) == 0 and vm.gear[(POOL, 5)] == 541
     vm.run('pctf_validate'); assert vm.regs[0] == 0
     vm.slots[C.UI_EQ_IMOD] = 0
+
+
+def link_tests():
+    """파티 화면 승급 연결과 병종별 승급 비용·주급."""
+    vm = VM()
+    vm.run('pctf_initialize')
+    W = lambda p, k: C.UW_BASE + p * C.UW_STRIDE + k
+    # 경로 0 = 첫째 자식, 경로 1 = 둘째 자식(없으면 첫째), 자식 없음 = -1
+    for (pool, path), want in (((0, 0), 1), ((0, 1), 2), ((20, 0), -1), ((20, 1), -1)):
+        vm.run('pctf_up_target', pool, path)
+        assert vm.regs[0] == want, (pool, path, vm.regs[0])
+    child1 = C.G_NODE_BASE + 1 * C.G_NODE_STRIDE + C.N_CHILD + 1
+    vm.slots[child1] = 0                                    # Pool 1의 둘째 자식 연결을 끊는다
+    vm.run('pctf_up_target', 1, 1)
+    assert vm.regs[0] == 3, '둘째가 없으면 첫째'
+    # 이름: 연결 병종 = 대상 이름, 대상 없음은 안내
+    for k in range(C.POOL):
+        vm.names[POOL + k], vm.names[(POOL + k, 'pl')] = f'n{k}', f'n{k}s'
+    vm.run('pctf_up_names')
+    assert vm.names[UPF + 0] == 'n1' and vm.names[(UPF + 1, 'pl')] == 'n2s'
+    assert vm.names[UPF + 2] == vm.names[UPF + 3] == 'n3'
+    assert vm.names[UPF + 40] == 'up_none'
+    # 파티 화면에서 승급되어 생긴 연결 병종 -> 실제 병종(같은 병종 스택에 합침), 대상이 사라졌으면 원래 병종
+    vm.stacks = [[POOL + 0, 5, 1, 0], [UPF + 1, 3, 0, 0], [POOL + 2, 2, 0, 0], [UPF + 0, 4, 0, 0], [UPF + 41, 2, 0, 0]]
+    vm.run('pctf_up_convert', 0)
+    got = {st[0]: st[1] for st in vm.stacks}
+    assert got == {POOL + 0: 5, POOL + 2: 5, POOL + 1: 4, POOL + 20: 2}, got
+    # 승급 비용: 병종별 값이 있으면 그 값
+    vm.levels[POOL + 0] = 7
+    vm.run('pctf_u_cost', 0); assert vm.regs[0] == 20
+    vm.slots[W(0, C.UW_COST)] = 75
+    vm.run('pctf_u_cost', 0); assert vm.regs[0] == 75
+    # 복제는 비용·주급도 옮기고, 병종 초기화는 지운다
+    vm.slots[W(0, C.UW_WAGE)] = 33
+    vm.run('pctf_clone', 0, 9)
+    assert (vm.slot(W(9, 0)), vm.slot(W(9, 1))) == (75, 33)
+    vm.run('pctf_reset_troop', 9)
+    assert (vm.slot(W(9, 0)), vm.slot(W(9, 1))) == (0, 0)
+    assert (C.UW_BASE, C.UW_BASE + C.POOL * C.UW_STRIDE) in C.SHARED_RANGES, '공용 파일에도 둔다'
+    # 공방 숫자 상자: 값만 저장(다시 그리지 않음), 기본값 안내는 레벨 구간 비용
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, equip_menu=tagged('menu', 386),
+               tree_names=tagged('trp', 3500), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
+               ws_name_buf=tagged('trp', 3994), player=tagged('trp', 0))
+    load, event = C.build_workshop(vm.o, ctx, 0)
+    vm.slots[C.WS_POOL] = 1
+    vm.next_ov, vm.vals, vm.boxes = 0, {}, {}
+    vm.block(load, 0, len(load), {}, [])
+    cost_box, wage_box = vm.slot(C.WS_OV + C.WK_UCOST), vm.slot(C.WS_OV + C.WK_WAGE)
+    assert vm.boxes[cost_box] == (0, C.UW_MAX_COST) and vm.vals[cost_box] == 75 and vm.vals[wage_box] == 33
+    assert vm.slot(W(0, C.UW_COST)) == 75, '기본값 계산 뒤 원래 값으로 되돌림'
+    vm.opened, vm.trigger, vm.trigger2 = [], cost_box, 120
+    vm.block(event, 0, len(event), {}, [])
+    vm.trigger, vm.trigger2 = wage_box, 0
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.slot(W(0, C.UW_COST)) == 120 and vm.slot(W(0, C.UW_WAGE)) == 0 and vm.opened == []
 
 
 def equipment_tests():

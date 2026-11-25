@@ -63,6 +63,13 @@ X_IMAP = EQX + 150                              # 칸 강화 콤보 순번 -> �
 X_END = X_IMAP + IM.N_IMODS
 QX = 72
 WEAPON_GROUPS = 7                               # EQ_GROUPS 앞 7개가 무기 분류
+# 파티 화면 승급 연결(2026-11-25). 엔진은 승급 대상을 바꾸는 연산이 없으므로 Pool 병종마다 연결 병종 2개
+# (trp_pctf_up###_a/b)를 승급 대상으로 고정해 두고, 창이 열릴 때 그 이름을 Graph의 첫째·둘째 자식 이름으로 바꾸며
+# 파티 화면에서 승급되어 생긴 연결 병종은 지도 프레임마다 실제 자식 Pool 병종으로 바꾼다(자식 3·4는 전용 승급 화면만).
+# 병종별 승급 비용(1명)·주급: Pool마다 2칸, 0은 기본(승급 비용은 레벨 구간, 주급은 게임 계산).
+UW_BASE, UW_STRIDE = 15000, 2
+UW_COST, UW_WAGE = 0, 1
+UW_MAX_COST, UW_MAX_WAGE = 100000, 10000
 # 강화 등급 메뉴(14개 + 돌아가기). 지원하지 않는 아이템은 기본으로 들어간다. 능력치는 imods.STATS(StrategyWiki)
 ENCHANTS = (('기본 (접두사 없음)', 0), ('최고 등급 (아이템마다 가장 좋은 접두사)', -1),
             ('위엄 있는 (갑옷 방어 +6)', IM.IMOD['lordly']), ('강화된 (갑옷과 방패 방어 +4)', IM.IMOD['reinforced']),
@@ -147,7 +154,8 @@ WS_POOL, WS_TAB, WS_FTREE, WS_FTYPE, WS_FPROF, WS_PAGE = range(14000, 14006)   #
 WS_EDIT_POOL, WS_TYPE_BUF, WS_NAME_SET, WS_DIALOG = range(14006, 14010)   # 적용 전 입력(대상 Pool+1, 유형+1, 이름 입력 여부), 확인창
 WS_OV = 14010                           # 공방 추가 겹침 ID
 WK_FTREE, WK_FTYPE, WK_FPROF, WK_SEARCH, WK_FIND, WK_CLEAR, WK_PREV, WK_NEXT, WK_OK, WK_CANCEL, WK_REVERT = range(11)
-WS_KEYS = 11
+WK_UCOST, WK_WAGE = 11, 12          # 승급 비용·주급 숫자 상자(바로 저장)
+WS_KEYS = 13
 WS_MAP, WS_ROWS = 14030, 30             # 걸러진 Pool 번호 목록, 목록 한 쪽 크기
 WS_TABS = ('전체', '트리 소속', '미소속')
 WS_PROFS = ('전체', '편집함', '기본값')
@@ -198,7 +206,8 @@ SCRIPTS = ('pctf_reset', 'pctf_validate', 'pctf_restore_troop', 'pctf_initialize
            'pctf_s_open', 'pctf_s_apply', 'pctf_r_cost', 'pctf_r_do',
            'pctf_eq_begin', 'pctf_eq_end', 'pctf_eq_cancel', 'pctf_t_clear', 'pctf_t_clone',
            'pctf_p_save', 'pctf_p_load', 'pctf_p_delete', 'pctf_t_count', 'pctf_x_export', 'pctf_x_import',
-           'pctf_q_match', 'pctf_q_count', 'pctf_q_pick', 'pctf_q_real')
+           'pctf_q_match', 'pctf_q_count', 'pctf_q_pick', 'pctf_q_real',
+           'pctf_up_target', 'pctf_up_names', 'pctf_up_convert')
 QSTR = {
     'not_ready': '{!}PCTF 데이터에 오류가 있어 열 수 없습니다. 메인의 검증 센터에서 문제 트리를 고치거나, 진입 메뉴의 "데이터 오류: 전체 초기화"를 쓰세요',
     'status': '{!}PCTF 상태: {s1}, 데이터 버전 {reg0}, 트리 {reg2}개, 병종 자리 {reg3}개, 데이터 오류 {reg4}개',
@@ -237,6 +246,11 @@ QSTR = {
     'ws_apply': '{!}이름·유형 적용',
     'ws_revert': '{!}입력 되돌리기',
     'ws_dirty': '{!}* 적용하지 않은 변경이 있습니다(이름·유형)',
+    'up_none': '{!}(승급 대상 없음)',
+    'ws_ucost': '{!}승급 비용(1명)',
+    'ws_ucost_hint': '{!}0 = 기본 {reg1}디나르',
+    'ws_wage': '{!}주급',
+    'ws_wage_hint': '{!}0 = 게임 기본',
     'ws_applied': '{!}이름·유형을 적용했습니다',
     'ws_nothing': '{!}바꾼 내용이 없습니다',
     'ws_discarded': '{!}다른 병종을 골라 적용하지 않은 이름·유형 입력을 버렸습니다',
@@ -550,7 +564,7 @@ def check_slot_ranges():
               ('old_r_base', OLD_R_BASE, OLD_R_BASE + TREES * R_STRIDE), ('ws', WS_POOL, WS_DIALOG + 1),
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
               ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_OFF + 1),
-              ('equip_editor', EQX, X_END)]
+              ('equip_editor', EQX, X_END), ('up_wage', UW_BASE, UW_BASE + POOL * UW_STRIDE)]
     ranges.sort(key=lambda r: r[1])
     for (n1, a1, b1), (n2, a2, b2) in zip(ranges, ranges[1:]):
         if a2 < b1:
@@ -755,6 +769,8 @@ def build_scripts(o, c):
         op('call_script', sid['pctf_default_name'], L(0)),
         *write_names(L(0), L(5), L(6)),
         op('call_script', sid['pctf_apply_equipment'], L(0)),
+        op('store_mul', L(7), L(0), UW_STRIDE), op('val_add', L(7), UW_BASE),     # 승급 비용·주급도 기본으로
+        op('troop_set_slot', D, L(7), 0), op('val_add', L(7), 1), op('troop_set_slot', D, L(7), 0),
     ]
 
     clone = [
@@ -774,6 +790,10 @@ def build_scripts(o, c):
         *set_field(L(3), L(8), L(5), L(6)),
         op('try_end'),
         op('call_script', sid['pctf_apply_equipment'], L(1)),
+        op('try_for_range', L(7), 0, UW_STRIDE),       # 승급 비용·주급
+        op('store_mul', L(8), L(0), UW_STRIDE), op('val_add', L(8), UW_BASE), op('val_add', L(8), L(7)), op('troop_get_slot', L(5), D, L(8)),
+        op('store_mul', L(8), L(1), UW_STRIDE), op('val_add', L(8), UW_BASE), op('val_add', L(8), L(7)), op('troop_set_slot', D, L(8), L(5)),
+        op('try_end'),
     ]
 
     selected = [    # 화면에서 선택한 Pool 번호를 reg0에 돌려준다. 공방 목록 선택(WS_POOL)이 우선이다.
@@ -1090,6 +1110,7 @@ def build_scripts(o, c):
         op('call_script', sid['pctf_restore_troop'], L(3)),
         op('try_end'),
         op('try_end'),
+        op('call_script', sid['pctf_up_names']),
     ]
     def node(dest, p):
         return [op('store_mul', dest, p, G_NODE_STRIDE), op('val_add', dest, G_NODE_BASE)]
@@ -1382,6 +1403,10 @@ def build_scripts(o, c):
     ]
     for limit, cost in ((5, 10), (10, 20), (15, 40), (20, 80), (25, 120), (30, 160)):
         u_cost += [op('try_begin'), (le, L(2), limit), (lt, L(9), 1), op('assign', reg(0), cost), op('assign', L(9), 1), op('try_end')]
+    u_cost += [     # 병종별로 정한 승급 비용(0은 위의 기본값)
+        op('store_mul', L(5), L(0), UW_STRIDE), op('val_add', L(5), UW_BASE + UW_COST), op('troop_get_slot', L(6), D, L(5)),
+        op('try_begin'), op('gt', L(6), 0), op('assign', reg(0), L(6)), op('try_end'),
+    ]
     u_max = [       # (Pool) -> reg0 지금 승급할 수 있는 최대 인원
         param(L(0), 1), op('assign', L(1), 0),
         op('call_script', sid['pctf_u_find'], L(0)),
@@ -1723,11 +1748,13 @@ def build_scripts(o, c):
         op('try_end'),
     ]
     reset.append(op('call_script', sid['pctf_g_seed']))
+    reset += [op('try_for_range', L(0), UW_BASE, UW_BASE + POOL * UW_STRIDE), op('troop_set_slot', D, L(0), 0), op('try_end')]
     reset.append(op('troop_set_slot', D, UI_E_DIRTY, 0))
     reset += [op('troop_set_slot', D, R_BASE + k, 0) for k in range(MAX_TREES * R_STRIDE)]
     reset += [op('troop_set_slot', D, ACTIVE_TREE, 0), op('troop_set_slot', D, UI_T_PAGE, 0)]
     x_export, x_import = build_shared(o, c)
     q_scripts = build_equip_scripts(o, c, ench_auto)
+    q_scripts.update(build_link_scripts(o, c))
     return dict(q_scripts, **dict(zip(SCRIPTS, (reset, validate, restore, initialize, sample, report, inject, toggle, loaded,
                               default_name, set_name, apply_equipment, reset_troop, clone, selected,
                               slot_accepts, item_allowed, place_item, default_equipment, eq_fill, eq_open, eq_collect,
@@ -1741,7 +1768,8 @@ def build_scripts(o, c):
 SHARED_RANGES = ((S_ENABLED, S_TREES + 1), (TREE_BASE, TREE_BASE + TREES * TREE_STRIDE),
                  (PROFILE_BASE, PROFILE_BASE + POOL * PROFILE_STRIDE), (G_TREE_BASE, G_TREE_BASE + MAX_TREES),
                  (G_NODE_BASE, G_NODE_BASE + POOL * G_NODE_STRIDE), (R_BASE, R_BASE + MAX_TREES * R_STRIDE),
-                 (SET_COST, SET_COST + 1), (ACTIVE_TREE, ACTIVE_TREE + 1), (PS_BASE, PS_BASE + PRESETS * PS_STRIDE))
+                 (SET_COST, SET_COST + 1), (ACTIVE_TREE, ACTIVE_TREE + 1), (PS_BASE, PS_BASE + PRESETS * PS_STRIDE),
+                 (UW_BASE, UW_BASE + POOL * UW_STRIDE))
 X_KEY, X_VAL = 20, 21       # 키와 이름 문자열 레지스터(화면 문구가 쓰는 s1~s15와 분리)
 
 
@@ -2030,7 +2058,7 @@ def build_workshop(o, c, prsnt):
         op('overlay_set_text', L(9), 7),
         *button(OV_APPLY, 'ws_apply', 720, 330),
         op('try_begin'), op('gt', L(40), 0),
-        op('create_text_overlay', L(9), q['ws_dirty'], 16), *place(L(9), 500, 212),
+        op('create_text_overlay', L(9), q['ws_dirty'], 16), *place(L(9), 500, 300),
         *wbutton(WK_REVERT, 'ws_revert', 890, 330),
         op('try_end'),
         op('create_combo_label_overlay', L(9)), keep(OV_TYPE, L(9)), *place(L(9), 350, 260),
@@ -2039,6 +2067,19 @@ def build_workshop(o, c, prsnt):
         load.append(op('overlay_add_item', L(9), q[f'type{j}']))
     load += [
         op('overlay_set_val', L(9), L(42)),
+        # 승급 비용·주급(0은 기본). 숫자 상자는 값만 저장하고 다시 그리지 않는다(입력 중 끊기지 않게).
+        op('store_mul', L(47), L(0), UW_STRIDE), op('val_add', L(47), UW_BASE),
+        op('troop_get_slot', L(48), D, L(47)), op('troop_set_slot', D, L(47), 0),
+        op('call_script', sid['pctf_u_cost'], L(0)), op('assign', L(49), reg(0)), op('troop_set_slot', D, L(47), L(48)),
+        op('create_text_overlay', L(9), q['ws_ucost'], 0), *place(L(9), 40, 222),
+        op('create_number_box_overlay', L(9), 0, UW_MAX_COST), op('troop_set_slot', D, WS_OV + WK_UCOST, L(9)),
+        *place(L(9), 200, 215), op('overlay_set_val', L(9), L(48)),
+        op('assign', reg(1), L(49)), op('create_text_overlay', L(9), q['ws_ucost_hint'], 0), *place(L(9), 330, 222),
+        op('val_add', L(47), 1), op('troop_get_slot', L(48), D, L(47)),
+        op('create_text_overlay', L(9), q['ws_wage'], 0), *place(L(9), 560, 222),
+        op('create_number_box_overlay', L(9), 0, UW_MAX_WAGE), op('troop_set_slot', D, WS_OV + WK_WAGE, L(9)),
+        *place(L(9), 640, 215), op('overlay_set_val', L(9), L(48)),
+        op('create_text_overlay', L(9), q['ws_wage_hint'], 0), *place(L(9), 770, 222),
         *button(OV_SRC, 'ws_src', 190, 170),
         *button(OV_PASTE, 'ws_paste', 500, 170),
         *button(OV_RESET, 'ws_reset', 810, 170),
@@ -2067,7 +2108,8 @@ def build_workshop(o, c, prsnt):
     event += [op('troop_get_slot', L(10 + k), D, UI_OVERLAY + k) for k in range(10)]
     event.append(op('troop_get_slot', L(25), D, UI_WS_STATS_OV))
     event.append(op('troop_get_slot', L(26), D, UI_WS_PREVIEW_OV))
-    event += [op('troop_get_slot', L(30 + k), D, WS_OV + k) for k in range(WS_KEYS)]
+    event += [op('troop_get_slot', L(30 + k), D, WS_OV + k) for k in range(WK_UCOST)]
+    event += [op('troop_get_slot', L(50), D, WS_OV + WK_UCOST), op('troop_get_slot', L(51), D, WS_OV + WK_WAGE)]
     event.append(op('troop_get_slot', L(41), D, WS_DIALOG))
     clear_edit = [op('troop_set_slot', D, WS_EDIT_POOL, 0), op('troop_set_slot', D, WS_TYPE_BUF, 0),
                   op('troop_set_slot', D, WS_NAME_SET, 0)]
@@ -2126,6 +2168,10 @@ def build_workshop(o, c, prsnt):
         *clear_edit, op('display_message', q['ws_applied']), *refresh,
         op('try_end'),
         op('else_try'), op('eq', L(0), L(30 + WK_REVERT)), *clear_edit, *refresh,
+        op('else_try'), op('eq', L(0), L(50)),
+        op('store_mul', L(7), L(2), UW_STRIDE), op('val_add', L(7), UW_BASE + UW_COST), op('troop_set_slot', D, L(7), L(1)),
+        op('else_try'), op('eq', L(0), L(51)),
+        op('store_mul', L(7), L(2), UW_STRIDE), op('val_add', L(7), UW_BASE + UW_WAGE), op('troop_set_slot', D, L(7), L(1)),
         op('else_try'), op('eq', L(0), L(10 + OV_SRC)),
         op('troop_set_slot', D, UI_CLONE, L(5)),
         op('str_store_troop_name', 1, L(6)), op('display_message', q['ws_src_set']),
@@ -2245,7 +2291,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('call_script', sid['pctf_validate']), op('start_presentation', tagged('prsnt', check_id)),
         op('else_try'), op('eq', L(0), L(10 + S01_VALIDATE)),
         op('call_script', sid['pctf_validate']), op('display_message', q['s01_checked']), open_main,
-        op('else_try'), op('eq', L(0), L(10 + S01_CAMP)),
+        op('else_try'), op('eq', L(0), L(10 + S01_CAMP)), op('call_script', sid['pctf_up_names']),
         op('try_begin'), op('troop_get_slot', L(1), D, X_OFF), op('eq', L(1), 0),
         op('call_script', sid['pctf_x_export']), op('try_end'),
         op('presentation_set_duration', 0), op('jump_to_menu', camp_menu),
@@ -3747,6 +3793,63 @@ def build_preview(o, c, preview_id, workshop_id):
     return load, event
 
 
+def build_link_scripts(o, c):
+    """파티 화면 승급 연결.
+    pctf_up_target(Pool, 경로 0/1) -> reg0: 그 경로가 가리킬 Pool 번호(경로 1은 둘째 자식, 없으면 첫째), 자식이 없으면 -1
+    pctf_up_names: 연결 병종 이름을 대상 병종 이름으로(대상이 없으면 안내 문구). 창이 열릴 때·로드 때 부른다.
+    pctf_up_convert(파티): 파티의 연결 병종 스택을 실제 대상 Pool 병종으로 바꾼다(대상이 사라졌으면 원래 병종으로).
+    """
+    D, q, sid = c['data'], c['q'], c['sid']
+    L = local
+    lt = NEG | o['ge']
+    first = c.get('up_first', 0)
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    target = [
+        op('store_script_param', L(0), 1), op('store_script_param', L(1), 2),
+        op('store_mul', L(2), L(0), G_NODE_STRIDE), op('val_add', L(2), G_NODE_BASE + N_CHILD),
+        op('assign', reg(0), -1), op('assign', L(3), 0),
+        op('try_for_range', L(4), 0, G_MAX_CHILDREN),
+        op('store_add', L(5), L(2), L(4)), op('troop_get_slot', L(5), D, L(5)), op('gt', L(5), 0), op('val_sub', L(5), 1),
+        op('try_begin'), op('eq', L(3), 0), op('assign', reg(0), L(5)),
+        op('else_try'), op('eq', L(3), 1), op('eq', L(1), 1), op('assign', reg(0), L(5)),
+        op('try_end'),
+        op('val_add', L(3), 1),
+        op('try_end'),
+    ]
+    names = [
+        op('try_for_range', L(0), 0, POOL),
+        op('try_for_range', L(1), 0, 2),
+        op('call_script', sid['pctf_up_target'], L(0), L(1)),
+        op('store_mul', L(2), L(0), 2), op('val_add', L(2), L(1)), op('val_add', L(2), first),
+        op('try_begin'), op('ge', reg(0), 0), op('store_add', L(3), reg(0), c['pool']),
+        op('str_store_troop_name', 1, L(3)), op('str_store_troop_name_plural', 2, L(3)),
+        op('else_try'), op('str_store_string', 1, q['up_none']), op('str_store_string', 2, q['up_none']),
+        op('try_end'),
+        op('troop_set_name', L(2), 1), op('troop_set_plural_name', L(2), 2),
+        op('try_end'),
+        op('try_end'),
+    ]
+    convert = [     # 뒤 스택부터 본다(바꾸는 동안 스택 번호가 당겨져도 안전).
+        op('store_script_param', L(0), 1),
+        op('party_get_num_companion_stacks', L(1), L(0)),
+        op('try_for_range', L(10), 0, L(1)),
+        op('store_sub', L(2), L(1), L(10)), op('val_sub', L(2), 1),
+        op('party_stack_get_troop_id', L(3), L(0), L(2)),
+        op('ge', L(3), first), (lt, L(3), first + 2 * POOL),
+        op('store_sub', L(4), L(3), first), op('store_div', L(5), L(4), 2), op('store_mod', L(6), L(4), 2),
+        op('party_stack_get_size', L(7), L(0), L(2)),
+        op('call_script', sid['pctf_up_target'], L(5), L(6)), op('assign', L(8), reg(0)),
+        op('try_begin'), (lt, L(8), 0), op('assign', L(8), L(5)), op('try_end'),
+        op('party_remove_members', L(0), L(3), L(7)),
+        op('store_add', L(9), L(8), c['pool']), op('party_add_members', L(0), L(9), L(7)),
+        op('try_end'),
+    ]
+    return {'pctf_up_target': target, 'pctf_up_names': names, 'pctf_up_convert': convert}
+
+
 def build_equip_scripts(o, c, ench_auto):
     """한 화면 장비 편집기 스크립트.
     pctf_q_match(아이템, 검색 여부) -> reg0: 선택한 착용 칸(무기 칸은 무기 분류)에 맞고 목록 제외가 아니며 검색어(s9)를 포함
@@ -4112,6 +4215,8 @@ def patch(d):
     pairs = len(tpl[1].split()) // 2
     data, pool, holders = base, base + 1, base + 1 + POOL
     upgrade_hint = holders + POOL + 2
+    # 연결 병종은 기존 병종 번호가 밀리지 않게 맨 뒤(공방 입력 보관 다음)에 Pool마다 2개
+    up_first = base + 1 + 2 * POOL + 3 + TREES + PRESETS + PRESETS * PRESET_NODES + 5 + MAX_TREES
     starter = [itm['itm_hide_boots'], itm['itm_spear']]
     records = [troop_record('trp_pctf_data_0', 'PCTF_Data', 'PCTF_Data', 16, 0, (0, 0), pairs,
                             (5, 5, 5, 5, 1), tpl, [])]
@@ -4119,10 +4224,10 @@ def patch(d):
         if p < WIRED:
             tree, node = p // NODES, p % NODES + 1
             depth = len(bin(node)) - 3
-            upg = (upgrade_hint, 0)     # 승급 가능 수를 엔진이 세게 하는 안내 대상. 실제 승급은 S33이 처리한다.
+            upg = (up_first + 2 * p, up_first + 2 * p + 1)     # 파티 화면 승급 연결(첫째·둘째 자식)
             tid, label = f'trp_pctf_t{tree + 1}_n{node:02d}', txt(f'트리{tree + 1} 병종 {node:02d}')
         else:
-            depth, upg = 0, (upgrade_hint, 0)
+            depth, upg = 0, (up_first + 2 * p, up_first + 2 * p + 1)
             tid, label = f'trp_pctf_reserve_{p - WIRED + 1:02d}', txt(f'예비 병종 {p - WIRED + 1:02d}')
         records.append(troop_record(tid, label, label, POOL_FLAGS, 1, upg, pairs, TIER_STATS[depth], tpl, starter))
     for p in range(POOL):
@@ -4159,6 +4264,13 @@ def patch(d):
                                     (5, 5, 5, 5, 1), tpl, []))
     for tid in ('trp_pctf_search_trees', 'trp_pctf_search_ws', 'trp_pctf_status', 'trp_pctf_ws_name'):     # 검색어·최근 결과·공방 입력 보관
         records.append(troop_record(tid, 'PCTF_Search', 'PCTF_Search', 16, 0, (0, 0), pairs, (5, 5, 5, 5, 1), tpl, []))
+    if base + len(records) != up_first:
+        raise SystemExit('연결 병종 위치 계산이 맞지 않는다.')
+    up_label = txt('PCTF 승급')
+    for p in range(POOL):
+        for k in 'ab':
+            records.append(troop_record(f'trp_pctf_up{p:03d}_{k}', up_label, up_label, 0, 1, (0, 0), pairs,
+                                        TIER_STATS[0], tpl, starter))
     T = T[:-1]
     for r in records:
         T += [''] + r
@@ -4182,7 +4294,7 @@ def patch(d):
     if sbase != len(names['script']) or S[-1] != '':
         raise SystemExit('scripts.txt 구조가 예상과 다르다.')
     sid = {n: tagged('script', sbase + j) for j, n in enumerate(SCRIPTS)}
-    ctx = dict(data=tagged('trp', data), pool=pool, holders=holders, item_count=len(names['itm']),
+    ctx = dict(data=tagged('trp', data), pool=pool, holders=holders, item_count=len(names['itm']), up_first=up_first,
                sample_items=[itm[x] for x in SAMPLE_ITEMS], main_party=names['p'].index('p_main_party'),
                q=q, sid=sid, ek_body=5, ek_foot=6, starter=starter, excluded=excluded_ranges(names['itm']),
                wardrobe=tagged('trp', wardrobe), dummy=tagged('trp', dummy),
@@ -4203,10 +4315,32 @@ def patch(d):
     if cost[-3:] != tail or cost[1:3] != [str(o['store_script_param_1']), '1'] or cost[3] != str(local(0)):
         raise SystemExit('game_get_upgrade_cost 구조가 예상과 다르다.')
     guard = [(o['try_begin'],), (o['ge'], local(0), pool), (o['gt'], pool + POOL, local(0)),
-             (o['assign'], reg(0), UPGRADE_BLOCK_COST), (o['try_end'],)]
+             (o['store_sub'], local(30), local(0), pool), (o['call_script'], sid['pctf_up_target'], local(30), 0),
+             (o['try_begin'],), (NEG | o['ge'], reg(0), 0), (o['assign'], reg(0), UPGRADE_BLOCK_COST),
+             (o['else_try'],), (o['call_script'], sid['pctf_u_cost'], local(30)), (o['try_end'],),
+             (o['try_end'],)]
     guard_tokens = block(guard).split()[1:]
     cost = [str(int(cost[0]) + len(guard))] + cost[1:-3] + guard_tokens + tail
     S[i_cost + 1] = ' ' + ' '.join(cost) + ' '
+    # 주급: 병종별로 정한 값이 있으면 그 값(게임의 감면·가산 계산 뒤 최종값을 바꾼다)
+    i_wage = next(k for k, x in enumerate(S) if x.startswith('game_get_troop_wage '))
+    wage = S[i_wage + 1].split()
+    if wage[-3:] != tail or wage[1:3] != [str(o['store_script_param_1']), '1'] or wage[3] != str(local(0)):
+        raise SystemExit('game_get_troop_wage 구조가 예상과 다르다.')
+    wguard = [(o['try_begin'],), (o['ge'], local(0), pool), (o['gt'], pool + POOL, local(0)),
+              (o['store_sub'], local(30), local(0), pool), (o['val_mul'], local(30), UW_STRIDE),
+              (o['val_add'], local(30), UW_BASE + UW_WAGE), (o['troop_get_slot'], local(31), ctx['data'], local(30)),
+              (o['gt'], local(31), 0), (o['assign'], reg(0), local(31)), (o['try_end'],)]
+    wage = [str(int(wage[0]) + len(wguard))] + wage[1:-3] + block(wguard).split()[1:] + tail
+    S[i_wage + 1] = ' ' + ' '.join(wage) + ' '
+    # 창 열림 콜백(PoP 원본은 인수만 받음): 연결 병종 이름을 갱신하고 남은 연결 병종을 바꾼다.
+    i_win = next(k for k, x in enumerate(S) if x.startswith('wse_window_opened '))
+    win = S[i_win + 1].split()
+    if win[0] != '3' or len(win) != 13:
+        raise SystemExit('wse_window_opened가 비어 있지 않다. 기존 내용과 병합이 필요하다.')
+    main_party = tagged('party', ctx['main_party'])
+    win_ops = [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party)]
+    S[i_win + 1] = ' ' + ' '.join([str(3 + len(win_ops))] + win[1:] + block(win_ops).split()[1:]) + ' '
     # 게임 저장 콜백(PoP 원본은 빈 스크립트): 자동 동기화가 켜져 있으면 공용 파일에 쓴다.
     i_saved = next(k for k, x in enumerate(S) if x.startswith('wse_game_saved '))
     if S[i_saved + 1].split() != ['0']:
@@ -4365,6 +4499,14 @@ def patch(d):
     M = M[:-1] + [f'menu_pctf_enchant 4096 {ench_title} none {block(ench_head)} {len(ench_options)}', ench_line, '']
     M[1] = str(mbase + 4)
 
+    # 지도 프레임마다(간격 0인 첫 단순 트리거의 맨 앞) 파티 화면에서 승급된 연결 병종을 실제 병종으로 바꾼다.
+    # 새 단순 트리거를 만들지 않아 세이브의 트리거 배치가 그대로다.
+    TL = read_lines(os.path.join(d, 'simple_triggers.txt'))
+    k0 = next(k for k in range(2, len(TL)) if TL[k].split() and float(TL[k].split()[0]) == 0.0)
+    tk = TL[k0].split()
+    conv = block([(o['call_script'], sid['pctf_up_convert'], tagged('party', ctx['main_party']))]).split()[1:]
+    TL[k0] = f'{tk[0]}  ' + ' '.join([str(int(tk[1]) + 1)] + conv + tk[2:]) + ' '
+    write_lines(os.path.join(d, 'simple_triggers.txt'), TL)
     write_lines(os.path.join(d, 'troops.txt'), T)
     write_lines(os.path.join(d, 'quick_strings.txt'), Q)
     write_lines(os.path.join(d, 'scripts.txt'), S)
