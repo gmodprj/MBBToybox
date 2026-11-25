@@ -72,7 +72,7 @@ class VM:
                    main_party=0, q=self.q, sid=self.sid, ek_body=5, ek_foot=6, starter=STARTER,
                    excluded=EXCLUDED, wardrobe=tagged('trp', WARDROBE), dummy=tagged('trp', DUMMY),
                    player=tagged('trp', 0), equip_menu=tagged('menu', 386), search_holder=tagged('trp', 3990), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
-                   status_holder=tagged('trp', 3993), ws_name_buf=tagged('trp', 3994),
+                   status_holder=tagged('trp', 3993), ws_name_buf=tagged('trp', 3994), x_name_buf=tagged('trp', 3995),
                    tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600),
                    preset_titles=tagged('trp', PRESET_TITLES), preset_names=tagged('trp', PRESET_NAMES), up_first=UPF)
         self.scripts = C.build_scripts(self.o, ctx)
@@ -329,6 +329,9 @@ class VM:
                     hay, needle = hay.lower(), needle.lower()
                 if (needle in hay) == neg:
                     raise Fail
+            elif n == 'str_equals':
+                if ((self.strs.get(a[0]) or '') == (self.strs.get(a[1]) or '')) == neg:
+                    raise Fail
             elif n == 'str_is_empty':
                 if (not self.strs.get(a[0])) == neg:
                     raise Fail
@@ -419,6 +422,10 @@ class VM:
         elif n == 'dict_has_key':
             if (self.key(a[1]) in self.dicts[v(0)]) == neg:
                 raise Fail
+        elif n == 'dict_erase':
+            self.dicts[v(0)].pop(self.key(a[1]), None)
+        elif n == 'dict_delete_file_json':
+            self.files.pop(self.key(a[0]), None)
         else:
             raise AssertionError(f'해석기에 없는 연산: {n}')
 
@@ -494,7 +501,21 @@ def main():
     preset_tests()
     equip_copy_tests()
     shared_tests()
+    multi_file_tests()
     print('공용 파일·Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
+
+
+def check_sizes(vm, load):
+    """글자 버튼은 쓰지 않고, 크기 조정은 글자·구분선에만 한다(게임 버튼·입력 상자 크기는 바꾸지 않는다)."""
+    assert not any(x[0] == vm.o['create_button_overlay'] for x in load), '글자 버튼 금지'
+    made = None
+    for x in load:
+        if x[0] in (vm.o['create_text_overlay'], vm.o['create_mesh_overlay'], vm.o['create_game_button_overlay'],
+                    vm.o['create_combo_label_overlay'], vm.o['create_simple_text_box_overlay'],
+                    vm.o['create_number_box_overlay']):
+            made = x[0]
+        elif x[0] == vm.o['overlay_set_size']:
+            assert made in (vm.o['create_text_overlay'], vm.o['create_mesh_overlay']), '버튼·상자 크기 변경 금지'
 
 
 def field(vm, p, f):
@@ -1178,7 +1199,7 @@ def mvp_tests():
                 draw()
             return vm.opened
         draw()
-        assert not any(x[0] in (vm.o['overlay_set_size'], vm.o['create_button_overlay']) for x in load)
+        check_sizes(vm, load)
         return draw, key
 
     # S22: 버퍼 편집, 한계, 되돌리기, 적용, 변경 보호
@@ -1596,7 +1617,7 @@ def ws_list_tests():
         return vm.regs[0]
 
     draw()
-    assert not any(x[0] in (vm.o['overlay_set_size'], vm.o['create_button_overlay']) for x in load)
+    check_sizes(vm, load)
     assert vm.items[vm.slot(C.WS_OV + C.WK_FTREE)] == ['ws_all_trees'] + [f'tree {t + 1}' for t in range(C.TREES)]
     assert len(listing()) == C.WS_ROWS and listing()[0] == 'troop 000' and selected() == 0
     # 30개 쪽 넘김
@@ -1816,7 +1837,7 @@ def shared_tests():
     a.run('pctf_g_remove', 2 * C.NODES + 30)                    # 트리 3에서 노드 하나 빼기
     a.run('pctf_validate')
     assert a.regs[0] == 0
-    a.run('pctf_x_export')
+    a.run('pctf_x_export', 0)
     assert a.regs[0] == 1 and 'pctfshared' in FILES
     data = FILES['pctfshared']
     assert data['magic'] == C.MAGIC and data['version'] == C.VERSION and data['pool'] == C.POOL
@@ -1837,8 +1858,8 @@ def shared_tests():
 
     # B에서 편집한 이름을 A가 기본으로 되돌렸다면 B의 병종 이름도 기본값이 된다.
     a.run('pctf_reset_troop', 7)
-    a.run('pctf_x_export')
-    b.run('pctf_x_import')
+    a.run('pctf_x_export', 0)
+    b.run('pctf_x_import', 0)
     assert b.regs[0] == 1 and b.names[POOL + 7] != '공유 기사' and b.slot(C.PROFILE_BASE + 7 * C.PROFILE_STRIDE) == 0
 
     # 세이브별로 끄면 로드해도 적용하지 않는다.
@@ -1852,7 +1873,7 @@ def shared_tests():
     d = VM(FILES)
     d.run('wse_savegame_loaded')
     assert 'x_auto_loaded' not in d.msgs and d.slot(C.S_TREES) == C.TREES
-    d.run('pctf_x_import')
+    d.run('pctf_x_import', 0)
     assert d.regs[0] == 0
 
     # 데이터 오류가 있으면 내보내지 않는다.
@@ -1860,17 +1881,176 @@ def shared_tests():
     e = VM(FILES)
     e.run('pctf_initialize')
     e.run('pctf_inject_error')
-    e.run('pctf_x_export')
+    e.run('pctf_x_export', 0)
     assert e.regs[0] == 0 and not FILES
 
     # 같은 로드에서는 한 번만 자동 적용한다(메뉴를 다시 열어도 덮어쓰지 않는다).
-    a.run('pctf_x_export')
+    a.run('pctf_x_export', 0)
     f = VM(FILES)
     f.run('pctf_initialize')
     assert f.slot(C.S_TREES) == 9
     f.run('pctf_t_count', 1)
     f.run('pctf_initialize')
     assert f.slot(C.S_TREES) == 10
+
+
+def multi_file_tests():
+    """공용 파일 여러 개: 새 이름 저장·목록·선택 파일 저장/불러오기·삭제, 자동 동기화 대상 선택(확인창), 예전 파일 이전."""
+    SETTINGS, MAIN = 10, 1
+    FILES = {}
+    vm = VM(FILES)
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, q=vm.q, sid=vm.sid, main_party=0, player=tagged('trp', 0),
+               x_name_buf=tagged('trp', 3995))
+    load, event = C.build_settings(vm.o, ctx, SETTINGS, MAIN)
+    check_sizes(vm, load)
+    vm.run('pctf_initialize')
+
+    def draw():
+        vm.next_ov, vm.items, vm.vals, vm.kinds = 0, {}, {}, {}
+        for k in range(C.SET_KEYS):
+            vm.slots[C.SET_OV + k] = -1
+        vm.block(load, 0, len(load), {}, [])
+
+    def key(k, value=0):
+        ov = vm.slot(C.SET_OV + k)
+        assert ov >= 0, f'버튼 {k} 없음'
+        vm.opened, vm.trigger, vm.trigger2 = [], ov, value
+        vm.block(event, 0, len(event), {}, [])
+        if SETTINGS in vm.opened:
+            draw()
+        return vm.opened
+
+    def texts():
+        return [t for kind, t in vm.kinds.values() if kind == 'text']
+
+    def listing():
+        return vm.items.get(vm.slot(C.SET_OV + C.K_SET_X_LIST), [])
+
+    def save_new(name):
+        vm.strs[0] = name
+        assert key(C.K_SET_X_NAME) == [], '이름 입력은 다시 그리지 않는다'
+        return key(C.K_SET_X_NEW)
+
+    # 파일이 없으면 목록·선택 파일 버튼 없이 안내만, 새 이름 저장 칸은 있다.
+    draw()
+    assert 'x_nofiles' in texts() and vm.slot(C.SET_OV + C.K_SET_X_LIST) == -1
+    assert all(vm.slot(C.SET_OV + k) == -1 for k in (C.K_SET_X_SAVE, C.K_SET_X_LOAD, C.K_SET_X_DEL))
+    assert vm.slot(C.SET_OV + C.K_SET_X_NAME) >= 0 and vm.slot(C.SET_OV + C.K_SET_X_NEW) >= 0
+    assert 'x_sync_on' in texts(), '기본은 자리 0(기본 공용 파일) 자동 동기화'
+
+    # 이름 없이 저장하면 거부
+    vm.msgs = []
+    vm.strs[0] = ''
+    key(C.K_SET_X_NAME), key(C.K_SET_X_NEW)
+    assert 'x_noname' in vm.msgs and not FILES
+
+    # 새 이름 저장: 빈 자리(0부터)에 파일과 목록 항목을 만들고 그 파일을 고른다.
+    vm.run('pctf_t_count', 1)                                       # 트리 9개
+    vm.msgs = []
+    save_new('기사단 설정')
+    assert 'x_saved' in vm.msgs and 'pctfshared' in FILES and FILES['pctfindex'] == {'f0': '기사단 설정'}
+    assert vm.slot(C.X_SEL) == 1 and listing() == ['기사단 설정'] and not vm.names[3995], '저장 뒤 입력칸 비움'
+    vm.run('pctf_t_count', 1)                                       # 트리 10개
+    save_new('궁수 실험')
+    assert 'pctfshared1' in FILES and FILES['pctfshared1']['i%d' % C.S_TREES] == 10
+    assert FILES['pctfshared']['i%d' % C.S_TREES] == 9
+    assert listing() == ['기사단 설정', '궁수 실험'] and vm.vals[vm.slot(C.SET_OV + C.K_SET_X_LIST)] == 1
+    # 같은 이름으로 다시 저장하면 그 자리에 덮어쓴다(자리는 늘지 않음).
+    vm.run('pctf_t_count', -1)                                      # 트리 9개
+    save_new('궁수 실험')
+    assert FILES['pctfshared1']['i%d' % C.S_TREES] == 9 and len(listing()) == 2
+
+    # 목록에서 고르기 -> 선택 파일 불러오기(확인창, 파일 이름 표시)
+    key(C.K_SET_X_LIST, 0)
+    assert vm.slot(C.X_SEL) == 1
+    vm.run('pctf_t_count', -1)                                      # 트리 8개
+    key(C.K_SET_X_LOAD)
+    assert vm.slot(C.UI_SET_MODE) == C.SET_M_LOAD and 'x_confirm' in texts() and vm.strs[3] == '기사단 설정'
+    assert vm.slot(C.SET_OV + C.K_SET_X_LIST) == -1, '확인창에는 실행·취소만'
+    vm.msgs = []
+    key(C.K_SET_OK)
+    assert vm.slot(C.S_TREES) == 9 and 'x_loaded' in vm.msgs and vm.slot(C.UI_SET_MODE) == 0
+
+    # 선택 파일에 저장(확인창 -> 덮어쓰기)
+    key(C.K_SET_X_LIST, 1)
+    vm.run('pctf_t_count', 1)                                       # 트리 10개
+    key(C.K_SET_X_SAVE)
+    assert vm.slot(C.UI_SET_MODE) == C.SET_M_SAVE and 'x_save_confirm' in texts()
+    key(C.K_SET_CANCEL)
+    assert FILES['pctfshared1']['i%d' % C.S_TREES] == 9, '취소하면 쓰지 않는다'
+    key(C.K_SET_X_SAVE), key(C.K_SET_OK)
+    assert FILES['pctfshared1']['i%d' % C.S_TREES] == 10
+
+    # 자동 동기화: 켜져 있으면 끄기 버튼(확인 없이 끔), 꺼져 있으면 고른 파일을 대상으로 켜기(확인창)
+    assert vm.slot(C.X_OFF) == 0
+    vm.msgs = []
+    key(C.K_SET_X_TOGGLE)
+    assert vm.slot(C.X_OFF) == 1 and 'x_sync_unset' in vm.msgs and 'x_sync_off' in texts()
+    key(C.K_SET_X_LIST, 1)                                          # 궁수 실험(자리 1, 트리 10)
+    vm.run('pctf_t_count', -1)
+    key(C.K_SET_X_TOGGLE)
+    assert vm.slot(C.UI_SET_MODE) == C.SET_M_SYNC and 'x_sync_confirm' in texts() and vm.strs[3] == '궁수 실험'
+    key(C.K_SET_CANCEL)
+    assert vm.slot(C.X_OFF) == 1, '취소하면 켜지 않는다'
+    vm.msgs = []
+    key(C.K_SET_X_TOGGLE), key(C.K_SET_OK)
+    assert (vm.slot(C.X_OFF), vm.slot(C.X_FILE)) == (0, 1) and 'x_sync_set' in vm.msgs
+    assert vm.slot(C.S_TREES) == 10, '켜면 바로 그 파일을 적용'
+    assert 'x_sync_on' in texts() and vm.strs[2] == '궁수 실험'
+    # 저장(게임 저장·캠프로)은 대상 파일에만 쓴다.
+    vm.run('pctf_t_count', 1)                                       # 트리 11개
+    vm.run('pctf_x_export', vm.slot(C.X_FILE))
+    assert FILES['pctfshared1']['i%d' % C.S_TREES] == 11 and FILES['pctfshared']['i%d' % C.S_TREES] == 9
+
+    # 다른 세이브: 대상 자리가 1이면 로드 때 그 파일을 적용, 자리 0(기본)이면 기본 파일
+    other = VM(FILES)
+    other.slots[C.X_FILE] = 1
+    other.run('wse_savegame_loaded')
+    assert other.slot(C.S_TREES) == 11 and 'x_auto_loaded' in other.msgs
+    base = VM(FILES)
+    base.run('wse_savegame_loaded')
+    assert base.slot(C.S_TREES) == 9
+
+    # 삭제: 이 세이브의 동기화 대상이면 동기화도 끈다. 목록에서 빠지고 고른 파일이 첫 파일로 바뀐다.
+    key(C.K_SET_X_LIST, 1)
+    key(C.K_SET_X_DEL)
+    assert vm.slot(C.UI_SET_MODE) == C.SET_M_DEL and 'x_del_confirm' in texts()
+    vm.msgs = []
+    key(C.K_SET_OK)
+    assert 'pctfshared1' not in FILES and FILES['pctfindex'] == {'f0': '기사단 설정'}
+    assert vm.slot(C.X_OFF) == 1 and 'x_deleted_sync' in vm.msgs
+    assert listing() == ['기사단 설정'] and vm.slot(C.X_SEL) == 1
+
+    # 동기화하던 다른 세이브가 저장하면 같은 자리에 기본 이름으로 다시 만든다.
+    other.run('pctf_x_export', 1)
+    assert 'pctfshared1' in FILES and FILES['pctfindex']['f1'] == 'x_dname'
+
+    # 최대 개수
+    for k in range(2, C.X_FILES):
+        save_new(f'파일{k}')
+    assert len(listing()) == C.X_FILES
+    vm.msgs = []
+    save_new('하나 더')
+    assert 'x_full' in vm.msgs and len(listing()) == C.X_FILES
+
+    # 선택이 없으면 거부(목록이 비었을 때 버튼이 없으므로 슬롯으로 직접)
+    vm.slots[C.X_SEL] = 0
+    vm.run('pctf_x_name', -1)
+    assert vm.regs[0] == 0
+
+    # 예전 단일 파일(pctfshared)만 있고 목록 파일이 없으면 설정을 열 때 '기본 공용 파일'로 올린다.
+    old_files = {}
+    a = VM(old_files)
+    a.run('pctf_initialize')
+    a.run('pctf_x_export', 0)
+    del old_files['pctfindex']
+    a.run('pctf_x_legacy')
+    assert old_files['pctfindex'] == {'f0': 'x_dname0'}
+    none = {}
+    b = VM(none)
+    b.run('pctf_x_legacy')
+    assert 'pctfindex' not in none or none['pctfindex'] == {}, '예전 파일이 없으면 올리지 않는다'
+    C.check_slot_ranges()
 
 
 def build_tests():
