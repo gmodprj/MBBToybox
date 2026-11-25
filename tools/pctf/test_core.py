@@ -78,6 +78,7 @@ class VM:
         self.upg = {}
         self.trigger, self.opened, self.closed, self.menu = 0, [], False, None
         self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}
+        self.kinds, self.details, self.colors = {}, [], {}     # 겹침 종류(장비 편집기), 정보창 기록, 색
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
         self.stacks, self.gold, self.levels = [], 0, {}
         self.stats, self.capacity = {}, 100
@@ -326,9 +327,34 @@ class VM:
                     raise Fail
             elif n == 'overlay_set_text':
                 pass
+            elif n == 'create_image_button_overlay':
+                self.put(a[0], self.next_ov, loc); self.kinds[self.next_ov] = ('cell', None); self.next_ov += 1
+            elif n == 'create_mesh_overlay_with_item_id':
+                self.put(a[0], self.next_ov, loc); self.kinds[self.next_ov] = ('icon', v(1)); self.next_ov += 1
+            elif n == 'create_mesh_overlay':
+                self.put(a[0], self.next_ov, loc); self.kinds[self.next_ov] = ('plane', None); self.next_ov += 1
+            elif n in ('overlay_set_color', 'overlay_set_alpha'):
+                self.colors.setdefault(v(0), []).append(v(1))
+            elif n == 'overlay_get_position':
+                pass
+            elif n == 'show_item_details_with_modifier':
+                self.details.append((v(0), v(1), v(3)))
+            elif n == 'close_item_details':
+                self.details.append(None)
+            elif n == 'troop_slot_eq':
+                assert v(0) == DATA
+                if (self.slot(v(1)) == v(2)) == neg:
+                    raise Fail
+            elif n == 'str_clear':
+                self.strs[a[0]] = ''
+            elif n == 'key_clicked':
+                if neg is False:
+                    raise Fail
             elif n in ('create_text_overlay', 'create_button_overlay', 'create_game_button_overlay',
                        'create_simple_text_box_overlay'):
                 self.put(a[0], self.next_ov, loc)
+                if n == 'create_text_overlay':
+                    self.kinds[self.next_ov] = ('text', self.qname.get(a[1], a[1]))
                 self.next_ov += 1
             elif n == 'position_set_x':
                 self.px = v(1)
@@ -1427,7 +1453,7 @@ def workshop_tests():
     ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, equip_menu=tagged('menu', 386))
     _, event = C.build_workshop(vm.o, ctx, 0)
     start, duration = vm.o['start_presentation'], vm.o['presentation_set_duration']
-    assert sum(x[0] == duration for x in event) == 1, '종료 연산은 장비 편집 버튼에만 있어야 한다'
+    assert sum(x[0] == duration for x in event) == 0, '장비 편집도 화면을 닫지 않고 장비 편집기(S23)를 바로 연다'
     for before, after in zip(event, event[1:]):
         assert not (before[0] == duration and after[0] == start), '재시작 앞에 종료 연산을 두면 화면이 닫힌다'
     vm.run('pctf_initialize')
@@ -1500,6 +1526,7 @@ def workshop_tests():
     # v1·v2의 앞 칸 저장이 v3의 착용 칸으로 옮겨진다
     assert [field(old, 0, C.F_EQUIP + ek) for ek in (0, 1, 2, 4, 5, 6)] == [1191, 1470, 0, 823, 542, 749]
     equipment_tests()
+    equip_editor_tests()
 
 
 def ws_list_tests():
@@ -1844,10 +1871,97 @@ def build_tests():
         holder = str(tagged('trp', trp.index('trp_pctf_status')))
         lines = open(os.path.join(tmp, 'presentations.txt'), encoding='utf-8').read().split(chr(10))
         names = [k for k, l in enumerate(lines) if l.startswith('prsnt_pctf_')]
-        assert len(names) == 12
+        assert len(names) == 13
         for k in names:
             load_line, event_line = lines[k + 1], lines[k + 2]
             assert holder in load_line.split() and holder in event_line.split(), (lines[k].split()[0], '최근 결과 줄 누락')
+
+
+def equip_editor_tests():
+    """S23 한 화면 장비 편집기: 칸 선택 → 후보 클릭 입히기, 강화 등급, 칸 강화, 벗기기, 정보창, 무기 분류, 기본 장비, 취소·적용."""
+    vm = VM()
+    vm.run('pctf_initialize')
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, item_count=ITEMS,
+               mesh_slot=tagged('mesh', 253), mesh_plane=tagged('mesh', 247))
+    load, run, event, hover = C.build_equip_editor(vm.o, ctx, 12, 0)
+    M, LORD, REINF = C.IMOD_MUL, 29, 27
+    vm.slots[C.WS_POOL] = 1                    # 공방에서 Pool 0 선택
+    vm.run('pctf_apply_equipment', 0)          # 기본 장비(창 1392 → 무기1, 장화 737 → 발)
+    vm.run('pctf_eq_begin', 0)
+    S = lambda k: vm.slot(C.XK + k)
+
+    def draw():
+        vm.next_ov, vm.kinds, vm.colors, vm.items, vm.vals, vm.opened = 0, {}, {}, {}, {}, []
+        vm.block(load, 0, len(load), {}, [])
+        return [vm.slot(C.X_CIT + k) for k in range(vm.slot(C.X_CELLS))]
+
+    def click(ov, val=0):
+        vm.trigger, vm.trigger2, vm.opened = ov, val, []
+        vm.block(event, 0, len(event), {}, [])
+
+    def over(ov, leave=0):
+        vm.trigger, vm.trigger2 = ov, leave
+        vm.block(hover, 0, len(hover), {}, [])
+
+    # 처음: 무기1 칸, 한손 무기 후보(102 튜토리얼 제외, 103은 말)
+    assert draw() == [100, 101, 104, 1190]
+    assert sum(k == 'cell' for k, _ in vm.kinds.values()) == 9 + 4, '착용 칸 9 + 후보 4'
+    assert sum(k == 'plane' for k, _ in vm.kinds.values()) == 5, '선택 칸 테두리'
+    assert ('icon', 1392) in vm.kinds.values() and ('icon', 737) in vm.kinds.values(), '입은 장비 아이콘'
+    # 머리 칸 → 머리 후보
+    click(vm.slot(C.X_SOV + 4))
+    assert vm.slot(C.X_SLOT) == 4 and vm.opened == [12]
+    assert draw() == [822, 823]
+    # 강화 등급: 위엄 있는 → 후보 클릭으로 바로 입힘(기본 장비는 값으로 옮겨 유지)
+    lord_j = [e[1] for e in C.ENCHANTS].index(LORD)
+    click(S(C.XK_ENCH), lord_j)
+    assert vm.slot(C.UI_EQ_IMOD) == LORD
+    draw()
+    click(vm.slot(C.X_COV + 1))                # 823
+    assert field(vm, 0, C.F_EQUIP_SET) == 1 and field(vm, 0, C.F_EQUIP + 4) == 824 + LORD * M
+    assert field(vm, 0, C.F_EQUIP) == 1393 and field(vm, 0, C.F_EQUIP + 6) == 738, '기존 착용 장비 유지'
+    assert vm.gear[(POOL, 4)] == 823 and vm.gmod[(POOL, 4)] == LORD and vm.gear[(POOL, 0)] == 1392
+    vm.run('pctf_validate'); assert vm.regs[0] == 0
+    # 오른쪽: 이 장비 강화 콤보 = 기본 + 허용 접두사(가격 배율 순), 현재 값 선택
+    draw()
+    box = S(C.XK_SIMOD)
+    allowed = [i for i in C.IM.SHOP_ORDER if i == 0 or i in ITEM_IMODS[823]]
+    assert vm.items[box] == [f'x_im{i}' for i in allowed] and vm.vals[box] == allowed.index(LORD)
+    click(box, allowed.index(REINF))
+    assert field(vm, 0, C.F_EQUIP + 4) == 824 + REINF * M and vm.gmod[(POOL, 4)] == REINF
+    # 정보창: 큰 아이콘은 입은 접두사, 후보는 강화 등급을 붙인 모습, 떠나면 닫기
+    draw(); vm.details = []
+    over(S(C.XK_BIG)); over(S(C.XK_BIG), 1); over(vm.slot(C.X_CMS)); over(vm.slot(C.X_SOV + 6))
+    assert vm.details == [(823, REINF, 100), None, (822, LORD, 100), (737, 0, 100)], vm.details
+    # 벗기기
+    click(S(C.XK_STRIP))
+    assert field(vm, 0, C.F_EQUIP + 4) == 0 and vm.gear[(POOL, 4)] == -1
+    draw()
+    assert S(C.XK_STRIP) == -1 and S(C.XK_SIMOD) == -1, '빈 칸에는 벗기기·강화 콤보 없음'
+    # 무기 칸: 분류 콤보, 후보 없는 분류
+    click(vm.slot(C.X_SOV + 0)); draw()
+    assert vm.items[S(C.XK_WGRP)][:2] == ['eq_group0', 'eq_group1']
+    click(S(C.XK_WGRP), 1)
+    assert vm.slot(C.X_WGRP) == 1 and draw() == [] and vm.slot(C.X_CELLS) == 0
+    assert ('text', 'x_none') in vm.kinds.values()
+    click(S(C.XK_WGRP), 0); draw()
+    # 최고 등급: 걸작 검
+    click(S(C.XK_ENCH), 1); draw()
+    click(vm.slot(C.X_COV + 3))                # 1190
+    assert field(vm, 0, C.F_EQUIP) == 1191 + 17 * M and vm.gmod[(POOL, 0)] == 17
+    # 기본 장비로 → 기본 장비, 취소 → 편집 전(기본 장비) 상태로, 공방으로
+    click(S(C.XK_DEFAULT))
+    assert field(vm, 0, C.F_EQUIP_SET) == 0 and vm.equip[POOL] == STARTER
+    click(vm.slot(C.X_COV + 0)); assert field(vm, 0, C.F_EQUIP_SET) == 1
+    click(S(C.XK_CANCEL))
+    assert vm.opened == [0] and field(vm, 0, C.F_EQUIP_SET) == 0 and vm.equip[POOL] == STARTER and vm.slot(C.EQ_SNAP) == 0
+    # 적용: 보관본을 지우고 공방으로
+    vm.run('pctf_eq_begin', 0); draw()
+    click(vm.slot(C.X_SOV + 5)); draw(); click(vm.slot(C.X_COV + 0))    # 몸통 541
+    click(S(C.XK_APPLY))
+    assert vm.opened == [0] and vm.slot(C.EQ_SNAP) == 0 and vm.gear[(POOL, 5)] == 541
+    vm.run('pctf_validate'); assert vm.regs[0] == 0
+    vm.slots[C.UI_EQ_IMOD] = 0
 
 
 def equipment_tests():

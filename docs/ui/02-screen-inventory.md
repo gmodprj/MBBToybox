@@ -19,8 +19,8 @@ Nov 24, 2026 · @claude
 | S20 | 병종 공방 | Presentation | 부분: `prsnt_pctf_workshop` | `prsnt_mod_options` | 6 |
 | S21 | 프로필 편집 | Presentation | 부분: 이름·유형이 공방에 있음 | `prsnt_name_party` | 6 |
 | S22 | 능력치 | Presentation | 없음 | `prsnt_sliders` | 6 |
-| S23 | 장비 편집 | Presentation + Game Menu | 부분: `menu_pctf_equip`(분류·쪽·기본 장비) | `menu_upgrade_screen` | 6 |
-| S24 | 장비 선택 | **게임 기본 인벤토리** | 부분: 설치됨, 게임 내 미확인 | `menu_upgrade_screen` | 6 |
+| S23 | 장비 편집 | Presentation | 구현: `prsnt_pctf_equip` 한 화면(착용 칸 9·후보 5x5·무기 분류·강화 등급·검색·칸 접두사·벗기기·기본 장비·취소·적용), 2026-11-25 게임 내 확인 | `prsnt_upgrade_screen`류 | 6 |
+| S24 | 장비 선택 | (S23에 흡수) | 폐지: 2026-11-25 S23 한 화면 편집기로 대체 | — | 6 |
 | S25 | 미리보기 | Presentation | 없음 | `prsnt_retirement`(tableau) | 6 |
 | S30 | 모집 관리 | Presentation | 없음 | 없음 | 7 |
 | S31 | 모집 설정 | Presentation | 없음 | `prsnt_mod_options` | 7 |
