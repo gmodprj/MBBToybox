@@ -11,6 +11,7 @@
    - 화면 읽기: 칸 수·칸 아이템이 쪽 내용과 같음, 선택 칸 강조, 오른쪽 합계 글자
    - 이벤트: 칸 클릭 → 선택, 수량 → 합계 글자 갱신(다시 그리지 않음), 구매, 분류, 검색 상자·지우기, 쪽 이동, 닫기
    - 마우스 올림 → 게임 아이템 정보창(가격 계수 포함), 떠나면 닫기
+   - 강화(접두사): 콤보에 기본 + 그 아이템이 허용하는 접두사만(가격 배율 순), 접두사 가격·이름·정보창·구매(troop_add_item 접두사)
 4. 이중 적용 중단, 메뉴 구조가 다르면 중단, 입력 안 출력 중단.
 """
 import os
@@ -23,6 +24,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import uis_patch as U  # noqa: E402
+import imods as IM  # noqa: E402
 import pf_hooks as ph  # noqa: E402
 from port_items import KINDS, PortError  # noqa: E402
 from wbfmt import read_lines, write_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
@@ -48,13 +50,13 @@ ARITH = dict(add=lambda x, y: x + y, sub=lambda x, y: x - y, mul=lambda x, y: x 
 
 
 def items_of(d):
-    """item_kinds1.txt에서 (유형, 고유 여부, 이름, 값) 목록."""
+    """item_kinds1.txt에서 (유형, 고유 여부, 이름, 값, 접두사 비트) 목록."""
     out = []
     for ln in read_lines(os.path.join(d, 'item_kinds1.txt')):
         t = ln.split()
         if t and t[0].startswith('itm_'):
-            n = int(t[3]); f = int(t[4 + 2 * n]); val = int(t[6 + 2 * n])
-            out.append((f & 0xFF, bool(f & U.ITP_UNIQUE), t[1].replace('_', ' '), val))
+            n = int(t[3]); f = int(t[4 + 2 * n]); val = int(t[6 + 2 * n]); mask = int(t[7 + 2 * n])
+            out.append((f & 0xFF, bool(f & U.ITP_UNIQUE), t[1].replace('_', ' '), val, mask))
     return out
 
 
@@ -71,7 +73,7 @@ class VM:
         self.T = self.N['trp'].index(U.T); self.P = self.N['trp'].index('trp_player')
         self.GE = self.N['var'].index('g_encountered_party')
         self.vars, self.regs, self.strs, self.slots, self.inv, self.gold = {}, {}, {}, {}, {}, {}
-        self.free = 50; self.factor_calls = []; self.details = []; self.opened = []; self.closed = False
+        self.free = 50; self.added = []; self.combo = {}; self.factor_calls = []; self.details = []; self.opened = []; self.closed = False
         self.next_ov = 0; self.overlays = {}; self.texts = {}; self.colors = {}; self.trigger = (0, 0)
         self.qtext = {}
         for ln in read_lines(os.path.join(d, 'quick_strings.txt'))[1:]:
@@ -163,6 +165,8 @@ class VM:
                 cond = v(1) <= v(0) < v(2)
             elif n == 'troop_slot_eq':
                 cond = self.slots.get((v(0), v(1)), 0) == v(2)
+            elif n == 'item_has_modifier':
+                cond = bool(self.items[v(0)][4] >> v(1) & 1)
             elif n == 'item_has_property':
                 assert v(1) == U.ITP_UNIQUE; cond = self.items[v(0)][1]
             elif n == 'str_contains':
@@ -200,6 +204,8 @@ class VM:
                 self.strs[a[0]] = self.string(a[1])
             elif n == 'str_clear':
                 self.strs[a[0]] = ''
+            elif n == 'troop_add_item':
+                self.inv.setdefault(v(0), []).append(v(1)); self.added.append((v(1), v(2) if len(a) > 2 else 0)); self.free -= 1
             elif n == 'troop_add_items':
                 self.inv.setdefault(v(0), []).extend([v(1)] * v(2)); self.free -= v(2)
             elif n == 'store_troop_gold':
@@ -218,6 +224,10 @@ class VM:
                 self.opened.append(self.N['prsnt'][v(0)])
             elif n == 'presentation_set_duration':
                 self.closed = v(0) == 0
+            elif n == 'show_item_details_with_modifier':
+                self.details.append((v(0), v(1), v(3)))
+            elif n == 'overlay_add_item':
+                self.combo.setdefault(v(0), []).append(self.string(a[1]))
             elif n == 'show_item_details':
                 self.details.append((v(0), v(2)))
             elif n == 'close_item_details':
@@ -239,7 +249,7 @@ class VM:
             elif n in ('store_trigger_param_1', 'store_trigger_param_2'):
                 self.put(a[0], self.trigger[int(n[-1]) - 1], loc)
             elif n in ('set_fixed_point_multiplier', 'position_set_x', 'position_set_y', 'overlay_set_position', 'overlay_set_size',
-                       'overlay_add_item', 'overlay_set_val', 'overlay_get_position', 'overlay_set_alpha'):
+                       'overlay_set_val', 'overlay_get_position', 'overlay_set_alpha'):
                 pass
             else:
                 raise AssertionError(f'해석기에 없는 연산 {n}')
@@ -314,12 +324,15 @@ def main():
         temp = No['p'].index(U.TEMP_PARTY)
         for it in (want_of(1, 0, '')[0], want_of(12, 0, '')[0], 1500):
             vm.vars[vm.GE] = 77; vm.factor_calls = []
-            vm.run('uis_price', it)
+            vm.run('uis_price', it, 0)
             check(vm.regs[0] == max(1, items[it][3] * FACTOR // 100) and vm.regs[1] == FACTOR, f'가격 {it}: {vm.regs[0]}')
-            check(vm.factor_calls == [temp] and vm.vars[vm.GE] == 77, f'가격 계산 중 시세 대상 {vm.factor_calls} / 복원 {vm.vars[vm.GE]}')
+            for im in (IM.IMOD['lordly'], IM.IMOD['cracked'], IM.IMOD['masterwork'], IM.IMOD['rotten']):
+                vm.run('uis_price', it, im)
+                check(vm.regs[0] == max(1, items[it][3] * IM.IMODS[im][2] // 100 * FACTOR // 100), f'접두사 가격 {it}/{im}: {vm.regs[0]}')
+            check(vm.factor_calls and all(c == temp for c in vm.factor_calls) and vm.vars[vm.GE] == 77, f'가격 계산 중 시세 대상 {vm.factor_calls} / 복원 {vm.vars[vm.GE]}')
         # 구매
         it = want_of(1, 0, '')[3]; unit = max(1, items[it][3] * FACTOR // 100)
-        setslot('sel', it + 1); setslot('qty', 3); vm.gold[P] = unit * 3 + 5; vm.free = 10; vm.inv = {}
+        setslot('imod', 0); setslot('sel', it + 1); setslot('qty', 3); vm.gold[P] = unit * 3 + 5; vm.free = 10; vm.inv = {}
         vm.run('uis_buy')
         check(vm.inv.get(P) == [it] * 3 and vm.gold[P] == 5 and slot('res') == U.RES_OK and slot('res_total') == unit * 3, '구매 성공')
         vm.gold[P] = unit * 3 - 1; vm.inv = {}; vm.run('uis_buy')
@@ -372,6 +385,9 @@ def main():
         name_red = [o for o, c in vm.colors.items() if c == U.SEL_COLOR and vm.overlays[o][0] == 'text']
         check(len(sel_price) == 1 and len(sel_cell) == 5 and all(cells[2] < o < cells[3] for o in sel_cell) and len(name_red) == 1, f'선택 칸 강조 {len(sel_price)}/{sel_cell}/{len(name_red)}')
         check(icons.count(want[2]) == 2, '오른쪽 큰 아이콘')
+        box = vm.slots[(T, U.OV['imodbox'])]
+        allowed = [i for i in IM.SHOP_ORDER if i == 0 or items[want[2]][4] >> i & 1]
+        check(vm.combo.get(box) == ['강화: ' + IM.label(i) for i in allowed], f'강화 콤보 {vm.combo.get(box)}')
         unit = max(1, items[want[2]][3] * FACTOR // 100)
         sum_ov = vm.slots[(T, U.OV['sum'])]
         check(vm.texts.get(sum_ov) == f'합계 {unit} 디나르', f'합계 글자 {vm.texts.get(sum_ov)}')
@@ -389,6 +405,31 @@ def main():
         check(vm.inv.get(P) == [want[2]] and vm.gold[P] == 10 ** 6 - unit and vm.opened == [U.PRSNT], '구매 버튼')
         draw()
         check(any(kind == 'text' and t.startswith('샀습니다: ') and f'1개, {unit} 디나르' in t for kind, t in vm.overlays.values()), '구매 결과 글자')
+        # 강화: 위엄 있는 투구를 골라 이름·가격·정보창·구매 확인
+        helm = next(i for i in want_of(8, 0, '') if items[i][4] >> IM.IMOD['lordly'] & 1)
+        setslot('cat', 8); setslot('page', want_of(8, 0, '').index(helm) // U.PER); setslot('sel', helm + 1); setslot('imod', 0); setslot('qty', 2)
+        vm.combo = {}; draw(); box = vm.slots[(T, U.OV['imodbox'])]
+        allowed = [i for i in IM.SHOP_ORDER if i == 0 or items[helm][4] >> i & 1]
+        check(vm.combo[box] == ['강화: ' + IM.label(i) for i in allowed] and IM.IMOD['lordly'] in allowed, '투구 강화 콤보')
+        vm.opened = []
+        vm.trig(trig[-62.0], box, allowed.index(IM.IMOD['lordly']))
+        check(slot('imod') == IM.IMOD['lordly'] and vm.opened == [U.PRSNT], '강화 고르기')
+        draw()
+        lunit = max(1, items[helm][3] * 1150 // 100 * FACTOR // 100)
+        texts = [t for k_, t in vm.overlays.values() if k_ == 'text']
+        check(f'위엄 있는 {items[helm][2]}' in texts and f'개당 {lunit} 디나르' in texts, f'강화 이름·가격 {lunit}')
+        check(vm.texts.get(vm.slots[(T, U.OV['sum'])]) == f'합계 {lunit * 2} 디나르', '강화 합계')
+        vm.details = []
+        vm.trig(trig[-63.0], vm.slots[(T, U.OV['bigicon'])], 0); vm.trig(trig[-63.0], vm.slots[(T, U.OV['bigicon'])], 1)
+        check(vm.details == [(helm, IM.IMOD['lordly'], FACTOR), None], f'강화 정보창 {vm.details}')
+        vm.gold[P] = 10 ** 9; vm.free = 20; vm.added = []
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['buy'])], 0)
+        check(vm.added == [(helm, IM.IMOD['lordly'])] * 2 and vm.gold[P] == 10 ** 9 - lunit * 2 and slot('res_imod') == IM.IMOD['lordly'], '강화 구매')
+        draw()
+        check(any(k_ == 'text' and t.startswith(f'샀습니다: 위엄 있는 {items[helm][2]} 2개') for k_, t in vm.overlays.values()), '강화 구매 결과 글자')
+        vm.trig(trig[-62.0], vm.slots[(T, U.OVC)], 0)
+        check(slot('imod') == 0, '다른 칸을 고르면 강화 초기화')
+        setslot('cat', 1); setslot('page', 0); setslot('sel', want[2] + 1); draw()
         # 마우스 올림
         vm.details = []
         vm.trig(trig[-63.0], vm.slots[(T, U.MSH + 5)], 0)

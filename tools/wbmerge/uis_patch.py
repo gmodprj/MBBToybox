@@ -4,7 +4,10 @@
 
 - 한 화면 상점(prsnt_uis_main): 위쪽 분류·범위·이름 검색, 왼쪽 아이템 칸 격자(7 x 5 = 35개, 칸 안에 아이콘 + 가격),
   칸에 마우스를 올리면 게임 기본 아이템 정보창(show_item_details, 능력치·가격), 칸을 누르면 오른쪽에 선택 아이템
-  (큰 아이콘·이름·종류·개당 가격·수량·합계·구매 후 소지금·인벤토리 빈칸)과 '구매' 버튼, 아래 쪽 이동과 닫기.
+  (큰 아이콘·이름·종류·강화(접두사)·개당 가격·수량·합계·구매 후 소지금·인벤토리 빈칸)과 '구매' 버튼, 아래 쪽 이동과 닫기.
+- 강화(접두사): 선택 아이템이 허용하는 접두사(item_has_modifier)만 콤보에 나온다. 가격은 접두사 배율(imods.py, 엔진
+  Data/item_modifiers.txt)을 곱하고, 큰 아이콘에 마우스를 올리면 show_item_details_with_modifier로 접두사 능력치를 보여 주며,
+  구매는 troop_add_item(플레이어, 아이템, 접두사)를 수량만큼 반복한다.
   칸은 이미지 버튼(mesh_inv_slot) + 아이템 아이콘(create_mesh_overlay_with_item_id) + 칸 안 가격. 선택한 칸은 칸 색과 노란 가격.
   (mp_inventory_slot 메시는 싱글 게임에서 보이지 않았다, 2026-11-25 실측)
 - 구매: 개당 가격 = 아이템 값 x game_get_item_buy_price_factor / 100(거래 화면과 같은 가격 규칙, 거래 스킬·Pendor Tweaks
@@ -29,19 +32,21 @@ from wbfmt import read_lines, write_lines, load_names, block_tokens  # noqa: E40
 from port_items import split_tail, PortError, KINDS  # noqa: E402
 from pf_settings import txt, font_ok  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
+import imods as IM  # noqa: E402
 
 T = 'trp_find_item_cheat'
 TEMP_PARTY = 'p_temp_party'
 COLS, ROWS = 7, 5
 PER = COLS * ROWS                          # 한 쪽 칸 수
 SLOT = dict(cat=200, page=201, total=202, uniq=203, init=206, hasq=207, sel=208, qty=209,
-            res=216, res_qty=217, res_total=218, cells=219)
+            res=216, res_qty=217, res_total=218, cells=219, imod=228, res_imod=336)
 OV = dict(cat=210, uniq=211, box=212, find=213, clear=214, close=215, prev=220, next=221, buy=222, qtybox=223,
-          sum=224, after=225, free=226)
+          sum=224, after=225, free=226, bigicon=227, imodbox=338)
 OVC, MSH, ITM = 230, 230 + PER, 230 + 2 * PER     # 칸 버튼·아이콘 오버레이, 칸 아이템(각 PER개)
-SLOT_END = ITM + PER
+IMAP = 340                                 # 강화 콤보 순번 → 접두사 번호(최대 43개)
+SLOT_END = IMAP + IM.N_IMODS
 QREG = 70                                  # 검색어 문자열 레지스터(기존 스크립트·화면이 쓰지 않는 번호, 시험에서 확인)
-INIT_VERSION = 2
+INIT_VERSION = 3
 ITP_UNIQUE = 0x1000
 QTY_MAX = 100
 ELSE = 'else_try_begin'
@@ -81,7 +86,10 @@ TEXTS = [('title', '{!}전체 아이템 상점        소지금 {reg2} 디나르
          ('kind', '{!}종류: {s2}'), ('unit', '{!}개당 {reg6} 디나르'), ('qty', '{!}수량'),
          ('sum', '{!}합계 {reg7} 디나르'), ('after', '{!}구매 후 소지금 {reg8} 디나르'), ('free', '{!}인벤토리 빈칸 {reg9}칸'),
          ('ok', '{!}샀습니다: {s3} {reg10}개, {reg11} 디나르'), ('no_gold', '{!}소지금이 부족합니다'),
-         ('no_space', '{!}인벤토리 빈칸이 부족합니다')]
+         ('no_space', '{!}인벤토리 빈칸이 부족합니다'), ('prename', '{!}{s4} {s1}'),
+         ('ench_hint', '{!}강화(접두사): 큰 아이콘에 마우스를 올리면 접두사 능력치')]
+TEXTS += [(f'im{i}', '{!}강화: ' + IM.label(i)) for i in range(IM.N_IMODS)]
+TEXTS += [(f'pre{i}', '{!}' + IM.IMODS[i][1]) for i in range(1, IM.N_IMODS)]
 TEXTS += [(f'cat{j}', '{!}' + c[0]) for j, c in enumerate(CATS)]
 TEXTS += [(f'scope{j}', '{!}' + s) for j, s in enumerate(SCOPES)]
 TEXTS += [(f'type{j}', '{!}' + s) for j, s in enumerate(TYPE_NAMES)]
@@ -128,6 +136,14 @@ def py_match(i, itype, name, unique, cat, uniq_only, query, excl):
 
 def s(*a):
     return ' '.join(str(x) for x in a)
+
+
+def prefix(imod_local):
+    """s1(아이템 이름) 앞에 imod 접두사를 붙인다(s4 사용). 기본(0)이면 그대로."""
+    out = ['try_begin', f'gt {imod_local} 0']
+    for i in range(1, IM.N_IMODS):
+        out += ['try_begin', f'eq {imod_local} {i}', f'str_store_string 4 qstr_uis_pre{i}', 'end_try']
+    return out + ['str_store_string 1 qstr_uis_prename', 'end_try']
 
 
 def slot_get(dst, k):
@@ -203,7 +219,7 @@ def build(src, out):
     load_query = ['assign :l9 0', 'try_begin', s('troop_slot_eq', T, SLOT['hasq'], 1), f'!str_is_empty {QREG}', f'str_store_string 9 {QREG}',
                   'assign :l9 1', 'end_try']
     init = ['try_begin', s('!troop_slot_eq', T, SLOT['init'], INIT_VERSION)]
-    init += [slot_set(k, 0) for k in ('cat', 'page', 'uniq', 'hasq', 'sel', 'res')] + [slot_set('qty', 1)]
+    init += [slot_set(k, 0) for k in ('cat', 'page', 'uniq', 'hasq', 'sel', 'res', 'imod', 'res_imod')] + [slot_set('qty', 1)]
     init += [f'str_clear {QREG}', slot_set('init', INIT_VERSION), 'end_try']
     count = load_query + ['assign :l0 0', f'try_for_range :l2 1 {n_items}', 'call_script uis_match :l2 :l9',
                           'try_begin', 'eq reg0 1', 'val_add :l0 1', 'end_try', 'end_try',
@@ -211,21 +227,28 @@ def build(src, out):
                           # 쪽 범위를 결과에 맞춘다: 0 <= page <= (total-1)/PER
                           f'store_add :l1 :l0 {PER - 1}', f'val_div :l1 {PER}', 'val_sub :l1 1', 'val_max :l1 0',
                           slot_get(':l3', 'page'), 'val_min :l3 :l1', 'val_max :l3 0', slot_set('page', ':l3'), 'assign reg0 :l0']
-    # uis_price(item) → reg0 개당 가격, reg1 가격 계수(%)
-    price = ['store_script_param_1 :l0', 'assign :l1 g_encountered_party', s('assign', 'g_encountered_party', TEMP_PARTY),
-             'call_script game_get_item_buy_price_factor :l0', 'assign :l2 reg0', 'assign g_encountered_party :l1',
-             'store_item_value :l3 :l0', 'val_mul :l3 :l2', 'val_div :l3 100', 'val_max :l3 1', 'assign reg0 :l3', 'assign reg1 :l2']
+    # uis_price(item, imod) → reg0 개당 가격 = 값 x 접두사 배율 x 가격 계수, reg1 가격 계수(%)
+    price = ['store_script_param_1 :l0', 'store_script_param_2 :l5', 'assign :l4 100']
+    for i, (_, _, pct, _) in enumerate(IM.IMODS):
+        if pct != 100:
+            price += ['try_begin', f'eq :l5 {i}', f'assign :l4 {pct}', 'end_try']
+    price += ['assign :l1 g_encountered_party', s('assign', 'g_encountered_party', TEMP_PARTY),
+              'call_script game_get_item_buy_price_factor :l0', 'assign :l2 reg0', 'assign g_encountered_party :l1',
+              'store_item_value :l3 :l0', 'val_mul :l3 :l4', 'val_div :l3 100', 'val_mul :l3 :l2', 'val_div :l3 100',
+              'val_max :l3 1', 'assign reg0 :l3', 'assign reg1 :l2']
     buy = [slot_get(':l0', 'sel'), 'try_begin', 'gt :l0 0', 'val_sub :l0 1',
-           slot_get(':l1', 'qty'), 'val_max :l1 1', 'call_script uis_price :l0', 'store_mul :l2 reg0 :l1',
+           slot_get(':l1', 'qty'), 'val_max :l1 1', slot_get(':l5', 'imod'), 'call_script uis_price :l0 :l5', 'store_mul :l2 reg0 :l1',
            'store_troop_gold :l3 trp_player', 'store_free_inventory_capacity :l4 trp_player',
            'try_begin', '!ge :l3 :l2', slot_set('res', RES_GOLD),
            ELSE, '!ge :l4 :l1', slot_set('res', RES_SPACE),
-           ELSE, 'troop_add_items trp_player :l0 :l1', 'troop_remove_gold trp_player :l2',
-           slot_set('res', RES_OK), slot_set('res_qty', ':l1'), slot_set('res_total', ':l2'), 'end_try', 'end_try']
+           ELSE, 'try_for_range :l6 0 :l1', 'troop_add_item trp_player :l0 :l5', 'end_try', 'troop_remove_gold trp_player :l2',
+           slot_set('res', RES_OK), slot_set('res_qty', ':l1'), slot_set('res_total', ':l2'), slot_set('res_imod', ':l5'),
+           'end_try', 'end_try']
     # uis_totals: 선택 아이템의 합계·구매 후 소지금·인벤토리 빈칸 글자를 수량에 맞춰 바꾼다(화면을 다시 그리지 않음)
     red = ERR_COLOR
     totals = [slot_get(':l0', 'sel'), 'try_begin', 'gt :l0 0', 'val_sub :l0 1', slot_get(':l1', 'qty'), 'val_max :l1 1',
-              'call_script uis_price :l0', 'store_mul :l2 reg0 :l1', 'store_troop_gold :l3 trp_player', 'store_sub :l4 :l3 :l2',
+              slot_get(':l7', 'imod'), 'call_script uis_price :l0 :l7', 'store_mul :l2 reg0 :l1',
+              'store_troop_gold :l3 trp_player', 'store_sub :l4 :l3 :l2',
               'store_free_inventory_capacity :l5 trp_player',
               'assign reg7 :l2', 'str_store_string 1 qstr_uis_sum', s('troop_get_slot', ':l6', T, OV['sum']), 'overlay_set_text :l6 1',
               'assign reg8 :l4', 'str_store_string 1 qstr_uis_after', s('troop_get_slot', ':l6', T, OV['after']), 'overlay_set_text :l6 1',
@@ -315,7 +338,7 @@ def build(src, out):
              f'store_add :l19 :l12 {MSH}', s('troop_set_slot', T, ':l19', 'reg1'),
              f'store_add :l19 :l12 {ITM}', s('troop_set_slot', T, ':l19', ':l2'),
              # 가격: 칸 안 아래쪽, 밝은 글씨(선택 칸은 노란색)
-             'call_script uis_price :l2', 'assign reg3 reg0',
+             'call_script uis_price :l2 0', 'assign reg3 reg0',
              'create_text_overlay reg1 qstr_uis_num 16', *size('reg1', PRICE_SIZE),
              'try_begin', 'eq :l18 :l15', f'overlay_set_color reg1 {SEL_PRICE}', ELSE, f'overlay_set_color reg1 {PRICE_COLOR}', 'end_try',
              f'store_add :l21 :l17 {PRICE_DY}', 'position_set_x 1 :l20', 'position_set_y 1 :l21', 'overlay_set_position reg1 1',
@@ -327,27 +350,37 @@ def build(src, out):
              'assign reg3 :l40', 'assign reg4 :l41', 'assign reg5 :l42', *text('page', 330, 52, sz=850),
              'try_begin', '!ge :l41 :l42', *button('next', 'next', 550, 42), ELSE, s('troop_set_slot', T, OV['next'], -1), 'end_try']
     # 오른쪽: 선택 아이템
-    load += [slot_get(':l30', 'sel'), s('troop_set_slot', T, OV['buy'], -1), s('troop_set_slot', T, OV['qtybox'], -1),
+    load += [slot_get(':l30', 'sel'), *[s('troop_set_slot', T, OV[k], -1) for k in ('buy', 'qtybox', 'bigicon', 'imodbox')],
              'try_begin', 'gt :l30 0', 'val_sub :l30 1',
-             'str_store_item_name 1 :l30', *text('name', PANEL_X, 525, sz=1000, color=SEL_COLOR),
-             'create_mesh_overlay_with_item_id reg1 :l30', *size('reg1', 1300), *place('reg1', PANEL_X, 445),
-             'call_script uis_price :l30', 'assign :l35 reg0', 'item_get_type :l31 :l30', 'str_store_string 2 qstr_uis_type0']
+             slot_get(':l39', 'imod'), 'str_store_item_name 1 :l30', *prefix(':l39'),
+             *text('name', PANEL_X, 530, sz=1000, color=SEL_COLOR),
+             'create_mesh_overlay_with_item_id reg1 :l30', *size('reg1', 1200), *place('reg1', PANEL_X, 455), keep('bigicon'),
+             'call_script uis_price :l30 :l39', 'assign :l35 reg0', 'item_get_type :l31 :l30', 'str_store_string 2 qstr_uis_type0']
     for j in range(1, len(TYPE_NAMES)):
         load += ['try_begin', f'eq :l31 {j}', f'str_store_string 2 qstr_uis_type{j}', 'end_try']
     load += [slot_get(':l32', 'qty'), 'val_max :l32 1', 'assign reg6 :l35',
-             *text('kind', PANEL_X, 372, sz=900), *text('unit', PANEL_X, 346, sz=900),
-             *text('qty', PANEL_X - 60, 310, sz=900), f'create_number_box_overlay reg1 1 {QTY_MAX + 1}', keep('qtybox'),
-             *place('reg1', PANEL_X + 10, 305), 'overlay_set_val reg1 :l32',
-             *text('num', PANEL_X, 270, sz=900), keep('sum'), *text('num', PANEL_X, 245, sz=900), keep('after'),
-             *text('num', PANEL_X, 220, sz=900), keep('free'), 'call_script uis_totals',
-             *button('buy', 'buy', PANEL_X, 160),
+             *text('kind', PANEL_X, 388, sz=900),
+             # 강화 콤보: 기본 + 이 아이템이 허용하는 접두사(item_has_modifier), 가격 배율 낮은 것부터
+             'create_combo_label_overlay reg1', keep('imodbox'), *place('reg1', PANEL_X, 350), 'assign :l36 0', 'assign :l38 0',
+             *[x for i in IM.SHOP_ORDER for x in (
+                 ['try_begin'] + ([] if i == 0 else [f'item_has_modifier :l30 {i}']) +
+                 [f'overlay_add_item reg1 qstr_uis_im{i}', f'store_add :l37 :l36 {IMAP}', s('troop_set_slot', T, ':l37', i),
+                  'try_begin', f'eq :l39 {i}', 'assign :l38 :l36', 'end_try', 'val_add :l36 1', 'end_try'])],
+             'overlay_set_val reg1 :l38', *text('ench_hint', PANEL_X, 322, sz=700),
+             *text('unit', PANEL_X, 296, sz=900),
+             *text('qty', PANEL_X - 60, 264, sz=900), f'create_number_box_overlay reg1 1 {QTY_MAX + 1}', keep('qtybox'),
+             *place('reg1', PANEL_X + 10, 259), 'overlay_set_val reg1 :l32',
+             *text('num', PANEL_X, 230, sz=900), keep('sum'), *text('num', PANEL_X, 208, sz=900), keep('after'),
+             *text('num', PANEL_X, 186, sz=900), keep('free'), 'call_script uis_totals',
+             *button('buy', 'buy', PANEL_X, 140),
              ELSE, *text('hint', PANEL_X, 450, sz=850), 'end_try',
              # 최근 결과
              slot_get(':l33', 'res'),
-             'try_begin', f'eq :l33 {RES_OK}', slot_get(':l34', 'sel'), 'val_sub :l34 1', 'str_store_item_name 3 :l34',
-             slot_get('reg10', 'res_qty'), slot_get('reg11', 'res_total'), *text('ok', PANEL_X, 120, sz=850, color=OK_COLOR),
-             ELSE, f'eq :l33 {RES_GOLD}', *text('no_gold', PANEL_X, 120, sz=850, color=ERR_COLOR),
-             ELSE, f'eq :l33 {RES_SPACE}', *text('no_space', PANEL_X, 120, sz=850, color=ERR_COLOR), 'end_try',
+             'try_begin', f'eq :l33 {RES_OK}', slot_get(':l34', 'sel'), 'val_sub :l34 1', 'str_store_item_name 1 :l34',
+             slot_get(':l39', 'res_imod'), *prefix(':l39'), 'str_store_string 3 1',
+             slot_get('reg10', 'res_qty'), slot_get('reg11', 'res_total'), *text('ok', PANEL_X, 100, sz=800, color=OK_COLOR),
+             ELSE, f'eq :l33 {RES_GOLD}', *text('no_gold', PANEL_X, 100, sz=850, color=ERR_COLOR),
+             ELSE, f'eq :l33 {RES_SPACE}', *text('no_space', PANEL_X, 100, sz=850, color=ERR_COLOR), 'end_try',
              *button('close', 'close', PANEL_X, 42)]
     close = ['close_item_details', 'presentation_set_duration 0']
     reload_ = ['close_item_details', f'start_presentation {PRSNT}']
@@ -365,20 +398,27 @@ def build(src, out):
           ELSE, ov('qtybox'), 'eq :l0 :l2', 'assign :l3 :l1', 'val_max :l3 1', f'val_min :l3 {QTY_MAX}',
           slot_set('qty', ':l3'), 'call_script uis_totals',
           ELSE, ov('buy'), 'eq :l0 :l2', 'call_script uis_buy', *reload_,
+          ELSE, ov('imodbox'), 'eq :l0 :l2', f'store_add :l3 :l1 {IMAP}', s('troop_get_slot', ':l3', T, ':l3'),
+          slot_set('imod', ':l3'), slot_set('res', 0), *reload_,
           ELSE, ov('close'), 'eq :l0 :l2', *close,
           ELSE, slot_get(':l4', 'cells'), 'try_for_range :l5 0 :l4', f'store_add :l6 :l5 {OVC}', s('troop_slot_eq', T, ':l6', ':l0'),
           f'store_add :l6 :l5 {ITM}', s('troop_get_slot', ':l7', T, ':l6'), 'val_add :l7 1',
-          slot_set('sel', ':l7'), slot_set('qty', 1), slot_set('res', 0), *reload_, 'end_try',
+          slot_set('sel', ':l7'), slot_set('qty', 1), slot_set('imod', 0), slot_set('res', 0), *reload_, 'end_try',
           'end_try']
     # 마우스 올림: 게임 기본 아이템 정보창
-    hover = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', slot_get(':l4', 'cells'),
+    hover = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
+             'try_begin', s('troop_get_slot', ':l2', T, OV['bigicon']), 'eq :l0 :l2',
+             'try_begin', 'eq :l1 0', slot_get(':l7', 'sel'), 'val_sub :l7 1', slot_get(':l3', 'imod'),
+             'overlay_get_position 0 :l0', 'call_script uis_price :l7 :l3', 'show_item_details_with_modifier :l7 :l3 0 reg1',
+             ELSE, 'close_item_details', 'end_try', 'end_try',
+             slot_get(':l4', 'cells'),
              'try_for_range :l5 0 :l4', 'assign :l8 0',
              f'store_add :l6 :l5 {OVC}', 'try_begin', s('troop_slot_eq', T, ':l6', ':l0'), 'assign :l8 1', 'end_try',
              f'store_add :l6 :l5 {MSH}', 'try_begin', s('troop_slot_eq', T, ':l6', ':l0'), 'assign :l8 1', 'end_try',
              'eq :l8 1',
              'try_begin', 'eq :l1 0', f'store_add :l6 :l5 {ITM}', s('troop_get_slot', ':l7', T, ':l6'),
              f'store_add :l6 :l5 {MSH}', s('troop_get_slot', ':l9', T, ':l6'), 'overlay_get_position 0 :l9',
-             'call_script uis_price :l7', 'show_item_details :l7 0 reg1',
+             'call_script uis_price :l7 0', 'show_item_details :l7 0 reg1',
              ELSE, 'close_item_details', 'end_try', 'end_try']
     Pl = read_lines(os.path.join(out, 'presentations.txt')); pb, pt = split_tail(Pl)
     pid = len(N['prsnt'])

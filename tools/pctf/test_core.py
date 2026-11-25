@@ -19,6 +19,8 @@ SAMPLE = [1190, 1469, 822, 541, 748]
 STARTER = [737, 1392]
 ITEM_TYPES = {823: 12, 1190: 2, 1469: 7, 822: 12, 541: 13, 748: 14, 737: 14, 1392: 4, 100: 2, 101: 2, 102: 2, 103: 1, 104: 2}
 UNIQUE = {101}
+# 아이템별 허용 접두사(시험용): 1190 검(걸작 17·균형 13·단련 14), 541 몸통(위엄 29·강화 27·두꺼운 25), 823·822 머리(위엄·강화), 104 검(균형만)
+ITEM_IMODS = {1190: {13, 14, 17}, 541: {25, 27, 29}, 823: {27, 29}, 822: {27, 29}, 104: {13}}
 EXCLUDED = [(102, 103)]
 WARDROBE, DUMMY = HOLDERS + C.POOL, HOLDERS + C.POOL + 1
 CAPACITY = 25
@@ -72,6 +74,7 @@ class VM:
         self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, Worn(self)
         self.strs, self.msgs = {}, []
         self.gear, self.player, self.screen = {}, 0, None
+        self.gmod, self.added = {}, []     # 칸 접두사, troop_add_item 기록(병종, 아이템, 접두사)
         self.upg = {}
         self.trigger, self.opened, self.closed, self.menu = 0, [], False, None
         self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}
@@ -175,6 +178,13 @@ class VM:
                 self.put(a[0], self.slot(v(2)), loc)
             elif n == 'item_get_type':
                 self.put(a[0], ITEM_TYPES.get(v(1), 11), loc)
+            elif n == 'item_has_modifier':
+                if (v(1) in ITEM_IMODS.get(v(0), set())) == neg:
+                    raise Fail
+            elif n == 'troop_set_inventory_slot_modifier':
+                self.gmod[(v(0), v(1))] = v(2)
+            elif n == 'troop_get_inventory_slot_modifier':
+                self.put(a[0], self.gmod.get((v(1), v(2)), 0), loc)
             elif n == 'item_has_property':
                 if (v(0) in UNIQUE) == neg:
                     raise Fail
@@ -205,6 +215,7 @@ class VM:
             elif n == 'troop_clear_inventory':      # 엔진처럼 착용 칸은 비우지 않는다
                 self.inv[v(0)] = []
             elif n == 'troop_add_item':
+                self.added.append((v(0), v(1), v(2) if len(a) > 2 else 0))
                 self.inv.setdefault(v(0), []).append(v(1))
             elif n == 'troop_equip_items':          # 엔진처럼 빈 착용 칸만 채운다(찬 칸은 유지)
                 rest = []
@@ -1910,6 +1921,39 @@ def equipment_tests():
     assert field(vm, 0, C.F_EQUIP_SET) == 0 and vm.equip[POOL] == STARTER
     vm.run('pctf_validate')
     assert vm.regs[0] == 0
+
+    # 강화(접두사): 후보 채우기, 회수·저장(아이템+1 + 접두사 x 65536), 입히기, 다시 열기, 검증
+    M, LORD, REINF, MASTER = C.IMOD_MUL, 29, 27, 17
+    vm.slots[C.UI_EQ_IMOD] = LORD; vm.added = []
+    vm.run('pctf_eq_open', 9 - 1)     # 몸통
+    w = [(i, m) for t, i, m in vm.added if t == WARDROBE]
+    assert (541, LORD) in w and all(m in (0, LORD) for _, m in w), w
+    assert all(m == 0 for i, m in w if LORD not in ITEM_IMODS.get(i, set())), '지원하지 않는 아이템은 기본'
+    vm.slots[C.UI_EQ_IMOD] = -1; vm.added = []
+    vm.run('pctf_eq_open', 0)         # 한손: 최고 등급 = 걸작(17.5배)
+    w = dict((i, m) for t, i, m in vm.added if t == WARDROBE)
+    assert w.get(1190) == MASTER and w.get(104) == 13 and w.get(100) == 0, w
+    vm.gear[(DUMMY, 0)] = 1190; vm.gmod[(DUMMY, 0)] = MASTER
+    vm.gear[(DUMMY, 5)] = 541; vm.gmod[(DUMMY, 5)] = LORD
+    vm.gear[(DUMMY, 4)] = 822; vm.gmod[(DUMMY, 4)] = 0
+    vm.run('pctf_eq_collect')
+    assert field(vm, 0, C.F_EQUIP) == 1191 + MASTER * M and field(vm, 0, C.F_EQUIP + 5) == 542 + LORD * M
+    assert field(vm, 0, C.F_EQUIP + 4) == 823
+    assert vm.gear[(POOL, 0)] == 1190 and vm.gmod[(POOL, 0)] == MASTER and vm.gmod[(POOL, 5)] == LORD and vm.gmod[(POOL, 4)] == 0
+    vm.run('pctf_validate')
+    assert vm.regs[0] == 0, '접두사 붙은 장비도 검증 통과'
+    vm.gmod.clear(); vm.run('pctf_eq_open', 0)
+    assert vm.gear[(DUMMY, 0)] == 1190 and vm.gmod[(DUMMY, 0)] == MASTER and vm.gmod[(DUMMY, 5)] == LORD, '다시 열면 대역이 접두사째 입는다'
+    vm.run('pctf_eq_collect')
+    want = dict(vm.gmod)
+    vm.gmod.clear(); vm.simulate_reload()
+    assert vm.gmod[(POOL, 0)] == MASTER and vm.gmod[(POOL, 5)] == LORD, '재로드 때 접두사 다시 적용'
+    slot = C.PROFILE_BASE + C.F_EQUIP + 5
+    good = vm.slots[slot]
+    vm.slots[slot] = 542 + 43 * M; vm.run('pctf_validate'); assert vm.regs[0] > 0, '없는 접두사 번호'
+    vm.slots[slot] = 0 + LORD * M; vm.run('pctf_validate'); assert vm.regs[0] > 0, '아이템 없는 접두사'
+    vm.slots[slot] = good; vm.run('pctf_validate'); assert vm.regs[0] == 0
+    vm.slots[C.UI_EQ_IMOD] = 0
 
 
 def equip_copy_tests():
