@@ -74,6 +74,9 @@ UW_MAX_COST, UW_MAX_WAGE = 100000, 10000
 # Pool 병종은 빌드 때 레벨 1로 두고, 목표 레벨(0은 지정 없음)을 Pool마다 1칸에 둬 세이브를 불러올 때도 그 레벨까지 올린다.
 LV_BASE = UW_BASE + POOL * UW_STRIDE
 LV_MAX = 63
+# 병종별 승급 경험치(1명이 승급하는 데 필요한 경험치, 0은 게임 기본 = game_get_upgrade_xp의 레벨 공식). Pool마다 1칸.
+UXP_BASE = LV_BASE + POOL
+UXP_MAX = 1000000
 WS_LV_BUF, WS_LV_POOL = 14026, 14027      # 공방 레벨 입력(적용 전), 입력 대상 Pool + 1
 # 강화 등급 메뉴(14개 + 돌아가기). 지원하지 않는 아이템은 기본으로 들어간다. 능력치는 imods.STATS(StrategyWiki)
 ENCHANTS = (('기본 (접두사 없음)', 0), ('최고 등급 (아이템마다 가장 좋은 접두사)', -1),
@@ -161,7 +164,8 @@ WS_OV = 14010                           # 공방 추가 겹침 ID
 WK_FTREE, WK_FTYPE, WK_FPROF, WK_SEARCH, WK_FIND, WK_CLEAR, WK_PREV, WK_NEXT, WK_OK, WK_CANCEL, WK_REVERT = range(11)
 WK_UCOST, WK_WAGE = 11, 12          # 승급 비용·주급 숫자 상자(바로 저장)
 WK_LV, WK_LV_UP = 13, 14            # 레벨 숫자 상자(입력 보관), 레벨 올리기
-WS_KEYS = 15
+WK_UXP = 15                         # 승급 경험치 숫자 상자(바로 저장)
+WS_KEYS = 16
 WS_MAP, WS_ROWS = 14030, 30             # 걸러진 Pool 번호 목록, 목록 한 쪽 크기
 WS_TABS = ('전체', '트리 소속', '미소속')
 WS_PROFS = ('전체', '편집함', '기본값')
@@ -259,7 +263,9 @@ QSTR = {
     'ws_wage_hint': '{!}0 = 게임 기본',
     'ws_level': '{!}레벨',
     'ws_lv_up': '{!}레벨 올리기',
-    'ws_lv_hint': '{!}지금 {reg1}, 올리기만 가능(최대 63)',
+    'ws_lv_hint': '{!}지금 {reg1}',
+    'ws_uxp': '{!}승급 경험치',
+    'ws_uxp_hint': '{!}0 = 게임 기본',
     'ws_lv_low': '{!}레벨은 낮출 수 없습니다(지금 {reg1}). 엔진에 레벨을 내리는 연산이 없습니다',
     'ws_lv_done': '{!}{s1}: 레벨 {reg1}',
     'ws_applied': '{!}이름·유형을 적용했습니다',
@@ -576,7 +582,7 @@ def check_slot_ranges():
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
               ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_OFF + 1),
               ('equip_editor', EQX, X_END), ('up_wage', UW_BASE, UW_BASE + POOL * UW_STRIDE),
-              ('level', LV_BASE, LV_BASE + POOL), ('ws_lv', WS_LV_BUF, WS_LV_POOL + 1)]
+              ('level', LV_BASE, LV_BASE + POOL), ('upgrade_xp', UXP_BASE, UXP_BASE + POOL), ('ws_lv', WS_LV_BUF, WS_LV_POOL + 1)]
     ranges.sort(key=lambda r: r[1])
     for (n1, a1, b1), (n2, a2, b2) in zip(ranges, ranges[1:]):
         if a2 < b1:
@@ -785,6 +791,7 @@ def build_scripts(o, c):
         op('store_mul', L(7), L(0), UW_STRIDE), op('val_add', L(7), UW_BASE),     # 승급 비용·주급도 기본으로
         op('troop_set_slot', D, L(7), 0), op('val_add', L(7), 1), op('troop_set_slot', D, L(7), 0),
         op('store_add', L(7), L(0), LV_BASE), op('troop_set_slot', D, L(7), 0),     # 목표 레벨(이미 오른 레벨은 엔진이 못 내림)
+        op('store_add', L(7), L(0), UXP_BASE), op('troop_set_slot', D, L(7), 0),    # 승급 경험치
     ]
 
     clone = [
@@ -812,6 +819,8 @@ def build_scripts(o, c):
         op('store_add', L(9), L(0), c['pool']), op('store_character_level', L(6), L(9)), op('val_max', L(5), L(6)),
         op('store_add', L(8), L(1), LV_BASE), op('troop_set_slot', D, L(8), L(5)),
         op('call_script', sid['pctf_lv_apply'], L(1)),
+        op('store_add', L(8), L(0), UXP_BASE), op('troop_get_slot', L(5), D, L(8)),     # 승급 경험치
+        op('store_add', L(8), L(1), UXP_BASE), op('troop_set_slot', D, L(8), L(5)),
     ]
 
     selected = [    # 화면에서 선택한 Pool 번호를 reg0에 돌려준다. 공방 목록 선택(WS_POOL)이 우선이다.
@@ -1766,7 +1775,7 @@ def build_scripts(o, c):
         op('try_end'),
     ]
     reset.append(op('call_script', sid['pctf_g_seed']))
-    reset += [op('try_for_range', L(0), UW_BASE, LV_BASE + POOL), op('troop_set_slot', D, L(0), 0), op('try_end')]
+    reset += [op('try_for_range', L(0), UW_BASE, UXP_BASE + POOL), op('troop_set_slot', D, L(0), 0), op('try_end')]
     reset.append(op('troop_set_slot', D, UI_E_DIRTY, 0))
     reset += [op('troop_set_slot', D, R_BASE + k, 0) for k in range(MAX_TREES * R_STRIDE)]
     reset += [op('troop_set_slot', D, ACTIVE_TREE, 0), op('troop_set_slot', D, UI_T_PAGE, 0)]
@@ -1787,7 +1796,8 @@ SHARED_RANGES = ((S_ENABLED, S_TREES + 1), (TREE_BASE, TREE_BASE + TREES * TREE_
                  (PROFILE_BASE, PROFILE_BASE + POOL * PROFILE_STRIDE), (G_TREE_BASE, G_TREE_BASE + MAX_TREES),
                  (G_NODE_BASE, G_NODE_BASE + POOL * G_NODE_STRIDE), (R_BASE, R_BASE + MAX_TREES * R_STRIDE),
                  (SET_COST, SET_COST + 1), (ACTIVE_TREE, ACTIVE_TREE + 1), (PS_BASE, PS_BASE + PRESETS * PS_STRIDE),
-                 (UW_BASE, UW_BASE + POOL * UW_STRIDE), (LV_BASE, LV_BASE + POOL))
+                 (UW_BASE, UW_BASE + POOL * UW_STRIDE), (LV_BASE, LV_BASE + POOL),
+                 (UXP_BASE, UXP_BASE + POOL))
 X_KEY, X_VAL = 20, 21       # 키와 이름 문자열 레지스터(화면 문구가 쓰는 s1~s15와 분리)
 
 
@@ -2105,8 +2115,13 @@ def build_workshop(o, c, prsnt):
         op('create_text_overlay', L(9), q['ws_level'], 0), *place(L(9), 40, 177),
         op('create_number_box_overlay', L(9), 1, LV_MAX + 1), op('troop_set_slot', D, WS_OV + WK_LV, L(9)),
         *place(L(9), 200, 170), op('overlay_set_val', L(9), L(49)),
-        *wbutton(WK_LV_UP, 'ws_lv_up', 420, 160),
-        op('assign', reg(1), L(48)), op('create_text_overlay', L(9), q['ws_lv_hint'], 0), *place(L(9), 560, 177),
+        *wbutton(WK_LV_UP, 'ws_lv_up', 380, 160),
+        op('assign', reg(1), L(48)), op('create_text_overlay', L(9), q['ws_lv_hint'], 0), *place(L(9), 470, 177),
+        op('store_add', L(47), L(0), UXP_BASE), op('troop_get_slot', L(48), D, L(47)),
+        op('create_text_overlay', L(9), q['ws_uxp'], 0), *place(L(9), 560, 177),
+        op('create_number_box_overlay', L(9), 0, UXP_MAX), op('troop_set_slot', D, WS_OV + WK_UXP, L(9)),
+        *place(L(9), 680, 170), op('overlay_set_val', L(9), L(48)),
+        op('create_text_overlay', L(9), q['ws_uxp_hint'], 0), *place(L(9), 830, 177),
         *button(OV_SRC, 'ws_src', 190, 105),
         *button(OV_PASTE, 'ws_paste', 500, 105),
         *button(OV_RESET, 'ws_reset', 810, 105),
@@ -2137,7 +2152,8 @@ def build_workshop(o, c, prsnt):
     event.append(op('troop_get_slot', L(26), D, UI_WS_PREVIEW_OV))
     event += [op('troop_get_slot', L(30 + k), D, WS_OV + k) for k in range(WK_UCOST)]
     event += [op('troop_get_slot', L(50), D, WS_OV + WK_UCOST), op('troop_get_slot', L(51), D, WS_OV + WK_WAGE),
-              op('troop_get_slot', L(52), D, WS_OV + WK_LV), op('troop_get_slot', L(53), D, WS_OV + WK_LV_UP)]
+              op('troop_get_slot', L(52), D, WS_OV + WK_LV), op('troop_get_slot', L(53), D, WS_OV + WK_LV_UP),
+              op('troop_get_slot', L(54), D, WS_OV + WK_UXP)]
     event.append(op('troop_get_slot', L(41), D, WS_DIALOG))
     clear_edit = [op('troop_set_slot', D, WS_EDIT_POOL, 0), op('troop_set_slot', D, WS_TYPE_BUF, 0),
                   op('troop_set_slot', D, WS_NAME_SET, 0)]
@@ -2200,6 +2216,8 @@ def build_workshop(o, c, prsnt):
         op('store_mul', L(7), L(2), UW_STRIDE), op('val_add', L(7), UW_BASE + UW_COST), op('troop_set_slot', D, L(7), L(1)),
         op('else_try'), op('eq', L(0), L(51)),
         op('store_mul', L(7), L(2), UW_STRIDE), op('val_add', L(7), UW_BASE + UW_WAGE), op('troop_set_slot', D, L(7), L(1)),
+        op('else_try'), op('eq', L(0), L(54)),      # 승급 경험치(바로 저장, 다시 그리지 않음)
+        op('store_add', L(7), L(2), UXP_BASE), op('troop_set_slot', D, L(7), L(1)),
         op('else_try'), op('eq', L(0), L(52)),      # 레벨 입력은 보관만(다시 그리지 않음)
         op('troop_set_slot', D, WS_LV_BUF, L(1)), op('troop_set_slot', D, WS_LV_POOL, L(5)),
         op('else_try'), op('eq', L(0), L(53)),
@@ -4388,13 +4406,27 @@ def patch(d):
               (o['gt'], local(31), 0), (o['assign'], reg(0), local(31)), (o['try_end'],)]
     wage = [str(int(wage[0]) + len(wguard))] + wage[1:-3] + block(wguard).split()[1:] + tail
     S[i_wage + 1] = ' ' + ' '.join(wage) + ' '
+    # 승급 경험치: 병종별로 정한 값이 있으면 그 값(엔진이 승급 가능 수를 셀 때 쓴다)
+    i_uxp = next(k for k, x in enumerate(S) if x.startswith('game_get_upgrade_xp '))
+    uxp = S[i_uxp + 1].split()
+    if uxp[-3:] != tail or uxp[1:3] != [str(o['store_script_param_1']), '1'] or uxp[3] != str(local(0)):
+        raise SystemExit('game_get_upgrade_xp 구조가 예상과 다르다.')
+    xguard = [(o['try_begin'],), (o['ge'], local(0), pool), (o['gt'], pool + POOL, local(0)),
+              (o['store_sub'], local(30), local(0), pool), (o['val_add'], local(30), UXP_BASE),
+              (o['troop_get_slot'], local(31), ctx['data'], local(30)),
+              (o['gt'], local(31), 0), (o['assign'], reg(0), local(31)), (o['try_end'],)]
+    uxp = [str(int(uxp[0]) + len(xguard))] + uxp[1:-3] + block(xguard).split()[1:] + tail
+    S[i_uxp + 1] = ' ' + ' '.join(uxp) + ' '
     # 창 열림 콜백(PoP 원본은 인수만 받음): 연결 병종 이름을 갱신하고 남은 연결 병종을 바꾼다.
     i_win = next(k for k, x in enumerate(S) if x.startswith('wse_window_opened '))
     win = S[i_win + 1].split()
     if win[0] != '3' or len(win) != 13:
         raise SystemExit('wse_window_opened가 비어 있지 않다. 기존 내용과 병합이 필요하다.')
     main_party = tagged('party', ctx['main_party'])
-    win_ops = [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party)]
+    # 이 콜백의 트리거 결과는 '창 대신 열 화면 번호'다. 안에서 병력을 바꾸면 엔진이 game_get_upgrade_xp 등을 불러
+    # 그 결과가 남을 수 있으므로(실측: 승급 경험치 1 -> 1번 화면인 깃발 선택이 열림) 끝에 -1로 정해 원래 창을 연다.
+    win_ops = [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party),
+               (o['set_trigger_result'], -1)]
     S[i_win + 1] = ' ' + ' '.join([str(3 + len(win_ops))] + win[1:] + block(win_ops).split()[1:]) + ' '
     # 게임 저장 콜백(PoP 원본은 빈 스크립트): 자동 동기화가 켜져 있으면 공용 파일에 쓴다.
     i_saved = next(k for k, x in enumerate(S) if x.startswith('wse_game_saved '))
