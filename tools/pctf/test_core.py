@@ -22,6 +22,7 @@ UNIQUE = {101}
 EXCLUDED = [(102, 103)]
 WARDROBE, DUMMY = HOLDERS + C.POOL, HOLDERS + C.POOL + 1
 CAPACITY = 25
+PRESET_TITLES, PRESET_NAMES = 3700, 3710
 
 
 class Fail(Exception):
@@ -47,8 +48,10 @@ class Worn:
 
 
 class VM:
-    def __init__(self):
+    def __init__(self, files=None):
+        self.files = {} if files is None else files     # WSE 관리 폴더(세이브와 무관하게 남는 공용 파일)
         self.o = load_opcodes()
+        self.o.update(C.WSE_JSON)
         self.rev = {}
         for name, code in self.o.items():
             self.rev.setdefault(code, name)
@@ -63,7 +66,8 @@ class VM:
                    excluded=EXCLUDED, wardrobe=tagged('trp', WARDROBE), dummy=tagged('trp', DUMMY),
                    player=tagged('trp', 0), equip_menu=tagged('menu', 386), search_holder=tagged('trp', 3990), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
                    status_holder=tagged('trp', 3993), ws_name_buf=tagged('trp', 3994),
-                   tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600))
+                   tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600),
+                   preset_titles=tagged('trp', PRESET_TITLES), preset_names=tagged('trp', PRESET_NAMES))
         self.scripts = C.build_scripts(self.o, ctx)
         self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, Worn(self)
         self.strs, self.msgs = {}, []
@@ -74,6 +78,7 @@ class VM:
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
         self.stacks, self.gold, self.levels = [], 0, {}
         self.stats, self.capacity = {}, 100
+        self.dicts = {}
         for p in range(C.WIRED):
             t, n = p // C.NODES, p % C.NODES + 1
             if n <= C.BRANCH_NODES:
@@ -183,7 +188,9 @@ class VM:
             elif n == 'troop_set_plural_name':
                 self.names[(v(0), 'pl')] = self.strs.get(a[1])
             elif n == 'str_store_string':     # 태그 없는 작은 수는 문자열 레지스터 복사
-                if a[1] in self.qname:
+                if self.qname.get(a[1], '').startswith('xk_'):     # 공용 파일 키는 {reg1}을 채운다
+                    self.strs[a[0]] = C.QSTR[self.qname[a[1]]].replace('{!}', '').replace('{reg1}', str(self.regs.get(1, 0)))
+                elif a[1] in self.qname:
                     self.strs[a[0]] = '' if self.qname[a[1]] == 'blank' else self.qname[a[1]]
                 elif isinstance(a[1], int) and 0 <= a[1] < 128:
                     self.strs[a[0]] = self.strs.get(a[1])
@@ -326,9 +333,40 @@ class VM:
                 self.put(a[0], self.levels.get(v(1), 1), loc)
             elif n == 'val_div':
                 self.put(a[0], v(0) // v(1), loc)
+            elif n.startswith('dict_'):
+                self.dict_op(n, a, v, loc, neg)
             else:
                 raise AssertionError(f'해석기에 없는 연산: {n}')
             i += 1
+
+    def key(self, arg):
+        if arg in self.qname:
+            return C.QSTR[self.qname[arg]].replace('{!}', '')
+        return self.strs.get(arg)
+
+    def dict_op(self, n, a, v, loc, neg):
+        if n == 'dict_create':
+            self.put(a[0], len(self.dicts) + 1, loc)
+            self.dicts[len(self.dicts) + 1] = {}
+        elif n == 'dict_free':
+            self.dicts[v(0)] = None
+        elif n == 'dict_load_file_json':
+            self.dicts[v(0)] = dict(self.files.get(self.key(a[1]), {}))
+        elif n == 'dict_save_json':
+            self.files[self.key(a[1])] = dict(self.dicts[v(0)])
+        elif n in ('dict_set_int', 'dict_set_str'):
+            k = self.key(a[1])
+            assert k and ' ' not in k and '_' not in k, ('공용 파일 키', k)
+            self.dicts[v(0)][k] = v(2) if n == 'dict_set_int' else self.strs.get(a[2])
+        elif n == 'dict_get_int':
+            self.put(a[0], self.dicts[v(1)].get(self.key(a[2]), v(3) if len(a) > 3 else 0), loc)
+        elif n == 'dict_get_str':
+            self.strs[a[0]] = self.dicts[v(1)].get(self.key(a[2]), '')
+        elif n == 'dict_has_key':
+            if (self.key(a[1]) in self.dicts[v(0)]) == neg:
+                raise Fail
+        else:
+            raise AssertionError(f'해석기에 없는 연산: {n}')
 
     def simulate_reload(self):
         """세이브에 남지 않는 일반 병종의 이름·장비를 지우고 로드 훅을 실행한다."""
@@ -401,7 +439,8 @@ def main():
     rest_tests()
     preset_tests()
     equip_copy_tests()
-    print('Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
+    shared_tests()
+    print('공용 파일·Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
 
 
 def field(vm, p, f):
@@ -1698,6 +1737,84 @@ def tree_filter_tests():
     assert vm.slot(C.UI_SCREEN_OV + C.S10_CLEAR) == -1 and vm.slot(C.UI_SCREEN_OV + C.S10_BACK) >= 0
     vm.names[3992] = ''
     vm.slots[C.T_FILTER] = 0
+
+
+def shared_tests():
+    """세이브 A에서 바꾼 트리·병종·설정이 공용 파일을 거쳐 세이브 B에 적용되는지 본다."""
+    FILES = {}
+    a = VM(FILES)
+    a.run('pctf_initialize')
+    assert 'x_auto_loaded' not in a.msgs, '공용 파일이 없으면 아무것도 하지 않는다'
+    a.run('pctf_sample_edit')                                   # Pool 0: 이름·장비
+    a.strs[1] = '공유 기사'
+    a.run('pctf_set_name', 7)                                   # Pool 7: 이름
+    a.stats[(POOL + 3, 'a', 0)] = 77                            # Pool 3: 힘, 무기 숙련, 스킬
+    a.stats[(POOL + 3, 'p', 2)] = 450
+    a.stats[(POOL + 3, 's', 36)] = 12
+    a.run('pctf_t_count', 1)                                    # 트리 수 8 -> 9
+    a.slots[C.SET_COST] = 120
+    a.slots[C.R_BASE + 2 * C.R_STRIDE] = 1
+    a.strs[7] = '근위 트리'
+    a.names[3500 + 2] = '근위 트리'
+    a.names[PRESET_TITLES + 1] = '내 프리셋'
+    a.run('pctf_g_remove', 2 * C.NODES + 30)                    # 트리 3에서 노드 하나 빼기
+    a.run('pctf_validate')
+    assert a.regs[0] == 0
+    a.run('pctf_x_export')
+    assert a.regs[0] == 1 and 'pctfshared' in FILES
+    data = FILES['pctfshared']
+    assert data['magic'] == C.MAGIC and data['version'] == C.VERSION and data['pool'] == C.POOL
+    assert all(v != 0 for k, v in data.items() if k.startswith('i')), '0은 쓰지 않는다'
+
+    b = VM(FILES)                                                    # 다른 세이브 로드
+    b.run('wse_savegame_loaded')
+    assert 'x_auto_loaded' in b.msgs and b.slot(C.S_STATE) == C.STATE_VALID
+    for lo, hi in C.SHARED_RANGES:
+        for k in range(lo, hi):
+            assert b.slot(k) == a.slot(k), ('슬롯', k, a.slot(k), b.slot(k))
+    assert b.slot(C.S_TREES) == 9 and b.slot(C.SET_COST) == 120
+    assert b.names[POOL] == 'sample_name' and b.names[(POOL, 'pl')] == 'sample_name'
+    assert b.names[POOL + 7] == '공유 기사' and b.names[HOLDERS + 7] == '공유 기사'
+    assert b.equip[POOL] == SAMPLE and b.equip[POOL + 7] == STARTER
+    assert b.stats[(POOL + 3, 'a', 0)] == 77 and b.stats[(POOL + 3, 'p', 2)] == 450 and b.stats[(POOL + 3, 's', 36)] == 12
+    assert b.names[3500 + 2] == '근위 트리' and b.names[PRESET_TITLES + 1] == '내 프리셋'
+
+    # B에서 편집한 이름을 A가 기본으로 되돌렸다면 B의 병종 이름도 기본값이 된다.
+    a.run('pctf_reset_troop', 7)
+    a.run('pctf_x_export')
+    b.run('pctf_x_import')
+    assert b.regs[0] == 1 and b.names[POOL + 7] != '공유 기사' and b.slot(C.PROFILE_BASE + 7 * C.PROFILE_STRIDE) == 0
+
+    # 세이브별로 끄면 로드해도 적용하지 않는다.
+    c = VM(FILES)
+    c.slots[C.X_OFF] = 1
+    c.run('wse_savegame_loaded')
+    assert 'x_auto_loaded' not in c.msgs and c.slot(C.S_TREES) == C.TREES
+
+    # 데이터 버전이 다르면 불러오지 않는다.
+    FILES['pctfshared']['version'] = C.VERSION + 1
+    d = VM(FILES)
+    d.run('wse_savegame_loaded')
+    assert 'x_auto_loaded' not in d.msgs and d.slot(C.S_TREES) == C.TREES
+    d.run('pctf_x_import')
+    assert d.regs[0] == 0
+
+    # 데이터 오류가 있으면 내보내지 않는다.
+    FILES.clear()
+    e = VM(FILES)
+    e.run('pctf_initialize')
+    e.run('pctf_inject_error')
+    e.run('pctf_x_export')
+    assert e.regs[0] == 0 and not FILES
+
+    # 같은 로드에서는 한 번만 자동 적용한다(메뉴를 다시 열어도 덮어쓰지 않는다).
+    a.run('pctf_x_export')
+    f = VM(FILES)
+    f.run('pctf_initialize')
+    assert f.slot(C.S_TREES) == 9
+    f.run('pctf_t_count', 1)
+    f.run('pctf_initialize')
+    assert f.slot(C.S_TREES) == 10
 
 
 def build_tests():

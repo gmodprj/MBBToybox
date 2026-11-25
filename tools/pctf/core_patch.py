@@ -3,6 +3,8 @@
 Complete 원본 txt를 출력 폴더로 복사한 뒤 각 목록 끝에 다음을 추가한다. 입력 폴더는 바꾸지 않는다.
 - 데이터 병종 1개, Pool 병종 270개(트리 8개 x 노드 31개 + 예비 22개), 이름 보관 영웅 270개
 - 초기화·검증·복원 스크립트, WSE2 로드 훅, 캠프 행동 메뉴의 진입 옵션과 Core 시험 메뉴
+- 공용 파일(WSE2 JSON 사전 `pctfshared.json`): 트리·병종·설정을 세이브 밖에 두어 모든 세이브가 함께 쓴다.
+  세이브 로드·새 게임의 첫 초기화 때 불러오고, 게임 저장(`wse_game_saved`)과 PCTF를 닫을 때 쓴다(세이브별로 끌 수 있음).
 
 저장 구조(Phase 0 시험 결과 기준):
 - 슬롯 배열은 0번부터 통째로 저장되므로 Pool 병종에는 슬롯을 쓰지 않고 데이터 병종의 표에 모은다.
@@ -111,6 +113,10 @@ SET_COST = 9420                         # 기본 모집 비용(0은 R_DEFAULT_CO
 UI_E_FILTER, ACTIVE_TREE = 9421, 9422   # 편집기 목록 필터, 활성 트리(트리 번호 + 1)
 UI_T_PAGE = 9423                        # 트리 목록 쪽(화면 공용)
 SEARCH_READY = 9424                     # 1이면 이번 로드에서 검색어 보관 병종을 이미 비웠다
+# 공용 파일. X_DONE: 이번 로드(새 게임)에서 자동 불러오기를 이미 했다, X_OFF: 1이면 이 세이브는 자동 동기화를 하지 않는다.
+X_DONE, X_OFF = 14350, 14351
+WSE_JSON = dict(dict_create=3200, dict_free=3201, dict_has_key=3207, dict_get_str=3210, dict_get_int=3211,
+                dict_set_str=3212, dict_set_int=3213, dict_load_file_json=3217, dict_save_json=3218)   # WSE2 SDK header_operations_addon.py
 K_SEARCH, K_SEARCH_GO, K_SEARCH_CLEAR = 35, 36, 37   # 편집기 검색창, 찾기, 지우기
 WS_POOL, WS_TAB, WS_FTREE, WS_FTYPE, WS_FPROF, WS_PAGE = range(14000, 14006)   # 공방 선택(Pool+1)·탭·필터·쪽
 WS_EDIT_POOL, WS_TYPE_BUF, WS_NAME_SET, WS_DIALOG = range(14006, 14010)   # 적용 전 입력(대상 Pool+1, 유형+1, 이름 입력 여부), 확인창
@@ -130,7 +136,8 @@ UI_P_SLOT, UI_P_TREE, UI_P_MODE, UI_SET_MODE = 9426, 9427, 9428, 9429
 P_OV, P_KEYS = 9430, 19
 K_P_PAGE, K_P_PREV = 17, 18
 K_P_SLOT, K_P_SAVE, K_P_LOAD, K_P_DELETE, K_P_BACK, K_P_OK, K_P_CANCEL = 8, 11, 12, 13, 14, 15, 16
-SET_OV, SET_KEYS = 9450, 11
+SET_OV, SET_KEYS = 9450, 14
+K_SET_X_TOGGLE, K_SET_X_SAVE, K_SET_X_LOAD = 11, 12, 13
 K_SET_TREE_DOWN, K_SET_TREE_UP, K_SET_DOWN100, K_SET_UP100 = 7, 8, 9, 10
 K_SET_TOGGLE, K_SET_DOWN, K_SET_UP, K_SET_RESET, K_SET_BACK, K_SET_OK, K_SET_CANCEL = range(7)
 V_OV = 14340                            # 미리보기 겹침 ID(설정 버튼 구역과 분리)
@@ -165,7 +172,7 @@ SCRIPTS = ('pctf_reset', 'pctf_validate', 'pctf_restore_troop', 'pctf_initialize
            'pctf_e_focus', 'pctf_e_ancestors', 'pctf_u_find', 'pctf_u_cost', 'pctf_u_max', 'pctf_u_do',
            'pctf_s_open', 'pctf_s_apply', 'pctf_r_cost', 'pctf_r_do',
            'pctf_eq_begin', 'pctf_eq_end', 'pctf_eq_cancel', 'pctf_t_clear', 'pctf_t_clone',
-           'pctf_p_save', 'pctf_p_load', 'pctf_p_delete', 'pctf_t_count')
+           'pctf_p_save', 'pctf_p_load', 'pctf_p_delete', 'pctf_t_count', 'pctf_x_export', 'pctf_x_import')
 QSTR = {
     'not_ready': '{!}PCTF 데이터에 오류가 있어 열 수 없습니다. 메인의 검증 센터에서 문제 트리를 고치거나, 진입 메뉴의 "데이터 오류: 전체 초기화"를 쓰세요',
     'status': '{!}PCTF 상태: {s1}, 데이터 버전 {reg0}, 트리 {reg2}개, 병종 자리 {reg3}개, 데이터 오류 {reg4}개',
@@ -313,7 +320,7 @@ QSTR = {
     'p_err4': '{!}프리셋은 노드 40개까지 저장합니다',
     'p_err5': '{!}빈 트리는 저장할 수 없습니다',
     'set_title': '{!}설정',
-    'set_info': '{!}PCTF 사용: {s1}^기본 모집 비용: {reg1}디나르(트리별 비용이 없을 때)^트리 수: {reg2}개(1~20)',
+    'set_info': '{!}PCTF 사용: {s1}^기본 모집 비용: {reg1}디나르(트리별 비용이 없을 때)^트리 수: {reg2}개(1~20)^공용 파일 자동 동기화: {s2}(모든 세이브가 같은 트리·병종·설정을 씀)',
     'set_on': '{!}켜짐',
     'set_off': '{!}꺼짐',
     'set_toggle': '{!}사용 켜기/끄기',
@@ -454,6 +461,29 @@ QSTR = {
     'e_err7': '{!}이미 다른 트리에 속한 병종입니다',
     'e_err8': '{!}해당 연결이 없습니다',
     'e_err9': '{!}잘못된 병종 번호입니다',
+    # 공용 파일. 파일 이름·키는 밑줄·공백 없이(빠른 문자열에서 밑줄은 공백이 된다).
+    'xk_file': '{!}pctfshared',
+    'xk_magic': '{!}magic',
+    'xk_version': '{!}version',
+    'xk_pool': '{!}pool',
+    'xk_i': '{!}i{reg1}',
+    'xk_a': '{!}a{reg1}',
+    'xk_n': '{!}n{reg1}',
+    'xk_t': '{!}t{reg1}',
+    'xk_pt': '{!}pt{reg1}',
+    'xk_pn': '{!}pn{reg1}',
+    'x_on': '{!}켜짐',
+    'x_off': '{!}꺼짐',
+    'x_toggle': '{!}동기화 켜기/끄기',
+    'x_save': '{!}공용 파일 저장',
+    'x_load': '{!}공용 파일 불러오기',
+    'x_saved': '{!}공용 파일에 저장했습니다. 다른 세이브에서도 불러옵니다',
+    'x_not_saved': '{!}데이터 오류가 있어 공용 파일에 저장하지 않았습니다',
+    'x_loaded': '{!}공용 파일의 트리·병종·설정을 불러왔습니다',
+    'x_auto_loaded': '{!}PCTF: 공용 파일의 트리·병종·설정을 적용했습니다',
+    'x_none': '{!}공용 파일이 없거나 데이터 버전이 맞지 않습니다',
+    'x_confirm': '{!}공용 파일의 트리, 병종 이름·유형·장비·능력치, 모집·프리셋·설정으로^지금 데이터를 덮어씁니다. 되돌릴 수 없습니다.^파티의 병력 수는 바뀌지 않습니다.',
+    'x_load_ok': '{!}불러오기',
 }
 
 
@@ -481,7 +511,7 @@ def check_slot_ranges():
               ('v_ov', V_OV, V_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE),
               ('old_r_base', OLD_R_BASE, OLD_R_BASE + TREES * R_STRIDE), ('ws', WS_POOL, WS_DIALOG + 1),
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
-              ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS)]
+              ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_OFF + 1)]
     ranges.sort(key=lambda r: r[1])
     for (n1, a1, b1), (n2, a2, b2) in zip(ranges, ranges[1:]):
         if a2 < b1:
@@ -780,6 +810,12 @@ def build_scripts(o, c):
         *[op('troop_set_name', c.get(k, 0), 6) for k in ('search_holder', 'search_trees', 'search_ws', 'status_holder', 'ws_name_buf')],
         *[op('troop_set_slot', D, k, 0) for k in (WS_EDIT_POOL, WS_TYPE_BUF, WS_NAME_SET, WS_DIALOG)],     # 보관 이름과 함께 공방 입력 상태도 푼다
         op('try_end'),
+        op('troop_get_slot', L(9), D, X_DONE),      # 로드(새 게임)마다 처음 한 번 공용 파일을 적용한다.
+        op('try_begin'), op('eq', L(9), 0), op('troop_set_slot', D, X_DONE, 1),
+        op('troop_get_slot', L(9), D, X_OFF), op('eq', L(9), 0),
+        op('call_script', sid['pctf_x_import']), op('eq', reg(0), 1),
+        op('display_message', q['x_auto_loaded']),
+        op('try_end'),
         op('call_script', sid['pctf_validate']),
     ]
 
@@ -982,6 +1018,7 @@ def build_scripts(o, c):
         op('call_script', sid['pctf_e_restore']), op('troop_set_slot', D, UI_E_DIRTY, 0),
         op('try_end'),
         op('troop_set_slot', D, SEARCH_READY, 0),      # 세이브에는 이름이 남지 않으므로 다시 비우게 한다.
+        op('troop_set_slot', D, X_DONE, 0),            # 세이브에 남은 표시와 무관하게 이번 로드에서 공용 파일을 다시 적용한다.
         op('call_script', sid['pctf_initialize']),
         op('assign', L(0), reg(0)),
         op('troop_get_slot', L(1), D, S_LOADS), op('val_add', L(1), 1), op('troop_set_slot', D, S_LOADS, L(1)),
@@ -1630,13 +1667,121 @@ def build_scripts(o, c):
     reset.append(op('troop_set_slot', D, UI_E_DIRTY, 0))
     reset += [op('troop_set_slot', D, R_BASE + k, 0) for k in range(MAX_TREES * R_STRIDE)]
     reset += [op('troop_set_slot', D, ACTIVE_TREE, 0), op('troop_set_slot', D, UI_T_PAGE, 0)]
+    x_export, x_import = build_shared(o, c)
     return dict(zip(SCRIPTS, (reset, validate, restore, initialize, sample, report, inject, toggle, loaded,
                               default_name, set_name, apply_equipment, reset_troop, clone, selected,
                               slot_accepts, item_allowed, place_item, default_equipment, eq_fill, eq_open, eq_collect,
                               g_seed, g_reach, g_check, g_add, g_remove, g_connect, g_disconnect, g_set_root,
                               e_snapshot, e_restore, e_open, e_focus, e_ancestors, u_find, u_cost, u_max, u_do,
                               s_open, s_apply, r_cost, r_do, eq_begin, eq_end, eq_cancel, t_clear, t_clone,
-                              p_save, p_load, p_delete, t_count)))
+                              p_save, p_load, p_delete, t_count, x_export, x_import)))
+
+
+# 공용 파일에 두는 데이터 병종 슬롯 구역 [시작, 끝). 화면·임시 구역은 넣지 않는다.
+SHARED_RANGES = ((S_ENABLED, S_TREES + 1), (TREE_BASE, TREE_BASE + TREES * TREE_STRIDE),
+                 (PROFILE_BASE, PROFILE_BASE + POOL * PROFILE_STRIDE), (G_TREE_BASE, G_TREE_BASE + MAX_TREES),
+                 (G_NODE_BASE, G_NODE_BASE + POOL * G_NODE_STRIDE), (R_BASE, R_BASE + MAX_TREES * R_STRIDE),
+                 (SET_COST, SET_COST + 1), (ACTIVE_TREE, ACTIVE_TREE + 1), (PS_BASE, PS_BASE + PRESETS * PS_STRIDE))
+X_KEY, X_VAL = 20, 21       # 키와 이름 문자열 레지스터(화면 문구가 쓰는 s1~s15와 분리)
+
+
+def build_shared(o, c):
+    """공용 파일 내보내기·불러오기. reg0: 1 성공, 0 실패(파일 없음·버전 불일치·데이터 오류).
+
+    정수 키 i<슬롯>(0은 쓰지 않고 불러올 때 0으로 채운다), 능력치 a<Pool*행수+행>, 이름 n<Pool>(보관 영웅),
+    t<트리>(트리 이름), pt<슬롯>(프리셋 제목), pn<슬롯*노드수+노드>(프리셋 노드 이름).
+    """
+    D, q, sid = c['data'], c['q'], c['sid']
+    L = local
+    neq = NEG | o['eq']
+    rows = len(STAT_ROWS)
+
+    def op(name, *args):
+        return (o[name], *args)
+
+    def key(label, value):
+        return [op('assign', reg(1), value), op('str_store_string', X_KEY, q[label])]
+
+    names = (('xk_n', c['holders'], POOL), ('xk_t', c.get('tree_names', 0), MAX_TREES),
+             ('xk_pt', c.get('preset_titles', 0), PRESETS), ('xk_pn', c.get('preset_names', 0), PRESETS * PRESET_NODES))
+
+    export = [
+        op('assign', L(9), 0),
+        op('try_begin'),
+        op('troop_get_slot', L(1), D, S_MAGIC), op('eq', L(1), MAGIC),
+        op('troop_get_slot', L(1), D, S_VERSION), op('eq', L(1), VERSION),
+        op('call_script', sid['pctf_validate']), op('eq', reg(0), 0),
+        op('troop_get_slot', L(1), D, UI_E_DIRTY), op('eq', L(1), 0),     # 적용하지 않은 트리 편집은 내보내지 않는다.
+        op('dict_create', L(0)),
+        op('dict_set_int', L(0), q['xk_magic'], MAGIC), op('dict_set_int', L(0), q['xk_version'], VERSION),
+        op('dict_set_int', L(0), q['xk_pool'], POOL),
+    ]
+    for lo, hi in SHARED_RANGES:
+        export += [op('try_for_range', L(1), lo, hi), op('troop_get_slot', L(2), D, L(1)), (neq, L(2), 0),
+                   *key('xk_i', L(1)), op('dict_set_int', L(0), X_KEY, L(2)), op('try_end')]
+    export += [op('try_for_range', L(1), 0, POOL), op('store_add', L(3), L(1), c['pool']),
+               op('store_mul', L(4), L(1), rows)]
+    for g, (kind, idx, *_) in enumerate(STAT_ROWS):
+        if kind == 2:
+            export.append(op('store_skill_level', L(2), idx, L(3)))
+        else:
+            export.append(op({0: 'store_attribute_level', 1: 'store_proficiency_level'}[kind], L(2), L(3), idx))
+        export += [op('store_add', L(5), L(4), g), *key('xk_a', L(5)), op('dict_set_int', L(0), X_KEY, L(2))]
+    export.append(op('try_end'))
+    for label, first, count in names:
+        export += [op('try_for_range', L(1), 0, count), op('store_add', L(3), L(1), first),
+                   op('str_store_troop_name', X_VAL, L(3)), *key(label, L(1)),
+                   op('dict_set_str', L(0), X_KEY, X_VAL), op('try_end')]
+    export += [op('dict_save_json', L(0), q['xk_file']), op('dict_free', L(0)), op('assign', L(9), 1),
+               op('try_end'), op('assign', reg(0), L(9))]
+
+    imp = [
+        op('assign', L(9), 0),
+        op('dict_create', L(0)),
+        op('dict_load_file_json', L(0), q['xk_file']),
+        op('try_begin'),
+        op('dict_get_int', L(1), L(0), q['xk_magic'], 0), op('eq', L(1), MAGIC),
+        op('dict_get_int', L(1), L(0), q['xk_version'], 0), op('eq', L(1), VERSION),
+        op('dict_get_int', L(1), L(0), q['xk_pool'], 0), op('eq', L(1), POOL),
+    ]
+    for lo, hi in SHARED_RANGES:
+        imp += [op('try_for_range', L(1), lo, hi), *key('xk_i', L(1)),
+                op('dict_get_int', L(2), L(0), X_KEY, 0), op('troop_set_slot', D, L(1), L(2)), op('try_end')]
+    imp += [op('try_for_range', L(1), 0, POOL), op('store_add', L(3), L(1), c['pool']),
+            op('store_mul', L(4), L(1), rows)]
+    for g, (kind, idx, *_) in enumerate(STAT_ROWS):
+        setter = {0: 'troop_set_attribute', 1: 'troop_set_proficiency', 2: 'troop_set_skill'}[kind]
+        imp += [op('store_add', L(5), L(4), g), *key('xk_a', L(5)),
+                op('try_begin'), op('dict_has_key', L(0), X_KEY),
+                op('dict_get_int', L(2), L(0), X_KEY, 0), op(setter, L(3), idx, L(2)), op('try_end')]
+    imp.append(op('try_end'))
+    for label, first, count in names:
+        imp += [op('try_for_range', L(1), 0, count), *key(label, L(1)),
+                op('dict_has_key', L(0), X_KEY), op('dict_get_str', X_VAL, L(0), X_KEY),
+                op('store_add', L(3), L(1), first),
+                op('troop_set_name', L(3), X_VAL), op('troop_set_plural_name', L(3), X_VAL), op('try_end')]
+    imp += [    # 병종 이름·장비를 프로필대로 다시 쓴다(편집하지 않은 병종은 기본 이름).
+        op('try_for_range', L(1), 0, POOL),
+        op('store_mul', L(2), L(1), PROFILE_STRIDE), op('val_add', L(2), PROFILE_BASE + F_EDITED),
+        op('troop_get_slot', L(2), D, L(2)), op('store_add', L(3), L(1), c['pool']),
+        op('try_begin'), op('eq', L(2), 1),
+        op('store_add', L(4), L(1), c['holders']), op('str_store_troop_name', 1, L(4)),
+        op('else_try'),
+        op('call_script', sid['pctf_default_name'], L(1)),
+        op('try_end'),
+        op('troop_set_name', L(3), 1), op('troop_set_plural_name', L(3), 1),
+        op('call_script', sid['pctf_apply_equipment'], L(1)),
+        op('try_end'),
+        *[op('troop_set_slot', D, k, 0) for k in (UI_TREE, UI_NODE, UI_CLONE, T_FILTER, UI_T_PAGE, UI_E_DIRTY,
+                                                  UI_S10_TREE, UI_R_TREE, UI_P_TREE, UI_E_NODE, UI_S_TROOP, UI_U_TROOP,
+                                                  *range(WS_POOL, WS_DIALOG + 1))],
+        op('call_script', sid['pctf_validate']),
+        op('assign', L(9), 1),
+        op('try_end'),
+        op('dict_free', L(0)),
+        op('assign', reg(0), L(9)),
+    ]
+    return export, imp
 
 
 def ws_focus(o, c, pool1, tree1):
@@ -2041,6 +2186,8 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('else_try'), op('eq', L(0), L(10 + S01_VALIDATE)),
         op('call_script', sid['pctf_validate']), op('display_message', q['s01_checked']), open_main,
         op('else_try'), op('eq', L(0), L(10 + S01_CAMP)),
+        op('try_begin'), op('troop_get_slot', L(1), D, X_OFF), op('eq', L(1), 0),
+        op('call_script', sid['pctf_x_export']), op('try_end'),
         op('presentation_set_duration', 0), op('jump_to_menu', camp_menu),
         op('try_end'),
     ]
@@ -3396,7 +3543,7 @@ def build_presets(o, c, preset_id, main_id):
 
 
 def build_settings(o, c, settings_id, main_id):
-    """S60 설정. 사용 켜기·끄기, 기본 모집 비용, 전체 초기화(확인창)."""
+    """S60 설정. 사용 켜기·끄기, 기본 모집 비용, 전체 초기화(확인창), 공용 파일 동기화·저장·불러오기(확인창)."""
     D, q, sid = c['data'], c['q'], c['sid']
     L = local
 
@@ -3426,10 +3573,16 @@ def build_settings(o, c, settings_id, main_id):
         op('try_begin'), op('eq', L(0), 1),
         *text('set_confirm', 500, 420),
         *action(K_SET_OK, 'set_reset_ok', 340, 240), *action(K_SET_CANCEL, 'e_cancel', 660, 240),
+        op('else_try'), op('eq', L(0), 2),
+        *text('x_confirm', 500, 420),
+        *action(K_SET_OK, 'x_load_ok', 340, 240), *action(K_SET_CANCEL, 'e_cancel', 660, 240),
         op('else_try'),
         op('troop_get_slot', L(1), D, S_ENABLED),
         op('try_begin'), op('eq', L(1), 1), op('str_store_string', 1, q['set_on']),
         op('else_try'), op('str_store_string', 1, q['set_off']), op('try_end'),
+        op('troop_get_slot', L(1), D, X_OFF),
+        op('try_begin'), op('eq', L(1), 0), op('str_store_string', 2, q['x_on']),
+        op('else_try'), op('str_store_string', 2, q['x_off']), op('try_end'),
         *effective(reg(1)), op('troop_get_slot', reg(2), D, S_TREES),
         *text('set_info', 500, 575),
         *action(K_SET_TOGGLE, 'set_toggle', 500, 470),
@@ -3437,6 +3590,8 @@ def build_settings(o, c, settings_id, main_id):
         *action(K_SET_UP, 'set_up', 670, 400), *action(K_SET_UP100, 'set_up100', 840, 400),
         *action(K_SET_TREE_DOWN, 'set_tree_down', 330, 330), *action(K_SET_TREE_UP, 'set_tree_up', 670, 330),
         *action(K_SET_RESET, 'set_reset', 500, 230),
+        *action(K_SET_X_TOGGLE, 'x_toggle', 330, 160), *action(K_SET_X_SAVE, 'x_save', 500, 160),
+        *action(K_SET_X_LOAD, 'x_load', 670, 160),
         *action(K_SET_BACK, 'e_back', 890, 45),
         op('try_end'),
         op('presentation_set_duration', 999999),
@@ -3457,7 +3612,18 @@ def build_settings(o, c, settings_id, main_id):
         op('try_begin'), *ov(K_SET_OK), op('call_script', sid['pctf_reset']), op('call_script', sid['pctf_validate']),
         op('troop_set_slot', D, UI_SET_MODE, 0), op('display_message', q['reset_done']), refresh,
         op('else_try'), *ov(K_SET_CANCEL), op('troop_set_slot', D, UI_SET_MODE, 0), refresh, op('try_end'),
+        op('else_try'), op('eq', L(1), 2),
+        op('try_begin'), *ov(K_SET_OK), op('troop_set_slot', D, UI_SET_MODE, 0), op('call_script', sid['pctf_x_import']),
+        op('try_begin'), op('eq', reg(0), 1), op('display_message', q['x_loaded']),
+        op('else_try'), op('display_message', q['x_none']), op('try_end'), refresh,
+        op('else_try'), *ov(K_SET_CANCEL), op('troop_set_slot', D, UI_SET_MODE, 0), refresh, op('try_end'),
         op('else_try'), op('try_begin'), *ov(K_SET_TOGGLE), op('call_script', sid['pctf_toggle']), refresh,
+        op('else_try'), *ov(K_SET_X_TOGGLE), op('troop_get_slot', L(2), D, X_OFF), op('store_sub', L(2), 1, L(2)),
+        op('troop_set_slot', D, X_OFF, L(2)), refresh,
+        op('else_try'), *ov(K_SET_X_SAVE), op('call_script', sid['pctf_x_export']),
+        op('try_begin'), op('eq', reg(0), 1), op('display_message', q['x_saved']),
+        op('else_try'), op('display_message', q['x_not_saved']), op('try_end'),
+        op('else_try'), *ov(K_SET_X_LOAD), op('troop_set_slot', D, UI_SET_MODE, 2), refresh,
         op('else_try'), *ov(K_SET_DOWN), *cost(-10),
         op('else_try'), *ov(K_SET_UP), *cost(10),
         op('else_try'), *ov(K_SET_DOWN100), *cost(-100),
@@ -3541,6 +3707,7 @@ def patch(d):
         raise SystemExit('wse_savegame_loaded가 이미 있다. 기존 스크립트와 병합이 필요하다.')
     check_slot_ranges()
     o = load_opcodes()
+    o.update(WSE_JSON)
     need = ('assign eq ge gt try_begin try_end else_try try_for_range call_script store_script_param val_add '
             'val_sub val_mul store_add store_sub store_mul store_div store_mod troop_get_slot troop_set_slot '
             'troop_get_upgrade_troop troop_get_inventory_slot troop_set_name troop_set_plural_name '
@@ -3667,6 +3834,13 @@ def patch(d):
     guard_tokens = block(guard).split()[1:]
     cost = [str(int(cost[0]) + len(guard))] + cost[1:-3] + guard_tokens + tail
     S[i_cost + 1] = ' ' + ' '.join(cost) + ' '
+    # 게임 저장 콜백(PoP 원본은 빈 스크립트): 자동 동기화가 켜져 있으면 공용 파일에 쓴다.
+    i_saved = next(k for k, x in enumerate(S) if x.startswith('wse_game_saved '))
+    if S[i_saved + 1].split() != ['0']:
+        raise SystemExit('wse_game_saved가 비어 있지 않다. 기존 내용과 병합이 필요하다.')
+    on_saved = [(o['try_begin'],), (o['troop_get_slot'], local(0), ctx['data'], X_OFF), (o['eq'], local(0), 0),
+                (o['call_script'], sid['pctf_x_export']), (o['try_end'],)]
+    S[i_saved + 1] = ' ' + block(on_saved) + ' '
     S = S[:-1]
     for name in SCRIPTS:
         S += [f'{name} -1', ' ' + block(built[name]) + ' ']
