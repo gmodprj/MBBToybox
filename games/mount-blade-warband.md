@@ -39,7 +39,7 @@
 | --- | --- |
 | 게임 설치 폴더 | `E:\SteamLibrary\steamapps\common\MountBlade Warband` |
 | 모드 폴더 | `<설치 폴더>\Modules`, 창작마당 `E:\SteamLibrary\steamapps\workshop\content\48700\<id>` (PoP 3.9.5 = `875202420`) |
-| 세이브 / 프로필 | 기본 실행: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\Savegames\<모듈>`. **WSE2 실행(현재)**: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband WSE2\<모듈>\Savegames` (OneDrive 문서 폴더 리디렉션 상태) |
+| 세이브 / 프로필 | 기본 실행: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\Savegames\<모듈>`. **WSE2 실행(현재)**: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband WSE2\<모듈>\Savegames` (OneDrive 문서 폴더 리디렉션 상태). WSE2 사전 파일(`dict_save`·`dict_save_json`)은 `...\Mount&Blade Warband WSE2\WSE\<모듈>\`에 생긴다(Phase 0의 `pctfproto.wsedict` 확인, 2026-11-25) |
 | 설정 파일 | `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\rgl_config.txt`, 레지스트리 `HKCU\Software\MountAndBladeWarbandKeys`(`last_module_warband`) |
 | 로그 파일 | `<설치 폴더>\rgl_log.txt` — 실행마다 새로 씀, **게임 종료 시 기록됨**(실행 중에는 갱신 안 됨, 이 PC에서 관찰) |
 | 클라우드 동기화 | 문서 폴더가 OneDrive 아래에 있음 |
