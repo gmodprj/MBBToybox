@@ -21,13 +21,14 @@
 | PCTF | 커스텀 병종 트리 모드를 Complete에 설치함. 2026-11-25 트리·병종·설정을 세이브 밖 공용 JSON으로 모든 세이브가 함께 쓰게 함(게임 내 확인). 상세는 5-1절, 공용 파일은 5-4절 |
 | pandol 고유 기능 | 24개 설치(모두 기본 꺼짐, 캠프 → 모드 설정 → `pandol 기능`). 게임 내 동작 확인은 인벤토리 정렬·신규 마을 모병, 나머지는 설치·로드·정상 종료까지. 상세는 5-2절 |
 | Pendor Tweaks | **설정 29개 설치**(빌드 11단계, 캠프 → 모드 설정 → `Pendor Tweaks`) + 최대값 빌드 설정(스킬 최대 15). 경제·부대·사기·모병·스킬 상한은 게임 내 확인, 성장(경험치·숙련도·포인트) 배율은 미확인. 상세는 5-3절 |
+| 전체 아이템 상점(UIS) | **설치**(빌드 12단계, 캠프 → 행동 → `전체 아이템 상점`). 치트 없이 전 아이템 2,789개를 분류·범위·이름 검색·96개 쪽으로 골라 엔진 거래 화면에서 기존 가격으로 구매. 진입·분류·검색·구매(정확한 차감)·쪽 이동 게임 내 확인. 상세는 5-5절 |
 | 공유 | **개인용**. Immersive(2026-11-19 README)와 pandol 모두 재배포 불가. 모듈·번역·오버레이를 git이나 외부에 올리지 않음 |
 | git | **로컬 전용**(원격 없음). 작업 브랜치 → `develop` 병합까지, 푸시·PR 없음 |
 
 ## 2. 다시 만들기
 
 1. `download\`에 입력 압축(파일명·출처는 설치 정리 문서)과 `build\pandol_overlay`가 있는지 확인한다.
-2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용 → 10단계 pandol 기능 이식** → **11단계 Pendor Tweaks** 순서이고, 실패하면 그 단계에서 멈춘다. `-NoTweaks`는 11단계만 건너뛴다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
+2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용 → 10단계 pandol 기능 이식** → **11단계 Pendor Tweaks** → **12단계 UIS** 순서이고, 실패하면 그 단계에서 멈춘다. `-NoTweaks`는 11단계만, `-NoUis`는 12단계만 건너뛴다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
 3. 기본 통합 모듈만 만들려면 `-NoOverlay`(8·9단계 생략), PCTF 미적용 모듈은 `-NoPctf`(9단계 생략)를 붙인다. 기본 빌드의 txt 해시 기준은 `tools\wbmerge\logs\complete_txt_sha256.txt`다.
 4. **오버레이는 PCTF·pandol 기능 미적용 상태 기준이다.** 9·10단계가 바꾸는 txt(`troops`·`scripts`·`menus`·`presentations`·`quick_strings`·`variables`·`strings`·`simple_triggers`·`mission_templates`·`conversation`·`particle_systems`)와 `languages\en\quick_strings.csv`·`game_strings.csv`는 Complete에서 직접 고치지 말고 생성기(`tools\pctf\core_patch.py`, `tools\wbmerge\port_features.py`와 `features.json`)를 고친 뒤 다시 빌드한다. 그 밖의 파일을 고쳐 오버레이를 다시 저장할 때는 `-NoOverlay -Dst <A>` 빌드와, Complete 사본에서 위 파일들을 `-NoPctf -Dst <B>`(10단계도 끄려면 `features_selected.txt`를 비운 빌드)의 것으로 바꾼 폴더를 `overlay.py capture <A> <그 폴더> build\pandol_overlay`로 비교한다.
 5. 설치 절차(게임 종료 확인 후): `-Dst build\<폴더>`로 빌드 → `overlay.py compare <Complete> build\<폴더>`로 바뀐 파일 확인 → 바뀐 파일과 세이브를 `backup\<이름>_<날짜>`에 복사 → 바뀐 파일만 Complete에 복사 → 다시 compare해 변경 0 확인. 10단계가 `features_layout.json`을 갱신하면 커밋한다.
@@ -49,14 +50,15 @@
 | `tools/pctf/core_patch.py`, `tools/pctf/test_core.py` | PCTF 생성기(원본 모듈 txt → 패치된 txt)와 논리 시험(연산 해석기, 실제 빌드 확인 포함) |
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
 | `docs/pendor-tweaks-design.md` | Pendor Tweaks(인게임 수치 조정) 설계·결과. 연결표 15절(22개)·15-2절(부대·사기 7개)·15-1절(최대값 빌드 설정), 기능별 실측 연결 지점과 겹침 4절 |
-| `docs/uis-design.md` | Universal Item Shop(치트 없이 쓰는 전체 아이템 구매 창) 설계. 치트 `Find an item` 실측(병종 `trp_find_item_cheat` + `change_screen_trade`), 빌드 12단계 생성기 계획, 결정 필요 항목 6절. **구현 전** |
+| `docs/uis-design.md` | Universal Item Shop(치트 없이 쓰는 전체 아이템 구매 창) 설계·결과. 치트 `Find an item` 실측, 구현 결과·달라진 점·시험은 10절 |
+| `tools/wbmerge/uis_patch.py`, `test_uis.py` | UIS 생성기(12단계)와 시험(해석기로 전 아이템 112개 조합 대조, 약 1분, 기본 입력 `build\tweaks_build`) |
 | `tools/wbmerge/ptw_tweaks.py`, `test_ptw_tweaks.py` | Pendor Tweaks 생성기(11단계, 훅 result·param·before·after·tick·custom, 대상 스크립트·메뉴, build 설정)와 시험(항등·보정 블록 제거 시 원본 복원·배치·검증·보정 해석, 약 5초). 시험 기본 입력 `build\features_build`(10단계 출력) |
 | `tools/wbmerge/tweaks.json`, `tweaks_selected.txt`, `tweaks_layout.json` | 설정 정의 29개(키·종류 pct/add/val·기본·범위·적용 시점·훅)와 `build`(skill_max 15, attribute_required_per_skill_level 3), 빌드에 넣을 설정, 변수 배치 고정(`base` 1602 = 입력 1,538 + 채움 64, 뒤에 `ptw_` 62개) |
 | `reports/` | 리서치·설치·문제 해결 정리 문서, `archive/INSTALL_LOG.md`(이전 기록) |
 | `research_notes/` | 리서치 원자료 노트 4개 |
 | `build/pandol_overlay/`(git 제외) | 재빌드에 필요한 한글화·이관 변경분 약 1.16GB. **이 PC에만 있음** |
 | `build/pandol_audit/`(git 제외) | 단계별 조립 스크립트(`l*_build.py`, `m*_build.py`)와 측정 결과 |
-| `backup/`(git 제외) | 단계별 변경 전 파일과 세이브. 이관은 `pandol_m5c_2026-11-23`, PCTF는 `pctf_*`, 메뉴 번역·PCTF 고유 아이템 수정 전은 `l10n_pctfuniq_2026-11-24`(`scripts.txt`·`game_menus.csv`·세이브), PCTF 능력치 상한 수정 전은 `pctf_statlimit_2026-11-24`(txt 4개·세이브), PCTF 공용 파일 설치 전은 `pctf_shared_2026-11-25`(txt 7개·세이브), pandol 기능은 `pf_f2`~`pf_f7_2026-11-24`(최신 `pf_f7`), Pendor Tweaks는 `ptw_*_2026-11-24`(5-3절) |
+| `backup/`(git 제외) | 단계별 변경 전 파일과 세이브. 이관은 `pandol_m5c_2026-11-23`, PCTF는 `pctf_*`, 메뉴 번역·PCTF 고유 아이템 수정 전은 `l10n_pctfuniq_2026-11-24`(`scripts.txt`·`game_menus.csv`·세이브), PCTF 능력치 상한 수정 전은 `pctf_statlimit_2026-11-24`(txt 4개·세이브), PCTF 공용 파일 설치 전은 `pctf_shared_2026-11-25`(txt 7개·세이브), pandol 기능은 `pf_f2`~`pf_f7_2026-11-24`(최신 `pf_f7`), Pendor Tweaks는 `ptw_*_2026-11-24`(5-3절), UIS 설치 전은 `uis_2026-11-25`(txt 4개·세이브), UIS 첫 버전은 `uis_fix_2026-11-25` |
 
 ## 4. 결정 기록
 
@@ -93,7 +95,7 @@
 | PCTF 남은 일 | 시험용 공용 파일·`sg02` 정리(5-4절, 사용자), 능력치 화면 숫자 상자 배치·999 상한 게임 내 확인(2026-11-24 화면 조작 권한 거부로 미확인), 장비 편집의 고유 아이템 표시 확인, 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
 | pandol 고유 기능 | 설치됨. 미확인 항목·보류 목록·작업 방법은 5-2절 |
 | Pendor Tweaks | 설정 29개 설치(5-3절). 남은 확인: 경험치를 실제로 얻는 전투 승리 뒤 성장 배율(경험치·숙련도·포인트), 평판·퀘스트·사업·기사단 주급·포로 탈출의 게임 내 수치, 무기 숙련 15에서 숙련도 상한 660 |
-| Universal Item Shop | 설계만 완료(2026-11-25, `docs/uis-design.md`). 다음은 6절 결정(노출 범위·켜기/끄기·가격·무역품 시세) 후 P0 실측 |
+| Universal Item Shop | 설치·게임 내 확인(5-5절). 남은 확인: 무역품 시세 복원, 판 물건 정리, Pendor Tweaks 구매 배율, 저장·재로드, 치트 메뉴·일반 상점 회귀, 한글 검색어 입력 |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 
@@ -200,6 +202,27 @@ Pendor Tweaks 작업 시 주의:
 - WSE2 사전 파일 이름·키는 밑줄·공백 없이 쓴다(빠른 문자열에서 밑줄이 공백이 된다). `wse_game_saved`가 비어 있지 않으면 생성기가 멈춘다.
 - 문서 폴더(세이브·WSE 관리 폴더)는 에이전트 쓰기가 거부된다. 시험 저장은 `Save As` 빈 칸으로 하고, 남은 시험 파일은 사용자에게 정리를 요청한다.
 - 게임 안 도움말(S70)에는 공용 파일 설명이 없다.
+
+## 5-5. 전체 아이템 상점(UIS) 현재 상태 (2026-11-25)
+
+설계·결과: `docs/uis-design.md`(10절).
+
+| 항목 | 내용 |
+| --- | --- |
+| 무엇 | 치트 `Find an item`과 같은 방식(병종 `trp_find_item_cheat`에 한 쪽 최대 96개를 넣고 엔진 거래 화면)을 치트 없이 캠프에서. 대상 2,789개(0번·튜토리얼·연습 44개 제외), 고유·책·무역품 포함 |
+| 진입 | 캠프 → 행동 → `전체 아이템 상점` → 메뉴(분류·범위·검색어·결과·쪽·소지금) → `분류와 검색 바꾸기`(화면: 분류 14개·범위 모든/고유·이름 검색·이름 미리보기) / `거래 화면 열기 (이 쪽)` / `이전 쪽`·`다음 쪽` |
+| 가격 | 기존 상점과 같은 규칙(엔진 + `game_get_item_buy_price_factor`, 거래 스킬·Pendor Tweaks 구매 배율). 거래 동안 `$g_encountered_party`를 `p_temp_party`로 바꿔 무역품은 기본 가격, 돌아오면 복원 |
+| 바꾼 기존 레코드 | `menu_camp_action` 옵션 하나(`mno_action_uis`). 새 전역 변수·트리거 없음 → 세이브 호환 걱정 없음 |
+| 상태 저장 | `trp_find_item_cheat` 슬롯 200~207·210~215(0~19는 pandol 인벤토리 정렬), 검색어는 문자열 레지스터 s70(세이브에 안 남음) |
+| 게임 내 확인 | 진입, 결과 수(전체 2,789·한손 216), 검색 `mv` 1개, 구매 169디나르 정확히 차감, 쪽 이동, 스크립트 오류 0, 세이브 불변 |
+| 미확인 | `docs/uis-design.md` 10-5절 |
+| 복구 | `backup\uis_2026-11-25\module`의 txt 4개를 되돌리면 제거. 재빌드는 `-NoUis` |
+
+UIS 작업 시 주의:
+
+- 번역 이름이 있는 병종은 런타임에 이름을 바꿔도 번역 이름이 나온다. 문자열 보관에 쓰지 않는다.
+- 거래 화면은 `Return` 때 정산된다. 자동 조작의 Ctrl+클릭은 아이템을 집기만 한다.
+- 입력은 11단계 출력(UIS 미적용)이어야 한다. 이미 적용된 입력은 생성기가 거부한다.
 
 ## 6. 주의
 

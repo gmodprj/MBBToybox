@@ -28,6 +28,8 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `features_layout.json` | 추가 변수·단순 트리거의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
 | `ptw_tweaks.py` | 빌드 11단계 Pendor Tweaks(훅 result·param·before·tick, 설계 15절). `<입력 모듈> <출력> [--select 목록|키,키|none] [--update-layout]`. `tweaks.json`의 설정마다 `ptw_<키>`·`ptw_ui_<키>` 변수, 화면 `prsnt_ptw_settings`(숫자 상자), `ptw_validate`·`ptw_reset`, `game_start`·`wse_savegame_loaded` 끝 호출, 모드 옵션 `Pendor Tweaks` 버튼. 변수는 `tweaks_layout.json`의 `base`까지 `ptw_pad_*`로 채운 뒤 배치 순서대로. 선택이 비면 항등 |
 | `test_ptw_tweaks.py` | 항등, 훅 외 기존 레코드 불변, `validate.py` 오류 0, 배치(일부 제외·pandol 변수 증가·base 초과 중단·이중 적용 중단), `ptw_validate`·`ptw_reset` 해석 |
+| `uis_patch.py` | 빌드 12단계 전체 아이템 상점(`docs/uis-design.md`). `<입력 모듈> <출력> [--log]`. 캠프 행동 메뉴 옵션 하나 + 스크립트 5·메뉴 1·화면 1·빠른 문자열 27을 끝에 추가, 새 전역 변수·트리거 없음. 이미 적용된 입력은 거부 |
+| `test_uis.py` | 항등, 기존 줄 불변, `validate.py` 오류 0, s70 미사용 확인, 생성 스크립트를 해석기로 실행해 전 아이템 112개 조합의 결과 수·쪽 내용·거래 정리·화면 이벤트 대조, 중단 조건 |
 | `test_port_features.py` | `--quick`이면 빌드 선택 목록만 시험. 항등, 기존 레코드 불변, `validate.py` 오류·경고 0, 추가 레코드가 pandol 원본과 기호 단위 동일(슬롯 재배정·접두어·차단 병종 반영), 막힌 기능과 까닭 출력 |
 | `overlay.py` | 깨끗한 빌드와 완성 모듈의 차이를 저장·재적용. `capture <깨끗한 빌드> <완성 모듈> <오버레이>`, `apply <대상> <오버레이>`, `compare <A> <B>`. 오버레이는 모드 파일을 포함하므로 개인용, git 제외 |
 | `brf.py`, `vc_plan.py`, `vc_import.py` | BRF 재질·텍스처 섹션 처리, VC 장비 이식(개인용) |
