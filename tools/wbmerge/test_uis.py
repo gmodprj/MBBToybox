@@ -2,14 +2,19 @@
 
 실행: py -I -X utf8 tools/wbmerge/test_uis.py [입력 모듈(기본 build\\tweaks_build = 빌드 11단계 출력)]
 
-1. 항등: 바꾼 4개 txt 외에는 바이트 동일. 4개 파일은 끝에 붙인 것과 menu_camp_action 옵션 하나만 다르다.
+1. 항등: 바꾼 4개 txt 외에는 바이트 동일. 기존 줄 불변, 메뉴는 menu_camp_action 옵션 하나만 다르다. s70 미사용.
 2. validate.py 오류 0.
-3. 생성된 스크립트를 작은 해석기로 실행: 실제 아이템 전부에 대해 분류 14개 x 범위 2개 x 검색어 여러 개의
-   결과 수와 쪽 내용이 Python 규칙(py_match)과 같은지, 쪽 범위 보정, 거래 열기·정리(시세 대상 바꿈·복원,
-   인벤토리·골드 비우기), 첫 진입 초기화(검색어 비움), 메뉴 제목 레지스터, 화면 미리보기 이름 수.
-4. 이중 적용 중단, 메뉴 구조가 다르면 중단.
+3. 생성된 스크립트·화면 트리거를 작은 해석기로 실행:
+   - 실제 아이템 전부로 분류 14 x 범위 2 x 검색어 4의 결과 수·쪽 보정이 Python 규칙(py_match)과 같은지
+   - uis_price: 아이템 값 x 가격 계수 / 100, 계산 중에만 시세 대상이 p_temp_party, 끝나면 복원
+   - uis_buy: 성공(인벤토리 추가·정확한 차감), 소지금 부족, 빈칸 부족
+   - 화면 읽기: 칸 수·칸 아이템이 쪽 내용과 같음, 선택 칸 강조, 오른쪽 합계 글자
+   - 이벤트: 칸 클릭 → 선택, 수량 → 합계 글자 갱신(다시 그리지 않음), 구매, 분류, 검색 상자·지우기, 쪽 이동, 닫기
+   - 마우스 올림 → 게임 아이템 정보창(가격 계수 포함), 떠나면 닫기
+4. 이중 적용 중단, 메뉴 구조가 다르면 중단, 입력 안 출력 중단.
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,6 +30,7 @@ from wbfmt import read_lines, write_lines, load_names, parse_block, TAG_SHIFT, I
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'tweaks_build')
 CHANGED = ('menus.txt', 'scripts.txt', 'presentations.txt', 'quick_strings.txt')
+FACTOR = 130
 fails = []
 
 
@@ -42,18 +48,18 @@ ARITH = dict(add=lambda x, y: x + y, sub=lambda x, y: x - y, mul=lambda x, y: x 
 
 
 def items_of(d):
-    """item_kinds1.txt에서 (유형, 고유 여부, 이름) 목록."""
+    """item_kinds1.txt에서 (유형, 고유 여부, 이름, 값) 목록."""
     out = []
     for ln in read_lines(os.path.join(d, 'item_kinds1.txt')):
         t = ln.split()
         if t and t[0].startswith('itm_'):
-            n = int(t[3]); f = int(t[4 + 2 * n])
-            out.append((f & 0xFF, bool(f & U.ITP_UNIQUE), t[1].replace('_', ' ')))
+            n = int(t[3]); f = int(t[4 + 2 * n]); val = int(t[6 + 2 * n])
+            out.append((f & 0xFF, bool(f & U.ITP_UNIQUE), t[1].replace('_', ' '), val))
     return out
 
 
 class VM:
-    """생성된 txt의 연산을 그대로 실행한다(쓰는 연산만)."""
+    """생성된 txt의 연산을 그대로 실행한다(쓰는 연산만). game_get_item_buy_price_factor는 계수 FACTOR를 돌려주는 대역."""
     def __init__(self, d, items):
         self.N = load_names(d); self.items = items
         self.rev = {v: k for k, v in __import__('port_items').OPC.items()}
@@ -62,18 +68,16 @@ class VM:
             t = L[k].split()
             if len(t) == 2 and t[1] == '-1':
                 self.scripts[t[0]] = parse_block(L[k + 1].split(), 0)[0]
-        self.T = self.N['trp'].index(U.T); self.vars = {}; self.regs = {}; self.strs = {}
-        self.slots = {}; self.names = {}; self.inv = {}; self.gold = {}; self.screen = None; self.menu = None; self.opened = []
-        self.next_ov = 0; self.overlays = []; self.trigger = (0, 0); self.closed = False
+        self.T = self.N['trp'].index(U.T); self.P = self.N['trp'].index('trp_player')
+        self.GE = self.N['var'].index('g_encountered_party')
+        self.vars, self.regs, self.strs, self.slots, self.inv, self.gold = {}, {}, {}, {}, {}, {}
+        self.free = 50; self.factor_calls = []; self.details = []; self.opened = []; self.closed = False
+        self.next_ov = 0; self.overlays = {}; self.texts = {}; self.colors = {}; self.trigger = (0, 0)
         self.qtext = {}
         for ln in read_lines(os.path.join(d, 'quick_strings.txt'))[1:]:
             t = ln.split(' ', 1)
             if len(t) == 2:
                 self.qtext[len(self.qtext)] = t[1].translate(_RESTORE).encode('latin-1').decode('utf-8').replace('_', ' ').replace('{!}', '')
-
-    def name(self, a):
-        tag = a >> TAG_SHIFT if a > 0 else 0
-        return KINDS.get(tag), a & IDX_MASK if tag else a
 
     def val(self, a, loc):
         tag = a >> TAG_SHIFT if a > 0 else 0; i = a & IDX_MASK if tag else a
@@ -99,6 +103,9 @@ class VM:
     def run(self, name, *args):
         self.block(self.scripts[name], 0, len(self.scripts[name]), {}, list(args))
 
+    def trig(self, ops, p1=0, p2=0):
+        self.trigger = (p1, p2); self.block(ops, 0, len(ops), {}, [])
+
     def opn(self, code):
         return self.rev[code & 0x3FFFFFFF]
 
@@ -116,10 +123,14 @@ class VM:
                 depth -= 1
         raise AssertionError('end_try 없음')
 
+    def fmt(self, t):
+        t = re.sub(r'\{reg(\d+)\}', lambda m: str(self.regs.get(int(m.group(1)), 0)), t)
+        return re.sub(r'\{s(\d+)\}', lambda m: str(self.strs.get(int(m.group(1)), '')), t)
+
     def string(self, a):
-        kind, i = self.name(a)
-        if kind == 'qstr':
-            return self.qtext[i]
+        tag = a >> TAG_SHIFT if a > 0 else 0
+        if tag == 22:
+            return self.fmt(self.qtext[a & IDX_MASK])
         return self.strs.get(a, '')
 
     def block(self, ops, i, end, loc, args):
@@ -172,54 +183,63 @@ class VM:
             elif n == 'assign':
                 self.put(a[0], v(1), loc)
             elif n in ('val_add', 'val_sub', 'val_mul', 'val_div', 'val_min', 'val_max'):
-                x, y = v(0), v(1)
-                self.put(a[0], ARITH[n[4:]](x, y), loc)
+                self.put(a[0], ARITH[n[4:]](v(0), v(1)), loc)
             elif n in ('store_add', 'store_sub', 'store_mul', 'store_div', 'store_mod'):
-                x, y = v(1), v(2)
-                self.put(a[0], ARITH[n[6:]](x, y), loc)
+                self.put(a[0], ARITH[n[6:]](v(1), v(2)), loc)
             elif n == 'troop_get_slot':
                 self.put(a[0], self.slots.get((v(1), v(2)), 0), loc)
             elif n == 'troop_set_slot':
-                assert v(0) == self.T and 200 <= v(1) < 220, ('슬롯 범위', v(0), v(1)); self.slots[(v(0), v(1))] = v(2)
+                assert v(0) == self.T and 200 <= v(1) < U.SLOT_END, ('슬롯 범위', v(0), v(1)); self.slots[(v(0), v(1))] = v(2)
             elif n == 'item_get_type':
                 self.put(a[0], self.items[v(1)][0], loc)
+            elif n == 'store_item_value':
+                self.put(a[0], self.items[v(1)][3], loc)
             elif n == 'str_store_item_name':
                 self.strs[a[0]] = self.items[v(1)][2]
             elif n == 'str_store_string':
                 self.strs[a[0]] = self.string(a[1])
             elif n == 'str_clear':
                 self.strs[a[0]] = ''
-            elif n == 'str_store_troop_name_plural':
-                self.strs[a[0]] = self.names.get((v(1), 'pl'), 'find_item_cheat')
-            elif n == 'troop_set_plural_name':
-                self.names[(v(0), 'pl')] = self.strs.get(a[1], '')
-            elif n == 'troop_set_name':
-                self.names[v(0)] = self.strs.get(a[1], '')
-            elif n == 'troop_clear_inventory':
-                self.inv[v(0)] = []
             elif n == 'troop_add_items':
-                self.inv.setdefault(v(0), []).extend([v(1)] * v(2))
+                self.inv.setdefault(v(0), []).extend([v(1)] * v(2)); self.free -= v(2)
             elif n == 'store_troop_gold':
                 self.put(a[0], self.gold.get(v(1), 0), loc)
             elif n == 'troop_remove_gold':
                 self.gold[v(0)] = self.gold.get(v(0), 0) - v(1)
-            elif n == 'change_screen_trade':
-                self.screen = ('trade', v(0))
+            elif n == 'store_free_inventory_capacity':
+                assert v(1) == self.P; self.put(a[0], self.free, loc)
             elif n == 'call_script':
-                self.run(self.N['script'][v(0)], *[v(k) for k in range(1, len(a))])
-            elif n == 'jump_to_menu':
-                self.menu = self.N['menu'][v(0)]
+                name = self.N['script'][v(0)]
+                if name == 'game_get_item_buy_price_factor':
+                    self.factor_calls.append(self.vars.get(self.GE)); self.regs[0] = FACTOR
+                else:
+                    self.run(name, *[v(k) for k in range(1, len(a))])
             elif n == 'start_presentation':
                 self.opened.append(self.N['prsnt'][v(0)])
             elif n == 'presentation_set_duration':
                 self.closed = v(0) == 0
+            elif n == 'show_item_details':
+                self.details.append((v(0), v(2)))
+            elif n == 'close_item_details':
+                self.details.append(None)
             elif n.startswith('create_'):
-                self.put(a[0], self.next_ov, loc); self.overlays.append((n, self.string(a[1]) if len(a) > 1 and n == 'create_text_overlay' else None))
-                self.next_ov += 1
+                ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
+                if n == 'create_text_overlay':
+                    self.overlays[ov] = ('text', self.string(a[1]))
+                elif n == 'create_image_button_overlay':
+                    self.overlays[ov] = ('cell', a[1] & IDX_MASK)
+                elif n == 'create_mesh_overlay_with_item_id':
+                    self.overlays[ov] = ('icon', v(1))
+                else:
+                    self.overlays[ov] = (n, None)
+            elif n == 'overlay_set_text':
+                self.texts[v(0)] = self.strs.get(a[1], '')
+            elif n == 'overlay_set_color':
+                self.colors[v(0)] = v(1)
             elif n in ('store_trigger_param_1', 'store_trigger_param_2'):
                 self.put(a[0], self.trigger[int(n[-1]) - 1], loc)
             elif n in ('set_fixed_point_multiplier', 'position_set_x', 'position_set_y', 'overlay_set_position', 'overlay_set_size',
-                       'overlay_add_item', 'overlay_set_val', 'overlay_set_text', 'overlay_set_area_size', 'set_container_overlay'):
+                       'overlay_add_item', 'overlay_set_val', 'overlay_get_position', 'overlay_set_alpha'):
                 pass
             else:
                 raise AssertionError(f'해석기에 없는 연산 {n}')
@@ -238,7 +258,7 @@ def main():
             if f.endswith('.txt') and f not in CHANGED:
                 with open(os.path.join(src, f), 'rb') as a, open(os.path.join(out, f), 'rb') as b:
                     check(a.read() == b.read(), f'{f}가 바뀜')
-        for kind, new in (('script', list(U.NEW_SCRIPTS)), ('menu', [U.MENU]), ('prsnt', [U.PRSNT])):
+        for kind, new in (('script', list(U.NEW_SCRIPTS)), ('menu', []), ('prsnt', [U.PRSNT])):
             check(No[kind][:len(Ns[kind])] == Ns[kind] and No[kind][len(Ns[kind]):] == new, f'{kind} 끝에만 추가')
         check(No['qstr'][:len(Ns['qstr'])] == Ns['qstr'] and len(No['qstr']) == len(Ns['qstr']) + len(U.TEXTS), 'qstr 끝에만 추가')
         check(No['var'] == Ns['var'] and No['trp'] == Ns['trp'] and No['itm'] == Ns['itm'], '변수·병종·아이템 불변')
@@ -247,11 +267,11 @@ def main():
             body = [x for x in a if x.strip()]; hdr = 1 if f == 'quick_strings.txt' else 2
             check([x for x in b if x.strip()][hdr:len(body)] == body[hdr:], f'{f} 기존 줄 불변')
         ma, mb = read_lines(os.path.join(src, 'menus.txt')), read_lines(os.path.join(out, 'menus.txt'))
-        diff = [i for i, (x, y) in enumerate(zip(ma, mb)) if x != y and x.strip()]
+        diff = [i for i, (x, y) in enumerate(zip(ma, mb)) if x != y]
         ca = [i for i, x in enumerate(ma) if x.split()[:1] == [U.CAMP_ACTION]][0]
-        check(diff == [1, ca, ca + 1], f'메뉴 변경 줄 {diff}(헤더·{U.CAMP_ACTION} 두 줄이어야 함)')
+        check(len(ma) == len(mb) and diff == [ca, ca + 1], f'메뉴 변경 줄 {diff}({U.CAMP_ACTION} 두 줄이어야 함)')
         check(mb[ca + 1].replace(mb[ca + 1][mb[ca + 1].index(U.ENTRY):mb[ca + 1].index(U.ANCHOR)], '') == ma[ca + 1], '진입 옵션 외 캠프 행동 옵션 불변')
-        bad60 = []
+        badq = []
         L = read_lines(os.path.join(src, 'scripts.txt'))
         for k in range(2, len(L) - 1):
             t = L[k].split()
@@ -259,85 +279,148 @@ def main():
                 for opc, args in parse_block(L[k + 1].split(), 0)[0]:
                     nm = ph.opname(opc)
                     if (nm.startswith('str_') or 'overlay' in nm or nm.startswith('dict_') or 'display' in nm) and U.QREG in args:
-                        bad60.append((t[0], nm))
-        check(not bad60, f's{U.QREG}를 쓰는 기존 스크립트: {bad60[:5]}')
+                        badq.append((t[0], nm))
+        check(not badq, f's{U.QREG}를 쓰는 기존 스크립트: {badq[:5]}')
         print('2. validate.py')
         r = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.join(HERE, 'validate.py'), out], capture_output=True, text=True, encoding='utf-8')
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-300:])
 
         print('3. 해석기')
-        items = items_of(out); excl = U.excluded_ranges(No['itm'])
-        check(sum(b - a for a, b in excl) == 1 + sum(1 for n in No['itm'] if 'tutorial' in n or 'practice' in n), '제외 구간')
-        vm = VM(out, items); T = vm.T; slot = lambda k: vm.slots.get((T, U.SLOT[k]), 0)
+        items = items_of(out); nm = U.no_mesh_items(out); excl = U.excluded_ranges(No['itm'], nm)
+        check(sum(b - a for a, b in excl) == len({0} | nm | {i for i, n in enumerate(No['itm']) if 'tutorial' in n or 'practice' in n}), '제외 구간')
+        print(f'  모델 없는 아이템 {len(nm)}개 제외')
+        vm = VM(out, items); T = vm.T; P = vm.P
+        slot = lambda k: vm.slots.get((T, U.SLOT[k]), 0)
+        setslot = lambda k, x: vm.slots.__setitem__((T, U.SLOT[k]), x)
         vm.run('uis_init')
-        check(slot('hasq') == 0 and slot('init') == U.INIT_VERSION, '첫 진입 초기화(검색어 없음)')
-        # 다시 불러온 세이브: 표시는 남았는데 s60이 비면 검색 없음으로 본다
-        vm.slots[(T, U.SLOT['hasq'])] = 1; vm.strs[U.QREG] = ''; vm.slots[(T, U.SLOT['cat'])] = 0; vm.run('uis_count')
+        check(slot('hasq') == 0 and slot('qty') == 1 and slot('init') == U.INIT_VERSION, '첫 진입 초기화')
+        setslot('hasq', 1); vm.strs[U.QREG] = ''; setslot('cat', 0); vm.run('uis_count')
         check(vm.regs[0] == len(items) - sum(b - a for a, b in excl), f'빈 검색 레지스터는 검색 없음 {vm.regs[0]}')
-        queries = ['', 'sword', 'HELM', 'zzzz_none']
+        want_of = lambda cat, uq, q: [i for i in range(1, len(items)) if U.py_match(i, items[i][0], items[i][2], items[i][1], cat, uq, q, excl)]
         n_cases = 0
         for cat in range(len(U.CATS)):
             for uq in (0, 1):
-                for q in queries:
-                    vm.slots[(T, U.SLOT['cat'])] = cat; vm.slots[(T, U.SLOT['uniq'])] = uq; vm.strs[U.QREG] = q; vm.slots[(T, U.SLOT['hasq'])] = 1 if q else 0
-                    vm.slots[(T, U.SLOT['page'])] = 999
-                    vm.run('uis_count')
-                    want = [i for i in range(1, len(items)) if U.py_match(i, items[i][0], items[i][2], items[i][1], cat, uq, q, excl)]
+                for q in ('', 'sword', 'HELM', 'zzzz_none'):
+                    setslot('cat', cat); setslot('uniq', uq); vm.strs[U.QREG] = q; setslot('hasq', 1 if q else 0); setslot('page', 999)
+                    vm.run('uis_count'); want = want_of(cat, uq, q)
                     check(vm.regs.get(0) == len(want) == slot('total'), f'결과 수 cat{cat} uniq{uq} "{q}": {vm.regs.get(0)} != {len(want)}')
-                    last = max(0, (len(want) - 1) // U.PER)
-                    check(slot('page') == last, f'쪽 보정 cat{cat} uniq{uq} "{q}"')
+                    check(slot('page') == max(0, (len(want) - 1) // U.PER), f'쪽 보정 cat{cat} uniq{uq} "{q}"')
                     n_cases += 1
-                    if q in ('', 'sword') and uq == 0:
-                        for p in sorted({0, last}):
-                            vm.slots[(T, U.SLOT['page'])] = p; vm.vars.clear(); vm.inv.clear(); vm.gold[T] = 500
-                            ge = No['var'].index('g_encountered_party'); vm.vars[ge] = 77
-                            vm.run('uis_fill')
-                            check(vm.inv.get(T) == want[p * U.PER:(p + 1) * U.PER], f'쪽 내용 cat{cat} "{q}" p{p}')
-                            check(vm.screen == ('trade', T) and vm.gold[T] == 0, '거래 화면·병종 골드 0')
-                            check(vm.vars[ge] == No['p'].index(U.TEMP_PARTY) and slot('saved') == 77 and slot('restore') == 1, '시세 대상 바꿈')
-                            vm.gold[T] = 1234; vm.inv[T].append(5)
-                            vm.run('uis_after_trade')
-                            check(vm.vars[ge] == 77 and slot('restore') == 0 and vm.inv[T] == [] and vm.gold[T] == 0, '거래 뒤 정리')
-                            vm.vars[ge] = 88; vm.run('uis_after_trade')
-                            check(vm.vars[ge] == 88, '복원 표시 없으면 그대로')
-        print(f'  조합 {n_cases}개, 전체 결과 수(전체 분류) {len([i for i in range(1, len(items)) if not any(a <= i < b for a, b in excl)])}')
-        cnt = {}
-        for cat in range(len(U.CATS)):
-            cnt[cat] = len([i for i in range(1, len(items)) if U.py_match(i, items[i][0], items[i][2], items[i][1], cat, 0, '', excl)])
+        cnt = {c: len(want_of(c, 0, '')) for c in range(len(U.CATS))}
         check(cnt[0] == sum(cnt[c] for c in range(1, len(U.CATS))), f'분류 합계가 전체와 같음 {cnt}')
-        print('  분류별:', {U.CATS[c][0]: cnt[c] for c in cnt})
+        print(f'  조합 {n_cases}개, 분류별:', {U.CATS[c][0]: cnt[c] for c in cnt})
 
-        # 메뉴 제목 레지스터와 화면 미리보기
-        ML = read_lines(os.path.join(out, 'menus.txt'))
-        mline = [x for x in ML if x.split()[:1] == [U.MENU]][0].split(); mops, _ = parse_block(mline, 4)
-        vm.slots[(T, U.SLOT['cat'])] = 1; vm.slots[(T, U.SLOT['uniq'])] = 0; vm.strs[U.QREG] = ''; vm.slots[(T, U.SLOT['hasq'])] = 0; vm.slots[(T, U.SLOT['page'])] = 1
-        vm.gold[vm.N['trp'].index('trp_player')] = 4321
-        vm.block(mops, 0, len(mops), {}, [])
-        check((vm.regs[1], vm.regs[2], vm.regs[3], vm.regs[4]) == (cnt[1], 2, (cnt[1] + 95) // 96, 4321), f'메뉴 레지스터 {vm.regs}')
-        check(vm.strs.get(1) == '한손 무기' and vm.strs.get(2) == '없음' and vm.strs.get(3) == '모든 아이템', f'메뉴 문자열 {vm.strs.get(1)}/{vm.strs.get(2)}/{vm.strs.get(3)}')
+        # 가격
+        temp = No['p'].index(U.TEMP_PARTY)
+        for it in (want_of(1, 0, '')[0], want_of(12, 0, '')[0], 1500):
+            vm.vars[vm.GE] = 77; vm.factor_calls = []
+            vm.run('uis_price', it)
+            check(vm.regs[0] == max(1, items[it][3] * FACTOR // 100) and vm.regs[1] == FACTOR, f'가격 {it}: {vm.regs[0]}')
+            check(vm.factor_calls == [temp] and vm.vars[vm.GE] == 77, f'가격 계산 중 시세 대상 {vm.factor_calls} / 복원 {vm.vars[vm.GE]}')
+        # 구매
+        it = want_of(1, 0, '')[3]; unit = max(1, items[it][3] * FACTOR // 100)
+        setslot('sel', it + 1); setslot('qty', 3); vm.gold[P] = unit * 3 + 5; vm.free = 10; vm.inv = {}
+        vm.run('uis_buy')
+        check(vm.inv.get(P) == [it] * 3 and vm.gold[P] == 5 and slot('res') == U.RES_OK and slot('res_total') == unit * 3, '구매 성공')
+        vm.gold[P] = unit * 3 - 1; vm.inv = {}; vm.run('uis_buy')
+        check(not vm.inv and vm.gold[P] == unit * 3 - 1 and slot('res') == U.RES_GOLD, '소지금 부족')
+        vm.gold[P] = 10 ** 9; vm.free = 2; vm.run('uis_buy')
+        check(not vm.inv and slot('res') == U.RES_SPACE, '빈칸 부족')
+        setslot('sel', 0); setslot('res', 0); vm.run('uis_buy')
+        check(not vm.inv and slot('res') == 0, '선택 없음')
+
+        # 화면
         PL = read_lines(os.path.join(out, 'presentations.txt'))
         k = [i for i, x in enumerate(PL) if x.split()[:1] == [U.PRSNT]][0]
-        trig = {float(PL[k + j].split()[0]): parse_block(PL[k + j].split(), 1)[0] for j in (1, 2, 3)}
-        for page in (0, (cnt[1] - 1) // 96):
-            vm.slots[(T, U.SLOT['page'])] = page; vm.overlays = []; vm.next_ov = 0
-            vm.block(trig[-60.0], 0, len(trig[-60.0]), {}, [])
-            names = [x for x in vm.overlays if x[0] == 'create_text_overlay' and x[1] == '{s1}']
-            check(len(names) == min(96, cnt[1] - page * 96), f'미리보기 이름 수 쪽 {page}: {len(names)}')
-        # 이벤트: 분류 콤보 → 쪽 0·다시 열기, 닫기 → 메뉴
-        vm.opened = []; vm.trigger = (vm.slots[(T, U.OV['cat'])], 9)
-        vm.block(trig[-62.0], 0, len(trig[-62.0]), {}, [])
-        check(slot('cat') == 9 and slot('page') == 0 and vm.opened == [U.PRSNT], '분류 이벤트')
-        vm.trigger = (vm.slots[(T, U.OV['close'])], 0); vm.menu = None
-        vm.block(trig[-62.0], 0, len(trig[-62.0]), {}, [])
-        check(vm.closed and vm.menu == U.MENU, '닫기 이벤트')
-        vm.strs[0] = 'mail'; vm.trigger = (vm.slots[(T, U.OV['box'])], 0)
-        vm.block(trig[-62.0], 0, len(trig[-62.0]), {}, [])
+        check(PL[k].split()[3] == '4', '트리거 4개')
+        trig = {float(PL[k + j].split()[0]): parse_block(PL[k + j].split(), 1)[0] for j in (1, 2, 3, 4)}
+        mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}
+
+        def draw():
+            vm.overlays = {}; vm.next_ov = 0; vm.texts = {}; vm.colors = {}; vm.opened = []
+            vm.trig(trig[-60.0])
+            cells = [o for o in sorted(vm.overlays) if vm.overlays[o][0] == 'cell']
+            icons = [vm.overlays[o][1] for o in sorted(vm.overlays) if vm.overlays[o][0] == 'icon']
+            return cells, icons
+
+        setslot('cat', 1); setslot('uniq', 0); vm.strs[U.QREG] = ''; setslot('hasq', 0); vm.gold[P] = 100000; vm.free = 20
+        want = want_of(1, 0, '')
+        last = (len(want) - 1) // U.PER
+        for page in (0, last):
+            setslot('page', page); setslot('sel', 0)
+            cells, icons = draw()
+            page_items = want[page * U.PER:(page + 1) * U.PER]
+            check(len(cells) == len(page_items) == slot('cells'), f'칸 수 쪽 {page}: {len(cells)} / {len(page_items)}')
+            check(icons == page_items, f'칸 아이콘 쪽 {page}')
+            check([vm.slots[(T, U.ITM + j)] for j in range(len(page_items))] == page_items, f'칸 아이템 슬롯 쪽 {page}')
+            check(all(vm.overlays[c][1] == mesh['mesh_inv_slot'] for c in cells), '칸 모양')
+            check(not any(c == U.SEL_PRICE for c in vm.colors.values()) and
+                  not any(k == 'create_mesh_overlay' for k, _ in vm.overlays.values()), '선택 없을 때 강조 없음')
+            prices = [o for o in vm.overlays if vm.overlays[o][0] == 'text' and vm.colors.get(o) == U.PRICE_COLOR]
+            check(len(prices) == len(page_items), f'칸 안 가격 글자 수 쪽 {page}')
+            texts = [t for kind, t in vm.overlays.values() if kind == 'text']
+            check(f'{page + 1} / {last + 1} 쪽, 결과 {len(want)}개' in texts, f'쪽 글자 {page}')
+            check(any('100000' in t for t in texts), '제목 소지금')
+        # 칸 클릭 → 선택
+        setslot('page', 0); cells, icons = draw()
+        vm.trig(trig[-62.0], vm.slots[(T, U.OVC + 2)], 0)
+        check(slot('sel') == want[2] + 1 and slot('qty') == 1 and vm.opened == [U.PRSNT], '칸 클릭 선택')
+        cells, icons = draw()
+        sel_price = [o for o, c in vm.colors.items() if c == U.SEL_PRICE and vm.overlays[o][0] == 'text']
+        planes = [o for o in vm.overlays if vm.overlays[o][0] == 'create_mesh_overlay']
+        sel_cell = planes if len(planes) == 5 and sum(vm.colors.get(o) == U.FRAME_COLOR for o in planes) >= 4 else planes
+        name_red = [o for o, c in vm.colors.items() if c == U.SEL_COLOR and vm.overlays[o][0] == 'text']
+        check(len(sel_price) == 1 and len(sel_cell) == 5 and all(cells[2] < o < cells[3] for o in sel_cell) and len(name_red) == 1, f'선택 칸 강조 {len(sel_price)}/{sel_cell}/{len(name_red)}')
+        check(icons.count(want[2]) == 2, '오른쪽 큰 아이콘')
+        unit = max(1, items[want[2]][3] * FACTOR // 100)
+        sum_ov = vm.slots[(T, U.OV['sum'])]
+        check(vm.texts.get(sum_ov) == f'합계 {unit} 디나르', f'합계 글자 {vm.texts.get(sum_ov)}')
+        # 수량 → 글자만 갱신
+        vm.opened = []; vm.gold[P] = unit * 2 - 1
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['qtybox'])], 4)
+        after_ov = vm.slots[(T, U.OV['after'])]
+        check(slot('qty') == 4 and vm.opened == [] and vm.texts.get(sum_ov) == f'합계 {unit * 4} 디나르', '수량 갱신')
+        check(vm.texts.get(after_ov) == f'구매 후 소지금 {unit * 2 - 1 - unit * 4} 디나르' and vm.colors.get(after_ov) == U.ERR_COLOR, '부족 소지금 빨간색')
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['qtybox'])], 0)
+        check(slot('qty') == 1, '수량 하한 1')
+        # 구매 버튼
+        vm.gold[P] = 10 ** 6; vm.free = 20; vm.inv = {}; vm.opened = []
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['buy'])], 0)
+        check(vm.inv.get(P) == [want[2]] and vm.gold[P] == 10 ** 6 - unit and vm.opened == [U.PRSNT], '구매 버튼')
+        draw()
+        check(any(kind == 'text' and t.startswith('샀습니다: ') and f'1개, {unit} 디나르' in t for kind, t in vm.overlays.values()), '구매 결과 글자')
+        # 마우스 올림
+        vm.details = []
+        vm.trig(trig[-63.0], vm.slots[(T, U.MSH + 5)], 0)
+        vm.trig(trig[-63.0], vm.slots[(T, U.MSH + 5)], 1)
+        vm.trig(trig[-63.0], vm.slots[(T, U.OVC + 6)], 0)
+        check(vm.details == [(want[5], FACTOR), None, (want[6], FACTOR)], f'아이템 정보창 {vm.details}')
+        # 분류·검색·쪽·닫기
+        vm.opened = []
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['cat'])], 9)
+        check(slot('cat') == 9 and slot('page') == 0 and slot('res') == 0 and vm.opened == [U.PRSNT], '분류 이벤트')
+        draw()
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['next'])], 0); check(slot('page') == 1, '다음 쪽')
+        draw()
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['prev'])], 0); check(slot('page') == 0, '이전 쪽')
+        draw()
+        check(vm.slots[(T, U.OV['prev'])] == -1, '첫 쪽에는 이전 쪽 버튼 없음')
+        vm.strs[0] = 'mail'; vm.trig(trig[-62.0], vm.slots[(T, U.OV['box'])], 0)
         check(vm.strs[U.QREG] == 'mail' and slot('hasq') == 1, '검색 상자 입력 보관')
-        vm.strs[0] = ''; vm.block(trig[-62.0], 0, len(trig[-62.0]), {}, [])
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['find'])], 0); vm.run('uis_count')
+        check(slot('total') == len(want_of(9, 0, 'mail')), '이름 찾기')
+        draw()
+        vm.strs[0] = ''; vm.trig(trig[-62.0], vm.slots[(T, U.OV['box'])], 0)
         check(slot('hasq') == 0, '빈 상자는 검색 없음')
-        vm.strs[0] = 'mail'; vm.block(trig[-62.0], 0, len(trig[-62.0]), {}, [])
-        vm.trigger = (vm.slots[(T, U.OV['clear'])], 0); vm.block(trig[-62.0], 0, len(trig[-62.0]), {}, [])
+        vm.strs[0] = 'mail'; vm.trig(trig[-62.0], vm.slots[(T, U.OV['box'])], 0)
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['clear'])], 0)
         check(slot('hasq') == 0 and vm.strs[U.QREG] == '', '지우기')
+        draw(); vm.closed = False
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['close'])], 0)
+        check(vm.closed, '닫기')
+        # 결과 없음
+        vm.strs[U.QREG] = 'zzzz_none'; setslot('hasq', 1); cells, icons = draw()
+        check(not cells and slot('cells') == 0 and any(t == '조건에 맞는 아이템이 없습니다' for k_, t in vm.overlays.values() if k_ == 'text'), '결과 없음 화면')
 
         print('4. 중단 조건')
         try:
@@ -355,7 +438,7 @@ def main():
             U.build(src, os.path.join(src, 'x')); check(False, '입력 안 출력이 멈추지 않음')
         except PortError:
             pass
-        print('  로그:', {k: log[k] for k in ('items', 'scripts', 'camp_action_options', 'qstr')})
+        print('  로그:', {k: log[k] for k in ('items', 'scripts', 'camp_action_options', 'qstr', 'per_page')})
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

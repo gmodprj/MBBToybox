@@ -97,6 +97,9 @@
 | 2026-11-25 | 번역 이름(`languages` csv)이 있는 병종은 `troop_set_name`·`troop_set_plural_name`으로 바꿔도 `str_store_troop_name(_plural)`이 번역 이름을 돌려줌. 빈 이름도 기본 이름으로 돌아감 | 엔진이 번역 키를 우선하는 것으로 판단 | 런타임 문자열 보관에는 번역 키 없는 병종(PCTF 보관 병종)이나 문자열 레지스터를 씀. UIS 검색어는 s70 |
 | 2026-11-25 | 거래 화면에서 Ctrl+클릭(자동 조작)은 아이템을 집기만 하고, 내 인벤토리에 놓으면 가운데에 `You must pay N`이 뜨며 `Return`을 누를 때 정산됨 | 엔진 거래 방식 | UIS 구매 시험에서 확인(169디나르 정확히 차감) |
 | 2026-11-25 | `game_get_item_buy_price_factor`는 `$g_encountered_party`가 마을이면 무역품에 그 마을 시세를 쓰고, `game_event_buy_item`이 그 파티 슬롯 301~334를 올림. 캠프에서는 마지막으로 만난 파티가 남아 있음 | PoP 원본 구조 | UIS는 거래 동안 `p_temp_party`로 바꿨다가 되돌림(시험 해석기로만 확인) |
+| 2026-11-25 | Presentation에서 `create_mesh_overlay_with_item_id`(아이템 아이콘, 가운데 기준 배치, 크기 1.0 ≈ 폭 82단위), `show_item_details <item> <pos> <가격 계수%>`(게임 기본 아이템 정보창), 트리거 -63(마우스 올림/떠남, 인수2 0/1)·-64(마우스 누름)가 WSE2 x64에서 동작 | — | UIS 상점 화면에서 게임 내 확인 |
+| 2026-11-25 | `mesh_mp_inventory_slot_empty`·`_equip`(PoP 멀티플레이 장비 선택 칸)은 싱글 게임 화면에서 보이지 않음. `mesh_inv_slot`은 어두운 인벤토리 칸으로 보임(크기 1.0 ≈ 95 x 90단위). 이미지 버튼에 `overlay_set_color`는 효과 없음 | 미확인(멀티플레이 리소스·재질 문제로 추정) | 칸은 `mesh_inv_slot`, 강조는 `mesh_white_plane`(크기 1.0 = 20단위, 원본 통계 화면과 같은 사용법) |
+| 2026-11-25 | 첫 메시가 `null`인 아이템 5개(토너먼트 갑옷 등)는 아이콘이 없음 | 모델 없는 내부 아이템 | UIS 목록에서 제외 |
 
 ## 6. 관련 정리 문서
 
