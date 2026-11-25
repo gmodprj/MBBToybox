@@ -32,6 +32,10 @@ class Fail(Exception):
     pass
 
 
+class Break(Exception):
+    pass
+
+
 class Bag(list):
     """착용 아이템 목록. 칸 순서와 무관하게 비교한다."""
     def __eq__(self, other):
@@ -81,7 +85,7 @@ class VM:
         self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}
         self.kinds, self.details, self.colors = {}, [], {}     # 겹침 종류(장비 편집기), 정보창 기록, 색
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
-        self.stacks, self.gold, self.levels = [], 0, {}
+        self.stacks, self.gold, self.levels, self.xp = [], 0, {}, {}
         self.stats, self.capacity = {}, 100
         self.dicts = {}
         for p in range(C.WIRED):
@@ -148,6 +152,8 @@ class VM:
                         self.block(ops, i + 1, close, loc, args)
                     except Fail:
                         pass
+                    except Break:
+                        break
                 i = close + 1
                 continue
             if n in ('eq', 'ge', 'gt'):
@@ -369,6 +375,16 @@ class VM:
                 pass
             elif n == 'store_character_level':
                 self.put(a[0], self.levels.get(v(1), 1), loc)
+            elif n == 'add_xp_to_troop':           # 시험용 경험치 표: 레벨 L -> L+1에 1000 x L
+                t = v(1)
+                self.xp[t] = self.xp.get(t, 0) + v(0)
+                lv = self.levels.get(t, 1)
+                while self.xp[t] >= 1000 * lv:
+                    self.xp[t] -= 1000 * lv
+                    lv += 1
+                self.levels[t] = lv
+            elif n == 'break_loop':
+                raise Break
             elif n == 'val_div':
                 self.put(a[0], v(0) // v(1), loc)
             elif n.startswith('dict_'):
@@ -2019,6 +2035,30 @@ def link_tests():
     vm.trigger, vm.trigger2 = wage_box, 0
     vm.block(event, 0, len(event), {}, [])
     assert vm.slot(W(0, C.UW_COST)) == 120 and vm.slot(W(0, C.UW_WAGE)) == 0 and vm.opened == []
+    # 레벨: 입력은 보관만, 올리기 버튼으로 목표까지 경험치, 낮추기는 거부, 로드 때 재적용
+    lv_box, lv_up = vm.slot(C.WS_OV + C.WK_LV), vm.slot(C.WS_OV + C.WK_LV_UP)
+    assert vm.boxes[lv_box] == (1, C.LV_MAX + 1) and vm.vals[lv_box] == 7
+    vm.msgs = []
+    vm.trigger, vm.trigger2 = lv_box, 12
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.levels[POOL] == 7 and vm.opened == [] and vm.slot(C.WS_LV_BUF) == 12
+    vm.trigger = lv_up
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.levels[POOL] == 12 and vm.slot(C.LV_BASE) == 12 and 'ws_lv_done' in vm.msgs
+    vm.msgs = []
+    vm.trigger, vm.trigger2 = lv_box, 4
+    vm.block(event, 0, len(event), {}, [])
+    vm.trigger = lv_up
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.levels[POOL] == 12 and vm.slot(C.LV_BASE) == 12 and 'ws_lv_low' in vm.msgs, '낮추기 거부'
+    vm.levels[POOL], vm.xp[POOL] = 1, 0                     # 다른 세이브(레벨 1)를 불러온 것처럼
+    vm.run('pctf_restore_troop', 0)
+    assert vm.levels[POOL] == 12, '로드 때 목표 레벨까지'
+    vm.run('pctf_clone', 0, 9)
+    assert vm.levels[POOL + 9] == 12 and vm.slot(C.LV_BASE + 9) == 12, '복제는 레벨도'
+    vm.run('pctf_reset_troop', 9)
+    assert vm.slot(C.LV_BASE + 9) == 0
+    assert (C.LV_BASE, C.LV_BASE + C.POOL) in C.SHARED_RANGES
 
 
 def equipment_tests():
