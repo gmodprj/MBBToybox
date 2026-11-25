@@ -39,7 +39,7 @@
 | --- | --- |
 | 게임 설치 폴더 | `E:\SteamLibrary\steamapps\common\MountBlade Warband` |
 | 모드 폴더 | `<설치 폴더>\Modules`, 창작마당 `E:\SteamLibrary\steamapps\workshop\content\48700\<id>` (PoP 3.9.5 = `875202420`) |
-| 세이브 / 프로필 | 기본 실행: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\Savegames\<모듈>`. **WSE2 실행(현재)**: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband WSE2\<모듈>\Savegames` (OneDrive 문서 폴더 리디렉션 상태) |
+| 세이브 / 프로필 | 기본 실행: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\Savegames\<모듈>`. **WSE2 실행(현재)**: `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband WSE2\<모듈>\Savegames` (OneDrive 문서 폴더 리디렉션 상태). WSE2 사전 파일(`dict_save`·`dict_save_json`)은 `...\Mount&Blade Warband WSE2\WSE\<모듈>\`에 생긴다(Phase 0의 `pctfproto.wsedict` 확인, 2026-11-25) |
 | 설정 파일 | `%USERPROFILE%\OneDrive\문서\Mount&Blade Warband\rgl_config.txt`, 레지스트리 `HKCU\Software\MountAndBladeWarbandKeys`(`last_module_warband`) |
 | 로그 파일 | `<설치 폴더>\rgl_log.txt` — 실행마다 새로 씀, **게임 종료 시 기록됨**(실행 중에는 갱신 안 됨, 이 PC에서 관찰) |
 | 클라우드 동기화 | 문서 폴더가 OneDrive 아래에 있음 |
@@ -89,6 +89,26 @@
 | 2026-11-24 | 추가 전역 변수의 순서를 바꾸자 기존 세이브의 값이 다른 변수로 읽힘(설정이 저절로 켜진 것처럼 보임) | 전역 변수도 세이브에 위치 번호로 저장됨 | 추가 변수 순서를 `tools\wbmerge\features_layout.json`으로 고정, 끝에만 추가 |
 | 2026-11-24 | pandol `월드맵 전투력 표시`를 이식하면 `party_set_extra_text`가 호출되는데도(디버그로 확인) 지도에 문구가 안 보임 | 미확인 | 기능 제외. 같은 연산을 쓰는 원본 `village_set_state`(약탈 표시)는 이번에 확인하지 않음 |
 | 2026-11-24 | 추가한 단순 트리거가 기존 세이브에서도 실행됨 | — | 디버그 메시지로 게임 내 확인 |
+| 2026-11-24 | Presentation 숫자 상자(`create_number_box_overlay`)의 화살표·직접 입력이 WSE2 x64에서 동작, 최댓값 인수는 미포함(상한+1을 넘김) | — | Pendor Tweaks P0 화면에서 게임 내 확인 |
+| 2026-11-24 | PoP 원본 모드 설정 화면(`prsnt_mod_options`)에 전장 크기·일반/공성 증원 횟수·기마 궁수 AI·궁수 재배정·패주·진형, 개인 기사단 훈련 확률·장비 비용·장비 지급 시간 설정이 이미 있음 | — | 같은 설정을 새로 만들지 않음 |
+| 2026-11-24 | 스킬 레벨은 15가 엔진 상한. `skills.txt` 최대값을 15로 올리면 캐릭터 화면에서 11~15로 올릴 수 있고, WSE2 `troop_set_skill`로 100을 넣어도 화면·`store_skill_level`·세이브 모두 15 | 병종 스킬을 4비트씩 저장(`troops.txt` 정수 6개에 8개씩) | 스킬 최대는 15까지만 설정 |
+| 2026-11-24 | 게임 메뉴(Esc)의 `Save As`로 빈 칸에 저장하면 시험 세이브(`sg01`)를 바꾸지 않고 저장·재로드를 시험할 수 있음 | — | P0 시험에서 `sg02`(PTWtest) 생성 |
+| 2026-11-25 | 치트 `Find an item`은 병종 `trp_find_item_cheat`(4번)에 아이템 96개를 넣고 `change_screen_trade`로 엔진 거래 화면을 여는 것뿐(실제 구매). 이 병종의 슬롯 0~19는 pandol 인벤토리 정렬, 인벤토리는 캠프 자동 전리품 메뉴도 씀 | — | UIS가 같은 방식을 씀(`docs/uis-design.md`) |
+| 2026-11-25 | 번역 이름(`languages` csv)이 있는 병종은 `troop_set_name`·`troop_set_plural_name`으로 바꿔도 `str_store_troop_name(_plural)`이 번역 이름을 돌려줌. 빈 이름도 기본 이름으로 돌아감 | 엔진이 번역 키를 우선하는 것으로 판단 | 런타임 문자열 보관에는 번역 키 없는 병종(PCTF 보관 병종)이나 문자열 레지스터를 씀. UIS 검색어는 s70 |
+| 2026-11-25 | 거래 화면에서 Ctrl+클릭(자동 조작)은 아이템을 집기만 하고, 내 인벤토리에 놓으면 가운데에 `You must pay N`이 뜨며 `Return`을 누를 때 정산됨 | 엔진 거래 방식 | UIS 구매 시험에서 확인(169디나르 정확히 차감) |
+| 2026-11-25 | `game_get_item_buy_price_factor`는 `$g_encountered_party`가 마을이면 무역품에 그 마을 시세를 쓰고, `game_event_buy_item`이 그 파티 슬롯 301~334를 올림. 캠프에서는 마지막으로 만난 파티가 남아 있음 | PoP 원본 구조 | UIS는 거래 동안 `p_temp_party`로 바꿨다가 되돌림(시험 해석기로만 확인) |
+| 2026-11-25 | Presentation에서 `create_mesh_overlay_with_item_id`(아이템 아이콘, 가운데 기준 배치, 크기 1.0 ≈ 폭 82단위), `show_item_details <item> <pos> <가격 계수%>`(게임 기본 아이템 정보창), 트리거 -63(마우스 올림/떠남, 인수2 0/1)·-64(마우스 누름)가 WSE2 x64에서 동작 | — | UIS 상점 화면에서 게임 내 확인 |
+| 2026-11-25 | `mesh_mp_inventory_slot_empty`·`_equip`(PoP 멀티플레이 장비 선택 칸)은 싱글 게임 화면에서 보이지 않음. `mesh_inv_slot`은 어두운 인벤토리 칸으로 보임(크기 1.0 ≈ 95 x 90단위). 이미지 버튼에 `overlay_set_color`는 효과 없음 | 미확인(멀티플레이 리소스·재질 문제로 추정) | 칸은 `mesh_inv_slot`, 강조는 `mesh_white_plane`(크기 1.0 = 20단위, 원본 통계 화면과 같은 사용법) |
+| 2026-11-25 | `item_has_modifier`(아이템별 허용 접두사), `show_item_details_with_modifier`(접두사 능력치 정보창, 가격 계수 반영), `troop_add_item <병종> <아이템> <접두사>`, 일반 병종의 `troop_set_inventory_slot_modifier`가 WSE2 x64에서 동작. 장비 화면에서 '위엄 있는 …'과 방어 +6이 보임. 접두사 가격 = 값 x 배율(`Data/item_modifiers.txt`) x 계수로 정보창과 일치 | — | 상점·PCTF 강화에서 게임 내 확인. 일반 병종의 전투 내 적용은 미확인 |
+| 2026-11-25 | 게임 메뉴 옵션이 17개 이상이어도 WSE2 x64에서는 스크롤 막대가 생겨 잘리지 않음(PCTF 장비 편집 메뉴) | — | 이전 기록(17개에서 잘림)은 치트 모드 Reports 메뉴 기준 |
+| 2026-11-25 | Presentation 트리거 -63(마우스 올림)은 실제로 커서가 겹침에 들어갈 때만 옴. 커서 아래에서 화면을 다시 그려도 새 겹침에 대한 올림 이벤트는 오지 않음. `mesh_inv_slot` x0.85 칸은 화면에서 약 84x84단위 | — | PCTF 장비 편집기에서 게임 내 확인(선택 테두리를 84x84로 맞춤) |
+| 2026-11-25 | WSE2 `wse_window_opened`가 지도 바의 Party 창을 열 때 불림. 파티 창 승급 버튼은 `Upgrade to <대상 이름> (<비용>d)`로, 대상 병종의 런타임 이름(`troop_set_name`, 번역 키 없는 병종)과 `game_get_upgrade_cost`(원본 병종 1개만 인수) 값을 씀. 버튼 한 번에 1명 승급 | — | PCTF 파티 화면 승급 연결에서 게임 내 확인 |
+| 2026-11-25 | 일반 병종에 `add_xp_to_troop`을 쓰면 레벨이 오르고(엔진이 "has advanced to level" 메시지), 그 레벨은 세이브에 남아 재로드 뒤에도 유지됨. 세이브마다 따로이며 레벨을 내리는 연산은 없음. 레벨이 오르면 `game_get_upgrade_cost`·주급 계산도 바로 바뀜 | — | PCTF 레벨 실측·공방 레벨 편집에서 게임 내 확인 |
+| 2026-11-25 | 세이브 폴더(OneDrive 문서)는 외부 프로그램의 이동·삭제도 거부됨(PowerShell `Move-Item`·`Remove-Item` 접근 거부). 게임의 불러오기 화면 `Delete`로는 지울 수 있음 | 폴더 보호 설정으로 추정 | 시험 세이브 정리 때 확인 |
+| 2026-11-25 | WSE2 `wse_window_opened`의 트리거 결과는 "원래 창 대신 열 화면 번호". 콜백 안에서 `party_add_xp_to_stack` 등으로 엔진이 `game_get_upgrade_xp`를 부르면 그 `set_trigger_result` 값이 콜백 결과로 남아 엉뚱한 화면이 열림(결과 1 -> 깃발 선택 화면). 콜백 끝에 `set_trigger_result -1`로 막음 | 엔진 트리거 결과 공유 | PCTF 승급 경험치 시험에서 게임 내 확인 |
+| 2026-11-25 | `game_get_upgrade_xp`(원본 병종 1개 인수, 트리거 결과)가 파티 스택의 승급 가능 수 계산에 바로 쓰임. 경험치가 늘 때 다시 계산됨 | — | PCTF 병종별 승급 경험치에서 확인 |
+| 2026-11-25 | `game_get_troop_wage` 결과가 파티 창의 `Weekly wage`와 주간 비용에 바로 반영됨 | — | PCTF 병종별 주급에서 확인 |
+| 2026-11-25 | 첫 메시가 `null`인 아이템 5개(토너먼트 갑옷 등)는 아이콘이 없음 | 모델 없는 내부 아이템 | UIS 목록에서 제외 |
 
 ## 6. 관련 정리 문서
 

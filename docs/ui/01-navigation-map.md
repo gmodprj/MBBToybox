@@ -25,8 +25,6 @@ flowchart TD
     S20 --> S21
     S21 --> S22["S22 능력치"]
     S21 --> S23["S23 장비"]
-    S23 --> S24["S24 기본 인벤토리 화면"]
-    S24 --> S23
     S30 --> S31["S31 모집 설정"]
     S31 --> S32["S32 모집 미리보기"]
 ```
@@ -42,7 +40,6 @@ Back은 호출 기록 대신 **명시적 부모와 복귀 슬롯 1개**로 처�
 | S11 | S10 |
 | S12, S13, S14, S15, S25 | S11. S25는 호출한 화면으로 복귀 |
 | S21, S22, S23 | 호출한 화면(S11, S14, S20, S21) |
-| S24 | S23 |
 | S31 | S30 |
 | S32 | S31 또는 S30 |
 | S41, S42 | S40 |
@@ -58,7 +55,6 @@ Back은 호출 기록 대신 **명시적 부모와 복귀 슬롯 1개**로 처�
 | 메뉴 -> Presentation | `start_presentation` | 현재 구현, 게임 내 확인 |
 | 같은 화면 갱신 | `start_presentation`만 호출 | Workshop에서 설치. 콤보 화살표 결과는 미확인 |
 | Presentation -> 메뉴 | `presentation_set_duration 0` 후 `jump_to_menu` | 현재 구현 |
-| S23 -> S24 -> S23 | `change_screen_equip_other` 후 메뉴 헤더에서 복귀 | PoP `menu_upgrade_screen` 방식, PCTF 내 동작 미확인 |
 
 Presentation 사이의 직접 전환은 3단계 프로토타입에서 시험한 뒤 전체 화면에 적용한다.
 
@@ -68,4 +64,4 @@ Presentation 사이의 직접 전환은 3단계 프로토타입에서 시험한 
 - 편집 화면을 떠나기 전 dirty 검사를 한다. Header Back과 Esc도 같은 검사를 거친다.
 - 대화상자는 배경의 Tree·Node 선택을 바꾸지 않는다.
 - 선택 대상이 사라졌으면 안전한 기본값으로 돌아가고 메시지를 띄운다.
-- S24에서는 플레이어 병종이 잠시 바뀌므로 복귀 시 `set_player_troop trp_player`를 반드시 실행한다.
+- S24(게임 기본 인벤토리 화면)는 2026-11-25 한 화면 장비 편집기(S23)로 흡수되어 쓰지 않는다.

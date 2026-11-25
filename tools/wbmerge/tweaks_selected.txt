@@ -1,0 +1,35 @@
+# 빌드 11단계(Pendor Tweaks)에 넣을 설정 키(tweaks.json). 한 줄에 하나, # 뒤는 주석.
+# 비어 있으면 11단계는 항등(출력 = 입력). 고른 설정은 화면에 나오고 처음 값은 기본값(원본 동작)이다.
+# 2026-11-24 P0: 설정 틀(6개, 미연결).
+# 2026-11-24 P1: 엔진 콜백 결과 보정 연결. trade_price_pct는 구매만, 판매는 sell_price_pct로 분리.
+party_size_add
+prisoner_limit_add
+prisoner_price_pct
+join_cost_pct
+wage_pct
+trade_price_pct
+sell_price_pct
+# 2026-11-24 P2 이후: 성장(시간 추적)·평판·퀘스트·사업·기사단 주급·포로 탈출 확률
+player_xp_pct
+hero_xp_pct
+troop_xp_pct
+prof_pct
+attr_points_add
+skill_points_add
+weapon_points_add
+renown_pct
+honor_pct
+relation_pct
+quest_xp_pct
+quest_gold_pct
+enterprise_pct
+cko_wage_pct
+prisoner_escape_pct
+# 2026-11-24 기본 부대 규모 구성·부대 사기
+party_base
+party_per_leadership
+party_per_charisma
+party_renown_div
+morale_add
+morale_size_pct
+morale_leadership_pct

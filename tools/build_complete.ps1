@@ -3,13 +3,15 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
-사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf]
+사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis]
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
 9단계에서 PCTF 생성기(tools\pctf\core_patch.py)를 적용한다. -NoPctf는 9단계를 건너뛴다(PCTF 미적용 원본이 필요할 때).
 10단계에서 tools\wbmerge\features_selected.txt에 적은 pandol 기능을 이식한다(비어 있으면 그대로).
+11단계에서 tools\wbmerge\tweaks_selected.txt에 적은 Pendor Tweaks 설정 틀을 붙인다(비어 있으면 그대로). -NoTweaks는 11단계를 건너뛴다.
+12단계에서 Universal Item Shop(캠프 → 행동 → 전체 아이템 상점, docs\uis-design.md)을 붙인다. -NoUis는 12단계를 건너뛴다.
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
-param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf)
+param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $buildRoot = Join-Path $repoRoot 'build'
@@ -131,6 +133,11 @@ function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [swit
       Copy-Item $f.FullName $cur -Force; $n++; Write-Output "  $name 반영: $($f.Name)"
     }
   }
+  # 생성기가 module.ini를 쓰면(11단계 build 설정) 함께 반영한다
+  $ini = Join-Path $out 'module.ini'
+  if ((Test-Path -LiteralPath $ini) -and (Get-FileHash -LiteralPath $ini).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Dst 'module.ini')).Hash) {
+    Copy-Item -LiteralPath $ini (Join-Path $Dst 'module.ini') -Force; $n++; Write-Output "  $name 반영: module.ini"
+  }
   $lang = Join-Path $out 'languages'
   if (Test-Path $lang) {
     foreach ($f in Get-ChildItem $lang -Recurse -File) {
@@ -156,6 +163,19 @@ if ($NoOverlay) {
   Step '10. pandol 기능 이식 (tools\wbmerge\features_selected.txt)'
   # 새 변수·단순 트리거는 tools\wbmergeeatures_layout.json 끝에만 더한다(세이브 호환). 바뀌면 커밋할 것
   Invoke-TxtPatch 'pandol 기능' "$toolDir\port_features.py" 'features_build' -AllowNoChange -Extra @('--update-layout')
+}
+if ($NoOverlay -or $NoTweaks) {
+  Step '11. Pendor Tweaks: 건너뜀'
+} else {
+  Step '11. Pendor Tweaks (tools\wbmerge\tweaks_selected.txt)'
+  # 새 변수는 tools\wbmerge\tweaks_layout.json 끝에만 더한다(세이브 호환). 바뀌면 커밋할 것
+  Invoke-TxtPatch 'Pendor Tweaks' "$toolDir\ptw_tweaks.py" 'tweaks_build' -AllowNoChange -Extra @('--update-layout')
+}
+if ($NoOverlay -or $NoUis) {
+  Step '12. Universal Item Shop: 건너뜀'
+} else {
+  Step '12. Universal Item Shop (전체 아이템 상점, 새 변수·트리거 없음)'
+  Invoke-TxtPatch 'UIS' "$toolDir\uis_patch.py" 'uis_build'
 }
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

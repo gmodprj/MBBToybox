@@ -348,27 +348,53 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     p.write(out)
     simple = list(lay['simple']) + [e['slot'] for e in edits if e['kind'] == 'simple_append' and e['slot'] not in lay['simple']]
     hooks = pf_hooks.apply(out, edits, simple)
-    csv_log = port_translations(src, dst, out, p.added)
+    ko = {k: v for key in keys for k, v in catalog[key].get('ko', {}).items()}
+    csv_log = port_translations(src, dst, out, p.added, ko)
     new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple)
     return dict(features=keys, identity=False, **p.report(), hooks=hooks, translations=csv_log, layout=new_layout,
                 **pf_settings.add(out, keys, catalog))
 
 
-CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv'}
+CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv', 'menu': 'game_menus.csv'}
 
 
-def port_translations(src, dst, out, added):
-    """추가한 문자열·빠른 문자열의 pandol 한국어(languages/en) 줄을 대상 csv 끝에 붙여 out/languages/en에 쓴다.
-    입력에 languages 폴더가 없으면(txt만 있는 시험 입력) 건너뛴다."""
+def menu_csv_keys(d, names):
+    """추가한 메뉴의 csv 키(메뉴 본문 menu_*, 선택지 mno_*)를 menus.txt에서 모은다."""
+    want = {n if n.startswith('menu_') else 'menu_' + n for n in names}
+    keys, cur = [], None
+    for ln in raw_lines(os.path.join(d, 'menus.txt')):
+        t = ln.split()
+        if not t:
+            continue
+        if t[0].startswith('menu_'):
+            cur = t[0] if t[0] in want else None
+            if cur:
+                keys.append(cur)
+        elif cur:      # 선택지는 한 줄에 이어서 기록된다
+            keys += [x for x in t if x.startswith('mno_')]
+    return keys
+
+
+def port_translations(src, dst, out, added, ko=None):
+    """추가한 문자열·빠른 문자열·메뉴의 pandol 한국어(languages/en) 줄을 대상 csv 끝에 붙여 out/languages/en에 쓴다.
+    기능 정의의 ko(키 -> 문구)가 있으면 그것을 먼저 쓴다(pandol에 없는 키·오역). 입력에 languages 폴더가 없으면(txt만 있는 시험 입력) 건너뛴다."""
     if not os.path.isdir(os.path.join(dst, 'languages', 'en')):
         return dict(skipped='입력에 languages/en 없음')
-    res = dict(added=[], missing=[])
+    ko = ko or {}
+    res = dict(added=[], missing=[], ko=[])
     for kind, f in CSV_FILES.items():
-        names = [n.split('#')[0] for n in added.get(kind, [])]
+        if kind == 'menu':
+            menus = added.get('menu', [])
+            names = menu_csv_keys(out if os.path.exists(os.path.join(out, 'menus.txt')) else dst, menus) if menus else []
+        else:
+            names = [n.split('#')[0] for n in added.get(kind, [])]
         if not names:
             continue
-        with open(os.path.join(src, 'languages', 'en', f), encoding='utf-8-sig') as fh:
-            pmap = {ln.split('|', 1)[0]: ln.rstrip('\n') for ln in fh if '|' in ln}
+        sp = os.path.join(src, 'languages', 'en', f)
+        pmap = {}
+        if os.path.exists(sp):
+            with open(sp, encoding='utf-8-sig') as fh:
+                pmap = {ln.split('|', 1)[0]: ln.rstrip('\n') for ln in fh if '|' in ln}
         with open(os.path.join(dst, 'languages', 'en', f), 'rb') as fh:
             data = fh.read()
         have = {ln.split(b'|', 1)[0].decode('utf-8', 'replace').lstrip('﻿') for ln in data.split(b'\n') if b'|' in ln}
@@ -376,7 +402,9 @@ def port_translations(src, dst, out, added):
         for n in names:
             if n in have:
                 continue
-            if n in pmap:
+            if n in ko:        # 기능 정의의 ko가 pandol 번역보다 우선(빠진 키 보충·오역 수정)
+                new.append(f'{n}|{ko[n]}'); res['ko'].append(n)
+            elif n in pmap:
                 new.append(pmap[n]); res['added'].append(n)
             else:
                 res['missing'].append(n)
