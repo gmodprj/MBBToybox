@@ -77,14 +77,19 @@ U_OK, U_E_STACK, U_E_EDGE, U_E_QTY = range(4)
 # S22 능력치 편집
 UI_WS_STATS_OV = 4447                   # 공방의 능력치 버튼 겹침 ID
 UI_S_TROOP, UI_S_TAB, UI_S_DIRTY, UI_S_MODE = 8940, 8941, 8942, 8946   # 병종은 Pool 번호 + 1
-S_BUF, S_OV, S_KEYS = 8950, 9000, 24
+S_BUF, S_OV, S_KEYS = 8950, 9000, 31   # 키 0~6 -, 7~13 +, 14~23 탭·동작, 24~30 숫자 상자
+K_S_NUM = 24
+# 상한은 플레이어 수준(2026-11-24 사용자 지시): 속성은 엔진 상한이 없어(정수 저장, 힘 435 동작 실측) 999,
+# 숙련은 플레이어가 무기 숙련 15로 포인트를 넣을 수 있는 660을 넘어 사용·훈련으로 오르는 값까지 999, 스킬은 엔진 저장 한계 15.
+ATTR_MAX, PROF_MAX, SKILL_MAX = 999, 999, 15
 STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, 최소, 최대)
-    (0, 0, '힘', 1, 3, 63), (0, 1, '민첩', 1, 3, 63), (0, 2, '지능', 1, 3, 63), (0, 3, '카리스마', 1, 3, 63),
-    (1, 0, '한손 무기', 10, 0, 500), (1, 1, '양손 무기', 10, 0, 500), (1, 2, '폴암', 10, 0, 500),
-    (1, 3, '활', 10, 0, 500), (1, 4, '석궁', 10, 0, 500), (1, 5, '투척', 10, 0, 500),
-    (2, 36, '강철 피부', 1, 0, 10), (2, 35, '강타', 1, 0, 10), (2, 34, '강투', 1, 0, 10), (2, 33, '강궁', 1, 0, 10),
-    (2, 27, '무기 숙련', 1, 0, 10), (2, 26, '방패', 1, 0, 10), (2, 25, '운동', 1, 0, 10),
-    (2, 24, '승마', 1, 0, 10), (2, 23, '기마 궁술', 1, 0, 10),
+    (0, 0, '힘', 1, 3, ATTR_MAX), (0, 1, '민첩', 1, 3, ATTR_MAX), (0, 2, '지능', 1, 3, ATTR_MAX),
+    (0, 3, '카리스마', 1, 3, ATTR_MAX),
+    (1, 0, '한손 무기', 10, 0, PROF_MAX), (1, 1, '양손 무기', 10, 0, PROF_MAX), (1, 2, '폴암', 10, 0, PROF_MAX),
+    (1, 3, '활', 10, 0, PROF_MAX), (1, 4, '석궁', 10, 0, PROF_MAX), (1, 5, '투척', 10, 0, PROF_MAX),
+    (2, 36, '강철 피부', 1, 0, SKILL_MAX), (2, 35, '강타', 1, 0, SKILL_MAX), (2, 34, '강투', 1, 0, SKILL_MAX),
+    (2, 33, '강궁', 1, 0, SKILL_MAX), (2, 27, '무기 숙련', 1, 0, SKILL_MAX), (2, 26, '방패', 1, 0, SKILL_MAX),
+    (2, 25, '운동', 1, 0, SKILL_MAX), (2, 24, '승마', 1, 0, SKILL_MAX), (2, 23, '기마 궁술', 1, 0, SKILL_MAX),
 )
 STAT_TABS = (('속성', 0, 4), ('숙련', 4, 10), ('전투 스킬', 10, 17), ('기동 스킬', 17, 19))
 K_S_TAB, K_S_APPLY, K_S_REVERT, K_S_BACK, K_S_LEAVE_SAVE, K_S_LEAVE_DISCARD, K_S_STAY = 14, 18, 19, 20, 21, 22, 23
@@ -398,11 +403,10 @@ QSTR = {
     's01_recruit': '{!}모집',
     's01_check': '{!}검증 센터',
     'ws_stats': '{!}능력치 편집',
-    **{f'stat{j}': '{!}' + r[2] for j, r in enumerate(STAT_ROWS)},
+    **{f'stat{j}': f'{{!}}{r[2]} ({r[4]}~{r[5]})' for j, r in enumerate(STAT_ROWS)},
     **{f'stab{j}': '{!}' + t[0] for j, t in enumerate(STAT_TABS)},
     's_title': '{!}능력치 편집: {s1}',
     's_title_dirty': '{!}능력치 편집: {s1} * 적용 안 됨',
-    's_value': '{!}{reg1}   ({reg2}~{reg3})',
     's_minus': '{!}-',
     's_plus': '{!}+',
     's_apply': '{!}적용',
@@ -2853,7 +2857,7 @@ def build_upgrade(o, c, upgrade_id, main_id):
 
 
 def build_stats(o, c, stats_id, workshop_id):
-    """S22 능력치 편집. 탭별 7행, 각 행에 값과 - + 기본 버튼. 버퍼에서 편집하고 적용 때 병종에 쓴다."""
+    """S22 능력치 편집. 탭별 7행, 각 행에 이름(범위), 숫자 상자, - + 버튼. 버퍼에서 편집하고 적용 때 병종에 쓴다."""
     D, q = c['data'], c['q']
     sid = c['sid']
     L = local
@@ -2896,8 +2900,9 @@ def build_stats(o, c, stats_id, workshop_id):
             y = 560 - k * 66
             load += [
                 *text(f'stat{g}', 230, y),
-                op('troop_get_slot', reg(1), D, S_BUF + g), op('assign', reg(2), lo), op('assign', reg(3), hi),
-                *text('s_value', 430, y),
+                op('create_number_box_overlay', L(16), lo, hi + 1),
+                op('troop_set_slot', D, S_OV + K_S_NUM + k, L(16)), *place(L(16), 400, y),
+                op('troop_get_slot', L(17), D, S_BUF + g), op('overlay_set_val', L(16), L(17)),
                 *action(k, 's_minus', 610, y), *action(7 + k, 's_plus', 790, y),
             ]
         load.append(op('try_end'))
@@ -2915,7 +2920,7 @@ def build_stats(o, c, stats_id, workshop_id):
         return [op('troop_get_slot', L(10), D, S_OV + key), op('eq', L(0), L(10))]
 
     event = [
-        op('store_trigger_param_1', L(0)),
+        op('store_trigger_param_1', L(0)), op('store_trigger_param_2', L(6)),
         op('troop_get_slot', L(1), D, UI_S_TAB), op('troop_get_slot', L(2), D, UI_S_DIRTY),
         op('troop_get_slot', L(3), D, UI_S_TROOP), op('store_sub', L(3), L(3), 1),
         op('try_begin'), op('eq', 0, 1),
@@ -2924,6 +2929,11 @@ def build_stats(o, c, stats_id, workshop_id):
         event += [op('else_try'), *ov(K_S_TAB + t), op('troop_set_slot', D, UI_S_TAB, t), refresh]
         for k, g in enumerate(range(start, stop)):
             _, _, _, step, lo, hi = STAT_ROWS[g]
+            event += [      # 숫자 상자: 값만 버퍼에 쓴다(다시 그리면 입력 중인 상자가 사라진다)
+                op('else_try'), op('eq', L(1), t), *ov(K_S_NUM + k),
+                op('val_max', L(6), lo), op('val_min', L(6), hi),
+                op('troop_set_slot', D, S_BUF + g, L(6)), op('troop_set_slot', D, UI_S_DIRTY, 1),
+            ]
             for key, delta in ((k, -step), (7 + k, step)):
                 event += [
                     op('else_try'), op('eq', L(1), t), *ov(key),
@@ -3539,7 +3549,7 @@ def patch(d):
             'str_store_item_name str_is_empty store_character_level store_trigger_param_1 store_trigger_param_2 '
             'start_presentation presentation_set_duration set_fixed_point_multiplier position_set_x position_set_y '
             'overlay_set_position overlay_set_text overlay_set_val overlay_add_item create_text_overlay '
-            'create_simple_text_box_overlay create_game_button_overlay create_combo_label_overlay '
+            'create_simple_text_box_overlay create_game_button_overlay create_combo_label_overlay create_number_box_overlay '
             'item_get_type item_has_property val_div val_max troop_get_inventory_capacity '
             'troop_set_inventory_slot troop_sort_inventory troop_get_type troop_set_type '
             'str_store_troop_face_keys troop_set_face_keys set_show_messages set_player_troop '

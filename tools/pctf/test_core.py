@@ -71,7 +71,7 @@ class VM:
         self.upg = {}
         self.trigger, self.opened, self.closed, self.menu = 0, [], False, None
         self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}
-        self.trigger2, self.items, self.vals = 0, {}, {}
+        self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
         self.stacks, self.gold, self.levels = [], 0, {}
         self.stats, self.capacity = {}, 100
         for p in range(C.WIRED):
@@ -279,6 +279,10 @@ class VM:
                 self.put(a[0], self.trigger, loc)
             elif n == 'store_trigger_param_2':
                 self.put(a[0], self.trigger2, loc)
+            elif n == 'create_number_box_overlay':
+                self.put(a[0], self.next_ov, loc)
+                self.boxes[self.next_ov] = (v(1), v(2))
+                self.next_ov += 1
             elif n == 'create_combo_label_overlay':
                 self.put(a[0], self.next_ov, loc)
                 self.items[self.next_ov] = []
@@ -1087,7 +1091,9 @@ def mvp_tests():
     # S22: 버퍼 편집, 한계, 되돌리기, 적용, 변경 보호
     p = 7
     vm.run('pctf_s_open', p)
-    draw, key = ui(C.build_stats(vm.o, ctx, STATS, WS), C.S_OV, C.S_KEYS)
+    stats_build = C.build_stats(vm.o, ctx, STATS, WS)
+    event_s = stats_build[1]
+    draw, key = ui(stats_build, C.S_OV, C.S_KEYS)
     key(7)                                      # 힘 +1
     assert vm.slot(C.S_BUF) == 6 and vm.slot(C.UI_S_DIRTY) == 1 and (POOL + p, 'a', 0) not in vm.stats
     key(C.K_S_REVERT)
@@ -1100,10 +1106,33 @@ def mvp_tests():
         key(0)
     key(0), key(0), key(0)
     assert vm.slot(C.S_BUF + 4) == 0 and 's_limit' in vm.msgs, '최소값 아래로 내려가지 않는다'
+    # 숫자 상자: 플레이어 수준 상한(속성 999, 숙련 999, 스킬 15), 다시 그리지 않음
+    box = vm.slot(C.S_OV + C.K_S_NUM)
+    assert vm.boxes[box] == (0, C.PROF_MAX + 1) and vm.vals[box] == 0
+    vm.opened, vm.trigger, vm.trigger2 = [], box, 777
+    vm.block(event_s, 0, len(event_s), {}, [])
+    assert vm.slot(C.S_BUF + 4) == 777 and vm.slot(C.UI_S_DIRTY) == 1 and vm.opened == []
+    key(C.K_S_REVERT)
+    key(C.K_S_TAB)
+    box = vm.slot(C.S_OV + C.K_S_NUM)
+    assert vm.boxes[box] == (3, C.ATTR_MAX + 1) and vm.vals[box] == 5
+    vm.trigger, vm.trigger2 = box, 999
+    vm.block(event_s, 0, len(event_s), {}, [])
+    vm.msgs = []
+    key(7)
+    assert vm.slot(C.S_BUF) == 999 and 's_limit' in vm.msgs, '속성 최대 999'
     key(C.K_S_TAB + 2)
+    box = vm.slot(C.S_OV + C.K_S_NUM)
+    assert vm.boxes[box] == (0, C.SKILL_MAX + 1)
+    vm.trigger, vm.trigger2 = box, 15
+    vm.block(event_s, 0, len(event_s), {}, [])
+    key(7)
+    assert vm.slot(C.S_BUF + 10) == 15, '스킬 최대 15'
+    vm.trigger, vm.trigger2 = box, 0
+    vm.block(event_s, 0, len(event_s), {}, [])
     key(7)                                      # 강철 피부 +1
     key(C.K_S_APPLY)
-    assert vm.stats[(POOL + p, 'p', 0)] == 0 and vm.stats[(POOL + p, 's', 36)] == 1 and vm.slot(C.UI_S_DIRTY) == 0
+    assert vm.stats[(POOL + p, 'a', 0)] == 999 and vm.stats[(POOL + p, 's', 36)] == 1 and vm.slot(C.UI_S_DIRTY) == 0
     key(7)
     assert key(C.K_S_BACK) == [STATS] and vm.slot(C.UI_S_MODE) == 1
     assert key(C.K_S_LEAVE_DISCARD) == [WS] and vm.stats[(POOL + p, 's', 36)] == 1

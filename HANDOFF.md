@@ -1,6 +1,6 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-11-24 · @claude
+마지막 갱신: 2026-11-25 · @claude
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 한글화·이관의 단계별 기록은 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 
@@ -55,7 +55,7 @@
 | `research_notes/` | 리서치 원자료 노트 4개 |
 | `build/pandol_overlay/`(git 제외) | 재빌드에 필요한 한글화·이관 변경분 약 1.16GB. **이 PC에만 있음** |
 | `build/pandol_audit/`(git 제외) | 단계별 조립 스크립트(`l*_build.py`, `m*_build.py`)와 측정 결과 |
-| `backup/`(git 제외) | 단계별 변경 전 파일과 세이브. 이관은 `pandol_m5c_2026-11-23`, PCTF는 `pctf_*`, 메뉴 번역·PCTF 고유 아이템 수정 전은 `l10n_pctfuniq_2026-11-24`(`scripts.txt`·`game_menus.csv`·세이브), pandol 기능은 `pf_f2`~`pf_f7_2026-11-24`(최신 `pf_f7`), Pendor Tweaks는 `ptw_*_2026-11-24`(5-3절) |
+| `backup/`(git 제외) | 단계별 변경 전 파일과 세이브. 이관은 `pandol_m5c_2026-11-23`, PCTF는 `pctf_*`, 메뉴 번역·PCTF 고유 아이템 수정 전은 `l10n_pctfuniq_2026-11-24`(`scripts.txt`·`game_menus.csv`·세이브), PCTF 능력치 상한 수정 전은 `pctf_statlimit_2026-11-24`(txt 4개·세이브), pandol 기능은 `pf_f2`~`pf_f7_2026-11-24`(최신 `pf_f7`), Pendor Tweaks는 `ptw_*_2026-11-24`(5-3절) |
 
 ## 4. 결정 기록
 
@@ -88,7 +88,7 @@
 | `flying_bullet`, `ACOK_other` 텍스처 6개 경고 | 미해결 — 이식과 무관한 기존 문제(외형) |
 | PCTF(커스텀 병종·승급 트리) | 완료·설치됨. 현재 상태·재빌드·주의는 5-1절 |
 | 플레이어 이름 초기화 | 캐릭터창에서 이름을 바꿔도 닫으면 `플레이어`로 돌아옴. 원인은 한글화 `languages\en\troops.csv`의 `trp_player`·`trp_player_pl` 항목(PoP 원본에 없음). 두 줄을 뺀 파일을 Complete와 `build\pandol_overlay\files\languages\en\troops.csv`에 **설치함. 2026-11-24 게임 내에서 이름 유지 확인(해결)**. 이전 파일은 `backup\player_name_fix_2026-11-24\troops.csv` |
-| PCTF 남은 일 | 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
+| PCTF 남은 일 | 능력치 화면 숫자 상자 배치·999 상한 게임 내 확인(2026-11-24 화면 조작 권한 거부로 미확인), 장비 편집의 고유 아이템 표시 확인, 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
 | pandol 고유 기능 | 설치됨. 미확인 항목·보류 목록·작업 방법은 5-2절 |
 | Pendor Tweaks | 설정 29개 설치(5-3절). 남은 확인: 경험치를 실제로 얻는 전투 승리 뒤 성장 배율(경험치·숙련도·포인트), 평판·퀘스트·사업·기사단 주급·포로 탈출의 게임 내 수치, 무기 숙련 15에서 숙련도 상한 660 |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
@@ -101,6 +101,7 @@
 | 무엇 | 미리 등록한 Pool 병종 270개로 트리(1~20개)를 짜고, 전용 화면으로 승급·모집·능력치·장비·이름·유형을 편집하는 싱글 전용 모드 |
 | 설치본 | 전체 빌드 9단계 출력(병종 1,909개, PCTF 스크립트 52개, 메뉴 3개, Presentation 12개, 세이브 데이터 v5). 2026-11-24 장비 적용 수정(`8f76015`)은 생성기에 반영되어 있고, 19:07 설치본의 `pctf_apply_equipment`·`pctf_sample_edit`가 수정판과 같음을 확인 |
 | 진입 | 캠프 → 행동 → `병종 공방 (PCTF)` → `PCTF 열기` |
+| 능력치 상한 | 2026-11-24 사용자 지시로 플레이어 수준: 속성 3~999(엔진 상한 없음, 힘 435 동작 실측), 무기 숙련도 0~999(플레이어는 무기 숙련 15에서 포인트로 660, 사용·훈련으로 그 이상), 스킬 0~15(엔진 저장 한계). 스킬 목록은 일반 병종에 효과가 있는 전투·기동 9개 그대로(지도력·거래 등 부대 스킬은 영웅에게만 작동). 행마다 숫자 상자로 직접 입력, -·+는 1(숙련 10)씩. `test_core.py` 통과, **게임 내 확인 전**: 숫자 상자 배치(x 400, - 610, + 790), 엔진이 숙련도 999를 그대로 저장하는지 |
 | 장비 후보 | 장비 편집 분류 목록은 튜토리얼·연습용 44개만 빼고 전 아이템. 2026-11-24 사용자 지시로 `itp_unique`(전리품 미발생) 제외를 없애 고유 장비 407개(PoP 영주·국왕 장비 243, pandol 이관 164)를 넣음. 시험 `test_core.py` 통과, 게임 내 목록 표시는 미확인(화면 조작 권한 거부) |
 | 재빌드 | 전체 빌드의 9단계가 자동 적용(2절). **설치된 Complete의 txt를 생성기 출력으로 통째로 바꾸지 말 것**(10단계 pandol 기능분이 사라짐). 생성기만 따로 돌릴 때는 `py -I -X utf8 tools\pctf\core_patch.py <PCTF 미적용 모듈> build\<새 폴더>` 후 바뀐 txt만 복사. 입력은 반드시 PCTF 미적용 상태(`-NoPctf` 빌드 또는 `backup\pctf_proto_2026-11-23\module`). 이미 적용된 입력은 생성기가 거부한다 |
 | 시험 | `py -I -X utf8 tools\pctf\test_core.py` (실제 빌드로 12개 화면의 최근 결과 줄도 확인) |
