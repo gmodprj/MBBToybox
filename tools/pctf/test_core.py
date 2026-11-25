@@ -2059,6 +2059,19 @@ def link_tests():
     vm.run('pctf_reset_troop', 9)
     assert vm.slot(C.LV_BASE + 9) == 0
     assert (C.LV_BASE, C.LV_BASE + C.POOL) in C.SHARED_RANGES
+    # 승급 경험치: 숫자 상자는 바로 저장, 복제는 복사, 병종 초기화·전체 초기화는 0, 공용 파일
+    uxp_box = vm.slot(C.WS_OV + C.WK_UXP)
+    assert vm.boxes[uxp_box] == (0, C.UXP_MAX)
+    vm.opened, vm.trigger, vm.trigger2 = [], uxp_box, 450
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.slot(C.UXP_BASE) == 450 and vm.opened == []
+    vm.run('pctf_clone', 0, 9)
+    assert vm.slot(C.UXP_BASE + 9) == 450
+    vm.run('pctf_reset_troop', 9)
+    assert vm.slot(C.UXP_BASE + 9) == 0
+    assert (C.UXP_BASE, C.UXP_BASE + C.POOL) in C.SHARED_RANGES
+    vm.run('pctf_reset')
+    assert vm.slot(C.UXP_BASE) == 0 and vm.slot(C.LV_BASE) == 0 and vm.slot(W(0, C.UW_COST)) == 0
 
 
 def equipment_tests():
