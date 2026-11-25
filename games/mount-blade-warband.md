@@ -105,6 +105,8 @@
 | 2026-11-25 | WSE2 `wse_window_opened`가 지도 바의 Party 창을 열 때 불림. 파티 창 승급 버튼은 `Upgrade to <대상 이름> (<비용>d)`로, 대상 병종의 런타임 이름(`troop_set_name`, 번역 키 없는 병종)과 `game_get_upgrade_cost`(원본 병종 1개만 인수) 값을 씀. 버튼 한 번에 1명 승급 | — | PCTF 파티 화면 승급 연결에서 게임 내 확인 |
 | 2026-11-25 | 일반 병종에 `add_xp_to_troop`을 쓰면 레벨이 오르고(엔진이 "has advanced to level" 메시지), 그 레벨은 세이브에 남아 재로드 뒤에도 유지됨. 세이브마다 따로이며 레벨을 내리는 연산은 없음. 레벨이 오르면 `game_get_upgrade_cost`·주급 계산도 바로 바뀜 | — | PCTF 레벨 실측·공방 레벨 편집에서 게임 내 확인 |
 | 2026-11-25 | 세이브 폴더(OneDrive 문서)는 외부 프로그램의 이동·삭제도 거부됨(PowerShell `Move-Item`·`Remove-Item` 접근 거부). 게임의 불러오기 화면 `Delete`로는 지울 수 있음 | 폴더 보호 설정으로 추정 | 시험 세이브 정리 때 확인 |
+| 2026-11-25 | WSE2 `wse_window_opened`의 트리거 결과는 "원래 창 대신 열 화면 번호". 콜백 안에서 `party_add_xp_to_stack` 등으로 엔진이 `game_get_upgrade_xp`를 부르면 그 `set_trigger_result` 값이 콜백 결과로 남아 엉뚱한 화면이 열림(결과 1 -> 깃발 선택 화면). 콜백 끝에 `set_trigger_result -1`로 막음 | 엔진 트리거 결과 공유 | PCTF 승급 경험치 시험에서 게임 내 확인 |
+| 2026-11-25 | `game_get_upgrade_xp`(원본 병종 1개 인수, 트리거 결과)가 파티 스택의 승급 가능 수 계산에 바로 쓰임. 경험치가 늘 때 다시 계산됨 | — | PCTF 병종별 승급 경험치에서 확인 |
 | 2026-11-25 | `game_get_troop_wage` 결과가 파티 창의 `Weekly wage`와 주간 비용에 바로 반영됨 | — | PCTF 병종별 주급에서 확인 |
 | 2026-11-25 | 첫 메시가 `null`인 아이템 5개(토너먼트 갑옷 등)는 아이콘이 없음 | 모델 없는 내부 아이템 | UIS 목록에서 제외 |
 
