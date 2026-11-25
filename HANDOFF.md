@@ -49,6 +49,7 @@
 | `tools/pctf/core_patch.py`, `tools/pctf/test_core.py` | PCTF 생성기(원본 모듈 txt → 패치된 txt)와 논리 시험(연산 해석기, 실제 빌드 확인 포함) |
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
 | `docs/pendor-tweaks-design.md` | Pendor Tweaks(인게임 수치 조정) 설계·결과. 연결표 15절(22개)·15-2절(부대·사기 7개)·15-1절(최대값 빌드 설정), 기능별 실측 연결 지점과 겹침 4절 |
+| `docs/uis-design.md` | Universal Item Shop(치트 없이 쓰는 전체 아이템 구매 창) 설계. 치트 `Find an item` 실측(병종 `trp_find_item_cheat` + `change_screen_trade`), 빌드 12단계 생성기 계획, 결정 필요 항목 6절. **구현 전** |
 | `tools/wbmerge/ptw_tweaks.py`, `test_ptw_tweaks.py` | Pendor Tweaks 생성기(11단계, 훅 result·param·before·after·tick·custom, 대상 스크립트·메뉴, build 설정)와 시험(항등·보정 블록 제거 시 원본 복원·배치·검증·보정 해석, 약 5초). 시험 기본 입력 `build\features_build`(10단계 출력) |
 | `tools/wbmerge/tweaks.json`, `tweaks_selected.txt`, `tweaks_layout.json` | 설정 정의 29개(키·종류 pct/add/val·기본·범위·적용 시점·훅)와 `build`(skill_max 15, attribute_required_per_skill_level 3), 빌드에 넣을 설정, 변수 배치 고정(`base` 1602 = 입력 1,538 + 채움 64, 뒤에 `ptw_` 62개) |
 | `reports/` | 리서치·설치·문제 해결 정리 문서, `archive/INSTALL_LOG.md`(이전 기록) |
@@ -92,6 +93,7 @@
 | PCTF 남은 일 | 시험용 공용 파일·`sg02` 정리(5-4절, 사용자), 능력치 화면 숫자 상자 배치·999 상한 게임 내 확인(2026-11-24 화면 조작 권한 거부로 미확인), 장비 편집의 고유 아이템 표시 확인, 실제 전투 뒤 승급 가능 수 누적(사용자 지시로 검증 제외), 명세 미달 5건(`docs/ui/08-implementation-tracking.md`), `sg01` 복구(아래 5-1) |
 | pandol 고유 기능 | 설치됨. 미확인 항목·보류 목록·작업 방법은 5-2절 |
 | Pendor Tweaks | 설정 29개 설치(5-3절). 남은 확인: 경험치를 실제로 얻는 전투 승리 뒤 성장 배율(경험치·숙련도·포인트), 평판·퀘스트·사업·기사단 주급·포로 탈출의 게임 내 수치, 무기 숙련 15에서 숙련도 상한 660 |
+| Universal Item Shop | 설계만 완료(2026-11-25, `docs/uis-design.md`). 다음은 6절 결정(노출 범위·켜기/끄기·가격·무역품 시세) 후 P0 실측 |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
 
