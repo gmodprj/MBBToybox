@@ -9,6 +9,7 @@
 설치: 출력 폴더의 csv 4개를 <게임>\\languages\\ko\\에 복사. 본체 en은 바꾸지 않는다(다른 모듈은 en으로 그대로 쓴다).
 - 키 순서·개수는 본체 원본 그대로. 값은 모듈 ui.csv·uimain.csv의 같은 키, wse2.csv는 tools/l10n/wse2_ko.csv(직접 번역)를 우선한다.
 - 서식(%d·%s·%%·\\n·<c=...>·{***})이 원문과 다르거나 글꼴(한글 완성형 2,350자 + ASCII)에 없는 문자가 있으면 그 줄은 원문을 쓰고 보고한다.
+- 런처 글꼴에 한글이 없어 uimain.csv(런처 문구), 런처가 쓰는 ui.csv 4개(Options·Exit·Save·Cancel)와 WSE2 소리 필터 3개는 원문(영어)을 둔다.
 - hints.csv는 모듈 hints.csv(한국어)를 그대로 쓴다.
 - 출력은 UTF-8(BOM), LF. 공식 다국어 파일(languages\\cns)과 같은 BOM 방식.
 """
@@ -21,6 +22,12 @@ sys.path.insert(0, os.path.join(HERE, '..', 'wbmerge'))
 from pf_settings import font_ok  # noqa: E402
 
 FILES = ('ui.csv', 'uimain.csv', 'wse2.csv')
+# 런처(mb_warband_wse2.exe)는 같은 언어 폴더를 읽지만 글꼴에 한글이 없어 한 글자가 '.'로 나온다(2026-11-26 사용자 화면).
+# uimain.csv는 런처 전용 문구(설정·확인·취소·인증 등)라 원문을 두고, 런처 설정 창에 나오는 WSE2 소리 필터 3개도 원문을 둔다.
+LAUNCHER_FILES = ('uimain.csv',)
+# 런처가 ui.csv에서 쓰는 키(2026-11-26 런처 화면 시험): 설정(Options)·나가기(Exit)·저장(Save)·취소(Cancel). 게임 안 같은 문구도 영어가 된다.
+LAUNCHER_KEYS = ('ui_sound_occlusion_filter', 'ui_sound_hrtf_filter', 'ui_sound_distance_filter',
+                 'ui_options', 'ui_exit', 'ui_save', 'ui_cancel')
 FMT = re.compile(r'%%|%[ds]|\\n|<c=0x[0-9A-Fa-f]+>|</c>|\{\*\*\*\}')
 
 
@@ -54,9 +61,11 @@ def build(orig, module, out):
     report = {}
     for f in FILES:
         order, en = load(os.path.join(orig, f))
-        src = dict(mod)
+        src = {} if f in LAUNCHER_FILES else dict(mod)
         if f == 'wse2.csv':
             src.update(wse)
+        for k in LAUNCHER_KEYS:
+            src.pop(k, None)
         res, done, kept, bad = {}, 0, 0, []
         for k in order:
             v = src.get(k)
