@@ -4750,6 +4750,20 @@ def patch(d):
     guard_tokens = block(guard).split()[1:]
     cost = [str(int(cost[0]) + len(guard))] + cost[1:-3] + guard_tokens + tail
     S[i_cost + 1] = ' ' + ' '.join(cost) + ' '
+    # 같은 즉시 변환을 부대 주급 합계 콜백 맨 앞에도 둔다. 마지막 1명을 승급하면 원래 스택이 사라지고 선택이 승급 대상 없는
+    # 연결 병종으로 넘어가 승급 비용 콜백이 불리지 않는다(2026-11-26 사용자 재현). 합계는 병력이 바뀔 때마다 다시 계산된다.
+    i_tw = next(k for k, x in enumerate(S) if x.startswith('game_get_total_wage '))
+    tw = S[i_tw + 1].split()
+    head = block([(o['call_script'], tagged('script', names['script'].index('calculate_player_faction_wage')))]).split()[1:]
+    if tw[1:1 + len(head)] != head:
+        raise SystemExit('game_get_total_wage 구조가 예상과 다르다(첫 연산이 calculate_player_faction_wage 호출이 아님).')
+    busy = [(o['troop_set_slot'], ctx['data'], LEAF_BUSY, 1)]
+    idle = [(o['troop_set_slot'], ctx['data'], LEAF_BUSY, 0)]
+    tw_ops = instant + busy
+    n_head = len(head)
+    tw = ([str(int(tw[0]) + len(tw_ops) + len(idle))] + block(tw_ops).split()[1:] + tw[1:1 + n_head]
+          + block(idle).split()[1:] + tw[1 + n_head:])
+    S[i_tw + 1] = ' ' + ' '.join(tw) + ' '
     # 주급: 병종별로 정한 값이 있으면 그 값(게임의 감면·가산 계산 뒤 최종값을 바꾼다)
     i_wage = next(k for k, x in enumerate(S) if x.startswith('game_get_troop_wage '))
     wage = S[i_wage + 1].split()
@@ -4759,7 +4773,11 @@ def patch(d):
               (o['store_mul'], local(30), local(32), UW_STRIDE),
               (o['val_add'], local(30), UW_BASE + UW_WAGE), (o['troop_get_slot'], local(31), ctx['data'], local(30)),
               (o['gt'], local(31), 0), (o['assign'], reg(0), local(31)), (o['try_end'],)]
-    wage = [str(int(wage[0]) + len(wguard))] + wage[1:-3] + block(wguard).split()[1:] + tail
+    up_first = ctx['up_first']
+    wpre = [(o['try_begin'],), (o['ge'], local(0), up_first), (o['gt'], up_first + 2 * POOL, local(0)), *instant[1:-1],
+            (o['try_end'],)]
+    wage = ([str(int(wage[0]) + len(wpre) + len(wguard))] + wage[1:4] + block(wpre).split()[1:] + wage[4:-3]
+            + block(wguard).split()[1:] + tail)
     S[i_wage + 1] = ' ' + ' '.join(wage) + ' '
     # 승급 경험치: 병종별로 정한 값이 있으면 그 값(엔진이 승급 가능 수를 셀 때 쓴다)
     i_uxp = next(k for k, x in enumerate(S) if x.startswith('game_get_upgrade_xp '))

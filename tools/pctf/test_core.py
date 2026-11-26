@@ -2101,6 +2101,15 @@ def build_tests():
         target = str(tagged('script', sc.index('pctf_up_target')))
         assert str(C.NO_UPGRADE_XP) in xp and target in xp, '승급 대상 없는 Pool 병종은 승급 경험치를 닿을 수 없게(버튼 숨김)'
         assert xp[-3:] == [str(load_opcodes()['set_trigger_result']), '1', str(tagged('reg', 0))], '끝은 set_trigger_result reg0'
+        for cb in ('game_get_upgrade_cost', 'game_get_total_wage', 'game_get_troop_wage'):     # 내 부대 보기 중 승급 즉시 합침(마지막 1명 포함)
+            k = next(i for i, l in enumerate(S) if l.startswith(cb + ' '))
+            toks = S[k + 1].split()
+            assert str(C.LEAF_VIEW) in toks and str(tagged('script', sc.index('pctf_up_convert'))) in toks, cb
+            assert toks[-3:] == [str(load_opcodes()['set_trigger_result']), '1', str(tagged('reg', 0))], cb
+        k = next(i for i, l in enumerate(S) if l.startswith('game_get_troop_wage '))
+        assert S[k + 1].split()[1:4] == [str(load_opcodes()['store_script_param_1']), '1', str(C.local(0))], '인수 읽기가 맨 앞'
+        k = next(i for i, l in enumerate(S) if l.startswith('game_get_total_wage '))
+        assert S[k + 1].split().count(str(C.LEAF_BUSY)) >= 4, '합계 계산 동안 BUSY 표시'
         for k in names:
             load_line, event_line = lines[k + 1], lines[k + 2]
             assert holder in load_line.split() and holder in event_line.split(), (lines[k].split()[0], '최근 결과 줄 누락')
