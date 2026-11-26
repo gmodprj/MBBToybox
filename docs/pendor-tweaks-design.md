@@ -296,6 +296,64 @@ Nov 24, 2026 · @claude
 게임 내 시험(2026-11-24 20:40~20:54): 22행 화면·입력, 새 설정 기본값 주입, 마을 모병 50% → 120→60디나르(표시·차감), 약 1주일 시간 경과 동안 `ptw_tick` 스크립트 오류 0. 처음 시험에서 마을 모병 비용이 안 바뀌어 고정 20디나르 경로를 찾아 after 훅(메뉴 대상 포함)을 추가했다.
 
 남은 확인: 경험치를 실제로 얻는 전투 승리 뒤 성장 배율 반영(자동 진행 전투에서 적 피해 0이라 경험치가 생기지 않았다), 100% 미만 경험치(엔진의 음수 경험치 추가 처리), 평판·퀘스트·사업·기사단 주급·포로 탈출의 게임 내 수치.
+## 16. 추가 후보 검토 (2026-11-26, 사용자 지시: 전투 투입 병사 최대수, 영지 수입·지출 최대값, 그 밖의 대상)
+
+조사 대상은 설치본 `Modules\Prophesy of Pendor Complete`(`build\uifiles_full`)의 `scripts.txt`·`simple_triggers.txt`·`presentations.txt`를 해석한 결과다. 슬롯 번호는 설치본 실측(`slot` 이름표가 없어 숫자로 적음). 구현은 아직 하지 않았다.
+
+### 16-1. 전투에 한 번에 투입하는 병사 최대수
+
+| 사실 | 근거 |
+| --- | --- |
+| 한 번에 투입되는 병사 수는 엔진 **전투 규모**다. 게임 옵션 슬라이더 값 0~1000이 `module.ini`의 `battle_size_min = 100` ~ `battle_size_max = 530`에 대응한다 | Native 헤더 `options_get/set_battle_size` 설명("슬라이더 값 0..1000, 전투 규모 자체가 아님"), 설치본 `module.ini` |
+| PoP 모드 설정의 `전장 크기`(`bf_size_option`)는 병사 수가 아니라 **장면 넓이**(840x840m·550x550m·240x240m·Adaptive)다 | `prsnt_mod_options` 콤보 항목, `setup_random_scene` |
+| 스크립트로 바꿀 수 있는 것은 슬라이더 값뿐이라, 게임 안 설정은 기존 옵션 슬라이더와 같은 일을 한다. **상한 530을 올리려면 `module.ini`(로드 때 읽힘)를 바꿔야 한다** | 위 |
+| `calculate_renown_value`가 슬라이더 값을 읽어 명성 보상 상한에 쓴다(상한을 올려도 슬라이더 값 기준이라 계산식은 그대로) | 설치본 해석 |
+| 엔진·WSE2의 실제 한계(에이전트 수)는 **미확인**. WSE2 SDK에 전투 규모 설정·연산이 없다. 커뮤니티 자료는 1,000명까지 쓰는 도구와 600명 패치를 언급하지만 공식 문서가 아니다 | WSE2 SDK, 아래 출처 |
+
+제안: `tweaks.json`의 `build`에 `battle_size_max`(필요하면 `battle_size_min`)를 추가해 11단계가 `module.ini`에 쓰게 한다(스킬 최대와 같은 방식, 설정 화면 '최대값(빌드 설정)'에 표시). 값은 게임 내 대규모 전투에서 실제 병사 수·프레임을 재고 정한다(시험 전 기본값은 530 유지). 게임 안 숫자 상자는 옵션 슬라이더와 중복이라 만들지 않는다.
+
+### 16-2. 도시·성채·마을 수입
+
+| 경로 | 실측 지점 | 상한·배율 |
+| --- | --- | --- |
+| 임대료 적립(모든 영주) | 단순 트리거 #51(매일): 마을 600 + 기본 수입 x4, 성 600 + x6, 도시 1200 + x3, 여기에 (80 + 번영도)/480. 플레이어 영지는 캠페인 AI 난이도로 x3/4·x1·x4/3. 마을 몫은 소속 성에도 더함. 파티 슬롯 47 | 상한 없음 |
+| 관세 적립 | `do_merchant_town_trade`(상단), 단순 트리거 #61(마을 농부): 교역량 x 번영도/400/10(마을은 /20). 파티 슬롯 48 | 상한 없음 |
+| 기본 수입(건물) | `center_base_income_change`: 시장 +50, 조합 +50, 와이너리 +50 등. 파티 슬롯 290 | — |
+| **플레이어 수령** | `prsnt_budget_report`(주간 예산 보고서): 영지마다 슬롯 47 + 번영도 보너스((번영도-20)²/6, 성·마을은 /2) + 슬롯 48. `g_apply_budget_report_to_gold` = 1일 때 소지금에 반영하고 슬롯을 0으로 | — |
+| **영지 수 초과 감액(수입의 최대값 역할)** | 같은 화면: 영지 점수(도시 2, 성·마을 1)가 캠페인 AI별 기준(쉬움 8·보통 10·어려움 12)을 넘으면 초과 1점마다 4·3·2% 감액, **최대 65%**(`val_min 65`) | 기준·점당 %·최대 65% |
+| AI 영주 | 단순 트리거 #52가 슬롯 47·48을 영주 재산(병종 슬롯 11)으로 옮김 | 플레이어와 별개 |
+
+### 16-3. 영지 지출
+
+| 경로 | 실측 지점 | 배율 |
+| --- | --- | --- |
+| 주둔군 임금 | `prsnt_budget_report`: 플레이어 소유 도시·성 주둔군은 병종별 `game_get_troop_wage` x 인원의 **1/2**, 배우자 영지 1/4, 특수 거점(옛 폐허·뱀 요새) 3/4 + 500, 플레이어 기사단 1.2배 | 기존 `wage_pct`는 `game_get_total_wage`(본대)만 바꾸고 주둔군 계산에는 들어가지 않는다 |
+| 본대 임금 | `game_get_total_wage` x (14 - 이번 주 반일 지급 수)/14 | 기존 `wage_pct` |
+| 밀린 임금 | `g_player_debt_to_party_members` | — |
+
+### 16-4. 그 밖의 후보
+
+| 후보 | 실측 지점 | 훅 | 겹침 |
+| --- | --- | --- | --- |
+| 전리품 양 | `party_calculate_loot`: 약탈 확률 = 10x3 x 기여도 x 약탈 스킬 보정(스킬은 14에서 자름) / 40 / 몫 | script(after, 계산 직후 지역 변수 보정) | pandol `auto_loot`·`pf_loot_the_best_weapons_for_troop` |
+| 영주 몸값 | `calculate_ransom_amount_for_troop` 결과 reg0 | script result | 기존 `prisoner_price_pct`(일반 포로 판매)와 별개 |
+| 번영도 변화량 | `change_center_prosperity` 둘째 인수 | script param | — |
+| 식량 저장 한도 | `center_get_food_store_limit`: 도시 10000, 마을 350 | script result | — |
+| 지도 이동 속도 | `game_get_party_speed_multiplier` 결과 | script result | **pandol `enemy_land_slow`** |
+| 마을 지원병 수 | `update_volunteer_troops_in_village` | script | **pandol `village_recruit`** |
+| AI 영주 주간 수입 | `calculate_hero_weekly_income_and_party_wage`(기본 1000) | script | 난이도 성격, 플레이어 수입과 별개 |
+
+### 16-5. 구현 방식과 우선순위(제안)
+
+1. **전투 규모 상한**: `build.battle_size_max`(빌드 설정). 생성기 변경은 `module.ini` 한 줄. 게임 내 대규모 전투 시험이 필수.
+2. **영지 수입 배율 3종**: 임대료 %, 관세 %, 영지 수 초과 감액 최대 %(0이면 감액 없음, 기본 65)와 기준 가감. 지점이 Presentation(`prsnt_budget_report`)이라 **`ptw_tweaks.py`에 presentation 대상 훅(anchor 앞뒤 삽입)을 추가**해야 한다(지금은 script·menu만). 표시와 실제 지급이 같은 계산을 쓰므로 한 곳만 고치면 둘 다 맞는다.
+3. **주둔군 임금 %**: 같은 화면의 1/2 계산 뒤 보정(기본 50% = 원본).
+4. 전리품·몸값·번영도 변화·식량 한도: script 훅으로 바로 가능.
+5. 이동 속도·지원병 수: pandol 기능과 겹쳐 켜짐·꺼짐 양쪽 시험이 필요해 뒤로 미룬다.
+
+변수는 `tweaks_layout.json` 끝에 붙여 기존 세이브 값 위치를 지킨다(5-1·6절 원칙).
+
+출처(16절 추가): [Raiderking — 전투 규모 늘리기](https://raiderking.com/mount-and-blade-warband-how-to-increase-battle-size/), [ModDB — 600 battle size patch](https://www.ModDB.com/games/mount-blade-warband/addons/600-battle-size-patch-for-bannerpage), [Warband battle size changer](https://sourceforge.net/app/warband-battle-size-changer/), [Warband Script Enhancer 2 포럼](https://forums.taleworlds.com/index.php/topic,384882.0.html) (모두 커뮤니티 자료, 2026-11-26 검색).
 
 ## 출처
 
