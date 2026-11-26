@@ -26,6 +26,7 @@ WARDROBE, DUMMY = HOLDERS + C.POOL, HOLDERS + C.POOL + 1
 CAPACITY = 25
 PRESET_TITLES, PRESET_NAMES = 3700, 3710
 UPF = 5000      # 연결 병종 첫 번호(시험용)
+LEAF = 6000     # 승급 대상 없는 쌍둥이 병종 첫 번호(시험용)
 
 
 class Fail(Exception):
@@ -62,7 +63,7 @@ class VM:
         self.rev = {}
         for name, code in self.o.items():
             self.rev.setdefault(code, name)
-        for n in ('assign', 'eq', 'ge', 'gt', 'try_begin', 'try_end', 'else_try', 'try_for_range'):
+        for n in ('assign', 'eq', 'ge', 'gt', 'try_begin', 'try_end', 'else_try', 'try_for_range', 'try_for_range_backwards'):
             self.rev[self.o[n]] = n
         names = list(C.QSTR)
         self.q = {k: tagged('qstr', 9000 + j) for j, k in enumerate(names)}
@@ -74,7 +75,8 @@ class VM:
                    player=tagged('trp', 0), equip_menu=tagged('menu', 386), search_holder=tagged('trp', 3990), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
                    status_holder=tagged('trp', 3993), ws_name_buf=tagged('trp', 3994), x_name_buf=tagged('trp', 3995),
                    tree_names=tagged('trp', 3500), old_tree_names=tagged('trp', 3600),
-                   preset_titles=tagged('trp', PRESET_TITLES), preset_names=tagged('trp', PRESET_NAMES), up_first=UPF)
+                   preset_titles=tagged('trp', PRESET_TITLES), preset_names=tagged('trp', PRESET_NAMES), up_first=UPF,
+                   leaf_first=LEAF, skills=42)
         self.scripts = C.build_scripts(self.o, ctx)
         self.slots, self.regs, self.names, self.inv, self.equip = {}, {}, {}, {}, Worn(self)
         self.strs, self.msgs = {}, []
@@ -86,6 +88,7 @@ class VM:
         self.kinds, self.details, self.colors = {}, [], {}     # 겹침 종류(장비 편집기), 정보창 기록, 색
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
         self.stacks, self.gold, self.levels, self.xp = [], 0, {}, {}
+        self.classes = {}
         self.stats, self.capacity = {}, 100
         self.dicts = {}
         for p in range(C.WIRED):
@@ -117,7 +120,7 @@ class VM:
         depth, elses = 0, []
         for k in range(i + 1, len(ops)):
             n = self.rev.get(ops[k][0] & 0x3FFFFFFF)
-            if n in ('try_begin', 'try_for_range'):
+            if n in ('try_begin', 'try_for_range', 'try_for_range_backwards'):
                 depth += 1
             elif n == 'else_try' and depth == 0:
                 elses.append(k)
@@ -144,9 +147,10 @@ class VM:
                         pass
                 i = close + 1
                 continue
-            if n == 'try_for_range':
+            if n in ('try_for_range', 'try_for_range_backwards'):
                 _, close = self.match(ops, i)
-                for x in range(v(1), v(2)):
+                xs = range(v(1), v(2)) if n == 'try_for_range' else range(v(2) - 1, v(1) - 1, -1)
+                for x in xs:
                     self.put(a[0], x, loc)
                     try:
                         self.block(ops, i + 1, close, loc, args)
@@ -281,6 +285,24 @@ class VM:
                 self.put(a[0], self.stacks[v(2)][3], loc)
             elif n == 'party_stack_set_num_upgradeable':
                 self.stacks[v(1)][3] = v(2)
+            elif n == 'party_stack_get_experience':
+                st = self.stacks[v(2)]
+                self.put(a[0], st[4] if len(st) > 4 else 0, loc)
+            elif n == 'party_add_xp_to_stack':
+                st = self.stacks[v(1)]
+                if len(st) < 5:
+                    st.append(0)
+                st[4] += v(2)
+            elif n == 'party_switch_stacks':
+                self.stacks[v(1)], self.stacks[v(2)] = self.stacks[v(2)], self.stacks[v(1)]
+            elif n == 'party_wound_members':
+                for st in self.stacks:
+                    if st[0] == v(1):
+                        st[2] = min(st[1], st[2] + v(2))
+            elif n == 'troop_get_class':
+                self.put(a[0], self.classes.get(v(1), 0), loc)
+            elif n == 'troop_set_class':
+                self.classes[v(0)] = v(1)
             elif n == 'store_attribute_level':
                 self.put(a[0], self.stats.get((v(1), 'a', v(2)), 5), loc)
             elif n == 'store_proficiency_level':
@@ -388,6 +410,8 @@ class VM:
                 self.levels[t] = lv
             elif n == 'break_loop':
                 raise Break
+            elif n == 'val_mod':
+                self.put(a[0], v(0) % v(1), loc)
             elif n == 'val_div':
                 self.put(a[0], v(0) // v(1), loc)
             elif n.startswith('dict_'):
@@ -2070,6 +2094,13 @@ def build_tests():
         lines = open(os.path.join(tmp, 'presentations.txt'), encoding='utf-8').read().split(chr(10))
         names = [k for k, l in enumerate(lines) if l.startswith('prsnt_pctf_')]
         assert len(names) == 13
+        S = open(os.path.join(tmp, 'scripts.txt'), encoding='utf-8').read().split(chr(10))
+        sc = [S[i].split()[0] for i in range(2, len(S) - 1, 2)]
+        k = next(i for i, l in enumerate(S) if l.startswith('game_get_upgrade_xp '))
+        xp = S[k + 1].split()
+        target = str(tagged('script', sc.index('pctf_up_target')))
+        assert str(C.NO_UPGRADE_XP) in xp and target in xp, '승급 대상 없는 Pool 병종은 승급 경험치를 닿을 수 없게(버튼 숨김)'
+        assert xp[-3:] == [str(load_opcodes()['set_trigger_result']), '1', str(tagged('reg', 0))], '끝은 set_trigger_result reg0'
         for k in names:
             load_line, event_line = lines[k + 1], lines[k + 2]
             assert holder in load_line.split() and holder in event_line.split(), (lines[k].split()[0], '최근 결과 줄 누락')
@@ -2187,6 +2218,48 @@ def link_tests():
     vm.run('pctf_up_convert', 0)
     got = {st[0]: st[1] for st in vm.stacks}
     assert got == {POOL + 0: 5, POOL + 2: 5, POOL + 1: 4, POOL + 20: 2}, got
+    # 승급 대상 없는 Pool 병종 스택만 승급 가능 수 0(파티 화면 승급 버튼 숨김), 다른 병종은 그대로
+    pools = [0, 20, 40, 21, 1]
+    vm.stacks = [[POOL + p, 2, 0, 2] for p in pools] + [[7, 2, 0, 2]]
+    want = []
+    for p in pools:
+        vm.run('pctf_up_target', p, 0)
+        want.append(0 if vm.regs[0] < 0 else 2)
+    assert want[1] == 0 and want[0] == 2, '시험 자료: Pool 20은 자식 없음, Pool 0은 있음'
+    vm.run('pctf_up_hide', 0)
+    assert [st[3] for st in vm.stacks] == want + [2], [st[3] for st in vm.stacks]
+    # 내 부대 보기: 승급 대상 없는 Pool 스택만 쌍둥이 병종으로(제자리·인원·부상·경험치 유지), 지도에서 되돌림
+    vm.names[POOL + 20], vm.names[(POOL + 20, 'pl')] = '중보병', '중보병들'
+    vm.classes[POOL + 20] = 0
+    vm.stats[(POOL + 20, 'a', 0)] = 33
+    vm.stats[(POOL + 20, 's', 35)] = 7
+    vm.levels[POOL + 20] = 6
+    vm.gear[(POOL + 20, 0)] = 1190
+    vm.gmod[(POOL + 20, 0)] = 17
+    vm.stacks = [[7, 1, 0, 0, 0], [POOL + 0, 5, 1, 2, 40], [POOL + 20, 6, 2, 3, 900], [POOL + 1, 4, 0, 3, 10]]
+    vm.run('pctf_up_target', 1, 0); one_child = vm.regs[0]
+    vm.run('pctf_up_target', 1, 1)
+    assert vm.regs[0] == one_child >= 0, '시험 자료: Pool 1은 자식 1개(위에서 둘째 연결을 끊음)'
+    vm.run('pctf_leaf_on', 0)
+    assert [st[0] for st in vm.stacks] == [7, POOL + 0, LEAF + 20, LEAF + C.POOL + 1], [st[0] for st in vm.stacks]
+    st = vm.stacks[2]
+    assert (st[1], st[2], st[4]) == (6, 2, 900), st
+    assert vm.names[LEAF + 20] == '중보병' and vm.names[(LEAF + 20, 'pl')] == '중보병들'
+    assert vm.stats[(LEAF + 20, 'a', 0)] == 33 and vm.stats[(LEAF + 20, 's', 35)] == 7 and vm.levels[LEAF + 20] >= 6
+    assert vm.gear[(LEAF + 20, 0)] == 1190 and vm.gmod[(LEAF + 20, 0)] == 17, '장비·접두사 복사'
+    assert vm.stacks[1][:2] == [POOL + 0, 5], '자식 2개인 병종은 그대로'
+    assert vm.stacks[3][:2] == [LEAF + C.POOL + 1, 4] and vm.stacks[3][4] == 10, '자식 1개 -> 승급 대상 하나인 쌍둥이'
+    assert vm.stacks[3][3] == 3, '승급 가능 수 유지'
+    vm.run('pctf_leaf_off', 0)
+    assert [st[0] for st in vm.stacks] == [7, POOL + 0, POOL + 20, POOL + 1], [st[0] for st in vm.stacks]
+    assert vm.stacks[3][3] == 3, '되돌릴 때도 승급 가능 수 유지'
+    st = vm.stacks[2]
+    assert (st[1], st[2], st[4]) == (6, 2, 900), st
+    # 파티 화면에서 승급되어 생긴 같은 병종(이미 쌍둥이로 보이는 중)이 들어오면 쌍둥이 스택에 합친다
+    vm.stacks = [[7, 1, 0, 0, 0], [LEAF + 20, 6, 2, 0, 900], [POOL + 0, 5, 0, 2, 40], [POOL + 20, 3, 0, 0, 0]]
+    vm.run('pctf_leaf_on', 0)
+    assert [st[:3] for st in vm.stacks] == [[7, 1, 0], [LEAF + 20, 9, 2], [POOL + 0, 5, 0]], vm.stacks
+    assert vm.stacks[1][4] == 900, '합쳐진 스택의 경험치 유지'
     # 승급 비용: 병종별 값이 있으면 그 값
     vm.levels[POOL + 0] = 7
     vm.run('pctf_u_cost', 0); assert vm.regs[0] == 20
