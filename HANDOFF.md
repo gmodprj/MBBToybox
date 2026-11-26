@@ -11,7 +11,7 @@
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), **실행은 WSE2 x64** (`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나를 사용. `Modules\pandol`은 참고 원본 |
 | 구성 | PoP 3.9.5 + PoP Optimized Textures 3.5 + Al-Aziz 1.5 + **Immersive Pendor 0.45b(우선)** ⊕ **Pendor Enhanced 1.0** + 위키 트윅 11개 + 후처리 FIX-1·2 + **pandol 한글화·아이템 오버레이** |
-| 한글화 | CSV 19,481/20,113키(96.9%) + `item_modifiers`·`skins` + txt의 화면 문자열 207개. 사용자가 표시 확인. 2026-11-24 설치본 전체 키 대조: 화면에 영어로 남던 키는 이식 메뉴 5개(세력 복벽·마을 지원)뿐이었고 `features.json`의 `ko`로 보충함. 나머지 미등록 키는 변수·숫자만 있거나 표시되지 않는 키(예약 스킬, PCTF 보관 병종, 의도적으로 뺀 `trp_player`) |
+| 한글화 | CSV 19,481/20,113키(96.9%) + `item_modifiers`·`skins` + txt의 화면 문자열 207개. 사용자가 표시 확인. 2026-11-24 설치본 전체 키 대조: 화면에 영어로 남던 키는 이식 메뉴 5개(세력 복벽·마을 지원)뿐이었고 `features.json`의 `ko`로 보충함. 나머지 미등록 키는 변수·숫자만 있거나 표시되지 않는 키(예약 스킬, PCTF 보관 병종, 의도적으로 뺀 `trp_player`). **2026-11-26 엔진 UI(시작 메뉴·옵션·지도 버튼 등)가 전부 영어였던 문제 해결**: 게임 언어가 `en`이면 엔진이 `ui.csv`·`uimain.csv` 키에 내장 영어를 쓰고 파일을 읽지 않는다(실측). 게임 언어를 **`ko`**로 바꾸고(`%APPDATA%\Mount&Blade Warband WSE2\language.txt`, 이전 값 `en`은 `backup\root_lang_2026-11-26\language.txt`), 본체 `languages\ko`(UI 4개 파일, `tools\l10n\root_ui.py`)와 모듈 `languages\ko`(빌드 13단계가 `en` 복사)를 둠. 게임 내 확인: 시작 메뉴·옵션 전 탭·세이브 목록·지도 버튼·야영 메뉴 한국어. WSE2 옵션 문구 172줄은 `tools\l10n\wse2_ko.csv`로 직접 번역(151줄, 나머지는 빈 키·숫자 서식) |
 | 아이템 | 1,823개(M3 시점)에서 **2,834개**. pandol 전용 1,193개 중 누적 1,170개 이식, 23개는 pandol에도 모델이 없어 제외 |
 | 전투 효과 | `pp_item_hit_effects`: 무기 23종, 전용 갑옷 35종. 싱글 미션 40개에 연결, 멀티플레이·튜토리얼 제외 |
 | 설명·보너스 | 178개 아이템에 설명·`[효과]` 표시(사용자 확인), 18개 아이템의 소지 스킬 보너스 |
@@ -28,10 +28,10 @@
 ## 2. 다시 만들기
 
 1. `download\`에 입력 압축(파일명·출처는 설치 정리 문서)과 `build\pandol_overlay`가 있는지 확인한다.
-2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용 → 10단계 pandol 기능 이식** → **11단계 Pendor Tweaks** → **12단계 UIS** 순서이고, 실패하면 그 단계에서 멈춘다. `-NoTweaks`는 11단계만, `-NoUis`는 12단계만 건너뛴다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
+2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용 → 10단계 pandol 기능 이식** → **11단계 Pendor Tweaks** → **12단계 UIS** → **13단계 `languages\en`을 `languages\ko`로 복사** 순서이고, 실패하면 그 단계에서 멈춘다. `-NoTweaks`는 11단계만, `-NoUis`는 12단계만 건너뛴다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
 3. 기본 통합 모듈만 만들려면 `-NoOverlay`(8·9단계 생략), PCTF 미적용 모듈은 `-NoPctf`(9단계 생략)를 붙인다. 기본 빌드의 txt 해시 기준은 `tools\wbmerge\logs\complete_txt_sha256.txt`다.
 4. **오버레이는 PCTF·pandol 기능 미적용 상태 기준이다.** 9·10단계가 바꾸는 txt(`troops`·`scripts`·`menus`·`presentations`·`quick_strings`·`variables`·`strings`·`simple_triggers`·`mission_templates`·`conversation`·`particle_systems`)와 `languages\en\quick_strings.csv`·`game_strings.csv`는 Complete에서 직접 고치지 말고 생성기(`tools\pctf\core_patch.py`, `tools\wbmerge\port_features.py`와 `features.json`)를 고친 뒤 다시 빌드한다. 그 밖의 파일을 고쳐 오버레이를 다시 저장할 때는 `-NoOverlay -Dst <A>` 빌드와, Complete 사본에서 위 파일들을 `-NoPctf -Dst <B>`(10단계도 끄려면 `features_selected.txt`를 비운 빌드)의 것으로 바꾼 폴더를 `overlay.py capture <A> <그 폴더> build\pandol_overlay`로 비교한다.
-5. 설치 절차(게임 종료 확인 후): `-Dst build\<폴더>`로 빌드 → `overlay.py compare <Complete> build\<폴더>`로 바뀐 파일 확인 → 바뀐 파일과 세이브를 `backup\<이름>_<날짜>`에 복사 → 바뀐 파일만 Complete에 복사 → 다시 compare해 변경 0 확인. 10단계가 `features_layout.json`을 갱신하면 커밋한다.
+5. 설치 절차(게임 종료 확인 후): `-Dst build\<폴더>`로 빌드 → `overlay.py compare <Complete> build\<폴더>`로 바뀐 파일 확인 → 바뀐 파일과 세이브를 `backup\<이름>_<날짜>`에 복사 → 바뀐 파일만 Complete에 복사 → 다시 compare해 변경 0 확인. 10단계가 `features_layout.json`을 갱신하면 커밋한다. 모듈 `languages\en\*.csv`가 바뀌면 `languages\ko`의 같은 파일도 함께 바뀌므로(13단계) 둘 다 복사한다. 번역(모듈 `ui.csv`·`uimain.csv`·`hints.csv`)이나 `tools\l10n\wse2_ko.csv`를 고치면 `py -I -X utf8 tools\l10n\root_ui.py backup\root_lang_2026-11-26\en <Complete>\languages\en build\root_ui_ko` 후 csv 4개를 `<게임>\languages\ko`에 복사한다.
 6. 2026-11-24 F0: 오버레이의 `languages/en/troops.csv` 기록 해시가 이름 초기화 수정 전 값이라 갱신했다(이전 매니페스트 `backup\f0_overlay_manifest_2026-11-24`).
 
 ## 3. 핵심 파일
@@ -45,7 +45,7 @@
 | `tools/wbmerge/features.json`, `features_selected.txt`, `features_layout.json` | 기능 정의 46개(시작점·훅·토글·메모), 빌드에 넣을 기능 목록, 추가 변수·트리거 순서 고정(세이브 호환) |
 | `tools/wbmerge/test_port_features.py` | 이식 시험. `--quick`은 빌드 선택 목록만(약 16초), 기본은 46개 전수(수십 분) |
 | `tools/wbmerge/third_party/wreck/` | 연산 시그니처 근거 헤더(Vetrogor/wreck `027c968`, MIT) |
-| `tools/l10n/` | 번역 키 추출·원본 대비 재사용 분류 |
+| `tools/l10n/` | 번역 키 추출·원본 대비 재사용 분류. `root_ui.py`·`wse2_ko.csv`: 게임 본체 `languages\ko` UI 문구 조립(2026-11-26) |
 | `tools/pctf/phase0_audit.py` | 커스텀 병종 Phase 0 감사 |
 | `tools/pctf/core_patch.py`, `tools/pctf/test_core.py` | PCTF 생성기(원본 모듈 txt → 패치된 txt)와 논리 시험(연산 해석기, 실제 빌드 확인 포함) |
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
@@ -98,7 +98,7 @@
 | Pendor Tweaks | 설정 38개 설치(5-3절). 남은 확인: 영지 수 초과 감액 2개(감액 줄이 나오는 영지 수로 시험 못 함), 전리품·몸값·번영도·식량 한도의 게임 내 수치(논리 시험만), 경험치를 실제로 얻는 전투 승리 뒤 성장 배율(경험치·숙련도·포인트), 평판·퀘스트·사업·기사단 주급·포로 탈출의 게임 내 수치, 무기 숙련 15에서 숙련도 상한 660 |
 | Universal Item Shop | 한 화면 상점 설치·게임 내 확인(5-5절). 남은 확인: 소지금·빈칸 부족 표시(해석기만), Pendor Tweaks 구매 배율 변경 뒤 가격, 저장·재로드, 한글 검색어 입력, 다른 해상도 배치 |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
-| 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`) |
+| 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`). 2026-11-26 본체 `languages\ko` 새로 만듦(본체 `en`은 원본 그대로, 시험으로 바꿨던 `en` 3개 원본은 `backup\root_lang_2026-11-26\en`), 게임 언어 `ko`. 언어가 `ko`인 동안 한글 글꼴이 없는 다른 모듈(Native·NW·VC)을 켜면 UI가 깨지므로 그때는 `language.txt`를 `en`으로 |
 
 ## 5-1. PCTF 현재 상태 (2026-11-25)
 
@@ -250,6 +250,7 @@ UIS 작업 시 주의:
 - 새 레코드는 각 목록 끝에만 추가한다. ID가 위치 기반이라 중간 삽입은 참조를 깨뜨린다.
 - 게임 파일을 바꾸기 전 게임이 꺼져 있는지 확인한다. `rgl_log.txt`는 게임 **종료 시** 기록된다.
 - 인벤토리 추가 설명은 칸 하나가 한 줄 높이다. 여러 줄 문자열은 마지막 칸(7번)에 둔다.
+- 엔진 UI 번역은 모듈 `languages\en`이 아니라 언어 `ko`(본체·모듈 `languages\ko`)로 나온다. 언어가 `en`이면 UI 번역 파일은 무시된다(2026-11-26 실측).
 - pandol 폰트는 한글 2,350자 + ASCII만 지원한다. `…“”‘’『』—` 등은 쓰지 않는다.
 - PowerShell 변수·함수 이름은 대소문자 구분이 없다(`$A`/`$a` 충돌, 함수 `Py`가 `py` 명령을 가림).
 - 파일 다운로드·게임 폴더 변경은 사용자 확인 후(`CLAUDE.md` 3-3).
