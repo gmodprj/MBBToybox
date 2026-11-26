@@ -1,0 +1,172 @@
+ui_first_person_field_of_view|시야각(1인칭)
+ui_third_person_field_of_view|시야각(3인칭)
+ui_banner_mode|깃발 표시
+ui_banner_outline_mode|깃발 윤곽선 표시
+ui_dynamic_banner_transparency|깃발 투명도 자동 조절
+ui_on_group|부대만
+ui_on_friendlies|아군만
+ui_on_everyone|모두
+ui_show_multiplayer_chat|대화 표시
+ui_show_multiplayer_team_chat|팀 대화 표시
+ui_difficulty_rating_percentage|난이도 = %d%%
+ui_general_options|일반
+ui_battle_options|전투
+ui_campaign_options|캠페인
+ui_multiplayer_options|멀티플레이
+ui_video_options|그래픽
+ui_sound_options|소리
+ui_input_options|입력
+ui_edit_mode_options|편집 모드
+ui_maximum_framerate|최대 프레임
+ui_show_framerate_wse2|프레임 표시
+ui_show_render_stats_wse2|렌더링 통계 표시
+ui_show_simulation_stats_wse2|시뮬레이션 통계 표시
+ui_estimated_performance|성능 = %d%%
+ui_change_reflections_explanation|전체 반사는 성능 부담이 큽니다. 프레임이 낮으면 끄세요.
+ui_report_proficiency|숙련도 상승 알림
+ui_abysmal|최하
+ui_clear|지우기
+ui_walk|걷기
+ui_walk_toggle|걷기(전환)
+ui_rear_horse|말 앞발 들기
+ui_hide_ui|화면 UI 표시 전환
+ui_hide_tooltips|도움말 표시 전환
+ui_listen_server_could_not_be_started|서버를 열 수 없습니다. 다른 프로그램이 %d번 포트를 쓰고 있지 않은지 확인하세요.
+ui_water_reflections|물 반사
+ui_reflections_quality|물 반사 품질
+ui_sky|하늘
+ui_sky_landscape_objects|하늘, 지형, 물체
+ui_sound_occlusion|소리 가림
+ui_sound_occlusion_filter|가림 저역 필터
+ui_sound_hrtf_filter|HRTF 저역 필터
+ui_sound_distance_filter|거리 저역/고역 필터
+ui_scene_restart_required|일부 설정은 새 장면에 들어갈 때 적용됩니다:
+ui_game_restart_required|일부 설정은 게임을 다시 시작할 때 적용됩니다:
+ui_weapon_trails|무기 궤적
+ui_windowed|창 모드
+ui_dynamic_batching|동적 메시 묶음 처리
+ui_free_look|자유 시점
+ui_vsync|수직 동기화
+ui_msaa|안티앨리어싱(MSAA)
+ui_atoc|투명 안티앨리어싱(MSAA)
+ui_fxaa|안티앨리어싱(FXAA / SMAA)
+ui_postprocess|후처리 필터
+ui_postprocess_light|약한 선명화
+ui_postprocess_strong|강한 선명화
+ui_postprocess_color|선명화 + 색 보정
+ui_multiplayer_kills|처치 메시지
+ui_all_kills|모두
+ui_own|자신
+ui_player_deaths|플레이어 사망
+ui_own_kills_and_player_deaths|자신의 처치와 플레이어 사망
+ui_sun_flare|태양 빛 번짐
+ui_enable_alt_f4|Alt+F4로 종료 허용
+ui_invert_mouse_x_axis|마우스 X축 반전
+ui_enable_sound|소리 켜기
+ui_enable_music|음악 켜기
+ui_toggle_background|배경
+ui_font_scale|글자 크기
+ui_messages_font_scale|메시지 글자 크기
+ui_spectator_camera_controls|관전 카메라 조작
+ui_faster_camera|카메라 빠르게
+ui_slower_camera|카메라 느리게
+ui_camera_closer|카메라 가까이
+ui_camera_farther|카메라 멀리
+ui_particle_degrade_distance|입자 효과 축소 거리
+ui_sheath_primary_weapon|무기 집어넣기
+ui_sheath_secondary_weapon|방패 집어넣기
+ui_drop_primary_weapon|무기 버리기
+ui_drop_secondary_weapon|방패 버리기
+ui_screenshot_format|스크린샷 형식
+ui_control_block_direction|방어 설정:
+ui_control_block_direction_mounted|기마 방어 설정:
+ui_control_attack_direction|공격 설정:
+ui_control_attack_direction_mounted|기마 공격 설정:
+ui_by_inverse_vertical_mouse_movement|마우스 상하 반전 움직임
+ui_preset_change|설정 묶음 바꾸기
+ui_blood_amount|피 표현 양
+ui_beta|베타
+ui_partial|일부
+ui_data_file_mismatch|모듈 파일이 손상되었거나 변경되었습니다
+ui_randomize_client_port|접속 포트 무작위(방화벽 뒤가 아니면 권장)
+ui_client_port|접속 포트
+ui_server_port|서버 포트
+ui_unable_to_bind_socket|접속할 수 없습니다. 포트가 이미 사용 중입니다.
+ui_synchronization_error|동기화 오류
+ui_dismount_horse_on_use|사용할 때 말에서 내리기
+ui_maximum_game_frame_rate|최대 게임 프레임
+ui_autoexp|자동 노출
+ui_ragdoll_soak|쓰러진 시체도 맞음
+ui_ragdoll_soak_apply_force|맞은 시체가 움직임
+ui_vsync_tooltip|화면 찢어짐을 막지만 입력이 늦어질 수 있습니다\n\n성능 부담: <c=0xFF0000>높음</c>
+ui_msaa_tooltip|단단한 물체의 계단 현상을 줄입니다\n\n성능 부담: <c=0xFF0000>높음</c>
+ui_atoc_tooltip|반투명한 물체의 계단 현상을 줄입니다\n\n성능 부담: <c=0x00FF00>낮음</c>
+ui_fxaa_tooltip|화면을 그린 뒤 계단 현상을 줄입니다. FXAA는 가볍지만 세부도 흐려지고,\nSMAA는 가장자리만 찾아 나머지는 그대로 둡니다\n\n성능 부담: <c=0xFFAA00>보통</c>
+ui_anisotropic_filtering_tooltip|먼 표면의 흐림을 줄입니다\n\n성능 부담: <c=0xFFAA00>보통</c>
+ui_sound_occlusion_tooltip|막힌 곳에서 소리가 들리는 방식을 흉내 냅니다.\n소리가 나는 곳이나 듣는 곳 가까이에 막는 물체가 있을 때입니다\n80m보다 먼 소리는 계산하지 않습니다\n\n성능 부담: <c=0x00FF00>낮음</c>
+ui_show_render_stats_wse2_tooltip|프레임마다 렌더링 수치를 보여 줍니다: 그리기 호출, 보이는 물체,\nCPU와 GPU 스키닝, 그림자, 스레드 시간\n\n성능 부담: <c=0x00FF00>낮음</c>
+ui_show_simulation_stats_wse2_tooltip|시뮬레이션 한 번에 걸린 시간을 보여 줍니다: 물리, 병사, AI,\n트리거, 장면, 네트워크, 스크립트 호출\n\n성능 부담: <c=0x00FF00>낮음</c>
+ui_update_wse2_version|WSE2를 업데이트하세요. 그렇지 않으면 이 서버에서 추방됩니다.
+ui_server_for_wse2_campaign|이 서버는 WSE2 온라인 캠페인용입니다. WSE2를 실행하고 "캠페인 참가"를 고르세요.
+ui_server_for_standart_game_modes|이 서버는 일반 게임 모드용입니다. "게임 참가"를 고르세요.
+ui_enable_cheats_wse2|치트 켜기
+ui_enable_edit_mode_wse2|편집 모드 켜기(게임이 느려집니다.)
+ui_language_wse2|언어:
+ui_ondemand_textures_wse2|필요할 때 텍스처 읽기
+ui_map_sun_moves_wse2|지도에서 해 움직임
+ui_map_sun_moves_wse2_tooltip|월드맵에서 해가 한 시각에 멈춰 있지 않고 하늘을 가로지릅니다.\n그림자는 한 시간 단위로 따라가고,\n언덕의 밝은 쪽은 계속 따라갑니다.\n\n성능 부담: <c=0x00FF00>낮음</c>
+ui_map_editor|지도 편집기
+ui_terrain_editor|지형 편집기
+ui_debug|디버그
+ui_restore_module_data|모듈 데이터 복원
+ui_reload_ui_variables|UI 변수 다시 읽기
+ui_set_lod_quality|LOD 품질 설정
+ui_auto|자동
+ui_freeze|고정
+ui_create_language_template|언어 틀 만들기
+ui_mark_nontranslated_lines|번역 안 된 줄 표시
+ui_create_language_template_required_game|이 기능을 쓰기 전에 새 게임을 시작하거나 게임을 불러오세요!
+ui_create_language_template_generated|new_language 폴더에 언어 틀 파일을 만들었습니다!
+ui_create_language_template_generated_marked|new_language 폴더에 언어 틀 파일을 만들었습니다! 번역 안 된 문장에는 {***} 표시가 있어 검색어로 쓸 수 있습니다.
+ui_join_campaign|캠페인 참가
+ui_custom_key_1|
+ui_custom_key_2|
+ui_custom_key_3|
+ui_custom_key_4|
+ui_custom_key_5|
+ui_custom_key_6|
+ui_custom_key_7|
+ui_custom_key_8|
+ui_custom_key_9|
+ui_custom_key_10|
+ui_custom_key_11|
+ui_custom_key_12|
+ui_custom_key_13|
+ui_custom_key_14|
+ui_custom_key_15|
+ui_custom_key_16|
+ui_custom_key_17|
+ui_custom_key_18|
+ui_custom_key_19|
+ui_custom_key_20|
+ui_flora_wind|초목 바람 흔들림
+ui_flora_wind_tooltip|풀, 덤불, 가지가 바람에 휘고 줄기는 땅에 박혀 있습니다\n\n성능 부담: <c=0x00FF00>낮음</c>
+ui_flora_wind_unavailable|이 모듈용 WSE2 셰이더가 필요합니다.
+ui_grass_draw_distance|풀 표시 거리
+ui_meter_value|%d m
+ui_grass_draw_distance_unavailable|이 모듈용 WSE2 셰이더가 필요합니다.
+ui_ssao|주변광 차폐
+ui_ssao_tooltip|빛이 닿지 않는 구석과 틈을 어둡게 합니다\n\n성능 부담: <c=0xFFAA00>보통</c>
+ui_god_rays|빛줄기
+ui_god_rays_tooltip|해를 가린 물체 사이로 공기 중에 빛줄기가 보입니다\n\n성능 부담: <c=0xFFAA00>보통</c>
+ui_frame_depth|프레임에서 깊이 얻기
+ui_frame_depth_tooltip|효과에 쓸 깊이를 장면을 한 번 더 그리지 않고\n프레임에서 얻습니다. 그래서 움직이는 물체도\n모든 모듈에서 음영이 맞습니다\n깊이 효과가 켜져 있고 MSAA가 꺼져 있어야 합니다\n\n<c=0x00FF00>성능 향상</c>
+ui_shader_blood|피 자국
+ui_shader_blood_tooltip|맞은 자리에 모양 있는 핏자국을 남기고, 몸이 움직여도 그 자리에 붙어 있습니다.\n정점 색의 얼룩 위에 더해집니다\n\n성능 부담: <c=0x00FF00>낮음</c>
+ui_shader_blood_unavailable|셰이더 모델 3용 WSE2 셰이더가 필요합니다.
+ui_soft_shadows|부드러운 그림자
+ui_soft_shadows_tooltip|해 그림자의 가장자리를 계단 모양 대신 여러 텍셀에 걸쳐 퍼지게 합니다\n\n성능 부담: <c=0xFFAA00>보통</c>
+ui_soft_shadows_unavailable|셰이더 모델 3용 WSE2 셰이더가 필요합니다.
+ui_water_foam|물가 거품
+ui_water_foam_tooltip|물과 물가가 만나는 선을 따라 파도 거품이 생깁니다\n\n성능 부담: <c=0x00FF00>낮음</c>
+ui_water_foam_unavailable|셰이더 모델 3용 WSE2 셰이더가 필요합니다.
