@@ -115,6 +115,9 @@ U_OV, U_VAL, U_KEYS = 8800, 8850, 19
 U_ROWS, U_TARGETS = 8, 4
 K_U_TARGET, K_U_MINUS, K_U_PLUS, K_U_MAX, K_U_DO, K_U_BACK, K_U_PREV, K_U_NEXT = 8, 12, 13, 14, 15, 16, 17, 18
 UPGRADE_BLOCK_COST = 2000000000
+WINDOW_PARTY, PWM_VIEW = 8, 0    # WSE2 header_common_addon: 파티 창, 내 부대 보기 모드
+LEAF_SKILLS = 42                  # 복사할 스킬 수(skills.txt 개수, patch에서 확인)
+NO_UPGRADE_XP = 1000000000          # 승급 대상 없는 Pool 병종의 승급 경험치(닿을 수 없는 값 → 파티 화면 승급 버튼 없음)
 U_OK, U_E_STACK, U_E_EDGE, U_E_QTY = range(4)
 # S22 능력치 편집
 UI_WS_STATS_OV = 4447                   # 공방의 능력치 버튼 겹침 ID
@@ -160,9 +163,12 @@ X_DONE, X_OFF = 14350, 14351
 # X_SEL: 설정 화면에서 고른 자리 + 1, X_MAP: 설정 화면 목록 순서 -> 자리.
 X_FILES = 10
 X_FILE, X_SEL, X_MAP = 14352, 14353, 14354
+LEAF_VIEW, LEAF_BUSY = 14364, 14365   # 내 부대 보기 창이 열려 있음(쌍둥이 사용 중), 승급 비용 콜백 안 변환 중
 WSE_JSON = dict(dict_create=3200, dict_free=3201, dict_has_key=3207, dict_get_str=3210, dict_get_int=3211,
                 dict_set_str=3212, dict_set_int=3213, dict_load_file_json=3217, dict_save_json=3218,
-                dict_erase=3221, dict_delete_file_json=3222)   # WSE2 SDK header_operations_addon.py
+                dict_erase=3221, dict_delete_file_json=3222,
+                party_stack_set_num_upgradeable=3906, party_stack_get_experience=3900, party_switch_stacks=3904,
+                party_stack_get_num_upgradeable=3901)   # WSE2 SDK header_operations_addon.py
 K_SEARCH, K_SEARCH_GO, K_SEARCH_CLEAR = 35, 36, 37   # 편집기 검색창, 찾기, 지우기
 WS_POOL, WS_TAB, WS_FTREE, WS_FTYPE, WS_FPROF, WS_PAGE = range(14000, 14006)   # 공방 선택(Pool+1)·탭·필터·쪽
 WS_EDIT_POOL, WS_TYPE_BUF, WS_NAME_SET, WS_DIALOG = range(14006, 14010)   # 적용 전 입력(대상 Pool+1, 유형+1, 이름 입력 여부), 확인창
@@ -226,7 +232,8 @@ SCRIPTS = ('pctf_reset', 'pctf_validate', 'pctf_restore_troop', 'pctf_initialize
            'pctf_p_save', 'pctf_p_load', 'pctf_p_delete', 'pctf_t_count', 'pctf_x_export', 'pctf_x_import',
            'pctf_q_match', 'pctf_q_count', 'pctf_q_pick', 'pctf_q_real',
            'pctf_up_target', 'pctf_up_names', 'pctf_up_convert', 'pctf_lv_apply',
-           'pctf_x_fname', 'pctf_x_name', 'pctf_x_reg', 'pctf_x_new', 'pctf_x_delete', 'pctf_x_legacy')
+           'pctf_x_fname', 'pctf_x_name', 'pctf_x_reg', 'pctf_x_new', 'pctf_x_delete', 'pctf_x_legacy',
+           'pctf_up_hide', 'pctf_leaf_sync', 'pctf_leaf_on', 'pctf_leaf_off')
 QSTR = {
     'not_ready': '{!}PCTF 데이터에 오류가 있어 열 수 없습니다. 메인의 검증 센터에서 문제 트리를 고치거나, 진입 메뉴의 "데이터 오류: 전체 초기화"를 쓰세요',
     'status': '{!}PCTF 상태: {s1}, 데이터 버전 {reg0}, 트리 {reg2}개, 병종 자리 {reg3}개, 데이터 오류 {reg4}개',
@@ -619,7 +626,7 @@ def check_slot_ranges():
               ('old_r_base', OLD_R_BASE, OLD_R_BASE + TREES * R_STRIDE), ('ws', WS_POOL, WS_DIALOG + 1),
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
               ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_MAP + X_FILES),
-              ('equip_editor', EQX, X_END), ('up_wage', UW_BASE, UW_BASE + POOL * UW_STRIDE),
+              ('equip_editor', EQX, X_END), ('leaf', LEAF_VIEW, LEAF_BUSY + 1), ('up_wage', UW_BASE, UW_BASE + POOL * UW_STRIDE),
               ('level', LV_BASE, LV_BASE + POOL), ('upgrade_xp', UXP_BASE, UXP_BASE + POOL), ('ws_lv', WS_LV_BUF, WS_LV_POOL + 1)]
     ranges.sort(key=lambda r: r[1])
     for (n1, a1, b1), (n2, a2, b2) in zip(ranges, ranges[1:]):
@@ -4156,7 +4163,95 @@ def build_link_scripts(o, c):
         op('set_show_messages', 1),
         op('try_end'),
     ]
-    return {'pctf_up_target': target, 'pctf_up_names': names, 'pctf_up_convert': convert, 'pctf_lv_apply': lv_apply}
+    # (파티) 승급 대상이 없는 Pool 병종 스택의 승급 가능 수를 0으로(WSE2). 승급 가능 수는 경험치를 얻을 때 쌓이는 값이라
+    # game_get_upgrade_xp를 바꿔도 이미 쌓인 수가 남아 파티 화면에 승급 버튼이 그려진다(2026-11-26 실측).
+    hide = [
+        op('store_script_param', L(0), 1),
+        op('party_get_num_companion_stacks', L(1), L(0)),
+        op('try_for_range', L(2), 0, L(1)),
+        op('party_stack_get_troop_id', L(3), L(0), L(2)),
+        op('ge', L(3), c['pool']), (lt, L(3), c['pool'] + POOL),
+        op('store_sub', L(4), L(3), c['pool']),
+        op('call_script', sid['pctf_up_target'], L(4), 0),
+        (lt, reg(0), 0),
+        op('party_stack_set_num_upgradeable', L(0), L(2), 0),
+        op('try_end'),
+    ]
+    # 승급 대상 없는 Pool 병종을 파티 화면에서 승급 버튼 없이 보이게 한다(2026-11-26 사용자 지시).
+    # 엔진에 병종의 승급 대상을 바꾸는 연산이 없어, 승급 대상이 비어 있는 쌍둥이 병종(trp_pctf_leaf_###)에 이름·장비·
+    # 능력치·병과·레벨을 복사하고 내 부대 보기 창이 열릴 때 스택을 잠시 바꾼다. 지도 프레임마다 원래 병종으로 되돌린다.
+    # 스택 위치(party_switch_stacks로 제자리), 부상병, 스택 경험치를 그대로 옮긴다.
+    leaf = c.get('leaf_first', 0)
+    one = leaf + POOL
+    sync = [        # (Pool, 쌍둥이 병종) Pool 병종 -> 쌍둥이
+        op('store_script_param', L(0), 1), op('store_add', L(1), L(0), c['pool']), op('store_script_param', L(2), 2),
+        op('str_store_troop_name', 1, L(1)), op('str_store_troop_name_plural', 2, L(1)),
+        op('troop_set_name', L(2), 1), op('troop_set_plural_name', L(2), 2),
+        op('troop_get_class', L(3), L(1)), op('troop_set_class', L(2), L(3)),
+        op('try_for_range', L(4), 0, 4), op('store_attribute_level', L(5), L(1), L(4)), op('troop_set_attribute', L(2), L(4), L(5)), op('try_end'),
+        op('try_for_range', L(4), 0, 7), op('store_proficiency_level', L(5), L(1), L(4)), op('troop_set_proficiency', L(2), L(4), L(5)), op('try_end'),
+        op('try_for_range', L(4), 0, c.get('skills', LEAF_SKILLS)), op('store_skill_level', L(5), L(4), L(1)),
+        op('troop_set_skill', L(2), L(4), L(5)), op('try_end'),
+        op('troop_get_inventory_capacity', L(6), L(1)),
+        op('try_for_range', L(4), 0, L(6)),
+        op('troop_get_inventory_slot', L(5), L(1), L(4)), op('troop_set_inventory_slot', L(2), L(4), L(5)),
+        op('try_begin'), op('ge', L(5), 0), op('troop_get_inventory_slot_modifier', L(7), L(1), L(4)),
+        op('troop_set_inventory_slot_modifier', L(2), L(4), L(7)), op('try_end'),
+        op('try_end'),
+        op('store_character_level', L(8), L(1)),
+        op('set_show_messages', 0),
+        op('try_for_range', L(4), 0, 20000),
+        op('store_character_level', L(9), L(2)),
+        op('try_begin'), op('ge', L(9), L(8)), op('break_loop'), op('try_end'),
+        op('store_mul', L(10), L(9), 100), op('add_xp_to_troop', L(10), L(2)),
+        op('try_end'),
+        op('set_show_messages', 1),
+    ]
+
+    def swap(to_twin):
+        # (파티) 켜기: 자식 0개 Pool 스택 -> leaf, 1개 -> one. 끄기: 두 쌍둥이 구간 -> Pool.
+        # 뒤 스택부터 본다: 바꾼 스택은 제자리로 옮기고, 같은 병종 스택에 합쳐지면(스택 수 감소) 뒤쪽만 당겨지므로 안전하다.
+        body = [
+            op('store_script_param', L(0), 1),
+            op('party_get_num_companion_stacks', L(1), L(0)),
+            op('try_for_range_backwards', L(2), 0, L(1)),
+            op('party_stack_get_troop_id', L(3), L(0), L(2)),
+        ]
+        if to_twin:
+            body += [op('ge', L(3), c['pool']), (lt, L(3), c['pool'] + POOL), op('store_sub', L(4), L(3), c['pool']),
+                     op('call_script', sid['pctf_up_target'], L(4), 0), op('assign', L(12), reg(0)), op('assign', L(13), -1),
+                     op('try_begin'), (lt, L(12), 0), op('assign', L(13), leaf),
+                     op('else_try'), op('call_script', sid['pctf_up_target'], L(4), 1), op('eq', reg(0), L(12)),
+                     op('assign', L(13), one),
+                     op('try_end'),
+                     op('ge', L(13), 0), op('store_add', L(8), L(4), L(13)),
+                     op('call_script', sid['pctf_leaf_sync'], L(4), L(8))]
+        else:
+            body += [op('ge', L(3), leaf), (lt, L(3), leaf + 2 * POOL), op('store_sub', L(4), L(3), leaf),
+                     op('val_mod', L(4), POOL), op('store_add', L(8), L(4), c['pool'])]
+        body += [
+            op('party_stack_get_size', L(5), L(0), L(2)), op('party_stack_get_num_wounded', L(6), L(0), L(2)),
+            op('party_stack_get_experience', L(7), L(0), L(2)), op('party_stack_get_num_upgradeable', L(14), L(0), L(2)),
+            op('party_get_num_companion_stacks', L(15), L(0)),
+            op('party_remove_members', L(0), L(3), L(5)), op('party_add_members', L(0), L(8), L(5)),
+            op('try_begin'), op('gt', L(6), 0), op('party_wound_members', L(0), L(8), L(6)), op('try_end'),
+            op('party_get_num_companion_stacks', L(9), L(0)),
+            op('try_begin'), op('eq', L(9), L(15)),         # 새 스택(맨 뒤)이면 제자리로, 경험치·승급 가능 수 복원
+            op('val_sub', L(9), 1),
+            op('try_for_range_backwards', L(10), L(2), L(9)), op('store_add', L(11), L(10), 1),
+            op('party_switch_stacks', L(0), L(10), L(11)), op('try_end'),
+            op('try_begin'), op('gt', L(7), 0), op('set_show_messages', 0),
+            op('party_add_xp_to_stack', L(0), L(2), L(7)), op('set_show_messages', 1), op('try_end'),
+            # 엔진이 경험치를 더하며 다시 센 승급 가능 수 대신 원래 값을 그대로 둔다(2026-11-26 실측: 다시 세면 0이 됨)
+            op('party_stack_set_num_upgradeable', L(0), L(2), L(14)),
+            op('try_end'),
+            op('try_end'),
+        ]
+        return body
+
+    return {'pctf_up_target': target, 'pctf_up_names': names, 'pctf_up_convert': convert, 'pctf_lv_apply': lv_apply,
+            'pctf_up_hide': hide, 'pctf_leaf_sync': sync,
+            'pctf_leaf_on': swap(True), 'pctf_leaf_off': swap(False)}
 
 
 def build_equip_scripts(o, c, ench_auto):
@@ -4583,6 +4678,14 @@ def patch(d):
     x_name_buf = base + len(records)
     records.append(troop_record('trp_pctf_x_name', 'PCTF_Search', 'PCTF_Search', 16, 0, (0, 0), pairs,
                                 (5, 5, 5, 5, 1), tpl, []))
+    # 파티 화면 표시용 쌍둥이 병종(2026-11-26): leaf는 승급 대상 없음(버튼 없음), one은 첫째 연결 병종만(버튼 1개)
+    leaf_first = base + len(records)
+    for kind in ('leaf', 'one'):
+        for p in range(POOL):
+            label = txt('PCTF 병종')
+            upg = (0, 0) if kind == 'leaf' else (up_first + 2 * p, 0)
+            records.append(troop_record(f'trp_pctf_{kind}_{p:03d}', label, label, POOL_FLAGS, 1, upg, pairs,
+                                        TIER_STATS[0][:4] + (1,), tpl, starter))
     T = T[:-1]
     for r in records:
         T += [''] + r
@@ -4620,17 +4723,29 @@ def patch(d):
                search_ws=tagged('trp', base + 1 + 2 * POOL + 3 + TREES + PRESETS + PRESETS * PRESET_NODES + 2 + MAX_TREES),
                status_holder=tagged('trp', base + 1 + 2 * POOL + 3 + TREES + PRESETS + PRESETS * PRESET_NODES + 3 + MAX_TREES),
                ws_name_buf=tagged('trp', base + 1 + 2 * POOL + 3 + TREES + PRESETS + PRESETS * PRESET_NODES + 4 + MAX_TREES),
-               x_name_buf=tagged('trp', x_name_buf))
+               x_name_buf=tagged('trp', x_name_buf), leaf_first=leaf_first, skills=sum(1 for x in read_lines(os.path.join(d, 'skills.txt')) if x.startswith('skl_')))
     built = build_scripts(o, ctx)
     i_cost = next(k for k, x in enumerate(S) if x.startswith('game_get_upgrade_cost '))
     cost = S[i_cost + 1].split()
     tail = [str(o['set_trigger_result']), '1', str(reg(0))]
     if cost[-3:] != tail or cost[1:3] != [str(o['store_script_param_1']), '1'] or cost[3] != str(local(0)):
         raise SystemExit('game_get_upgrade_cost 구조가 예상과 다르다.')
-    guard = [(o['try_begin'],), (o['ge'], local(0), pool), (o['gt'], pool + POOL, local(0)),
-             (o['store_sub'], local(30), local(0), pool), (o['call_script'], sid['pctf_up_target'], local(30), 0),
+    pool_of = [(o['assign'], local(32), -1), (o['try_begin'],),
+               (o['ge'], local(0), pool), (o['gt'], pool + POOL, local(0)), (o['store_sub'], local(32), local(0), pool),
+               (o['else_try'],), (o['ge'], local(0), leaf_first), (o['gt'], leaf_first + 2 * POOL, local(0)),
+               (o['store_sub'], local(32), local(0), leaf_first), (o['val_mod'], local(32), POOL), (o['try_end'],)]
+    # 파티 화면에서 승급하면 엔진이 연결 병종을 만든다. 내 부대 보기 창이 열려 있는 동안 엔진이 이 콜백을 부를 때
+    # 바로 실제 병종으로 바꿔 기존 스택에 합친다(창을 닫았다 열지 않아도 됨, 2026-11-26 사용자 지시). 결과값 reg0은 보존.
+    instant = [(o['try_begin'],), (o['troop_get_slot'], local(41), ctx['data'], LEAF_VIEW), (o['eq'], local(41), 1),
+               (o['troop_get_slot'], local(42), ctx['data'], LEAF_BUSY), (o['eq'], local(42), 0),
+               (o['troop_set_slot'], ctx['data'], LEAF_BUSY, 1), (o['assign'], local(40), reg(0)),
+               (o['call_script'], sid['pctf_up_convert'], tagged('party', ctx['main_party'])),
+               (o['call_script'], sid['pctf_leaf_on'], tagged('party', ctx['main_party'])),
+               (o['assign'], reg(0), local(40)), (o['troop_set_slot'], ctx['data'], LEAF_BUSY, 0), (o['try_end'],)]
+    guard = [*instant, (o['try_begin'],), *pool_of, (o['ge'], local(32), 0),
+             (o['call_script'], sid['pctf_up_target'], local(32), 0),
              (o['try_begin'],), (NEG | o['ge'], reg(0), 0), (o['assign'], reg(0), UPGRADE_BLOCK_COST),
-             (o['else_try'],), (o['call_script'], sid['pctf_u_cost'], local(30)), (o['try_end'],),
+             (o['else_try'],), (o['call_script'], sid['pctf_u_cost'], local(32)), (o['try_end'],),
              (o['try_end'],)]
     guard_tokens = block(guard).split()[1:]
     cost = [str(int(cost[0]) + len(guard))] + cost[1:-3] + guard_tokens + tail
@@ -4640,8 +4755,8 @@ def patch(d):
     wage = S[i_wage + 1].split()
     if wage[-3:] != tail or wage[1:3] != [str(o['store_script_param_1']), '1'] or wage[3] != str(local(0)):
         raise SystemExit('game_get_troop_wage 구조가 예상과 다르다.')
-    wguard = [(o['try_begin'],), (o['ge'], local(0), pool), (o['gt'], pool + POOL, local(0)),
-              (o['store_sub'], local(30), local(0), pool), (o['val_mul'], local(30), UW_STRIDE),
+    wguard = [(o['try_begin'],), *pool_of, (o['ge'], local(32), 0),
+              (o['store_mul'], local(30), local(32), UW_STRIDE),
               (o['val_add'], local(30), UW_BASE + UW_WAGE), (o['troop_get_slot'], local(31), ctx['data'], local(30)),
               (o['gt'], local(31), 0), (o['assign'], reg(0), local(31)), (o['try_end'],)]
     wage = [str(int(wage[0]) + len(wguard))] + wage[1:-3] + block(wguard).split()[1:] + tail
@@ -4651,10 +4766,15 @@ def patch(d):
     uxp = S[i_uxp + 1].split()
     if uxp[-3:] != tail or uxp[1:3] != [str(o['store_script_param_1']), '1'] or uxp[3] != str(local(0)):
         raise SystemExit('game_get_upgrade_xp 구조가 예상과 다르다.')
-    xguard = [(o['try_begin'],), (o['ge'], local(0), pool), (o['gt'], pool + POOL, local(0)),
-              (o['store_sub'], local(30), local(0), pool), (o['val_add'], local(30), UXP_BASE),
-              (o['troop_get_slot'], local(31), ctx['data'], local(30)),
-              (o['gt'], local(31), 0), (o['assign'], reg(0), local(31)), (o['try_end'],)]
+    # Pool 병종: 정한 승급 경험치가 있으면 그 값. 승급 대상(Graph 첫째 자식)이 없으면 닿을 수 없는 값을 돌려
+    # 승급 가능 수를 0으로 만든다 — 엔진은 승급 가능한 인원이 있을 때만 파티 화면 승급 버튼을 그린다(2026-11-26 사용자 지시).
+    xguard = [(o['try_begin'],), *pool_of, (o['ge'], local(32), 0),
+              (o['assign'], local(33), reg(0)),
+              (o['store_add'], local(30), local(32), UXP_BASE), (o['troop_get_slot'], local(31), ctx['data'], local(30)),
+              (o['try_begin'],), (o['gt'], local(31), 0), (o['assign'], local(33), local(31)), (o['try_end'],),
+              (o['call_script'], sid['pctf_up_target'], local(32), 0),
+              (o['try_begin'],), (NEG | o['ge'], reg(0), 0), (o['assign'], local(33), NO_UPGRADE_XP), (o['try_end'],),
+              (o['assign'], reg(0), local(33)), (o['try_end'],)]
     uxp = [str(int(uxp[0]) + len(xguard))] + uxp[1:-3] + block(xguard).split()[1:] + tail
     S[i_uxp + 1] = ' ' + ' '.join(uxp) + ' '
     # 창 열림 콜백(PoP 원본은 인수만 받음): 연결 병종 이름을 갱신하고 남은 연결 병종을 바꾼다.
@@ -4663,9 +4783,18 @@ def patch(d):
     if win[0] != '3' or len(win) != 13:
         raise SystemExit('wse_window_opened가 비어 있지 않다. 기존 내용과 병합이 필요하다.')
     main_party = tagged('party', ctx['main_party'])
+    wp = [block([(o['store_script_param'], local(0), 1)]).split()[1:], block([(o['store_script_param'], local(1), 2)]).split()[1:]]
+    if win[1:5] != wp[0] or win[5:9] != wp[1]:
+        raise SystemExit('wse_window_opened 인수 배치가 예상과 다르다(창 번호 l0, 창 인수1 l1).')
+    win_no, win_mode = local(0), local(1)
     # 이 콜백의 트리거 결과는 '창 대신 열 화면 번호'다. 안에서 병력을 바꾸면 엔진이 game_get_upgrade_xp 등을 불러
     # 그 결과가 남을 수 있으므로(실측: 승급 경험치 1 -> 1번 화면인 깃발 선택이 열림) 끝에 -1로 정해 원래 창을 연다.
     win_ops = [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party),
+               (o['call_script'], sid['pctf_up_hide'], main_party),
+               (o['troop_set_slot'], ctx['data'], LEAF_VIEW, 0), (o['troop_set_slot'], ctx['data'], LEAF_BUSY, 0),
+               (o['try_begin'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, PWM_VIEW),
+               (o['call_script'], sid['pctf_leaf_on'], main_party), (o['troop_set_slot'], ctx['data'], LEAF_VIEW, 1),
+               (o['try_end'],),
                (o['set_trigger_result'], -1)]
     S[i_win + 1] = ' ' + ' '.join([str(3 + len(win_ops))] + win[1:] + block(win_ops).split()[1:]) + ' '
     # 게임 저장 콜백(PoP 원본은 빈 스크립트): 자동 동기화가 켜져 있으면 공용 파일에 쓴다.
@@ -4832,8 +4961,11 @@ def patch(d):
     TL = read_lines(os.path.join(d, 'simple_triggers.txt'))
     k0 = next(k for k in range(2, len(TL)) if TL[k].split() and float(TL[k].split()[0]) == 0.0)
     tk = TL[k0].split()
-    conv = block([(o['call_script'], sid['pctf_up_convert'], tagged('party', ctx['main_party']))]).split()[1:]
-    TL[k0] = f'{tk[0]}  ' + ' '.join([str(int(tk[1]) + 1)] + conv + tk[2:]) + ' '
+    conv_ops = [(o['troop_set_slot'], ctx['data'], LEAF_VIEW, 0),
+                (o['call_script'], sid['pctf_leaf_off'], tagged('party', ctx['main_party'])),
+                (o['call_script'], sid['pctf_up_convert'], tagged('party', ctx['main_party']))]
+    conv = block(conv_ops).split()[1:]
+    TL[k0] = f'{tk[0]}  ' + ' '.join([str(int(tk[1]) + len(conv_ops))] + conv + tk[2:]) + ' '
     write_lines(os.path.join(d, 'simple_triggers.txt'), TL)
     write_lines(os.path.join(d, 'troops.txt'), T)
     write_lines(os.path.join(d, 'quick_strings.txt'), Q)
