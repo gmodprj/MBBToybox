@@ -150,6 +150,7 @@ def load_catalog(p):
 
 SKILL_MAX_LIMIT = 15      # troops.txt가 스킬을 4비트씩 묶어 저장(정수 하나에 8개) — 엔진 저장 한계
 BUILD_DEFAULT = dict(skill_max=10, attribute_required_per_skill_level=3)
+# 전투 규모 상한(module.ini battle_size_max)은 두지 않는다: WSE2 옵션 화면은 이 값과 무관하게 9100까지 허용(2026-11-26 실측)
 
 
 def load_build(p):
@@ -177,9 +178,11 @@ def apply_build(src, out, b):
     if os.path.exists(ini):
         with open(ini, 'rb') as f:
             raw = f.read().decode('utf-8', 'surrogateescape')
-        new, k = re.subn(r'(?m)^(attribute_required_per_skill_level\s*=\s*)\d+', lambda m: m.group(1) + str(b['attribute_required_per_skill_level']), raw)
-        if k != 1:
-            raise PortError(f'module.ini의 attribute_required_per_skill_level 줄 {k}개(1개여야 함)')
+        for key in ('attribute_required_per_skill_level',):
+            raw, k = re.subn(rf'(?m)^({key}\s*=\s*)\d+', lambda m: m.group(1) + str(b[key]), raw)
+            if k != 1:
+                raise PortError(f'module.ini의 {key} 줄 {k}개(1개여야 함)')
+        new = raw
         with open(os.path.join(out, 'module.ini'), 'wb') as f:
             f.write(new.encode('utf-8', 'surrogateescape'))
         log['module_ini'] = 'written'
@@ -269,7 +272,8 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     texts += [(f'ptw_{s["key"]}', '{!}' + label(s)) for s in sets]
     info = [f'스킬 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 스킬 레벨에 따라 60 + 40 x 레벨',
             f'스킬 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
-            '이 두 값은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
+            '전투 규모(한 번에 투입하는 병사 수)는 게임 옵션의 Battle Size에서 바꿉니다(WSE2에서 9100까지)',
+            '위 두 값은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
     texts += [('ptw_info_head', '{!}최대값(빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
     bad = [t for _, t in texts if not font_ok(t)]
     if bad:
@@ -323,8 +327,24 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
         t = ML[h[0]].split(); ops, end = parse_block(t, 4)
         return h[0], t, end, ops
 
+    # Presentation 트리거 편집(예: 주간 예산 보고서). 'prsnt' 이름과 'trigger'(기본 -60 = 화면을 그릴 때)
+    PLs = read_lines(os.path.join(out, 'presentations.txt')); prsnt_changed = False
+
+    def prsnt_ops(name, trig, w):
+        h = [i for i, x in enumerate(PLs) if x.split()[:1] == [name]]
+        if len(h) != 1:
+            raise PortError(f'{w}: Presentation {name} 위치 {len(h)}개(1개여야 함)')
+        nt = int(PLs[h[0]].split()[3])
+        k = [j for j in range(h[0] + 1, h[0] + 1 + nt) if float(PLs[j].split()[0]) == float(trig)]
+        if len(k) != 1:
+            raise PortError(f'{w}: {name}의 트리거 {trig} {len(k)}개(1개여야 함)')
+        t = PLs[k[0]].split(); ops, end = parse_block(t, 1)
+        if end != len(t):
+            raise PortError(f'{w}: {name} 트리거 구조가 예상과 다르다')
+        return k[0], t[0], ops
+
     # 설정별 훅: result(콜백 결과 reg0) / param(인수를 읽은 직후 그 지역 변수) / before·after(지정 연산 직전·직후 그 인수)
-    # 대상은 script 또는 menu(메뉴 자기 조건 블록)
+    # 대상은 script, menu(메뉴 자기 조건 블록) 또는 prsnt(Presentation 트리거)
     results = []
     tick_keys = []
     for s in sets:
@@ -334,10 +354,12 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
                 tick_keys.append(s['key']); continue
             if 'menu' in hk:
                 tgt = f'menu:{hk["menu"]}'; mline, mt, mend, ops = menu_ops(hk['menu'], w)
+            elif 'prsnt' in hk:
+                tgt = f'prsnt:{hk["prsnt"]}'; pline, piv, ops = prsnt_ops(hk['prsnt'], hk.get('trigger', -60), w)
             else:
                 tgt = f'script:{hk["script"]}'; line, ops = script_ops(hk['script'], w)
-            if hk['type'] in ('result', 'param') and 'menu' in hk:
-                raise PortError(f'{w}: 메뉴에는 before·after만 쓴다')
+            if hk['type'] in ('result', 'param') and ('menu' in hk or 'prsnt' in hk):
+                raise PortError(f'{w}: 메뉴·Presentation에는 before·after만 쓴다')
             if hk['type'] == 'after':
                 want = asm([hk['op']], w)[0]
                 at = [i for i, o in enumerate(ops) if o == want]
@@ -381,11 +403,16 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
             ops[at:at] = blk
             if 'menu' in hk:
                 ML[mline] = ' '.join(mt[:4] + block_tokens(ops) + mt[mend:]) + ' '; menus_changed = True
+            elif 'prsnt' in hk:
+                PLs[pline] = f'{piv}  ' + ' '.join(block_tokens(ops)) + ' '; prsnt_changed = True
             else:
                 sb[line] = ops_line(ops)
-            results.append(dict(key=s['key'], target=tgt, script=hk.get('script') or hk['menu'], type=hk['type'], at=at, n=len(blk)))
+            results.append(dict(key=s['key'], target=tgt, script=hk.get('script') or hk.get('menu') or hk['prsnt'],
+                                type=hk['type'], at=at, n=len(blk)))
     if menus_changed:
         write_lines(os.path.join(out, 'menus.txt'), ML)
+    if prsnt_changed:
+        write_lines(os.path.join(out, 'presentations.txt'), PLs)
     new_scripts = list(NEW_SCRIPTS)
     tick = None
     if tick_keys:

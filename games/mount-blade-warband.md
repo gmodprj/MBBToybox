@@ -108,6 +108,7 @@
 | 2026-11-25 | WSE2 `wse_window_opened`의 트리거 결과는 "원래 창 대신 열 화면 번호". 콜백 안에서 `party_add_xp_to_stack` 등으로 엔진이 `game_get_upgrade_xp`를 부르면 그 `set_trigger_result` 값이 콜백 결과로 남아 엉뚱한 화면이 열림(결과 1 -> 깃발 선택 화면). 콜백 끝에 `set_trigger_result -1`로 막음 | 엔진 트리거 결과 공유 | PCTF 승급 경험치 시험에서 게임 내 확인 |
 | 2026-11-25 | `game_get_upgrade_xp`(원본 병종 1개 인수, 트리거 결과)가 파티 스택의 승급 가능 수 계산에 바로 쓰임. 경험치가 늘 때 다시 계산됨 | — | PCTF 병종별 승급 경험치에서 확인 |
 | 2026-11-25 | `game_get_troop_wage` 결과가 파티 창의 `Weekly wage`와 주간 비용에 바로 반영됨 | — | PCTF 병종별 주급에서 확인 |
+| 2026-11-26 | WSE2 x64 실행에서 게임 옵션 Battle 탭에 전투 규모 숫자 칸이 따로 있고, 슬라이더 끝이 9100. `module.ini` `battle_size_max`(원본 530)를 1000으로 바꿔도 9100까지 가므로 이 키는 WSE2에서 상한으로 쓰이지 않음 | — | Pendor Tweaks 전투 규모 검토에서 확인(실제 대규모 전투 성능은 미확인) |
 | 2026-11-25 | WSE2 `dict_save_json`·`dict_load_file_json`·`dict_delete_file_json`의 파일 인수에 문자열 레지스터(런타임에 만든 이름)를 넘겨도 동작. 사전 값에 한글 문자열(`dict_set_str`)이 그대로 저장·로드됨. 간이 입력칸(`create_simple_text_box_overlay`)에 한글 입력 가능 | — | PCTF 공용 파일 여러 개(`pctfshared<번호>.json`, 목록 `pctfindex.json`)에서 게임 내 확인 |
 | 2026-11-25 | 첫 메시가 `null`인 아이템 5개(토너먼트 갑옷 등)는 아이콘이 없음 | 모델 없는 내부 아이템 | UIS 목록에서 제외 |
 

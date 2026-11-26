@@ -62,6 +62,24 @@
   "ptw_morale_size_pct",
   "ptw_ui_morale_size_pct",
   "ptw_morale_leadership_pct",
-  "ptw_ui_morale_leadership_pct"
+  "ptw_ui_morale_leadership_pct",
+  "ptw_rent_pct",
+  "ptw_ui_rent_pct",
+  "ptw_tariff_pct",
+  "ptw_ui_tariff_pct",
+  "ptw_fief_limit_add",
+  "ptw_ui_fief_limit_add",
+  "ptw_fief_penalty_max",
+  "ptw_ui_fief_penalty_max",
+  "ptw_garrison_wage_pct",
+  "ptw_ui_garrison_wage_pct",
+  "ptw_loot_pct",
+  "ptw_ui_loot_pct",
+  "ptw_ransom_pct",
+  "ptw_ui_ransom_pct",
+  "ptw_prosperity_pct",
+  "ptw_ui_prosperity_pct",
+  "ptw_food_limit_pct",
+  "ptw_ui_food_limit_pct"
  ]
 }
