@@ -304,6 +304,7 @@ Nov 24, 2026 · @claude
 
 | 사실 | 근거 |
 | --- | --- |
+| **2026-11-26 실측: WSE2 실행에서는 옵션 화면 Battle Size가 `module.ini` 상한과 무관하게 9100까지(숫자 칸 입력 가능). 아래 `module.ini` 설명은 원본 Warband 기준** | 게임 옵션 화면 |
 | 한 번에 투입되는 병사 수는 엔진 **전투 규모**다. 게임 옵션 슬라이더 값 0~1000이 `module.ini`의 `battle_size_min = 100` ~ `battle_size_max = 530`에 대응한다 | Native 헤더 `options_get/set_battle_size` 설명("슬라이더 값 0..1000, 전투 규모 자체가 아님"), 설치본 `module.ini` |
 | PoP 모드 설정의 `전장 크기`(`bf_size_option`)는 병사 수가 아니라 **장면 넓이**(840x840m·550x550m·240x240m·Adaptive)다 | `prsnt_mod_options` 콤보 항목, `setup_random_scene` |
 | 스크립트로 바꿀 수 있는 것은 슬라이더 값뿐이라, 게임 안 설정은 기존 옵션 슬라이더와 같은 일을 한다. **상한 530을 올리려면 `module.ini`(로드 때 읽힘)를 바꿔야 한다** | 위 |
@@ -342,6 +343,26 @@ Nov 24, 2026 · @claude
 | 지도 이동 속도 | `game_get_party_speed_multiplier` 결과 | script result | **pandol `enemy_land_slow`** |
 | 마을 지원병 수 | `update_volunteer_troops_in_village` | script | **pandol `village_recruit`** |
 | AI 영주 주간 수입 | `calculate_hero_weekly_income_and_party_wage`(기본 1000) | script | 난이도 성격, 플레이어 수입과 별개 |
+
+### 16-6. 구현 결과 (2026-11-26, 사용자 지시: 제안 순서대로 전부, 전투 규모는 실측 뒤 제외)
+
+| 키 | 이름 | 종류·기본·범위 | 지점 |
+| --- | --- | --- | --- |
+| `rent_pct` | 직할 영지 임대료 수입 %(번영 보너스 포함) | pct 100, 1~40000 | `prsnt_budget_report` -60, `val_add :l52 :l69` 뒤 |
+| `tariff_pct` | 직할 영지 관세 수입 % | pct 100, 1~40000 | 같은 화면, `party_get_slot :l53 :l7 48` 뒤 |
+| `fief_limit_add` | 영지 수 감액 기준 가감 | add 0, 0~500 | 같은 화면, `store_mul :l23 27 :l3` 뒤에 기준 :l1에 더함(감액 줄 자리 계산 뒤라 기준을 올리면 빈 줄 하나가 남을 수 있음) |
+| `fief_penalty_max` | 영지 수 초과 감액 최대 %(원본 65) | val 65, 1~65 | 같은 화면, `val_mul :l56 :l2` 뒤 `val_min` (원본 65 상한은 그대로) |
+| `garrison_wage_pct` | 직할 영지 주둔군 임금 %(원본 50) | val 50, 1~40000 | 같은 화면, `val_div :l60 2` 앞에서 x값/50 |
+| `loot_pct` | 전리품 양 % | pct 100 | `party_calculate_loot`, `val_div :l15 :l1` 뒤 |
+| `ransom_pct` | 영주 몸값 % | pct 100 | `calculate_ransom_amount_for_troop`, `assign reg0 :l8` 뒤 |
+| `prosperity_pct` | 번영도 변화량 % | pct 100 | `change_center_prosperity` 둘째 인수(1 단위 변화는 100% 미만에서 0이 될 수 있음) |
+| `food_limit_pct` | 영지 식량 저장 한도 % | pct 100 | `center_get_food_store_limit`, `assign reg0 :l1` 뒤 |
+
+- 생성기: `ptw_tweaks.py`에 Presentation 대상 훅(`prsnt`, `trigger` 기본 -60, before·after만)을 더했다. 시험 `test_ptw_tweaks.py`는 화면 보정 블록 제거 시 원본 복원, 다른 트리거 불변, 직접 쓴 보정 블록 해석(6단계)을 검사한다.
+- 변수는 `tweaks_layout.json` 끝에 18개 추가(기존 세이브 값 위치 불변).
+- 게임 내 확인(2026-11-26): 설정 화면 새 묶음 2개·9행, 예산 보고서에 임시로 도시 6곳을 플레이어 소유(임대료 1000·관세 500)로 넣어 기본값 4650/500/-2369 → 임대료·관세 200%, 주둔군 100%에서 9300/1000/-4739. 임시 연산은 시험 뒤 빌드 결과로 되돌리고 compare 차이 0 확인. 세이브 불변.
+- 전투 규모: 시험으로 `build.battle_size_max = 1000`을 `module.ini`에 넣었으나 WSE2 옵션 화면은 숫자 칸 1200을 받고 슬라이더 끝이 9100이었다. `module.ini` 상한이 WSE2 실행에 쓰이지 않으므로 빌드 설정을 뺐다(530 원복). 병사 수는 게임 옵션 Battle Size로 바꾼다. 9100 근처의 실제 전투 성능은 미확인.
+- 미확인: 영지 수 초과 감액(시험한 12점이 어려움 기준 12점을 넘지 않아 감액 줄 없음), 전리품·몸값·번영도·식량 한도의 게임 내 수치.
 
 ### 16-5. 구현 방식과 우선순위(제안)
 

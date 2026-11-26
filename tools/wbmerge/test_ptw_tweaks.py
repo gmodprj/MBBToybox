@@ -82,8 +82,13 @@ def run_ops(ops, V, var_names):
             continue
         if n in ('eq', 'gt'):
             a0, a1 = val(args[0]), val(args[1])
-            if (n == 'eq' and a0 != a1) or (n == 'gt' and not a0 > a1):
+            ok = (a0 == a1) if n == 'eq' else (a0 > a1)
+            if opc & 0x80000000:
+                ok = not ok
+            if not ok:
                 skip = 1
+        elif n == 'val_min':
+            k = name_of(args[0]); V[k] = min(V[k], val(args[1]))
         elif n == 'val_mul':
             V[name_of(args[0])] *= val(args[1])
         elif n == 'val_div':
@@ -146,6 +151,14 @@ def main():
         # 보정 블록을 넣은 역순으로 빼면 원본이 나와야 한다. 블록은 try로 감싸고 그 설정 변수를 쓴다
         cur = {f'script:{n}': [list(o) for o in So[n][2]] for n in hooked_scripts}
         cur.update({f'menu:{n}': [list(o) for o in Mo[n][4]] for n in hooked_menus}); blocks = []
+        # Presentation 대상 훅(트리거 -60): 원본·출력의 그 트리거 연산
+        Ps, Po = prsnt_rows(SRC), prsnt_rows(o1)
+        hooked_prsnt = {r['script'] for r in log['results'] if r['target'].startswith('prsnt:')}
+
+        def load_ops(rows):
+            line = next(x for x in rows[1:] if float(x.split()[0]) == -60.0)
+            return [list(o) for o in parse_block(line.split(), 1)[0]]
+        cur.update({f'prsnt:{n}': load_ops(Po[n]) for n in hooked_prsnt})
         for r in reversed(log['results']):
             ops = cur[r['target']]; blk = ops[r['at']:r['at'] + r['n']]; cur[r['target']] = ops[:r['at']] + ops[r['at'] + r['n']:]
             sb_ = [ph.sym(o, No, K) for o in blk]
@@ -158,6 +171,9 @@ def main():
             check(cur[f'script:{n}'] == a, f'{n}: 보정 블록을 빼도 원본과 다르다')
         for n in hooked_menus:
             check(cur[f'menu:{n}'] == [list(o) for o in Ms[n][4]], f'{n}: 메뉴 보정 블록을 빼도 원본과 다르다')
+        for n in hooked_prsnt:
+            check(cur[f'prsnt:{n}'] == load_ops(Ps[n]), f'{n}: 화면 보정 블록을 빼도 원본과 다르다')
+            check([x for x in Ps[n] if not x.startswith('-60')] == [x for x in Po[n] if not x.startswith('-60')], f'{n}: 다른 트리거가 바뀜')
         if tick:
             check(log['tick'] and 'ptw_tick' in log['scripts'], '시간 추적 스크립트')
             T0 = pf.tokens(os.path.join(SRC, 'simple_triggers.txt')); T1 = pf.tokens(os.path.join(o1, 'simple_triggers.txt'))
@@ -178,8 +194,7 @@ def main():
             check(d == 0, f'ptw_tick try 짝이 맞지 않음({d})')
         for n in pt.HOOK_SCRIPTS:
             check(ph.sym(So[n][2][-1], No, K) == 'call_script ptw_validate', f'{n} 훅 모양')
-        Ps, Po = prsnt_rows(SRC), prsnt_rows(o1)
-        other = [n for n in Ps if n != pt.HOOK_PRSNT and Ps[n] != Po[n]]
+        other = [n for n in Ps if n != pt.HOOK_PRSNT and n not in hooked_prsnt and Ps[n] != Po[n]]
         check(not other, f'훅 외 화면이 바뀜: {other}')
         # 모드 옵션: 연산이 더해지기만 했는지
         for a, b in zip(Ps[pt.HOOK_PRSNT][1:], Po[pt.HOOK_PRSNT][1:]):
@@ -250,7 +265,7 @@ def main():
         MK = (1 << pt.TAG_SHIFT) - 1
         for r, blk in blocks:
             s = cat[r['key']]; v = f'ptw_{r["key"]}'
-            hk = next(h for h in s['hooks'] if (h.get('script') or h.get('menu')) == r['script'])
+            hk = next(h for h in s['hooks'] if (h.get('script') or h.get('menu') or h.get('prsnt')) == r['script'])
             if hk.get('custom') or s['kind'] == 'val':
                 continue                      # 직접 쓴 블록은 모양 검사만(위 2)
             names = [pi.op_name(o[0]) for o in blk]
@@ -279,6 +294,26 @@ def main():
                     check(V[tname] == want, f'{r["script"]}({r["key"]}): {v}={given}, 값 {start} → {V[tname]}(기대 {want})')
             simulated += 1
         check(simulated >= 10, f'해석한 보정 블록이 적다({simulated})')
+
+        # 6. 직접 쓴 보정 블록(2026-11-26 영지·몸값·식량): (설정 값, 대상, 시작 값, 기대 값)
+        print('6. 직접 쓴 보정 블록 해석')
+        custom_cases = {
+            'garrison_wage_pct': [(0, 'l60', 1000, 1000), (50, 'l60', 1000, 1000), (100, 'l60', 1000, 2000), (10, 'l60', 1000, 200)],
+            'fief_penalty_max': [(0, 'l56', 120, 120), (65, 'l56', 120, 65), (30, 'l56', 120, 30), (30, 'l56', 12, 12)],
+            'fief_limit_add': [(0, 'l1', 10, 10), (5, 'l1', 10, 15)],
+            'ransom_pct': [(0, 'reg0', 3000, 3000), (200, 'reg0', 3000, 6000), (50, 'reg0', 3000, 1500)],
+            'food_limit_pct': [(0, 'reg0', 350, 350), (200, 'reg0', 350, 700)],
+        }
+        seen = set()
+        for r, blk in blocks:
+            if r['key'] not in custom_cases:
+                continue
+            seen.add(r['key'])
+            for given, tname, start, want in custom_cases[r['key']]:
+                V = {x: 0 for x in No['var']}; V[f'ptw_{r["key"]}'] = given; V[tname] = start
+                run_ops(blk, V, No['var'])
+                check(V[tname] == want, f'{r["key"]}: 값 {given}, {tname} {start} → {V[tname]}(기대 {want})')
+        check(seen == {k for k in custom_cases if k in keys}, f'직접 쓴 블록 누락: {set(custom_cases) - seen}')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

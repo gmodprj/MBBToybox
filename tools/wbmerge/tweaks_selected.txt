@@ -33,3 +33,13 @@ party_renown_div
 morale_add
 morale_size_pct
 morale_leadership_pct
+# 2026-11-26 영지 수입/지출(주간 예산 보고서), 전리품·몸값·번영도·식량 한도
+rent_pct
+tariff_pct
+fief_limit_add
+fief_penalty_max
+garrison_wage_pct
+loot_pct
+ransom_pct
+prosperity_pct
+food_limit_pct
