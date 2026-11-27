@@ -1955,6 +1955,7 @@ def build_shared(o, c):
         op('troop_set_name', L(3), 1), op('troop_set_plural_name', L(3), 1),
         op('call_script', sid['pctf_apply_equipment'], L(1)),
         op('call_script', sid['pctf_cls_apply'], L(1)),
+        op('call_script', sid['pctf_lv_apply'], L(1)),     # 목표 레벨도 바로(2026-11-27: 전에는 다음 로드 때만 올라감)
         op('try_end'),
         *[op('troop_set_slot', D, k, 0) for k in (UI_TREE, UI_NODE, UI_CLONE, T_FILTER, UI_T_PAGE, UI_E_DIRTY,
                                                   UI_S10_TREE, UI_R_TREE, UI_P_TREE, UI_E_NODE, UI_S_TROOP, UI_U_TROOP,
