@@ -1,0 +1,31 @@
+{
+ "about": "PCTF 공통 설정파일(트리 명세). tools/pctf/tree_cfg.py compile/install이 공용 파일 pctfshared<자리>.json으로 바꾼다. 트리 내용은 사용자가 전달하는 명세로 채운다(2026-11-27 골격). 키 설명은 tools/pctf/trees/README.md",
+ "file": {"slot": 3, "name": "PCTF 병종 트리"},
+ "recruit_cost": 0,
+ "active_tree": 1,
+ "tier_order": ["기초", "중하위", "중급", "상급", "최상급", "특수", "전설"],
+ "tier_rules": {
+  "기초": {},
+  "중하위": {"phoenix_armor": true, "armor_imod": "기본"},
+  "중급": {"phoenix_armor": true, "armor_imod": "두꺼운"},
+  "상급": {"phoenix_armor": true, "armor_imod": "강화된", "effect_weapons": 4, "effect_weapons_ranged": 3},
+  "최상급": {"phoenix_armor": true, "armor_imod": "위엄 있는", "effect_weapons": 4, "effect_weapons_ranged": 3},
+  "특수": {"phoenix_armor": true, "armor_imod": "최고", "effect_weapons": 4, "effect_weapons_ranged": 3, "all_best": true},
+  "전설": {"phoenix_armor": true, "armor_imod": "최고", "effect_weapons": 4, "effect_weapons_ranged": 3, "all_best": true}
+ },
+ "trees": [
+  {
+   "name": "예시 트리 (전달 내용으로 교체)",
+   "recruit": true,
+   "recruit_cost": 0,
+   "nodes": [
+    {"key": "recruit", "name": "예시 신병", "type": "신병", "tier": "기초", "up": ["inf"],
+     "equip": {"무기1": "itm_spear", "머리": "itm_nasal_helmet", "몸통": "itm_mail_hauberk", "발": "itm_hide_boots"}},
+    {"key": "inf", "name": "예시 보병", "type": "보병", "tier": "중하위", "level": 10, "up": [],
+     "stats": {"힘": 15, "민첩": 12, "한손 무기": 120, "강철 피부": 3, "강타": 3},
+     "equip": {"무기1": "itm_phoenix_sword", "무기2": "itm_phoenix_heater_shield",
+               "머리": "itm_phoenix_barbutte_helmet@티어", "몸통": "itm_phoenix_armor@티어", "발": "itm_mail_chausses"}}
+   ]
+  }
+ ]
+}
