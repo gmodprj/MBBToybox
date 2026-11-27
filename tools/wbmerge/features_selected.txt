@@ -30,3 +30,6 @@ prisoner_escape
 village_assistance
 # 2026-11-24 대화 훅: 신규 마을 모병(계약 용병단은 전용 템플릿·병종 필요로 보류)
 village_recruit
+# 2026-11-28 T1: 시작 옵션(설정 화면 없음, 새 게임에서만 보임). 시작 선택지(주둔군·기사단 지부), 영주로 시작
+start_choice
+start_as_lord

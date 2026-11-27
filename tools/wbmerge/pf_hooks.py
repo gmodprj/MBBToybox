@@ -3,7 +3,8 @@
 features.json의 hooks 항목 종류:
 - simple_trigger: pandol 단순 트리거(src_anchor로 시작하는 것) 하나를 대상 목록 끝에 붙인다.
 - mission_trigger: pandol 미션(src_mst)의 트리거(블록 중 하나가 src_anchor로 시작) 하나를 targets 미션마다 끝에 붙인다.
-- menu_option: 대상 메뉴(menu)에 옵션(id, text)을 붙인다. 조건은 '토글 변수 != 0', 결과는 pandol 옵션(src_menu.src_option)의 결과.
+- menu_option: 대상 메뉴(menu)에 옵션(id, text)을 붙인다. 조건은 '토글 변수 != 0'(always면 생략), 결과는 pandol 옵션(src_menu.src_option)의 결과.
+  위치는 끝, before_last면 마지막 앞, after면 그 선택지 바로 뒤.
 - splice: 대상 레코드(target, part)에서 anchor 연산열을 찾아 mode(after·replace·end) 위치에 pandol 연산을 넣는다.
   pandol 연산은 src·src_part에서 src_from으로 시작하는 try 블록 blocks개. fresh_locals_from 이상 지역 변수는
   대상의 빈 번호로 바꾸고, 그보다 작은 번호는 대상과 같은 뜻으로 보고 그대로 둔다.
@@ -286,12 +287,16 @@ def collect(p, keys, catalog):
                 edits.append(dict(kind='script_drop', key=key, script=name, dropped=len(keep) - sum(keep)))
             elif t == 'menu_option':
                 r = src.menus()[h['src_menu']]; o = next(x for x in r[5] if x[0] == h['src_option'])
-                var = 'on_' + key
-                if var not in p.dst_ix['var']:
-                    p._append_name('var', var)
-                cond = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | p.dst_ix['var'][var], 0]]] + p.remap(o[1], w)
+                cond = p.remap(o[1], w)
+                if not h.get('always'):          # always: 토글 없이 늘 보이는 선택지(시작 옵션 등)
+                    var = 'on_' + key
+                    if var not in p.dst_ix['var']:
+                        p._append_name('var', var)
+                    cond = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | p.dst_ix['var'][var], 0]]] + cond
+                if h.get('after') and not any(x[0] == h['after'] for x in dst.menus()[h['menu']][5]):
+                    raise pi.PortError(f'{w}: 대상 메뉴에 기준 선택지 없음 {h["after"]}')
                 edits.append(dict(kind='menu_option', key=key, menu=h['menu'], id=h['id'], text='{!}' + h['text'], cond=cond, cons=p.remap(o[3], w),
-                                  before_last=h.get('before_last', False)))
+                                  before_last=h.get('before_last', False), after=h.get('after')))
             elif t == 'splice':
                 sref = h.get('src', '')
                 if sref == 'simple:':
@@ -398,6 +403,8 @@ def apply(out, edits, simple_layout=None):
                     o[pos] = ch[f'option:{o[0]}:{which}']
         for e in ch.get('_add', []):
             at = len(opts) - 1 if e.get('before_last') and opts else len(opts)
+            if e.get('after'):
+                at = next(i for i, o in enumerate(opts) if o[0] == e['after']) + 1
             opts.insert(at, [e['id'], e['cond'], _txt(e['text']), e['cons'], '.'])
         M[k] = f'{name} {flags} {text} {mesh} {_ops_line(cond)} {len(opts)}'
         M[k + 1] = ' ' + ' '.join(f'{a} {_ops_line(b)} {c} {_ops_line(d)} {e} ' for a, b, c, d, e in opts)

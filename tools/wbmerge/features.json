@@ -685,12 +685,67 @@
    "seeds": [
     "menu:menu_start_game_choice",
     "menu:menu_start_game_open_ammo_decrease_or_not",
-    "menu:menu_start_game_kingdoms_have_accomplished_reformation_or_not",
-    "menu:menu_start_game_build_all_knighthoods_or_not",
-    "menu:menu_start_game_knights_mode"
+    "menu:menu_start_game_build_all_knighthoods_or_not"
    ],
-   "hooks": [],
-   "toggles": []
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "menu:menu_start_game_0",
+     "part": "option:mno_continue:cons",
+     "mode": "replace",
+     "anchor": [
+      "jump_to_menu menu_start_game_1"
+     ],
+     "ops": [
+      "jump_to_menu menu_start_game_choice"
+     ]
+    }
+   ],
+   "toggles": [],
+   "no_setting": true,
+   "note": "2026-11-28 T1: 새 게임 시작 옵션. 시작 메뉴 계속 -> 안내 -> 시작 주둔군(기본 그대로/증가) -> 기사단 지부(기본 그대로/모두 건립) -> menu_start_game_1. 주둔군 증가는 pandol 전용 trp_Police·trp_Mounties 대신 도시마다 cf_reinforce_party(그 도시 세력 지원군)로 2,000명 이상 채운다(사용자 결정 D1). 진영 개혁 완료 화면은 진영 개혁 의존이라 빼고, 기사단 전투력 모드 화면은 pandol에서도 열리지 않아 뺀다.",
+   "menus": {
+    "menu_start_game_open_ammo_decrease_or_not": {
+     "options": [
+      "mno_start_game_close_ammo_decrease",
+      "mno_start_game_open_ammo_decrease",
+      "mno_go_back"
+     ],
+     "cons": {
+      "mno_start_game_close_ammo_decrease": [
+       "jump_to_menu menu_start_game_build_all_knighthoods_or_not"
+      ],
+      "mno_start_game_open_ammo_decrease": [
+       "try_for_range :l0 p_town_1 p_castle_1",
+       "party_add_members :l0 trp_mercenary_sharp 500",
+       "party_add_members :l0 trp_mercenary_sergeants 500",
+       "store_party_size_wo_prisoners :l1 :l0",
+       "val_add :l1 2000",
+       "try_for_range :l2 0 1000",
+       "store_party_size_wo_prisoners :l3 :l0",
+       "!ge :l3 :l1",
+       "call_script cf_reinforce_party :l0",
+       "end_try",
+       "end_try",
+       "jump_to_menu menu_start_game_build_all_knighthoods_or_not"
+      ]
+     }
+    },
+    "menu_start_game_build_all_knighthoods_or_not": {
+     "options": [
+      "mno_start_game_build_all_knighthoods_no",
+      "mno_start_game_build_all_knighthoods_yes"
+     ]
+    }
+   },
+   "ko": {
+    "menu_start_game_choice": "통합 모듈 시작 옵션입니다.^^새 게임을 시작하기 전에 두 가지를 고를 수 있습니다. 1. 시작 때 도시 주둔군을 늘릴지, 2. 시작 때 기사단 지부를 모두 세울지.^^각 화면의 첫 선택지는 기본 그대로입니다. 바꾸지 않으려면 첫 선택지만 고르십시오.",
+    "menu_start_game_open_ammo_decrease_or_not": "전략 진행이 너무 빨라지지 않도록, 시작 때 도시 18곳의 주둔군을 늘릴 수 있습니다.^^늘리면 도시마다 용병 저격수 500명, 용병 하사관 500명과 그 도시 세력의 지원군 2,000명 이상이 더해집니다. 게임 시작 때의 주둔군만 늘어나고, 그 뒤 규칙은 바뀌지 않습니다.^^이 선택은 되돌릴 수 없습니다.",
+    "mno_start_game_close_ammo_decrease": "기본 그대로 (시작 주둔군을 늘리지 않음)",
+    "mno_start_game_open_ammo_decrease": "시작 주둔군을 늘린다",
+    "mno_start_game_build_all_knighthoods_no": "기본 그대로 (기사단 지부는 원래대로 무작위)",
+    "menu_start_game_build_all_knighthoods_or_not": "이제 바닐라의 무작위 요소에 구애받지 않고, 게임 시작 시 그리폰 기사단을 제외한 모든 전통 기사단을 만나보도록 선택할 수 있습니다. 세부 사항: 말레온에 까마귀 창 용병단 지부, 아벤도르에 흑단 건틀릿 기사단 지부, 세븐크로스 성에 사자 기사단 지부, 용기방패 성에 나팔부름 순찰자 지부, 에토스와 알메라 성에 광휘의 십자가 기사단 지부, 레이븐스턴과 용의 성에 용 기사단 지부, 센더폴과 흰사슴 성에 은빛안개 순찰단 지부, 펜브레 성과 검은매 성에 매 기사단 지부, 날 타르에 전갈 암살단 지부, 무카다스 파니에 황혼 기사단 지부, 사이두 샤리프에 바람기수 군단 지부, 마라스 성에 불사조 기사단 지부, 오레가르 성에 그림자 군단 지부, 렐라 성채에 불멸 군단 지부, 안센 산장에 발키리 자매단 지부, 하이마운틴 성에 유니콘 기사단 지부가 건립됩니다. 당신의 선택은..."
+   }
   },
   {
    "key": "economy",
@@ -1241,8 +1296,32 @@
     "menu:menu_start_as_a_lord",
     "menu:menu_start_as_a_lord_2"
    ],
-   "hooks": [],
-   "toggles": []
+   "hooks": [
+    {
+     "type": "menu_option",
+     "menu": "menu_start_phase_2",
+     "id": "mno_pf_start_as_a_lord",
+     "text": "어느 정도 모험을 거친 뒤, 한 군주에게 충성을 바치고 영지를 하사받은 상태로 시작한다",
+     "src_menu": "menu_start_phase_2",
+     "src_option": "mno_start_as_a_lord",
+     "always": true,
+     "after": "mno_town_5"
+    }
+   ],
+   "toggles": [],
+   "no_setting": true,
+   "subst": {
+    "pt": {
+     "pt_kingdom_2_new_reinforcements_a": "pt_kingdom_2_reinforcements_a",
+     "pt_kingdom_2_new_reinforcements_b": "pt_kingdom_2_reinforcements_b",
+     "pt_kingdom_2_new_reinforcements_c": "pt_kingdom_2_reinforcements_c"
+    }
+   },
+   "note": "2026-11-28 T1: 시작 단계 2 메뉴(도시 5곳 선택 뒤)에 늘 보이는 선택지. 레이븐스턴의 진영 개혁 분기가 쓰는 pandol 개혁 지원군 템플릿 3개는 C의 기본 지원군 템플릿으로 대체(분기는 개혁 슬롯이 7일 때만이라 C에서는 돌지 않음).",
+   "ko": {
+    "menu_start_as_a_lord": "당신이 봉토로 하사받은 곳은...",
+    "menu_start_as_a_lord_2": "당신은 무엇을 준비하시겠습니까..."
+   }
   }
  ]
 }

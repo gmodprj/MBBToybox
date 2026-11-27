@@ -141,9 +141,10 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                     o = o[:2] + o[6:]
                 trig.append((iv, o))
             check((a[0], a[1], a[2], trig) == b, f'{keys}: 모드 옵션 화면이 버튼 외에도 바뀜')
-        st = log['settings']; sp_ = next(r for r in out_tab['prsnt'] if r[0] == pf_settings.PRSNT)
-        boxes = sum(1 for o, _ in sp_[3][0][1] if o == pi.OPC['create_check_box_overlay'])
-        check(boxes == len(keys) and len(st['rows']) == len(keys), f'{keys}: 설정 화면 줄 {boxes}/{len(keys)}')
+        st = log['settings']; sp_ = next((r for r in out_tab['prsnt'] if r[0] == pf_settings.PRSNT), None)
+        skeys = [k for k in keys if not cat[k].get('no_setting')]
+        boxes = sum(1 for o, _ in sp_[3][0][1] if o == pi.OPC['create_check_box_overlay']) if st else 0
+        check(boxes == len(skeys) and len(st['rows'] if st else []) == len(skeys), f'{keys}: 설정 화면 줄 {boxes}/{len(skeys)}')
         check(all(v in NO['var'] for r in st['rows'] for v in r['vars']), f'{keys}: 토글 변수 없음')
         check(len(out_tab['menu'][0:len(base_tab['menu'])]) == len(base_tab['menu']), f'{keys}: 메뉴 수 바뀜')
         for k in ('var', 'str', 'qstr', 'psys', 'snd', 'trp', 'itm', 'mesh'):
@@ -161,8 +162,24 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
         added = {k: set(v) for k, v in log['added'].items()}
         gated = {t for v in log['npc_gated'].values() for t in v}
 
+        opt = pf.feature_options(keys, cat); subst = opt['subst']
+
         def rename(k, nm):
+            if nm in subst.get(k, {}):          # T0 대체표
+                return subst[k][nm]
             return pf.PREFIX + nm.split('#')[0] if k in pf.RENAMED and pf.PREFIX + nm.split('#')[0] in added.get(k, ()) else nm
+
+        def nulled(ops):
+            """기대값에도 T0 범위 무력화를 적용한다(양끝이 대상에 없는 병종인 범위)."""
+            res = []
+            for opc, args in ops:
+                nm = pi.op_name(opc)
+                gone = lambda a: a > 0 and a >> TAG_SHIFT == 5 and (a & IDX_MASK) < len(NP['trp']) and NP['trp'][a & IDX_MASK] not in NB['trp'] and NP['trp'][a & IDX_MASK] not in subst.get('trp', {})
+                if nm in pf.RANGE_OPS and len(args) >= 3 and gone(args[1]) and gone(args[2]):
+                    res.append([(opc & ~0x3FFFFFFF) | pi.OPC['eq'], [0, 1]] if nm == 'is_between' else [opc, [args[0], 0, 0]])
+                else:
+                    res.append([opc, args])
+            return res
         sp = {n: r for n, r in zip(NP['script'], src_tab['script'])}
         import pf_hooks
         drops = {h['script']: set(h['drop']) for k in keys for h in cat[k].get('hooks', []) if h['type'] == 'script_drop'}
@@ -176,7 +193,7 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                 src_ops = sp[orig][2]
                 if orig in drops:      # script_drop 훅으로 뺀 연산은 기대값에서도 뺀다
                     src_ops = [o for o, s in zip(src_ops, psym.sym(src_ops)) if s not in drops[orig]]
-                check(sym_ops(ops, NO) == sym_ops(src_ops, NP, smap, rename, gated) and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
+                check(sym_ops(ops, NO) == sym_ops(nulled(src_ops), NP, smap, rename, gated) and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
         pp = {r[0]: r for r in src_tab['prsnt']}
         for name, flags, mesh, trig in out_tab['prsnt'][len(base_tab['prsnt']):]:
             if name == pf_settings.PRSNT:
@@ -184,19 +201,78 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
             o = pp[name]
             check(flags == o[1] and NO['mesh'][mesh] == NP['mesh'][o[2]] and len(trig) == len(o[3]), f'{keys}: 화면 {name} 머리 다름')
             for (iv, a), (iv2, b) in zip(trig, o[3]):
-                check(iv == iv2 and sym_ops(a, NO) == sym_ops(b, NP, smap, rename, gated), f'{keys}: 화면 {name} 트리거 다름')
+                check(iv == iv2 and sym_ops(a, NO) == sym_ops(nulled(b), NP, smap, rename, gated), f'{keys}: 화면 {name} 트리거 다름')
         mp = {r[0]: r for r in src_tab['menu']}
         for name, flags, text, mesh, cond, opts in out_tab['menu'][len(base_tab['menu']):]:
             o = mp[name]
-            check((flags, text, mesh, len(opts)) == o[1:4] + (len(o[5]),) and sym_ops(cond, NO) == sym_ops(o[4], NP, smap, rename, gated), f'{keys}: 메뉴 {name} 머리 다름')
+            ov = opt['menu_over'].get(name)
+            if ov:          # T0 메뉴 덮어쓰기: 남길 선택지 순서와 다시 쓴 결과를 기대값에 적용
+                by = {y[0]: y for y in o[5]}
+                eo = [(oid, by[oid][1], by[oid][2], pf_hooks.assemble(ov['cons'][oid], psym, 'test') if oid in ov.get('cons', {}) else by[oid][3], by[oid][4])
+                      for oid in ov.get('options', list(by))]
+                o = o[:5] + (eo,)
+            check((flags, text, mesh, len(opts)) == o[1:4] + (len(o[5]),) and sym_ops(cond, NO) == sym_ops(nulled(o[4]), NP, smap, rename, gated), f'{keys}: 메뉴 {name} 머리 다름')
             for x, y in zip(opts, o[5]):
-                check(x[0] == y[0] and x[2] == y[2] and x[4] == y[4] and sym_ops(x[1], NO) == sym_ops(y[1], NP, smap, rename, gated)
-                      and sym_ops(x[3], NO) == sym_ops(y[3], NP, smap, rename, gated), f'{keys}: 메뉴 {name}.{x[0]} 다름')
+                check(x[0] == y[0] and x[2] == y[2] and x[4] == y[4] and sym_ops(x[1], NO) == sym_ops(nulled(y[1]), NP, smap, rename, gated)
+                      and sym_ops(x[3], NO) == sym_ops(nulled(y[3]), NP, smap, rename, gated), f'{keys}: 메뉴 {name}.{x[0]} 다름')
         n = {k: len(v) for k, v in log['added'].items()}
         print(f'  통과 {",".join(keys)}: 추가 {n}, 슬롯 재배정 {log["slot_map"]}, 계산 슬롯 {len(log["slot_dynamic"])}, 병종 비교 차단 {len(gated)}')
         return None
     finally:
         shutil.rmtree(out, ignore_errors=True)
+
+
+def t0_tests(cat, src_tab, NP, base_tab, NB):
+    """T0(2026-11-28) 이식기 확장: 범위 무력화, 메시 추가, 대체표, 메뉴 덮어쓰기."""
+    import copy
+    print('6. T0 이식기 확장')
+    c = copy.deepcopy(cat)
+    # 범위 무력화: 신규 군축은 pandol 동료 범위 양끝(trp_RK_npc1~trp_GDnewnpc_end)만 막던 기능
+    out = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        log = pf.port(pf.DEF_SRC, DST, out, ['disarmament'], c)
+        check(len(log['range_null']) >= 1 and all(x[2:] == ['trp_RK_npc1', 'trp_GDnewnpc_end'] for x in log['range_null']), f'범위 무력화 기록 {log["range_null"]}')
+    except pi.PortError as e:
+        check(False, f'범위 무력화 이식 실패 {str(e)[:200]}')
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    check(check_port(['disarmament'], c, src_tab, NP, base_tab, NB) is None, '범위 무력화 기능 의미 비교 실패')
+    # 메시 추가: 리소스가 본체 core_ui_meshes.brf에 있는 관계 막대 4개
+    c['faction_relations']['meshes'] = ['mesh_relation_bar', 'mesh_reln_pointer', 'mesh_relation_bar_vertical', 'mesh_reln_pointer_vertical']
+    out = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        log = pf.port(pf.DEF_SRC, DST, out, ['faction_relations'], c)
+        a, b = read_lines(os.path.join(DST, 'meshes.txt')), read_lines(os.path.join(out, 'meshes.txt'))
+        pa, _ = pi.split_tail(a); pb, _ = pi.split_tail(b)
+        check(int(pb[0]) == int(pa[0]) + 4 and pb[1:len(pa)] == pa[1:] and [x.split()[0] for x in pb[len(pa):]] == c['faction_relations']['meshes'], '메시 추가 결과 다름')
+    except pi.PortError as e:
+        check(False, f'메시 추가 이식 실패 {str(e)[:200]}')
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    # 허용 목록 없이는 여전히 막힘
+    try:
+        out = tempfile.mkdtemp(prefix='pf_test_'); pf.port(pf.DEF_SRC, DST, out, ['faction_relations'], cat); check(False, '허용 목록 없는 메시가 통과함')
+    except pi.PortError:
+        pass
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    # 대체표의 대상이 없으면 오류
+    c['start_as_lord']['subst'] = {'pt': {'pt_kingdom_2_new_reinforcements_a': 'pt_no_such'}}
+    try:
+        out = tempfile.mkdtemp(prefix='pf_test_'); pf.port(pf.DEF_SRC, DST, out, ['start_as_lord'], c); check(False, '없는 대체 대상이 통과함')
+    except pi.PortError:
+        pass
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    # 시작 선택지: 진영 개혁·기사단 모드 메뉴가 끌려오지 않는다
+    out = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        log = pf.port(pf.DEF_SRC, DST, out, ['start_choice'], cat)
+        check(sorted(log['added']['menu']) == sorted(['menu_start_game_choice', 'menu_start_game_open_ammo_decrease_or_not', 'menu_start_game_build_all_knighthoods_or_not']), f'시작 선택지 메뉴 {log["added"]["menu"]}')
+        check(log['settings'] is None and not log['added'].get('var'), '시작 선택지가 설정·변수를 추가함')
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    print('  T0', '통과' if not fails else '실패')
 
 
 def main():
@@ -247,6 +323,7 @@ def main():
             print(f'5. 배치 고정: 변수 {len(lay["vars"])}개·단순 트리거 {len(lay["simple"])}개 순서 유지')
         finally:
             shutil.rmtree(out, ignore_errors=True)
+    t0_tests(cat, src_tab, NP, base_tab, NB)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 
