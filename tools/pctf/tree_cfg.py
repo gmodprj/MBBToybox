@@ -569,13 +569,19 @@ def main(argv):
         if cmd == 'install':
             if not 1 <= slot < C.X_FILES:
                 raise SystemExit('설치 자리는 1~9(자리 0은 기본 공용 파일)')
-            dst = os.path.join(WSE_DIR, fname)
-            write_shared(d, dst)
             ix_path = os.path.join(WSE_DIR, 'pctfindex.json')
             ix = json.load(open(ix_path, encoding='utf-8')) if os.path.exists(ix_path) else {}
             ix[f'f{slot}'] = spec['file']['name']
-            write_shared(ix, ix_path)
-            print('설치:', dst, '/ 목록 이름:', spec['file']['name'])
+            stage = os.path.join(OUT_DIR, 'install')
+            write_shared(d, os.path.join(stage, fname))
+            write_shared(ix, os.path.join(stage, 'pctfindex.json'))     # 기존 목록 + 이 자리
+            try:
+                write_shared(d, os.path.join(WSE_DIR, fname))
+                write_shared(ix, ix_path)
+                print('설치:', WSE_DIR, '/ 목록 이름:', spec['file']['name'])
+            except OSError as e:     # 문서 폴더 쓰기가 막힌 환경(2026-11-27 실측): 준비한 두 파일을 사용자가 복사
+                print('WSE 폴더 쓰기 실패:', e)
+                print('준비한 파일:', stage, '(이 폴더의 두 파일을 WSE 폴더에 복사)')
         return
     if cmd == 'check':
         d = load_shared(args[0])

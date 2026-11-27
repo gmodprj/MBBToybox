@@ -11,7 +11,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tree_cfg as T  # noqa: E402
 
-SPEC = json.load(open(os.path.join(HERE, 'trees', 'pctf_tree.json'), encoding='utf-8'))
+REAL = json.load(open(os.path.join(HERE, 'trees', 'pctf_tree.json'), encoding='utf-8'))
+SPEC = {'file': {'slot': 3, 'name': 'x'}, 'tier_order': REAL['tier_order'], 'tier_rules': REAL['tier_rules'],
+        'trees': [{'name': '예시', 'nodes': [
+            {'key': 'recruit', 'name': '예시 신병', 'type': '신병', 'tier': '기초', 'up': ['inf'],
+             'equip': {'무기1': 'itm_spear', '머리': 'itm_nasal_helmet', '몸통': 'itm_mail_hauberk', '발': 'itm_hide_boots'}},
+            {'key': 'inf', 'name': '예시 보병', 'type': '보병', 'tier': '중하위', 'level': 10, 'up': [],
+             'stats': {'힘': 15, '민첩': 12, '한손 무기': 120, '강철 피부': 3},
+             'equip': {'무기1': 'itm_phoenix_sword', '무기2': 'itm_phoenix_heater_shield',
+                       '머리': 'itm_phoenix_barbutte_helmet@티어', '몸통': 'itm_phoenix_armor@티어', '발': 'itm_mail_chausses'}}]}]}
 m = T.Module()
 fails = []
 
@@ -75,6 +83,12 @@ ex['tier_rules'], ex['tier_order'] = SPEC['tier_rules'], SPEC['tier_order']
 d2, _ = T.compile_spec(ex, m)
 same = {k: str(v) for k, v in d.items()} == {k: str(v) for k, v in d2.items()}
 expect('추출 → 재컴파일 동일', same)
+
+errs, pol, d = run(REAL)
+expect(f"실제 명세(불사조 군단): 게임 규칙·정책 통과 ({len(pol) + len(errs)}건)", not errs and not pol)
+bad = sorted({ch for tr in REAL['trees'] for nd in tr['nodes'] for ch in nd.get('name', '') + tr['name']
+              if ord(ch) > 127 and not (lambda b: len(b) == 2)(ch.encode('euc-kr', 'ignore'))})
+expect(f'이름 글자가 게임 글꼴(KS X 1001 한글·ASCII)에 있음 {bad}', not bad)
 
 print('실패', len(fails)) if fails else print('모두 통과')
 sys.exit(1 if fails else 0)
