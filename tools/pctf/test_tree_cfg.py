@@ -84,11 +84,13 @@ d2, _ = T.compile_spec(ex, m)
 same = {k: str(v) for k, v in d.items()} == {k: str(v) for k, v in d2.items()}
 expect('추출 → 재컴파일 동일', same)
 
-errs, pol, d = run(REAL)
-expect(f"실제 명세(불사조 군단): 게임 규칙·정책 통과 ({len(pol) + len(errs)}건)", not errs and not pol)
-bad = sorted({ch for tr in REAL['trees'] for nd in tr['nodes'] for ch in nd.get('name', '') + tr['name']
-              if ord(ch) > 127 and not (lambda b: len(b) == 2)(ch.encode('euc-kr', 'ignore'))})
-expect(f'이름 글자가 게임 글꼴(KS X 1001 한글·ASCII)에 있음 {bad}', not bad)
+for fname in ('pctf_tree.json', 'phoenix12.json'):
+    spec = json.load(open(os.path.join(HERE, 'trees', fname), encoding='utf-8'))
+    errs, pol, d = run(spec)
+    expect(f"실제 명세 {fname}: 게임 규칙·정책 통과 ({len(pol) + len(errs)}건)", not errs and not pol)
+    bad = sorted({ch for tr in spec['trees'] for nd in tr['nodes'] for ch in nd.get('name', '') + tr['name']
+                  if ord(ch) > 127 and not (lambda b: len(b) == 2)(ch.encode('euc-kr', 'ignore'))})
+    expect(f'{fname} 이름 글자가 게임 글꼴(KS X 1001 한글·ASCII)에 있음 {bad}', not bad)
 
 print('실패', len(fails)) if fails else print('모두 통과')
 sys.exit(1 if fails else 0)
