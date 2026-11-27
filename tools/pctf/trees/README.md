@@ -1,6 +1,13 @@
 # PCTF 트리 명세 (공통 설정파일)
 
-`pctf_tree.json`은 게임 밖에서 PCTF 트리를 정의하는 공통 설정파일이다. `tools/pctf/tree_cfg.py`가 이것을 PCTF 공용 파일(`pctfshared<자리>.json`, 게임 안 설정 → 파일 목록)로 바꾸고, 넣기 전에 게임과 같은 검증 규칙과 아래 장비 정책을 검사한다.
+게임 밖에서 PCTF 트리를 정의하는 공통 설정파일(트리 명세)이다. 지금 있는 명세:
+
+| 명세 | 생성기 | 공용 파일 자리·이름 | 내용 |
+| --- | --- | --- | --- |
+| `pctf_tree.json` | `build_phoenix.py` | 3 `불사조 군단` | 35병종(수련병 → 견습 3종 → 6계열 T3~T7, 영웅 1) |
+| `phoenix12.json` | `build_phoenix12.py` | 4 `불사조 군단 12트리` | 12개 독립 트리 84병종(일반 6·특수 3·영웅 3) |
+
+명세는 생성기가 설계서 수치로 만든다. 고칠 때는 생성기를 고쳐 다시 실행한다. `tools/pctf/tree_cfg.py`가 이것을 PCTF 공용 파일(`pctfshared<자리>.json`, 게임 안 설정 → 파일 목록)로 바꾸고, 넣기 전에 게임과 같은 검증 규칙과 아래 장비 정책을 검사한다.
 
 ## 명령
 
@@ -8,10 +15,12 @@
 py -I -X utf8 tools/pctf/tree_cfg.py catalog --out build/pctf_tree/catalog.md   # 불사조·효과(스킬) 장비, 허용 접두사
 py -I -X utf8 tools/pctf/tree_cfg.py compile tools/pctf/trees/pctf_tree.json      # build/pctf_tree/pctfshared<자리>.json + 검사
 py -I -X utf8 tools/pctf/tree_cfg.py dump build/pctf_tree/pctfshared3.json        # 트리 표로 확인
-py -I -X utf8 tools/pctf/tree_cfg.py install tools/pctf/trees/pctf_tree.json      # WSE 폴더에 파일과 목록 이름 기록
+py -I -X utf8 tools/pctf/tree_cfg.py install tools/pctf/trees/pctf_tree.json      # WSE 폴더에 쓰기(막히면 build/pctf_tree/install에 준비)
 py -I -X utf8 tools/pctf/tree_cfg.py extract <공용 파일> <명세.json>              # 게임에서 만든 파일 → 명세
 py -I -X utf8 tools/pctf/test_tree_cfg.py
 ```
+
+WSE 폴더(문서 폴더)는 Windows 랜섬웨어 방지가 Python·PowerShell 쓰기를 막는다(2026-11-27). 그때 `install`은 `build/pctf_tree/install`에 공용 파일과 목록 파일(기존 목록 + 이 자리)을 준비하고, 사용자가 탐색기로 두 파일을 WSE 폴더에 복사한다.
 
 게임 안 적용: 캠프 → 행동 → 병종 공방 → PCTF 열기 → 설정 → 파일 목록에서 이 이름 → `선택 파일 불러오기`(이 세이브만) 또는 `자동 동기화 켜기`. 불러오면 Pool 270개 전체의 트리·프로필이 파일 내용으로 바뀐다(다른 트리는 지워짐). 파티 병력은 그대로.
 
