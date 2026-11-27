@@ -117,13 +117,23 @@ def slot_usage_text(d):
     return used
 
 
+RANGE_OPS = ('is_between', 'try_for_range', 'try_for_range_backwards')
+
+
 class FeaturePorter(pi.Porter):
-    def __init__(self, src, dst, slot_map=None, layout_vars=()):
+    def __init__(self, src, dst, slot_map=None, layout_vars=(), subst=None, menu_over=None, meshes=()):
         super().__init__(src, dst, [])
+        # T0(2026-11-28): 기능별 ID 대체표 {종류: {pandol 이름: 대상 이름}}, 메뉴 덮어쓰기, 대상 리소스에 있는 메시 추가 허용 목록
+        self.subst = subst or {}; self.menu_over = menu_over or {}; self.mesh_allow = set(meshes)
+        self.subst_used = set(); self.range_null = []; self._src_mod = None
+        for k, m in self.subst.items():
+            bad = [b for b in m.values() if b not in self.dst_ix.get(k, {})]
+            if bad:
+                raise pi.PortError(f'대체 대상이 대상 모듈에 없음 {k}: {bad}')
         for k, f in (('mesh', mesh_names),):
             self.SN[k], self.DN[k] = f(src), f(dst); self.dst_ix[k] = {n: i for i, n in enumerate(self.DN[k])}
         self.kinds = dict(pi.KINDS); self.kinds[20] = 'mesh'
-        for k in ('prsnt', 'menu'):
+        for k in ('prsnt', 'menu', 'mesh'):
             self.added[k] = []
         self.slot_map = slot_map or {}
         self.slot_used = {k: set() for k in SLOT_KINDS}; self.slot_dynamic = set(); self.shared = set()
@@ -147,8 +157,19 @@ class FeaturePorter(pi.Porter):
             return PREFIX + n
         return n
 
+    def src_module(self):
+        if self._src_mod is None:
+            import pf_hooks
+            self._src_mod = pf_hooks.Module(self.src, self.SN)
+        return self._src_mod
+
     def resolve(self, kind, i, where):
         names = self.SN.get(kind)
+        if names is not None and 0 <= i < len(names) and names[i] in self.subst.get(kind, {}):
+            n = names[i]; self.subst_used.add((kind, n))
+            return self.dst_ix[kind][self.subst[kind][n]]
+        if kind == 'mesh' and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix['mesh'] and names[i] in self.mesh_allow:
+            return self._append_name('mesh', names[i])
         if names is not None and 0 <= i < len(names) and names[i] in self.dst_ix.get(kind, {}) and names[i] not in self.added.get(kind, ()):
             self.shared.add((kind, names[i]))
         if kind in ('prsnt', 'menu') and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix[kind]:
@@ -159,10 +180,31 @@ class FeaturePorter(pi.Porter):
                 self.lines.setdefault('prsnt', []).append((j, name, flags, m, [(iv, self.remap(o, f'prsnt {n}')) for iv, o in trig]))
             else:
                 name, flags, text, mesh, cond, opts = self._table('menu')[n]
+                opts = self._override_menu(n, opts)
                 ro = [(oid, self.remap(c, f'menu {n}.{oid}'), ot, self.remap(cs, f'menu {n}.{oid}'), door) for oid, c, ot, cs, door in opts]
                 self.lines.setdefault('menu', []).append((j, name, flags, text, mesh, self.remap(cond, f'menu {n}'), ro))
             return j
         return super().resolve(kind, i, where)
+
+    def _override_menu(self, n, opts):
+        """features.json의 menus[n]: options(남길 선택지와 순서), cons(선택지 결과를 pandol 이름 기호로 다시 씀).
+        변환 전에 바꾸므로 빠진 결과가 가리키던 메뉴·병종은 끌려오지 않는다."""
+        ov = self.menu_over.get(n)
+        if not ov:
+            return opts
+        import pf_hooks
+        by = {o[0]: o for o in opts}
+        order = ov.get('options', [o[0] for o in opts])
+        miss = [x for x in order + list(ov.get('cons', {})) if x not in by]
+        if miss:
+            raise pi.PortError(f'menu {n}: 덮어쓸 선택지가 원본에 없음 {miss}')
+        out = []
+        for oid in order:
+            _, c, ot, cs, door = by[oid]
+            if oid in ov.get('cons', {}):
+                cs = pf_hooks.assemble(ov['cons'][oid], self.src_module(), f'menu {n}.{oid} 덮어쓰기')
+            out.append((oid, c, ot, cs, door))
+        return out
 
     def _table(self, kind):
         if kind not in self.raw:
@@ -172,7 +214,9 @@ class FeaturePorter(pi.Porter):
 
     def remap(self, ops, where):
         out = []
-        for (opc, args), (_, new) in zip(ops, self._remap_ids(ops, where)):
+        for (opc0, args), (opc, new) in zip(ops, self._remap_ids(ops, where)):
+            if opc != opc0:          # 범위 무력화로 연산이 바뀐 경우(원래 인수는 대상에 없는 병종)
+                out.append([opc, new]); continue
             self._check_pctf_range(opc, args, new, where)
             s = slot_op(opc)
             if s and len(args) > s[1]:
@@ -197,11 +241,24 @@ class FeaturePorter(pi.Porter):
             if (a & pi.IDX_MASK) > self.pctf_first:
                 self.errors.append(f'{where}: 병종 구간이 PCTF 병종까지 닿음')
 
+    def _gone_troop(self, a):
+        return self._missing_troop(a) and self.SN['trp'][a & pi.IDX_MASK] not in self.subst.get('trp', {})
+
     def _remap_ids(self, ops, where):
         """port_items.Porter.remap과 같되 메시(20) 태그를 처리한다."""
         # 대상에 없는 부대 템플릿과의 eq·neq 비교는 병종과 같이 '어떤 것과도 같지 않은 값'으로 바꾼다
         fixed = []
         for opc, args in ops:
+            nm = pi.op_name(opc)
+            if nm in RANGE_OPS and len(args) >= 3 and all(self._gone_troop(a) for a in args[1:3]):
+                # 양끝이 모두 대상에 없는 병종 범위(pandol 전용 동료·하인 등): 범위에 든 병종이 대상에 없으므로
+                # 비교는 '항상 거짓', 반복은 빈 반복으로 바꾼다(T0, 2026-11-28)
+                self.range_null.append((where, nm, self.SN['trp'][args[1] & pi.IDX_MASK], self.SN['trp'][args[2] & pi.IDX_MASK]))
+                if nm == 'is_between':
+                    opc, args = (opc & ~OPCODE_MASK) | pi.OPC['eq'], [0, 1]
+                else:
+                    args = [args[0], 0, 0]
+                fixed.append([opc, args]); continue
             if pi.op_name(opc) in ('eq', 'neq'):
                 na = []
                 for a in args:
@@ -235,6 +292,13 @@ class FeaturePorter(pi.Porter):
             raise pi.PortError('\n'.join(sorted(set(self.errors))[:40]))
         self._write_named(out, 'str'); self._write_named(out, 'qstr')
         self._write_psys(out); self._write_sounds(out)
+        if self.added.get('mesh'):
+            # 리소스가 대상(본체 CommonRes 등)에 이미 있는 메시만 허용 목록으로 받으므로 pandol 줄을 그대로 끝에 붙인다
+            src_lines = {x.split()[0]: x for x in read_lines(os.path.join(self.src, 'meshes.txt')) if x.startswith('mesh_')}
+            L = read_lines(os.path.join(self.dst, 'meshes.txt')); body, tail = pi.split_tail(L)
+            body[0] = body[0].replace(body[0].strip(), str(len(self.DN['mesh'])))
+            body += [src_lines[n] for n in self.added['mesh']]
+            write_lines(os.path.join(out, 'meshes.txt'), body + [''] * tail)
         if self.added['var']:
             L = read_lines(os.path.join(self.dst, 'variables.txt')); body, tail = pi.split_tail(L)
             write_lines(os.path.join(out, 'variables.txt'), body + [self.out_name('var', n) for n in self.added['var']] + [''] * tail)
@@ -271,7 +335,9 @@ class FeaturePorter(pi.Porter):
                     npc_gated={k: sorted(v) for k, v in self.gated.items()}, range_warnings=[list(map(str, x)) for x in self.range_warn],
                     slot_used={k: sorted(v) for k, v in self.slot_used.items() if v},
                     slot_map={f'{k}:{a}': b for (k, a), b in sorted(self.slot_map.items())},
-                    slot_dynamic=sorted(f'{k} @ {w}' for k, w in self.slot_dynamic))
+                    slot_dynamic=sorted(f'{k} @ {w}' for k, w in self.slot_dynamic),
+                    subst_used=sorted(f'{k}:{n}->{self.subst[k][n]}' for k, n in self.subst_used),
+                    range_null=[list(x) for x in self.range_null])
 
 
 def plan_slots(used, base_used, dst_used):
@@ -289,6 +355,23 @@ def plan_slots(used, base_used, dst_used):
                 raise pi.PortError(f'{k} 슬롯 재배정 번호 없음')
             m[(k, a)] = b; taken.add(b)
     return m
+
+
+def feature_options(keys, catalog):
+    """고른 기능의 subst(종류별 이름 대체), menus(메뉴 덮어쓰기), meshes(추가 허용 메시)를 합친다. 서로 다르게 정하면 오류."""
+    subst, menus, meshes = {}, {}, []
+    for k in keys:
+        f = catalog[k]
+        for kind, m in f.get('subst', {}).items():
+            for a, b in m.items():
+                if subst.setdefault(kind, {}).setdefault(a, b) != b:
+                    raise pi.PortError(f'{k}: 대체표 충돌 {a}')
+        for n, ov in f.get('menus', {}).items():
+            if n in menus and menus[n] != ov:
+                raise pi.PortError(f'{k}: 메뉴 덮어쓰기 충돌 {n}')
+            menus[n] = ov
+        meshes += f.get('meshes', [])
+    return dict(subst=subst, menu_over=menus, meshes=meshes)
 
 
 def load_catalog(p):
@@ -331,18 +414,20 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     seeds = [s for k in keys for s in catalog[k]['seeds']]
     import pf_hooks
     import pf_settings
-    probe = FeaturePorter(src, dst, layout_vars=lay['vars'])          # 1차: 슬롯 사용만 모은다(훅 코드 포함)
+    opt = feature_options(keys, catalog)
+    probe = FeaturePorter(src, dst, layout_vars=lay['vars'], **opt)          # 1차: 슬롯 사용만 모은다(훅 코드 포함)
     for s in seeds:
         probe.seed(s)
     pf_hooks.collect(probe, keys, catalog)
     if probe.errors:
         raise pi.PortError('\n'.join(sorted(set(probe.errors))[:40]))
     smap = plan_slots(probe.slot_used, slot_usage_text(base), slot_usage_text(dst))
-    p = FeaturePorter(src, dst, smap, layout_vars=lay['vars'])
+    p = FeaturePorter(src, dst, smap, layout_vars=lay['vars'], **opt)
     for s in seeds:
         p.seed(s)
     edits = pf_hooks.collect(p, keys, catalog)
-    for v in pf_settings.var_names(keys, catalog):      # 설정 화면 변수도 같은 배치 규칙
+    skeys = [k for k in keys if not catalog[k].get('no_setting')]     # 시작 옵션처럼 켜고 끌 것이 없는 기능은 설정 화면에서 뺀다
+    for v in (pf_settings.var_names(skeys, catalog) if skeys else []):      # 설정 화면 변수도 같은 배치 규칙
         if v[len(PREFIX):] not in p.dst_ix['var']:
             p._append_name('var', v[len(PREFIX):])
     p.write(out)
@@ -352,7 +437,7 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     csv_log = port_translations(src, dst, out, p.added, ko)
     new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple)
     return dict(features=keys, identity=False, **p.report(), hooks=hooks, translations=csv_log, layout=new_layout,
-                **pf_settings.add(out, keys, catalog))
+                **(pf_settings.add(out, skeys, catalog) if skeys else dict(settings=None)))
 
 
 CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv', 'menu': 'game_menus.csv'}

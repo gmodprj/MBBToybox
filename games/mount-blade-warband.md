@@ -118,6 +118,9 @@
 | 2026-11-25 | WSE2 `dict_save_json`·`dict_load_file_json`·`dict_delete_file_json`의 파일 인수에 문자열 레지스터(런타임에 만든 이름)를 넘겨도 동작. 사전 값에 한글 문자열(`dict_set_str`)이 그대로 저장·로드됨. 간이 입력칸(`create_simple_text_box_overlay`)에 한글 입력 가능 | — | PCTF 공용 파일 여러 개(`pctfshared<번호>.json`, 목록 `pctfindex.json`)에서 게임 내 확인 |
 | 2026-11-25 | 첫 메시가 `null`인 아이템 5개(토너먼트 갑옷 등)는 아이콘이 없음 | 모델 없는 내부 아이템 | UIS 목록에서 제외 |
 
+- 지도에서 도시 위에 마우스를 올리면 도시 이름·총원과 **수비대 병종별 인원** 정보창이 나온다(2026-11-28, 시작 주둔군 확인에 씀).
+- 관계 막대·진행 막대 UI 리소스(`talk_relation_bar`·`talk_reln_pointer`·`progressbar`·`progressbar_handle`)는 게임 본체 `CommonRes\core_ui_meshes.brf`에 있다. 모듈 `meshes.txt`에 메시 줄만 넣으면 쓸 수 있다(2026-11-28).
+
 ## 6. 관련 정리 문서
 
 - `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` — Nov 20, 2026
