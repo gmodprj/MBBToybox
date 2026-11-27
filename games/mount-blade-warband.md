@@ -70,6 +70,7 @@
 | 2026-11-20 | 펜도르 한글패치 후 메인 화면·설정 메뉴가 영어 | 본체 한글패치(루트 `languages\ko`) 없이 PoP 패치만 넣음(커뮤니티 보고) | 본체 한국어 패치도 함께 설치 |
 | 2026-11-20 | WSE2에서 펜도르 한글이 이상하게 표시 | 미확인(커뮤니티 보고) | 2026-11-23 이 PC의 WSE2 x64 + Complete + pandol 폰트에서 캐릭터 생성 메뉴 한글 정상 확인. 다른 화면은 미확인 |
 | 2026-11-20 | `UNABLE TO MAP SOUND/PRESENTATION/GAME SCRIPT CODE` 경고 10줄 | PoP가 엔진 선택 훅을 정의하지 않음(원본 PoP에서도 동일) | 무시 가능 |
+| 2026-11-27 | 문서 폴더(WSE·세이브)에 PowerShell·Python 쓰기가 'Access denied'·'Could not find file' | Windows 보안 랜섬웨어 방지(제어된 폴더 액세스, `EnableControlledFolderAccess=1`)가 `pwsh.exe`·`python.exe`를 차단(Defender 이벤트 1123). 게임·탐색기는 허용 | 탐색기로 복사하거나 Windows 보안에서 두 실행 파일을 허용(관리자 권한) |
 | 2026-11-20 | `get_object failed for body: bo_tree_*`, `bo_rock_g` | Pendor Enhanced가 원본 나무 리소스를 끄고 자체 메시로 교체, 충돌체가 꺼진 원본 brf에만 있음 → 나무·바위 충돌 판정 누락 | 미해결(충돌체 추출 brf 추가 또는 원본 나무 리소스 복귀) |
 | 2026-11-20 | `get_object failed for texture: flying_bullet` | Immersive Pendor `firearm_pack.brf`가 참조하는 텍스처 미동봉 | 미해결(외형 문제) |
 | 2026-11-20 | Pendor Enhanced `conversation.txt` 헤더(4303)보다 줄이 5개 많음 | 배포본 문제 — 끝의 원격 영지 개선 대화 미로드, 1줄은 대화상태 번호 오류 | 통합 시 진입 줄 제외 |
@@ -127,5 +128,6 @@
 - `reports/Mount & Blade Warband PoP PCTF MVP 정리 (트리 편집·전용 승급·모집·능력치·장비).md` — Nov 24, 2026 (PCTF MVP 게임 내 검증. 승급 대상 쓰기 연산이 없어 안내 병종 + `game_get_upgrade_cost` 차단 + 전용 승급 화면으로 구현, 게임 버튼에 `overlay_set_size` 금지, 게임 창 클릭은 누름·뗌 분리 필요, 세이브 폴더는 외부 프로그램 쓰기 거부)
 - `reports/Mount & Blade Warband PoP PCTF Phase 0 Audit 정리 (병종 ID·슬롯·승급·메뉴).md` — Nov 23, 2026 (Complete 기준 병종 ID·슬롯·승급·메뉴 Audit. Complete는 WSE2 전용 연산을 쓰지 않음, 재현 도구 `tools/pctf/phase0_audit.py`)
 - `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md` — Nov 24, 2026 (pandol 전용 기능 62개 분류, 24개 이식·설치(기본 꺼짐, 설정 화면). C·P는 병종 슬롯 16개와 부대 슬롯 2개를 서로 다른 뜻으로 사용, 엔진 콜백 `game_get_party_speed_multiplier`는 Complete에 없었음)
+- `reports/Mount & Blade Warband PoP PCTF 불사조 군단 트리 정리 (설계서 호환성·장비·능력치).md` — Nov 27, 2026 (설계서 → 공용 파일 `불사조 군단` 35병종, `tools/pctf/tree_cfg.py` 명세 컴파일·검사, 게임 안 불러오기 검증)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)
