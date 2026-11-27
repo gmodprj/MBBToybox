@@ -70,6 +70,7 @@
 | 2026-11-20 | 펜도르 한글패치 후 메인 화면·설정 메뉴가 영어 | 본체 한글패치(루트 `languages\ko`) 없이 PoP 패치만 넣음(커뮤니티 보고) | 본체 한국어 패치도 함께 설치 |
 | 2026-11-20 | WSE2에서 펜도르 한글이 이상하게 표시 | 미확인(커뮤니티 보고) | 2026-11-23 이 PC의 WSE2 x64 + Complete + pandol 폰트에서 캐릭터 생성 메뉴 한글 정상 확인. 다른 화면은 미확인 |
 | 2026-11-20 | `UNABLE TO MAP SOUND/PRESENTATION/GAME SCRIPT CODE` 경고 10줄 | PoP가 엔진 선택 훅을 정의하지 않음(원본 PoP에서도 동일) | 무시 가능 |
+| 2026-11-27 | 큰 야전 7분째 `EXCEPTION_ACCESS_VIOLATION`, 호출 스택이 WSE2 Bullet 물리(`btConvexHullShape::localGetSupportingVertex`) | Immersive Pendor 참수 연출(캠프 '전투 잔혹 연출: 참수')이 참수마다 동적 물리 머리 소품 `spr_ip_head`(0x50000)를 만들고 지우지 않음(추정) | 2026-11-28 빌드 14단계 `latefix.py` FIX-3로 물리 없는 소품·지면 배치. 임시로는 캠프 메뉴에서 참수를 끔 |
 | 2026-11-27 | 문서 폴더(WSE·세이브)에 PowerShell·Python 쓰기가 'Access denied'·'Could not find file' | Windows 보안 랜섬웨어 방지(제어된 폴더 액세스, `EnableControlledFolderAccess=1`)가 `pwsh.exe`·`python.exe`를 차단(Defender 이벤트 1123). 게임·탐색기는 허용 | 탐색기로 복사하거나 Windows 보안에서 두 실행 파일을 허용(관리자 권한) |
 | 2026-11-20 | `get_object failed for body: bo_tree_*`, `bo_rock_g` | Pendor Enhanced가 원본 나무 리소스를 끄고 자체 메시로 교체, 충돌체가 꺼진 원본 brf에만 있음 → 나무·바위 충돌 판정 누락 | 미해결(충돌체 추출 brf 추가 또는 원본 나무 리소스 복귀) |
 | 2026-11-20 | `get_object failed for texture: flying_bullet` | Immersive Pendor `firearm_pack.brf`가 참조하는 텍스처 미동봉 | 미해결(외형 문제) |
