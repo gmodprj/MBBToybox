@@ -1900,6 +1900,17 @@ def shared_tests():
     assert b.stats[(POOL + 3, 'a', 0)] == 77 and b.stats[(POOL + 3, 'p', 2)] == 450 and b.stats[(POOL + 3, 's', 36)] == 12
     assert b.names[3500 + 2] == '근위 트리' and b.names[PRESET_TITLES + 1] == '내 프리셋'
 
+    # 선택 파일 불러오기는 목표 레벨까지 바로 올린다(2026-11-27).
+    a.slots[C.LV_BASE + 5] = 9
+    a.run('pctf_x_export', 0)
+    e = VM(FILES)
+    e.slots[C.X_OFF] = 1                                             # 자동 불러오기를 끄고 직접 불러온다
+    e.run('pctf_initialize')
+    assert e.levels.get(POOL + 5, 1) == 1
+    e.run('pctf_x_import', 0)
+    assert e.regs[0] == 1 and e.slot(C.LV_BASE + 5) == 9 and e.levels[POOL + 5] == 9, ('불러오기 레벨', e.levels.get(POOL + 5))
+    a.slots[C.LV_BASE + 5] = 0
+
     # B에서 편집한 이름을 A가 기본으로 되돌렸다면 B의 병종 이름도 기본값이 된다.
     a.run('pctf_reset_troop', 7)
     a.run('pctf_x_export', 0)
@@ -1923,6 +1934,7 @@ def shared_tests():
     # 데이터 오류가 있으면 내보내지 않는다.
     FILES.clear()
     e = VM(FILES)
+    e.slots[C.X_OFF] = 1                                             # 자동 불러오기를 끄고 직접 불러온다
     e.run('pctf_initialize')
     e.run('pctf_inject_error')
     e.run('pctf_x_export', 0)
