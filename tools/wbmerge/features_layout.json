@@ -58,7 +58,11 @@
   "pf_ui_cb_prisoner_escape",
   "pf_ui_cb_village_assistance",
   "pf_g_the_new_system_of_update_volunteer_troops",
-  "pf_ui_cb_village_recruit"
+  "pf_ui_cb_village_recruit",
+  "pf_g_presentation_obj_6",
+  "pf_g_presentation_obj_10",
+  "pf_on_faction_relations",
+  "pf_ui_cb_faction_relations"
  ],
  "simple": [
   "party_strength#0",

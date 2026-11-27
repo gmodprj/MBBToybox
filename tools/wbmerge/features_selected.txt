@@ -33,3 +33,5 @@ village_recruit
 # 2026-11-28 T1: 시작 옵션(설정 화면 없음, 새 게임에서만 보임). 시작 선택지(주둔군·기사단 지부), 영주로 시작
 start_choice
 start_as_lord
+# 2026-11-28 T2: 세력 관계 화면(막대 그래프, 캠프 -> 행동, 설정에서 켬). 체력바 UI는 pandol에서도 호출되지 않는 코드라 제외
+faction_relations

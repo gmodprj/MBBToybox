@@ -234,12 +234,27 @@
    "name": "세력 관계 화면",
    "stage": 1,
    "seeds": [
-    "prsnt:prsnt_relations_with_factions",
-    "prsnt:prsnt_faction_relations_report",
-    "prsnt:prsnt_relations_with_lords_by_faction"
+    "prsnt:prsnt_relations_with_factions"
    ],
-   "hooks": [],
-   "toggles": []
+   "hooks": [
+    {
+     "type": "menu_option",
+     "menu": "menu_camp_action",
+     "id": "mno_pf_faction_relations",
+     "text": "세력 관계 보기 (막대 그래프)",
+     "src_menu": "menu_faction_relations_report",
+     "src_option": "mno_kingdoms",
+     "before_last": true
+    }
+   ],
+   "toggles": [],
+   "meshes": [
+    "mesh_relation_bar",
+    "mesh_reln_pointer",
+    "mesh_relation_bar_vertical",
+    "mesh_reln_pointer_vertical"
+   ],
+   "note": "2026-11-28 T2: C에도 같은 이름의 글자 보고서 메뉴(menu_faction_relations_report, 보고서 -> 보고서 더 보기 -> 세력 관계)가 있어 메뉴는 옮기지 않고, pandol 막대 그래프 화면 4개(국가 세력 관계, 세력별, 영주별, 세력 간 관계가 서로 연결)만 옮긴다. 진입은 캠프 -> 행동(사용자 결정 D3), 설정에서 켰을 때만 보임. 막대 메시 4개는 리소스가 본체 core_ui_meshes.brf에 있어 meshes.txt 줄만 추가. pandol 자유 세력 메뉴는 pandol 전용 세력 5개를 참조해 빼고 C 글자 보고서로 대신한다."
   },
   {
    "key": "horses_fade_out",
@@ -615,7 +630,8 @@
     "script:blood_bar_show_ui_func"
    ],
    "hooks": [],
-   "toggles": []
+   "toggles": [],
+   "note": "2026-11-28 재분류: pandol 안에서 blood_bar_show_ui_func를 부르는 곳이 없다(컴파일 txt 전체에서 스크립트 번호 참조 0, 관련 변수는 이 스크립트에서만 쓰임). 화면 오버레이를 만드는 코드라 전투 중 Presentation도 필요하다. 미사용 코드로 보고 옮기지 않는다."
   },
   {
    "key": "centers_sort",
