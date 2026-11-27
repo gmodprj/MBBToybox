@@ -1553,6 +1553,23 @@ def workshop_tests():
     vm.simulate_reload()
     assert vm.names[POOL + 40] == 'sample_name' and vm.equip[POOL + 40] == SAMPLE
 
+    # 병과: PCTF 유형을 따른다(엔진 기본은 원거리 보장 플래그 때문에 모두 궁수), 직접 고른 병과가 있으면 그것
+    for typ, want in ((3, 0), (4, 1), (5, 1), (6, 2), (7, 2), (8, 3), (9, 0)):
+        vm.slots[type_slot] = typ
+        vm.classes[POOL + 5] = 1 - (want == 1)
+        vm.simulate_reload()
+        assert vm.classes[POOL + 5] == want, (typ, vm.classes[POOL + 5])
+    vm.slots[C.CLS_BASE + 5] = 2      # 직접 고른 궁수
+    vm.slots[type_slot] = 7
+    vm.simulate_reload()
+    assert vm.classes[POOL + 5] == 1
+    vm.run('pctf_clone', 5, 42)
+    assert vm.slot(C.CLS_BASE + 42) == 2 and vm.classes[POOL + 42] == 1, '복제는 병과도 복사'
+    vm.run('pctf_reset_troop', 42)
+    assert vm.slot(C.CLS_BASE + 42) == 0 and vm.classes[POOL + 42] == 0, '초기화는 유형(신병) 병과로'
+    vm.slots[C.CLS_BASE + 5] = 0
+    vm.slots[type_slot] = 3
+
     # 장비를 고치지 않은 원본의 복제본은 기본 장비를 받는다
     vm.run('pctf_clone', 5, 41)
     assert vm.equip[POOL + 41] == STARTER and field(vm, 41, C.F_EQUIP_SET) == 0 and field(vm, 41, C.F_TYPE) == 3
@@ -1705,6 +1722,8 @@ def ws_list_tests():
     type_slot = C.PROFILE_BASE + p0 * C.PROFILE_STRIDE + C.F_TYPE
     old_type, old_name = vm.slot(type_slot), vm.names[POOL + p0]
     vm.strs[0] = 'New Name'
+    vm.slots[C.CLS_BASE + p0] = 2       # 파티 화면에서 고른 궁수는 유형을 적용하면 풀린다
+    vm.classes[POOL + p0] = 1
     assert fire(vm.slot(C.UI_OVERLAY + C.OV_BOX)) == [] and vm.names[3994] == 'New Name'
     fire(vm.slot(C.UI_OVERLAY + C.OV_TYPE), 6)
     assert vm.slot(type_slot) == old_type and vm.names[POOL + p0] == old_name, '적용 전에는 저장하지 않는다'
@@ -1712,6 +1731,7 @@ def ws_list_tests():
     assert vm.names[3994] == 'New Name', '유형을 바꿔 다시 그려도 이름 입력이 남는다'
     fire(vm.slot(C.UI_OVERLAY + C.OV_APPLY))
     assert vm.slot(type_slot) == 6 and vm.names[POOL + p0] == 'New Name' and 'ws_applied' in vm.msgs
+    assert vm.classes[POOL + p0] == 2 and vm.slot(C.CLS_BASE + p0) == 0, '유형 기병 -> 병과 기병'
     assert vm.slot(C.WS_OV + C.WK_REVERT) == -1 and vm.slot(C.WS_EDIT_POOL) == 0
     vm.msgs = []
     fire(vm.slot(C.UI_OVERLAY + C.OV_APPLY))
@@ -2259,7 +2279,18 @@ def link_tests():
     assert vm.stacks[1][:2] == [POOL + 0, 5], '자식 2개인 병종은 그대로'
     assert vm.stacks[3][:2] == [LEAF + C.POOL + 1, 4] and vm.stacks[3][4] == 10, '자식 1개 -> 승급 대상 하나인 쌍둥이'
     assert vm.stacks[3][3] == 3, '승급 가능 수 유지'
+    # 파티 화면에서 쌍둥이(Pool 20)·일반 Pool(Pool 0)의 병과를 바꾸면 원래 병종에 남고 직접 고른 병과로 기억한다
+    assert vm.classes[LEAF + 20] == 0
+    vm.classes[LEAF + 20] = 2
+    vm.classes[POOL + 0] = 1 if vm.classes.get(POOL + 0, 0) != 1 else 2
+    pool0_cls = vm.classes[POOL + 0]
+    vm.slots[C.LEAF_VIEW] = 1
     vm.run('pctf_leaf_off', 0)
+    assert vm.classes[POOL + 20] == 2 and vm.slot(C.CLS_BASE + 20) == 3, '쌍둥이 병과 -> 원래 병종'
+    assert vm.slot(C.CLS_BASE + 0) == pool0_cls + 1, '일반 Pool 병종 병과 기록'
+    assert vm.slot(C.CLS_BASE + 1) == 0, '바꾸지 않은 병종은 유형을 따른다'
+    vm.slots[C.LEAF_VIEW] = 0
+    vm.slots[C.CLS_BASE + 20] = vm.slots[C.CLS_BASE + 0] = 0
     assert [st[0] for st in vm.stacks] == [7, POOL + 0, POOL + 20, POOL + 1], [st[0] for st in vm.stacks]
     assert vm.stacks[3][3] == 3, '되돌릴 때도 승급 가능 수 유지'
     st = vm.stacks[2]
