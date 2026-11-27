@@ -129,5 +129,6 @@
 - `reports/Mount & Blade Warband PoP PCTF Phase 0 Audit 정리 (병종 ID·슬롯·승급·메뉴).md` — Nov 23, 2026 (Complete 기준 병종 ID·슬롯·승급·메뉴 Audit. Complete는 WSE2 전용 연산을 쓰지 않음, 재현 도구 `tools/pctf/phase0_audit.py`)
 - `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md` — Nov 24, 2026 (pandol 전용 기능 62개 분류, 24개 이식·설치(기본 꺼짐, 설정 화면). C·P는 병종 슬롯 16개와 부대 슬롯 2개를 서로 다른 뜻으로 사용, 엔진 콜백 `game_get_party_speed_multiplier`는 Complete에 없었음)
 - `reports/Mount & Blade Warband PoP PCTF 불사조 군단 트리 정리 (설계서 호환성·장비·능력치).md` — Nov 27, 2026 (설계서 → 공용 파일 `불사조 군단` 35병종, `tools/pctf/tree_cfg.py` 명세 컴파일·검사, 게임 안 불러오기 검증)
+- `reports/Mount & Blade Warband PoP PCTF 불사조 군단 12트리 정리 (설계서 호환성·장비 등급·모집비).md` — Nov 27, 2026 (12개 독립 트리 84병종, 공용 파일 자리 4, PoP 모집 공식 `((레벨+5)^2+40)/5`·말 탄 병종 2배)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)

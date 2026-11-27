@@ -1,6 +1,6 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-11-27 · @claude (불사조 군단 트리 5-4-1절)
+마지막 갱신: 2026-11-27 · @claude (불사조 군단 5-4-1절, 12트리 5-4-2절)
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 한글화·이관의 단계별 기록은 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 
@@ -237,6 +237,17 @@ Pendor Tweaks 작업 시 주의:
 | 불러오기 레벨 | 2026-11-27 수정: 공용 파일 불러오기(`pctf_x_import`, 자동·선택 모두)가 병종마다 `pctf_lv_apply`를 불러 목표 레벨까지 바로 올린다(전에는 다음 세이브 로드 때만). 설치본 `build\lvimp_full`(바뀐 파일 `scripts.txt`뿐, 설치 뒤 compare 차이 0), 백업 `backup\lvimport_2026-11-27`(scripts.txt·세이브). 게임 내 확인(`sg01`, 저장 안 함): 불러온 직후 수련병 5→8, 근위병 20, 승천한 불사조 16→50, 영웅 능력치 60/60/30/30·스킬 15 그대로, 세이브 해시 동일. 레벨을 올려도 Pool 병종 능력치는 그대로(실측) |
 | 미확인 | 실제 전투, 파티 화면 승급, 나머지 28병종 화면 확인(정적 검사만) |
 | 백업 | `backup\pctf_tree_2026-11-27`(WSE 폴더·Savegames·해시) |
+
+## 5-4-2. 불사조 군단 12트리 (2026-11-27)
+
+12개 독립 트리 설계서를 공용 파일 자리 4 `불사조 군단 12트리`(`pctfshared4.json`, 84병종)로 넣음. 생성기 `tools/pctf/trees/build_phoenix12.py` → `phoenix12.json`. 결과 문서 `reports/Mount & Blade Warband PoP PCTF 불사조 군단 12트리 정리 (설계서 호환성·장비 등급·모집비).md`.
+
+| 항목 | 내용 |
+| --- | --- |
+| 사용자 결정 | 자리 3은 두고 새로 생성, 능력치 1.5~2배, 설계서 7.1 장비 등급을 장비 규칙에 대응(Standard 기초·Refined 중하위·Superior 중급·Elite 상급·Knightly 최상급·Legendary 특수·Relic 전설), 모집비 = PoP 모집 공식(T1 레벨) x 계열 비율 1·4·10 x 병과 가중치, 진급 경험치 x 일반 1·특수 0.8·영웅 0.6 |
+| 게임 내 확인 | `sg01` 불러오기 → 트리 12·병종 84·검증 유효·손상 0, 대표 5병종·모집 3개, 세이브 해시 동일 |
+| 알려진 점 | 이미 높은 레벨인 Pool 자리는 내려가지 않음. 자리 3 `불사조 군단` 파일은 19:31 사용자 저장(자동 동기화)으로 `AAAA`와 같은 내용이 됨(원본 `build\pctf_tree\pctfshared3.json`) |
+| 백업 | `backup\pctf_tree12_2026-11-27` |
 
 ## 5-5. 전체 아이템 상점(UIS) 현재 상태 (2026-11-25)
 
