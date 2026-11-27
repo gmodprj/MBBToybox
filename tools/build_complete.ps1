@@ -9,6 +9,7 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 10단계에서 tools\wbmerge\features_selected.txt에 적은 pandol 기능을 이식한다(비어 있으면 그대로).
 11단계에서 tools\wbmerge\tweaks_selected.txt에 적은 Pendor Tweaks 설정 틀을 붙인다(비어 있으면 그대로). -NoTweaks는 11단계를 건너뛴다.
 12단계에서 Universal Item Shop(캠프 → 행동 → 전체 아이템 상점, docs\uis-design.md)을 붙인다. -NoUis는 12단계를 건너뛴다.
+14단계에서 모든 단계 뒤 고정 수정(tools\wbmerge\latefix.py: FIX-3 참수 머리 소품 물리 제거)을 한다.
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
 param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis)
@@ -190,5 +191,9 @@ if ($NoOverlay) {
   Copy-Item (Join-Path $en '*.csv') $ko
   Write-Output ("  ko csv {0}개" -f (Get-ChildItem $ko -Filter *.csv).Count)
 }
+# 모든 단계 뒤 고정 수정(오버레이가 scripts.txt를 통째로 바꾸므로 4b 후처리에 둘 수 없는 것). 2026-11-28 FIX-3 참수 머리 물리 크래시
+Step '14. 후기 고정 수정 (tools\wbmerge\latefix.py)'
+Invoke-PyTool @("$toolDir\latefix.py", $Dst)
+Invoke-PyTool @("$toolDir\validate.py", $Dst)
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
