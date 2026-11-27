@@ -1,6 +1,6 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-11-27 · @claude
+마지막 갱신: 2026-11-27 · @claude (불사조 군단 트리 5-4-1절)
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 한글화·이관의 단계별 기록은 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 
@@ -46,6 +46,7 @@
 | `tools/wbmerge/test_port_features.py` | 이식 시험. `--quick`은 빌드 선택 목록만(약 16초), 기본은 46개 전수(수십 분) |
 | `tools/wbmerge/third_party/wreck/` | 연산 시그니처 근거 헤더(Vetrogor/wreck `027c968`, MIT) |
 | `tools/l10n/` | 번역 키 추출·원본 대비 재사용 분류. `root_ui.py`·`wse2_ko.csv`: 게임 본체 `languages\ko` UI 문구 조립(2026-11-26) |
+| `tools/pctf/tree_cfg.py`, `test_tree_cfg.py`, `tools/pctf/trees/` | 트리 명세(공통 설정파일 `pctf_tree.json`, 생성기 `build_phoenix.py`) → 공용 파일 컴파일·검사(게임 검증 규칙 + 티어 장비 정책)·dump·extract·install(2026-11-27). 작성법 `trees/README.md` |
 | `tools/pctf/phase0_audit.py` | 커스텀 병종 Phase 0 감사 |
 | `tools/pctf/core_patch.py`, `tools/pctf/test_core.py` | PCTF 생성기(원본 모듈 txt → 패치된 txt)와 논리 시험(연산 해석기, 실제 빌드 확인 포함) |
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
@@ -222,6 +223,20 @@ Pendor Tweaks 작업 시 주의:
 - 공용 파일 이름 키·파일 이름은 ASCII(`pctfshared<자리>`, `f<자리>`)로 두고 사용자가 넣는 한글 이름은 목록 파일의 값으로만 쓴다(파일 이름에 사용자 문자열을 쓰지 않는다).
 - 문서 폴더(세이브·WSE 관리 폴더)는 에이전트 쓰기가 거부된다. 시험 저장은 `Save As` 빈 칸으로 하고, 남은 시험 파일은 사용자에게 정리를 요청한다.
 - 게임 안 도움말(S70)에는 공용 파일 설명이 없다.
+
+## 5-4-1. 불사조 군단 트리 (2026-11-27)
+
+사용자 설계서 '불사조 군단'을 공용 파일 자리 3 `불사조 군단`(`pctfshared3.json`)으로 넣음. 결과 문서 `reports/Mount & Blade Warband PoP PCTF 불사조 군단 트리 정리 (설계서 호환성·장비·능력치).md`.
+
+| 항목 | 내용 |
+| --- | --- |
+| 구성 | 트리 1 `불사조 군단`(34병종: 수련병 → 견습 3종 → 6계열 x 3~7티어, 모집 150), 트리 2 `불사조 영웅`(승천한 불사조, 모집 20,000) |
+| 사용자 결정 | 견습 3종 분기(PCTF 자식 최대 4·파티 버튼 2), 능력치 1.5→2배(티어별), 한국어 이름, 티어 대응 1~2 기초·3 중하위·4 중급·5 상급·6 최상급·7 전설·영웅 특수, 미지원 기능(Emblem·희귀/특수 모집·영웅 보유 제한·신뢰도·장비 확률)은 목록화만 |
+| 수정 방법 | `trees/build_phoenix.py` 고침 → 실행 → `tree_cfg.py install` → `build\pctf_tree\install` 두 파일을 WSE 폴더에 탐색기로 복사(랜섬웨어 방지가 에이전트 쓰기를 막음, `games/mount-blade-warband.md` 5절) |
+| 게임 내 확인 | `sg01` 불러오기 → 검증 유효·손상 0·노드 34+1, 대표 7병종 이름·능력치·장비·강화·주급, 모집 비용. 저장 안 함, 세이브 해시 동일 |
+| 알려진 차이 | `선택 파일 불러오기`는 목표 레벨을 올리지 않는다(다음 로드 또는 공방 `레벨 올리기` 때 적용). 레벨을 올려도 Pool 병종 능력치는 그대로(실측) |
+| 미확인 | 실제 전투, 파티 화면 승급, 나머지 28병종 화면 확인(정적 검사만) |
+| 백업 | `backup\pctf_tree_2026-11-27`(WSE 폴더·Savegames·해시) |
 
 ## 5-5. 전체 아이템 상점(UIS) 현재 상태 (2026-11-25)
 
