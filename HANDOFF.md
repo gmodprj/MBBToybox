@@ -1,6 +1,6 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-11-28 · @claude (pandol 미이식 기능 판정·적용 계획 5-2-1절). 이전: 2026-11-27 PCTF 트리 명세 도구·불사조 군단 5-4-1절·12트리 5-4-2절·미지원 기능 계획 5-4-3절
+마지막 갱신: 2026-11-28 · @claude (참수 머리 물리 크래시 수정 FIX-3: 5절 표·2절 14단계, pandol 미이식 기능 판정·적용 계획 5-2-1절). 이전: 2026-11-27 PCTF 트리 명세 도구·불사조 군단 5-4-1절·12트리 5-4-2절·미지원 기능 계획 5-4-3절
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 한글화·이관의 단계별 기록은 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 
@@ -28,7 +28,7 @@
 ## 2. 다시 만들기
 
 1. `download\`에 입력 압축(파일명·출처는 설치 정리 문서)과 `build\pandol_overlay`가 있는지 확인한다.
-2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용 → 10단계 pandol 기능 이식** → **11단계 Pendor Tweaks** → **12단계 UIS** → **13단계 `languages\en`을 `languages\ko`로 복사** 순서이고, 실패하면 그 단계에서 멈춘다. `-NoTweaks`는 11단계만, `-NoUis`는 12단계만 건너뛴다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
+2. 기존 모듈을 백업·제거한 뒤 PowerShell에서 `pwsh -File tools\build_complete.ps1`를 실행한다(Git Bash에서 실행하면 GNU tar가 잡혀 1단계에서 실패). 압축 해제 → I·U 조립 → txt 병합 → 후처리 → 검증 → 모듈 조립 → 최종 검증 → **8단계 오버레이 적용 → 9단계 PCTF 생성기 적용 → 10단계 pandol 기능 이식** → **11단계 Pendor Tweaks** → **12단계 UIS** → **13단계 `languages\en`을 `languages\ko`로 복사** → **14단계 후기 고정 수정(`tools\wbmerge\latefix.py`, FIX-3)** 순서이고, 실패하면 그 단계에서 멈춘다. `-NoTweaks`는 11단계만, `-NoUis`는 12단계만 건너뛴다. 먼저 `-Dst build\<폴더>`로 시험 빌드해 `overlay.py compare`로 확인하는 것을 권장한다.
 3. 기본 통합 모듈만 만들려면 `-NoOverlay`(8·9단계 생략), PCTF 미적용 모듈은 `-NoPctf`(9단계 생략)를 붙인다. 기본 빌드의 txt 해시 기준은 `tools\wbmerge\logs\complete_txt_sha256.txt`다.
 4. **오버레이는 PCTF·pandol 기능 미적용 상태 기준이다.** 9·10단계가 바꾸는 txt(`troops`·`scripts`·`menus`·`presentations`·`quick_strings`·`variables`·`strings`·`simple_triggers`·`mission_templates`·`conversation`·`particle_systems`)와 `languages\en\quick_strings.csv`·`game_strings.csv`는 Complete에서 직접 고치지 말고 생성기(`tools\pctf\core_patch.py`, `tools\wbmerge\port_features.py`와 `features.json`)를 고친 뒤 다시 빌드한다. 그 밖의 파일을 고쳐 오버레이를 다시 저장할 때는 `-NoOverlay -Dst <A>` 빌드와, Complete 사본에서 위 파일들을 `-NoPctf -Dst <B>`(10단계도 끄려면 `features_selected.txt`를 비운 빌드)의 것으로 바꾼 폴더를 `overlay.py capture <A> <그 폴더> build\pandol_overlay`로 비교한다.
 5. 설치 절차(게임 종료 확인 후): `-Dst build\<폴더>`로 빌드 → `overlay.py compare <Complete> build\<폴더>`로 바뀐 파일 확인 → 바뀐 파일과 세이브를 `backup\<이름>_<날짜>`에 복사 → 바뀐 파일만 Complete에 복사 → 다시 compare해 변경 0 확인. 10단계가 `features_layout.json`을 갱신하면 커밋한다. 모듈 `languages\en\*.csv`가 바뀌면 `languages\ko`의 같은 파일도 함께 바뀌므로(13단계) 둘 다 복사한다. 번역(모듈 `ui.csv`·`uimain.csv`·`hints.csv`)이나 `tools\l10n\wse2_ko.csv`를 고치면 `py -I -X utf8 tools\l10n\root_ui.py backup\root_lang_2026-11-26\en <Complete>\languages\en build\root_ui_ko` 후 csv 4개를 `<게임>\languages\ko`에 복사한다.
@@ -39,6 +39,7 @@
 | 경로 | 내용 |
 | --- | --- |
 | `tools/build_complete.ps1` | 전체 빌드(1~7단계), 오버레이(8), PCTF 생성기(9), pandol 기능 이식(10), Pendor Tweaks(11, `-NoTweaks`로 생략). 생성기가 쓴 txt·`languages`·`module.ini`만 복사 |
+| `tools/wbmerge/latefix.py` | 빌드 14단계(모든 단계 뒤) 고정 수정. FIX-3: 참수 머리 소품 `spr_ip_head`를 물리 없는 소품으로, `ip_decap_effects`는 머리를 지면 높이에 생성(2026-11-28). 오버레이가 `scripts.txt`를 통째로 바꾸므로 4b 후처리에 둘 수 없다 |
 | `tools/port.ps1`, `tools/wikicode.ps1` | 위키 트윅 11개 이식(위키 원문은 git 제외 `build\wiki\sec`) |
 | `tools/wbmerge/` | 병합기·검증·테스트·후처리·이식·오버레이. 사용법 `tools/wbmerge/README.md` |
 | `tools/wbmerge/port_features.py`, `pf_hooks.py`, `pf_settings.py` | pandol 고유 기능 이식기, 기존 흐름 연결(훅), 설정 화면 생성 |
@@ -85,6 +86,7 @@
 
 | 항목 | 상태 |
 | --- | --- |
+| 큰 야전 중 `EXCEPTION_ACCESS_VIOLATION`(WSE2 Bullet 물리 `btConvexHullShape`) | 2026-11-28 수정·설치(`build\iphead_full`, 바뀐 파일 `scene_props.txt`·`scripts.txt`, 백업 `backup\iphead_2026-11-28`). 원인 추정: Immersive Pendor 참수 연출이 참수마다 동적 물리 머리 소품(플래그 0x50000)을 만들고 지우지 않아 큰 전투에서 물리 물체가 쌓임(`Logs\rgl_log_27.11.2026_22.01.17_crash.txt`). 게임 내(`sg01`, 저장 안 함): 야전 3회 크래시 없음, 참수 확률을 설치본에서 임시 100%로 바꾼 전투에서 참수 메시지와 목 잘린 시신 확인, 머리 높이에 뜬 머리 없음(시험 뒤 빌드 결과로 되돌려 compare 0). 미확인: 머리 소품이 지면에 놓인 모습의 화면 확인(자유 시점으로 찾지 못함), 장시간 대규모 전투 재현 |
 | 무기·갑옷 효과의 게임 내 발동과 밸런스 | 미확인. 시뮬레이션·정적 검증과 전투 무오류까지만 확인 |
 | 새 게임 시작, 토너먼트 | 미확인. M6 실행은 기존 세이브로 추정되고 토너먼트와 일반 투기장은 로그로 구분 불가 |
 | 상점 구매, 품목 비율 변화 | 미확인 |
@@ -107,7 +109,7 @@
 | 항목 | 내용 |
 | --- | --- |
 | 무엇 | 미리 등록한 Pool 병종 270개로 트리(1~20개)를 짜고, 전용 화면으로 승급·모집·능력치·장비·이름·유형을 편집하는 싱글 전용 모드 |
-| 설치본 | 2026-11-27 마지막 설치 `build\lvimp_full`(공용 파일 불러오기 때 목표 레벨 적용, 5-4-1절). 그 전 `build\cls_full2`(병과, 아래 '병과'). 그 전 2026-11-26 `build\instant_full3`(파티 화면 승급 버튼 정리·마지막 1명 승급 즉시 합침, 아래 '파티 화면 승급'). 그 전 2026-11-25 `build\uifiles_full`(공방 재배치·공용 파일 여러 개, 설치 뒤 compare 차이 0, 빌드 단계 오류 0, 병종 끝에 새 파일 이름 보관 병종 `trp_pctf_x_name` 1개 추가). 그 전 `build\uxp_full`. 전체 빌드 9단계 출력(병종 2,449개(2026-11-25 연결 병종 540개 추가), PCTF 스크립트 61개, 메뉴 4개, Presentation 13개, 세이브 데이터 v5). 2026-11-24 장비 적용 수정(`8f76015`)은 생성기에 반영되어 있고, 19:07 설치본의 `pctf_apply_equipment`·`pctf_sample_edit`가 수정판과 같음을 확인 |
+| 설치본 | 2026-11-28 마지막 설치 `build\iphead_full`(빌드 14단계 FIX-3, PCTF 내용은 `lvimp_full`과 같음). 그 전 2026-11-27 `build\lvimp_full`(공용 파일 불러오기 때 목표 레벨 적용, 5-4-1절). 그 전 `build\cls_full2`(병과, 아래 '병과'). 그 전 2026-11-26 `build\instant_full3`(파티 화면 승급 버튼 정리·마지막 1명 승급 즉시 합침, 아래 '파티 화면 승급'). 그 전 2026-11-25 `build\uifiles_full`(공방 재배치·공용 파일 여러 개, 설치 뒤 compare 차이 0, 빌드 단계 오류 0, 병종 끝에 새 파일 이름 보관 병종 `trp_pctf_x_name` 1개 추가). 그 전 `build\uxp_full`. 전체 빌드 9단계 출력(병종 2,449개(2026-11-25 연결 병종 540개 추가), PCTF 스크립트 61개, 메뉴 4개, Presentation 13개, 세이브 데이터 v5). 2026-11-24 장비 적용 수정(`8f76015`)은 생성기에 반영되어 있고, 19:07 설치본의 `pctf_apply_equipment`·`pctf_sample_edit`가 수정판과 같음을 확인 |
 | 진입 | 캠프 → 행동 → `병종 공방 (PCTF)` → `PCTF 열기` |
 | 공용 파일 | 2026-11-25부터 트리·병종·설정을 세이브 밖 JSON으로 모든 세이브가 함께 쓴다. 승급 비용·주급·레벨 목표·승급 경험치도 포함(`SHARED_RANGES`). 5-4절 |
 | 공방 화면 배치 | 2026-11-25 사용자 지시로 재배치(구분선으로 3구역). 위 찾기: 필터 2x2, `이름 검색` 칸·찾기·지우기·개수, 목록과 이전·다음. 가운데 선택 병종: 정보 2줄, 왼쪽 `이름`·`유형`·`이름·유형 적용`·`입력 되돌리기`·미적용 표시, 오른쪽 열 `승급 비용(1명)`·`주급`·`승급 경험치`·`레벨(지금 N)` 숫자 상자(x 690)와 안내(x 780), `레벨 올리기`. 아래: 장비 편집·능력치 편집·미리보기 / 복제 원본 지정·여기에 붙여넣기·이 병종 초기화, 그 아래 `닫기`. 이름표·안내 글자는 크기 900·850(버튼·상자 크기는 바꾸지 않음, `check_sizes` 시험). 숫자 상자는 값만 저장하고 다시 그리지 않음(입력 중 포커스 유지). 게임 내 확인 |
