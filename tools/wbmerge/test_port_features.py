@@ -88,11 +88,11 @@ def check_hooks(keys, out, log):
         rebuilt += new[j:]
         check(rebuilt == old, f'{keys}: {tgt} 편집 지점 밖이 바뀜')
         check(len(new) == len(old) + sum(e['n_ops'] - e['cut'] for e in es), f'{keys}: {tgt} 길이 불일치')
-    for e in hooks:
-        if e['kind'] == 'menu_option':
-            n, o = A.menus()[e['menu']], B.menus()[e['menu']]
-            at = [x[0] for x in n[5]].index(e['id'])
-            check(n[:5] == o[:5] and n[5][:at] + n[5][at + 1:] == o[5], f'{keys}: 메뉴 {e["menu"]} 옵션 추가 외 변경')
+    for m in {e['menu'] for e in hooks if e['kind'] == 'menu_option'}:
+        # 같은 메뉴에 여러 기능이 선택지를 더할 수 있으므로 더한 선택지를 모두 빼고 원본과 비교한다
+        ids = {e['id'] for e in hooks if e['kind'] == 'menu_option' and e['menu'] == m}
+        n, o = A.menus()[m], B.menus()[m]
+        check(n[:5] == o[:5] and [x for x in n[5] if x[0] not in ids] == o[5] and len(n[5]) == len(o[5]) + len(ids), f'{keys}: 메뉴 {m} 옵션 추가 외 변경')
     # 대화: 편집한 줄 외에는 바이트까지 그대로
     ed = {t[4:] for t, _ in groups if t.startswith('dlg:')}
     la = read_lines(os.path.join(out, 'conversation.txt')); lb = read_lines(os.path.join(DST, 'conversation.txt'))
@@ -251,7 +251,8 @@ def t0_tests(cat, src_tab, NP, base_tab, NB):
         shutil.rmtree(out, ignore_errors=True)
     # 허용 목록 없이는 여전히 막힘
     try:
-        out = tempfile.mkdtemp(prefix='pf_test_'); pf.port(pf.DEF_SRC, DST, out, ['faction_relations'], cat); check(False, '허용 목록 없는 메시가 통과함')
+        c2 = copy.deepcopy(cat); c2['faction_relations'].pop('meshes', None)
+        out = tempfile.mkdtemp(prefix='pf_test_'); pf.port(pf.DEF_SRC, DST, out, ['faction_relations'], c2); check(False, '허용 목록 없는 메시가 통과함')
     except pi.PortError:
         pass
     finally:
