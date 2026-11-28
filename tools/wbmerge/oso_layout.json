@@ -144,6 +144,8 @@
   "oso_c_op_ret",
   "oso_c_op_radius",
   "oso_c_op_defend",
-  "oso_c_op_pris"
+  "oso_c_op_pris",
+  "oso_train_minlv",
+  "oso_c_training_fee"
  ]
 }
