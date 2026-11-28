@@ -1,0 +1,53 @@
+# OSO 문서 목차 — 기사단 요새 통합 운영
+
+Nov 28, 2026 · @claude
+
+사용자 명세 「PoP 3.9.5 Order Stronghold Overhaul v1.0」을 이 저장소 방식(컴파일 txt 생성기, 빌드 16단계)으로 구현하는 문서 묶음이다. **현재: P0~P5 완료·설치·게임 내 확인(2026-11-28), 다음은 P6(주간 정산).**
+
+## 1. 읽는 순서
+
+| 순서 | 문서 | 내용 | 상태 |
+| --- | --- | --- | --- |
+| 1 | `OSO_PLAN.md` | 단계(P0~P9)·공통 규칙·통과 조건·게임 내 시험표·위험 | 단계별 진행 표시 |
+| 2 | `OSO_DECISIONS.md` | 사용자 결정 A1~A37(명세와 다른 점, 구현 중 질문) | 열린 문제 없음 |
+| 3 | `OSO_01_SYSTEM_ARCHITECTURE.md` | 결정 반영 설계(범위·식별·모집·승급·주둔군·시설·재정·UI·세이브·순찰대·밸런스) | 0절에 구현하며 바뀐 점 |
+| 4 | 기능 문서 `OSO_02`~`OSO_06` | 구현된 규칙·화면·버튼 계약·확인 | 아래 표 |
+| 5 | `OSO_13_IMPLEMENTATION_LOG.md` | 단계별 수정 파일·txt 변경·단위 시험·게임 내 시험·발견·미해결 | P1~P5 |
+
+## 2. 문서별
+
+| 문서 | 다루는 것 | 단계 |
+| --- | --- | --- |
+| `OSO_00_SOURCE_AUDIT.md` | 원본 조사(요새·기사단 병종·작전실 변환·순찰대·유지비·슬롯), P1 실측 결과 | P0·P1 |
+| `OSO_00B_SPEC_VS_CURRENT.md` | 명세 PART 1~22 항목별 대조(일치·차이·신규·결정) | P0 |
+| `OSO_02_RECRUITMENT.md` | 모집소(주급 x 배수, 부대·주둔군, 기사단별 주급 표) | P2 |
+| `OSO_03_PROMOTION.md` | 승급소(변환: 보석·명성, 원본 계열 승급, 부상자 보존) | P3 |
+| `OSO_04_GARRISON.md` | 병영 한도·초과 반환, 주둔군 화면, 요새 임금 안내(A36), 정렬(A37) | P4 |
+| `OSO_05_FACILITIES.md` | 시설 8종·건설·취소·완공·매일 처리·시설 화면 | P5 |
+| `OSO_06_FINANCE.md` | 기사단 자금·입출금·장부(1부). 주간 정산은 2부(P6) | P2(1부) |
+| `OSO_10_UI_UX.md` | 화면 좌표·조작·확인 패널·슬롯 배치·글자 폭 | P1~P5 |
+| `OSO_11_SAVE_COMPATIBILITY.md` | 변수·병종·슬롯·단순 트리거 배치, 초기화 | P1~P5 |
+| `OSO_13_IMPLEMENTATION_LOG.md` | 구현 기록 | P1~P5 |
+
+아직 없는 문서(해당 단계에서 작성): `OSO_06` 2부(P6), `OSO_07_TRAINING`·`OSO_08_ARMORY_LOGISTICS`(P7), `OSO_09_PATROL`(P8), `OSO_12_TEST_PLAN`(P9).
+
+## 3. 코드와 빌드
+
+| 파일 | 역할 |
+| --- | --- |
+| `tools/wbmerge/oso_patch.py` | 빌드 16단계 생성기(`build_complete.ps1`, `-NoOso`로 생략) |
+| `tools/wbmerge/oso.json` | 밸런스 값(`OSO_01` 15절, A18·A33) |
+| `tools/wbmerge/oso_layout.json` | 변수 배치 고정(base 2000, 세이브 호환. 끝에만 더함) |
+| `tools/wbmerge/test_oso.py` | 단위 시험(항등·validate·해석기·오류 경우). 기본 입력 `build\qst_full2`(15단계 출력) |
+| `tools/wbmerge/oso_probe.py` | 게임 내 시험용 임시 선택지(설치본에 잠시 덮고 끝나면 되돌림) |
+
+## 4. 단계 하나를 진행하는 순서 (P1~P5에서 쓴 방식)
+
+1. `develop`에서 `feat/oso-p<N>-<이름>` 브랜치. 설계·결정에 없는 선택은 `OSO_DECISIONS.md`에 적고 사용자에게 묻는다.
+2. `oso_patch.py` 수정 → `test_oso.py` 통과 → `py -I -X utf8 tools/wbmerge/oso_patch.py build\qst_full2 build\oso_p<N>_txt --update-layout`(16단계만. 입력이 15단계 출력과 같아 전체 빌드와 결과가 같다) → `validate.py` 오류 0.
+3. 설치본과 바뀐 txt를 `backup\oso_p<N>_<날짜>`에 백업(세이브 해시 포함) → 설치 → `oso_probe.py`로 임시 선택지를 덮어 게임 내 시험(Velkaressia `sg02`, 저장하지 않음) → 정식 생성 결과로 되돌려 설치본과 같음·세이브 해시 같음·SCRIPT ERROR 0 확인.
+4. 기능 문서·`OSO_13`·`OSO_10`·`OSO_11`·`OSO_PLAN`·`HANDOFF.md`·`tools/wbmerge/README.md` 갱신 → 구현·문서 커밋 → `develop` 병합 → 브랜치 삭제.
+
+## 출처
+
+- 사용자 명세 v1.0(2026-11-28 대화로 제공), 이 폴더의 문서들

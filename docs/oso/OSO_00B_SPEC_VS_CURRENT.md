@@ -2,7 +2,7 @@
 
 Nov 28, 2026 · @claude
 
-사용자 명세 「PoP 3.9.5 Order Stronghold Overhaul v1.0」의 PART 1~22를 항목마다 현재 구성(설치본 실측 `OSO_00_SOURCE_AUDIT.md`)과 대조했다. 판정은 **일치**(명세 전제가 사실), **차이**(전제가 사실과 다름 → 설계에서 조정), **신규**(원본에 없는 새 기능), **결정**(사용자 답변으로 정함, `OSO_DECISIONS.md`). 설계 반영은 `OSO_01_SYSTEM_ARCHITECTURE.md`.
+사용자 명세 「PoP 3.9.5 Order Stronghold Overhaul v1.0」의 PART 1~22를 항목마다 현재 구성(설치본 실측 `OSO_00_SOURCE_AUDIT.md`)과 대조했다. 판정은 **일치**(명세 전제가 사실), **차이**(전제가 사실과 다름 → 설계에서 조정), **신규**(원본에 없는 새 기능), **결정**(사용자 답변으로 정함, `OSO_DECISIONS.md`). 설계 반영은 `OSO_01_SYSTEM_ARCHITECTURE.md`. P0 시점 대조로 고정하고, 이후 결정(A21~A37)과 구현 상태는 `OSO_DECISIONS.md`·`OSO_PLAN.md`·`OSO_13_IMPLEMENTATION_LOG.md`를 본다.
 
 ## PART 1. 프로젝트 정의
 
