@@ -83,6 +83,7 @@ Order Stronghold Overhaul(OSO) 명세 v1.0(사용자 제공, 2026-11-28)의 PHAS
 | --- | --- |
 | 소속 | `trp_player` 슬롯 162 = 소속 기사단의 기사 병종(0이면 없음). 가입 조건 명성 500(`hall_order_join`) |
 | 계급 | 세력 슬롯 72(1~7, 문자열 `str_order_rank_1~7`). 승급은 회관 경비 대화(`hall_order_guard_talk`), 6까지. **추대 대화가 72 = 7(기사단장)** 로 설정 |
+| 계급 점수 | 세력 슬롯 71(`change_rank_points_with_order`가 더함, `get_rank_from_rank_points`: 30·60·100·150… 경계). 명성(`trp_player` 슬롯 7, `change_troop_renown`)과는 다른 값 |
 | 확인 방법 | OSO 진입 조건 후보: `quest_slot_eq qst_order_grandmaster 11 6` + `troop_get_slot <기사> trp_player 162` + `is_between <기사> trp_dragon_knight trp_player_knight` + 요새 세력 = 기사 세력 + 세력 슬롯 72 = 7 |
 
 ## 4. 기존 자동 증원
@@ -115,6 +116,24 @@ Order Stronghold Overhaul(OSO) 명세 v1.0(사용자 제공, 2026-11-28)의 PHAS
 | 영지 건설(`menu_center_improve`) | 비용·기간 계산, 완공 시각 슬롯, 12시간 트리거 완공 | 건설 시간 처리 |
 | UIS(`tools/wbmerge/uis_patch.py`) | 새 화면 하나·스크립트·빠른 문자열을 목록 끝에 붙이는 생성기, 아이콘 격자·검색 상자·수량 | 새 화면 생성 방식 |
 | `pop_sort_garrison` | 원본의 주둔군 정렬 스크립트 | 정렬 버튼 |
+
+## 7-1. 쿠알리스 보석 (2026-11-28 추가 조사, 변환 비용 결정용)
+
+| 항목 | 실측 |
+| --- | --- |
+| 아이템 | `itm_qualis`(Qualis Gem, 한국어 `쿠알리스 보석`), 값 30,000 |
+| 쓰임 | 마법 무기 교환(`dlga_magic_weapon_a3`·`dlga_magic_azziz_8`, 보석 1개 소모), 노도르 병사 교환(`dlga_recruiter_warrior_gem`·`dlga_quigfen_warrior_gem`: 보석 1개로 노도르 병종 여러 명, 인원은 부대 여유에 따라 reg25~29), 그 밖에 퀘스트·NPC 대화 |
+| 소지 확인·소모 | `player_has_item itm_qualis`, `troop_remove_item trp_player itm_qualis`(1개씩). 여러 개는 `store_item_kind_count`로 센다 |
+
+## 7-2. 이 빌드의 위키 트윅 중 기사단 관련
+
+| 트윅 | 내용 | OSO와의 관계 |
+| --- | --- | --- |
+| 2d | 요새 병참관 Kailin이 말 훈련(시간 대가) | 요새 NPC 기능. OSO 마구간은 구매만 해 겹치지 않게 |
+| 2q | 다음 계급에 이르면 지난 계급 보상을 잃지 않게(요새 접근권 포함) | OSO는 계급 값을 읽기만 해 충돌 없음 |
+| 2t | 작전실 장비 강화를 하사관에도 | CKO 대상. 범위 밖 |
+
+명세 3.2·3.3절이 '기존 트윅 가이드'로 든 요새 주둔군 트윅은 **이 빌드에 없다**(`build\wiki\sec`의 위키 원문 13개 절 중 해당 없음). 명세의 초기 주둔군 표는 원본 추대 대화의 값과 같고(2절), 임금 75% + 500은 원본 예산 보고서 자체의 계산이다(6절).
 
 ## 8. 슬롯·변수 사용 현황
 
