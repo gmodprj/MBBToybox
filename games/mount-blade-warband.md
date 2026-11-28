@@ -116,6 +116,9 @@
 | 2026-11-26 | WSE2 런처(`wse2_launcher.exe`)는 게임 언어 폴더의 `uimain.csv` 전체, `ui.csv`의 `ui_options`·`ui_exit`·`ui_save`·`ui_cancel`, `wse2.csv`의 소리 필터 3개를 쓰고, 글꼴에 한글이 없어 한글 한 글자가 '.'로 나온다. 'Language'·'Disable sound' 등은 런처 내장 영어 | 런처 글꼴 | 이 키들은 `ko`에서도 영어로 둔다(`tools\l10n\root_ui.py`) |
 | 2026-11-26 | WSE2 x64 실행에서 게임 옵션 Battle 탭에 전투 규모 숫자 칸이 따로 있고, 슬라이더 끝이 9100. `module.ini` `battle_size_max`(원본 530)를 1000으로 바꿔도 9100까지 가므로 이 키는 WSE2에서 상한으로 쓰이지 않음 | — | Pendor Tweaks 전투 규모 검토에서 확인(실제 대규모 전투 성능은 미확인) |
 | 2026-11-25 | WSE2 `dict_save_json`·`dict_load_file_json`·`dict_delete_file_json`의 파일 인수에 문자열 레지스터(런타임에 만든 이름)를 넘겨도 동작. 사전 값에 한글 문자열(`dict_set_str`)이 그대로 저장·로드됨. 간이 입력칸(`create_simple_text_box_overlay`)에 한글 입력 가능 | — | PCTF 공용 파일 여러 개(`pctfshared<번호>.json`, 목록 `pctfindex.json`)에서 게임 내 확인 |
+| 2026-11-28 | 비식량 물품(`itm_qualis`)에 최대 수량(items.txt max_ammo 자리)을 주면 칸 수량은 저장되고 `troop_inventory_slot_get/set_item_amount`·`get_item_max_amount`가 동작한다. 그러나 인벤토리·거래·전리품 화면과 정보창에 `n/최대`가 표시되지 않고(식량은 `(50 / 50)` 표시), 거래 가격·정보창 무게는 수량과 무관(수량 99·37·5 모두 판매가 같음), 화면에서 칸을 옮겨도 합쳐지지 않는다. `troop_add_item`·`troop_add_items`는 칸마다 가득 찬 수량으로 새 칸을 만들고, `troop_remove_item`은 수량과 무관하게 칸 하나를 지운다. `store_item_kind_count`는 칸 수를 센다. 최대 수량이 0이던 세이브의 칸 수량 0은 최대 수량을 준 뒤 '가득'(99)으로 읽힌다 | 엔진 | 쿠알리스 보석 겹치기 QST W1 실측(Velkaressia 세이브, 다른 세션 대행). 설계 재검토 필요 |
+| 2026-11-28 | 게임 메뉴 `Save As`로 다른 이름으로 저장하자 세이브 폴더의 `last_savegame_backup.sav`가 사라졌다(원인 미확인, 엔진 동작으로 추정). 다른 세이브는 변화 없음 | 미확인 | QST W1 시험 중 해시 비교로 발견 |
+| 2026-11-28 | 캠프 → 행동 메뉴(`menu_camp_action`)에 선택지를 7개 더 넣으면 마지막 '캠프 메뉴로' 항목이 화면 밖으로 잘린다 | 메뉴 화면 높이 | 시험 선택지는 개수를 줄이거나 위쪽에 넣는다 |
 | 2026-11-25 | 첫 메시가 `null`인 아이템 5개(토너먼트 갑옷 등)는 아이콘이 없음 | 모델 없는 내부 아이템 | UIS 목록에서 제외 |
 
 - 지도에서 도시 위에 마우스를 올리면 도시 이름·총원과 **수비대 병종별 인원** 정보창이 나온다(2026-11-28, 시작 주둔군 확인에 씀).
