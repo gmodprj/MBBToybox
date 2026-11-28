@@ -2,7 +2,7 @@
 
 Nov 28, 2026 · @claude
 
-사용자 명세 「PoP 3.9.5 Order Stronghold Overhaul v1.0」을 이 저장소 방식(컴파일 txt 생성기, 빌드 16단계)으로 구현하는 문서 묶음이다. **현재: P0~P7 완료·설치·게임 내 확인(2026-11-28), 다음은 P8(순찰대).**
+사용자 명세 「PoP 3.9.5 Order Stronghold Overhaul v1.0」을 이 저장소 방식(컴파일 txt 생성기, 빌드 16단계)으로 구현하는 문서 묶음이다. **현재: P0~P8 완료·설치·게임 내 확인(2026-11-28), 다음은 P9(통합 검증).**
 
 ## 1. 읽는 순서
 
@@ -12,7 +12,7 @@ Nov 28, 2026 · @claude
 | 2 | `OSO_DECISIONS.md` | 사용자 결정 A1~A45(명세와 다른 점, 구현 중 질문) | 열린 문제 없음 |
 | 3 | `OSO_01_SYSTEM_ARCHITECTURE.md` | 결정 반영 설계(범위·식별·모집·승급·주둔군·시설·재정·UI·세이브·순찰대·밸런스) | 0절에 구현하며 바뀐 점 |
 | 4 | 기능 문서 `OSO_02`~`OSO_06` | 구현된 규칙·화면·버튼 계약·확인 | 아래 표 |
-| 5 | `OSO_13_IMPLEMENTATION_LOG.md` | 단계별 수정 파일·txt 변경·단위 시험·게임 내 시험·발견·미해결 | P1~P7 |
+| 5 | `OSO_13_IMPLEMENTATION_LOG.md` | 단계별 수정 파일·txt 변경·단위 시험·게임 내 시험·발견·미해결 | P1~P8 |
 
 ## 2. 문서별
 
@@ -27,11 +27,12 @@ Nov 28, 2026 · @claude
 | `OSO_06_FINANCE.md` | 기사단 자금·입출금·장부(1부), 주간 정산·효과 정지·장부 넘김(2부) | P2·P6 |
 | `OSO_07_TRAINING.md` | 훈련 대상, 자동 승급, 훈련 화면 | P7 |
 | `OSO_08_ARMORY_LOGISTICS.md` | 창고(전리품 화면), 마구간·보급창고(UIS 진입 인자) | P7 |
-| `OSO_10_UI_UX.md` | 화면 좌표·조작·확인 패널·슬롯 배치·글자 폭 | P1~P7 |
-| `OSO_11_SAVE_COMPATIBILITY.md` | 변수·병종·슬롯·단순 트리거 배치, 초기화 | P1~P7 |
-| `OSO_13_IMPLEMENTATION_LOG.md` | 구현 기록 | P1~P7 |
+| `OSO_09_PATROL.md` | 순찰대 목록·귀환·해산 | P8 |
+| `OSO_10_UI_UX.md` | 화면 좌표·조작·확인 패널·슬롯 배치·글자 폭 | P1~P8 |
+| `OSO_11_SAVE_COMPATIBILITY.md` | 변수·병종·슬롯·단순 트리거 배치, 초기화 | P1~P8 |
+| `OSO_13_IMPLEMENTATION_LOG.md` | 구현 기록 | P1~P8 |
 
-아직 없는 문서(해당 단계에서 작성): `OSO_09_PATROL`(P8), `OSO_12_TEST_PLAN`(P9).
+아직 없는 문서(해당 단계에서 작성): `OSO_12_TEST_PLAN`(P9).
 
 ## 3. 코드와 빌드
 
@@ -43,7 +44,7 @@ Nov 28, 2026 · @claude
 | `tools/wbmerge/test_oso.py` | 단위 시험(항등·validate·해석기·오류 경우). 기본 입력 `build\qst_full3`(15단계 출력, P7부터: UIS 진입 인자 포함) |
 | `tools/wbmerge/oso_probe.py` | 게임 내 시험용 임시 선택지(설치본에 잠시 덮고 끝나면 되돌림) |
 
-## 4. 단계 하나를 진행하는 순서 (P1~P7에서 쓴 방식)
+## 4. 단계 하나를 진행하는 순서 (P1~P8에서 쓴 방식)
 
 1. `develop`에서 `feat/oso-p<N>-<이름>` 브랜치. 설계·결정에 없는 선택은 `OSO_DECISIONS.md`에 적고 사용자에게 묻는다.
 2. `oso_patch.py` 수정 → `test_oso.py` 통과 → `py -I -X utf8 tools/wbmerge/oso_patch.py build\qst_full3 build\oso_p<N>_txt --update-layout`(16단계만. 입력이 15단계 출력과 같아 전체 빌드와 결과가 같다) → `validate.py` 오류 0.
