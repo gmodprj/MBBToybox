@@ -276,7 +276,17 @@
   "trp_Wazuri_Samurai3",
   "trp_griffonsword_Cavalry",
   "trp_griffon_retainer_save",
-  "trp_griffon_knight2_save"
+  "trp_griffon_knight2_save",
+  "trp_melitine_nobleman",
+  "trp_melitine_armed_nobleman",
+  "trp_melitine_knight",
+  "trp_veccavi_manor_owner",
+  "trp_veccavi_squire",
+  "trp_mett_tercio_nobleman",
+  "trp_mett_sword_retainer",
+  "trp_mett_halberd_sergeant",
+  "trp_mett_forlorn_triarius",
+  "trp_D'Shar_Praetorian"
  ],
  "pt": [
   "pt_forest_Griffon",

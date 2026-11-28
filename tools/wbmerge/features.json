@@ -1259,21 +1259,20 @@
    "toggles": [
     "g_lord_wife_reinforcement"
    ],
-   "subst": {
-    "trp": {
-     "trp_melitine_nobleman": "trp_melitine_infantry",
-     "trp_melitine_armed_nobleman": "trp_melitine_lancer",
-     "trp_melitine_knight": "trp_melitine_cataphract",
-     "trp_veccavi_manor_owner": "trp_veccavi_kral",
-     "trp_veccavi_squire": "trp_veccavi_horse",
-     "trp_mett_tercio_nobleman": "trp_mett_infantry",
-     "trp_mett_sword_retainer": "trp_mett_greatsword",
-     "trp_mett_forlorn_triarius": "trp_mett_forlorn",
-     "trp_sarleon_rider": "trp_sarleon_knight",
-     "trp_D'Shar_Praetorian": "trp_dshar_noble_cavalry"
-    }
-   },
-   "note": "2026-11-28 T5: 168시간마다 10% 확률로 아내 성격(슬롯 52)별 효과: 플레이어 아내 - 모험가형 부대 경험치, 이세계형 영지 관계·번영, 관습형 같은 왕국 영주 관계, 도덕가형 명성·명예, 야심가형 아내 고향 도시 수비대에 귀족 병종(통치권 구간별). 영주 아내도 같은 성격별로 그 영주 부대·영지에 효과. pandol 전용 병종 10개는 같은 세력 Complete 병종으로 대체(멜리틴·베카비아·메텐하임 분기는 pandol 문화 변수 g_fac_culture_6이 Complete에서 늘 0이라 실행되지 않음). Complete의 놀도르 아내 지원(noldor_wife_reinforcements)과는 별개 체계."
+   "note": "2026-11-28 T5: 168시간마다 10% 확률로 아내 성격(슬롯 52)별 효과: 플레이어 아내 - 모험가형 부대 경험치, 이세계형 영지 관계·번영, 관습형 같은 왕국 영주 관계, 도덕가형 명성·명예, 야심가형 아내 고향 도시 수비대에 귀족 병종(통치권 구간별). 영주 아내도 같은 성격별로 그 영주 부대·영지에 효과. pandol 전용 병종 10개는 2026-11-28 사용자 요청으로 Complete 병종과 독립된 새 병종으로 이식(처음엔 같은 세력 Complete 병종으로 대체했었음)(멜리틴·베카비아·메텐하임 분기는 pandol 문화 변수 g_fac_culture_6이 Complete에서 늘 0이라 실행되지 않음). Complete의 놀도르 아내 지원(noldor_wife_reinforcements)과는 별개 체계.",
+   "troops": [
+    "trp_melitine_nobleman",
+    "trp_melitine_armed_nobleman",
+    "trp_melitine_knight",
+    "trp_veccavi_manor_owner",
+    "trp_veccavi_squire",
+    "trp_mett_tercio_nobleman",
+    "trp_mett_sword_retainer",
+    "trp_mett_forlorn_triarius",
+    "trp_sarleon_rider",
+    "trp_D'Shar_Praetorian",
+    "trp_mett_halberd_sergeant"
+   ]
   },
   {
    "key": "enemy_land_slow",
