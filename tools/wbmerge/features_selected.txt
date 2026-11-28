@@ -35,3 +35,7 @@ start_choice
 start_as_lord
 # 2026-11-28 T2: 세력 관계 화면(막대 그래프, 캠프 -> 행동, 설정에서 켬). 체력바 UI는 pandol에서도 호출되지 않는 코드라 제외
 faction_relations
+# 2026-11-28 T3: 편의. 부대 정렬(캠프 -> 행동, 스택 위치만 바꿈), 동료 소지품 자동 판매(시장), 신규 군축(민병대 감축 트리거)
+party_sort
+auto_sell
+disarmament
