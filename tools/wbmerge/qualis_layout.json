@@ -1,0 +1,12 @@
+{
+ "base": 1900,
+ "vars": [
+  "qgp_version",
+  "qgp_pouch",
+  "qgp_kept",
+  "qgp_take_n",
+  "qgp_ov_box",
+  "qgp_ov_ok",
+  "qgp_ov_cancel"
+ ]
+}
