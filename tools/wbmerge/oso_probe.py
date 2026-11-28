@@ -4,7 +4,7 @@
 출력에는 menus.txt·quick_strings.txt만 쓴다. 시험할 때만 설치본에 덮고, 끝나면 정식 생성 결과로 되돌린다(정식 빌드에 넣지 않음).
 선택지 키: wound(요새 기사 30명 부상) wstate(부상 인원) stack(스택 한도) inv(창고 칸·전리품 화면) invclr(창고 비우기)
   rebuild(재건 0일, 본부 열기) restore(재건 일수 되돌리기) cnt(기사·하사관 인원) addsrc(변환 원본 추가) addline(원본 계열 병종 추가)
-  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
+  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
 인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
 """
 import os
@@ -86,6 +86,14 @@ options = [
     ('day', 'OSO측정 13. 날짜·자금·정지 보기', day_state),
     ('funds0', 'OSO측정 14. 기사단 자금 0으로', ['assign oso_funds 0'] + day_state),
     ('settle', 'OSO측정 15. 지금 주간 정산', ['call_script oso_settle'] + day_state),
+    ('p7', 'OSO측정 16. P7 준비(훈련장 2·학교 3·창고 2·마구간 2·보급 1, 자금 100만, 주둔군에 계열 맨 아래 병종 20명)',
+     ['assign oso_lv_training 2', 'assign oso_lv_school 3', 'assign oso_lv_storage 2', 'assign oso_lv_stable 2', 'assign oso_lv_supply 1',
+      'assign oso_funds 1000000', 'assign oso_suspended 0',
+      'call_script oso_validate 1', 'call_script oso_lines reg1', 'troop_get_slot :l0 trp_oso_store_1 260', 'val_sub :l0 1', 'val_mul :l0 2',
+      'val_add :l0 261', 'troop_get_slot :l1 trp_oso_store_1 :l0', 'party_add_members p_snake_stronghold :l1 20', 'str_store_troop_name 13 :l1',
+      'party_count_members_of_type reg14 p_snake_stronghold :l1', 'assign reg11 0', 'display_message qstr_oso5_cv']),
+    ('ap', 'OSO측정 17. 지금 자동 승급', ['call_script oso_auto_promote'] + day_state),
+    ('train', 'OSO측정 18. 지금 하루 훈련', ['call_script oso_train'] + day_state),
 ]
 if len(sys.argv) > 3:
     options = [o for o in options if o[0] in sys.argv[3].split(',')]

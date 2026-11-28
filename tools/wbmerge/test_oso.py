@@ -32,7 +32,7 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'qst_full2')
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'qst_full3')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
 CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt'}
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
@@ -109,7 +109,7 @@ class VM:
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
         self.next_ov = 0; self.overlays = {}; self.trigger = (0, 0); self.calls = []
         self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
-        self.hours = 0; self.xp = []; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
+        self.hours = 0; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
 
     def g(self, name):
         return self.vars.get(self.var[name], 0)
@@ -257,7 +257,21 @@ class VM:
             elif n == 'store_current_hours':
                 self.put(a[0], self.hours, loc)
             elif n == 'party_upgrade_with_xp':
-                self.xp.append((self.ix(v(0)), v(1), v(2)))
+                self.xp.append((self.ix(v(0)), v(1), v(2))); self.xp_members.append(dict(self.members.get(self.ix(v(0)), {})))
+            elif n == 'party_clear':
+                pt = self.ix(v(0)); self.members[pt] = {}; self.companions[pt] = 0
+                for k in [k for k in self.wounded if k[0] == pt]:
+                    del self.wounded[k]
+            elif n == 'troop_get_class':
+                t = self.ix(v(1)); self.put(a[0], self.cls.get(t, 2 if self.flags.get(t, 0) & 0x400 else 0), loc)
+            elif n == 'change_screen_loot':
+                self.screen = ('loot', self.ix(v(0)))
+            elif n == 'store_free_inventory_capacity':
+                self.put(a[0], self.inv_free.get(self.ix(v(1)), 0), loc)
+            elif n == 'troop_get_inventory_capacity':
+                self.put(a[0], 96 + O.EQUIP_SLOTS, loc)
+            elif n == 'str_clear':
+                self.strs[a[0]] = ''
             elif n == 'party_heal_members':
                 k = (self.ix(v(0)), self.ix(v(1))); self.wounded[k] = max(0, self.wounded.get(k, 0) - v(2))
             elif n == 'store_script_param_2':
@@ -476,7 +490,7 @@ def vm_tests(out):
           '주둔군 관리 결과(교환 화면·확장 표식)')
     # 3-4. 초기화·병영 한도
     vm.reset(); vm.day = 123; vm.s('oso_off', 1); vm.run('oso_init')
-    check([vm.g(f'oso_lv_{f}') for f in O.FACILITIES] == [1] + [0] * (len(O.FACILITIES) - 1) and vm.g('oso_version') == 1 and vm.g('oso_last_day') == 123,
+    check([vm.g(f'oso_lv_{f}') for f in O.FACILITIES] == [1] + [0] * (len(O.FACILITIES) - 1) and vm.g('oso_version') == O.VERSION and vm.g('oso_last_day') == 123,
           '초기화 기본값')
     check(vm.g('oso_off') == 1, '초기화가 oso_off를 바꿨다')
     vm.s('oso_funds', 5000); vm.s('oso_lv_barracks', 3); vm.day = 200; vm.run('oso_init')
@@ -501,8 +515,8 @@ def vm_tests(out):
         check(w in texts, f'본부 문구 없음: {w}')
     check(buttons == [v for _, v in O.FEATURES] + ['요새 메뉴로'], f'본부 버튼 {buttons}')
     ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
-    vm.ops(P[O.HQ][2], ov(3))
-    check(vm.overlays[ov(20)][1] == '훈련: 준비 중인 기능입니다(다음 단계에서 열림).', f'준비 중 문구 {vm.overlays[ov(20)][1]}')
+    vm.ops(P[O.HQ][2], ov(9))
+    check(vm.overlays[ov(20)][1] == '순찰대: 준비 중인 기능입니다(다음 단계에서 열림).', f'준비 중 문구 {vm.overlays[ov(20)][1]}')
     check(not vm.closed, '기능 버튼이 화면을 닫았다')
     vm.ops(P[O.HQ][2], ov(10)); check(vm.overlays[ov(20)][1].startswith('보고서:'), '마지막 버튼 문구')
     vm.ops(P[O.HQ][2], ov(21)); check(vm.closed, '요새 메뉴로 버튼이 닫지 않았다')
@@ -1135,6 +1149,148 @@ def vm_p6_tests(out, cfg):
     vm.s('oso_suspended', 0); txts = load(O.FACILITY); check('유지비 부족: 시설 효과 정지 중' not in txts, '정상이면 시설 화면 표시 없음')
 
 
+# ---------------------------------------------------------------- 3-P7. 훈련·자동 승급·창고·상점
+def vm_p7_tests(out, cfg):
+    print('[3-P7] 해석기: 훈련 대상·자동 승급·창고·마구간·보급창고·화면')
+    vm = VM(out); T = vm.trp; trp = lambda n: T[n]  # noqa: E731
+    P = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations' and w in (O.HQ, O.TRAINING, O.STORAGE):
+            P.setdefault(w, []).append(ops)
+    daily_trig = [ops for f, w, ops in pa.walk(out) if f == 'simple_triggers'][-1]
+    head = next(ops for f, w, ops in pa.walk(out) if f == 'menus' and w == 'menu_stronghold')
+    sh, mp, tp = vm.N['p'].index(O.SH), vm.N['p'].index('p_main_party'), vm.N['p'].index(O.TEMP_PARTY)
+    fac = cfg['facilities']; ap = cfg['auto_promote']; xpl = fac['training']['xp_per_level']
+    ov = lambda slot: vm.tslots[(T[O.STORE], slot)]  # noqa: E731
+    dk = trp('trp_dragon_knight')
+    import uis_patch as U
+    UT = T[U.T]
+
+    def setup(funds=10 ** 6, day=10, **lv):
+        world(vm, dk); vm.s('oso_version', 2); vm.s('oso_funds', funds); vm.day = day; vm.hours = 24 * day; vm.s('oso_last_day', day)
+        for f in O.FACILITIES:
+            vm.s(f'oso_lv_{f}', fac[f]['start'])
+        for f, x in lv.items():
+            vm.s(f'oso_lv_{f}', x)
+        vm.s('oso_ap_day', ap['per_day']); vm.s('oso_ap_cap', ap['cost_cap'])
+        vm.members = {sh: {}, mp: {}, tp: {}}; vm.companions = {sh: 0, mp: 0, tp: 0}; vm.free = {mp: 1000}; vm.wounded = {}
+    # 1. 초기화 2: 새 세이브·P1~P6 세이브
+    vm.reset(); vm.run('oso_init')
+    check((vm.g('oso_version'), vm.g('oso_ap_on'), vm.g('oso_ap_day'), vm.g('oso_ap_cap'), vm.g('oso_lv_barracks')) == (2, ap['default_on'], ap['per_day'], ap['cost_cap'], 1),
+          '새 세이브 초기화 2')
+    vm.reset(); vm.s('oso_version', 1); vm.s('oso_funds', 777); vm.s('oso_lv_barracks', 3); vm.run('oso_init')
+    check((vm.g('oso_version'), vm.g('oso_ap_day'), vm.g('oso_funds'), vm.g('oso_lv_barracks')) == (2, ap['per_day'], 777, 3), '버전 1 세이브는 자동 승급 기본값만')
+    vm.s('oso_ap_day', 3); vm.run('oso_init'); check(vm.g('oso_ap_day') == 3, '버전 2면 그대로')
+    # 2. 훈련 대상(A42)
+    inf, cav, arc = trp('trp_rav_recruit'), trp('trp_rav_knight'), trp('trp_mercenary_armcrossbow')
+    cls = {inf: 0, cav: 2, arc: 1}
+    hero = next(i for i in sorted(vm.level) if vm.flags.get(i, 0) & 16 and i > 5)
+    for target, keep_ in ((0, {inf, cav, arc, hero}), (1, {inf, hero}), (2, {cav, hero}), (3, {arc, hero})):
+        setup(training=2); vm.cls = dict(cls); g = {inf: 20, cav: 10, arc: 15, hero: 1}
+        vm.members[sh] = dict(g); vm.companions[sh] = 46; vm.wounded = {(sh, inf): 4, (sh, cav): 2}
+        vm.s('oso_train_target', target); vm.run('oso_train')
+        check(vm.xp == [(sh, 2 * xpl, 0)] and set(vm.xp_members[0]) == keep_, f'훈련 대상 {target}: 훈련 때 주둔군 {set(vm.xp_members[0])}')
+        check(vm.members[sh] == g and vm.wounded.get((sh, inf), 0) == 4 and vm.wounded.get((sh, cav), 0) == 2 and not vm.members.get(tp),
+              f'훈련 대상 {target}: 뒤에 원래대로(부상 수 포함) {vm.members[sh]}')
+    setup(training=1); vm.cls = dict(cls); vm.members[sh] = {cav: 5}; vm.s('oso_train_target', 2)
+    vm.day = 12; vm.ops(daily_trig); check(len(vm.xp) == 2 and vm.xp[0][1] == xpl, '매일 처리가 훈련 대상을 씀(2일)')
+    # 3. 자동 승급(A45): 원본 계열 단계 표에서 낮은 레벨부터, 하루 한 단계
+    vm.run('oso_lines', dk); n = vm.tslots[(T[O.STORE], O.LINE_SLOT)]
+    edges = [(vm.tslots[(T[O.STORE], O.LINE_SLOT + 1 + 2 * j)], vm.tslots[(T[O.STORE], O.LINE_SLOT + 2 + 2 * j)]) for j in range(n)]
+    lowf, lowt = edges[-1]; midf = next(f_ for f_, t_ in edges if f_ == lowt) if any(f_ == lowt for f_, _ in edges) else None
+    def cost(t):
+        vm.run('oso_upgrade_cost', t); return vm.regs[0]
+    def asetup(g, wounded=None, **kw):
+        setup(school=3, **kw); vm.s('oso_ap_on', 1); vm.members[sh] = dict(g); vm.companions[sh] = sum(g.values())
+        vm.wounded = {(sh, k): w for k, w in (wounded or {}).items()}
+    c_low = cost(lowf)
+    asetup({lowf: 30}, {lowf: 5}); vm.run('oso_auto_promote')
+    want = min(ap['per_day'], 25, ap['cost_cap'] // c_low)
+    check(vm.members[sh].get(lowt, 0) == want and vm.g('oso_funds') == 10 ** 6 - want * c_low and vm.g('oso_wk_out') == want * c_low,
+          f'자동 승급 하루 한도·비용 상한 {vm.members[sh]} (기대 {want})')
+    check(vm.wounded.get((sh, lowf), 0) == 5 and any('자동 승급: 주둔군' in m for m in vm.msgs), '부상자 제외·안내')
+    if midf:
+        c_mid = cost(midf)
+        asetup({lowf: 3, midf: 2}); vm.s('oso_ap_cap', 10 ** 6); vm.run('oso_auto_promote')
+        mt = next(t_ for f_, t_ in edges if f_ == midf)
+        check(vm.members[sh].get(midf) == 3 and vm.members[sh].get(mt) == 2 and lowf not in vm.members[sh], f'하루 한 단계(두 단계 안 오름) {vm.members[sh]}')
+        asetup({lowf: 10, midf: 10}); vm.s('oso_ap_cap', 10 ** 6); vm.s('oso_ap_day', 12); vm.run('oso_auto_promote')
+        check(vm.members[sh].get(lowt, 0) - 0 >= 10 and vm.members[sh].get(midf) == 10 + 10 - 2, f'낮은 레벨부터(한도 12: 아래 10, 위 2) {vm.members[sh]}')
+        asetup({lowf: 10}); vm.s('oso_ap_excl', lowf); vm.run('oso_auto_promote'); check(vm.members[sh] == {lowf: 10}, '제외 병종')
+        asetup({lowf: 10}); vm.s('oso_ap_maxlv', vm.level[lowt] - 1); vm.run('oso_auto_promote'); check(vm.members[sh] == {lowf: 10}, '최대 레벨 넘는 결과 제외')
+        asetup({lowf: 10}); vm.s('oso_ap_maxlv', vm.level[lowt]); vm.run('oso_auto_promote'); check(vm.members[sh].get(lowt) == 10, '최대 레벨 이하면 승급')
+    # 분기(한 아래 병종에 위 병종 둘): 2026-11-28 19개 기사단 원본 계열에는 없어 표를 직접 넣고 확인(oso_lines를 잠시 비움)
+    saved = vm.scripts['oso_lines']; vm.scripts['oso_lines'] = []
+    b1, b2 = trp('trp_rav_militia'), trp('trp_rav_footman')
+    asetup({lowf: 7}); vm.s('oso_ap_cap', 10 ** 6)
+    for j, (f_, t_) in enumerate([(lowf, b1), (lowf, b2)]):
+        vm.tslots[(T[O.STORE], O.LINE_SLOT + 1 + 2 * j)] = f_; vm.tslots[(T[O.STORE], O.LINE_SLOT + 2 + 2 * j)] = t_
+    vm.tslots[(T[O.STORE], O.LINE_SLOT)] = 2; vm.run('oso_auto_promote'); vm.scripts['oso_lines'] = saved
+    check(vm.members[sh].get(b1, 0) + vm.members[sh].get(b2, 0) == 7 and lowf not in vm.members[sh], f'분기 병종은 합쳐 7명만 {vm.members[sh]}')
+    for name, kw in (('꺼짐', dict(on=0)), ('학교 2', dict(school=2)), ('정지', dict(susp=1)), ('자금 0', dict(funds=0))):
+        asetup({lowf: 10}, funds=kw.get('funds', 10 ** 6)); vm.s('oso_ap_on', kw.get('on', 1)); vm.s('oso_suspended', kw.get('susp', 0))
+        if 'school' in kw:
+            vm.s('oso_lv_school', kw['school'])
+        vm.run('oso_auto_promote'); check(vm.members[sh] == {lowf: 10}, f'자동 승급 없음: {name}')
+    asetup({lowf: 10}); vm.s('oso_ap_cap', 10 ** 6); vm.day = 11; vm.ops(daily_trig)
+    check(vm.members[sh].get(lowt) == 10, '매일 처리에서 자동 승급(하루 한 단계)')
+    vm.day = 12; vm.ops(daily_trig); check(lowt not in vm.members[sh] or midf is None, '다음 날 다음 단계')
+    # 4. 상점 열기
+    idx = {f: i + 1 for i, f in enumerate(O.FACILITIES)}
+    for f, lock in (('stable', U.LOCK_HORSE), ('supply', U.LOCK_FOOD)):
+        setup(); vm.run('oso_open_shop', idx[f]); check(vm.regs[0] == 1 and not vm.opened, f'{f} 0등급: 안 열림')
+        setup(**{f: 1}); vm.s('oso_suspended', 1); vm.run('oso_open_shop', idx[f]); check(vm.regs[0] == 2 and not vm.opened, f'{f} 정지: 닫힘')
+        setup(**{f: 1}); vm.tslots[(UT, U.SLOT['page'])] = 4; vm.run('oso_open_shop', idx[f])
+        check(vm.regs[0] == 0 and vm.opened == [U.PRSNT] and vm.tslots[(UT, U.SLOT['lock'])] == lock and vm.tslots[(UT, U.SLOT['disc'])] == 0
+              and vm.tslots[(UT, U.SLOT['page'])] == 0, f'{f} 1등급: 고정 {lock}, 할인 0')
+        setup(**{f: 2}); vm.run('oso_open_shop', idx[f]); check(vm.tslots[(UT, U.SLOT['disc'])] == fac[f]['discount_pct_l2'], f'{f} 2등급 할인')
+    # 5. 본부 버튼
+    def hq(key):
+        vm.overlays.clear(); vm.next_ov = 0; vm.opened = []; vm.ops(P[O.HQ][0])
+        vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + [k for k, _ in O.FEATURES].index(key))])
+        return vm.overlays[vm.tslots[(T[O.STORE], O.UI_SLOT + 20)]][1]
+    setup(); st = hq('stable'); check(st == '마구간: 1등급 이상이어야 엽니다 (시설에서 건설).' and not vm.opened, f'본부 마구간 0등급 {st}')
+    setup(supply=1); vm.s('oso_suspended', 1); st = hq('supply'); check(st == '보급창고: 유지비 부족으로 닫혀 있습니다.', f'본부 보급 정지 {st}')
+    setup(stable=2); hq('stable'); check(vm.opened == [U.PRSNT], '본부 마구간 → 상점')
+    setup(); hq('training'); check(vm.opened == [O.TRAINING], '본부 훈련 → 훈련 화면')
+    setup(); hq('storage'); check(vm.opened == [O.STORAGE], '본부 창고 → 창고 화면')
+    # 6. 훈련 화면
+    def load(name):
+        vm.overlays.clear(); vm.next_ov = 0; vm.opened = []; vm.ops(P[name][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    trs = lambda k: O.TR_UI + k  # noqa: E731
+    setup(); txts = load(O.TRAINING)
+    check('훈련장이 없습니다 (시설에서 건설).' in txts and '자동 승급: 기사단 학교 3등급에서 열림 (현재 0등급)' in txts and ov(trs(4)) == -1, f'훈련 화면(없음) {txts}')
+    setup(training=3, school=3); vm.s('oso_suspended', 1); txts = load(O.TRAINING)
+    check(f'훈련장 3등급: 매일 대상 병종에 훈련 경험치 {3 * xpl} (승급까지)' in txts and '유지비 부족으로 훈련과 자동 승급이 멈춰 있습니다.' in txts
+          and '꺼짐 (누르면 켬)' in txts and '제외 병종: 없음' in txts, f'훈련 화면(학교 3) {txts}')
+    vm.ops(P[O.TRAINING][2], ov(trs(2))); check(vm.g('oso_train_target') == 2 and vm.opened[-1:] == [O.TRAINING], '훈련 대상 기병')
+    load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(trs(4))); check(vm.g('oso_ap_on') == 1, '자동 승급 켬')
+    load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(trs(5)), 7); check(vm.g('oso_ap_day') == 7, '하루 최대 인원 입력')
+    vm.ops(P[O.TRAINING][2], ov(trs(6)), 1234); check(vm.g('oso_ap_cap') == 1234, '비용 상한 입력')
+    vm.ops(P[O.TRAINING][2], ov(trs(7)), 30); check(vm.g('oso_ap_maxlv') == 30, '최대 레벨 입력')
+    froms = []
+    for f_, _ in edges:
+        if f_ not in froms:
+            froms.append(f_)
+    seen = []
+    for _ in range(len(froms) + 1):
+        load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(trs(8))); seen.append(vm.g('oso_ap_excl'))
+    check(seen == froms + [0], f'제외 병종 차례로 바꾸기 {seen} != {froms + [0]}')
+    load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(trs(9))); check(vm.opened[-1:] == [O.HQ], '훈련 → 본부로')
+    # 7. 창고 화면·열기
+    sts = lambda k: O.ST_UI + k  # noqa: E731
+    setup(); txts = load(O.STORAGE); check('창고가 없습니다 (시설에서 건설).' in txts and ov(sts(1)) == -1, '창고 0등급')
+    setup(storage=2); vm.s('oso_suspended', 1); vm.inv_free = {T[O.STORES[0]]: 90, T[O.STORES[1]]: 96}; txts = load(O.STORAGE)
+    check('창고 1쪽: 빈칸 90 / 96' in txts and '창고 2쪽: 빈칸 96 / 96' in txts and ov(sts(3)) == -1 and ov(sts(2)) != -1, f'창고 2등급(정지 중에도) {txts}')
+    vm.ops(P[O.STORAGE][2], ov(sts(2)))
+    check(vm.closed and vm.jumped[-1:] == [O.MENU] and vm.tslots[(T[O.STORE], O.LOOT_REQ_SLOT)] == 2, '열기: 요청 + 메뉴로')
+    vm.screen = None; vm.ops(head)
+    check(vm.screen == ('loot', T[O.STORES[1]]) and vm.tslots[(T[O.STORE], O.LOOT_REQ_SLOT)] == 0, '메뉴 머리가 창고 2쪽 전리품 화면')
+    vm.screen = None; vm.ops(head); check(vm.screen is None, '요청 없으면 안 엶')
+    load(O.STORAGE); vm.ops(P[O.STORAGE][2], ov(sts(10))); check(vm.opened[-1:] == [O.HQ], '창고 → 본부로')
+
+
 # ---------------------------------------------------------------- 4. 오류 경우
 def error_tests(src, cfg):
     print('[4] 오류 경우')
@@ -1191,6 +1347,7 @@ def main():
         vm_p4_tests(out, cfg)
         vm_p5_tests(out, cfg)
         vm_p6_tests(out, cfg)
+        vm_p7_tests(out, cfg)
         error_tests(src, cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

@@ -37,6 +37,12 @@
   "oso_build_lv",
   "oso_build_paid",
   "oso_build_done",
-  "oso_fc_sel"
+  "oso_fc_sel",
+  "oso_train_target",
+  "oso_ap_on",
+  "oso_ap_day",
+  "oso_ap_cap",
+  "oso_ap_maxlv",
+  "oso_ap_excl"
  ]
 }
