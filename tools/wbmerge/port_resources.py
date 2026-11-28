@@ -34,8 +34,9 @@ SHADER_FALLBACK = {
 }
 
 
-def loaded(mod):
-    game = os.path.dirname(os.path.dirname(os.path.abspath(mod))); out = []
+def loaded(mod, game=None):
+    # game: 게임 폴더(CommonRes). 모듈이 Modules 밖(build 폴더)이면 호출자가 넘긴다
+    game = game or os.path.dirname(os.path.dirname(os.path.abspath(mod))); out = []
     for ln in read_lines(os.path.join(mod, 'module.ini')):
         s = ln.split('#', 1)[0].strip()
         if s.startswith('load_mod_resource'):
@@ -125,10 +126,12 @@ def need_meshes(src, port):
     return need
 
 
-def build(src, dst, port, out):
-    game, dst_paths = loaded(dst); _, src_paths = loaded(src)
+def build(src, dst, port, out, need=None):
+    """need가 주어지면(메시 이름 소문자 집합, 예: 스킨 머리 모양) 아이템 이식 결과 대신 그 메시를 옮긴다(2026-11-28)."""
+    game, src_paths = loaded(src)
+    _, dst_paths = loaded(dst, game if not os.path.isdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(dst))), 'CommonRes')) else None)
     C, P = Index(dst_paths), Index(src_paths)
-    need = need_meshes(src, port)
+    need = need_meshes(src, port) if need is None else {n.lower() for n in need}
     base = lambda n: re.sub(r'\.(lod)?\d+$', '', n)
     variants = {n for n in P.mesh if base(n) in need}
     want = need | variants
