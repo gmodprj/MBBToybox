@@ -68,7 +68,10 @@
   "pf_on_auto_sell",
   "pf_ui_cb_party_sort",
   "pf_ui_cb_auto_sell",
-  "pf_ui_cb_disarmament"
+  "pf_ui_cb_disarmament",
+  "pf_g_lord_title",
+  "pf_g_title_selected",
+  "pf_ui_cb_lord_title"
  ],
  "simple": [
   "party_strength#0",
