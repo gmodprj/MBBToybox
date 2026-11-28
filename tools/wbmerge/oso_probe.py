@@ -4,7 +4,7 @@
 출력에는 menus.txt·quick_strings.txt만 쓴다. 시험할 때만 설치본에 덮고, 끝나면 정식 생성 결과로 되돌린다(정식 빌드에 넣지 않음).
 선택지 키: wound(요새 기사 30명 부상) wstate(부상 인원) stack(스택 한도) inv(창고 칸·전리품 화면) invclr(창고 비우기)
   rebuild(재건 0일, 본부 열기) restore(재건 일수 되돌리기) cnt(기사·하사관 인원) addsrc(변환 원본 추가) addline(원본 계열 병종 추가)
-  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
+  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
 인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
 """
 import os
@@ -29,7 +29,8 @@ msgs = [('wound', '{!}OSO측정 요새 부상 {reg11}명 / 주둔 {reg12}명, �
         ('days', '{!}OSO측정 재건 일수 {reg11} (원래 값 {reg12})'),
         ('cnt', '{!}OSO측정 {s11}: 부대 {reg11}명, 주둔군 {reg12}명 / {s12}: 부대 {reg13}명, 주둔군 {reg14}명, 소지금 {reg15}'),
         ('cv', '{!}OSO측정 {s11} {reg11}명(부상 {reg12}) -> {s12} {reg13}명 / {s13} {reg14}명 / 명성 {reg15} 사용 누적 {reg16}'),
-        ('day', '{!}OSO측정 {reg11}일(7로 나눈 나머지 {reg12}), 자금 {reg13}, 정지 {reg14}, 마지막 처리일 {reg15}')]
+        ('day', '{!}OSO측정 {reg11}일(7로 나눈 나머지 {reg12}), 자금 {reg13}, 정지 {reg14}, 마지막 처리일 {reg15}'),
+        ('pris', '{!}OSO측정 요새 포로 {reg11}명, 주둔 {reg12}명')]
 qb[0] = str(qbase + len(msgs))
 write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso5_{k} {txt(v)}' for k, v in msgs] + [''] * max(qt, 1))
 amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
@@ -94,6 +95,17 @@ options = [
       'party_count_members_of_type reg14 p_snake_stronghold :l1', 'assign reg11 0', 'display_message qstr_oso5_cv']),
     ('ap', 'OSO측정 17. 지금 자동 승급', ['call_script oso_auto_promote'] + day_state),
     ('train', 'OSO측정 18. 지금 하루 훈련', ['call_script oso_train'] + day_state),
+    ('pspawn', 'OSO측정 19. 시험 순찰대 만들기(기사 10, 포로 4, 가장 가까운 도시 순찰)',
+     ['call_script oso_validate 0', 'assign :l9 reg1', 'assign :l0 -1', 'assign :l1 100000',
+      'try_for_range :l2 p_town_1 p_village_1', 'store_distance_to_party_from_party :l3 :l2 p_snake_stronghold', '!ge :l3 :l1',
+      'assign :l1 :l3', 'assign :l0 :l2', 'end_try',
+      'spawn_around_party p_snake_stronghold pt_stronghold_patrol', 'assign :l4 reg0',
+      'party_add_members :l4 :l9 10', 'party_add_prisoners :l4 trp_looter 4',
+      'store_faction_of_party :l5 p_snake_stronghold', 'party_set_faction :l4 :l5',
+      'party_set_slot :l4 123 :l0', 'party_set_ai_behavior :l4 3', 'party_set_ai_object :l4 :l0', 'party_set_ai_patrol_radius :l4 3',
+      'party_get_num_companions reg14 :l4', 'str_store_party_name 13 :l0', 'assign reg11 0', 'display_message qstr_oso5_cv']),
+    ('ppris', 'OSO측정 20. 요새 포로 수 보기', ['party_get_num_prisoners reg11 p_snake_stronghold', 'party_get_num_companions reg12 p_snake_stronghold',
+                                       'display_message qstr_oso5_pris']),
 ]
 if len(sys.argv) > 3:
     options = [o for o in options if o[0] in sys.argv[3].split(',')]
