@@ -296,9 +296,10 @@ def main():
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-300:])
 
         print('3. 해석기')
-        items = items_of(out); nm = U.no_mesh_items(out); excl = U.excluded_ranges(No['itm'], nm)
-        check(sum(b - a for a, b in excl) == len({0} | nm | {i for i, n in enumerate(No['itm']) if 'tutorial' in n or 'practice' in n}), '제외 구간')
-        print(f'  모델 없는 아이템 {len(nm)}개 제외')
+        items = items_of(out); nm = U.no_mesh_items(out); zv = U.zero_value_items(out); excl = U.excluded_ranges(No['itm'], nm | zv)
+        check(zv == {i for i, it in enumerate(items) if it[3] == 0} and 121 in zv and No['itm'][121] == 'itm_baggage_train', '값 0 아이템(보급 마차 포함)')
+        check(sum(b - a for a, b in excl) == len({0} | nm | zv | {i for i, n in enumerate(No['itm']) if 'tutorial' in n or 'practice' in n}), '제외 구간')
+        print(f'  모델 없는 아이템 {len(nm)}개, 값 0 아이템 {len(zv)}개 제외')
         vm = VM(out, items); T = vm.T; P = vm.P
         slot = lambda k: vm.slots.get((T, U.SLOT[k]), 0)
         setslot = lambda k, x: vm.slots.__setitem__((T, U.SLOT[k]), x)
@@ -465,13 +466,14 @@ def main():
 
         print('3b. 진입 인자(분류 고정·할인, OSO 마구간·보급창고)')
         vm.strs[U.QREG] = ''; setslot('hasq', 0); setslot('uniq', 0)
-        horses = want_of(11, 0, ''); food = [i for i in want_of(12, 0, '') if items[i][5] and items[i][3] > 0]
+        horses = want_of(11, 0, ''); food = [i for i in want_of(12, 0, '') if items[i][5]]
         for lock, want in ((U.LOCK_HORSE, horses), (U.LOCK_FOOD, food)):
             for cat in (0, 5):
                 setslot('lock', lock); setslot('cat', cat); vm.run('uis_count')
                 check(vm.regs[0] == len(want), f'고정 {lock} 분류 {cat}: {vm.regs[0]} != {len(want)}')
         check(len(food) > 0 and all(items[i][0] == 11 for i in food), f'식량 {len(food)}개(무역품 중 음식)')
-        zero = [i for i in want_of(12, 0, '') if items[i][5] and items[i][3] == 0]; print(f'  식량 {len(food)}개, 값 0 제외 {len(zero)}개')
+        check(not any(items[i][3] == 0 for c in range(len(U.CATS)) for i in want_of(c, 0, '')), '어느 분류에도 값 0 아이템 없음')
+        print(f'  식량 {len(food)}개')
         setslot('lock', U.LOCK_FOOD); setslot('cat', 0); setslot('page', 0); setslot('sel', 0); setslot('res', 0); cells, icons = draw()
         check(icons == food[:U.PER], '식량 고정 화면 칸')
         txts = [t for k_, t in vm.overlays.values() if k_ == 'text']

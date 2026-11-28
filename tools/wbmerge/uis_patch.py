@@ -116,8 +116,21 @@ def no_mesh_items(d):
     return out
 
 
+def zero_value_items(d):
+    """값이 0인 아이템 번호. 보급 마차(itm_baggage_train)·성배·퀘스트 책·선술집 소품 등 특수 아이템이라 상점 목록에서 뺀다
+    (2026-11-28, 가격 최소 1이라 1 디나르로 팔리던 문제)."""
+    out, i = set(), 0
+    for ln in read_lines(os.path.join(d, 'item_kinds1.txt')):
+        t = ln.split()
+        if t and t[0].startswith('itm_'):
+            if int(t[6 + 2 * int(t[3])]) == 0:
+                out.add(i)
+            i += 1
+    return out
+
+
 def excluded_ranges(item_names, no_mesh=()):
-    """목록에서 뺄 아이템 구간 [시작, 끝): 0번(itm_no_item), 튜토리얼·연습용(PCTF와 같은 기준), 모델 없는 아이템."""
+    """목록에서 뺄 아이템 구간 [시작, 끝): 0번(itm_no_item), 튜토리얼·연습용(PCTF와 같은 기준), no_mesh로 받은 번호(모델 없는 아이템·값 0 아이템)."""
     out = []
     for i, name in enumerate(item_names):
         if i == 0 or 'tutorial' in name or 'practice' in name or i in no_mesh:
@@ -169,8 +182,8 @@ def match_ops(excl):
     ops += [s('!is_between', ':l0', a, b) for a, b in excl]
     ops += [slot_get(':l1', 'cat'), 'item_get_type :l2 :l0', 'assign :l3 0', slot_get(':l4', 'lock'),
             'try_begin', f'eq :l4 {LOCK_HORSE}', 'eq :l2 1', 'assign :l3 1',
-            # 식량: 무역품 중 음식 표식, 값 0(보급 마차 itm_baggage_train 등 특수 아이템, 2026-11-28 게임 내) 제외
-            ELSE, f'eq :l4 {LOCK_FOOD}', 'eq :l2 11', f'item_has_property :l0 {ITP_FOOD}', 'store_item_value :l6 :l0', 'gt :l6 0', 'assign :l3 1',
+            # 식량: 무역품 중 음식 표식(값 0 보급 마차 등은 빌드 때 excluded_ranges로 모든 목록에서 빠짐)
+            ELSE, f'eq :l4 {LOCK_FOOD}', 'eq :l2 11', f'item_has_property :l0 {ITP_FOOD}', 'assign :l3 1',
             ELSE, 'eq :l4 0',
             'try_begin', 'eq :l1 0', 'assign :l3 1']
     for j, (_, ts) in enumerate(CATS):
@@ -206,7 +219,7 @@ def build(src, out):
                        ('script', 'game_get_item_buy_price_factor')):
         if name not in N[kind]:
             raise PortError(f'입력에 {name}이 없다')
-    n_items = len(N['itm']); excl = excluded_ranges(N['itm'], no_mesh_items(out))
+    n_items = len(N['itm']); excl = excluded_ranges(N['itm'], no_mesh_items(out) | zero_value_items(out))
     bad = [t for _, t in TEXTS + [('', ENTRY_TEXT)] if not font_ok(t)]
     if bad:
         raise PortError(f'글꼴에 없는 문자: {bad}')
