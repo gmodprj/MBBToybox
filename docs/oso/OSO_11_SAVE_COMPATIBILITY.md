@@ -84,6 +84,10 @@ P10은 보관 병종 7개(`trp_oso_store_4~10`), P11은 파티 틀 `pt_oso_patro
 
 P6은 변수·병종·단순 트리거를 더하지 않았다(`oso_suspended`는 P1부터 있음, 슬롯 281만 새로 씀).
 
+## P12·P9 (2026-11-29)
+
+변수·병종·트리거·파티 틀은 늘지 않았다. `trp_oso_store_1` 새 슬롯: 283·284, 467, 700~849, 860~862(모두 0에서 시작). P11 세이브의 순찰대는 첫 3시간 판단이나 순찰대 화면에서 지금 병력을 기본 인원으로 옮긴다(A65). 화면 `prsnt_oso_report`와 스크립트 9개는 목록 끝. 주 부대 번호는 세이브에 들어가므로 로드 때 되돌리는 안전장치를 두었다.
+
 ## 출처
 
 - `tools/wbmerge/oso_patch.py`, `tools/wbmerge/oso_layout.json`, `tools/wbmerge/test_oso.py`
