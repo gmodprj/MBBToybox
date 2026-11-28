@@ -128,6 +128,22 @@
   "oso_c_infirmary_days2",
   "oso_c_infirmary_days3",
   "oso_c_infirmary_upkeep",
-  "oso_c_infirmary_heal"
+  "oso_c_infirmary_heal",
+  "oso_lv_command",
+  "oso_c_command_cost1",
+  "oso_c_command_cost2",
+  "oso_c_command_cost3",
+  "oso_c_command_days1",
+  "oso_c_command_days2",
+  "oso_c_command_days3",
+  "oso_c_command_upkeep",
+  "oso_c_command_per",
+  "oso_c_op_upkeep",
+  "oso_c_op_size",
+  "oso_c_op_kpct",
+  "oso_c_op_ret",
+  "oso_c_op_radius",
+  "oso_c_op_defend",
+  "oso_c_op_pris"
  ]
 }

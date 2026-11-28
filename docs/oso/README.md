@@ -9,7 +9,7 @@ Nov 28, 2026 · @claude
 | 순서 | 문서 | 내용 | 상태 |
 | --- | --- | --- | --- |
 | 1 | `OSO_PLAN.md` | 단계(P0~P9)·공통 규칙·통과 조건·게임 내 시험표·위험 | 단계별 진행 표시 |
-| 2 | `OSO_DECISIONS.md` | 사용자 결정 A1~A45(명세와 다른 점, 구현 중 질문) | 열린 문제 없음 |
+| 2 | `OSO_DECISIONS.md` | 사용자 결정 A1~A60(명세와 다른 점, 구현 중 질문) | 열린 문제 없음 |
 | 3 | `OSO_01_SYSTEM_ARCHITECTURE.md` | 결정 반영 설계(범위·식별·모집·승급·주둔군·시설·재정·UI·세이브·순찰대·밸런스) | 0절에 구현하며 바뀐 점 |
 | 4 | 기능 문서 `OSO_02`~`OSO_06` | 구현된 규칙·화면·버튼 계약·확인 | 아래 표 |
 | 5 | `OSO_13_IMPLEMENTATION_LOG.md` | 단계별 수정 파일·txt 변경·단위 시험·게임 내 시험·발견·미해결 | P1~P8 |
@@ -28,6 +28,9 @@ Nov 28, 2026 · @claude
 | `OSO_07_TRAINING.md` | 훈련 대상, 자동 승급, 훈련 화면 | P7 |
 | `OSO_08_ARMORY_LOGISTICS.md` | 창고(전리품 화면), 마구간·보급창고(UIS 진입 인자) | P7 |
 | `OSO_09_PATROL.md` | 순찰대 목록·귀환·해산 | P8 |
+| `OSO_00C_PLAN_DOC_GAPS.md` | 사용자 계획서 대비 누락 점검(G1~G16) | — |
+| `OSO_14_SETTINGS.md` | 수치 설정(공용 파일) | P10 |
+| `OSO_15_ORDER_PATROL.md` | 지휘부·기사단 순찰대 | P11 |
 | `OSO_10_UI_UX.md` | 화면 좌표·조작·확인 패널·슬롯 배치·글자 폭 | P1~P8 |
 | `OSO_11_SAVE_COMPATIBILITY.md` | 변수·병종·슬롯·단순 트리거 배치, 초기화 | P1~P8 |
 | `OSO_13_IMPLEMENTATION_LOG.md` | 구현 기록 | P1~P8 |

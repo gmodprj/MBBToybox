@@ -35,6 +35,9 @@ Nov 28, 2026 · @claude
 | 2032~2035 | `oso_build_fac`·`oso_build_lv`·`oso_build_paid`·`oso_build_done` | 0 | 공사 중 시설·목표 등급·낸 비용·완공 시각(시간) (P5) |
 | 2036 | `oso_fc_sel` | 0 | 시설 화면 선택(1~8) (P5) |
 | 2037 | `oso_train_target` | 0 | 훈련 대상 0 전체·1 보병·2 기병·3 궁병 (P7) |
+| 2043~2127 | `oso_c_<키>` 85개 | `osoconfig` 파일 또는 `oso.json` | 수치 설정 (P10) |
+| 2128 | `oso_lv_command` | 0 | 지휘부 등급 (P11) |
+| 2129~2143 | `oso_c_command_*`·`oso_c_op_*` 15개 | 위와 같음 | 지휘부·순찰대 설정 (P11) |
 | 2038~2042 | `oso_ap_on`·`oso_ap_day`·`oso_ap_cap`·`oso_ap_maxlv`·`oso_ap_excl` | 0·20·5000·0·0(초기화 2) | 자동 승급 켜기·하루 인원·비용 상한·결과 최대 레벨·제외 병종 (P7) |
 
 ## 3. 병종 슬롯
@@ -75,6 +78,8 @@ Nov 28, 2026 · @claude
 | 기존 병종·변수 번호 불변, 새 변수 번호 = base | 단위 시험 `test_oso.py` 항등 |
 | 초기화 한 번만, `oso_off` 보존 | 단위 시험 해석기 |
 | OSO 이전 세이브 로드 | `OSO_13_IMPLEMENTATION_LOG.md` P1~P5 게임 내 시험(변수를 더한 뒤에도 같은 세이브 정상) |
+
+P10은 보관 병종 7개(`trp_oso_store_4~10`), P11은 파티 틀 `pt_oso_patrol`과 3시간 단순 트리거를 각 목록 끝에 더했다. 순찰대 기록은 `trp_oso_store_1` 슬롯 500~559, 화면 468~499·560~580.
 
 P6은 변수·병종·단순 트리거를 더하지 않았다(`oso_suspended`는 P1부터 있음, 슬롯 281만 새로 씀).
 
