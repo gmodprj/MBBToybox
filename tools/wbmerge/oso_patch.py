@@ -1,0 +1,370 @@
+"""기사단 요새 통합 운영(OSO) 생성기(빌드 16단계, docs/oso/OSO_01_SYSTEM_ARCHITECTURE.md). 15단계(보석 주머니) 뒤 모듈의 txt에 붙인다.
+
+16단계인 이유: 새 전역 변수를 붙이므로 14단계 FIX-4 표식(pf_var_layout_v2, 변수 목록 끝)보다 뒤여야 하고,
+15단계 보석 주머니의 변수 배치(qualis_layout.json base 1900) 뒤에 둔다(docs/qualis-stack-design.md 8절과 같은 이유).
+
+사용: py -I -X utf8 oso_patch.py <입력 모듈> <출력 폴더> [--config <oso.json>] [--layout <oso_layout.json>] [--update-layout] [--log <로그 json>]
+
+P1(기반) 범위:
+- 사용 조건 검사 oso_validate <모드>: reg0 = 0(사용 가능) 또는 사유(1 꺼짐, 2 기사단장 아님, 3 일반 기사단 아님(CKO 포함),
+  4 요새 세력 불일치, 5 기사단장 계급 아님, 6 재건 중). 사유 0·6이면 reg1 기사, reg2 하사관, reg3 세력.
+  모드 1이면 reg4·reg5 = 원본 get_knighthood_order_info의 reg21·reg22(변환 원본 병종). reg21~23은 되돌린다(s6~s8은 원본 스크립트가 바꿈).
+- 요새 메뉴(menu_stronghold): '떠나기'(mno_town_leave) 앞에 선택지 2개.
+  '기사단 본부'(사유 0) → prsnt_oso_hq, '주둔군 관리 (현재/한도)'(사유 0·6) → 엔진 교환 화면(성 주둔군과 같은 확장 표식).
+  머리 끝: 재건 중이면 설명 문구 끝에 남은 일수.
+- 화면: prsnt_oso_hq(요약 + 기능 버튼 11개는 '준비 중' 안내 + 요새 메뉴로), prsnt_oso_settings(켜기 체크박스, 모드 옵션에서 진입).
+  모드 옵션 화면(prsnt_mod_options)에 '기사단 요새' 버튼.
+- 초기화 oso_init(game_start·wse_savegame_loaded 끝): oso_version < 1이면 기본값(병영 1, 나머지 0, 자금 0, 정지 0, oso_last_day = 오늘).
+  oso_off는 건드리지 않는다(0 = 켬. 기존 세이브의 새 변수는 0이라 켜진 상태로 시작, A14).
+- 보관 병종 trp_oso_store_1~3(병종 목록 끝, trp_temp_troop을 본뜸): 슬롯 = 화면·기록·캐시, 인벤토리 = 창고 쪽(P5).
+- 새 변수는 배치 고정 파일(oso_layout.json)의 base 뒤(세이브 호환). 이미 적용된 입력은 거부, 게임 Modules 아래로는 출력하지 않는다.
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens  # noqa: E402
+from port_items import split_tail, PortError, KINDS  # noqa: E402
+from pf_settings import txt, font_ok  # noqa: E402
+from pf_hooks import assemble  # noqa: E402
+
+DEF_CONFIG = os.path.join(HERE, 'oso.json')
+DEF_LAYOUT = os.path.join(HERE, 'oso_layout.json')
+BASE_DEFAULT = 2000
+VERSION = 1
+FACILITIES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin']
+VARS = ['oso_version', 'oso_off', 'oso_funds', 'oso_last_day', 'oso_suspended'] + [f'oso_lv_{f}' for f in FACILITIES] + ['oso_ui_open']
+STORES = ['trp_oso_store_1', 'trp_oso_store_2', 'trp_oso_store_3']
+STORE = STORES[0]
+UI_SLOT = 0                    # trp_oso_store_1 슬롯 0~99: 화면 오버레이 번호(OSO_11 2절)
+MENU, ANCHOR = 'menu_stronghold', 'mno_town_leave'
+MENU_OPTIONS_EXPECT = 15       # 2026-11-28 실측. 다르면 다른 생성기가 요새 메뉴를 바꾼 것이니 멈춘다
+HQ, SETTINGS, HOOK_PRSNT = 'prsnt_oso_hq', 'prsnt_oso_settings', 'prsnt_mod_options'
+NEW_PRSNT = [HQ, SETTINGS]
+NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit']
+OPEN_BUTTON = (500, 64)        # 모드 옵션: 'pandol 기능'(200, 24), '완료'(500, 24), 'Pendor Tweaks'(800, 24) 위 줄
+SH = 'p_snake_stronghold'
+GM_QUEST = 'qst_order_grandmaster'
+REBUILD_VAR = 'order_stronghold_upgrade_days'
+EXCHANGE_FLAG = ('trp_quick_battle_6_player', 406, 12)   # 교환 화면 확장 표식(성 주둔군 선택지와 같은 값)
+SLOT_ORDER, SLOT_RANK = 162, 72                           # trp_player 소속 기사, 세력 계급
+ELSE = 'else_try_begin'
+TF_CENTER, TF_LEFT, TF_OUTLINE = 16, 0, 65536
+FEATURES = [('recruit', '모집소'), ('promote', '승급소'), ('garrison', '주둔군'), ('training', '훈련'), ('facility', '시설'),
+            ('finance', '재정'), ('storage', '창고'), ('stable', '마구간'), ('supply', '보급'), ('patrol', '순찰대'), ('report', '보고서')]
+TEXTS = [
+    ('opt_hq', '기사단 본부'),
+    ('opt_garrison', '주둔군 관리 ({reg1}/{reg2})'),
+    ('rebuild', '{s4}^^요새 재건이 끝날 때까지 {reg1}일 남았습니다. 그동안은 주둔군 관리만 할 수 있습니다.'),
+    ('hq_title', '기사단 본부'),
+    ('hq_head', '{s1} 기사단장'),
+    ('hq_funds', '기사단 자금 {reg1} 데나르'),
+    ('hq_garrison', '주둔군 {reg1}/{reg2}명'),
+    ('hq_troops', '기사 {s2}, 하사관 {s3}'),
+    ('hq_convert', '변환 원본: 기사 <- {s4}, 하사관 <- {s5}'),
+    ('hq_build_none', '건설: 진행 중인 공사 없음'),
+    ('hq_patrol', '순찰대 {reg1}/{reg2}개'),
+    ('hq_ok', '시설 상태: 정상'),
+    ('hq_suspended', '시설 상태: 유지비 부족으로 효과 정지'),
+    ('hq_status', '기능 버튼을 누르면 해당 화면으로 갑니다.'),
+    ('hq_soon', '{s0}: 준비 중인 기능입니다(다음 단계에서 열림).'),
+    ('hq_back', '요새 메뉴로'),
+    ('set_title', '기사단 요새 설정'),
+    ('set_on', '기사단 요새 기능 사용'),
+    ('set_note', '끄면 요새 메뉴의 기사단 본부와 주둔군 관리 선택지가 사라집니다. 시설 등급과 자금은 그대로 남습니다.'),
+    ('set_done', '완료'),
+    ('open', '기사단 요새'),
+] + [(f'f_{k}', v) for k, v in FEATURES]
+
+
+def load_json(path):
+    if path and os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    return None
+
+
+def check_config(cfg):
+    fac = cfg['facilities']
+    if sorted(fac) != sorted(FACILITIES):
+        raise PortError(f'oso.json 시설 목록이 생성기와 다르다: {sorted(fac)}')
+    b = fac['barracks']
+    lim = [b['limit'].get(str(lv)) for lv in range(1, b['max'] + 1)]
+    if None in lim or any(x <= 0 for x in lim) or lim != sorted(lim):
+        raise PortError(f'oso.json 병영 한도가 등급 1~{b["max"]}에 맞지 않거나 줄어든다: {lim}')
+    return lim
+
+
+def script_bodies(cfg, lim):
+    validate = [
+        'store_script_param_1 :l0', 'assign :l1 0',
+        f'troop_get_slot :l2 trp_player {SLOT_ORDER}', 'store_faction_of_troop :l3 :l2', f'store_faction_of_party :l4 {SH}',
+        'try_begin', '!eq oso_off 0', 'assign :l1 1',
+        ELSE, f'!quest_slot_eq {GM_QUEST} 11 6', 'assign :l1 2',
+        ELSE, '!is_between :l2 trp_dragon_knight trp_player_knight', 'assign :l1 3',
+        ELSE, '!eq :l3 :l4', 'assign :l1 4',
+        ELSE, f'!faction_slot_eq :l3 {SLOT_RANK} 7', 'assign :l1 5',
+        ELSE, f'gt {REBUILD_VAR} 0', 'assign :l1 6',
+        'end_try',
+        'assign reg0 :l1', 'assign reg1 0', 'assign reg2 0', 'assign reg3 0', 'assign reg4 0', 'assign reg5 0',
+        'try_begin', 'eq :l1 6', 'assign :l1 0', 'end_try',
+        'try_begin', 'eq :l1 0',
+        'assign reg1 :l2', 'store_sub reg2 :l2 trp_dragon_knight', 'val_add reg2 trp_dragon_drake', 'assign reg3 :l3',
+        'try_begin', 'eq :l0 1',
+        'assign :l5 reg21', 'assign :l6 reg22', 'assign :l7 reg23',
+        'call_script get_knighthood_order_info :l2', 'assign reg4 reg21', 'assign reg5 reg22',
+        'assign reg21 :l5', 'assign reg22 :l6', 'assign reg23 :l7',
+        'end_try', 'end_try']
+    init = ['try_begin', '!ge oso_version 1',
+            'assign oso_funds 0', 'assign oso_suspended 0',
+            *[f'assign oso_lv_{f} {cfg["facilities"][f]["start"]}' for f in FACILITIES],
+            'store_current_day :l0', 'assign oso_last_day :l0', f'assign oso_version {VERSION}', 'end_try']
+    limit = ['assign :l0 oso_lv_barracks', f'val_clamp :l0 1 {len(lim) + 1}', f'assign reg0 {lim[0]}']
+    for lv, n in enumerate(lim[1:], 2):
+        limit += ['try_begin', f'eq :l0 {lv}', f'assign reg0 {n}', 'end_try']
+    return dict(oso_validate=validate, oso_init=init, oso_garrison_limit=limit)
+
+
+def build(src, out, cfg, layout=None):
+    so, oo = os.path.normcase(os.path.abspath(src)), os.path.normcase(os.path.abspath(out))
+    if oo == so or oo.startswith(so + os.sep) or os.sep + 'modules' + os.sep in oo + os.sep:
+        raise PortError(f'출력 폴더가 입력 안이거나 게임 Modules 아래다: {out}')
+    lim = check_config(cfg)
+    os.makedirs(out, exist_ok=True)
+    for f in os.listdir(src):
+        if f.endswith('.txt'):
+            shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
+    N = load_names(out)
+    if any(x in N['script'] for x in NEW_SCRIPTS) or any(x in N['trp'] for x in STORES) or any(v.startswith('oso_') for v in N['var']):
+        raise PortError('이미 OSO가 적용된 입력이다')
+    need = [('menu', MENU), ('script', 'game_start'), ('script', 'wse_savegame_loaded'), ('script', 'get_knighthood_order_info'),
+            ('prsnt', HOOK_PRSNT), ('p', SH), ('qst', GM_QUEST), ('var', REBUILD_VAR), ('trp', 'trp_player'), ('trp', 'trp_temp_troop'),
+            ('trp', 'trp_dragon_knight'), ('trp', 'trp_kraken_knight'), ('trp', 'trp_player_knight'), ('trp', 'trp_dragon_drake'),
+            ('trp', EXCHANGE_FLAG[0]), ('pt', 'pt_stronghold_patrol')]
+    for kind, name in need:
+        if name not in N[kind]:
+            raise PortError(f'입력에 {name}이 없다')
+    T = N['trp']
+    if T.index('trp_player_knight') != T.index('trp_kraken_knight') + 1 or T.index('trp_kraken_knight') - T.index('trp_dragon_knight') != 18:
+        raise PortError('기사단 기사 병종 배열(19개 + CKO)이 예상과 다르다')
+    bad = [t for _, t in TEXTS if not font_ok(t)]
+    if bad:
+        raise PortError(f'글꼴에 없는 문자: {bad}')
+    mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}
+    for m in ('mesh_load_window', 'mesh_checkbox_off', 'mesh_checkbox_on'):
+        if m not in mesh:
+            raise PortError(f'입력에 {m}이 없다')
+
+    # ---- 변수(배치 고정)
+    n_in = len(N['var'])
+    lay = layout or dict(base=BASE_DEFAULT, vars=[])
+    if n_in > lay['base']:
+        raise PortError(f'입력 변수 {n_in}개가 배치 base {lay["base"]}를 넘는다 — 앞 단계 변수가 늘었다. 배치를 새로 정하기 전 확인')
+    if lay['vars'] != VARS[:len(lay['vars'])]:
+        raise PortError('배치 파일의 변수 순서가 생성기와 다르다(세이브 호환)')
+    order = list(lay['vars']) + [v for v in VARS if v not in lay['vars']]
+    pads = [f'oso_pad_{i}' for i in range(lay['base'] - n_in)]
+    VL = read_lines(os.path.join(out, 'variables.txt')); vb, vt = split_tail(VL)
+    write_lines(os.path.join(out, 'variables.txt'), vb + pads + order + [''] * max(vt, 1))
+
+    # ---- 보관 병종(목록 끝): trp_temp_troop 레코드를 본떠 이름만 바꿈
+    TL = read_lines(os.path.join(out, 'troops.txt')); tb, tt = split_tail(TL)
+    if int(tb[1].strip()) != len(T):
+        raise PortError('troops.txt 개수가 이름표와 다르다')
+    k = [i for i, x in enumerate(tb) if x.split()[:1] == ['trp_temp_troop']]
+    if len(k) != 1:
+        raise PortError('trp_temp_troop 위치가 하나가 아니다')
+    rec = tb[k[0]:k[0] + 6]
+    if rec[1].split()[0::2].count('-1') != len(rec[1].split()[0::2]) or rec[0].split()[8:10] != ['0', '0']:
+        raise PortError('trp_temp_troop이 빈 보관 병종이 아니다(장비·승급 있음)')
+    for j, name in enumerate(STORES, 1):
+        h = rec[0].split(); h[0] = name; h[1] = h[2] = f'OSO_Store_{j}'
+        tb += [''] + [' '.join(h)] + rec[1:]
+    tb[1] = tb[1].replace(tb[1].strip(), str(len(T) + len(STORES)))
+    write_lines(os.path.join(out, 'troops.txt'), tb + [''] * max(tt, 1))
+
+    # ---- 조립기
+    amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k2: list(v) for k2, v in N.items()}
+    amod.N['var'] = list(N['var']) + pads + order
+    amod.N['trp'] = list(T) + STORES
+    amod.N['qstr'] = list(N['qstr']) + [f'qstr_oso_{k2}' for k2, _ in TEXTS]
+    amod.N['script'] = list(N['script']) + NEW_SCRIPTS
+    amod.N['prsnt'] = list(N['prsnt']) + NEW_PRSNT
+    asm = lambda lines, where: assemble(lines, amod, where)  # noqa: E731
+    line = lambda lines, where: ' ' + ' '.join(block_tokens(asm(lines, where))) + ' '  # noqa: E731
+
+    # ---- 빠른 문자열
+    QL = read_lines(os.path.join(out, 'quick_strings.txt')); qb, qt = split_tail(QL)
+    if int(qb[0].strip()) != len(N['qstr']):
+        raise PortError('quick_strings.txt 개수가 이름표와 다르다')
+    qb[0] = qb[0].replace(qb[0].strip(), str(len(N['qstr']) + len(TEXTS)))
+    write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso_{k2} {txt(v)}' for k2, v in TEXTS] + [''] * max(qt, 1))
+
+    # ---- 스크립트
+    SL = read_lines(os.path.join(out, 'scripts.txt')); sb, st = split_tail(SL)
+    if int(sb[1].strip()) != len(N['script']):
+        raise PortError('scripts.txt 개수가 이름표와 다르다')
+    for name in ('game_start', 'wse_savegame_loaded'):
+        h = [i for i, x in enumerate(sb) if x.split()[:1] == [name] and len(x.split()) == 2]
+        if len(h) != 1:
+            raise PortError(f'스크립트 {name} 위치 {len(h)}개(1개여야 함)')
+        t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
+        if end != len(t):
+            raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
+        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_init'], name))) + ' '
+    bodies = script_bodies(cfg, lim)
+    for n in NEW_SCRIPTS:
+        sb += [f'{n} -1', line(bodies[n], n)]
+    sb[1] = sb[1].replace(sb[1].strip(), str(len(N['script']) + len(NEW_SCRIPTS)))
+    write_lines(os.path.join(out, 'scripts.txt'), sb + [''] * max(st, 1))
+
+    # ---- 요새 메뉴: 머리 끝 재건 문구, 떠나기 앞 선택지 2개
+    ML = read_lines(os.path.join(out, 'menus.txt')); mb, mt = split_tail(ML)
+    i = [j for j, x in enumerate(mb) if x.split()[:1] == [MENU]]
+    if len(i) != 1:
+        raise PortError(f'{MENU} 위치 {len(i)}개')
+    i = i[0]; t = mb[i].split(); head, j = parse_block(t, 4); n_opt = int(t[-1])
+    if j != len(t) - 1 or n_opt != MENU_OPTIONS_EXPECT:
+        raise PortError(f'{MENU} 구조가 예상과 다르다(선택지 {n_opt}개, 예상 {MENU_OPTIONS_EXPECT})')
+    head += asm(['call_script oso_validate 0',
+                 'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try'], 'menu head')
+    mb[i] = ' '.join(t[:4] + block_tokens(head) + [str(n_opt + 2)])
+    if mb[i + 1].split().count(ANCHOR) != 1:
+        raise PortError(f'{MENU}에 {ANCHOR}가 하나가 아니다')
+    blk = lambda lines, w: ' '.join(block_tokens(asm(lines, w)))  # noqa: E731
+    hq_cond = blk(['call_script oso_validate 0', 'eq reg0 0'], 'hq cond')
+    hq_cons = blk([f'start_presentation {HQ}'], 'hq cons')
+    g_cond = blk(['call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', 'eq :l0 6', 'assign :l0 0', 'end_try', 'eq :l0 0',
+                  f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1'], 'garrison cond')
+    g_cons = blk([f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
+                 'garrison cons')
+    opts = (f'mno_oso_hq {hq_cond} {txt(TEXTS[0][1])} {hq_cons} . '
+            f'mno_oso_garrison {g_cond} {txt(TEXTS[1][1])} {g_cons} . ')
+    s = ' ' + mb[i + 1] + ' '; pos = s.index(f' {ANCHOR} ') + 1
+    mb[i + 1] = (s[:pos] + opts + s[pos:])[1:-1]
+    write_lines(os.path.join(out, 'menus.txt'), mb + [''] * max(mt, 1))
+
+    # ---- 화면
+    def place(x, y, ov='reg20'):
+        return [f'position_set_x 1 {x}', f'position_set_y 1 {y}', f'overlay_set_position {ov} 1']
+
+    def text(q, x, y, flags=TF_LEFT):
+        return [f'create_text_overlay reg20 qstr_oso_{q} {flags}', *place(x, y)]
+
+    def keep(slot):
+        return [f'troop_set_slot {STORE} {UI_SLOT + slot} reg20']
+
+    trig = lambda iv, lines, w: f'{iv}  ' + ' '.join(block_tokens(asm(lines, w))) + ' '  # noqa: E731
+    # 본부: 머리(기사단·자금·주둔), 요약, 기능 버튼 11개(4열), 상태 줄, 요새 메뉴로
+    hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
+          'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
+          *text('hq_title', 500, 690, TF_CENTER | TF_OUTLINE),
+          'str_store_faction_name 1 :l12', *text('hq_head', 60, 640),
+          'assign reg1 oso_funds', *text('hq_funds', 60, 605),
+          f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1',
+          *text('hq_garrison', 560, 605),
+          'str_store_troop_name 2 :l10', 'str_store_troop_name 3 :l11', *text('hq_troops', 60, 545),
+          'str_store_troop_name 4 :l13', 'str_store_troop_name 5 :l14', *text('hq_convert', 60, 515),
+          *text('hq_build_none', 60, 485),
+          'store_num_parties_of_template :l2 pt_stronghold_patrol', 'assign reg1 :l2', f'assign reg2 {cfg["patrol_max"]}',
+          *text('hq_patrol', 60, 455),
+          'try_begin', 'eq oso_suspended 0', *text('hq_ok', 60, 425), ELSE, *text('hq_suspended', 60, 425), 'end_try']
+    for n, (key, _) in enumerate(FEATURES):
+        x, y = 140 + 240 * (n % 4), 350 - 60 * (n // 4)
+        hq += [f'create_game_button_overlay reg20 qstr_oso_f_{key}', *place(x, y), *keep(n)]
+    hq += [*text('hq_status', 500, 140, TF_CENTER), *keep(20),
+           'create_game_button_overlay reg20 qstr_oso_hq_back', *place(500, 24), *keep(21)]
+    hq_run = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
+    hq_ev = ['store_trigger_param_1 :l0',
+             f'troop_get_slot :l1 {STORE} {UI_SLOT + 21}', f'troop_get_slot :l2 {STORE} {UI_SLOT + 20}',
+             'try_begin', 'eq :l0 :l1', 'presentation_set_duration 0', 'end_try',
+             # 버튼마다 분기(빠른 문자열 번호를 계산해 쓰지 않는다: 계산값의 종류 표시 처리가 실측되지 않음)
+             *[x for n, (key, _) in enumerate(FEATURES) for x in (
+                 f'troop_get_slot :l5 {STORE} {UI_SLOT + n}', 'try_begin', 'eq :l0 :l5', f'str_store_string 0 qstr_oso_f_{key}',
+                 'str_store_string 0 qstr_oso_hq_soon', 'overlay_set_text :l2 0', 'end_try')]]
+    # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
+    st_load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
+               *text('set_title', 500, 690, TF_CENTER | TF_OUTLINE),
+               f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(250, 560), *keep(30),
+               'store_sub :l0 1 oso_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
+               *text('set_on', 290, 555),
+               *text('set_note', 250, 500), 'position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size reg20 1',
+               'create_game_button_overlay reg20 qstr_oso_set_done', *place(500, 24), *keep(31)]
+    back = f'start_presentation {HOOK_PRSNT}'
+    st_run = ['try_begin', 'key_clicked 1', back, 'end_try']
+    st_ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
+             f'troop_get_slot :l2 {STORE} {UI_SLOT + 30}', f'troop_get_slot :l3 {STORE} {UI_SLOT + 31}',
+             'try_begin', 'eq :l0 :l2', 'store_sub oso_off 1 :l1', 'val_clamp oso_off 0 2',
+             ELSE, 'eq :l0 :l3', back, 'end_try']
+    PL = read_lines(os.path.join(out, 'presentations.txt')); pb, pt = split_tail(PL)
+    if int(pb[1].strip()) != len(N['prsnt']):
+        raise PortError('presentations.txt 개수가 이름표와 다르다')
+    pb[1] = pb[1].replace(pb[1].strip(), str(len(N['prsnt']) + len(NEW_PRSNT)))
+    for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev))):
+        pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
+               trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
+    pb, _ = split_tail(pb)
+    # 모드 옵션 화면에 버튼(Pendor Tweaks·pandol 기능과 같은 방식: 불러오기 끝에 버튼, 이벤트 앞에 분기)
+    h = [k2 for k2, x in enumerate(pb) if x.split()[:1] == [HOOK_PRSNT]]
+    if len(h) != 1:
+        raise PortError(f'{HOOK_PRSNT} 위치 {len(h)}개')
+    h = h[0]; nt = int(pb[h].split()[3]); nh = 0
+    for k2 in range(h + 1, h + 1 + nt):
+        t = pb[k2].split(); iv = t[0]; ops, end = parse_block(t, 1)
+        if end != len(t):
+            raise PortError(f'{HOOK_PRSNT} 트리거 구조가 예상과 다르다')
+        if float(iv) == -60.0:
+            ops += asm(['create_game_button_overlay oso_ui_open qstr_oso_open', 'position_set_x 1 %d' % OPEN_BUTTON[0],
+                        'position_set_y 1 %d' % OPEN_BUTTON[1], 'overlay_set_position oso_ui_open 1'], 'mod options load')
+        elif float(iv) == -62.0:
+            first = asm(['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1'], 'mod options event')
+            if ops[:2] != first:
+                raise PortError(f'{HOOK_PRSNT} 이벤트 트리거 시작이 예상과 다르다')
+            ops = ops[:2] + asm(['try_begin', 'eq :l0 oso_ui_open', f'start_presentation {SETTINGS}', 'end_try'], 'mod options event') + ops[2:]
+        else:
+            continue
+        pb[k2] = f'{iv}  ' + ' '.join(block_tokens(ops)) + ' '; nh += 1
+    if nh != 2:
+        raise PortError(f'{HOOK_PRSNT} 훅 위치 {nh}/2')
+    write_lines(os.path.join(out, 'presentations.txt'), pb + [''] * max(pt, 1))
+
+    return dict(version=VERSION, vars=dict(base=lay['base'], order=order, pads=len(pads)), troops=STORES, scripts=NEW_SCRIPTS,
+                presentations=NEW_PRSNT, menu=dict(menu=MENU, before=ANCHOR, options=['mno_oso_hq', 'mno_oso_garrison']),
+                barracks_limit=lim, layout=dict(base=lay['base'], vars=order))
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument('src'); a.add_argument('out')
+    a.add_argument('--config', default=DEF_CONFIG); a.add_argument('--layout', default=DEF_LAYOUT)
+    a.add_argument('--update-layout', action='store_true'); a.add_argument('--log')
+    o = a.parse_args()
+    cfg = load_json(o.config)
+    if cfg is None:
+        print('중단: 설정 파일 없음', o.config); sys.exit(1)
+    lay = load_json(o.layout)
+    try:
+        log = build(o.src, o.out, cfg, lay)
+    except PortError as e:
+        print('중단:', e); sys.exit(1)
+    print(f'  OSO P1: 변수 base {log["vars"]["base"]}(채움 {log["vars"]["pads"]}) + {len(log["vars"]["order"])}개, 병종 +{len(log["troops"])}, '
+          f'스크립트 {len(log["scripts"])}개, 화면 {len(log["presentations"])}개, 요새 메뉴 선택지 +2, 병영 한도 {log["barracks_limit"]}')
+    if log['layout'] != lay:
+        grown = lay is None or (log['layout']['base'] == lay['base'] and log['layout']['vars'][:len(lay['vars'])] == lay['vars'])
+        if o.update_layout and grown:
+            with open(o.layout, 'w', encoding='utf-8') as f:
+                json.dump(log['layout'], f, ensure_ascii=False, indent=1); f.write('\n')
+            print('  배치 고정 목록 갱신:', o.layout)
+        else:
+            print('  주의: 배치 고정 목록과 다름(--update-layout으로 저장). 세이브 호환을 위해 목록을 커밋할 것')
+    if o.log:
+        with open(o.log, 'w', encoding='utf-8') as f:
+            json.dump(log, f, ensure_ascii=False, indent=1)
+
+
+if __name__ == '__main__':
+    main()
