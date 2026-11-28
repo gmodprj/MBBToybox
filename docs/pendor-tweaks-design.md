@@ -376,6 +376,73 @@ Nov 24, 2026 · @claude
 
 출처(16절 추가): [Raiderking — 전투 규모 늘리기](https://raiderking.com/mount-and-blade-warband-how-to-increase-battle-size/), [ModDB — 600 battle size patch](https://www.ModDB.com/games/mount-blade-warband/addons/600-battle-size-patch-for-bannerpage), [Warband battle size changer](https://sourceforge.net/app/warband-battle-size-changer/), [Warband Script Enhancer 2 포럼](https://forums.taleworlds.com/index.php/topic,384882.0.html) (모두 커뮤니티 자료, 2026-11-26 검색).
 
+## 17. 영지 건설 시간·기사단 요새 재건 기간 (2026-11-28 설계, 구현 전)
+
+사용자 지시(2026-11-28): (1) 도시·성·마을 건설물의 건설 시간 배율, (2) 기사단 요새 재건 기간(기본 2개월)을 1일~2개월로 조절. 아래 지점은 설치본 `Modules\Prophesy of Pendor Complete`(`build\iphead_full`)를 `pf_hooks.Module`로 해석한 결과다. 작업 순서는 `docs/ptw-build-time-plan.md`.
+
+### 17-1. 건설 시간 — 실측
+
+| 단계 | 지점 | 내용 |
+| --- | --- | --- |
+| 기본 비용 | `get_improvement_details`(param 1 건물, param 2 영지) | 건물마다 `reg10`(예: 시장 10000, 대성당 20000), 끝에서 x80/100. 영지 종류는 파티 슬롯 0: 4 마을, 2 성, 그 밖(3) 도시 |
+| 일수 계산·표시 | `menu_center_improve` 자기 조건 블록(머리) | `:l0` = 비용, 레벨 2 이상이면 x레벨/10(`reg7` 수리 여부) → 영지 관리인(파티 슬롯 293)의 공학 스킬로 x(20-공학)/20 → **`:l5` = 비용/300 + 3, x67/80** → `assign reg5 :l0`(비용), **`assign reg6 :l5`(일수, 화면 `{reg6} days`)** |
+| 시작 | 같은 메뉴 `mno_improve_cont` 결과 | 소지금 차감, 파티 슬롯 124 = 건물, `store_mul :l1 reg6 24` + 현재 시각 → 슬롯 125 = 끝나는 시각(시간) |
+| 진행 표시 | `menu_center_manage` 머리 | (슬롯 125 - 현재 시각)/24, 최소 1일 |
+| 완료 | 단순 트리거 #76(12시간마다) | `p_town_1`~`p_salt_mine` 전체, 현재 시각 >= 슬롯 125면 수입 반영·슬롯 124 = 0·완료 메시지(플레이어 영지만) |
+| 다른 시작 경로 | 슬롯 125를 쓰는 곳은 위 결과 하나뿐(스크립트·메뉴·단순 트리거·트리거·대화 전수 검색) | AI 영주의 건설 경로 없음. Enhanced의 원격 영지 개선 진입 대화는 통합 때 제외(4절 결정). `features.json`(pandol 기능)에 이 메뉴를 건드리는 정의 없음 |
+
+결론: 일수는 메뉴 머리의 `:l5` 한 곳에서 정해지고, 표시(`reg6`)·실제 끝나는 시각(결과의 `reg6 x 24`)·진행 표시가 모두 이 값을 따른다. **`assign reg6 :l5` 직전에 `:l5`를 보정하면 표시와 실제가 함께 맞는다.**
+
+### 17-2. 건설 시간 — 설정
+
+| 키 | 이름(화면) | 종류·기본·범위 | 훅 |
+| --- | --- | --- | --- |
+| `build_time_town_pct` | 도시 건설 시간 % | pct 100, 1~40000 | `menu_center_improve` before `assign reg6 :l5`, when `party_slot_eq g_encountered_party 0 3` |
+| `build_time_castle_pct` | 성 건설 시간 % | pct 100, 1~40000 | 같은 곳, when `!party_slot_eq g_encountered_party 0 3`·`!party_slot_eq g_encountered_party 0 4`(원본 `menu_center_manage`처럼 도시·마을이 아니면 성) |
+| `build_time_village_pct` | 마을 건설 시간 % | pct 100, 1~40000 | 같은 곳, when `party_slot_eq g_encountered_party 0 4` |
+
+- 보정 연산(custom): `gt $V 0`, `!eq $V 100`, `val_mul :l5 $V`, `val_add :l5 99`, `val_div :l5 100`, `val_max :l5 1` — **올림, 최소 1일**. 최소 1일인 까닭: 완료 판정이 12시간마다라 하루보다 짧은 단위는 의미가 없고, 0일은 화면 문구(`0 days`)가 어색하다.
+- 묶음 `영지 건설`(새 cat). 적용 시점 `새 건설부터`. **이미 진행 중인 건설은 끝나는 시각이 저장되어 있어 바뀌지 않는다.**
+- 하나의 공통 배율 대신 3개로 나눈 까닭: 요청 문구가 도시·성·마을을 나눠 적었고, 같은 지점에 조건만 다르게 3번 넣으면 되어 비용 차이가 없다. 셋을 같은 값으로 두면 공통 배율과 같다.
+- 메뉴 훅은 이미 있다(`menu` 대상, 자기 조건 블록만). 같은 기준 연산에 before 훅 3개를 넣어도 넣은 블록에 기준 연산이 없어 유일성 검사가 유지된다. **생성기 변경 없음.**
+- 비용(`reg5`)은 건드리지 않는다. 공학 스킬이 일수를 줄이는 원래 계산은 그대로이고, 배율은 그 결과에 곱한다.
+
+### 17-3. 기사단 요새 재건 — 실측
+
+| 단계 | 지점 | 내용 |
+| --- | --- | --- |
+| 계기 | 대화 `dlga_start:close_window.67`(기사단장 추대: 뱀 요새를 점령한 뒤 기사단에 보고, `qst_order_grandmaster` 슬롯 11 = 6) | 대사 끝에 '약 2개월 뒤 완공'. 결과에서 **`assign order_stronghold_upgrade_days 60`**, 요새 병력 배치 |
+| 진행 | 단순 트리거 #90(24시간마다) 첫 try | 퀘스트 슬롯 11 = 6이고 `gt order_stronghold_upgrade_days 0`이면 하루 빼고, 0이 되면 `p_snake_stronghold` 장면을 `scn_order_stronghold_exterior`·`scn_castle_6_interior`로, 메시지 `Your Order Stronghold has been fully rebuilt!`·종소리 |
+| 표시 | `menu_stronghold` 머리 | 퀘스트 슬롯 11 = 6이고 남은 일수 0이면 '완전히 재건된 요새' 설명 |
+| 다른 쓰기 | 전수 검색 결과 위 대화 하나만 값을 쓴다 | — |
+
+### 17-4. 기사단 요새 재건 — 설정
+
+| 키 | 이름(화면) | 종류·기본·범위 | 훅 |
+| --- | --- | --- | --- |
+| `stronghold_rebuild_days` | 기사단 요새 재건 기간(일, 원본 60) | val 60, 1~60 | 단순 트리거(#90) before `gt order_stronghold_upgrade_days 0`, custom: `gt $V 0`, `gt order_stronghold_upgrade_days $V`, `assign order_stronghold_upgrade_days $V` |
+
+- 방식: 대화가 60을 넣는 것은 그대로 두고, **매일 줄이기 직전에 남은 일수를 설정 값 이하로 자른다.** 그래서 대화 1줄을 고치지 않아도 되고, 재건이 이미 진행 중인 세이브에도 다음 날부터 적용된다(설정을 줄이면 남은 기간도 줄어듦, 늘려도 이미 줄어든 기간은 늘지 않음).
+- 1일로 두면: 추대 뒤 첫 일일 트리거에서 1로 잘리고 곧바로 0이 되어 완공(최대 24시간 뒤). 60이면 원본과 같다.
+- 묶음 기존 `기사단`(개인 기사단 주급 옆). 적용 시점 `다음 날(진행 중 포함)`.
+- 대사의 '약 2개월' 문구와 한국어 번역은 바꾸지 않는다(대화 문자열은 기능과 무관, 바꾸려면 `languages\en\dialogs.csv`·오버레이 대상이라 별도 결정).
+- **생성기 변경 필요**: 지금 훅 대상은 script·menu·prsnt뿐이다. `ptw_tweaks.py`에 `simple` 대상(before·after만)을 더한다. 위치는 번호가 아니라 **식별 연산을 가진 단순 트리거가 하나뿐인지**로 찾고(`"simple": "val_sub order_stronghold_upgrade_days 1"`처럼 적음), 간격이 `interval`(24)과 다르면 멈춘다. 단순 트리거 수·순서는 바뀌지 않는다. `ptw_tick`이 단순 트리거 #2를 고치는 것과 같은 파일이므로, 훅 편집을 먼저 쓰고 tick 편집이 파일을 다시 읽는 지금 순서를 유지한다.
+
+### 17-5. 공통
+
+- 변수: 설정 4개 x(`ptw_<키>`, `ptw_ui_<키>`) = 8개를 `tweaks_layout.json` 끝에 붙인다(빌드 `--update-layout`, 기존 세이브 값 위치 불변).
+- 저장 0 = 기본값(`ptw_validate`). 옛 세이브는 로드 때 100·60이 들어가 원본 동작.
+- 겹침: 17-1·17-3 지점을 바꾸는 기존 생성기(PCTF·pandol 기능·UIS·latefix)는 없다. 구현 때 10단계 출력 기준으로 기준 연산을 다시 확인한다(8절 규칙 2).
+- 화면 문구는 pandol 글꼴 범위(한글 2,350자 + ASCII)만 쓴다.
+
+### 17-6. 후속 후보 (사용자 결정, 이번 계획 밖)
+
+| 후보 | 실측 | 난점 |
+| --- | --- | --- |
+| 기사단 대장장이 제작 기간 | `dlga_order_blacksmith_1:order_blacksmith_2` 조건에서 품목별 3~25일(`assign order_blacksmith_days` 40여 곳, `val_add` 3곳), 단순 트리거 #90이 하루씩 줄임 | 상수가 많아 배율로 하려면 시작 값 기록용 변수가 필요. '최대 일수' 자르기 방식이면 요새와 같은 훅 하나 |
+| 기사단 병참관 말 준비 기간 | `dlga_order_quartermaster_1_b` 조건 `assign order_quartermaster_days 21`, 같은 트리거가 줄임 | 요새와 같은 자르기 방식으로 바로 가능 |
+| 숨은 야영지(옛 폐허) 재건 | `old_ruins_var`에 기간(대화 `val_add 14`)과 작업 단위(x100)를 함께 저장, 같은 트리거 | 값 인코딩이 섞여 있어 해석 후 결정 |
+
 ## 출처
 
 - 외부 초안: `Pendor_Tweaks_상세설계서_구현착수문서.md` v1.0 (2026-11-24, 사용자 제공)
