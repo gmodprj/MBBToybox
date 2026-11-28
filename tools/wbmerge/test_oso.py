@@ -1021,6 +1021,120 @@ def vm_p5_tests(out, cfg):
     check('건설: 훈련장 1등급, 완공까지 168시간' in [o[1] for o in vm.overlays.values()], '본부 건설 줄')
 
 
+# ---------------------------------------------------------------- 3-P6. 주간 정산
+def vm_p6_tests(out, cfg):
+    print('[3-P6] 해석기: 주간 정산·효과 정지·장부 넘김·정지 중 한도·화면')
+    vm = VM(out); T = vm.trp; trp = lambda n: T[n]  # noqa: E731
+    P = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations' and w in (O.HQ, O.FINANCE, O.FACILITY):
+            P.setdefault(w, []).append(ops)
+    daily_trig = [ops for f, w, ops in pa.walk(out) if f == 'simple_triggers'][-1]
+    head = next(ops for f, w, ops in pa.walk(out) if f == 'menus' and w == 'menu_stronghold')
+    g_s = [ops for f, w, ops in pa.walk(out) if w == 'menu_stronghold.mno_oso_garrison'][1]
+    sh, mp = vm.N['p'].index(O.SH), vm.N['p'].index('p_main_party')
+    fac = cfg['facilities']; lim = O.check_config(cfg)
+    pk, rec = trp('trp_phoenix_knight'), trp('trp_rav_recruit')
+    logkind = lambda j: vm.tslots.get((T[O.STORE], O.LOG_SLOT + 2 + 5 * j))  # noqa: E731
+    logamt = lambda j: vm.tslots.get((T[O.STORE], O.LOG_SLOT + 5 + 5 * j))  # noqa: E731
+
+    def setup(funds=10 ** 6, day=13, **lv):
+        world(vm, pk); vm.s('oso_version', 1); vm.s('oso_funds', funds); vm.day = day; vm.hours = 24 * day; vm.s('oso_last_day', day)
+        for f in O.FACILITIES:
+            vm.s(f'oso_lv_{f}', fac[f]['start'])
+        for f, x in lv.items():
+            vm.s(f'oso_lv_{f}', x)
+        vm.members = {sh: {pk: 50}, mp: {}}; vm.companions = {sh: 50, mp: 0}; vm.free = {mp: 1000}; vm.wounded = {}
+
+    def upkeep():
+        vm.run('oso_upkeep'); return vm.regs[0]
+    # 1. 7의 배수 날에 한 번
+    setup(training=2, admin=1); u = upkeep()
+    check(u == (500 + 800) * 90 // 100, f'유지비 식(병영 1, 훈련장 2, 행정청 1) {u}')
+    vm.s('oso_wk_in', 100); vm.s('oso_wk_wd', 20); vm.s('oso_wk_out', 30)
+    vm.day = 14; vm.ops(daily_trig)
+    check(vm.g('oso_funds') == 10 ** 6 - u and vm.g('oso_suspended') == 0, f'정산 차감 {vm.g("oso_funds")}')
+    check((vm.g('oso_lw_in'), vm.g('oso_lw_wd'), vm.g('oso_lw_out')) == (100, 20, 30 + u) and
+          (vm.g('oso_wk_in'), vm.g('oso_wk_wd'), vm.g('oso_wk_out')) == (0, 0, 0), '장부 넘김(유지비는 닫는 주의 지출)')
+    check(logkind(0) == O.LOG_KINDS['settle'] and logamt(0) == u and any(f'시설 유지비 {u} 데나르를' in m for m in vm.msgs), '정산 기록·안내')
+    vm.ops(daily_trig); check(vm.g('oso_funds') == 10 ** 6 - u, '같은 날 두 번 정산하지 않음')
+    vm.day = 20; vm.ops(daily_trig); check(vm.g('oso_funds') == 10 ** 6 - u, '경계 아닌 날은 정산 없음')
+    # 2. 여러 주 건너뛰기: 경계 수만큼, 장부는 마지막 주
+    setup(day=14); u = upkeep(); vm.day = 35; vm.ops(daily_trig)
+    check(vm.g('oso_funds') == 10 ** 6 - 3 * u and vm.g('oso_lw_out') == u and vm.tslots[(T[O.STORE], O.LOG_SLOT)] == 3, '3주 건너뛰면 정산 3번')
+    setup(day=10); vm.day = 200; vm.ops(daily_trig)
+    want = len([d for d in range(200 - O.DAILY_CATCHUP + 1, 201) if d % 7 == 0])
+    check(vm.g('oso_funds') == 10 ** 6 - want * upkeep(), f'따라잡기 30일 안의 경계만({want}번)')
+    setup(day=13); vm.s('oso_off', 1); vm.day = 14; vm.ops(daily_trig)
+    check(vm.g('oso_funds') == 10 ** 6 and vm.g('oso_last_day') == 14, '꺼져 있으면 정산 없이 날짜만')
+    world(vm, pk, days=5); vm.s('oso_version', 1); vm.s('oso_funds', 10 ** 6); vm.s('oso_lv_barracks', 1); vm.s('oso_last_day', 13); vm.day = 14
+    vm.ops(daily_trig); check(vm.g('oso_funds') == 10 ** 6, '재건 중 정산 없음')
+    # 3. 자금 부족: 차감 없이 정지, 그날부터 효과 0
+    setup(funds=100, day=13, training=2, infirmary=2)
+    vm.members = {sh: {pk: 50}}; vm.wounded = {(sh, pk): 10}
+    vm.day = 16; vm.ops(daily_trig)
+    check(vm.g('oso_funds') == 100 and vm.g('oso_suspended') == 1 and logkind(0) == O.LOG_KINDS['suspend'] and logamt(0) == upkeep(),
+          '부족: 차감 없음·정지·기록')
+    check(any('모자라 다음 정산까지 시설 효과가 멈춥니다' in m for m in vm.msgs), '정지 경고')
+    check(vm.xp == [] and vm.wounded[(sh, pk)] == 10, f'정지 중 훈련·의무실 없음(정산한 날 포함) {vm.xp}')
+    check(vm.g('oso_lw_out') == 0 and vm.g('oso_wk_out') == 0, '부족해도 장부는 넘김')
+    # 정지 중 효과: 학교 0, 쓰는 한도 1등급, 행정청 할인은 그대로(A40)
+    setup(barracks=3, admin=2, school=2); u0 = upkeep(); vm.s('oso_suspended', 1)
+    check(upkeep() == u0, '정지 중에도 행정청 할인')
+    vm.run('oso_garrison_limit'); g = vm.regs[0]; vm.run('oso_barracks_limit')
+    check((g, vm.regs[0]) == (lim[0], lim[2]), f'정지 중 쓰는 한도 {g}, 실제 {vm.regs[0]}')
+    vm.run('oso_convert_cost', pk); c_s = (vm.regs[2], vm.regs[3]); vm.s('oso_lv_school', 0); vm.s('oso_suspended', 0)
+    vm.run('oso_convert_cost', pk); check(c_s == (vm.regs[2], vm.regs[3]), '정지 중 변환 명성 = 학교 0')
+    vm.s('oso_lv_school', 2); vm.run('oso_convert_cost', pk); check(c_s != (vm.regs[2], vm.regs[3]), '정상이면 학교 할인(시험 확인)')
+    vm.s('oso_suspended', 1); vm.s('oso_pm_row', 1); vm.s('oso_pm_qty', 1)
+    vm.members = {mp: {}}; vm.run('oso_convert_plan'); check(vm.regs[34] == cfg['convert']['gem_sergeant'], f'정지 중 보석당 인원 = 학교 0 {vm.regs[34]}')
+    vm.s('oso_suspended', 0); vm.run('oso_convert_plan')
+    check(vm.regs[34] == cfg['convert']['gem_sergeant'] + 2 * cfg['convert']['school_gem_sergeant'], '정상이면 학교 반영')
+    vm.s('oso_pm_row', 0); vm.run('oso_convert_plan')
+    check(vm.regs[34] == cfg['convert']['gem_knight'] + 2 * cfg['convert']['school_gem_knight'], '기사 줄 학교 반영')
+    # 모집: 정지 중 400 넘은 주둔군이면 주둔군 모집 0
+    setup(barracks=3); vm.members = {sh: {pk: 500}, mp: {}}; vm.companions = {sh: 500, mp: 0}; vm.s('oso_suspended', 1)
+    vm.s('oso_rc_dest', 1); vm.run('oso_recruit_calc'); check(vm.regs[13] == 0 and vm.regs[14] == 0, '정지 중 주둔군 모집 막힘')
+    vm.s('oso_suspended', 0); vm.run('oso_recruit_calc'); check(vm.regs[13] == lim[2] - 500, '정상이면 실제 한도까지')
+    # 4. 해제: 입금만으로는 아니고, 다음 정산에서 내면
+    setup(funds=0, day=13); vm.day = 14; vm.ops(daily_trig); check(vm.g('oso_suspended') == 1, '정지')
+    vm.gold = 10 ** 5; vm.run('oso_deposit', 10 ** 5); vm.day = 15; vm.ops(daily_trig); check(vm.g('oso_suspended') == 1, '입금만으로 해제 안 됨')
+    u = upkeep(); vm.msgs = []; vm.day = 21; vm.ops(daily_trig)
+    check(vm.g('oso_suspended') == 0 and vm.g('oso_funds') == 10 ** 5 - u and '시설 효과가 다시 켜졌습니다.' in vm.msgs, '다음 정산에서 해제')
+    vm.msgs = []; vm.day = 28; vm.ops(daily_trig); check('시설 효과가 다시 켜졌습니다.' not in vm.msgs, '정상 정산엔 해제 안내 없음')
+
+    # 5. 정지 중 한도 초과 반환(A39)
+    def gsetup(n, pre=None, susp=1):
+        setup(barracks=3); vm.members = {sh: {pk: 50, rec: n - 50}, mp: {}}; vm.companions = {sh: n, mp: 0}; vm.s('oso_suspended', susp)
+        if pre is not None:
+            vm.tslots[(T[O.STORE], O.PRE_EXCHANGE_SLOT)] = pre + 1
+    gsetup(700); vm.run('oso_enforce_limit'); check(vm.members[mp] == {}, '정지만으로는 돌려보내지 않음(교환 화면 기록 없음)')
+    gsetup(750, pre=700); vm.run('oso_enforce_limit')
+    check(vm.members[mp] == {rec: 50} and vm.companions[sh] == 700 and any('정지 중이라 주둔군을 700명보다' in m for m in vm.msgs),
+          f'교환 화면으로 늘어난 몫만 반환 {vm.members[mp]}')
+    check(vm.tslots[(T[O.STORE], O.PRE_EXCHANGE_SLOT)] == 0, '반환 뒤 기록 비움')
+    gsetup(450, pre=300); vm.run('oso_enforce_limit'); check(vm.members[mp] == {rec: 50}, '연 때 400보다 적었으면 400까지')
+    gsetup(390, pre=300); vm.run('oso_enforce_limit'); check(vm.members[mp] == {}, '400 안이면 반환 없음')
+    gsetup(850, pre=840); vm.run('oso_enforce_limit'); check(vm.members[mp] == {rec: 50}, '실제 등급 한도(800)를 넘지 않음')
+    gsetup(750, pre=700, susp=0); vm.run('oso_enforce_limit'); check(vm.members[mp] == {}, '정상이면 실제 한도 800')
+    # 교환 화면을 여는 두 곳이 인원을 기록
+    gsetup(620); vm.ops(g_s); check(vm.tslots[(T[O.STORE], O.PRE_EXCHANGE_SLOT)] == 621 and vm.screen == ('exchange', 1), '선택지: 연 때 인원 기록')
+    gsetup(620); vm.tslots[(T[O.STORE], O.EXCHANGE_REQ_SLOT)] = 1; vm.ops(head)
+    check(vm.tslots[(T[O.STORE], O.PRE_EXCHANGE_SLOT)] == 621 and vm.screen == ('exchange', 1), '주둔군 화면 요청: 연 때 인원 기록')
+
+    # 6. 화면
+    def load(name):
+        vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[name][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    setup(day=16); u = upkeep(); txts = load(O.FINANCE)
+    check(f'예상 주간 시설 유지비 {u} 데나르 (7일마다 정산, 다음 정산까지 5일)' in txts and '시설 상태: 정상' in txts, f'재정 화면 {txts}')
+    vm.day = 21; txts = load(O.FINANCE); check(any('다음 정산까지 7일' in t for t in txts), '정산 날엔 7일')
+    vm.s('oso_suspended', 1); txts = load(O.FINANCE); check('시설 상태: 유지비 부족으로 효과 정지 (다음 정산에서 내면 해제)' in txts, '재정 화면 정지')
+    txts = load(O.FACILITY); check('유지비 부족: 시설 효과 정지 중' in txts, '시설 화면 정지 표시')
+    txts = load(O.HQ); check('시설 상태: 유지비 부족으로 효과 정지' in txts, '본부 정지 표시')
+    vm.s('oso_suspended', 0); txts = load(O.FACILITY); check('유지비 부족: 시설 효과 정지 중' not in txts, '정상이면 시설 화면 표시 없음')
+
+
 # ---------------------------------------------------------------- 4. 오류 경우
 def error_tests(src, cfg):
     print('[4] 오류 경우')
@@ -1076,6 +1190,7 @@ def main():
         vm_p3_tests(out, cfg)
         vm_p4_tests(out, cfg)
         vm_p5_tests(out, cfg)
+        vm_p6_tests(out, cfg)
         error_tests(src, cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

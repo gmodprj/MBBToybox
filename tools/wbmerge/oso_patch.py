@@ -18,6 +18,10 @@ P1(기반) 범위:
   oso_off는 건드리지 않는다(0 = 켬. 기존 세이브의 새 변수는 0이라 켜진 상태로 시작, A14).
 - 보관 병종 trp_oso_store_1~3(병종 목록 끝, trp_temp_troop을 본뜸): 슬롯 = 화면·기록·캐시, 인벤토리 = 창고 쪽(P5).
 - 새 변수는 배치 고정 파일(oso_layout.json)의 base 뒤(세이브 호환). 이미 적용된 입력은 거부, 게임 Modules 아래로는 출력하지 않는다.
+
+P2~P5는 docs/oso/OSO_02~OSO_05. P6(주간 정산, OSO_06 2부): 매일 처리가 게임 날짜 7의 배수마다 oso_settle(A38) — 유지비(행정청 할인 포함,
+A40)를 내면 정지 해제, 못 내면 차감 없이 oso_suspended = 1(A13·A41), 장부 넘김. 정지 중에는 훈련장·의무실·학교 효과 0, 쓰는 주둔 한도는
+1등급(oso_garrison_limit). 한도 초과 반환은 실제 등급 한도(oso_barracks_limit) 기준이고, 정지 중에는 교환 화면을 연 때 인원까지만 허용(A39).
 """
 import argparse
 import json
@@ -61,7 +65,8 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
                'oso_upgrade_cost', 'oso_lines', 'oso_line_plan', 'oso_line_do', 'oso_line_all',
                'oso_garrison_wage', 'oso_enforce_limit', 'oso_sort_garrison',
-               'oso_fac_info', 'oso_fac_set', 'oso_fac_effect', 'oso_build_start', 'oso_build_cancel', 'oso_build_check', 'oso_daily']
+               'oso_fac_info', 'oso_fac_set', 'oso_fac_effect', 'oso_build_start', 'oso_build_cancel', 'oso_build_check', 'oso_daily',
+               'oso_barracks_limit', 'oso_settle']
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
 WAGE_SRC = 'game_get_troop_wage'
@@ -70,7 +75,10 @@ WAGE_OPS = {'try_begin', 'else_try_begin', 'end_try', 'eq', 'gt', 'ge', 'is_betw
             'val_div', 'val_max', 'troop_get_slot', 'troop_is_mounted', 'store_skill_level', 'store_mul', 'store_sub'}
 LOG_SLOT = 100                 # trp_oso_store_1 슬롯 100 = 기록 누계, 101~ = 기록(5칸 x log_size)
 LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_gem': 5, 'line': 6, 'garrison_return': 7,
-             'build_start': 8, 'build_done': 9, 'build_cancel': 10}
+             'build_start': 8, 'build_done': 9, 'build_cancel': 10, 'settle': 11, 'suspend': 12}
+# P6 주간 정산: 게임 날짜가 7의 배수가 될 때마다(A38). 정지 중 교환 화면은 연 때 인원(+1, 0 = 기록 없음)을 슬롯에 두고 그만큼만 허용(A39)
+WEEK_DAYS = 7
+PRE_EXCHANGE_SLOT = 281
 # P5 시설: 화면 이름(시설 번호 1~8 = FACILITIES 순서), 등급 명칭(명세 12절), 매일 처리 단순 트리거
 FAC_NAMES = {'barracks': '병영', 'training': '훈련장', 'school': '기사단 학교', 'storage': '창고', 'stable': '마구간', 'supply': '보급창고',
              'admin': '행정청', 'infirmary': '의무실'}
@@ -223,7 +231,15 @@ TEXTS = [
     ('fn_gold', '소지금 {reg1} 데나르'),
     ('fn_week', '이번 주: 입금 {reg1}, 인출 {reg2}, 지출 {reg3} 데나르'),
     ('fn_last', '지난주: 입금 {reg1}, 인출 {reg2}, 지출 {reg3} 데나르'),
-    ('fn_upkeep', '예상 주간 시설 유지비 {reg1} 데나르 (7일마다 정산, 정산은 다음 단계에서 시작)'),
+    ('fn_upkeep', '예상 주간 시설 유지비 {reg1} 데나르 (7일마다 정산, 다음 정산까지 {reg2}일)'),
+    ('fn_ok', '시설 상태: 정상'),
+    ('fn_susp', '시설 상태: 유지비 부족으로 효과 정지 (다음 정산에서 내면 해제)'),
+    # P6 정산
+    ('st_paid', '주간 정산: 시설 유지비 {reg1} 데나르를 기사단 자금에서 냈습니다.'),
+    ('st_resume', '시설 효과가 다시 켜졌습니다.'),
+    ('st_short', '주간 정산: 기사단 자금({reg2})이 유지비 {reg1} 데나르에 모자라 다음 정산까지 시설 효과가 멈춥니다.'),
+    ('fc_susp', '유지비 부족: 시설 효과 정지 중'),
+    ('gs_moved_susp', '시설 효과 정지 중이라 주둔군을 {reg1}명보다 늘릴 수 없어 {reg2}명을 부대로 보냈습니다.'),
     ('fn_in', '입금'), ('fn_out', '인출'), ('fn_all', '전액'),
     ('fn_cf_in', '기사단 자금에 {reg1} 데나르를 입금합니다.^소지금 {reg2} -> {reg3} 데나르'),
     ('fn_cf_out', '기사단 자금에서 {reg1} 데나르를 인출합니다.^기사단 자금 {reg2} -> {reg3} 데나르'),
@@ -276,10 +292,12 @@ def script_bodies(cfg, lim):
             'assign oso_funds 0', 'assign oso_suspended 0',
             *[f'assign oso_lv_{f} {cfg["facilities"][f]["start"]}' for f in FACILITIES],
             'store_current_day :l0', 'assign oso_last_day :l0', f'assign oso_version {VERSION}', 'end_try']
-    limit = ['assign :l0 oso_lv_barracks', f'val_clamp :l0 1 {len(lim) + 1}', f'assign reg0 {lim[0]}']
+    real = ['assign :l0 oso_lv_barracks', f'val_clamp :l0 1 {len(lim) + 1}', f'assign reg0 {lim[0]}']
     for lv, n in enumerate(lim[1:], 2):
-        limit += ['try_begin', f'eq :l0 {lv}', f'assign reg0 {n}', 'end_try']
-    return dict(oso_validate=validate, oso_init=init, oso_garrison_limit=limit, **p2_scripts(cfg))
+        real += ['try_begin', f'eq :l0 {lv}', f'assign reg0 {n}', 'end_try']
+    # 쓰는 한도(표시·모집): 효과 정지 중이면 1등급 한도(A39). 실제 등급 한도는 oso_barracks_limit
+    limit = ['call_script oso_barracks_limit', 'try_begin', '!eq oso_suspended 0', f'assign reg0 {lim[0]}', 'end_try']
+    return dict(oso_validate=validate, oso_init=init, oso_garrison_limit=limit, oso_barracks_limit=real, **p2_scripts(cfg))
 
 
 def p2_scripts(cfg):
@@ -370,9 +388,10 @@ def p3_scripts(cfg):
             'assign :l4 :l2', 'assign :l5 :l0', 'try_begin', 'eq oso_pm_row 1', 'assign :l4 :l3', 'assign :l5 :l1', 'end_try', *party,
             'call_script oso_healthy :l6 :l4', 'assign :l7 reg0',
             'call_script oso_convert_cost :l0', 'assign :l8 reg2', 'try_begin', 'eq oso_pm_row 1', 'assign :l8 reg3', 'end_try',
-            f'store_mul :l9 oso_lv_school {cv["school_gem_knight"]}', f'val_add :l9 {cv["gem_knight"]}',
-            'try_begin', 'eq oso_pm_row 1', f'store_mul :l9 oso_lv_school {cv["school_gem_sergeant"]}', f'val_add :l9 {cv["gem_sergeant"]}',
-            'end_try',
+            # 학교 등급(효과 정지 중이면 0, P6)
+            'assign :l9 oso_lv_school', 'try_begin', '!eq oso_suspended 0', 'assign :l9 0', 'end_try',
+            'try_begin', 'eq oso_pm_row 1', f'val_mul :l9 {cv["school_gem_sergeant"]}', f'val_add :l9 {cv["gem_sergeant"]}',
+            ELSE, f'val_mul :l9 {cv["school_gem_knight"]}', f'val_add :l9 {cv["gem_knight"]}', 'end_try',
             'troop_get_slot :l10 trp_player 7', 'troop_get_slot :l11 trp_player 156', 'val_sub :l10 :l11', 'val_max :l10 0',
             'call_script qgp_count', 'assign :l12 reg0',
             'assign :l13 oso_pm_qty', 'val_min :l13 :l7', 'val_max :l13 0',
@@ -424,7 +443,7 @@ def p3_scripts(cfg):
 
 def p4_scripts(cfg):
     """P4: 주둔군 임금 예상(원본 예산과 같은 무료 조건), 한도 초과 반환(레벨 낮은 병종부터, 영웅 제외, 부상 수 함께), 레벨 높은 순 정렬."""
-    ig = INITIAL_GARRISON; mul, div, add = GARRISON_PAY
+    ig = INITIAL_GARRISON; mul, div, add = GARRISON_PAY; lim = check_config(cfg)
     # → reg0 이번 주 낼 임금(무료면 0), reg1 1 = 유료, reg2 유료였다면의 임금
     wage = ['call_script oso_validate 0', 'assign :l1 reg1', 'assign :l2 reg2', 'assign :l9 1',
             'try_begin', f'party_get_num_companions :l3 {SH}', f'eq :l3 {ig["total"]}',
@@ -439,7 +458,12 @@ def p4_scripts(cfg):
             'assign reg2 :l0', 'assign reg1 :l9', 'assign reg0 0', 'try_begin', 'eq :l9 1', 'assign reg0 :l0', 'end_try']
     enforce = ['call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', 'eq :l0 6', 'assign :l0 0', 'end_try',
                'try_begin', 'eq :l0 0',
-               'call_script oso_garrison_limit', 'assign :l1 reg0', f'party_get_num_companions :l2 {SH}', 'store_sub :l3 :l2 :l1',
+               # 한도 = 실제 등급 한도. 효과 정지 중이면 교환 화면을 연 때 인원(1등급 한도보다 적으면 1등급 한도)까지만(A39).
+               # 교환 화면을 거치지 않았으면(기록 0) 실제 등급 한도 그대로라 정지만으로 병력을 돌려보내지 않는다
+               'call_script oso_barracks_limit', 'assign :l1 reg0', 'assign :l18 0',
+               'try_begin', '!eq oso_suspended 0', f'troop_get_slot :l19 {STORE} {PRE_EXCHANGE_SLOT}', 'gt :l19 0', 'val_sub :l19 1',
+               f'val_max :l19 {lim[0]}', 'val_min :l19 :l1', 'assign :l1 :l19', 'assign :l18 1', 'end_try',
+               f'party_get_num_companions :l2 {SH}', 'store_sub :l3 :l2 :l1',
                'assign :l9 0',
                'try_for_range :l4 0 64', 'gt :l3 0',
                'party_get_free_companions_capacity :l5 p_main_party', 'gt :l5 0',
@@ -454,9 +478,11 @@ def p4_scripts(cfg):
                'try_begin', 'gt :l17 0', 'party_wound_members p_main_party :l6 :l17', 'end_try',
                'val_sub :l3 :l15', 'val_add :l9 :l15', f'call_script oso_log {LOG_KINDS["garrison_return"]} :l6 :l15 0',
                'end_try',
-               'try_begin', 'gt :l9 0', 'assign reg1 :l1', 'assign reg2 :l9', 'display_message qstr_oso_gs_moved 4474111', 'end_try',
+               'try_begin', 'gt :l9 0', 'assign reg1 :l1', 'assign reg2 :l9',
+               'try_begin', 'eq :l18 1', 'display_message qstr_oso_gs_moved_susp 4474111', ELSE, 'display_message qstr_oso_gs_moved 4474111', 'end_try',
+               'end_try',
                'try_begin', 'gt :l3 0', 'assign reg1 :l3', 'display_message qstr_oso_gs_over 16732240', 'end_try',
-               'end_try']
+               'end_try', f'troop_set_slot {STORE} {PRE_EXCHANGE_SLOT} 0']
     sort = [f'party_get_num_companion_stacks :l0 {SH}',
             'try_for_range :l1 0 :l0', 'store_sub :l2 :l0 :l1',
             'assign :l3 -1', 'assign :l4 -1', 'assign :l5 -1',
@@ -581,16 +607,32 @@ def p5_scripts(cfg, lim):
              'call_script oso_build_check',
              'store_sub :l1 :l0 oso_last_day', f'val_clamp :l1 0 {DAILY_CATCHUP + 1}',
              'try_for_range :l2 0 :l1',
-             'try_begin', 'gt oso_lv_training 0', f'store_mul :l3 oso_lv_training {xp}', f'party_upgrade_with_xp {SH} :l3 0', 'end_try',
-             'try_begin', 'gt oso_lv_infirmary 0', f'store_mul :l4 oso_lv_infirmary {heal}', f'party_get_num_companion_stacks :l5 {SH}',
+             # 이 회차의 날짜 = 오늘 - 지난 날 수 + 1 + 회차. 7의 배수 날이면 먼저 주간 정산(A38), 그 결과(정지)가 그날 효과에 바로 적용
+             'store_sub :l10 :l0 :l1', 'val_add :l10 1', 'val_add :l10 :l2', f'store_mod :l11 :l10 {WEEK_DAYS}',
+             'try_begin', 'eq :l11 0', 'call_script oso_settle', 'end_try',
+             'try_begin', 'eq oso_suspended 0', 'gt oso_lv_training 0', f'store_mul :l3 oso_lv_training {xp}', f'party_upgrade_with_xp {SH} :l3 0', 'end_try',
+             'try_begin', 'eq oso_suspended 0', 'gt oso_lv_infirmary 0', f'store_mul :l4 oso_lv_infirmary {heal}', f'party_get_num_companion_stacks :l5 {SH}',
              'try_for_range :l6 0 :l5', f'party_stack_get_num_wounded :l7 {SH} :l6', 'gt :l7 0', f'party_stack_get_troop_id :l8 {SH} :l6',
              'store_mul :l9 :l7 :l4', 'val_div :l9 100', 'val_max :l9 1', f'party_heal_members {SH} :l8 :l9', 'end_try',
              'end_try',
              'end_try',
              'end_try',
              'assign oso_last_day :l0']
+    # P6 주간 정산: 유지비(행정청 할인 포함, A40)를 낼 수 있으면 내고 정지 해제, 못 내면 차감 없이 정지(A13·A41). 그 뒤 장부 넘김
+    settle = ['call_script oso_upkeep', 'assign :l0 reg0',
+              'try_begin', 'ge oso_funds :l0',
+              'val_sub oso_funds :l0', 'val_add oso_wk_out :l0', f'call_script oso_log {LOG_KINDS["settle"]} 0 0 :l0',
+              'assign reg1 :l0', 'display_message qstr_oso_st_paid 4474111',
+              'try_begin', '!eq oso_suspended 0', 'display_message qstr_oso_st_resume 4474111', 'end_try',
+              'assign oso_suspended 0',
+              ELSE,
+              f'call_script oso_log {LOG_KINDS["suspend"]} 0 0 :l0',
+              'assign reg1 :l0', 'assign reg2 oso_funds', 'display_message qstr_oso_st_short 16732240',
+              'assign oso_suspended 1',
+              'end_try',
+              *[x for k in ('in', 'wd', 'out') for x in (f'assign oso_lw_{k} oso_wk_{k}', f'assign oso_wk_{k} 0')]]
     return dict(oso_fac_info=info, oso_fac_set=fset, oso_fac_effect=eff, oso_build_start=start, oso_build_cancel=cancel,
-                oso_build_check=check, oso_daily=daily)
+                oso_build_check=check, oso_daily=daily, oso_settle=settle)
 
 
 def p5_presentation(cfg, mesh, text, place, keep):
@@ -610,6 +652,7 @@ def p5_presentation(cfg, mesh, text, place, keep):
     load = [*head('fc_title'), *reset([sl(k) for k in range(0, 20)] + [ok_s, cancel_s]),
             f'val_clamp oso_fc_sel 1 {n + 1}',
             'call_script oso_upkeep', 'assign reg1 reg0', *text('fc_upkeep', 560, 640),
+            'try_begin', '!eq oso_suspended 0', *text('fc_susp', 560, 600), 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
             'try_begin', 'gt oso_build_fac 0', *fname('oso_build_fac', 1), 'assign reg1 oso_build_lv', 'store_current_hours :l1',
             'store_sub reg2 oso_build_done :l1', 'val_max reg2 0', *text('fc_building', 60, 600),
             ELSE, *text('fc_idle', 60, 600), 'end_try',
@@ -947,7 +990,9 @@ def p2_presentations(cfg, mesh, text, place, keep):
           'store_troop_gold :l1 trp_player', 'assign reg1 :l1', *text('fn_gold', 560, 640),
           'assign reg1 oso_wk_in', 'assign reg2 oso_wk_wd', 'assign reg3 oso_wk_out', *text('fn_week', 60, 560),
           'assign reg1 oso_lw_in', 'assign reg2 oso_lw_wd', 'assign reg3 oso_lw_out', *text('fn_last', 60, 530),
-          'call_script oso_upkeep', 'assign reg1 reg0', *text('fn_upkeep', 60, 500),
+          'call_script oso_upkeep', 'assign reg1 reg0', 'store_current_day :l2', f'store_mod :l2 :l2 {WEEK_DAYS}', f'store_sub reg2 {WEEK_DAYS} :l2',
+          *text('fn_upkeep', 60, 500),
+          'try_begin', 'eq oso_suspended 0', *text('fn_ok', 60, 470), ELSE, *text('fn_susp', 60, 470), 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
           'try_begin', 'eq oso_confirm 0',
           *text('fn_in', 60, 410), *[x for i, a in enumerate(AMOUNTS) for x in tbutton(f'amt_{a}', 220 + 130 * i, 410, 70 + i)],
           *tbutton('fn_all', 220 + 130 * len(AMOUNTS), 410, 74),
@@ -1076,7 +1121,8 @@ def build(src, out, cfg, layout=None):
     bodies.update(p5_scripts(cfg, lim))
     conv, upc, src, lines, tinfo = p3_extract(out, sb, N, amod.kinds, cfg)
     pct = cfg['convert']['school_renown_pct']
-    school = ['store_mul :l6 oso_lv_school %d' % pct, 'store_sub :l6 100 :l6', 'val_max :l6 0',
+    school = ['assign :l6 oso_lv_school', 'try_begin', '!eq oso_suspended 0', 'assign :l6 0', 'end_try',   # 효과 정지 중이면 0(P6)
+              'val_mul :l6 %d' % pct, 'store_sub :l6 100 :l6', 'val_max :l6 0',
               'val_mul reg2 :l6', 'val_div reg2 100', 'val_max reg2 1', 'val_mul reg3 :l6', 'val_div reg3 100', 'val_max reg3 1']
     lines_ops = ['store_script_param_1 :l0', f'troop_set_slot {STORE} {LINE_SLOT} 0']
     for k, edges in lines.items():
@@ -1110,11 +1156,12 @@ def build(src, out, cfg, layout=None):
     i = i[0]; t = mb[i].split(); head, j = parse_block(t, 4); n_opt = int(t[-1])
     if j != len(t) - 1 or n_opt != MENU_OPTIONS_EXPECT:
         raise PortError(f'{MENU} 구조가 예상과 다르다(선택지 {n_opt}개, 예상 {MENU_OPTIONS_EXPECT})')
+    pre_exchange = [f'party_get_num_companions :l0 {SH}', 'val_add :l0 1', f'troop_set_slot {STORE} {PRE_EXCHANGE_SLOT} :l0']   # A39
     head += asm(['call_script oso_validate 0',
                  'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try',
                  'call_script oso_enforce_limit',
                  'try_begin', f'troop_slot_eq {STORE} {EXCHANGE_REQ_SLOT} 1', f'troop_set_slot {STORE} {EXCHANGE_REQ_SLOT} 0',
-                 f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1', 'end_try'],
+                 *pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1', 'end_try'],
                 'menu head')
     mb[i] = ' '.join(t[:4] + block_tokens(head) + [str(n_opt + 2)])
     if mb[i + 1].split().count(ANCHOR) != 1:
@@ -1124,7 +1171,7 @@ def build(src, out, cfg, layout=None):
     hq_cons = blk([f'start_presentation {HQ}'], 'hq cons')
     g_cond = blk(['call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', 'eq :l0 6', 'assign :l0 0', 'end_try', 'eq :l0 0',
                   f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1'], 'garrison cond')
-    g_cons = blk([f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
+    g_cons = blk([*pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
                  'garrison cons')
     opts = (f'mno_oso_hq {hq_cond} {txt(TEXTS[0][1])} {hq_cons} . '
             f'mno_oso_garrison {g_cond} {txt(TEXTS[1][1])} {g_cons} . ')
