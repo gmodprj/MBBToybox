@@ -30,6 +30,8 @@
   "oso_pm_party",
   "oso_pm_row",
   "oso_pm_qty",
-  "oso_pm_mode"
+  "oso_pm_mode",
+  "oso_gs_filter",
+  "oso_gs_page"
  ]
 }
