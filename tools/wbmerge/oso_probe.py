@@ -4,7 +4,7 @@
 출력에는 menus.txt·quick_strings.txt만 쓴다. 시험할 때만 설치본에 덮고, 끝나면 정식 생성 결과로 되돌린다(정식 빌드에 넣지 않음).
 선택지 키: wound(요새 기사 30명 부상) wstate(부상 인원) stack(스택 한도) inv(창고 칸·전리품 화면) invclr(창고 비우기)
   rebuild(재건 0일, 본부 열기) restore(재건 일수 되돌리기) cnt(기사·하사관 인원) addsrc(변환 원본 추가) addline(원본 계열 병종 추가)
-  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
+  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8) p11(지휘부 3·자금) enemy(산적) tick(지금 순찰대 판단) op(순찰대1 상태). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
 인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
 """
 import os
@@ -30,7 +30,8 @@ msgs = [('wound', '{!}OSO측정 요새 부상 {reg11}명 / 주둔 {reg12}명, �
         ('cnt', '{!}OSO측정 {s11}: 부대 {reg11}명, 주둔군 {reg12}명 / {s12}: 부대 {reg13}명, 주둔군 {reg14}명, 소지금 {reg15}'),
         ('cv', '{!}OSO측정 {s11} {reg11}명(부상 {reg12}) -> {s12} {reg13}명 / {s13} {reg14}명 / 명성 {reg15} 사용 누적 {reg16}'),
         ('day', '{!}OSO측정 {reg11}일(7로 나눈 나머지 {reg12}), 자금 {reg13}, 정지 {reg14}, 마지막 처리일 {reg15}'),
-        ('pris', '{!}OSO측정 요새 포로 {reg11}명, 주둔 {reg12}명')]
+        ('pris', '{!}OSO측정 요새 포로 {reg11}명, 주둔 {reg12}명'),
+        ('op', '{!}OSO측정 순찰대1 파티 {reg11}, 상태 {reg12}, 목표 {reg13}, 요새 거리 {reg14}, 병력 {reg15}')]
 qb[0] = str(qbase + len(msgs))
 write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso5_{k} {txt(v)}' for k, v in msgs] + [''] * max(qt, 1))
 amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
@@ -41,6 +42,9 @@ wound_state = ['assign reg11 0', 'party_get_num_companion_stacks :l0 p_snake_str
                'party_get_num_companions reg12 p_snake_stronghold', 'store_current_hours reg13', 'display_message qstr_oso5_wound']
 day_state = ['store_current_day reg11', 'store_mod reg12 reg11 7', 'assign reg13 oso_funds', 'assign reg14 oso_suspended',
              'assign reg15 oso_last_day', 'display_message qstr_oso5_day']
+op_state = ['troop_get_slot reg11 trp_oso_store_1 500', 'troop_get_slot reg12 trp_oso_store_1 508', 'troop_get_slot reg13 trp_oso_store_1 509',
+            'assign reg14 -1', 'assign reg15 0', 'try_begin', 'gt reg11 0', 'party_is_active reg11',
+            'store_distance_to_party_from_party reg14 reg11 p_snake_stronghold', 'party_get_num_companions reg15 reg11', 'end_try', 'display_message qstr_oso5_op']
 options = [
     ('wound', 'OSO측정 1. 요새 기사 30명 부상시키기',
      ['call_script oso_validate 0', 'party_wound_members p_snake_stronghold reg1 30'] + wound_state),
@@ -106,6 +110,10 @@ options = [
       'party_get_num_companions reg14 :l4', 'str_store_party_name 13 :l0', 'assign reg11 0', 'display_message qstr_oso5_cv']),
     ('ppris', 'OSO측정 20. 요새 포로 수 보기', ['party_get_num_prisoners reg11 p_snake_stronghold', 'party_get_num_companions reg12 p_snake_stronghold',
                                        'display_message qstr_oso5_pris']),
+    ('p11', 'OSO측정 21. P11 준비(지휘부 3, 자금 100만)', ['assign oso_lv_command 3', 'assign oso_funds 1000000', 'assign oso_suspended 0']),
+    ('enemy', 'OSO측정 22. 요새 옆에 산적 5명', ['spawn_around_party p_snake_stronghold pt_looters', 'party_set_faction reg0 fac_outlaws']),
+    ('tick', 'OSO측정 23. 지금 순찰대 판단', ['call_script oso_op_tick'] + op_state),
+    ('op', 'OSO측정 24. 순찰대1 상태', op_state),
 ]
 if len(sys.argv) > 3:
     options = [o for o in options if o[0] in sys.argv[3].split(',')]

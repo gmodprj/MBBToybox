@@ -1527,11 +1527,11 @@ def vm_p10_tests(out, cfg):
     pages = sorted({pg for *_, pg in P_})
     txts = load(); n0 = len([x for x in P_ if x[5] == 0])
     check('일반 (모집, 변환, 환불, 자동 승급) (1/11쪽)' in txts and '기사 모집가 (주급 x 배수)' in txts and
-          f'기본 {cfg["recruit"]["wage_mul_knight"]}, 범위 1~1000' in txts and ov(cs(n0 - 1)) != -1 and ov(cs(n0)) == -1 and ov(cs(20)) == -1,
+          f'현재 40 (기본 {cfg["recruit"]["wage_mul_knight"]}, 1~1000)' in txts and ov(cs(n0 - 1)) != -1 and ov(cs(n0)) == -1 and ov(cs(20)) == -1,
           f'1쪽 {txts[:6]}')
     check(len(pages) == 11, f'쪽 수 {len(pages)}')
     vm.ops(P[O.CONFIG][2], ov(cs(0)), 50); check(vm.g('oso_c_rc_knight') == 50 and vm.files['osoconfig']['rc knight'] == 50, '숫자 상자 → 값·파일')
-    vm.ops(P[O.CONFIG][2], ov(cs(0)), 5000); check(vm.g('oso_c_rc_knight') == 1000, '범위 밖은 최대로')
+    vm.ops(P[O.CONFIG][2], ov(cs(0)), 5000); check(vm.g('oso_c_rc_knight') == 1000 and vm.overlays[vm.tslots[(T[O.STORE], O.CFG_RANGE)]][1] == '현재 1000 (기본 40, 1~1000)', '범위 밖은 최대로, 현재 값 글자 갱신')
     vm.ops(P[O.CONFIG][2], ov(cs(21))); check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == 1, '다음 쪽')
     txts = load(); check('병영 (2/11쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
     rows1 = [x for x in P_ if x[5] == 1]; j = [x[0] for x in rows1].index('barracks_limit3')
@@ -1548,7 +1548,7 @@ def vm_p10_tests(out, cfg):
     load(); vm.ops(P[O.CONFIG][2], ov(cs(24))); check(vm.opened[-1:] == [O.SETTINGS], '완료 → 요새 설정')
     for pg in pages:
         vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; txts = load()
-        check(len([t for t in txts if t.startswith('기본 ') and ', 범위 ' in t]) == len([x for x in P_ if x[5] == pg]), f'{pg}쪽 줄 수')
+        check(len([t for t in txts if t.startswith('현재 ') and '(기본 ' in t]) == len([x for x in P_ if x[5] == pg]), f'{pg}쪽 줄 수')
 
 
 # ---------------------------------------------------------------- 3-P11. 지휘부·기사단 순찰대

@@ -115,6 +115,7 @@ AI_TRAVEL_TO_PARTY, AI_PATROL_PARTY = 1, 3
 # 값은 WSE2 JSON 사전 파일 osoconfig(모든 세이브 공용)에서 게임 시작·세이브 로드 때 읽고, 설정 화면에서 바꾸면 바로 저장
 CFG_UI, CFG_PAGE_SLOT = 470, 469   # 설정 화면 오버레이 470~499, 쪽 번호
 CFG_ROWS = 14
+CFG_RANGE = 600                # 설정 줄의 '현재 값' 글자 600~613. 숫자 상자는 네 자리까지만 보인다(2026-11-29 게임 내)
 # P11 기사단 순찰대(A50~A57): 지휘부 등급만큼(최대 3개) 주둔군에서 편성. 기록 = trp_oso_store_1 슬롯 500 + 20 x 번호 + 칸
 OP_PT, OP_MAX, OP_BASE, OP_W = 'pt_oso_patrol', 3, 500, 20
 F_PARTY, F_SIZE, F_KPCT, F_MISSION, F_ANCHOR, F_RADIUS, F_FAC, F_RET, F_STATE, F_TARGET = range(10)
@@ -290,7 +291,7 @@ TEXTS = [
     ('set_cfg', '수치 설정'),
     ('cfg_title', '기사단 요새 수치 설정'),
     ('cfg_page', '{s1} ({reg1}/{reg2}쪽)'),
-    ('cfg_range', '기본 {reg1}, 범위 {reg2}~{reg3}'),
+    ('cfg_range', '현재 {reg4} (기본 {reg1}, {reg2}~{reg3})'),
     ('cfg_prev', '이전 쪽'), ('cfg_next', '다음 쪽'), ('cfg_def_page', '이 쪽 기본값'), ('cfg_def_all', '모두 기본값'),
     ('cfg_note', '바꾼 값은 바로 적용되고, 모든 세이브가 함께 쓰는 파일(osoconfig)에 저장됩니다.'),
     ('cfg_file', '{!}osoconfig'),
@@ -310,7 +311,7 @@ TEXTS = [
     ('op_size', '편성 인원'), ('op_kpct', '기사 비율 (%)'), ('op_ret', '복귀 기준 (편성 인원의 %)'), ('op_radius', '순찰 반경'),
     ('op_mission', '임무'), ('op_m0', '순찰'), ('op_m1', '세력 추적'), ('op_m2', '영지 방어'), ('op_m3', '약탈군 추적'),
     ('op_anchor', '기준 거점: {s3}'), ('op_fac', '추적 세력: {s4}'), ('op_fac_none', '(고르지 않음)'), ('op_next', '바꾸기'),
-    ('op_wage', '지금은 주둔군 임금이 무료입니다. 편성하면 구성이 바뀌어 매주 임금이 붙습니다(지금 구성 기준 약 {reg2} 데나르).'),
+    ('op_wage', '지금은 주둔군 임금이 무료입니다. 편성하면 매주 임금이 붙습니다 (약 {reg2} 데나르).'),
     ('op_form', '편성'), ('op_back', '복귀해 재편성'), ('op_disband', '해산'),
     ('op_note', '인원과 비율은 다음 복귀 때 적용됩니다. 부상병은 주둔군에 남고 건강한 병력으로 채웁니다.'),
     ('op_cf_disband', '순찰대 {reg1}을(를) 요새로 불러 해산합니다.^병력과 포로는 요새로 돌아옵니다.'),
@@ -481,7 +482,7 @@ def cfg_presentation(P, mesh, text, place, keep):
         for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
             y = 615 - 34 * j
             ld += [*text(f'cl_{k}', 60, y), f'create_number_box_overlay reg20 {lo} {hi + 1}', *place(470, y - 5), *keep(sl(j)),
-                   f'overlay_set_val reg20 oso_c_{k}', f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', *text('cfg_range', 620, y)]
+                   f'overlay_set_val reg20 oso_c_{k}', f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}', *text('cfg_range', 560, y), *keep(CFG_RANGE + j)]
         ld += ['end_try']
     ld += ['try_begin', 'gt :l0 0', *gbutton('cfg_prev', 130, 70, sl(20)), 'end_try',
            'try_begin', f'!ge :l0 {n - 1}', *gbutton('cfg_next', 370, 70, sl(21)), 'end_try',
@@ -492,7 +493,9 @@ def cfg_presentation(P, mesh, text, place, keep):
     for pg in pages:
         ev += ['try_begin', f'eq :l5 {pg}']
         for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
-            ev += on(sl(j), [f'assign oso_c_{k} :l1', f'val_clamp oso_c_{k} {lo} {hi + 1}', 'call_script oso_cfg_save'])
+            ev += on(sl(j), [f'assign oso_c_{k} :l1', f'val_clamp oso_c_{k} {lo} {hi + 1}', 'call_script oso_cfg_save',
+                              f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}', 'str_store_string 1 qstr_oso_cfg_range',
+                              f'troop_get_slot :l6 {STORE} {CFG_RANGE + j}', 'overlay_set_text :l6 1'])
         ev += on(sl(22), [*[f'assign oso_c_{k} {d}' for k, d, *_r in rows[pg]], 'call_script oso_cfg_save', me])
         ev += ['end_try']
     ev += [*on(sl(20), ['val_sub :l5 1', 'val_max :l5 0', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
@@ -1134,7 +1137,7 @@ def p11_scripts(cfg):
     form = ['store_script_param_1 :l0', 'assign :l9 0', 'call_script oso_op_defaults :l0', *base(':l0', ':l1'),
             'call_script oso_validate 0',
             'try_begin', 'eq reg0 0', 'call_script oso_op_allowed', 'gt reg0 :l0', *get(':l1', F_PARTY, ':l2'), 'eq :l2 0',
-            f'spawn_around_party {SH} {OP_PT}', 'assign :l3 reg0', 'call_script oso_op_faction', 'party_set_faction :l3 reg0', f'store_faction_of_party :l4 {SH}',
+            f'spawn_around_party {SH} {OP_PT}', 'assign :l3 reg0', 'call_script oso_op_faction', 'party_set_faction :l3 reg0', 'party_set_slot :l3 0 0', f'party_set_slot :l3 {LORD_SLOT} -1', f'party_set_slot :l3 {PATROL_TARGET_SLOT} 0', f'store_faction_of_party :l4 {SH}',
             'str_store_faction_name 1 :l4', 'store_add reg1 :l0 1', 'str_store_string 2 qstr_oso_op_pname', 'party_set_name :l3 2',
             'call_script oso_op_pick :l0 :l3', 'assign :l5 reg0',
             'try_begin', 'eq :l5 0', 'remove_party :l3',
