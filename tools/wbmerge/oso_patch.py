@@ -2093,7 +2093,7 @@ def build(src, out, cfg, layout=None):
              # 버튼마다 분기(빠른 문자열 번호를 계산해 쓰지 않는다: 계산값의 종류 표시 처리가 실측되지 않음)
              *[x for n, (key, _) in enumerate(FEATURES) for x in (
                  f'troop_get_slot :l5 {STORE} {UI_SLOT + n}', 'try_begin', 'eq :l0 :l5',
-                 *(['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'start_presentation {OPENS[key]}'] if key in OPENS else
+                 *(['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'troop_set_slot {STORE} {REP_PAGE} 0', f'start_presentation {OPENS[key]}'] if key in OPENS else
                    [f'call_script oso_open_shop {FACILITIES.index(key) + 1}',
                     'try_begin', 'eq reg0 1', 'str_store_string 0 qstr_oso_shop_need', ELSE, 'eq reg0 2', 'str_store_string 0 qstr_oso_shop_closed',
                     ELSE, 'eq reg0 3', 'str_store_string 0 qstr_oso_shop_no_uis', 'end_try',

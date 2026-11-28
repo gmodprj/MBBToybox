@@ -607,7 +607,7 @@ def vm_tests(out):
         check(w in texts, f'본부 문구 없음: {w}')
     check(buttons == [v for _, v in O.FEATURES] + ['요새 메뉴로'], f'본부 버튼 {buttons}')
     ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
-    vm.ops(P[O.HQ][2], ov(10))
+    vm.tslots[(T[O.STORE], O.REP_PAGE)] = 1; vm.ops(P[O.HQ][2], ov(10)); check(vm.tslots[(T[O.STORE], O.REP_PAGE)] == 0, '보고서는 첫 쪽부터')
     check(vm.opened[-1:] == [O.REPORT], f'보고서 버튼 {vm.opened}')
     check(not vm.closed, '기능 버튼이 화면을 닫았다')
     vm.ops(P[O.HQ][2], ov(21)); check(vm.closed, '요새 메뉴로 버튼이 닫지 않았다')
