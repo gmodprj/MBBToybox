@@ -122,6 +122,8 @@
 - 관계 막대·진행 막대 UI 리소스(`talk_relation_bar`·`talk_reln_pointer`·`progressbar`·`progressbar_handle`)는 게임 본체 `CommonRes\core_ui_meshes.brf`에 있다. 모듈 `meshes.txt`에 메시 줄만 넣으면 쓸 수 있다(2026-11-28).
 
 - 스킨 머리 모양 번호는 `skins.txt`의 스킨별 머리 목록 순서다. 목록 중간에 넣으면 기존 캐릭터 얼굴 키의 머리가 바뀌므로 끝에만 붙인다. 2026-11-28 `pretty_woman` 20 -> 58(빌드 10b단계).
+- Complete 접견실(`enter_court`)은 그 도시·성에 붙은 부대와 주둔군의 영웅을 모두 세운다(`get_heroes_attached_to_center`, pandol도 같음). 처음 보는 영웅과의 대화는 조건 없는 `start:companion_comment`("항복하든지 죽든지")에 걸린다(2026-11-28 확인).
+- 메뉴에서 `change_screen_map_conversation`만 부르면(장면 준비 없이) WSE2가 `mbMission::start` 접근 위반으로 죽는다. 성 면회처럼 `scn_conversation_scene` 방문자를 정한 뒤 연다(2026-11-28).
 - WSE2 실행 파일에 `--module pandol`을 줘도 Complete가 열렸다(2026-11-28). 다른 모듈 비교는 이 방법으로 안 된다.
 
 ## 6. 관련 정리 문서

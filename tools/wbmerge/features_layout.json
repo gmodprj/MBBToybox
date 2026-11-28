@@ -85,7 +85,13 @@
   "pf_g_lord_wife_reinforcement",
   "pf_on_weapon_sets",
   "pf_ui_cb_weapon_sets",
-  "pf_ui_cb_family_support"
+  "pf_ui_cb_family_support",
+  "pf_the_Malbran",
+  "pf_the_Kaldasar",
+  "pf_the_Hergen",
+  "pf_the_Azrael",
+  "pf_the_Malbran2",
+  "pf_the_Kaldasar2"
  ],
  "simple": [
   "party_strength#0",
@@ -97,6 +103,25 @@
   "faction_restoration#0",
   "prisoner_escape#0",
   "disarmament#0",
-  "family_support#0"
+  "family_support#0",
+  "npc_companions_pilot#0"
+ ],
+ "trp": [
+  "trp_lord_new_title_1",
+  "trp_npc_elris",
+  "trp_npc_vakr",
+  "trp_npc_ryleaha",
+  "trp_npc_morvin",
+  "trp_lord_new_title_2",
+  "trp_lord_new_title_3",
+  "trp_lord_new_title_4",
+  "trp_lord_new_title_5",
+  "trp_npc_azrael",
+  "trp_npc_hurgan",
+  "trp_npc_malbran",
+  "trp_npc_kaldasar",
+  "trp_AEWF_npc1",
+  "trp_HMD_npc1",
+  "trp_Griffon_npc_Agrael"
  ]
 }

@@ -25,7 +25,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `port_features.py` | pandol 고유 기능(스크립트·화면·메뉴·변수와 그 참조)을 이름 기준으로 대상 끝에 이식. `<입력 모듈> <출력> [--select 목록|키,키|none]`. 새 스크립트·변수는 `pf_` 접두어, 충돌 슬롯은 빈 낮은 번호로 재배정, 병종 구간이 PCTF 병종에 닿으면 중단. 기능 정의 `features.json`, 빌드용 선택 `features_selected.txt`(비면 항등). 추가한 문자열·빠른 문자열·메뉴(본문·선택지)의 번역은 pandol `languages/en`에서 대상 csv 끝에 붙이고, 기능 정의의 `ko`(csv 키 -> 문구)가 있으면 그것을 먼저 쓴다(pandol에 없는 키·오역 수정) |
 | `pf_settings.py` | 기능이 하나라도 이식되면 설정 화면 `prsnt_pf_settings`(기능별 체크박스, 토글 변수는 `features.json`의 `toggles` 또는 `pf_on_<키>`, 기본 0)와 `prsnt_mod_options`의 `pandol 기능` 버튼을 붙인다. 바꾸는 기존 레코드는 모드 옵션 화면 하나(연산 추가만) |
 | `pf_hooks.py` | `features.json`의 `hooks`로 이식 코드를 기존 흐름에 연결: 메뉴 옵션·단순 트리거·미션 트리거 추가(미션 트리거는 `guard` 토글 조건·`drop` 연산 제외 지원), 이식 스크립트의 연산 제외(`script_drop`), 기호 줄 조립(`splice`의 `ops`, 위치 `before`·`after`·`replace`·`end`), 엔진 콜백을 원래 이름으로 추가(`add_script`), 대화 줄 조건·결과 교체(`dlg:<id>`)와 부분 전체 교체(`mode: all`+`expect`), 단순 트리거 `src_index`·`ops`, 새 변수 `@이름`, 기준 연산열 뒤·대체·끝에 pandol try 블록 끼워 넣기(지역 변수 재번호), 끼워 넣기만 있는 레코드 교체. 편집 기록으로 시험이 원본 복원을 확인 |
-| `features_layout.json` | 추가 변수·단순 트리거의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
+| `features_layout.json` | 추가 변수·단순 트리거·이식 병종(`trp`)의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
 | `ptw_tweaks.py` | 빌드 11단계 Pendor Tweaks(훅 result·param·before·tick, 설계 15절). `<입력 모듈> <출력> [--select 목록|키,키|none] [--update-layout]`. `tweaks.json`의 설정마다 `ptw_<키>`·`ptw_ui_<키>` 변수, 화면 `prsnt_ptw_settings`(숫자 상자), `ptw_validate`·`ptw_reset`, `game_start`·`wse_savegame_loaded` 끝 호출, 모드 옵션 `Pendor Tweaks` 버튼. 변수는 `tweaks_layout.json`의 `base`까지 `ptw_pad_*`로 채운 뒤 배치 순서대로. 선택이 비면 항등 |
 | `test_ptw_tweaks.py` | 항등, 훅 외 기존 레코드 불변, `validate.py` 오류 0, 배치(일부 제외·pandol 변수 증가·base 초과 중단·이중 적용 중단), `ptw_validate`·`ptw_reset` 해석 |
 | `imods.py` | 아이템 접두사 43개 표(가격 배율·한국어·위키 능력치)와 상점 콤보 순서·최고 등급 순서. 상점·PCTF 공용 |
@@ -65,6 +65,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 
 - 2026-11-28: `port_skin_hair.py` 추가(빌드 10b단계) — pandol 스킨 머리 모양 중 빠진 것을 목록 끝에 붙이고 메시를 새 BRF로. `port_resources.build`에 `need`(메시 이름 직접 지정), `loaded`에 `game`(Modules 밖 build 폴더 입력).
 - 2026-11-28: `port_features.py` NPC 이관 — `holders`(보관 병종), `troops`(병종 전체 이식: 장비·세력·승급 이름 변환), `dialogs`(대화 줄 선택·번호 상태 등록·번역), 병종 슬롯 재배정에서 Pendor Tweaks 구역 180~189 예약. 시범 `npc_companions_pilot`.
+- 2026-11-28: 경유 인물 이관 — 대화 사양을 기능별로 고름(목록 가능, `only`·`exclude`는 그 사양에만), 이식 병종 순서를 배치 목록 `trp`로 고정(시드보다 먼저), 직접 이식하는 병종에는 대체표 미적용, 끝이 시작 이하인 빈 병종 구간은 PCTF 구간 검사 제외.
 - 2026-11-28: `port_features.py` T0 확장 — `features.json`의 `subst`(ID 대체표)·`meshes`(대상 리소스에 있는 메시 추가 허용)·`menus`(pandol 메뉴 선택지 순서·결과 덮어쓰기)·`no_setting`, 양끝이 대상에 없는 병종 범위 무력화(`range_null`). `pf_hooks.py` `menu_option`에 `always`·`after`. 새 게임 시작 옵션 `start_choice`·`start_as_lord` 설치.
 - 2026-11-24: `port_features.py`·`test_port_features.py` 추가(F1). Complete 기준 27개 중 19개 이식 가능(한 번에 이식해도 시험 통과, 병종 슬롯 200→179 재배정 1건), 8개는 대상에 없는 병종·메시·부대 템플릿·지도 아이콘 때문에 중단.
 
