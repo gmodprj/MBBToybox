@@ -1,6 +1,6 @@
 """쿠알리스 보석 주머니 생성기(qualis_stack.py) 시험(docs/qualis-stack-design.md W3).
 
-실행: py -I -X utf8 tools/wbmerge/test_qualis_stack.py [입력 모듈(기본: 설치된 Complete = 14단계 뒤와 같은 상태)]
+실행: py -I -X utf8 tools/wbmerge/test_qualis_stack.py [입력 모듈(기본 build\qst_pre15 = 14단계 뒤, 보석 주머니 전 상태)]
 
 1. 항등: 바뀌는 txt 외에는 바이트 동일. 원본의 모든 연산 블록을 출력과 짝지어, 달라진 연산이 허용한 치환
    (보석 연산 → cf_qgp_has·qgp_take·qgp_give, 대화의 변수 아이템 → cf_qgp_has_item·qgp_remove_item)과
@@ -29,7 +29,9 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else r"E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete"
+# 기본 입력: 14단계 뒤(보석 주머니 전) 상태. 설치본에는 이미 주머니가 들어가 있어 입력으로 쓸 수 없다.
+# build\qst_pre15 = 시험 빌드 build\qst_full의 txt에 설치 전 백업(backup\qgp_install_2026-11-28)의 바뀐 파일 10개를 덮은 것
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'qst_pre15')
 CHANGED = {'conversation.txt', 'item_kinds1.txt', 'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt',
            'simple_triggers.txt', 'variables.txt'}
 REV = {v: k for k, v in OPC.items()}
@@ -63,7 +65,7 @@ class VM:
         self.itm = {n: i for i, n in enumerate(self.N['itm'])}
         self.P = self.N['trp'].index('trp_player')
         self.vars, self.regs, self.inv, self.pslots = {}, {}, {}, {}
-        self.msgs = []; self.rolls = []; self.result = None; self.opened = []; self.closed = False
+        self.msgs = []; self.rolls = []; self.result = None; self.opened = []; self.closed = False; self.duration = None
         self.next_ov = 0; self.overlays = {}; self.trigger = (0, 0)
         self.qtext = {}
         for ln in read_lines(os.path.join(d, 'quick_strings.txt'))[1:]:
@@ -231,7 +233,7 @@ class VM:
             elif n == 'start_presentation':
                 self.opened.append(self.N['prsnt'][v(0)])
             elif n == 'presentation_set_duration':
-                self.closed = v(0) == 0
+                self.closed = v(0) == 0; self.duration = v(0)
             elif n.startswith('create_'):
                 ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
                 self.overlays[ov] = [n, self.text(a[1]) if n in ('create_text_overlay', 'create_game_button_overlay') else
@@ -469,6 +471,8 @@ def presentation_tests(out):
     trig = [parse_block(L[i + 1 + k].split(), 1)[0] for k in range(3)]
     vm, gem, pouch = fresh(out, pouch=5, filler=CAP - 3)          # 빈 칸 2
     vm.ops(trig[0])
+    # 불러오기에서 지속 시간을 주지 않으면 게임에서 화면이 열리자마자 닫힌다(2026-11-28 W5 게임 내 발견)
+    check(vm.duration is not None and vm.duration > 0 and not vm.closed, f'화면 유지: 불러오기 지속 시간 {vm.duration}')
     box = vm.g('qgp_ov_box'); ok = vm.g('qgp_ov_ok')
     check(vm.overlays[box][0] == 'create_number_box_overlay' and vm.overlays[box][1] == (1, 3), f'개수 상자 범위 {vm.overlays[box][1]}')
     check(vm.overlays[box][2] == 1, '개수 상자 처음 값 1')
