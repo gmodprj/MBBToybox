@@ -413,7 +413,8 @@ def build(src, out, layout=None):
         raise PortError('입력에 mesh_load_window가 없다')
     place = lambda x, y: [f'position_set_x 1 {x}', f'position_set_y 1 {y}', 'overlay_set_position reg1 1']  # noqa: E731
     text = lambda q, x, y: [f'create_text_overlay reg1 qstr_qgp_{q} 16', *place(x, y)]  # noqa: E731
-    load = ['set_fixed_point_multiplier 1000', 'assign qgp_ov_box -1', 'assign qgp_ov_ok -1',
+    # 화면 유지: 불러오기에서 지속 시간을 주지 않으면 열리자마자 닫힌다(2026-11-28 W5 게임 내 발견, UIS·Pendor Tweaks와 같은 방식)
+    load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'assign qgp_ov_box -1', 'assign qgp_ov_ok -1',
             *text('title', 500, 560),
             'store_free_inventory_capacity :l1 trp_player', 'assign reg1 qgp_pouch', 'assign reg2 :l1', *text('have', 500, 500),
             'store_add :l2 qgp_pouch 0', 'val_min :l2 :l1',
