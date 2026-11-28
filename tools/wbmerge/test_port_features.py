@@ -135,8 +135,9 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
         check_hooks(keys, out, log)
         # 화면: 모드 옵션 화면만 버튼 연산이 더해지고 나머지는 그대로
         import pf_settings
+        skeys = [k for k in keys if not cat[k].get('no_setting')]
         for a, b in zip(out_tab['prsnt'][:len(base_tab['prsnt'])], base_tab['prsnt']):
-            if b[0] != pf_settings.HOOK_PRSNT:
+            if b[0] != pf_settings.HOOK_PRSNT or not skeys:     # 설정 없는 기능만이면 모드 옵션 화면도 그대로
                 check(a == b, f'{keys}: 기존 화면 {b[0]} 바뀜'); continue
             trig = []
             for iv, o in a[3]:
@@ -147,10 +148,9 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                 trig.append((iv, o))
             check((a[0], a[1], a[2], trig) == b, f'{keys}: 모드 옵션 화면이 버튼 외에도 바뀜')
         st = log['settings']; sp_ = next((r for r in out_tab['prsnt'] if r[0] == pf_settings.PRSNT), None)
-        skeys = [k for k in keys if not cat[k].get('no_setting')]
         boxes = sum(1 for o, _ in sp_[3][0][1] if o == pi.OPC['create_check_box_overlay']) if st else 0
         check(boxes == len(skeys) and len(st['rows'] if st else []) == len(skeys), f'{keys}: 설정 화면 줄 {boxes}/{len(skeys)}')
-        check(all(v in NO['var'] for r in st['rows'] for v in r['vars']), f'{keys}: 토글 변수 없음')
+        check(all(v in NO['var'] for r in (st['rows'] if st else []) for v in r['vars']), f'{keys}: 토글 변수 없음')
         check(len(out_tab['menu'][0:len(base_tab['menu'])]) == len(base_tab['menu']), f'{keys}: 메뉴 수 바뀜')
         for k in ('var', 'str', 'qstr', 'psys', 'snd', 'trp', 'itm', 'mesh'):
             check(NO[k][:len(NB[k])] == NB[k], f'{keys}: 기존 {k} 이름 목록 바뀜')
@@ -170,7 +170,7 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
         opt = pf.feature_options(keys, cat); subst = opt['subst']
 
         def rename(k, nm):
-            if nm in subst.get(k, {}):          # T0 대체표
+            if nm in subst.get(k, {}) and not (k == 'trp' and (nm in opt['troops'] or nm in opt['holders'])):   # T0 대체표(직접 이식하는 병종은 대체 안 함)
                 return subst[k][nm]
             return pf.PREFIX + nm.split('#')[0] if k in pf.RENAMED and pf.PREFIX + nm.split('#')[0] in added.get(k, ()) else nm
 
@@ -316,6 +316,23 @@ def t0_tests(cat, src_tab, NP, base_tab, NB):
         check(False, f'NPC 시범 이식 실패 {str(e)[:200]}')
     finally:
         shutil.rmtree(out, ignore_errors=True)
+    # 대화 사양은 기능별로 고른다: 무기 2세트의 only가 동료 대화를 빼면 안 되고(2026-11-28 회귀), 경유 인물 배치 트리거가 붙어야 한다
+    out = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        log = pf.port(pf.DEF_SRC, DST, out, ['npc_companions_pilot', 'weapon_sets'], cat)
+        ids = {x.split()[0] for x in pf.raw_lines(os.path.join(out, 'conversation.txt')) if x.startswith('dlga_')}
+        need = ['dlga_lord_talk:npc_Elris', 'dlga_lord_talk:npc_Chia3_2_Y', 'dlga_lord_talk:npc_Agrael6_1_Y', 'dlga_member_talk:member_toggle_weapons']
+        check(all(n in ids for n in need), f'동료·무기 세트 대화 빠짐 {[n for n in need if n not in ids]}')
+        check(not any(i.startswith('dlga_free:view_char_requested_answer') or 'npc_Agrael2' in i for i in log['added']['dlg']), '경유 인물 대화 only 밖의 줄이 들어옴')
+        NOn = pi.names_of(out)
+        check(all(n in NOn['trp'] for n in cat['npc_companions_pilot']['troops']) and 'trp:trp_npc_azrael->trp_quick_battle_troops_end' not in log['subst_used'],
+              '이식 병종이 대체표로 바뀜')
+        T = pf.raw_lines(os.path.join(out, 'simple_triggers.txt'))
+        check(int(T[1]) == int(pf.raw_lines(os.path.join(DST, 'simple_triggers.txt'))[1]) + 1, '경유 인물 배치 트리거 없음')
+    except pi.PortError as e:
+        check(False, f'동료+무기 세트 이식 실패 {str(e)[:200]}')
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
     print('  T0', '통과' if not fails else '실패')
 
 
@@ -364,7 +381,9 @@ def main():
             NO = names(out); base_n = len(NB['var'])
             check(NO['var'][base_n:base_n + len(lay['vars'])] == lay['vars'], '배치 고정 목록과 변수 순서가 다름')
             check(log['layout']['simple'][:len(lay['simple'])] == lay['simple'], '배치 고정 목록과 단순 트리거 순서가 다름')
-            print(f'5. 배치 고정: 변수 {len(lay["vars"])}개·단순 트리거 {len(lay["simple"])}개 순서 유지')
+            lt = lay.get('trp', []); base_t = len(NB['trp'])
+            check([n for n in NO['trp'][base_t:] if n in set(lt)] == lt and NO['trp'][base_t:base_t + len(lt)] == lt, '배치 고정 목록과 병종 순서가 다름')
+            print(f'5. 배치 고정: 변수 {len(lay["vars"])}개·단순 트리거 {len(lay["simple"])}개·병종 {len(lt)}개 순서 유지')
         finally:
             shutil.rmtree(out, ignore_errors=True)
     t0_tests(cat, src_tab, NP, base_tab, NB)

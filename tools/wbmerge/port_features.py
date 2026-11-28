@@ -129,7 +129,7 @@ class FeaturePorter(pi.Porter):
         self.subst = subst or {}; self.menu_over = menu_over or {}; self.mesh_allow = set(meshes)
         self.holders = holders or {}       # T4: 보관 병종 {pandol 이름: 한국어 이름}. 병종 목록 맨 끝(PCTF 쌍둥이 뒤)에 붙인다
         self.troops_full = set(troops)    # NPC 시범(2026-11-28): 장비·세력까지 옮기는 병종(이름은 pandol 그대로, 번역은 troops.csv)
-        self.dlg_spec = dialogs or {}; self.dlg_lines = []; self.dlg_states_new = []; self.dlg_skipped = []; self.added['dlg'] = []; self.troop_dropped = []
+        self.dlg_specs = [d for d in (dialogs if isinstance(dialogs, list) else [dialogs] if dialogs else []) if d]; self.dlg_lines = []; self.dlg_states_new = []; self.dlg_skipped = []; self.added['dlg'] = []; self.troop_dropped = []
         self.subst_used = set(); self.range_null = []; self._src_mod = None
         for k, m in self.subst.items():
             bad = [b for b in m.values() if b not in self.dst_ix.get(k, {})]
@@ -170,7 +170,8 @@ class FeaturePorter(pi.Porter):
 
     def resolve(self, kind, i, where):
         names = self.SN.get(kind)
-        if names is not None and 0 <= i < len(names) and names[i] in self.subst.get(kind, {}):
+        ported = kind == 'trp' and names is not None and 0 <= i < len(names) and (names[i] in self.holders or names[i] in self.troops_full)
+        if names is not None and 0 <= i < len(names) and names[i] in self.subst.get(kind, {}) and not ported:   # 직접 이식하는 병종은 대체하지 않는다
             n = names[i]; self.subst_used.add((kind, n))
             return self.dst_ix[kind][self.subst[kind][n]]
         if kind == 'trp' and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix['trp'] and (names[i] in self.holders or names[i] in self.troops_full):
@@ -261,9 +262,9 @@ class FeaturePorter(pi.Porter):
     # ---------------------------------------------------------- 대화(NPC 시범, 2026-11-28)
     def port_dialogs(self):
         """dialogs 사양({troops, vars, exclude, only})의 대화 줄을 고른다: 그 병종·변수를 쓰는 줄에서 시작해
-        pandol 번호 상태(dialog_states 목록 밖 숫자)로 앞뒤로 이어진 줄을 모두. 대상에 같은 id가 있는 줄(pandol이 고친 공용 줄)은 건너뛴다."""
-        spec = self.dlg_spec
-        if not spec:
+        pandol 번호 상태(dialog_states 목록 밖 숫자)로 앞뒤로 이어진 줄을 모두. 대상에 같은 id가 있는 줄(pandol이 고친 공용 줄)은 건너뛴다.
+        사양은 기능마다 따로 고른 뒤 합친다(한 기능의 only·exclude가 다른 기능의 줄을 빼지 않게)."""
+        if not self.dlg_specs:
             return
         mod = self.src_module()
         L = raw_lines(os.path.join(self.src, 'conversation.txt')); rows = []
@@ -276,17 +277,21 @@ class FeaturePorter(pi.Porter):
         rd = lambda d: [x.split()[0] for x in raw_lines(os.path.join(d, 'dialog_states.txt')) if x.strip()]
         SS, DS = rd(self.src), rd(self.dst)
         dst_ids = {x.split()[0] for x in raw_lines(os.path.join(self.dst, 'conversation.txt')) if x.startswith('dlga_')}
-        want = set(spec.get('troops', [])) | set(spec.get('vars', [])); excl = set(spec.get('exclude', []))
         st = lambda r: int(r['toks'][2]); en = lambda r: int(r['toks'][r['text_at'] + 1])
         words = lambda r: {w for s in mod.sym(r['cond']) + mod.sym(r['cons']) for w in s.split()}
-        sel = {k for k, r in enumerate(rows) if words(r) & want and r['toks'][0] not in excl}
-        while True:
-            ends = {en(rows[k]) for k in sel if en(rows[k]) >= len(SS)}
-            starts = {st(rows[k]) for k in sel if st(rows[k]) >= len(SS)}
-            more = {k for k, r in enumerate(rows) if k not in sel and r['toks'][0] not in excl and (st(r) in ends or en(r) in starts)}
-            if not more:
-                break
-            sel |= more
+        chosen = set()
+        for spec in self.dlg_specs:
+            want = set(spec.get('troops', [])) | set(spec.get('vars', [])); excl = set(spec.get('exclude', []))
+            sel = {k for k, r in enumerate(rows) if words(r) & want and r['toks'][0] not in excl}
+            while True:
+                ends = {en(rows[k]) for k in sel if en(rows[k]) >= len(SS)}
+                starts = {st(rows[k]) for k in sel if st(rows[k]) >= len(SS)}
+                more = {k for k, r in enumerate(rows) if k not in sel and r['toks'][0] not in excl and (st(r) in ends or en(r) in starts)}
+                if not more:
+                    break
+                sel |= more
+            only = set(spec.get('only', []))      # 지정하면 고른 줄 중 이 id만 남긴다
+            chosen |= {k for k in sel if not only or rows[k]['toks'][0] in only}
 
         def state(v, where):
             # pandol은 목록 밖 숫자 상태를 쓴다. 대상에서는 dialog_states 끝에 pf_dlg_<번호>로 등록해 정식 번호로 바꾼다
@@ -296,11 +301,8 @@ class FeaturePorter(pi.Porter):
             if nm not in self.dlg_states_new:
                 self.dlg_states_new.append(nm)
             return len(DS) + self.dlg_states_new.index(nm)
-        only = set(spec.get('only', []))      # 지정하면 고른 줄 중 이 id만 남긴다
-        for k in sorted(sel):
+        for k in sorted(chosen):
             r = rows[k]; t = r['toks']; did = t[0]
-            if only and did not in only:
-                continue
             if did in dst_ids:
                 self.dlg_skipped.append(did); continue
             w = f'dlg {did}'
@@ -350,6 +352,8 @@ class FeaturePorter(pi.Porter):
         """병종 번호 구간을 쓰는 연산의 끝이 PCTF 병종을 넘으면 오류. 대상에 없는 병종은 따로 오류가 나므로 건너뛴다."""
         if self.pctf_first is None or pi.op_name(opc) not in ('try_for_range', 'try_for_range_backwards', 'is_between', 'store_random_in_range') or len(args) < 3:
             return
+        if all(x > 0 and x >> TAG_SHIFT == 5 for x in args[1:3]) and (args[1] & pi.IDX_MASK) >= (args[2] & pi.IDX_MASK):
+            return          # 끝이 시작 이하인 빈 구간(이식으로 시작 병종이 목록 끝에 붙은 경우)은 어떤 병종도 포함하지 않는다
         for s, a in zip(src_args[1:3], args[1:3]):
             if not (s > 0 and s >> TAG_SHIFT == 5):
                 continue
@@ -480,15 +484,17 @@ def plan_slots(used, base_used, dst_used):
     return m
 
 
-def add_holders(p):
-    """보관 병종은 번호 계산(store_add 시작 + 등급)으로 쓰여 참조가 안 보이는 것도 있으므로 출발 모듈 순서대로 모두 붙인다."""
-    for n in sorted(set(p.holders) | p.troops_full, key=p.SN['trp'].index):
+def add_holders(p, order=()):
+    """보관 병종은 번호 계산(store_add 시작 + 등급)으로 쓰여 참조가 안 보이는 것도 있으므로 모두 붙인다.
+    병종 번호는 세이브에 저장되므로 배치 고정 목록(order, features_layout.json 'trp') 순서를 먼저, 목록에 없는 새 병종은 그 뒤에 출발 모듈 순서로."""
+    want = set(p.holders) | p.troops_full
+    for n in [x for x in order if x in want] + sorted(want - set(order), key=p.SN['trp'].index):
         p.resolve('trp', p.SN['trp'].index(n), f'holder {n}')
 
 
 def feature_options(keys, catalog):
     """고른 기능의 subst(종류별 이름 대체), menus(메뉴 덮어쓰기), meshes(추가 허용 메시)를 합친다. 서로 다르게 정하면 오류."""
-    subst, menus, meshes, holders, troops, dialogs = {}, {}, [], {}, [], {}
+    subst, menus, meshes, holders, troops, dialogs = {}, {}, [], {}, [], []
     for k in keys:
         f = catalog[k]
         for kind, m in f.get('subst', {}).items():
@@ -502,8 +508,8 @@ def feature_options(keys, catalog):
         meshes += f.get('meshes', [])
         holders.update(f.get('holders', {}))
         troops += f.get('troops', [])
-        for k2, v in f.get('dialogs', {}).items():
-            dialogs.setdefault(k2, []).extend(v)
+        if f.get('dialogs'):
+            dialogs.extend(f['dialogs'] if isinstance(f['dialogs'], list) else [f['dialogs']])    # 사양 목록(port_dialogs가 따로 고른 뒤 합친다)
     return dict(subst=subst, menu_over=menus, meshes=meshes, holders=holders, troops=troops, dialogs=dialogs)
 
 
@@ -532,7 +538,7 @@ def load_layout(p):
     if p and os.path.exists(p):
         with open(p, encoding='utf-8') as f:
             return json.load(f)
-    return dict(vars=[], simple=[])
+    return dict(vars=[], simple=[], trp=[])
 
 
 def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
@@ -543,24 +549,24 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
             shutil.copyfile(os.path.join(dst, f), os.path.join(out, f))
     if not keys:
         return dict(features=[], identity=True)
-    lay = layout or dict(vars=[], simple=[])
+    lay = dict(dict(vars=[], simple=[], trp=[]), **(layout or {}))
     seeds = [s for k in keys for s in catalog[k]['seeds']]
     import pf_hooks
     import pf_settings
     opt = feature_options(keys, catalog)
     probe = FeaturePorter(src, dst, layout_vars=lay['vars'], **opt)          # 1차: 슬롯 사용만 모은다(훅 코드 포함)
+    add_holders(probe, lay['trp'])        # 병종 번호는 세이브에 저장되므로 시드보다 먼저, 배치 목록 순서로
     for s in seeds:
         probe.seed(s)
-    add_holders(probe)
     probe.port_dialogs()
     pf_hooks.collect(probe, keys, catalog)
     if probe.errors:
         raise pi.PortError('\n'.join(sorted(set(probe.errors))[:40]))
     smap = plan_slots(probe.slot_used, slot_usage_text(base), slot_usage_text(dst))
     p = FeaturePorter(src, dst, smap, layout_vars=lay['vars'], **opt)
+    add_holders(p, lay['trp'])        # 병종 번호는 세이브에 저장되므로 시드보다 먼저, 배치 목록 순서로
     for s in seeds:
         p.seed(s)
-    add_holders(p)
     p.port_dialogs()
     edits = pf_hooks.collect(p, keys, catalog)
     skeys = [k for k in keys if not catalog[k].get('no_setting')]     # 시작 옵션처럼 켜고 끌 것이 없는 기능은 설정 화면에서 뺀다
@@ -573,7 +579,7 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     ko = {k: v for key in keys for k, v in catalog[key].get('ko', {}).items()}
     tr_added = dict(p.added); tr_added['trp'] = [x for n in p.added.get('trp', []) if n not in p.holders for x in (n, n + '_pl')]
     csv_log = port_translations(src, dst, out, tr_added, ko)
-    new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple)
+    new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple, trp=[n for n in p.added['trp'] if n in p.holders or n in p.troops_full])
     return dict(features=keys, identity=False, **p.report(), hooks=hooks, translations=csv_log, layout=new_layout,
                 **(pf_settings.add(out, skeys, catalog) if skeys else dict(settings=None)))
 
@@ -661,7 +667,7 @@ def main():
         shutil.rmtree(out, ignore_errors=True)
         raise SystemExit(f'이식 중단:\n{e}')
     if not log['identity'] and log['layout'] != lay:
-        grown = log['layout']['vars'][:len(lay['vars'])] == lay['vars'] and log['layout']['simple'][:len(lay['simple'])] == lay['simple']
+        grown = all(log['layout'][k][:len(lay.get(k, []))] == lay.get(k, []) for k in ('vars', 'simple', 'trp'))
         if o.update_layout and grown:
             with open(o.layout, 'w', encoding='utf-8') as f:
                 json.dump(log['layout'], f, ensure_ascii=False, indent=1); f.write('\n')
