@@ -1,0 +1,93 @@
+"""OSO 게임 내 시험용 임시 선택지(docs/oso/OSO_13_IMPLEMENTATION_LOG.md). 요새 메뉴(menu_stronghold) 맨 위에 붙인다.
+
+사용: py -I -X utf8 tools/wbmerge/oso_probe.py <OSO가 들어간 모듈 txt 폴더> <출력 폴더(새 폴더)> [선택지 키,키,...]
+출력에는 menus.txt·quick_strings.txt만 쓴다. 시험할 때만 설치본에 덮고, 끝나면 정식 생성 결과로 되돌린다(정식 빌드에 넣지 않음).
+선택지 키: wound(요새 기사 30명 부상) wstate(부상 인원) stack(스택 한도) inv(창고 칸·전리품 화면) invclr(창고 비우기)
+  rebuild(재건 0일, 본부 열기) restore(재건 일수 되돌리기) cnt(기사·하사관 인원) addsrc(변환 원본 추가) addline(원본 계열 병종 추가)
+  cv(변환 확인) finish(공사 완공 시각을 지금으로). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
+인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from wbfmt import load_names, read_lines, write_lines, block_tokens  # noqa: E402
+from port_items import split_tail, KINDS  # noqa: E402
+from pf_settings import txt  # noqa: E402
+from pf_hooks import assemble  # noqa: E402
+
+src, out = sys.argv[1], sys.argv[2]
+if os.sep + 'modules' + os.sep in os.path.abspath(out).lower() + os.sep:
+    raise SystemExit('출력은 Modules 밖')
+os.makedirs(out, exist_ok=False)
+N = load_names(src)
+assert 'oso_validate' in N['script'], 'OSO가 설치된 모듈이 아니다'
+Q = read_lines(os.path.join(src, 'quick_strings.txt')); qb, qt = split_tail(Q); qbase = int(qb[0])
+msgs = [('wound', '{!}OSO측정 요새 부상 {reg11}명 / 주둔 {reg12}명, 시각 {reg13}시'),
+        ('stack', '{!}OSO측정 임시 파티: 시도 {reg11}종, 스택 {reg12}개, 인원 {reg13}명'),
+        ('inv', '{!}OSO측정 창고1 칸 {reg11}, 넣은 뒤 빈 칸 {reg12}, 넣은 개수 {reg13}'),
+        ('days', '{!}OSO측정 재건 일수 {reg11} (원래 값 {reg12})'),
+        ('cnt', '{!}OSO측정 {s11}: 부대 {reg11}명, 주둔군 {reg12}명 / {s12}: 부대 {reg13}명, 주둔군 {reg14}명, 소지금 {reg15}'),
+        ('cv', '{!}OSO측정 {s11} {reg11}명(부상 {reg12}) -> {s12} {reg13}명 / {s13} {reg14}명 / 명성 {reg15} 사용 누적 {reg16}')]
+qb[0] = str(qbase + len(msgs))
+write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso5_{k} {txt(v)}' for k, v in msgs] + [''] * max(qt, 1))
+amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
+amod.N['qstr'] += [f'qstr_oso5_{k}' for k, _ in msgs]
+blk = lambda lines, w: ' '.join(block_tokens(assemble(lines, amod, w)))  # noqa: E731
+wound_state = ['assign reg11 0', 'party_get_num_companion_stacks :l0 p_snake_stronghold',
+               'try_for_range :l1 0 :l0', 'party_stack_get_num_wounded :l2 p_snake_stronghold :l1', 'val_add reg11 :l2', 'end_try',
+               'party_get_num_companions reg12 p_snake_stronghold', 'store_current_hours reg13', 'display_message qstr_oso5_wound']
+options = [
+    ('wound', 'OSO측정 1. 요새 기사 30명 부상시키기',
+     ['call_script oso_validate 0', 'party_wound_members p_snake_stronghold reg1 30'] + wound_state),
+    ('wstate', 'OSO측정 2. 요새 부상 인원 보기', wound_state),
+    ('stack', 'OSO측정 3. 임시 파티에 병종 40종 넣기(스택 한도)',
+     ['party_clear p_temp_party', 'assign reg11 0',
+      'try_for_range :l0 trp_dragon_knight trp_custom_knight_1', '!ge reg11 40', '!troop_is_hero :l0',
+      'party_add_members p_temp_party :l0 1', 'val_add reg11 1', 'end_try',
+      'party_get_num_companion_stacks reg12 p_temp_party', 'party_get_num_companions reg13 p_temp_party',
+      'display_message qstr_oso5_stack', 'party_clear p_temp_party']),
+    ('inv', 'OSO측정 4. 창고1에 빵 150개 넣고 전리품 화면',
+     ['troop_clear_inventory trp_oso_store_1', 'troop_get_inventory_capacity reg11 trp_oso_store_1', 'assign reg13 0',
+      'try_for_range :l0 0 150', 'troop_add_item trp_oso_store_1 itm_bread 0', 'end_try',
+      'store_free_inventory_capacity reg12 trp_oso_store_1', 'store_item_kind_count reg13 itm_bread trp_oso_store_1',
+      'display_message qstr_oso5_inv', 'change_screen_loot trp_oso_store_1']),
+    ('invclr', 'OSO측정 5. 창고1 비우기', ['troop_clear_inventory trp_oso_store_1']),
+    ('rebuild', 'OSO측정 6. 재건 0일로(본부 열기)',
+     ['troop_get_slot :l0 trp_oso_store_1 99', 'try_begin', 'eq :l0 0', 'store_add :l1 order_stronghold_upgrade_days 1',
+      'troop_set_slot trp_oso_store_1 99 :l1', 'end_try', 'assign order_stronghold_upgrade_days 0',
+      'troop_get_slot reg12 trp_oso_store_1 99', 'val_sub reg12 1', 'assign reg11 order_stronghold_upgrade_days',
+      'display_message qstr_oso5_days', 'jump_to_menu menu_stronghold']),
+    ('restore', 'OSO측정 7. 재건 일수 되돌리기',
+     ['troop_get_slot :l0 trp_oso_store_1 99', 'try_begin', 'gt :l0 0', 'store_sub order_stronghold_upgrade_days :l0 1',
+      'troop_set_slot trp_oso_store_1 99 0', 'end_try', 'assign reg11 order_stronghold_upgrade_days', 'assign reg12 reg11',
+      'display_message qstr_oso5_days', 'jump_to_menu menu_stronghold']),
+    ('cnt', 'OSO측정 8. 기사·하사관 인원 보기',
+     ['call_script oso_validate 0', 'assign :l0 reg1', 'assign :l1 reg2', 'str_store_troop_name 11 :l0', 'str_store_troop_name 12 :l1',
+      'party_count_members_of_type reg11 p_main_party :l0', 'party_count_members_of_type reg12 p_snake_stronghold :l0',
+      'party_count_members_of_type reg13 p_main_party :l1', 'party_count_members_of_type reg14 p_snake_stronghold :l1',
+      'store_troop_gold reg15 trp_player', 'display_message qstr_oso5_cnt']),
+    ('addsrc', 'OSO측정 9. 변환 원본 각 10명 추가(기사 원본 2명 부상)',
+     ['call_script oso_validate 1', 'party_add_members p_main_party reg4 10', 'party_add_members p_main_party reg5 10',
+      'party_wound_members p_main_party reg4 2']),
+    ('addline', 'OSO측정 10. 원본 계열 맨 아래 병종 10명 추가',
+     ['call_script oso_validate 1', 'call_script oso_lines reg1', 'troop_get_slot :l0 trp_oso_store_1 260', 'val_sub :l0 1', 'val_mul :l0 2',
+      'val_add :l0 261', 'troop_get_slot :l1 trp_oso_store_1 :l0', 'party_add_members p_main_party :l1 10', 'str_store_troop_name 13 :l1',
+      'party_count_members_of_type reg14 p_main_party :l1', 'assign reg11 0', 'display_message qstr_oso5_cv']),
+    ('cv', 'OSO측정 11. 변환 확인',
+     ['call_script oso_validate 1', 'assign :l0 reg4', 'assign :l1 reg1', 'str_store_troop_name 11 :l0', 'str_store_troop_name 12 :l1',
+      'party_count_members_of_type reg11 p_main_party :l0', 'call_script oso_wounded p_main_party :l0', 'assign reg12 reg0',
+      'party_count_members_of_type reg13 p_main_party :l1', 'str_store_troop_name 13 reg5', 'party_count_members_of_type reg14 p_main_party reg5',
+      'troop_get_slot reg15 trp_player 7', 'troop_get_slot reg16 trp_player 156', 'display_message qstr_oso5_cv']),
+    ('finish', 'OSO측정 12. 공사 완공 시각을 지금으로', ['store_current_hours :l0', 'assign oso_build_done :l0']),
+]
+if len(sys.argv) > 3:
+    options = [o for o in options if o[0] in sys.argv[3].split(',')]
+M = read_lines(os.path.join(src, 'menus.txt'))
+i = next(k for k, x in enumerate(M) if x.startswith('menu_stronghold '))
+h = M[i].split(); n0 = int(h[-1])
+M[i] = M[i][:M[i].rfind(h[-1])] + str(n0 + len(options))
+line = ''.join(f'mno_oso5_{a} 0 {txt("{!}" + b)} {blk(c, a)} . ' for a, b, c in options)
+M[i + 1] = ' ' + line + M[i + 1].lstrip()
+write_lines(os.path.join(out, 'menus.txt'), M)
+print(f'메뉴 옵션 {n0}->{n0 + len(options)}, 빠른 문자열 {qbase}->{qbase + len(msgs)}')

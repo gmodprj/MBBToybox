@@ -13,14 +13,16 @@ Nov 28, 2026 · @claude
 | 명세 대조 | `docs/oso/OSO_00B_SPEC_VS_CURRENT.md` |
 | 결정 | `docs/oso/OSO_DECISIONS.md`(A1~A32) |
 | 선행 기능 | `docs/qualis-stack-design.md`(쿠알리스 보석 주머니) |
-| 설계 | `docs/oso/OSO_01_SYSTEM_ARCHITECTURE.md` |
+| 설계 | `docs/oso/OSO_01_SYSTEM_ARCHITECTURE.md`(0절: 구현하며 바뀐 점) |
+| 목차·진행 방법 | `docs/oso/README.md` |
+| 구현 기록 | `docs/oso/OSO_13_IMPLEMENTATION_LOG.md` |
 
 ## 2. 공통 규칙
 
 - **의문이 생기면 멈추고 묻는다**: 구현 중 설계·결정에 없는 선택이 나오면 `OSO_DECISIONS.md`에 질문을 적고 사용자 답을 받은 뒤 진행한다(2026-11-28 사용자 지시).
 - 브랜치: `develop`에서 `feat/oso-p<N>-<이름>`, 단계마다 `develop`에 병합(로컬 전용, 푸시 없음).
 - 다른 세션이 쓰는 파일(`tools/build_complete.ps1`, `features*.json`, `tweaks*.json`, `latefix.py`, `uis_patch.py` 등)을 바꾸는 단계는 시작 전에 `git status`·최근 커밋으로 다른 작업이 없는지 확인하고, 있으면 그 병합 뒤 시작.
-- 단계 끝마다: 생성기 단위 시험(`tools/wbmerge/test_oso.py`) → `-Dst build\oso_p<N>` 빌드 → 정적 검증 오류 0 → 설치본과 `overlay.py compare`로 바뀐 파일 확인 → 백업(`backup\oso_p<N>_<날짜>`) → 설치 → 다시 compare 0 → 단계 문서 갱신(명세 40.6 항목: 수정 파일·스크립트·메뉴·변수·슬롯·UI·컴파일·시험·미해결) → 커밋.
+- 단계 끝마다(P2부터 실제 방식은 `README.md` 4절: 16단계만 다시 생성, `oso_probe.py` 임시 선택지로 게임 내 시험): 생성기 단위 시험(`tools/wbmerge/test_oso.py`) → `-Dst build\oso_p<N>` 빌드 → 정적 검증 오류 0 → 설치본과 `overlay.py compare`로 바뀐 파일 확인 → 백업(`backup\oso_p<N>_<날짜>`) → 설치 → 다시 compare 0 → 단계 문서 갱신(명세 40.6 항목: 수정 파일·스크립트·메뉴·변수·슬롯·UI·컴파일·시험·미해결) → 커밋.
 - 게임 내 시험은 작업을 끝낸 뒤 한 번 몰아서, 시험용 세이브 사본에서. 퀘스트 상태는 설치본 `menus.txt`의 **임시 선택지**로 맞춘 뒤 끝나면 정식 파일로 되돌려 compare 0(HANDOFF 6절 방식). 원래 세이브는 덮어쓰지 않는다.
 
 ## 3. 단계
