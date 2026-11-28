@@ -305,6 +305,8 @@ v2까지는 '엔진 거래 화면이 상세·수량·구매를 대신한다'고 
 
 값 0 아이템(`zero_value_items`, 빌드 때 `excluded_ranges`에 합쳐 모든 분류·고정 목록에서 뺀다)은 이 빌드에서 33개이고 튜토리얼·연습용 24개를 뺀 9개가 새로 빠진다: 보급 마차 `itm_baggage_train`·성배 `itm_Grail`(무역품), 선술집 소품 `itm_dedal_kufel`(한손)·`itm_dedal_lutnia`·`itm_dedal_lira`(손), 퀘스트 책 `itm_book_Rane`·`itm_book_Research_notes_Noldor_language`·`itm_book_Ancient_literature_2`·`itm_book_Orderly_Codex`. 모두 퀘스트·특수 아이템이며, 가격 최소 1 규칙 때문에 1 디나르에 팔리던 것을 막는다. 15단계가 붙이는 `itm_qualis_pouch`(값 0)는 12단계 목록 범위(1~2,833) 밖이라 원래 안 나온다.
 
+게임 내 확인(2026-11-28, `sg02` 불러와 저장 안 함, 설치 바뀐 파일 `scripts.txt` 하나, 백업 `backup\uis_zero_2026-11-28`): 캠프 상점 전체 결과 2,775개, '무역품' 48개(2쪽, 보급 마차 없음), '책과 기타' 28개. 남은 1 디나르 항목은 값이 1인 내부·퀘스트 아이템(`itm_horse_armor`·`itm_horse_for_armor`(무역품), `itm_book_noldor_end`·`itm_book_old_diary`(책), 녹슨 `itm_ebony_knight_sword_rusty`·`itm_heater_shield_16_rusty`, `itm_stones`)으로 이번 범위(값 0) 밖이다.
+
 ### 10-5. 레코드와 저장
 
 | 항목 | 내용 |
