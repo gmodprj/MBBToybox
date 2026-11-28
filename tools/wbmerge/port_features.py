@@ -260,7 +260,7 @@ class FeaturePorter(pi.Porter):
 
     # ---------------------------------------------------------- 대화(NPC 시범, 2026-11-28)
     def port_dialogs(self):
-        """dialogs 사양({troops, vars, exclude})의 대화 줄을 고른다: 그 병종·변수를 쓰는 줄에서 시작해
+        """dialogs 사양({troops, vars, exclude, only})의 대화 줄을 고른다: 그 병종·변수를 쓰는 줄에서 시작해
         pandol 번호 상태(dialog_states 목록 밖 숫자)로 앞뒤로 이어진 줄을 모두. 대상에 같은 id가 있는 줄(pandol이 고친 공용 줄)은 건너뛴다."""
         spec = self.dlg_spec
         if not spec:
@@ -296,8 +296,11 @@ class FeaturePorter(pi.Porter):
             if nm not in self.dlg_states_new:
                 self.dlg_states_new.append(nm)
             return len(DS) + self.dlg_states_new.index(nm)
+        only = set(spec.get('only', []))      # 지정하면 고른 줄 중 이 id만 남긴다
         for k in sorted(sel):
             r = rows[k]; t = r['toks']; did = t[0]
+            if only and did not in only:
+                continue
             if did in dst_ids:
                 self.dlg_skipped.append(did); continue
             w = f'dlg {did}'

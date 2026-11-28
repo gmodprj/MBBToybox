@@ -8,6 +8,7 @@ features.json의 hooks 항목 종류:
 - splice: 대상 레코드(target, part)에서 anchor 연산열을 찾아 mode(after·replace·end) 위치에 pandol 연산을 넣는다.
   pandol 연산은 src·src_part에서 src_from으로 시작하는 try 블록 blocks개. fresh_locals_from 이상 지역 변수는
   대상의 빈 번호로 바꾸고, 그보다 작은 번호는 대상과 같은 뜻으로 보고 그대로 둔다.
+- script_insert: 이식한 pandol 스크립트의 anchor 앞에 기호 연산을 끼운다(optional이면 그 스크립트가 없을 때 건너뜀).
 - replace_record: pandol 레코드가 대상 레코드에 연산을 '끼워 넣기만' 한 경우(기호 비교로 확인) pandol 레코드로 바꾼다.
 
 연산 기호: '[!][or:]연산이름 인수…'. 인수는 레코드 이름, regN, :lN(지역 변수), 정수.
@@ -285,6 +286,18 @@ def collect(p, keys, catalog):
                 j, head, ops = lines[k]
                 lines[k] = (j, head, [o for o, ok in zip(ops, keep) if ok])
                 edits.append(dict(kind='script_drop', key=key, script=name, dropped=len(keep) - sum(keep)))
+            elif t == 'script_insert':
+                # 이식한 pandol 스크립트(원래 이름 기준)의 anchor 연산 앞에 기호 연산을 끼운다. optional이면 그 스크립트가 이번 이식에 없을 때 건너뛴다
+                name = h['script']; lines = p.lines.get('script', [])
+                k = next((i for i, x in enumerate(lines) if p.DN['script'][x[0]] == name), None)
+                if k is None:
+                    if h.get('optional'):
+                        continue
+                    raise pi.PortError(f'{w}: 이식된 스크립트가 아님 {name}')
+                at = find(src.scripts()[name][2], h['anchor'], src.N, src.kinds, w)
+                j, head, ops = lines[k]
+                lines[k] = (j, head, ops[:at] + p.remap(assemble(h['ops'], src, w), w) + ops[at:])
+                edits.append(dict(kind='script_insert', key=key, script=name, at=at, n=len(h['ops'])))
             elif t == 'menu_option':
                 if 'ops' in h:          # 기호로 쓴 새 결과(pandol에 진입점이 없는 기능)
                     cond, cons = [], p.remap(assemble(h['ops'], src, w), w)
