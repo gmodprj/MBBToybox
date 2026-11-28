@@ -34,6 +34,7 @@ import port_items as pi  # noqa: E402
 DEF_SRC = r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\pandol'
 DEF_BASE = r'E:\SteamLibrary\steamapps\workshop\content\48700\875202420'
 DEF_CATALOG = os.path.join(HERE, 'features.json')
+ERR_SHOW = 40          # 이식 중단 때 보여 줄 오류 수
 DEF_SELECT = os.path.join(HERE, 'features_selected.txt')
 DEF_LAYOUT = os.path.join(HERE, 'features_layout.json')
 PREFIX = 'pf_'
@@ -73,6 +74,16 @@ def raw_lines(path):
 
 def mesh_names(d):
     return uniq([x.split()[0] for x in read_lines(os.path.join(d, 'meshes.txt')) if x.startswith('mesh_')])
+
+
+def icon_names(d):
+    """map_icons.txt 이름 목록(icon_ 접두): 이름 깃발 메시 크기 소리 x y z 트리거수 + 트리거(간격 + 연산)."""
+    t = tokens(os.path.join(d, 'map_icons.txt')); n = int(t[3]); i = 4; out = []
+    for _ in range(n):
+        out.append('icon_' + t[i]); nt = int(t[i + 8]); i += 9
+        for _ in range(nt):
+            _, i = parse_block(t, i + 1)
+    return out
 
 
 def presentation_table(d):
@@ -123,22 +134,28 @@ RANGE_OPS = ('is_between', 'try_for_range', 'try_for_range_backwards')
 
 
 class FeaturePorter(pi.Porter):
-    def __init__(self, src, dst, slot_map=None, layout_vars=(), subst=None, menu_over=None, meshes=(), holders=None, troops=(), dialogs=None):
+    def __init__(self, src, dst, slot_map=None, layout_vars=(), subst=None, menu_over=None, meshes=(), holders=None, troops=(), dialogs=None, pts=(), qstrs=None):
         super().__init__(src, dst, [])
         # T0(2026-11-28): 기능별 ID 대체표 {종류: {pandol 이름: 대상 이름}}, 메뉴 덮어쓰기, 대상 리소스에 있는 메시 추가 허용 목록
         self.subst = subst or {}; self.menu_over = menu_over or {}; self.mesh_allow = set(meshes)
         self.holders = holders or {}       # T4: 보관 병종 {pandol 이름: 한국어 이름}. 병종 목록 맨 끝(PCTF 쌍둥이 뒤)에 붙인다
         self.troops_full = set(troops)    # NPC 시범(2026-11-28): 장비·세력까지 옮기는 병종(이름은 pandol 그대로, 번역은 troops.csv)
+        self.pts_full = list(pts)          # 2026-11-28: 옮기는 부대 틀(병종·세력·지도 아이콘은 이름으로 다시 잇는다)
+        # 새 빠른 문자열 {이름: 한국어}: pandol이 Complete와 같은 이름의 문자열을 번역만 바꿔 쓴 경우 등. 출발 모듈 이름표 끝에 붙여 기호 연산에서 쓴다
+        for qn in (qstrs or {}):
+            if not qn.startswith('qstr_pf_') or qn in self.SN['qstr'] or qn in self.DN['qstr']:
+                raise pi.PortError(f'새 빠른 문자열 이름은 qstr_pf_로 시작하고 두 모듈에 없어야 함: {qn}')
+            self.SN['qstr'].append(qn); self._src_raw('qstr').append(f'{qn} {{!}}{qn[5:]}')
         self.dlg_specs = [d for d in (dialogs if isinstance(dialogs, list) else [dialogs] if dialogs else []) if d]; self.dlg_lines = []; self.dlg_states_new = []; self.dlg_skipped = []; self.added['dlg'] = []; self.troop_dropped = []
         self.subst_used = set(); self.range_null = []; self._src_mod = None
         for k, m in self.subst.items():
             bad = [b for b in m.values() if b not in self.dst_ix.get(k, {})]
             if bad:
                 raise pi.PortError(f'대체 대상이 대상 모듈에 없음 {k}: {bad}')
-        for k, f in (('mesh', mesh_names),):
+        for k, f in (('mesh', mesh_names), ('icon', icon_names)):
             self.SN[k], self.DN[k] = f(src), f(dst); self.dst_ix[k] = {n: i for i, n in enumerate(self.DN[k])}
         self.kinds = dict(pi.KINDS); self.kinds[20] = 'mesh'
-        for k in ('prsnt', 'menu', 'mesh', 'trp'):
+        for k in ('prsnt', 'menu', 'mesh', 'trp', 'pt'):
             self.added[k] = []
         self.slot_map = slot_map or {}
         self.slot_used = {k: set() for k in SLOT_KINDS}; self.slot_dynamic = set(); self.shared = set()
@@ -176,6 +193,8 @@ class FeaturePorter(pi.Porter):
             return self.dst_ix[kind][self.subst[kind][n]]
         if kind == 'trp' and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix['trp'] and (names[i] in self.holders or names[i] in self.troops_full):
             return self._append_name('trp', names[i])
+        if kind == 'pt' and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix['pt'] and names[i] in self.pts_full:
+            return self._append_pt(names[i])
         if kind == 'mesh' and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix['mesh'] and names[i] in self.mesh_allow:
             return self._append_name('mesh', names[i])
         if names is not None and 0 <= i < len(names) and names[i] in self.dst_ix.get(kind, {}) and names[i] not in self.added.get(kind, ()):
@@ -193,6 +212,30 @@ class FeaturePorter(pi.Porter):
                 self.lines.setdefault('menu', []).append((j, name, flags, text, mesh, self.remap(cond, f'menu {n}'), ro))
             return j
         return super().resolve(kind, i, where)
+
+    def _append_pt(self, n):
+        """부대 틀 한 줄: id 이름 깃발(하위 8비트 지도 아이콘) 메뉴 세력 성향 + 부대 6칸(병종 최소 최대 깃발).
+        번호를 먼저 잡은 뒤 병종·세력·아이콘을 이름으로 바꾼다(병종은 그 자리에서 이식될 수 있다)."""
+        j = self._append_name('pt', n)
+        t = next(x for x in raw_lines(os.path.join(self.src, 'party_templates.txt')) if x.split()[:1] == [n]).split()
+        w = f'pt {n}'
+        flags = int(t[2]); icon = flags & 0xFF
+        if icon:
+            inm = self.SN['icon'][icon]
+            inm = self.subst.get('icon', {}).get(inm, inm)
+            if inm not in self.dst_ix['icon']:
+                self.errors.append(f'{w}: 대상에 없는 icon {inm}')
+            else:
+                flags = (flags & ~0xFF) | self.dst_ix['icon'][inm]
+        fac = self.SN['fac'][int(t[4])]; fac = self.subst.get('fac', {}).get(fac, fac)
+        if fac not in self.dst_ix['fac']:
+            self.errors.append(f'{w}: 대상에 없는 fac {fac}')
+        st = t[6:]
+        for k in range(0, len(st) - 3, 4):
+            if st[k] != '-1':
+                st[k] = str(self.resolve('trp', int(st[k]), w))
+        self.lines.setdefault('pt', []).append((j, [t[0], t[1], str(flags), t[3], str(self.dst_ix['fac'].get(fac, 0)), t[5]] + st))
+        return j
 
     def _override_menu(self, n, opts):
         """features.json의 menus[n]: options(남길 선택지와 순서), cons(선택지 결과를 pandol 이름 기호로 다시 씀).
@@ -354,6 +397,10 @@ class FeaturePorter(pi.Porter):
             return
         if all(x > 0 and x >> TAG_SHIFT == 5 for x in args[1:3]) and (args[1] & pi.IDX_MASK) >= (args[2] & pi.IDX_MASK):
             return          # 끝이 시작 이하인 빈 구간(이식으로 시작 병종이 목록 끝에 붙은 경우)은 어떤 병종도 포함하지 않는다
+        if all(x > 0 and x >> TAG_SHIFT == 5 for x in list(src_args[1:3]) + list(args[1:3])):
+            a, b = src_args[1] & pi.IDX_MASK, src_args[2] & pi.IDX_MASK; c, d = args[1] & pi.IDX_MASK, args[2] & pi.IDX_MASK
+            if b <= len(self.SN['trp']) and d <= len(self.DN['trp']) and self.SN['trp'][a:b] == self.DN['trp'][c:d]:
+                return      # 이식한 병종 묶음 안의 구간: 이름 순서가 출발 모듈과 같으면 PCTF 병종을 건드리지 않는다
         for s, a in zip(src_args[1:3], args[1:3]):
             if not (s > 0 and s >> TAG_SHIFT == 5):
                 continue
@@ -411,11 +458,16 @@ class FeaturePorter(pi.Porter):
     # 쓰기
     def write(self, out):
         if self.errors:
-            raise pi.PortError('\n'.join(sorted(set(self.errors))[:40]))
+            raise pi.PortError('\n'.join(sorted(set(self.errors))[:ERR_SHOW]))
         self._write_named(out, 'str'); self._write_named(out, 'qstr')
         self._write_psys(out); self._write_sounds(out)
         if self.added.get('trp'):
             self._write_holders(out)
+        if self.added.get('pt'):
+            L = read_lines(os.path.join(self.dst, 'party_templates.txt')); body, tail = pi.split_tail(L)
+            body[1] = body[1].replace(body[1].strip(), str(len(self.DN['pt'])))
+            body += [' '.join(t) + ' ' for _, t in sorted(self.lines['pt'])]
+            write_lines(os.path.join(out, 'party_templates.txt'), body + [''] * tail)
         self._write_dialogs(out)
         if self.added.get('mesh'):
             # 리소스가 대상(본체 CommonRes 등)에 이미 있는 메시만 허용 목록으로 받으므로 pandol 줄을 그대로 끝에 붙인다
@@ -484,17 +536,21 @@ def plan_slots(used, base_used, dst_used):
     return m
 
 
-def add_holders(p, order=()):
+def add_holders(p, order=(), pt_order=()):
     """보관 병종은 번호 계산(store_add 시작 + 등급)으로 쓰여 참조가 안 보이는 것도 있으므로 모두 붙인다.
     병종 번호는 세이브에 저장되므로 배치 고정 목록(order, features_layout.json 'trp') 순서를 먼저, 목록에 없는 새 병종은 그 뒤에 출발 모듈 순서로."""
     want = set(p.holders) | p.troops_full
     for n in [x for x in order if x in want] + sorted(want - set(order), key=p.SN['trp'].index):
         p.resolve('trp', p.SN['trp'].index(n), f'holder {n}')
+    for n in [x for x in pt_order if x in p.pts_full] + [x for x in p.pts_full if x not in pt_order]:
+        if n not in p.SN['pt']:
+            raise pi.PortError(f'부대 틀 {n}가 출발 모듈에 없음')
+        p.resolve('pt', p.SN['pt'].index(n), f'pt {n}')
 
 
 def feature_options(keys, catalog):
     """고른 기능의 subst(종류별 이름 대체), menus(메뉴 덮어쓰기), meshes(추가 허용 메시)를 합친다. 서로 다르게 정하면 오류."""
-    subst, menus, meshes, holders, troops, dialogs = {}, {}, [], {}, [], []
+    subst, menus, meshes, holders, troops, dialogs, pts, qstrs = {}, {}, [], {}, [], [], [], {}
     for k in keys:
         f = catalog[k]
         for kind, m in f.get('subst', {}).items():
@@ -507,10 +563,10 @@ def feature_options(keys, catalog):
             menus[n] = ov
         meshes += f.get('meshes', [])
         holders.update(f.get('holders', {}))
-        troops += f.get('troops', [])
+        troops += f.get('troops', []); pts += [x for x in f.get('party_templates', []) if x not in pts]; qstrs.update(f.get('qstrs', {}))
         if f.get('dialogs'):
             dialogs.extend(f['dialogs'] if isinstance(f['dialogs'], list) else [f['dialogs']])    # 사양 목록(port_dialogs가 따로 고른 뒤 합친다)
-    return dict(subst=subst, menu_over=menus, meshes=meshes, holders=holders, troops=troops, dialogs=dialogs)
+    return dict(subst=subst, menu_over=menus, meshes=meshes, holders=holders, troops=troops, dialogs=dialogs, pts=pts, qstrs=qstrs)
 
 
 def load_catalog(p):
@@ -538,7 +594,7 @@ def load_layout(p):
     if p and os.path.exists(p):
         with open(p, encoding='utf-8') as f:
             return json.load(f)
-    return dict(vars=[], simple=[], trp=[])
+    return dict(vars=[], simple=[], trp=[], pt=[], trigger=[])
 
 
 def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
@@ -549,22 +605,22 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
             shutil.copyfile(os.path.join(dst, f), os.path.join(out, f))
     if not keys:
         return dict(features=[], identity=True)
-    lay = dict(dict(vars=[], simple=[], trp=[]), **(layout or {}))
+    lay = dict(dict(vars=[], simple=[], trp=[], pt=[], trigger=[]), **(layout or {}))
     seeds = [s for k in keys for s in catalog[k]['seeds']]
     import pf_hooks
     import pf_settings
     opt = feature_options(keys, catalog)
     probe = FeaturePorter(src, dst, layout_vars=lay['vars'], **opt)          # 1차: 슬롯 사용만 모은다(훅 코드 포함)
-    add_holders(probe, lay['trp'])        # 병종 번호는 세이브에 저장되므로 시드보다 먼저, 배치 목록 순서로
+    add_holders(probe, lay['trp'], lay['pt'])        # 병종 번호는 세이브에 저장되므로 시드보다 먼저, 배치 목록 순서로
     for s in seeds:
         probe.seed(s)
     probe.port_dialogs()
     pf_hooks.collect(probe, keys, catalog)
     if probe.errors:
-        raise pi.PortError('\n'.join(sorted(set(probe.errors))[:40]))
+        raise pi.PortError('\n'.join(sorted(set(probe.errors))[:ERR_SHOW]))
     smap = plan_slots(probe.slot_used, slot_usage_text(base), slot_usage_text(dst))
     p = FeaturePorter(src, dst, smap, layout_vars=lay['vars'], **opt)
-    add_holders(p, lay['trp'])        # 병종 번호는 세이브에 저장되므로 시드보다 먼저, 배치 목록 순서로
+    add_holders(p, lay['trp'], lay['pt'])        # 병종 번호는 세이브에 저장되므로 시드보다 먼저, 배치 목록 순서로
     for s in seeds:
         p.seed(s)
     p.port_dialogs()
@@ -575,16 +631,19 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
             p._append_name('var', v[len(PREFIX):])
     p.write(out)
     simple = list(lay['simple']) + [e['slot'] for e in edits if e['kind'] == 'simple_append' and e['slot'] not in lay['simple']]
-    hooks = pf_hooks.apply(out, edits, simple)
+    trig = list(lay['trigger']) + [e['slot'] for e in edits if e['kind'] == 'trigger_append' and e['slot'] not in lay['trigger']]
+    hooks = pf_hooks.apply(out, edits, simple, trig)
     ko = {k: v for key in keys for k, v in catalog[key].get('ko', {}).items()}
+    ko.update({k: v for key in keys for k, v in catalog[key].get('qstrs', {}).items()})
     tr_added = dict(p.added); tr_added['trp'] = [x for n in p.added.get('trp', []) if n not in p.holders for x in (n, n + '_pl')]
     csv_log = port_translations(src, dst, out, tr_added, ko)
-    new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple, trp=[n for n in p.added['trp'] if n in p.holders or n in p.troops_full])
+    new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple, trp=[n for n in p.added['trp'] if n in p.holders or n in p.troops_full],
+                      pt=list(p.added['pt']), trigger=trig)
     return dict(features=keys, identity=False, **p.report(), hooks=hooks, translations=csv_log, layout=new_layout,
                 **(pf_settings.add(out, skeys, catalog) if skeys else dict(settings=None)))
 
 
-CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv', 'menu': 'game_menus.csv', 'trp': 'troops.csv', 'dlg': 'dialogs.csv'}
+CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv', 'menu': 'game_menus.csv', 'trp': 'troops.csv', 'dlg': 'dialogs.csv', 'pt': 'party_templates.csv'}
 
 
 def menu_csv_keys(d, names):
@@ -667,7 +726,7 @@ def main():
         shutil.rmtree(out, ignore_errors=True)
         raise SystemExit(f'이식 중단:\n{e}')
     if not log['identity'] and log['layout'] != lay:
-        grown = all(log['layout'][k][:len(lay.get(k, []))] == lay.get(k, []) for k in ('vars', 'simple', 'trp'))
+        grown = all(log['layout'][k][:len(lay.get(k, []))] == lay.get(k, []) for k in ('vars', 'simple', 'trp', 'pt', 'trigger'))
         if o.update_layout and grown:
             with open(o.layout, 'w', encoding='utf-8') as f:
                 json.dump(log['layout'], f, ensure_ascii=False, indent=1); f.write('\n')

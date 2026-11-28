@@ -13,12 +13,21 @@ FIX-3 참수 머리 소품이 WSE2 물리 엔진 크래시를 일으킴 (2026-11
         지우는 코드가 없어 큰 전투에서 물리 물체가 계속 쌓인다.
   수정: spr_ip_head를 물리 없는 소품으로(플래그 0, 충돌체 없음) 바꾸고, ip_decap_effects는 머리를 공중이 아니라
         지면 높이(+10cm)에 놓는다. 피·소리·메시지·투구 떨어뜨리기는 그대로.
+
+FIX-4 전역 변수 배치 이전 (2026-11-28)
+  배경: pandol 기능 변수가 Pendor Tweaks 채움 칸(base)을 넘어, base를 올리면 뒤의 ptw_ 변수 번호가 밀린다.
+        세이브는 변수 값을 번호로 저장하므로 기존 세이브에서는 ptw_ 값이 엉뚱한 변수(새 pandol 변수)에 들어간다.
+  수정: 기준선(var_baseline.txt, 직전 설치본 변수 목록)과 최종 목록을 이름으로 맞춰, 위치가 바뀐 변수의 값을
+        새 위치로 옮기고(번호가 커지는 쪽만 허용, 큰 번호부터) 기준선 범위 안에서 이름이 달라진 자리는 0으로 비운다.
+        이 연산을 wse_savegame_loaded 맨 앞에 넣고, 맨 끝 변수 pf_var_layout_v2가 0인 세이브(이전 배치)에서만 한 번 실행한 뒤 1로 둔다.
+        새 게임은 game_start 끝에서 1로 둔다. 다음에 배치가 또 바뀌면 기준선을 그때의 설치본 목록으로 바꾸고 표식 이름의 판 번호를 올린다.
 """
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wbfmt import block_tokens, load_names, parse_block, read_lines, write_lines  # noqa: E402
+import port_items as pi  # noqa: E402
 
 OP = dict(position_move_z=722, position_set_z_to_ground_level=791, set_spawn_position=1970, spawn_scene_prop=1974)
 SPR_TAG = 15
@@ -77,10 +86,54 @@ def fix_decap_script(d, results):
     results.append('FIX-3 적용: ip_decap_effects 머리를 지면 높이(+10cm)에 생성')
 
 
+MARKER = 'pf_var_layout_v2'
+BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'var_baseline.txt')
+VAR_TAG = 2
+
+
+def _script_ops(L, name):
+    k = next(i for i, x in enumerate(L) if x.split()[:1] == [name] and len(x.split()) == 2)
+    tok = L[k + 1].split(); ops, end = parse_block(tok, 0)
+    if end != len(tok):
+        raise SystemExit(f'FIX-4: {name} 블록 길이 이상')
+    return k + 1, ops
+
+
+def fix_var_layout(d, results):
+    pv = os.path.join(d, 'variables.txt')
+    V = read_lines(pv); body, tail = pi.split_tail(V)
+    names = [x.strip() for x in body if x.strip()]
+    if MARKER in names:
+        results.append('FIX-4 이미 적용됨'); return
+    base = [x.strip() for x in read_lines(BASELINE) if x.strip()]
+    pos = {n: i for i, n in enumerate(names)}
+    moves = [(i, pos[n]) for i, n in enumerate(base) if not n.startswith('ptw_pad_') and pos.get(n, i) != i]
+    lost = [n for n in base if n not in pos and not n.startswith('ptw_pad_')]
+    if lost:
+        raise SystemExit(f'FIX-4: 기준선 변수가 최종 목록에 없음 {lost[:5]}')
+    if any(j < i for i, j in moves):
+        raise SystemExit('FIX-4: 번호가 줄어드는 변수가 있음(이 이전 방식은 늘어나는 쪽만 다룸)')
+    clear = [i for i in range(len(base)) if names[i] != base[i]]
+    m = len(names)
+    write_lines(pv, body + [MARKER] + [''] * tail)
+    v = lambda i: (VAR_TAG << 56) | i
+    O = pi.OPC
+    mig = [[O['try_begin'], []], [O['eq'], [v(m), 0]]]
+    mig += [[O['assign'], [v(j), v(i)]] for i, j in sorted(moves, reverse=True)]
+    mig += [[O['assign'], [v(i), 0]] for i in clear]
+    mig += [[O['assign'], [v(m), 1]], [O['end_try'], []]]
+    p = os.path.join(d, 'scripts.txt'); L = read_lines(p)
+    k, ops = _script_ops(L, 'wse_savegame_loaded'); L[k] = ' ' + ' '.join(block_tokens(mig + ops)) + ' '
+    k, ops = _script_ops(L, 'game_start'); L[k] = ' ' + ' '.join(block_tokens(ops + [[O['assign'], [v(m), 1]]])) + ' '
+    write_lines(p, L)
+    results.append(f'FIX-4 적용: 변수 {len(moves)}개 이동, {len(clear)}칸 비움, 표식 {MARKER}(#{m})')
+
+
 def main(d):
     results = []
     fix_head_prop(d, results)
     fix_decap_script(d, results)
+    fix_var_layout(d, results)
     for r in results:
         print(' ', r)
 

@@ -163,6 +163,16 @@ class Module:
             t = ln.split(); ops, _ = parse_block(t, 1); out.append((t[0], ops))
         return out
 
+    def triggers(self):
+        """triggers.txt: [(머리 [검사 주기, 지연, 재무장], 조건, 결과)]. 한 트리거가 여러 줄에 걸칠 수 있어 토큰으로 읽는다."""
+        if getattr(self, '_triggers', None) is None:
+            T = ' '.join(pf.raw_lines(os.path.join(self.d, 'triggers.txt'))).split()
+            n = int(T[3]); p = 4; out = []
+            for _ in range(n):
+                h = T[p:p + 3]; p += 3; c, p = parse_block(T, p); s, p = parse_block(T, p); out.append((h, c, s))
+            self._triggers = out
+        return self._triggers
+
     def mission_triggers(self, mst):
         L = pf.raw_lines(os.path.join(self.d, 'mission_templates.txt')); i = next(k for k, x in enumerate(L) if x.split()[:1] == [mst])
         n = int(L[i + 3].split()[0]); c = i + 3 if n == 0 else i + 3 + n
@@ -242,6 +252,17 @@ def collect(p, keys, catalog):
                     iv, ops = src.simple()[i]
                 n = sum(1 for e in edits if e['kind'] == 'simple_append' and e['key'] == key)
                 edits.append(dict(kind='simple_append', key=key, slot=f'{key}#{n}', interval=iv, ops=p.remap(ops, w)))
+            elif t == 'trigger':
+                # triggers.txt(검사 주기·지연·재무장이 있는 지도 트리거)를 대상 목록 끝에 붙인다
+                if 'cons' in h:          # 기호로 쓴 새 트리거
+                    head = [f'{float(x):.6f}' for x in h['head']]
+                    cond, cons = assemble(h.get('cond', []), src, w), assemble(h['cons'], src, w)
+                else:
+                    i = h['src_index']; head, cond, cons = src.triggers()[i]
+                    if src.sym((cond + cons)[:len(h['src_anchor'])]) != list(h['src_anchor']):
+                        raise pi.PortError(f'{w}: 트리거 {i}의 시작이 기준과 다름')
+                n = sum(1 for e in edits if e['kind'] == 'trigger_append' and e['key'] == key)
+                edits.append(dict(kind='trigger_append', key=key, slot=f'{key}#{n}', head=list(head), cond=p.remap(cond, w), cons=p.remap(cons, w)))
             elif t == 'mission_trigger':
                 trig = [x for x in src.mission_triggers(h['src_mst']) if any(src.sym(b[:len(h['src_anchor'])]) == list(h['src_anchor']) for b in x[1])]
                 if len(trig) != 1:
@@ -374,7 +395,7 @@ def _ops_line(ops):
 PLACEHOLDER_INTERVAL = '1000000.000000'
 
 
-def apply(out, edits, simple_layout=None):
+def apply(out, edits, simple_layout=None, trigger_layout=None):
     """out 폴더의 txt에 편집을 적용한다. 같은 레코드의 splice는 뒤 위치부터 적용한다.
     simple_layout: 추가 단순 트리거의 고정 순서(슬롯 이름). 고르지 않은 슬롯은 빈 트리거로 자리를 지킨다."""
     if not edits:
@@ -456,6 +477,17 @@ def apply(out, edits, simple_layout=None):
         T = body + [''] * max(tail, 1); changed = True
     if changed:
         write_lines(os.path.join(out, 'simple_triggers.txt'), T)
+    # 지도 트리거(triggers.txt): 고정 순서로 끝에 붙이고, 고르지 않은 자리는 빈 트리거로 지킨다
+    add = [e for e in edits if e['kind'] == 'trigger_append']
+    if add or trigger_layout:
+        by = {e['slot']: e for e in add}
+        order = list(trigger_layout or []) + [e['slot'] for e in add if e['slot'] not in (trigger_layout or [])]
+        add = [by.get(sl, dict(kind='trigger_append', key='', slot=sl, head=[PLACEHOLDER_INTERVAL, '0.000000', '0.000000'], cond=[], cons=[])) for sl in order]
+    if add:
+        T = read_lines(os.path.join(out, 'triggers.txt')); body, tail = pi.split_tail(T); n = int(body[1].strip())
+        body[1] = body[1].replace(body[1].strip(), str(n + len(add)))
+        body += [' '.join(e['head']) + '  ' + _ops_line(e['cond']) + '  ' + _ops_line(e['cons']) + ' ' for e in add]
+        write_lines(os.path.join(out, 'triggers.txt'), body + [''] * max(tail, 1))
     # 미션 트리거
     add = [e for e in edits if e['kind'] == 'mst_append']
     if add:
