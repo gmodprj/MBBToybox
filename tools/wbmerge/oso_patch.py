@@ -41,7 +41,8 @@ FACILITIES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', '
 VARS = (['oso_version', 'oso_off', 'oso_funds', 'oso_last_day', 'oso_suspended']
         + [f'oso_lv_{f}' for f in FACILITIES[:7]] + ['oso_ui_open']                                     # P1
         + ['oso_wk_in', 'oso_wk_wd', 'oso_wk_out', 'oso_lw_in', 'oso_lw_wd', 'oso_lw_out',               # P2 장부(이번 주·지난주)
-           'oso_rc_troop', 'oso_rc_dest', 'oso_rc_qty', 'oso_confirm', 'oso_fin_amt', 'oso_lv_infirmary'])
+           'oso_rc_troop', 'oso_rc_dest', 'oso_rc_qty', 'oso_confirm', 'oso_fin_amt', 'oso_lv_infirmary']
+        + ['oso_pm_tab', 'oso_pm_party', 'oso_pm_row', 'oso_pm_qty', 'oso_pm_mode'])                    # P3 승급소 선택
 STORES = ['trp_oso_store_1', 'trp_oso_store_2', 'trp_oso_store_3']
 STORE = STORES[0]
 UI_SLOT = 0                    # trp_oso_store_1 슬롯 0~99: 화면 오버레이 번호(OSO_11 2절)
@@ -49,21 +50,38 @@ MENU, ANCHOR = 'menu_stronghold', 'mno_town_leave'
 MENU_OPTIONS_EXPECT = 15       # 2026-11-28 실측. 다르면 다른 생성기가 요새 메뉴를 바꾼 것이니 멈춘다
 HQ, SETTINGS, HOOK_PRSNT = 'prsnt_oso_hq', 'prsnt_oso_settings', 'prsnt_mod_options'
 RECRUIT, FINANCE = 'prsnt_oso_recruit', 'prsnt_oso_finance'
-NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE]
+PROMOTE = 'prsnt_oso_promote'
+NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE]
 NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
-               'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw']
-OPENS = {'recruit': RECRUIT, 'finance': FINANCE}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
+               'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw',
+               'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
+               'oso_upgrade_cost', 'oso_lines', 'oso_line_plan', 'oso_line_do', 'oso_line_all']
+EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
+OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
 WAGE_SRC = 'game_get_troop_wage'
 # 원본 주급 공식 구간에 허용하는 연산(값 계산·조회만). 다른 연산이 섞이면 생성기가 멈춘다
 WAGE_OPS = {'try_begin', 'else_try_begin', 'end_try', 'eq', 'gt', 'ge', 'is_between', 'assign', 'store_character_level', 'val_add', 'val_mul',
             'val_div', 'val_max', 'troop_get_slot', 'troop_is_mounted', 'store_skill_level', 'store_mul', 'store_sub'}
 LOG_SLOT = 100                 # trp_oso_store_1 슬롯 100 = 기록 누계, 101~ = 기록(5칸 x log_size)
-LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3}
+LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_gem': 5, 'line': 6}
+# P3: 작전실 변환 공식(대화 안)·기본 승급 비용(game_get_upgrade_cost 앞부분)을 떼어 오는 구간과 허용 연산
+CONV_FROM, CONV_TO = 'store_sub reg2 450 player_honor', 'val_clamp reg3 4 36'
+CONV_OPS = {'store_sub', 'try_begin', 'else_try_begin', 'end_try', 'eq', 'val_mul', 'val_div', 'store_faction_of_troop', 'store_relation',
+            'val_clamp'}
+UPC_SRC = 'game_get_upgrade_cost'
+UPC_FROM, UPC_LAST = 'store_character_level :l1 :l0', 'assign reg0 200'
+UPC_OPS = {'store_character_level', 'try_begin', 'else_try_begin', 'end_try', 'is_between', 'assign'}
+PCTF_RANGES = [(1210, 1480), (2450, 2990)]   # 원본 game_get_upgrade_cost가 PCTF 비용을 쓰는 병종 범위. 원본 계열에 있으면 멈춘다
+LINE_SLOT = 260                # trp_oso_store_1 260 = 원본 계열 승급 단계 수, 261~ = (아래 병종, 위 병종) 쌍
+LINE_MAX = 8                   # 화면 줄 수
+PM_UI = 310                    # 승급소 오버레이 슬롯 310~340
+# A35 어두운 갈색 + 밝은 글씨. 2026-11-28 게임 내: 판 색은 지정값보다 밝게 보여(0x3A2816 → 중간 갈색) 더 어둡게 잡는다
+PANEL_FRAME, PANEL_FILL, PANEL_TEXT = 0x000000, 0x140C06, 0xF0E6D2
 FUNDS_CAP = 1000000000
 AMOUNTS = [1000, 10000, 100000, 1000000]
 QTYS = [1, 5, 10, 25, 50]
 CONFIRM_SLOTS = (90, 91)       # 확인 패널 확인·취소(모집·재정 공용)
-OPEN_BUTTON = (500, 64)        # 모드 옵션: 'pandol 기능'(200, 24), '완료'(500, 24), 'Pendor Tweaks'(800, 24) 위 줄
+OPEN_BUTTON = (860, 680)       # 모드 옵션 오른쪽 위(A34). 아래 줄은 'pandol 기능'(200, 24)·'완료'(500, 24)·'Pendor Tweaks'(800, 24)
 SH = 'p_snake_stronghold'
 GM_QUEST = 'qst_order_grandmaster'
 REBUILD_VAR = 'order_stronghold_upgrade_days'
@@ -96,6 +114,26 @@ TEXTS = [
     ('set_done', '완료'),
     ('open', '기사단 요새'),
     # P2 모집소
+    # P3 승급소
+    ('pm_title', '승급소'),
+    ('pm_renown', '가용 명성 {reg1}'), ('pm_gems', '쿠알리스 보석 {reg1}개'),
+    ('pm_tab_conv', '변환'), ('pm_tab_line', '원본 계열 승급'), ('pm_party', '부대'), ('pm_garrison', '주둔군'),
+    ('pm_where_party', '{s3} - 대상: 플레이어 부대'), ('pm_where_garrison', '{s3} - 대상: 요새 주둔군'),
+    ('pm_conv_row', '{s1} -> {s2}: 건강 {reg1}명, 1명 명성 {reg2}, 보석 1개 = {reg3}명'),
+    ('pm_mode_gem', '보석 우선'), ('pm_mode_renown', '명성만'),
+    ('pm_conv_plan', '보석 {reg1}개 -> {reg2}명, 명성 {reg3} -> {reg4}명, 미실행 {reg5}명'),
+    ('pm_conv_none', '건강한 변환 대상 병종이 없습니다.'),
+    ('pm_line_row', '{s1} -> {s2}: 건강 {reg1}명, 1명 {reg2} 데나르'),
+    ('pm_line_none', '원본 계열 승급 대상이 없습니다.'),
+    ('pm_line_cant', '선택한 단계는 지금 승급할 수 없습니다(건강 인원 또는 기사단 자금 부족).'),
+    ('pm_line_total', '합계 {reg1} 데나르, 이 단계 최대 {reg2}명'),
+    ('pm_go', '실행'), ('pm_all', '가능한 모두'),
+    ('pm_cf_conv', '{s1} {reg1}명을 {s2}(으)로 변환합니다.^보석 {reg2}개, 명성 {reg3} 사용, 미실행 {reg4}명'),
+    ('pm_cf_line', '{s1} {reg1}명을 {s2}(으)로 승급합니다.^비용 {reg2} 데나르 (기사단 자금 {reg3} -> {reg4})'),
+    ('pm_cf_all', '가능한 모든 원본 계열 승급: {reg1}명, 비용 {reg2} 데나르'),
+    ('pm_cf_zero', '실행할 것이 없습니다.'),
+    ('pm_done_conv', '{s1} {reg1}명으로 변환했습니다. (보석 {reg2}개, 명성 {reg3})'),
+    ('pm_done_line', '{s1} {reg1}명으로 승급했습니다. (기사단 자금 -{reg2} 데나르)'),
     ('rc_title', '모집소'),
     ('rc_knight', '기사'), ('rc_sergeant', '하사관'), ('rc_party', '부대로'), ('rc_garrison', '주둔군으로'),
     ('rc_troop', '병종: {s1} (레벨 {reg1})'),
@@ -245,20 +283,278 @@ def wage_ops(sb, N, kinds):
     return cut
 
 
-def p2_presentations(cfg, mesh, text, place, keep):
-    """P2 화면: 모집소·재정. 각 화면은 (불러오기, 매 프레임, 이벤트) 연산 기호 목록을 돌려준다.
-    확인 패널: 실행 버튼이 oso_confirm(1 모집, 2 입금, 3 인출)을 켜고 화면을 다시 열면, 불러오기 끝에 겹침 판·문구·확인·취소를 만든다.
-    패널이 떠 있는 동안 이벤트는 확인·취소만 받는다. 불러오기 첫머리에서 이 화면이 쓰는 슬롯을 -1로 비워 지난 화면의 번호와 섞이지 않게 한다."""
-    mk, ms = cfg['recruit']['wage_mul_knight'], cfg['recruit']['wage_mul_sergeant']
+def p3_scripts(cfg):
+    """P3: 건강 인원·부상 인원, 이동(부상 수 보존), 변환 계획·실행(보석 우선·명성만), 원본 계열 승급 계획·실행·일괄."""
+    cv = cfg['convert']
+    healthy = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign :l2 0', 'party_get_num_companion_stacks :l3 :l0',
+               'try_for_range :l4 0 :l3', 'party_stack_get_troop_id :l5 :l0 :l4', 'eq :l5 :l1', 'party_stack_get_size :l6 :l0 :l4',
+               'party_stack_get_num_wounded :l7 :l0 :l4', 'val_add :l2 :l6', 'val_sub :l2 :l7', 'end_try', 'assign reg0 :l2']
+    wounded = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign :l2 0', 'party_get_num_companion_stacks :l3 :l0',
+               'try_for_range :l4 0 :l3', 'party_stack_get_troop_id :l5 :l0 :l4', 'eq :l5 :l1', 'party_stack_get_num_wounded :l7 :l0 :l4',
+               'val_add :l2 :l7', 'end_try', 'assign reg0 :l2']
+    # 건강 인원 n명을 옮긴다. 엔진이 부상자부터 지우더라도 남은 스택의 부상 수를 원래대로 되돌린다(경험치는 원본 변환처럼 버림)
+    move = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', 'store_script_param :l3 4',
+            'try_begin', 'gt :l3 0',
+            'call_script oso_wounded :l0 :l1', 'assign :l4 reg0', 'party_remove_members :l0 :l1 :l3',
+            'call_script oso_wounded :l0 :l1', 'assign :l5 reg0',
+            'try_begin', 'gt :l4 :l5', 'store_sub :l6 :l4 :l5', 'party_wound_members :l0 :l1 :l6', 'end_try',
+            'party_add_members :l0 :l2 :l3', 'end_try']
+    party = ['assign :l6 p_main_party', 'try_begin', 'eq oso_pm_party 1', f'assign :l6 {SH}', 'end_try']
+    # 변환 계획 → reg30 원본, reg31 결과, reg32 건강, reg33 1명 명성, reg34 보석 1개 인원, reg35 쓸 보석, reg36 보석 인원,
+    # reg37 명성 인원, reg38 쓸 명성, reg39 미실행, reg40 수량, reg41 가용 명성, reg42 보석 보유, reg43 부대
+    plan = ['call_script oso_validate 1', 'assign :l0 reg1', 'assign :l1 reg2', 'assign :l2 reg4', 'assign :l3 reg5',
+            'assign :l4 :l2', 'assign :l5 :l0', 'try_begin', 'eq oso_pm_row 1', 'assign :l4 :l3', 'assign :l5 :l1', 'end_try', *party,
+            'call_script oso_healthy :l6 :l4', 'assign :l7 reg0',
+            'call_script oso_convert_cost :l0', 'assign :l8 reg2', 'try_begin', 'eq oso_pm_row 1', 'assign :l8 reg3', 'end_try',
+            f'store_mul :l9 oso_lv_school {cv["school_gem_knight"]}', f'val_add :l9 {cv["gem_knight"]}',
+            'try_begin', 'eq oso_pm_row 1', f'store_mul :l9 oso_lv_school {cv["school_gem_sergeant"]}', f'val_add :l9 {cv["gem_sergeant"]}',
+            'end_try',
+            'troop_get_slot :l10 trp_player 7', 'troop_get_slot :l11 trp_player 156', 'val_sub :l10 :l11', 'val_max :l10 0',
+            'call_script qgp_count', 'assign :l12 reg0',
+            'assign :l13 oso_pm_qty', 'val_min :l13 :l7', 'val_max :l13 0',
+            'assign :l14 0', 'assign :l15 0',
+            'try_begin', 'eq oso_pm_mode 0', 'gt :l9 0', 'store_div :l14 :l13 :l9', 'val_min :l14 :l12', 'store_mul :l15 :l14 :l9', 'end_try',
+            'store_sub :l16 :l13 :l15', 'assign :l17 0', 'try_begin', 'gt :l8 0', 'store_div :l17 :l10 :l8', 'end_try',
+            'val_min :l17 :l16', 'store_mul :l18 :l17 :l8', 'store_sub :l19 :l16 :l17',
+            *[f'assign reg{30 + j} :l{x}' for j, x in enumerate([4, 5, 7, 8, 9, 14, 15, 17, 18, 19, 13, 10, 12, 6])]]
+    cdo = ['call_script oso_convert_plan', *[f'assign :l{j} reg{30 + j}' for j in range(14)],
+           'store_add :l20 :l6 :l7',
+           'try_begin', 'gt :l20 0',
+           'call_script oso_move :l13 :l0 :l1 :l20',
+           'try_begin', 'gt :l5 0', 'call_script qgp_take :l5', 'end_try',
+           'troop_get_slot :l21 trp_player 156', 'val_add :l21 :l8', 'troop_set_slot trp_player 156 :l21',
+           f'call_script oso_log {LOG_KINDS["convert"]} :l1 :l20 :l8',
+           'try_begin', 'gt :l5 0', f'call_script oso_log {LOG_KINDS["convert_gem"]} :l1 :l5 :l6', 'end_try',
+           'str_store_troop_name 1 :l1', 'assign reg1 :l20', 'assign reg2 :l5', 'assign reg3 :l8',
+           'display_message qstr_oso_pm_done_conv 4474111',
+           'end_try']
+    # 원본 계열 단계 계획 <단계> → reg30 아래, reg31 위, reg32 건강, reg33 1명 비용, reg34 최대(건강·자금)
+    lplan = ['store_script_param_1 :l0', 'assign reg30 0', 'assign reg31 0', 'assign reg32 0', 'assign reg33 0', 'assign reg34 0',
+             f'troop_get_slot :l1 {STORE} {LINE_SLOT}',
+             'try_begin', 'is_between :l0 0 :l1',
+             'store_mul :l2 :l0 2', f'val_add :l2 {LINE_SLOT + 1}', f'troop_get_slot :l3 {STORE} :l2', 'val_add :l2 1',
+             f'troop_get_slot :l4 {STORE} :l2', *party,
+             'call_script oso_healthy :l6 :l3', 'assign :l7 reg0', 'call_script oso_upgrade_cost :l3', 'assign :l8 reg0',
+             'assign :l9 :l7', 'try_begin', 'gt :l8 0', 'store_div :l10 oso_funds :l8', 'val_min :l9 :l10', 'end_try',
+             'assign reg30 :l3', 'assign reg31 :l4', 'assign reg32 :l7', 'assign reg33 :l8', 'assign reg34 :l9',
+             'end_try']
+    ldo = ['store_script_param :l0 1', 'store_script_param :l1 2', 'call_script oso_line_plan :l0',
+           'assign :l2 reg30', 'assign :l3 reg31', 'assign :l4 reg33', 'assign :l5 :l1', 'val_min :l5 reg34', 'val_max :l5 0', *party,
+           'try_begin', 'gt :l5 0', 'store_mul :l7 :l5 :l4', 'ge oso_funds :l7',
+           'val_sub oso_funds :l7', 'val_add oso_wk_out :l7', 'call_script oso_move :l6 :l2 :l3 :l5',
+           f'call_script oso_log {LOG_KINDS["line"]} :l3 :l5 :l7',
+           'str_store_troop_name 1 :l3', 'assign reg1 :l5', 'assign reg2 :l7', 'display_message qstr_oso_pm_done_line 4474111',
+           'end_try']
+    # 일괄 <0 계획·1 실행> → reg0 인원, reg1 비용. 단계는 아래 병종 레벨이 높은 것부터라 한 번에 두 단계 오르지 않는다
+    lall = ['store_script_param_1 :l0', 'assign :l1 0', 'assign :l2 0', 'assign :l3 oso_funds',
+            f'troop_get_slot :l4 {STORE} {LINE_SLOT}',
+            'try_for_range :l5 0 :l4',
+            'call_script oso_line_plan :l5', 'assign :l6 reg32', 'assign :l7 reg33',
+            'try_begin', 'gt :l7 0', 'store_div :l8 :l3 :l7', 'val_min :l6 :l8', 'end_try',
+            'try_begin', 'gt :l6 0', 'store_mul :l9 :l6 :l7', 'val_sub :l3 :l9', 'val_add :l1 :l6', 'val_add :l2 :l9',
+            'try_begin', 'eq :l0 1', 'call_script oso_line_do :l5 :l6', 'end_try', 'end_try',
+            'end_try', 'assign reg0 :l1', 'assign reg1 :l2']
+    return dict(oso_healthy=healthy, oso_wounded=wounded, oso_move=move, oso_convert_plan=plan, oso_convert_do=cdo,
+                oso_line_plan=lplan, oso_line_do=ldo, oso_line_all=lall)
+
+
+def extract(ops, S, a_sym, b_sym, allowed, what):
+    """연산 목록에서 기호 a_sym ~ b_sym 구간을 떼어 온다(각 표식 하나, 허용 연산만)."""
+    from pf_hooks import opname
+    if S.count(a_sym) != 1 or S.count(b_sym) != 1:
+        raise PortError(f'{what}: 구간 표식이 하나가 아니다 ({S.count(a_sym)}, {S.count(b_sym)})')
+    a, b = S.index(a_sym), S.index(b_sym)
+    if a >= b:
+        raise PortError(f'{what}: 구간 순서가 예상과 다르다')
+    return a, b
+
+
+def p3_extract(out, sb, N, kinds, cfg):
+    """원본에서 떼어 오는 것: 작전실 변환 명성 공식(대화), 기본 승급 비용(game_get_upgrade_cost 앞부분), 기사단별 변환 원본(get_knighthood_order_info),
+    병종 승급 관계로 만든 원본 계열 단계(빌드 때 고정. 엔진에 승급 대상을 바꾸는 연산이 없다)."""
+    sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
+    import phase0_audit as pa
+    from pf_hooks import sym, opname
+    asm_kinds = dict(kinds); asm_kinds[20] = 'mesh'
+    # 1) 변환 명성 공식
+    hits = []
+    for f, where, ops in pa.walk(out):
+        if f == 'conversation':
+            S = [sym(o, N, asm_kinds) for o in ops]
+            if CONV_FROM in S:
+                hits.append((where, ops, S))
+    if len(hits) != 1:
+        raise PortError(f'작전실 변환 공식 위치 {len(hits)}개(1개여야 함)')
+    _, ops, S = hits[0]
+    a, b = extract(ops, S, CONV_FROM, CONV_TO, CONV_OPS, '작전실 변환 공식')
+    conv = ops[a:b + 1]
+    bad = sorted({opname(o[0] & 0x3FFFFFFF) for o in conv} - CONV_OPS)
+    if bad:
+        raise PortError(f'작전실 변환 공식에 허용 밖 연산: {bad}')
+    # 2) 기본 승급 비용
+    h = [i for i, x in enumerate(sb) if x.split()[:1] == [UPC_SRC] and len(x.split()) == 2]
+    if len(h) != 1:
+        raise PortError(f'{UPC_SRC} 위치 {len(h)}개')
+    ops, _ = parse_block(sb[h[0] + 1].split(), 0); S = [sym(o, N, asm_kinds) for o in ops]
+    a, b = extract(ops, S, UPC_FROM, UPC_LAST, UPC_OPS, UPC_SRC)
+    if S[b + 1] != 'end_try':
+        raise PortError(f'{UPC_SRC}: 기본 비용 구간 끝이 예상과 다르다')
+    upc = ops[a:b + 2]
+    bad = sorted({opname(o[0] & 0x3FFFFFFF) for o in upc} - UPC_OPS)
+    if bad:
+        raise PortError(f'{UPC_SRC} 기본 비용 구간에 허용 밖 연산: {bad}')
+    # 3) 기사단별 변환 원본
+    T = N['trp']
+    h = [i for i, x in enumerate(sb) if x.split()[:1] == ['get_knighthood_order_info'] and len(x.split()) == 2]
+    ops, _ = parse_block(sb[h[0] + 1].split(), 0); S = [sym(o, N, asm_kinds) for o in ops]
+    kn0, cko = T.index('trp_dragon_knight'), T.index('trp_player_knight')
+    src = {}
+    for k in range(kn0, cko):
+        i = S.index(f'eq :l0 {T[k]}') if f'eq :l0 {T[k]}' in S else -1
+        if i < 0 or not (S[i + 1].startswith('assign reg21 trp_') and S[i + 2].startswith('assign reg22 trp_')):
+            raise PortError(f'get_knighthood_order_info에서 {T[k]}의 변환 원본을 찾지 못함')
+        src[k] = (T.index(S[i + 1].split()[2]), T.index(S[i + 2].split()[2]))
+    # 4) 원본 계열(조상: 같은 세력·영웅 아님) 단계
+    TL = read_lines(os.path.join(out, 'troops.txt')); info = {}
+    for k, x in enumerate(TL):
+        t = x.split()
+        if t[:1] and t[0].startswith('trp_') and len(t) >= 10 and t[0] in T:
+            info[T.index(t[0])] = dict(flags=int(t[4]), fac=int(t[7]), up=[int(t[8]), int(t[9])], lv=int(TL[k + 2].split()[-1]))
+    parents = {}
+    for i, d in info.items():
+        for u in d['up']:
+            if u:
+                parents.setdefault(u, []).append(i)
+    lines = {}
+    for k, (sk, ss) in src.items():
+        S_ = set()
+        for st in {sk, ss}:
+            S_.add(st); stack = [st]; depth = {st: 0}
+            while stack:
+                x = stack.pop()
+                if depth[x] >= 10:
+                    continue
+                for p_ in parents.get(x, []):
+                    if p_ not in S_ and info[p_]['fac'] == info[st]['fac'] and not info[p_]['flags'] & 16:
+                        S_.add(p_); depth[p_] = depth[x] + 1; stack.append(p_)
+        edges = sorted({(f, t) for f in S_ for t in info[f]['up'] if t and t in S_ and t != f}, key=lambda e: (-info[e[0]]['lv'], e))
+        bad = [T[i] for i in S_ if any(a_ <= i < b_ for a_, b_ in PCTF_RANGES)]
+        if bad:
+            raise PortError(f'{T[k]} 원본 계열에 PCTF 비용 범위 병종: {bad}')
+        if len(edges) > LINE_MAX:
+            raise PortError(f'{T[k]} 원본 계열 단계 {len(edges)}개 > 화면 {LINE_MAX}줄')
+        lines[k] = edges
+    return conv, upc, src, lines, info
+
+
+def p3_presentation(cfg, mesh, text, place, keep):
+    """승급소: 탭(변환·원본 계열 승급), 대상(부대·주둔군), 변환 줄 2개·지불 방식·수량, 원본 계열 단계 줄·수량·가능한 모두. 슬롯 310~340."""
+    reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    ok_s, cancel_s = CONFIRM_SLOTS
+    U = PM_UI - UI_SLOT                       # keep/on은 UI_SLOT 기준 번호를 받는다
+    sl = lambda k: U + k  # noqa: E731
+    me = f'start_presentation {PROMOTE}'
+    sel = lambda cond: ['try_begin', *cond, 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try']  # noqa: E731  선택 표시(붉은 글씨)
+    row_btn = lambda q, x, y, k: [f'create_button_overlay reg20 qstr_oso_{q} 0', *place(x, y), *keep(sl(k))]  # noqa: E731
+    qty_row = lambda y, maxv: [  # noqa: E731
+        *text('rc_qty', 60, y), f'store_add :l16 {maxv} 1', 'create_number_box_overlay reg20 1 :l16', *place(140, y - 5),
+        'overlay_set_val reg20 oso_pm_qty', *keep(sl(8)),
+        *[x for i, q in enumerate(QTYS) for x in tbutton(f'qty_{q}', 360 + 70 * i, y, sl(9 + i))], *tbutton('rc_max', 360 + 70 * len(QTYS), y, sl(14))]
+    clamp = lambda maxv: ['try_begin', f'ge {maxv} 1', f'store_add :l16 {maxv} 1', 'val_clamp oso_pm_qty 1 :l16', ELSE,  # noqa: E731
+                          'assign oso_pm_qty 0', 'end_try']
+    load = [*head('pm_title'), *reset([sl(k) for k in range(0, 31)] + [ok_s, cancel_s]),
+            'troop_get_slot :l1 trp_player 7', 'troop_get_slot :l2 trp_player 156', 'val_sub :l1 :l2', 'val_max :l1 0', 'assign reg1 :l1',
+            *text('pm_renown', 420, 640), 'call_script qgp_count', 'assign reg1 reg0', *text('pm_gems', 720, 640),
+            'call_script oso_lines :l22',
+            'try_begin', 'eq oso_confirm 0',
+            *gbutton('pm_tab_conv', 150, 590, sl(0)), *gbutton('pm_tab_line', 370, 590, sl(1)),
+            *gbutton('pm_party', 640, 590, sl(2)), *gbutton('pm_garrison', 860, 590, sl(3)),
+            'str_store_string 3 qstr_oso_pm_tab_conv', 'try_begin', 'eq oso_pm_tab 1', 'str_store_string 3 qstr_oso_pm_tab_line', 'end_try',
+            'try_begin', 'eq oso_pm_party 0', *text('pm_where_party', 60, 545), ELSE, *text('pm_where_garrison', 60, 545), 'end_try',
+            'try_begin', 'eq oso_pm_tab 0',
+            # 변환 줄 2개(기사·하사관)
+            'assign :l30 oso_pm_row',
+            *[x for r in (0, 1) for x in (
+                f'assign oso_pm_row {r}', 'call_script oso_convert_plan',
+                f'str_store_troop_name 1 reg30', f'str_store_troop_name 2 reg31', 'assign reg1 reg32', 'assign reg2 reg33', 'assign reg3 reg34',
+                *row_btn('pm_conv_row', 80, 500 - 35 * r, 4 + r), *sel([f'eq :l30 {r}']))],
+            'assign oso_pm_row :l30',
+            *tbutton('pm_mode_gem', 80, 425, sl(6)), *sel(['eq oso_pm_mode 0']),
+            *tbutton('pm_mode_renown', 260, 425, sl(7)), *sel(['eq oso_pm_mode 1']),
+            'call_script oso_convert_plan', 'assign :l31 reg32', *clamp(':l31'), 'call_script oso_convert_plan',
+            'try_begin', 'ge :l31 1', *qty_row(370, ':l31'),
+            'assign reg1 reg35', 'assign reg2 reg36', 'assign reg3 reg38', 'assign reg4 reg37', 'assign reg5 reg39', *text('pm_conv_plan', 60, 320),
+            *gbutton('pm_go', 250, 24, sl(15)),
+            ELSE, *text('pm_conv_none', 60, 370), 'end_try',
+            ELSE,
+            # 원본 계열 단계 줄
+            f'troop_get_slot :l32 {STORE} {LINE_SLOT}',
+            *[x for i in range(LINE_MAX) for x in (
+                'try_begin', f'gt :l32 {i}', f'call_script oso_line_plan {i}', 'str_store_troop_name 1 reg30', 'str_store_troop_name 2 reg31',
+                'assign reg1 reg32', 'assign reg2 reg33', *row_btn('pm_line_row', 80, 500 - 28 * i, 20 + i), *sel([f'eq oso_pm_row {i}']),
+                'end_try')],
+            'try_begin', 'eq :l32 0', *text('pm_line_none', 60, 480),
+            ELSE, 'call_script oso_line_plan oso_pm_row', 'assign :l31 reg34', 'assign :l33 reg33', *clamp(':l31'),
+            'try_begin', 'ge :l31 1', *qty_row(260, ':l31'),
+            'store_mul reg1 :l33 oso_pm_qty', 'assign reg2 :l31', *text('pm_line_total', 60, 222),
+            *gbutton('pm_go', 250, 24, sl(15)),
+            ELSE, *text('pm_line_cant', 60, 260), 'end_try',
+            *gbutton('pm_all', 500, 24, sl(16)),
+            'end_try',
+            'end_try',
+            *gbutton('to_hq', 750, 24, sl(17)),
+            # 확인 패널
+            ELSE, 'eq oso_confirm 4',
+            *panel(['call_script oso_convert_plan', 'store_add :l34 reg36 reg37',
+                    'try_begin', 'gt :l34 0', 'str_store_troop_name 1 reg30', 'str_store_troop_name 2 reg31', 'assign reg1 :l34',
+                    'assign reg2 reg35', 'assign reg3 reg38', 'assign reg4 reg39', *ptext('pm_cf_conv'), ELSE, *ptext('pm_cf_zero'), 'end_try']),
+            ELSE, 'eq oso_confirm 5',
+            *panel(['call_script oso_line_plan oso_pm_row', 'assign :l34 oso_pm_qty', 'val_min :l34 reg34',
+                    'try_begin', 'gt :l34 0', 'str_store_troop_name 1 reg30', 'str_store_troop_name 2 reg31', 'assign reg1 :l34',
+                    'store_mul reg2 :l34 reg33', 'assign reg3 oso_funds', 'store_sub reg4 oso_funds reg2', *ptext('pm_cf_line'),
+                    ELSE, *ptext('pm_cf_zero'), 'end_try']),
+            ELSE, 'eq oso_confirm 6',
+            *panel(['call_script oso_line_all 0', 'assign :l34 reg0', 'assign reg2 reg1', 'assign reg1 :l34',
+                    'try_begin', 'gt :l34 0', *ptext('pm_cf_all'), ELSE, *ptext('pm_cf_zero'), 'end_try']),
+            'end_try']
+    run = ['try_begin', 'key_clicked 1',
+           'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
+    ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
+          'try_begin', 'eq oso_confirm 0',
+          *on(sl(0), ['assign oso_pm_tab 0', 'assign oso_pm_row 0', 'assign oso_pm_qty 1', me]),
+          *on(sl(1), ['assign oso_pm_tab 1', 'assign oso_pm_row 0', 'assign oso_pm_qty 1', me]),
+          *on(sl(2), ['assign oso_pm_party 0', 'assign oso_pm_qty 1', me]), *on(sl(3), ['assign oso_pm_party 1', 'assign oso_pm_qty 1', me]),
+          *on(sl(4), ['assign oso_pm_row 0', 'assign oso_pm_qty 1', me]), *on(sl(5), ['assign oso_pm_row 1', 'assign oso_pm_qty 1', me]),
+          *on(sl(6), ['assign oso_pm_mode 0', me]), *on(sl(7), ['assign oso_pm_mode 1', me]),
+          *on(sl(8), ['assign oso_pm_qty :l1', me]),
+          *[x for i, q in enumerate(QTYS) for x in on(sl(9 + i), [f'assign oso_pm_qty {q}', me])],
+          *on(sl(14), ['assign oso_pm_qty 999999', me]),
+          *on(sl(15), ['try_begin', 'ge oso_pm_qty 1', 'assign oso_confirm 4', 'try_begin', 'eq oso_pm_tab 1', 'assign oso_confirm 5', 'end_try',
+                       'end_try', me]),
+          *on(sl(16), ['assign oso_confirm 6', me]),
+          *on(sl(17), [f'start_presentation {HQ}']),
+          *[x for i in range(LINE_MAX) for x in on(sl(20 + i), [f'assign oso_pm_row {i}', 'assign oso_pm_qty 1', me])],
+          ELSE,
+          *on(ok_s, ['try_begin', 'eq oso_confirm 4', 'call_script oso_convert_do',
+                     ELSE, 'eq oso_confirm 5', 'call_script oso_line_do oso_pm_row oso_pm_qty',
+                     ELSE, 'eq oso_confirm 6', 'call_script oso_line_all 1', 'end_try', 'assign oso_confirm 0', me]),
+          *on(cancel_s, ['assign oso_confirm 0', me]),
+          'end_try']
+    return load, run, ev
+
+
+def ui_kit(mesh, text, place, keep):
+    """화면 공통 도구: 슬롯 비우기, 머리(검사·제목·자금), 글자·게임 버튼, 확인 패널, 이벤트 분기, 패널 문구."""
     ok_s, cancel_s = CONFIRM_SLOTS
 
     def reset(slots):
         return [f'troop_set_slot {STORE} {UI_SLOT + k} -1' for k in slots]
 
     def head(title):
+        # 사용 불가면 닫는다. :l20·:l21 = 변환 원본(기사·하사관), :l22·:l23 = 기사·하사관
         return ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
                 'call_script oso_validate 1', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
-                'assign :l20 reg4', 'assign :l21 reg5',
+                'assign :l20 reg4', 'assign :l21 reg5', 'assign :l22 reg1', 'assign :l23 reg2',
                 *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
 
     def tbutton(q, x, y, slot):          # 글자 버튼(작은 수량·금액 버튼)
@@ -268,15 +564,29 @@ def p2_presentations(cfg, mesh, text, place, keep):
         return [f'create_game_button_overlay reg20 qstr_oso_{q}', *place(x, y), *keep(slot)]
 
     def panel(body):
-        # 어두운 테두리 + 밝은 불투명 판(2026-11-28 게임 내: 반투명 검은 판은 검은 글씨가 안 보이고 아래 버튼이 비쳤다)
+        # A35: 진한 테두리 + 어두운 갈색 불투명 판, 문구는 ptext(크림색). 2026-11-28 게임 내: 반투명 검은 판은 글씨가 안 보였고,
+        # 흰 판은 너무 밝았다(사용자). 글자 버튼은 판 위에 그려지므로 패널이 떠 있을 때는 본문 버튼을 만들지 않는다
         plane = lambda x, y, w, h, color: [  # noqa: E731
             f'create_mesh_overlay reg20 {mesh["mesh_white_plane"]}', f'position_set_x 1 {w * 50}', f'position_set_y 1 {h * 50}',
             'overlay_set_size reg20 1', *place(x, y), f'overlay_set_color reg20 {color}', 'overlay_set_alpha reg20 255']
-        return [*plane(194, 214, 612, 292, 0x3A2A1A), *plane(200, 220, 600, 280, 0xEFE4C8),
+        return [*plane(194, 214, 612, 292, PANEL_FRAME), *plane(200, 220, 600, 280, PANEL_FILL),
                 *body, *gbutton('ok', 380, 250, ok_s), *gbutton('cancel', 620, 250, cancel_s)]
+
+    def ptext(q, x=500, y=360):
+        return [*text(q, x, y, TF_CENTER), f'overlay_set_color reg20 {PANEL_TEXT}']
 
     def on(slot, acts):
         return [f'troop_get_slot :l2 {STORE} {UI_SLOT + slot}', 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
+    return reset, head, tbutton, gbutton, panel, on, ptext
+
+
+def p2_presentations(cfg, mesh, text, place, keep):
+    """P2 화면: 모집소·재정. 각 화면은 (불러오기, 매 프레임, 이벤트) 연산 기호 목록을 돌려준다.
+    확인 패널: 실행 버튼이 oso_confirm(1 모집, 2 입금, 3 인출)을 켜고 화면을 다시 열면, 불러오기 끝에 겹침 판·문구·확인·취소를 만든다.
+    패널이 떠 있는 동안 이벤트는 확인·취소만 받는다. 불러오기 첫머리에서 이 화면이 쓰는 슬롯을 -1로 비워 지난 화면의 번호와 섞이지 않게 한다."""
+    mk, ms = cfg['recruit']['wage_mul_knight'], cfg['recruit']['wage_mul_sergeant']
+    ok_s, cancel_s = CONFIRM_SLOTS
+    reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
 
     # ---------------- 모집소 (슬롯 40~52)
     me = f'start_presentation {RECRUIT}'
@@ -311,7 +621,7 @@ def p2_presentations(cfg, mesh, text, place, keep):
           *panel(['str_store_troop_name 1 :l10', 'str_store_string 2 qstr_oso_rc_party_name',
                   'try_begin', 'eq oso_rc_dest 1', 'str_store_string 2 qstr_oso_rc_garrison_name', 'end_try',
                   'assign reg1 oso_rc_qty', 'assign reg2 oso_funds', 'store_mul :l18 :l12 oso_rc_qty', 'store_sub reg3 oso_funds :l18',
-                  *text('rc_confirm', 500, 360, TF_CENTER)]),
+                  *ptext('rc_confirm')]),
           'end_try']
     rc_run = ['try_begin', 'key_clicked 1',
               'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
@@ -346,12 +656,12 @@ def p2_presentations(cfg, mesh, text, place, keep):
           ELSE, 'eq oso_confirm 2',
           'assign :l3 oso_fin_amt', 'try_begin', '!ge :l3 0', 'assign :l3 :l1', 'end_try', 'val_min :l3 :l1',
           f'store_sub :l4 {FUNDS_CAP} oso_funds', 'val_min :l3 :l4', 'val_max :l3 0',
-          *panel(['try_begin', 'gt :l3 0', 'assign reg1 :l3', 'assign reg2 :l1', 'store_sub reg3 :l1 :l3', *text('fn_cf_in', 500, 360, TF_CENTER),
-                  ELSE, *text('fn_cf_zero', 500, 360, TF_CENTER), 'end_try']),
+          *panel(['try_begin', 'gt :l3 0', 'assign reg1 :l3', 'assign reg2 :l1', 'store_sub reg3 :l1 :l3', *ptext('fn_cf_in'),
+                  ELSE, *ptext('fn_cf_zero'), 'end_try']),
           ELSE, 'eq oso_confirm 3',
           'assign :l3 oso_fin_amt', 'try_begin', '!ge :l3 0', 'assign :l3 oso_funds', 'end_try', 'val_min :l3 oso_funds', 'val_max :l3 0',
           *panel(['try_begin', 'gt :l3 0', 'assign reg1 :l3', 'assign reg2 oso_funds', 'store_sub reg3 oso_funds :l3',
-                  *text('fn_cf_out', 500, 360, TF_CENTER), ELSE, *text('fn_cf_zero', 500, 360, TF_CENTER), 'end_try']),
+                  *ptext('fn_cf_out'), ELSE, *ptext('fn_cf_zero'), 'end_try']),
           'end_try']
     fn_run = ['try_begin', 'key_clicked 1',
               'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
@@ -385,7 +695,8 @@ def build(src, out, cfg, layout=None):
     need = [('menu', MENU), ('script', 'game_start'), ('script', 'wse_savegame_loaded'), ('script', 'get_knighthood_order_info'),
             ('prsnt', HOOK_PRSNT), ('p', SH), ('qst', GM_QUEST), ('var', REBUILD_VAR), ('trp', 'trp_player'), ('trp', 'trp_temp_troop'),
             ('trp', 'trp_dragon_knight'), ('trp', 'trp_kraken_knight'), ('trp', 'trp_player_knight'), ('trp', 'trp_dragon_drake'),
-            ('trp', EXCHANGE_FLAG[0]), ('pt', 'pt_stronghold_patrol'), ('script', WAGE_SRC), ('p', 'p_main_party')]
+            ('trp', EXCHANGE_FLAG[0]), ('pt', 'pt_stronghold_patrol'), ('script', WAGE_SRC), ('p', 'p_main_party'),
+            ('script', UPC_SRC), ('script', 'qgp_count'), ('script', 'qgp_take'), ('var', 'player_honor')]
     for kind, name in need:
         if name not in N[kind]:
             raise PortError(f'입력에 {name}이 없다')
@@ -458,9 +769,24 @@ def build(src, out, cfg, layout=None):
             raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
         sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_init'], name))) + ' '
     bodies = script_bodies(cfg, lim)
-    wage = asm(['store_script_param_1 :l0'], 'oso_troop_wage') + wage_ops(sb, N, amod.kinds)
+    bodies.update(p3_scripts(cfg))
+    conv, upc, src, lines, tinfo = p3_extract(out, sb, N, amod.kinds, cfg)
+    pct = cfg['convert']['school_renown_pct']
+    school = ['store_mul :l6 oso_lv_school %d' % pct, 'store_sub :l6 100 :l6', 'val_max :l6 0',
+              'val_mul reg2 :l6', 'val_div reg2 100', 'val_max reg2 1', 'val_mul reg3 :l6', 'val_div reg3 100', 'val_max reg3 1']
+    lines_ops = ['store_script_param_1 :l0', f'troop_set_slot {STORE} {LINE_SLOT} 0']
+    for k, edges in lines.items():
+        lines_ops += ['try_begin', f'eq :l0 {N["trp"][k]}', f'troop_set_slot {STORE} {LINE_SLOT} {len(edges)}']
+        for j, (f_, t_) in enumerate(edges):
+            lines_ops += [f'troop_set_slot {STORE} {LINE_SLOT + 1 + 2 * j} {N["trp"][f_]}', f'troop_set_slot {STORE} {LINE_SLOT + 2 + 2 * j} {N["trp"][t_]}']
+        lines_ops += ['end_try']
+    extracted = dict(
+        oso_troop_wage=asm(['store_script_param_1 :l0'], 'oso_troop_wage') + wage_ops(sb, N, amod.kinds),
+        oso_convert_cost=asm(['store_script_param_1 :l2'], 'oso_convert_cost') + conv + asm(school, 'oso_convert_cost'),
+        oso_upgrade_cost=asm(['store_script_param_1 :l0'], 'oso_upgrade_cost') + upc,
+        oso_lines=asm(lines_ops, 'oso_lines'))
     for n in NEW_SCRIPTS:
-        sb += [f'{n} -1', ' ' + ' '.join(block_tokens(wage)) + ' ' if n == 'oso_troop_wage' else line(bodies[n], n)]
+        sb += [f'{n} -1', ' ' + ' '.join(block_tokens(extracted[n])) + ' ' if n in EXTRACTED else line(bodies[n], n)]
     sb[1] = sb[1].replace(sb[1].strip(), str(len(N['script']) + len(NEW_SCRIPTS)))
     write_lines(os.path.join(out, 'scripts.txt'), sb + [''] * max(st, 1))
 
@@ -527,7 +853,7 @@ def build(src, out, cfg, layout=None):
              # 버튼마다 분기(빠른 문자열 번호를 계산해 쓰지 않는다: 계산값의 종류 표시 처리가 실측되지 않음)
              *[x for n, (key, _) in enumerate(FEATURES) for x in (
                  f'troop_get_slot :l5 {STORE} {UI_SLOT + n}', 'try_begin', 'eq :l0 :l5',
-                 *(['assign oso_confirm 0', 'assign oso_rc_qty 1', f'start_presentation {OPENS[key]}'] if key in OPENS else
+                 *(['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'start_presentation {OPENS[key]}'] if key in OPENS else
                    [f'str_store_string 0 qstr_oso_f_{key}', 'str_store_string 0 qstr_oso_hq_soon', 'overlay_set_text :l2 0']),
                  'end_try')]]
     # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
@@ -549,7 +875,8 @@ def build(src, out, cfg, layout=None):
         raise PortError('presentations.txt 개수가 이름표와 다르다')
     pb[1] = pb[1].replace(pb[1].strip(), str(len(N['prsnt']) + len(NEW_PRSNT)))
     rc, fn = p2_presentations(cfg, mesh, text, place, keep)
-    for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn)):
+    pm = p3_presentation(cfg, mesh, text, place, keep)
+    for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm)):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)

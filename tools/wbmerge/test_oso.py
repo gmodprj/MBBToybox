@@ -109,6 +109,7 @@ class VM:
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
         self.next_ov = 0; self.overlays = {}; self.trigger = (0, 0); self.calls = []
         self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
+        self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
 
     def g(self, name):
         return self.vars.get(self.var[name], 0)
@@ -266,6 +267,26 @@ class VM:
             elif n == 'party_add_members':
                 pt = self.ix(v(0)); m = self.members.setdefault(pt, {}); m[self.ix(v(1))] = m.get(self.ix(v(1)), 0) + v(2)
                 self.companions[pt] = self.companions.get(pt, 0) + v(2); self.free[pt] = self.free.get(pt, 0) - v(2)
+            elif n == 'party_remove_members':
+                pt, tr = self.ix(v(0)), self.ix(v(1)); m = self.members.setdefault(pt, {}); k = min(v(2), m.get(tr, 0))
+                w = self.wounded.get((pt, tr), 0); dw = min(w, k) if self.wounded_first else max(0, k - (m.get(tr, 0) - w))
+                self.wounded[(pt, tr)] = w - dw; m[tr] = m.get(tr, 0) - k
+                if m[tr] == 0:
+                    del m[tr]
+                self.companions[pt] = self.companions.get(pt, 0) - k; self.free[pt] = self.free.get(pt, 0) + k; self.regs[0] = k
+            elif n == 'party_wound_members':
+                pt, tr = self.ix(v(0)), self.ix(v(1)); w = self.wounded.get((pt, tr), 0)
+                self.wounded[(pt, tr)] = min(self.members.get(pt, {}).get(tr, 0), w + v(2))
+            elif n == 'party_get_num_companion_stacks':
+                self.put(a[0], len(self.members.get(self.ix(v(1)), {})), loc)
+            elif n == 'party_stack_get_troop_id':
+                self.put(a[0], list(self.members.get(self.ix(v(1)), {}))[v(2)], loc)
+            elif n == 'party_stack_get_size':
+                self.put(a[0], list(self.members.get(self.ix(v(1)), {}).values())[v(2)], loc)
+            elif n == 'party_stack_get_num_wounded':
+                pt = self.ix(v(1)); self.put(a[0], self.wounded.get((pt, list(self.members.get(pt, {}))[v(2)]), 0), loc)
+            elif n == 'store_relation':
+                self.put(a[0], self.relation.get(self.ix(v(2)), 0), loc)
             elif n == 'display_message':
                 self.msgs.append(self.text(a[0]))
             elif n == 'set_trigger_result':
@@ -277,8 +298,13 @@ class VM:
             elif n == 'str_store_faction_name':
                 self.strs[v(0)] = self.N['fac'][self.ix(v(1))]
             elif n == 'call_script':
-                if self.N['script'][self.ix(v(0))] != 'initialize_exchange_screen_extensions':
-                    self.run(self.N['script'][self.ix(v(0))], *[v(k) for k in range(1, len(a))])
+                nm = self.N['script'][self.ix(v(0))]
+                if nm == 'qgp_count':                  # 보석 주머니(15단계)는 개수 모형으로
+                    self.regs[0] = self.gems
+                elif nm == 'qgp_take':
+                    assert 0 < v(1) <= self.gems; self.gems -= v(1)
+                elif nm != 'initialize_exchange_screen_extensions':
+                    self.run(nm, *[v(k) for k in range(1, len(a))])
             elif n == 'start_presentation':
                 self.opened.append(self.N['prsnt'][self.ix(v(0))])
             elif n == 'presentation_set_duration':
@@ -606,6 +632,182 @@ def vm_p2_tests(out, cfg):
     vm.ops(P[O.FINANCE][2], ov(80)); check(vm.opened[-1:] == [O.HQ], '재정 -> 본부로')
 
 
+# ---------------------------------------------------------------- 3-P3. 승급
+# 원본 작전실 대화의 변환 명성 공식(2026-11-28 설치본 해석, OSO_00 3-3절)을 생성기와 따로 적어 비교한다
+MUL_K = {130: ['lady_valkyrie', 'falcon_knight', 'shadow_centurion', 'phoenix_knight', 'kraken_knight'],
+         120: ['lion_knight', 'ebony_gauntlet', 'silvermist_ranger', 'scorpion_assassin_knight'],
+         110: ['empire_immortal', 'dshar_windrider', 'griffon_knight', 'dawn_knight']}
+MUL_S = {150: ['eventide_knight'], 140: ['griffon_knight', 'radiant_cross_knight', 'phoenix_knight'],
+         130: ['lion_knight', 'ebony_gauntlet', 'kraken_knight'], 120: ['lady_valkyrie', 'raven_spear_knight', 'dawn_knight'],
+         110: ['falcon_knight']}
+
+
+def tdiv(x, y):
+    return int(x / y)
+
+
+def war_cost(kn, honor, rel, school):
+    name = kn[4:]
+    k, s_ = 450 - honor, 280 - honor
+    for m, ks in MUL_K.items():
+        if name in ks:
+            k = tdiv(k * m, 100)
+    for m, ks in MUL_S.items():
+        if name in ks:
+            s_ = tdiv(s_ * m, 100)
+    f = tdiv(200 - rel, 2); k = tdiv(k * f, 100); s_ = tdiv(s_ * f, 100)
+    k = min(max(tdiv(k, 10), 10), 45); s_ = min(max(tdiv(s_, 6), 4), 35)     # val_clamp 10 46 → 10~45, 4 36 → 4~35
+    pct = max(0, 100 - 10 * school)
+    return max(1, tdiv(k * pct, 100)), max(1, tdiv(s_ * pct, 100))
+
+
+def band(lv):
+    for top, c in ((6, 10), (11, 20), (16, 40), (21, 80), (26, 120), (31, 160)):
+        if lv < top:
+            return c
+    return 200
+
+
+def vm_p3_tests(out, cfg):
+    print('[3-P3] 해석기: 변환·원본 계열 승급·승급소 화면')
+    vm = VM(out); T = vm.trp; trp = lambda n: T[n]  # noqa: E731
+    P = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations' and w in (O.HQ, O.PROMOTE):
+            P.setdefault(w, []).append(ops)
+    sh, mp = vm.N['p'].index(O.SH), vm.N['p'].index('p_main_party')
+    ov = lambda slot: vm.tslots[(T[O.STORE], slot)]  # noqa: E731
+    pm = lambda k: O.PM_UI + k  # noqa: E731
+    cv = cfg['convert']
+    hon = vm.var['player_honor']
+    # 1. 변환 명성: 19개 기사단 x 명예 x 관계 x 학교 등급
+    for kn, _, _, _ in ORDERS:
+        kf = vm.fac_of[trp(kn)]
+        for honor in (0, 100, 300, 500):
+            for rel in (-60, 0, 40, 100):
+                for school in (0, 1, 3):
+                    vm.reset(); vm.vars[hon] = honor; vm.relation[kf] = rel; vm.s('oso_lv_school', school)
+                    vm.run('oso_convert_cost', trp(kn))
+                    want = war_cost(kn, honor, rel, school)
+                    check((vm.regs[2], vm.regs[3]) == want, f'변환 명성 {kn} 명예 {honor} 관계 {rel} 학교 {school}: {(vm.regs[2], vm.regs[3])} != {want}')
+    # 2. 원본 계열 표: troops.txt에서 따로 계산한 단계와 같음
+    info = {}
+    TL = read_lines(os.path.join(out, 'troops.txt'))
+    for k, x in enumerate(TL):
+        t = x.split()
+        if t[:1] and t[0] in T and len(t) >= 10:
+            info[T[t[0]]] = (int(t[4]), int(t[7]), int(t[8]), int(t[9]), int(TL[k + 2].split()[-1]))
+    for kn, _, sk, ss in ORDERS:
+        S_ = set()
+        for st in {trp(sk), trp(ss)}:
+            todo = [st]; S_.add(st)
+            while todo:
+                x = todo.pop()
+                for i, d in info.items():
+                    if x in (d[2], d[3]) and i not in S_ and d[1] == info[st][1] and not d[0] & 16:
+                        S_.add(i); todo.append(i)
+        want = {(f_, t_) for f_ in S_ for t_ in info[f_][2:4] if t_ and t_ in S_}
+        vm.reset(); vm.run('oso_lines', trp(kn)); n = vm.tslots[(T[O.STORE], O.LINE_SLOT)]
+        got = [(vm.tslots[(T[O.STORE], O.LINE_SLOT + 1 + 2 * j)], vm.tslots[(T[O.STORE], O.LINE_SLOT + 2 + 2 * j)]) for j in range(n)]
+        check(set(got) == want and len(got) == len(want), f'{kn} 원본 계열 단계 {len(got)} != {len(want)}')
+        lv = [info[f_][4] for f_, _ in got]
+        check(lv == sorted(lv, reverse=True), f'{kn} 단계 순서(아래 병종 레벨 내림차순)')
+        for f_, _ in got:
+            vm.run('oso_upgrade_cost', f_); check(vm.regs[0] == band(info[f_][4]), f'승급 비용 {vm.N["trp"][f_]}')
+    # 3. 변환 실행(Dragon: 기사 원본 rav_knight, 하사관 원본 rav_kierguard)
+    dk, dd, rk, rg = trp('trp_dragon_knight'), trp('trp_dragon_drake'), trp('trp_rav_knight'), trp('trp_rav_kierguard')
+    pslot = lambda k: vm.tslots.get((T['trp_player'], k), 0)  # noqa: E731
+
+    def setup(renown=1000, used=100, gems=1, honor=100, school=0, garrison=False):
+        world(vm, dk); vm.s('oso_version', 1); vm.vars[hon] = honor; vm.s('oso_lv_school', school); vm.gems = gems
+        vm.tslots[(T['trp_player'], 7)] = renown; vm.tslots[(T['trp_player'], 156)] = used
+        pt = sh if garrison else mp
+        vm.members = {pt: {rk: 12, rg: 30}}; vm.wounded = {(pt, rk): 2, (pt, rg): 5}; vm.s('oso_pm_party', 1 if garrison else 0)
+        return pt
+    ck, cs = war_cost('trp_dragon_knight', 100, 0, 0)
+    pt = setup(); vm.s('oso_pm_row', 0); vm.s('oso_pm_qty', 12); vm.s('oso_pm_mode', 0); vm.run('oso_convert_plan')
+    check([vm.regs[k] for k in (30, 31, 32, 33, 34, 35, 36, 37, 39, 40)] == [rk, dk, 10, ck, 5, 1, 5, 5, 0, 10],
+          f'변환 계획(보석 우선) {[vm.regs[k] for k in range(30, 44)]}')
+    vm.run('oso_convert_do')
+    check(vm.members[pt] == {rk: 2, rg: 30, dk: 10} and vm.wounded[(pt, rk)] == 2 and vm.gems == 0 and pslot(156) == 100 + 5 * ck,
+          f'변환 실행: {vm.members[pt]} 부상 {vm.wounded.get((pt, rk))} 보석 {vm.gems} 156={pslot(156)}')
+    logs = vm.tslots[(T[O.STORE], O.LOG_SLOT)]; check(logs == 2, f'변환 기록 2건(명성·보석) {logs}')
+    pt = setup(renown=100 + ck * 2 + 3, gems=0); vm.s('oso_pm_qty', 7); vm.s('oso_pm_mode', 0); vm.run('oso_convert_do')
+    check(vm.members[pt].get(dk) == 2 and pslot(156) == 100 + 2 * ck, f'명성 부족: 2명만 {vm.members[pt]}')
+    pt = setup(gems=5); vm.s('oso_pm_qty', 10); vm.s('oso_pm_mode', 1); vm.run('oso_convert_do')
+    check(vm.gems == 5 and vm.members[pt].get(dk) == 10, '명성만: 보석 안 씀')
+    pt = setup(gems=3, school=2); vm.s('oso_pm_row', 1); vm.s('oso_pm_qty', 30); vm.s('oso_pm_mode', 0); vm.run('oso_convert_plan')
+    unit = cv['gem_sergeant'] + 2 * cv['school_gem_sergeant']
+    check((vm.regs[32], vm.regs[34], vm.regs[35], vm.regs[36]) == (25, unit, 1, unit), f'하사관·학교 2: {[vm.regs[k] for k in range(30, 44)]}')
+    check(vm.regs[33] == war_cost('trp_dragon_knight', 100, 0, 2)[1], '학교 2 명성 할인')
+    vm.run('oso_convert_do'); check(vm.members[pt].get(dd) == 25 and vm.wounded[(pt, rg)] == 5, f'하사관 25명, 부상 5 유지 {vm.members[pt]}')
+    pt = setup(garrison=True); vm.s('oso_pm_row', 0); vm.s('oso_pm_qty', 3); vm.run('oso_convert_do')
+    check(vm.members[sh].get(dk) == 3 and mp not in vm.members, '주둔군 변환')
+    pt = setup(renown=50, used=100, gems=0); vm.s('oso_pm_qty', 5); vm.run('oso_convert_do')
+    check(dk not in vm.members[pt] and pslot(156) == 100, '명성 음수(사용 누적이 더 큼): 무변경')
+    vm.wounded_first = False
+    pt = setup(); vm.s('oso_pm_qty', 4); vm.run('oso_convert_do'); check(vm.wounded[(pt, rk)] == 2 and vm.members[pt][rk] == 8, '엔진이 건강부터 지울 때')
+    vm.wounded_first = True
+    # 4. 원본 계열 승급
+    rec, mil, tra = trp('trp_rav_recruit'), trp('trp_rav_militia'), trp('trp_rav_trained_militia')
+
+    def lsetup(funds=1000, members=None, wounded=None, garrison=False):
+        world(vm, dk); vm.s('oso_version', 1); vm.s('oso_funds', funds); pt_ = sh if garrison else mp
+        vm.members = {pt_: dict(members or {rec: 20})}; vm.wounded = {(pt_, k): w for k, w in ({rec: 3} if wounded is None else wounded).items()}
+        vm.s('oso_pm_party', 1 if garrison else 0); vm.run('oso_lines', dk)
+        n = vm.tslots[(T[O.STORE], O.LINE_SLOT)]
+        idx = {vm.tslots[(T[O.STORE], O.LINE_SLOT + 1 + 2 * j)]: j for j in range(n)}
+        return pt_, idx
+    pt, idx = lsetup(); c_rec = band(info[rec][4])
+    vm.run('oso_line_plan', idx[rec]); check((vm.regs[30], vm.regs[31], vm.regs[32], vm.regs[33], vm.regs[34]) == (rec, mil, 17, c_rec, 17), '단계 계획')
+    vm.run('oso_line_do', idx[rec], 50)
+    check(vm.members[pt] == {rec: 3, mil: 17} and vm.wounded[(pt, rec)] == 3 and vm.g('oso_funds') == 1000 - 17 * c_rec and vm.g('oso_wk_out') == 17 * c_rec,
+          f'단계 승급 {vm.members[pt]} 자금 {vm.g("oso_funds")}')
+    pt, idx = lsetup(funds=c_rec * 4 + 1); vm.run('oso_line_do', idx[rec], 10); check(vm.members[pt].get(mil) == 4, '자금 한도 4명')
+    pt, idx = lsetup(funds=0); vm.run('oso_line_do', idx[rec], 5); check(vm.members[pt] == {rec: 20}, '자금 0 무변경')
+    pt, idx = lsetup(funds=10 ** 6, members={rec: 10, mil: 6}, wounded={})
+    vm.run('oso_line_all', 0); c_mil = band(info[mil][4])
+    check((vm.regs[0], vm.regs[1]) == (16, 10 * c_rec + 6 * c_mil), f'일괄 계획 {vm.regs[0]},{vm.regs[1]}')
+    vm.run('oso_line_all', 1)
+    check(vm.members[pt] == {mil: 10, tra: 6} and vm.g('oso_funds') == 10 ** 6 - 10 * c_rec - 6 * c_mil, f'일괄 실행(두 단계 오르지 않음) {vm.members[pt]}')
+    pt, idx = lsetup(funds=c_mil * 6 + c_rec * 2, members={rec: 10, mil: 6}, wounded={}); vm.run('oso_line_all', 1)
+    check(vm.members[pt] == {rec: 8, mil: 2, tra: 6}, f'일괄 자금 한도(높은 단계 먼저) {vm.members[pt]}')
+    pt, idx = lsetup(garrison=True); vm.run('oso_line_do', idx[rec], 5); check(vm.members[sh].get(mil) == 5, '주둔군 승급')
+    # 5. 승급소 화면
+    def load():
+        vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[O.PROMOTE][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    world(vm, dk); vm.s('oso_version', 1); vm.ops(P[O.HQ][0]); vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + 1)])
+    check(vm.opened[-1:] == [O.PROMOTE], '본부 승급소 버튼')
+    pt = setup(gems=2); vm.s('oso_pm_tab', 0); vm.s('oso_pm_row', 0); vm.s('oso_pm_qty', 1); vm.s('oso_confirm', 0)
+    txts = load()
+    check(f'trp_rav_knight -> trp_dragon_knight: 건강 10명, 1명 명성 {ck}, 보석 1개 = 5명' in txts and
+          f'trp_rav_kierguard -> trp_dragon_drake: 건강 25명, 1명 명성 {cs}, 보석 1개 = 10명' in txts, f'변환 줄 {txts[:10]}')
+    check('가용 명성 900' in txts and '쿠알리스 보석 2개' in txts, '머리 명성·보석')
+    vm.ops(P[O.PROMOTE][2], ov(pm(14))); load(); check(vm.g('oso_pm_qty') == 10, '최대 -> 건강 10')
+    vm.ops(P[O.PROMOTE][2], ov(pm(15))); check(vm.g('oso_confirm') == 4, '실행 -> 변환 패널')
+    txts = load()
+    check(f'trp_rav_knight 10명을 trp_dragon_knight(으)로 변환합니다.^보석 2개, 명성 0 사용, 미실행 0명' in txts, f'변환 패널 {txts[-2:]}')
+    check('create_button_overlay' not in [o[0] for o in vm.overlays.values()], '패널: 본문 버튼 없음')
+    vm.ops(P[O.PROMOTE][2], ov(O.CONFIRM_SLOTS[0])); check(vm.members[pt].get(dk) == 10 and vm.gems == 0 and vm.g('oso_confirm') == 0, '패널 확인 -> 변환')
+    vm.ops(P[O.PROMOTE][2], ov(pm(1))); check(vm.g('oso_pm_tab') == 1, '원본 계열 탭')
+    pt, idx = lsetup(funds=5000, members={rec: 20, mil: 4}, wounded={rec: 3}); vm.s('oso_pm_tab', 1); vm.s('oso_pm_row', idx[rec]); vm.s('oso_pm_qty', 1)
+    txts = load()
+    rows = [t for t in txts if ' -> ' in t and '데나르' in t and '건강' in t]
+    check(len(rows) == 7 and f'trp_rav_recruit -> trp_rav_militia: 건강 17명, 1명 {c_rec} 데나르' in rows, f'단계 줄 {rows}')
+    vm.ops(P[O.PROMOTE][2], ov(pm(20 + idx[mil]))); check(vm.g('oso_pm_row') == idx[mil], '단계 줄 선택')
+    vm.s('oso_pm_row', idx[rec]); vm.s('oso_pm_qty', 5); load(); vm.ops(P[O.PROMOTE][2], ov(pm(15))); check(vm.g('oso_confirm') == 5, '실행 -> 승급 패널')
+    txts = load(); check(f'trp_rav_recruit 5명을 trp_rav_militia(으)로 승급합니다.^비용 {5 * c_rec} 데나르 (기사단 자금 5000 -> {5000 - 5 * c_rec})' in txts,
+                         f'승급 패널 {txts[-2:]}')
+    vm.ops(P[O.PROMOTE][2], ov(O.CONFIRM_SLOTS[0])); check(vm.members[pt].get(mil) == 9, '패널 확인 -> 승급')
+    load(); vm.ops(P[O.PROMOTE][2], ov(pm(16))); check(vm.g('oso_confirm') == 6, '가능한 모두 -> 패널')
+    vm.run('oso_line_all', 0); want_all = f'가능한 모든 원본 계열 승급: {vm.regs[0]}명, 비용 {vm.regs[1]} 데나르'
+    txts = load(); check(want_all in txts, f'일괄 패널 문구 {want_all} / {txts[-2:]}')
+    vm.ops(P[O.PROMOTE][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and vm.members[pt].get(rec) == 15, '일괄 취소 무변경')
+    load(); vm.ops(P[O.PROMOTE][2], ov(pm(17))); check(vm.opened[-1:] == [O.HQ], '승급소 -> 본부로')
+    world(vm, dk, off=1); load(); check(vm.closed, '사용 불가면 닫음')
+
+
 # ---------------------------------------------------------------- 4. 오류 경우
 def error_tests(src, cfg):
     print('[4] 오류 경우')
@@ -658,6 +860,7 @@ def main():
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-400:])
         vm_tests(out)
         vm_p2_tests(out, cfg)
+        vm_p3_tests(out, cfg)
         error_tests(src, cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
