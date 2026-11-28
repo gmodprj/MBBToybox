@@ -1,0 +1,18 @@
+{
+ "base": 2000,
+ "vars": [
+  "oso_version",
+  "oso_off",
+  "oso_funds",
+  "oso_last_day",
+  "oso_suspended",
+  "oso_lv_barracks",
+  "oso_lv_training",
+  "oso_lv_school",
+  "oso_lv_storage",
+  "oso_lv_stable",
+  "oso_lv_supply",
+  "oso_lv_admin",
+  "oso_ui_open"
+ ]
+}
