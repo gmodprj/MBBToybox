@@ -55,8 +55,8 @@
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
 | `docs/pctf-unsupported-features-plan.md` | PCTF 미지원 기능(계열·모집 장소·재고·신뢰도·진급 재료·장비 세트 등 15개) 판정과 단계 계획 P1~P5(2026-11-27 검토안, 미구현) |
 | `docs/ptw-build-time-plan.md` | Pendor Tweaks 설정 4개 추가 계획(도시·성·마을 건설 시간 %, 기사단 요새 재건 기간 1~60일, 설계는 `docs/pendor-tweaks-design.md` 17절). 2026-11-28 설계 완료·구현 대기, 다른 세션 작업이 `develop`에 병합된 뒤 시작 |
-| `docs/oso/` | 기사단 요새 통합 운영(OSO, 사용자 명세 v1.0). 원본 조사 `OSO_00`, 명세 전 항목 대조 `OSO_00B`, 사용자 결정 A1~A25 `OSO_DECISIONS`, 결정 반영 설계 `OSO_01`, 단계 계획 `OSO_PLAN`. 2026-11-28 P0 완료, 밸런스 초안(OSO_01 15절) 확인 후 P1부터. 구현 중 의문은 묻고 답을 받은 뒤 진행 |
-| `docs/qualis-stack-design.md` | 쿠알리스 보석 한 칸 99개 겹치기(수량 아이템 + 원본 사용처 약 240곳 치환, 빌드 12a단계 예정). 2026-11-28 설계, 게임 내 실측(5절) 후 구현. OSO 변환의 선행 기능 |
+| `docs/oso/` | 기사단 요새 통합 운영(OSO, 사용자 명세 v1.0). 원본 조사 `OSO_00`, 명세 전 항목 대조 `OSO_00B`, 사용자 결정 A1~A31 `OSO_DECISIONS`, 결정 반영 설계 `OSO_01`, 단계 계획 `OSO_PLAN`. 2026-11-28 P0 완료, 밸런스 초안(OSO_01 15절) 확인 후 P1부터. 구현 중 의문은 묻고 답을 받은 뒤 진행 |
+| `docs/qualis-stack-design.md` | 쿠알리스 보석 주머니(개수 변수 + 인벤토리 주머니 한 칸, 원본 보석 사용처 약 240곳 치환, 빌드 12a단계 예정). 2026-11-28 W1 실측으로 수량 아이템 방식(99개 겹치기)을 버리고 주머니로 바꿈. 다음 W1b 실측. OSO 변환의 선행 기능 |
 | `docs/pendor-tweaks-design.md` | Pendor Tweaks(인게임 수치 조정) 설계·결과. 연결표 15절(22개)·15-2절(부대·사기 7개)·15-1절(최대값 빌드 설정), 기능별 실측 연결 지점과 겹침 4절 |
 | `docs/uis-design.md` | Universal Item Shop(치트 없이 쓰는 전체 아이템 구매 창) 설계·결과. 치트 `Find an item` 실측, 구현 결과·달라진 점·시험은 10절 |
 | `tools/wbmerge/imods.py` | 아이템 접두사 43개 표(엔진 `Data/item_modifiers.txt` 가격 배율, 한국어 이름, 위키 능력치), 최고 등급 순서. 상점·PCTF 공용. 조사 문서 `reports/…아이템 접두사 정리 (상태·강화·가격 배율).md` |
