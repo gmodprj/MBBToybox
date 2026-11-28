@@ -14,6 +14,8 @@
   구매 배율 포함). 계산하는 동안만 $g_encountered_party를 p_temp_party로 바꿔 직전 마을의 무역품 시세가 섞이지 않게 한다.
   소지금·인벤토리 빈칸을 검사한 뒤 troop_add_items(플레이어) + troop_remove_gold(플레이어).
 - 진입: 캠프 → 행동 → '전체 아이템 상점'(menu_camp_action에 옵션 하나, 'mno_action_retire' 앞). 닫으면 행동 메뉴로.
+  진입 인자(슬롯 lock·disc, 기본 0 = 위와 같음): 다른 생성기(OSO 마구간·보급창고)가 분류를 말·식량으로 고정하고 할인율을 준다.
+  캠프 진입은 두 값을 0으로 되돌린다.
 - 새 전역 변수·단순 트리거·메뉴는 만들지 않는다. 화면 상태는 trp_find_item_cheat의 슬롯 200~334에 둔다
   (pandol 인벤토리 정렬이 슬롯 0~19를 씀, 2026-11-25 실측). 검색어는 문자열 레지스터 s70 + 슬롯 207(검색어 있음).
   이 병종은 번역 이름이 있어 런타임 이름 보관이 안 된다(2026-11-25 게임 내 실측). s70은 세이브에 남지 않는다.
@@ -39,7 +41,11 @@ TEMP_PARTY = 'p_temp_party'
 COLS, ROWS = 7, 5
 PER = COLS * ROWS                          # 한 쪽 칸 수
 SLOT = dict(cat=200, page=201, total=202, uniq=203, init=206, hasq=207, sel=208, qty=209,
-            res=216, res_qty=217, res_total=218, cells=219, imod=228, res_imod=336)
+            res=216, res_qty=217, res_total=218, cells=219, imod=228, res_imod=336, lock=229, disc=337)
+# 진입 인자(2026-11-28, 기사단 요새 OSO P7 마구간·보급창고): lock 0 = 평소(분류 콤보), 1 = 말만, 2 = 식량만(무역품 중 음식 표식).
+# disc = 구매가 할인율(%). 캠프 진입은 둘 다 0으로 되돌린다. 다른 생성기가 슬롯을 채우고 prsnt_uis_main을 연다
+LOCK_HORSE, LOCK_FOOD = 1, 2
+ITP_FOOD = 0x80000
 OV = dict(cat=210, uniq=211, box=212, find=213, clear=214, close=215, prev=220, next=221, buy=222, qtybox=223,
           sum=224, after=225, free=226, bigicon=227, imodbox=338)
 OVC, MSH, ITM = 230, 230 + PER, 230 + 2 * PER     # 칸 버튼·아이콘 오버레이, 칸 아이템(각 PER개)
@@ -87,7 +93,10 @@ TEXTS = [('title', '{!}전체 아이템 상점        소지금 {reg2} 디나르
          ('sum', '{!}합계 {reg7} 디나르'), ('after', '{!}구매 후 소지금 {reg8} 디나르'), ('free', '{!}인벤토리 빈칸 {reg9}칸'),
          ('ok', '{!}샀습니다: {s3} {reg10}개, {reg11} 디나르'), ('no_gold', '{!}소지금이 부족합니다'),
          ('no_space', '{!}인벤토리 빈칸이 부족합니다'), ('prename', '{!}{s4} {s1}'),
-         ('ench_hint', '{!}강화(접두사): 큰 아이콘에 마우스를 올리면 접두사 능력치')]
+         ('ench_hint', '{!}강화(접두사): 큰 아이콘에 마우스를 올리면 접두사 능력치'),
+         ('lock1', '{!}분류: 말 (고정)'), ('lock2', '{!}분류: 식량 (고정)'),
+         ('title1', '{!}말 상점        소지금 {reg2} 디나르'), ('title2', '{!}식량 상점        소지금 {reg2} 디나르'),
+         ('disc', '{!}구매가 {reg3}% 할인')]
 TEXTS += [(f'im{i}', '{!}강화: ' + IM.label(i)) for i in range(IM.N_IMODS)]
 TEXTS += [(f'pre{i}', '{!}' + IM.IMODS[i][1]) for i in range(1, IM.N_IMODS)]
 TEXTS += [(f'cat{j}', '{!}' + c[0]) for j, c in enumerate(CATS)]
@@ -158,7 +167,12 @@ def match_ops(excl):
     """uis_match(item, 검색 여부) → reg0 = 1/0. 검색어는 s9에 미리 둔다."""
     ops = ['store_script_param_1 :l0', 'store_script_param_2 :l5', 'assign reg0 0', 'try_begin']
     ops += [s('!is_between', ':l0', a, b) for a, b in excl]
-    ops += [slot_get(':l1', 'cat'), 'item_get_type :l2 :l0', 'assign :l3 0', 'try_begin', 'eq :l1 0', 'assign :l3 1']
+    ops += [slot_get(':l1', 'cat'), 'item_get_type :l2 :l0', 'assign :l3 0', slot_get(':l4', 'lock'),
+            'try_begin', f'eq :l4 {LOCK_HORSE}', 'eq :l2 1', 'assign :l3 1',
+            # 식량: 무역품 중 음식 표식, 값 0(보급 마차 itm_baggage_train 등 특수 아이템, 2026-11-28 게임 내) 제외
+            ELSE, f'eq :l4 {LOCK_FOOD}', 'eq :l2 11', f'item_has_property :l0 {ITP_FOOD}', 'store_item_value :l6 :l0', 'gt :l6 0', 'assign :l3 1',
+            ELSE, 'eq :l4 0',
+            'try_begin', 'eq :l1 0', 'assign :l3 1']
     for j, (_, ts) in enumerate(CATS):
         if ts is None:
             continue
@@ -169,7 +183,7 @@ def match_ops(excl):
             continue
         for t in ts:
             ops += [ELSE, f'eq :l1 {j}', f'eq :l2 {t}', 'assign :l3 1']
-    ops += ['end_try', 'eq :l3 1',
+    ops += ['end_try', 'end_try', 'eq :l3 1',
             'try_begin', s('troop_slot_eq', T, SLOT['uniq'], 1), s('!item_has_property', ':l0', ITP_UNIQUE), 'assign :l3 0', 'end_try',
             'eq :l3 1',
             'try_begin', 'eq :l5 1', 'str_store_item_name 8 :l0', '!str_contains 8 9 1', 'assign :l3 0', 'end_try',
@@ -235,7 +249,8 @@ def build(src, out):
     price += ['assign :l1 g_encountered_party', s('assign', 'g_encountered_party', TEMP_PARTY),
               'call_script game_get_item_buy_price_factor :l0', 'assign :l2 reg0', 'assign g_encountered_party :l1',
               'store_item_value :l3 :l0', 'val_mul :l3 :l4', 'val_div :l3 100', 'val_mul :l3 :l2', 'val_div :l3 100',
-              'val_max :l3 1', 'assign reg0 :l3', 'assign reg1 :l2']
+              'val_max :l3 1', slot_get(':l6', 'disc'), 'try_begin', 'gt :l6 0', 'store_sub :l6 100 :l6', 'val_max :l6 0',
+              'val_mul :l3 :l6', 'val_div :l3 100', 'val_max :l3 1', 'end_try', 'assign reg0 :l3', 'assign reg1 :l2']
     buy = [slot_get(':l0', 'sel'), 'try_begin', 'gt :l0 0', 'val_sub :l0 1',
            slot_get(':l1', 'qty'), 'val_max :l1 1', slot_get(':l5', 'imod'), 'call_script uis_price :l0 :l5', 'store_mul :l2 reg0 :l1',
            'store_troop_gold :l3 trp_player', 'store_free_inventory_capacity :l4 trp_player',
@@ -276,7 +291,9 @@ def build(src, out):
     if f' {ANCHOR} ' not in ' ' + mb[ca + 1] or f' {ENTRY} ' in ' ' + mb[ca + 1]:
         raise PortError(f'{CAMP_ACTION} 옵션 구조가 예상과 다르다({ANCHOR} 없음 또는 {ENTRY} 있음)')
     mb[ca] = mb[ca][:mb[ca].rfind(h[-1])] + str(n_opt + 1)
-    enter = f"{ENTRY} 0 {txt(ENTRY_TEXT)} {blk([f'start_presentation {PRSNT}'], ENTRY)} . "
+    camp_reset = ['try_begin', s('!troop_slot_eq', T, SLOT['lock'], 0), slot_set('page', 0), slot_set('sel', 0), slot_set('res', 0), 'end_try',
+                  slot_set('lock', 0), slot_set('disc', 0)]
+    enter = f"{ENTRY} 0 {txt(ENTRY_TEXT)} {blk(camp_reset + [f'start_presentation {PRSNT}'], ENTRY)} . "
     pos = mb[ca + 1].index(ANCHOR)
     mb[ca + 1] = mb[ca + 1][:pos] + enter + ' ' + mb[ca + 1][pos:]
     write_lines(os.path.join(out, 'menus.txt'), mb + [''] * max(mt, 1))
@@ -302,12 +319,18 @@ def build(src, out):
     load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'close_item_details',
             'call_script uis_init', 'call_script uis_count', 'assign :l40 reg0',
             slot_get(':l1', 'page'), 'store_add :l41 :l1 1', f'store_add :l42 :l40 {PER - 1}', f'val_div :l42 {PER}', 'val_max :l42 1',
-            'store_troop_gold :l43 trp_player', 'assign reg2 :l43',
-            *text('title', 500, 705, sz=1100),
-            # 분류·범위
+            'store_troop_gold :l43 trp_player', 'assign reg2 :l43', slot_get(':l44', 'lock'),
+            'try_begin', f'eq :l44 {LOCK_HORSE}', *text('title1', 500, 705, sz=1100),
+            ELSE, f'eq :l44 {LOCK_FOOD}', *text('title2', 500, 705, sz=1100),
+            ELSE, *text('title', 500, 705, sz=1100), 'end_try',
+            slot_get(':l45', 'disc'), 'try_begin', 'gt :l45 0', 'assign reg3 :l45', *text('disc', 560, 612, flags=0, sz=800, color=OK_COLOR), 'end_try',
+            # 분류(진입 인자로 고정이면 글자만)·범위
+            'try_begin', f'eq :l44 {LOCK_HORSE}', *text('lock1', 40, 655, flags=0), s('troop_set_slot', T, OV['cat'], -1),
+            ELSE, f'eq :l44 {LOCK_FOOD}', *text('lock2', 40, 655, flags=0), s('troop_set_slot', T, OV['cat'], -1),
+            ELSE,
             *text('cat_label', 40, 655, flags=0), 'create_combo_label_overlay reg1', keep('cat'), *place('reg1', 300, 650)]
     load += [f'overlay_add_item reg1 qstr_uis_cat{j}' for j in range(len(CATS))]
-    load += [slot_get(':l2', 'cat'), 'overlay_set_val reg1 :l2',
+    load += [slot_get(':l2', 'cat'), 'overlay_set_val reg1 :l2', 'end_try',
              *text('scope_label', 560, 655, flags=0), 'create_combo_label_overlay reg1', keep('uniq'), *place('reg1', 800, 650)]
     load += [f'overlay_add_item reg1 qstr_uis_scope{j}' for j in range(len(SCOPES))]
     load += [slot_get(':l2', 'uniq'), 'overlay_set_val reg1 :l2',

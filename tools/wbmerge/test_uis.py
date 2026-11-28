@@ -56,7 +56,7 @@ def items_of(d):
         t = ln.split()
         if t and t[0].startswith('itm_'):
             n = int(t[3]); f = int(t[4 + 2 * n]); val = int(t[6 + 2 * n]); mask = int(t[7 + 2 * n])
-            out.append((f & 0xFF, bool(f & U.ITP_UNIQUE), t[1].replace('_', ' '), val, mask))
+            out.append((f & 0xFF, bool(f & U.ITP_UNIQUE), t[1].replace('_', ' '), val, mask, bool(f & U.ITP_FOOD)))
     return out
 
 
@@ -168,7 +168,7 @@ class VM:
             elif n == 'item_has_modifier':
                 cond = bool(self.items[v(0)][4] >> v(1) & 1)
             elif n == 'item_has_property':
-                assert v(1) == U.ITP_UNIQUE; cond = self.items[v(0)][1]
+                assert v(1) in (U.ITP_UNIQUE, U.ITP_FOOD); cond = self.items[v(0)][1] if v(1) == U.ITP_UNIQUE else self.items[v(0)][5]
             elif n == 'str_contains':
                 assert a[2] == 1; cond = self.strs.get(a[1], '').lower() in self.strs.get(a[0], '').lower()
             elif n == 'str_is_empty':
@@ -462,6 +462,36 @@ def main():
         # 결과 없음
         vm.strs[U.QREG] = 'zzzz_none'; setslot('hasq', 1); cells, icons = draw()
         check(not cells and slot('cells') == 0 and any(t == '조건에 맞는 아이템이 없습니다' for k_, t in vm.overlays.values() if k_ == 'text'), '결과 없음 화면')
+
+        print('3b. 진입 인자(분류 고정·할인, OSO 마구간·보급창고)')
+        vm.strs[U.QREG] = ''; setslot('hasq', 0); setslot('uniq', 0)
+        horses = want_of(11, 0, ''); food = [i for i in want_of(12, 0, '') if items[i][5] and items[i][3] > 0]
+        for lock, want in ((U.LOCK_HORSE, horses), (U.LOCK_FOOD, food)):
+            for cat in (0, 5):
+                setslot('lock', lock); setslot('cat', cat); vm.run('uis_count')
+                check(vm.regs[0] == len(want), f'고정 {lock} 분류 {cat}: {vm.regs[0]} != {len(want)}')
+        check(len(food) > 0 and all(items[i][0] == 11 for i in food), f'식량 {len(food)}개(무역품 중 음식)')
+        zero = [i for i in want_of(12, 0, '') if items[i][5] and items[i][3] == 0]; print(f'  식량 {len(food)}개, 값 0 제외 {len(zero)}개')
+        setslot('lock', U.LOCK_FOOD); setslot('cat', 0); setslot('page', 0); setslot('sel', 0); setslot('res', 0); cells, icons = draw()
+        check(icons == food[:U.PER], '식량 고정 화면 칸')
+        txts = [t for k_, t in vm.overlays.values() if k_ == 'text']
+        check(any(t.startswith('식량 상점') for t in txts) and '분류: 식량 (고정)' in txts and vm.slots[(T, U.OV['cat'])] == -1
+              and not vm.combo.get(-1), '고정이면 제목·고정 글자, 분류 콤보 없음')
+        setslot('lock', U.LOCK_HORSE); draw(); txts = [t for k_, t in vm.overlays.values() if k_ == 'text']
+        check(any(t.startswith('말 상점') for t in txts) and '분류: 말 (고정)' in txts, '말 상점 제목')
+        h = horses[0]; vm.run('uis_price', h, 0); p0 = vm.regs[0]
+        setslot('disc', 10); vm.run('uis_price', h, 0); check(vm.regs[0] == max(1, p0 * 90 // 100), f'할인 10% {vm.regs[0]} (원래 {p0})')
+        draw(); txts = [t for k_, t in vm.overlays.values() if k_ == 'text']; check('구매가 10% 할인' in txts, '할인 글자')
+        setslot('sel', h + 1); setslot('qty', 2); vm.gold[P] = 10 ** 6; vm.free = 20; vm.inv = {}; vm.run('uis_buy')
+        check(vm.gold[P] == 10 ** 6 - 2 * max(1, p0 * 90 // 100) and vm.inv.get(P) == [h, h], '할인가로 구매')
+        # 캠프 진입은 인자를 되돌린다
+        ML = read_lines(os.path.join(out, 'menus.txt')); ca = [i for i, x in enumerate(ML) if x.split()[:1] == [U.CAMP_ACTION]][0]
+        toks = ML[ca + 1].split(); e = toks.index(U.ENTRY); cond, j = parse_block(toks, e + 1); cons, _ = parse_block(toks, j + 1)
+        setslot('page', 3); setslot('sel', 5); vm.opened = []; vm.trig(cons)
+        check(slot('lock') == 0 and slot('disc') == 0 and slot('page') == 0 and slot('sel') == 0 and vm.opened == [U.PRSNT], '캠프 진입: 인자·쪽·선택 초기화')
+        setslot('page', 3); vm.trig(cons); check(slot('page') == 3, '평소 진입은 쪽 유지(기존 동작)')
+        vm.run('uis_price', h, 0); check(vm.regs[0] == p0, '캠프 진입 뒤 할인 없음')
+        setslot('cat', 0); setslot('page', 0); setslot('sel', 0)
 
         print('4. 중단 조건')
         try:
