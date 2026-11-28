@@ -121,6 +121,9 @@
 - 지도에서 도시 위에 마우스를 올리면 도시 이름·총원과 **수비대 병종별 인원** 정보창이 나온다(2026-11-28, 시작 주둔군 확인에 씀).
 - 관계 막대·진행 막대 UI 리소스(`talk_relation_bar`·`talk_reln_pointer`·`progressbar`·`progressbar_handle`)는 게임 본체 `CommonRes\core_ui_meshes.brf`에 있다. 모듈 `meshes.txt`에 메시 줄만 넣으면 쓸 수 있다(2026-11-28).
 
+- 스킨 머리 모양 번호는 `skins.txt`의 스킨별 머리 목록 순서다. 목록 중간에 넣으면 기존 캐릭터 얼굴 키의 머리가 바뀌므로 끝에만 붙인다. 2026-11-28 `pretty_woman` 20 -> 58(빌드 10b단계).
+- WSE2 실행 파일에 `--module pandol`을 줘도 Complete가 열렸다(2026-11-28). 다른 모듈 비교는 이 방법으로 안 된다.
+
 ## 6. 관련 정리 문서
 
 - `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` — Nov 20, 2026

@@ -165,6 +165,31 @@ if ($NoOverlay) {
   # 새 변수·단순 트리거는 tools\wbmergeeatures_layout.json 끝에만 더한다(세이브 호환). 바뀌면 커밋할 것
   Invoke-TxtPatch 'pandol 기능' "$toolDir\port_features.py" 'features_build' -AllowNoChange -Extra @('--update-layout')
 }
+if ($NoOverlay) {
+  Step '10b. pandol 스킨 머리 모양: 건너뜀'
+} else {
+  # 2026-11-28: pretty_woman 머리 모양 20 -> 58(pandol 순서, 기존 번호 유지). 메시는 새 BRF pandol_port_meshes_hair로
+  Step '10b. pandol 스킨 머리 모양 (tools\wbmerge\port_skin_hair.py)'
+  $hout = Join-Path $buildRoot 'skinhair_build'
+  if (Test-Path $hout) { Remove-Item $hout -Recurse -Force }
+  Invoke-PyTool @("$toolDir\port_skin_hair.py", $Dst, $hout)
+  if (Test-Path (Join-Path $hout 'skins.txt')) {
+    Copy-Item (Join-Path $hout 'skins.txt') (Join-Path $Dst 'skins.txt') -Force
+    Copy-Item (Join-Path $hout 'module.ini') (Join-Path $Dst 'module.ini') -Force
+    foreach ($sub in 'Resource', 'Textures') {
+      $from = Join-Path $hout $sub
+      if (Test-Path $from) {
+        foreach ($f in Get-ChildItem $from -File) {
+          $to = Join-Path (Join-Path $Dst $sub) $f.Name
+          Need (-not (Test-Path -LiteralPath $to)) "스킨 머리 리소스 이름이 이미 있음: $to"
+          Copy-Item -LiteralPath $f.FullName $to
+        }
+      }
+    }
+    Write-Output '  스킨 머리 반영: skins.txt, module.ini, 새 리소스'
+    Invoke-PyTool @("$toolDir\validate.py", $Dst)
+  }
+}
 if ($NoOverlay -or $NoTweaks) {
   Step '11. Pendor Tweaks: 건너뜀'
 } else {

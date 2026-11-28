@@ -63,6 +63,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 
 - 2026-11-23: `port_resources.py`가 장갑의 `_r` 메시를 함께 옮기고 분리 텍스처를 소문자 `.dds`로 기록하도록 수정. `overlay.py` 추가, 재빌드 결과가 완성 모듈과 파일 5,890개 모두 바이트 일치.
 
+- 2026-11-28: `port_skin_hair.py` 추가(빌드 10b단계) — pandol 스킨 머리 모양 중 빠진 것을 목록 끝에 붙이고 메시를 새 BRF로. `port_resources.build`에 `need`(메시 이름 직접 지정), `loaded`에 `game`(Modules 밖 build 폴더 입력).
 - 2026-11-28: `port_features.py` NPC 이관 — `holders`(보관 병종), `troops`(병종 전체 이식: 장비·세력·승급 이름 변환), `dialogs`(대화 줄 선택·번호 상태 등록·번역), 병종 슬롯 재배정에서 Pendor Tweaks 구역 180~189 예약. 시범 `npc_companions_pilot`.
 - 2026-11-28: `port_features.py` T0 확장 — `features.json`의 `subst`(ID 대체표)·`meshes`(대상 리소스에 있는 메시 추가 허용)·`menus`(pandol 메뉴 선택지 순서·결과 덮어쓰기)·`no_setting`, 양끝이 대상에 없는 병종 범위 무력화(`range_null`). `pf_hooks.py` `menu_option`에 `always`·`after`. 새 게임 시작 옵션 `start_choice`·`start_as_lord` 설치.
 - 2026-11-24: `port_features.py`·`test_port_features.py` 추가(F1). Complete 기준 27개 중 19개 이식 가능(한 번에 이식해도 시험 통과, 병종 슬롯 200→179 재배정 1건), 8개는 대상에 없는 병종·메시·부대 템플릿·지도 아이콘 때문에 중단.
