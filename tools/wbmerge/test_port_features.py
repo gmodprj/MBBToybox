@@ -92,7 +92,11 @@ def check_hooks(keys, out, log):
         # 같은 메뉴에 여러 기능이 선택지를 더할 수 있으므로 더한 선택지를 모두 빼고 원본과 비교한다
         ids = {e['id'] for e in hooks if e['kind'] == 'menu_option' and e['menu'] == m}
         n, o = A.menus()[m], B.menus()[m]
-        check(n[:5] == o[:5] and [x for x in n[5] if x[0] not in ids] == o[5] and len(n[5]) == len(o[5]) + len(ids), f'{keys}: 메뉴 {m} 옵션 추가 외 변경')
+        # splice로 결과·조건을 바꾼 선택지는 위의 편집 지점 검사가 따로 확인하므로 여기서는 id만 비교한다
+        spliced = {t[1].split(':')[1] for t in groups if t[0] == f'menu:{m}' and t[1].startswith('option:')}
+        rest = [x for x in n[5] if x[0] not in ids]
+        same = len(rest) == len(o[5]) and all(x[0] == y[0] and (x[0] in spliced or x == y) for x, y in zip(rest, o[5]))
+        check(n[:5] == o[:5] and same and len(n[5]) == len(o[5]) + len(ids), f'{keys}: 메뉴 {m} 옵션 추가 외 변경')
     # 대화: 편집한 줄 외에는 바이트까지 그대로
     ed = {t[4:] for t, _ in groups if t.startswith('dlg:')}
     la = read_lines(os.path.join(out, 'conversation.txt')); lb = read_lines(os.path.join(DST, 'conversation.txt'))
@@ -271,6 +275,21 @@ def t0_tests(cat, src_tab, NP, base_tab, NB):
         log = pf.port(pf.DEF_SRC, DST, out, ['start_choice'], cat)
         check(sorted(log['added']['menu']) == sorted(['menu_start_game_choice', 'menu_start_game_open_ammo_decrease_or_not', 'menu_start_game_build_all_knighthoods_or_not']), f'시작 선택지 메뉴 {log["added"]["menu"]}')
         check(log['settings'] is None and not log['added'].get('var'), '시작 선택지가 설정·변수를 추가함')
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    # 보관 병종(T4): 다섯 개 모두 병종 목록 맨 끝에, 기존 병종 줄은 그대로, 이름은 한국어
+    out = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        log = pf.port(pf.DEF_SRC, DST, out, ['lord_title'], cat)
+        hs = cat['lord_title']['holders']
+        check(log['added'].get('trp') == list(hs), f'보관 병종 {log["added"].get("trp")}')
+        a, b = read_lines(os.path.join(DST, 'troops.txt')), read_lines(os.path.join(out, 'troops.txt'))
+        pa, _ = pi.split_tail(a)
+        check(int(b[1]) == int(a[1]) + len(hs) and b[2:len(pa)] == pa[2:], '보관 병종 추가 외에 병종 파일이 바뀜')
+        heads = [x.split() for x in b if x.split()[:1] and x.split()[0] in hs]
+        check([h[1].translate(pf._PROTECT) == h[1] and h[1].encode('latin-1').decode('utf-8') == hs[h[0]] for h in heads] == [True] * len(hs), '보관 병종 이름')
+    except pi.PortError as e:
+        check(False, f'보관 병종 이식 실패 {str(e)[:200]}')
     finally:
         shutil.rmtree(out, ignore_errors=True)
     print('  T0', '통과' if not fails else '실패')
