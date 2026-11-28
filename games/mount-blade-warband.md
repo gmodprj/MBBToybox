@@ -124,6 +124,7 @@
 - 스킨 머리 모양 번호는 `skins.txt`의 스킨별 머리 목록 순서다. 목록 중간에 넣으면 기존 캐릭터 얼굴 키의 머리가 바뀌므로 끝에만 붙인다. 2026-11-28 `pretty_woman` 20 -> 58(빌드 10b단계).
 - Complete 접견실(`enter_court`)은 그 도시·성에 붙은 부대와 주둔군의 영웅을 모두 세운다(`get_heroes_attached_to_center`, pandol도 같음). 처음 보는 영웅과의 대화는 조건 없는 `start:companion_comment`("항복하든지 죽든지")에 걸린다(2026-11-28 확인).
 - 메뉴에서 `change_screen_map_conversation`만 부르면(장면 준비 없이) WSE2가 `mbMission::start` 접근 위반으로 죽는다. 성 면회처럼 `scn_conversation_scene` 방문자를 정한 뒤 연다(2026-11-28).
+- 세이브는 전역 변수 값을 번호로 저장한다. 목록 중간에 변수를 끼우면 뒤 변수 값이 밀린다(2026-11-28, Tweaks base 변경 때 FIX-4로 처리). 목록 끝에 붙인 병종·부대 틀·지도 트리거는 기존 세이브에서 문제없이 불러와졌다.
 - WSE2 실행 파일에 `--module pandol`을 줘도 Complete가 열렸다(2026-11-28). 다른 모듈 비교는 이 방법으로 안 된다.
 
 ## 6. 관련 정리 문서

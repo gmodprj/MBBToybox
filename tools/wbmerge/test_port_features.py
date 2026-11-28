@@ -179,7 +179,7 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
             res = []
             for opc, args in ops:
                 nm = pi.op_name(opc)
-                gone = lambda a: a > 0 and a >> TAG_SHIFT == 5 and (a & IDX_MASK) < len(NP['trp']) and NP['trp'][a & IDX_MASK] not in NB['trp'] and NP['trp'][a & IDX_MASK] not in subst.get('trp', {})
+                gone = lambda a: a > 0 and a >> TAG_SHIFT == 5 and (a & IDX_MASK) < len(NP['trp']) and NP['trp'][a & IDX_MASK] not in NB['trp'] and NP['trp'][a & IDX_MASK] not in subst.get('trp', {}) and NP['trp'][a & IDX_MASK] not in opt['troops']
                 if nm in pf.RANGE_OPS and len(args) >= 3 and gone(args[1]) and gone(args[2]):
                     res.append([(opc & ~0x3FFFFFFF) | pi.OPC['eq'], [0, 1]] if nm == 'is_between' else [opc, [args[0], 0, 0]])
                 else:
@@ -203,7 +203,11 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                         if h['type'] == 'script_insert' and h['script'] == orig:
                             at = pf_hooks.find(src_ops, h['anchor'], psym.N, psym.kinds, 'test')
                             src_ops = src_ops[:at] + pf_hooks.assemble(h['ops'], psym, 'test') + src_ops[at:]
-                check(sym_ops(ops, NO) == sym_ops(nulled(src_ops), NP, smap, rename, gated) and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
+                a_, b_ = sym_ops(ops, NO), sym_ops(nulled(src_ops), NP, smap, rename, gated)
+                if a_ != b_ and os.environ.get('PF_TEST_DEBUG'):
+                    dd = [(i, x, y) for i, (x, y) in enumerate(zip(a_, b_)) if x != y][:6]
+                    print('   DEBUG', name, len(a_), len(b_), dd)
+                check(a_ == b_ and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
         pp = {r[0]: r for r in src_tab['prsnt']}
         for name, flags, mesh, trig in out_tab['prsnt'][len(base_tab['prsnt']):]:
             if name == pf_settings.PRSNT:
@@ -305,8 +309,9 @@ def t0_tests(cat, src_tab, NP, base_tab, NB):
         NPn, NOn = pi.names_of(pf.DEF_SRC), pi.names_of(out)
         inv = lambda d, N, n: [N['itm'][int(x)] for x in next(L[k + 1] for k, L in [(k, pf.raw_lines(os.path.join(d, 'troops.txt'))) for k in [None]] for k in [next(i for i, y in enumerate(L) if y.split()[:1] == [n])]).split()[0::2] if int(x) >= 0]
         dropped = {x.split(':')[1] for x in log['troop_items_dropped']}
+        isub = cat['npc_companions_pilot'].get('subst', {}).get('itm', {})
         for n in cat['npc_companions_pilot']['troops']:
-            a = [x for x in inv(pf.DEF_SRC, NPn, n) if x not in dropped]
+            a = [isub.get(x, x) for x in inv(pf.DEF_SRC, NPn, n) if x not in dropped]
             check(a == inv(out, NOn, n), f'동료 {n} 장비 다름')
         ns = sum(1 for x in pf.raw_lines(os.path.join(out, 'dialog_states.txt')) if x.strip())
         bad = [x.split()[0] for x in pf.raw_lines(os.path.join(out, 'conversation.txt')) if x.startswith('dlga_') and x.split()[0] in log['added']['dlg']
@@ -323,7 +328,13 @@ def t0_tests(cat, src_tab, NP, base_tab, NB):
         ids = {x.split()[0] for x in pf.raw_lines(os.path.join(out, 'conversation.txt')) if x.startswith('dlga_')}
         need = ['dlga_lord_talk:npc_Elris', 'dlga_lord_talk:npc_Chia3_2_Y', 'dlga_lord_talk:npc_Agrael6_1_Y', 'dlga_member_talk:member_toggle_weapons']
         check(all(n in ids for n in need), f'동료·무기 세트 대화 빠짐 {[n for n in need if n not in ids]}')
-        check(not any(i.startswith('dlga_free:view_char_requested_answer') or 'npc_Agrael2' in i for i in log['added']['dlg']), '경유 인물 대화 only 밖의 줄이 들어옴')
+        bad_ids = ('dlga_free:view_char_requested_answer_Jack', 'dlga_lord_talk:npc_Revens7', 'dlga_village_elder_talk:village_elder_Ezreal_1')
+        check(not any(i.startswith(bad_ids) for i in log['added']['dlg']), '다른 체계 영웅 대화가 들어옴(only 밖)')
+        check('dlga_lord_talk:npc_Agrael2' in log['added']['dlg'] and 'dlga_free:view_popg_tavern_party_npc_employ_p1' in log['added']['dlg'], '용병 영웅·그리폰 대화 빠짐')
+        check(log['added'].get('pt') == ['pt_forest_Griffon', 'pt_forest_Griffon2', 'pt_merc_Valinor', 'pt_merc_Valinor2', 'pt_Kaldasar'], '부대 틀 이식 순서')
+        nt = lambda d: int(pf.raw_lines(os.path.join(d, 'triggers.txt'))[1])
+        ntrig = sum(1 for h in cat['npc_companions_pilot']['hooks'] if h['type'] == 'trigger')
+        check(nt(out) == nt(DST) + ntrig, f'지도 트리거 추가 수 {nt(out) - nt(DST)}/{ntrig}')
         NOn = pi.names_of(out)
         check(all(n in NOn['trp'] for n in cat['npc_companions_pilot']['troops']) and 'trp:trp_npc_azrael->trp_quick_battle_troops_end' not in log['subst_used'],
               '이식 병종이 대체표로 바뀜')
