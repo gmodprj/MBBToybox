@@ -3,16 +3,18 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
-사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis]
+사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack]
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
 9단계에서 PCTF 생성기(tools\pctf\core_patch.py)를 적용한다. -NoPctf는 9단계를 건너뛴다(PCTF 미적용 원본이 필요할 때).
 10단계에서 tools\wbmerge\features_selected.txt에 적은 pandol 기능을 이식한다(비어 있으면 그대로).
 11단계에서 tools\wbmerge\tweaks_selected.txt에 적은 Pendor Tweaks 설정 틀을 붙인다(비어 있으면 그대로). -NoTweaks는 11단계를 건너뛴다.
 12단계에서 Universal Item Shop(캠프 → 행동 → 전체 아이템 상점, docs\uis-design.md)을 붙인다. -NoUis는 12단계를 건너뛴다.
 14단계에서 모든 단계 뒤 고정 수정(tools\wbmerge\latefix.py: FIX-3 참수 머리 소품 물리 제거, FIX-4 전역 변수 배치 이전)을 한다.
+15단계에서 쿠알리스 보석 주머니(tools\wbmerge\qualis_stack.py, docs\qualis-stack-design.md)를 붙인다. -NoQualisStack은 15단계를 건너뛴다.
+  (FIX-4 표식 변수 pf_var_layout_v2가 변수 목록 끝에 있어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
-param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis)
+param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack)
 $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $buildRoot = Join-Path $repoRoot 'build'
@@ -220,5 +222,13 @@ if ($NoOverlay) {
 Step '14. 후기 고정 수정 (tools\wbmerge\latefix.py)'
 Invoke-PyTool @("$toolDir\latefix.py", $Dst)
 Invoke-PyTool @("$toolDir\validate.py", $Dst)
+if ($NoOverlay -or $NoQualisStack) {
+  Step '15. 쿠알리스 보석 주머니: 건너뜀'
+} else {
+  # 새 변수는 tools\wbmerge\qualis_layout.json의 base(1900) 뒤에만 더한다(세이브 호환). 바뀌면 커밋할 것.
+  # 14단계 FIX-4 표식(pf_var_layout_v2, 변수 목록 끝)보다 뒤에 붙여야 기존 세이브에서 표식 번호가 그대로다
+  Step '15. 쿠알리스 보석 주머니 (tools\wbmerge\qualis_stack.py)'
+  Invoke-TxtPatch '보석 주머니' "$toolDir\qualis_stack.py" 'qualis_build' -Extra @('--update-layout')
+}
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
