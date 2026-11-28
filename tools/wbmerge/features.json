@@ -1519,6 +1519,272 @@
     "menu_start_as_a_lord": "당신이 봉토로 하사받은 곳은...",
     "menu_start_as_a_lord_2": "당신은 무엇을 준비하시겠습니까..."
    }
+  },
+  {
+   "key": "npc_companions_pilot",
+   "name": "pandol 동료 4명 (시범)",
+   "stage": 5,
+   "seeds": [],
+   "toggles": [],
+   "no_setting": true,
+   "troops": [
+    "trp_npc_elris",
+    "trp_npc_vakr",
+    "trp_npc_ryleaha",
+    "trp_npc_morvin"
+   ],
+   "subst": {
+    "fac": {
+     "fac_Vanskerry_2": "fac_vanskerry"
+    }
+   },
+   "dialogs": {
+    "troops": [
+     "trp_npc_elris",
+     "trp_npc_vakr",
+     "trp_npc_ryleaha",
+     "trp_npc_morvin"
+    ],
+    "vars": [
+     "the_Elris",
+     "the_Elris2",
+     "the_Vakr",
+     "the_Vakr2",
+     "the_ryleaha",
+     "the_Ryleaha2",
+     "the_Morvin",
+     "the_yb"
+    ],
+    "exclude": [
+     "dlga_lord_talk:npc_Elris4_1_o",
+     "dlga_lord_talk:npc_Elris4_1_t"
+    ]
+   },
+   "hooks": [
+    {
+     "type": "splice",
+     "target": "dlg:dlga_ransom_broker_common_mercenaries_4:close_window",
+     "part": "cons",
+     "mode": "before",
+     "anchor": [
+      "troop_remove_gold trp_player reg43"
+     ],
+     "ops": [
+      "assign the_yb 1"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "script:get_count_of_companions",
+     "part": "head",
+     "mode": "replace",
+     "anchor": [
+      "is_between :l2 trp_npc_adonja trp_kingdom_1_lord"
+     ],
+     "ops": [
+      "or:is_between :l2 trp_npc_adonja trp_kingdom_1_lord",
+      "or:eq :l2 trp_npc_elris",
+      "or:eq :l2 trp_npc_vakr",
+      "or:eq :l2 trp_npc_ryleaha",
+      "eq :l2 trp_npc_morvin"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "script:game_get_troop_wage",
+     "part": "head",
+     "mode": "replace",
+     "anchor": [
+      "is_between :l0 trp_npc_adonja trp_kingdom_1_lord"
+     ],
+     "ops": [
+      "or:is_between :l0 trp_npc_adonja trp_kingdom_1_lord",
+      "or:eq :l0 trp_npc_elris",
+      "or:eq :l0 trp_npc_vakr",
+      "or:eq :l0 trp_npc_ryleaha",
+      "eq :l0 trp_npc_morvin"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "dlg:dlga_member_chat:member_talk",
+     "part": "cond",
+     "mode": "after",
+     "anchor": [
+      "troop_get_slot :l0 g_talk_troop 130"
+     ],
+     "ops": [
+      "try_begin",
+      "or:eq g_talk_troop trp_npc_elris",
+      "or:eq g_talk_troop trp_npc_vakr",
+      "or:eq g_talk_troop trp_npc_ryleaha",
+      "eq g_talk_troop trp_npc_morvin",
+      "assign :l0 str_npc_frederick_honorific",
+      "end_try"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "script:game_start",
+     "part": "head",
+     "mode": "end",
+     "ops": [
+      "try_begin",
+      "!troop_slot_eq trp_npc_elris 299 1",
+      "troop_set_slot trp_npc_elris 299 1",
+      "assign :l61 0",
+      "try_for_range :l60 0 10",
+      "troop_get_inventory_slot :l62 trp_npc_elris :l60",
+      "ge :l62 0",
+      "assign :l61 1",
+      "end_try",
+      "eq :l61 0",
+      "troop_add_item trp_npc_elris itm_barclay_plate_1 0",
+      "troop_add_item trp_npc_elris itm_iron_gauntlets 0",
+      "troop_add_item trp_npc_elris itm_iron_greaves 0",
+      "troop_add_item trp_npc_elris itm_barclay_sword 0",
+      "troop_add_item trp_npc_elris itm_heater_shield_25 0",
+      "troop_add_item trp_npc_elris itm_Cloak6 0",
+      "troop_equip_items trp_npc_elris",
+      "end_try",
+      "try_begin",
+      "!troop_slot_eq trp_npc_vakr 299 1",
+      "troop_set_slot trp_npc_vakr 299 1",
+      "assign :l61 0",
+      "try_for_range :l60 0 10",
+      "troop_get_inventory_slot :l62 trp_npc_vakr :l60",
+      "ge :l62 0",
+      "assign :l61 1",
+      "end_try",
+      "eq :l61 0",
+      "troop_add_item trp_npc_vakr itm_coatplates 0",
+      "troop_add_item trp_npc_vakr itm_splinted_leather_greaves 0",
+      "troop_add_item trp_npc_vakr itm_ancient_rune_axe 0",
+      "troop_add_item trp_npc_vakr itm_nordic_shield 0",
+      "troop_equip_items trp_npc_vakr",
+      "end_try",
+      "try_begin",
+      "!troop_slot_eq trp_npc_ryleaha 299 1",
+      "troop_set_slot trp_npc_ryleaha 299 1",
+      "assign :l61 0",
+      "try_for_range :l60 0 10",
+      "troop_get_inventory_slot :l62 trp_npc_ryleaha :l60",
+      "ge :l62 0",
+      "assign :l61 1",
+      "end_try",
+      "eq :l61 0",
+      "troop_add_item trp_npc_ryleaha itm_padded_cloth 0",
+      "troop_add_item trp_npc_ryleaha itm_woolen_hose 0",
+      "troop_add_item trp_npc_ryleaha itm_hood_white 0",
+      "troop_add_item trp_npc_ryleaha itm_silver_claymore_2 0",
+      "troop_equip_items trp_npc_ryleaha",
+      "end_try",
+      "try_begin",
+      "!troop_slot_eq trp_npc_morvin 299 1",
+      "troop_set_slot trp_npc_morvin 299 1",
+      "assign :l61 0",
+      "try_for_range :l60 0 10",
+      "troop_get_inventory_slot :l62 trp_npc_morvin :l60",
+      "ge :l62 0",
+      "assign :l61 1",
+      "end_try",
+      "eq :l61 0",
+      "troop_add_item trp_npc_morvin itm_melitine_heavy_padded_leather_armor_mail_d 0",
+      "troop_add_item trp_npc_morvin itm_melitine_heavyboot 0",
+      "troop_add_item trp_npc_morvin itm_crosshilt_sword 0",
+      "troop_add_item trp_npc_morvin itm_courser 0",
+      "troop_add_item trp_npc_morvin itm_Red_Brotherhood_crossbow 0",
+      "troop_add_item trp_npc_morvin itm_mettenheim_bolts 0",
+      "troop_add_item trp_npc_morvin itm_noldor_goods 0",
+      "troop_add_item trp_npc_morvin itm_loot 0",
+      "troop_add_item trp_npc_morvin itm_book_heretic 0",
+      "troop_add_item trp_npc_morvin itm_book_snake 0",
+      "troop_equip_items trp_npc_morvin",
+      "end_try"
+     ]
+    },
+    {
+     "type": "splice",
+     "target": "script:wse_savegame_loaded",
+     "part": "head",
+     "mode": "end",
+     "ops": [
+      "try_begin",
+      "!troop_slot_eq trp_npc_elris 299 1",
+      "troop_set_slot trp_npc_elris 299 1",
+      "assign :l61 0",
+      "try_for_range :l60 0 10",
+      "troop_get_inventory_slot :l62 trp_npc_elris :l60",
+      "ge :l62 0",
+      "assign :l61 1",
+      "end_try",
+      "eq :l61 0",
+      "troop_add_item trp_npc_elris itm_barclay_plate_1 0",
+      "troop_add_item trp_npc_elris itm_iron_gauntlets 0",
+      "troop_add_item trp_npc_elris itm_iron_greaves 0",
+      "troop_add_item trp_npc_elris itm_barclay_sword 0",
+      "troop_add_item trp_npc_elris itm_heater_shield_25 0",
+      "troop_add_item trp_npc_elris itm_Cloak6 0",
+      "troop_equip_items trp_npc_elris",
+      "end_try",
+      "try_begin",
+      "!troop_slot_eq trp_npc_vakr 299 1",
+      "troop_set_slot trp_npc_vakr 299 1",
+      "assign :l61 0",
+      "try_for_range :l60 0 10",
+      "troop_get_inventory_slot :l62 trp_npc_vakr :l60",
+      "ge :l62 0",
+      "assign :l61 1",
+      "end_try",
+      "eq :l61 0",
+      "troop_add_item trp_npc_vakr itm_coatplates 0",
+      "troop_add_item trp_npc_vakr itm_splinted_leather_greaves 0",
+      "troop_add_item trp_npc_vakr itm_ancient_rune_axe 0",
+      "troop_add_item trp_npc_vakr itm_nordic_shield 0",
+      "troop_equip_items trp_npc_vakr",
+      "end_try",
+      "try_begin",
+      "!troop_slot_eq trp_npc_ryleaha 299 1",
+      "troop_set_slot trp_npc_ryleaha 299 1",
+      "assign :l61 0",
+      "try_for_range :l60 0 10",
+      "troop_get_inventory_slot :l62 trp_npc_ryleaha :l60",
+      "ge :l62 0",
+      "assign :l61 1",
+      "end_try",
+      "eq :l61 0",
+      "troop_add_item trp_npc_ryleaha itm_padded_cloth 0",
+      "troop_add_item trp_npc_ryleaha itm_woolen_hose 0",
+      "troop_add_item trp_npc_ryleaha itm_hood_white 0",
+      "troop_add_item trp_npc_ryleaha itm_silver_claymore_2 0",
+      "troop_equip_items trp_npc_ryleaha",
+      "end_try",
+      "try_begin",
+      "!troop_slot_eq trp_npc_morvin 299 1",
+      "troop_set_slot trp_npc_morvin 299 1",
+      "assign :l61 0",
+      "try_for_range :l60 0 10",
+      "troop_get_inventory_slot :l62 trp_npc_morvin :l60",
+      "ge :l62 0",
+      "assign :l61 1",
+      "end_try",
+      "eq :l61 0",
+      "troop_add_item trp_npc_morvin itm_melitine_heavy_padded_leather_armor_mail_d 0",
+      "troop_add_item trp_npc_morvin itm_melitine_heavyboot 0",
+      "troop_add_item trp_npc_morvin itm_crosshilt_sword 0",
+      "troop_add_item trp_npc_morvin itm_courser 0",
+      "troop_add_item trp_npc_morvin itm_Red_Brotherhood_crossbow 0",
+      "troop_add_item trp_npc_morvin itm_mettenheim_bolts 0",
+      "troop_add_item trp_npc_morvin itm_noldor_goods 0",
+      "troop_add_item trp_npc_morvin itm_loot 0",
+      "troop_add_item trp_npc_morvin itm_book_heretic 0",
+      "troop_add_item trp_npc_morvin itm_book_snake 0",
+      "troop_equip_items trp_npc_morvin",
+      "end_try"
+     ]
+    }
+   ],
+   "note": "2026-11-28 NPC 이관 시범: pandol 추가 동료 11명 중 pandol 전용 인물 없이 합류할 수 있는 4명(엘리스: 훈련관 2, 바크르: 훈련관 4, 릴레아하: 6번 도시 영지 관리인·시장·상인, 모빈: 몸값 중개인). 병종 레코드(장비는 이름으로, 바크르 세력 fac_Vanskerry_2 -> fac_vanskerry, 모빈 소지품 itm_book 제외)와 그 병종·연쇄 변수를 쓰는 대화 + pandol 번호 상태로 이어진 대화 88줄. 엘리스의 무법 기사 -> 창기병 전환 2줄은 대상 병종이 없어 제외. pandol이 고친 공용 대화 중 용병 고용 완료 줄에 assign the_yb 1(연쇄 시작)만 끼우고, 용병 고용 선택지를 the_yb로 숨기는 pandol 조건은 넣지 않는다. 동료 수(get_count_of_companions)·주급(x3 분기)에 4명을 더한다. 나머지 7명은 pandol 전용 인물(그리폰 기사단 아그라엘, 발리노르 해밀턴, 세력 NPC 등)을 거쳐 합류해 보류. 인사말: pandol처럼 4명은 호칭 슬롯(130) 대신 str_npc_frederick_honorific. 장비: 기존 세이브에 새로 붙은 병종은 소지품이 비어 있어, 새 게임 시작·세이브 불러오기 끝에서 한 번(병종 슬롯 299 표시) 장비 칸 0~9가 비어 있으면 pandol 장비를 넣고 착용시킨다."
   }
  ]
 }

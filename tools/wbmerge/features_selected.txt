@@ -41,3 +41,5 @@ auto_sell
 disarmament
 # 2026-11-28 T4: 작위·봉신(플레이어 왕국 봉신 5등급 칭호, 보관 병종 5개). 기절 후 병사 조종은 병종 템플릿을 바꾸는 위험으로 보류
 lord_title
+# 2026-11-28 NPC 이관 시범: pandol 추가 동료 4명(엘리스·바크르·릴레아하·모빈)과 합류 대화
+npc_companions_pilot
