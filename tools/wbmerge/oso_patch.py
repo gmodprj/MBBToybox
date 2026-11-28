@@ -54,7 +54,7 @@ VARS = (['oso_version', 'oso_off', 'oso_funds', 'oso_last_day', 'oso_suspended']
         + ['oso_gs_filter', 'oso_gs_page']                                                            # P4 주둔군 화면
         + ['oso_build_fac', 'oso_build_lv', 'oso_build_paid', 'oso_build_done', 'oso_fc_sel']          # P5 건설·시설 화면
         + ['oso_train_target', 'oso_ap_on', 'oso_ap_day', 'oso_ap_cap', 'oso_ap_maxlv', 'oso_ap_excl'])  # P7 훈련 대상·자동 승급
-STORES = ['trp_oso_store_1', 'trp_oso_store_2', 'trp_oso_store_3']
+STORES = [f'trp_oso_store_{i}' for i in range(1, 11)]   # P10(A48): 창고 최대 10쪽. 1~3은 P1, 4~10은 P10(목록 끝에 추가)
 STORE = STORES[0]
 UI_SLOT = 0                    # trp_oso_store_1 슬롯 0~99: 화면 오버레이 번호(OSO_11 2절)
 MENU, ANCHOR = 'menu_stronghold', 'mno_town_leave'
@@ -66,7 +66,8 @@ GARRISON = 'prsnt_oso_garrison'
 FACILITY = 'prsnt_oso_facility'
 TRAINING, STORAGE = 'prsnt_oso_training', 'prsnt_oso_storage'
 PATROL = 'prsnt_oso_patrol'
-NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL]
+CONFIG = 'prsnt_oso_config'
+NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG]
 NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw',
                'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
@@ -74,7 +75,8 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_garrison_wage', 'oso_enforce_limit', 'oso_sort_garrison',
                'oso_fac_info', 'oso_fac_set', 'oso_fac_effect', 'oso_build_start', 'oso_build_cancel', 'oso_build_check', 'oso_daily',
                'oso_barracks_limit', 'oso_settle', 'oso_train', 'oso_auto_promote', 'oso_open_shop',
-               'oso_patrol_list', 'oso_patrol_return', 'oso_patrol_disband', 'oso_patrol_check']
+               'oso_patrol_list', 'oso_patrol_return', 'oso_patrol_disband', 'oso_patrol_check',
+               'oso_cfg_default', 'oso_cfg_load', 'oso_cfg_save', 'oso_storage_pages']
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
          'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
@@ -105,6 +107,10 @@ PATROL_SEL_SLOT = 303
 PATROL_ARRIVE_DIST = 2        # 요새와 이 거리 안이면 도착
 PT_UI = 450                   # 순찰대 화면 450~465
 AI_TRAVEL_TO_PARTY, AI_PATROL_PARTY = 1, 3
+# P10 수치 설정(A46~A49): oso.json의 숫자를 변수 oso_c_<키>로. 생성기는 숫자 대신 변수 이름을 넣은 설정 사본(rcfg)으로 연산을 만든다.
+# 값은 WSE2 JSON 사전 파일 osoconfig(모든 세이브 공용)에서 게임 시작·세이브 로드 때 읽고, 설정 화면에서 바꾸면 바로 저장
+CFG_UI, CFG_PAGE_SLOT = 470, 469   # 설정 화면 오버레이 470~499, 쪽 번호
+CFG_ROWS = 14
 # P5 시설: 화면 이름(시설 번호 1~8 = FACILITIES 순서), 등급 명칭(명세 12절), 매일 처리 단순 트리거
 FAC_NAMES = {'barracks': '병영', 'training': '훈련장', 'school': '기사단 학교', 'storage': '창고', 'stable': '마구간', 'supply': '보급창고',
              'admin': '행정청', 'infirmary': '의무실'}
@@ -243,7 +249,7 @@ TEXTS = [
     ('ap_excl', '제외 병종: {s1}'), ('ap_excl_none', '없음'), ('ap_excl_next', '바꾸기'),
     ('ap_done', '자동 승급: 주둔군 {reg1}명, 비용 {reg2} 데나르'),
     ('sto_title', '창고'),
-    ('sto_level', '창고 {reg1}등급: {reg1}쪽 사용 가능'),
+    ('sto_level', '창고 {reg1}등급: {reg2}쪽 사용 가능'),
     ('sto_none', '창고가 없습니다 (시설에서 건설).'),
     ('sto_row', '창고 {reg1}쪽: 빈칸 {reg2} / {reg3}'),
     ('sto_open', '{reg1}쪽 열기'),
@@ -259,6 +265,15 @@ TEXTS = [
     ('pt_cf_disband', '{s1}을(를) 해산합니다.^병력 {reg1}명은 사라지고 포로 {reg2}명은 요새로 넘어갑니다.'),
     ('pt_returned', '{s1}이(가) 요새로 귀환합니다. 도착하면 해산합니다.'),
     ('pt_disbanded', '{s1}을(를) 해산했습니다. 포로 {reg1}명을 요새로 넘겼습니다.'),
+    # P10 수치 설정
+    ('set_cfg', '수치 설정'),
+    ('cfg_title', '기사단 요새 수치 설정'),
+    ('cfg_page', '{s1} ({reg1}/{reg2}쪽)'),
+    ('cfg_range', '기본 {reg1}, 범위 {reg2}~{reg3}'),
+    ('cfg_prev', '이전 쪽'), ('cfg_next', '다음 쪽'), ('cfg_def_page', '이 쪽 기본값'), ('cfg_def_all', '모두 기본값'),
+    ('cfg_note', '바꾼 값은 바로 적용되고, 모든 세이브가 함께 쓰는 파일(osoconfig)에 저장됩니다.'),
+    ('cfg_file', '{!}osoconfig'),
+    ('cfg_pg0', '일반 (모집, 변환, 환불, 자동 승급)'),
     ('shop_need', '{s0}: 1등급 이상이어야 엽니다 (시설에서 건설).'),
     ('shop_closed', '{s0}: 유지비 부족으로 닫혀 있습니다.'),
     ('shop_no_uis', '{s0}: 이 빌드에는 전체 아이템 상점이 없습니다.'),
@@ -324,6 +339,110 @@ def check_config(cfg):
     if None in lim or any(x <= 0 for x in lim) or lim != sorted(lim):
         raise PortError(f'oso.json 병영 한도가 등급 1~{b["max"]}에 맞지 않거나 줄어든다: {lim}')
     return lim
+
+
+def make_params(cfg):
+    """P10: 설정할 수치 목록 [(키, 기본값, 최소, 최대, 이름, 쪽)]와 숫자 자리에 변수 이름(oso_c_<키>)을 넣은 설정 사본.
+    구조 값(시작·최대 등급, 기록 수, 관리인 순찰대 한도, 버전)은 숫자 그대로."""
+    import copy
+    rc = copy.deepcopy(cfg); P = []
+
+    def put(obj, k, key, lo, hi, label, page):
+        P.append((key, obj[k], lo, hi, label, page)); obj[k] = f'oso_c_{key}'
+    put(rc['recruit'], 'wage_mul_knight', 'rc_knight', 1, 1000, '기사 모집가 (주급 x 배수)', 0)
+    put(rc['recruit'], 'wage_mul_sergeant', 'rc_sergeant', 1, 1000, '하사관 모집가 (주급 x 배수)', 0)
+    cv = rc['convert']
+    put(cv, 'gem_knight', 'gem_knight', 1, 100, '보석 1개 = 기사 n명', 0)
+    put(cv, 'gem_sergeant', 'gem_sergeant', 1, 100, '보석 1개 = 하사관 n명', 0)
+    put(cv, 'school_gem_knight', 'school_gem_knight', 0, 50, '학교 등급당 보석 1개 기사 +n명', 0)
+    put(cv, 'school_gem_sergeant', 'school_gem_sergeant', 0, 50, '학교 등급당 보석 1개 하사관 +n명', 0)
+    put(cv, 'school_renown_pct', 'school_renown', 0, 33, '학교 등급당 변환 명성 할인 (%)', 0)
+    put(rc, 'cancel_refund_pct', 'refund', 0, 100, '건설 취소 환불 (%)', 0)
+    ap = rc['auto_promote']
+    put(ap, 'default_on', 'ap_on', 0, 1, '자동 승급 기본 켜짐 (0 꺼짐, 1 켬)', 0)
+    put(ap, 'per_day', 'ap_day', 0, 1000, '자동 승급 기본 하루 최대 인원', 0)
+    put(ap, 'cost_cap', 'ap_cap', 0, 1000000, '자동 승급 기본 하루 비용 상한', 0)
+    for pg, f in enumerate(FACILITIES, 1):
+        d = rc['facilities'][f]
+        for lv in range(d['start'] + 1, d['max'] + 1):
+            put(d['cost'], str(lv), f'{f}_cost{lv}', 0, 10000000, f'{lv}등급 건설비 (데나르)', pg)
+        for lv in range(d['start'] + 1, d['max'] + 1):
+            put(d['days'], str(lv), f'{f}_days{lv}', 1, 365, f'{lv}등급 건설 기간 (일)', pg)
+        put(d, 'upkeep_per_level', f'{f}_upkeep', 0, 100000, '등급당 주간 유지비 (데나르)', pg)
+        for rf in list(d.get('requires', {})):
+            put(d['requires'], rf, f'{f}_req', 0, rc['facilities'][rf]['max'], f'선행 조건: {FAC_NAMES[rf]} n등급 이상', pg)
+        if 'limit' in d:
+            for lv in range(1, d['max'] + 1):
+                put(d['limit'], str(lv), f'{f}_limit{lv}', 1, 10000, f'{lv}등급 주둔 한도 (명)', pg)
+        if 'pages' in d:
+            for lv in range(1, d['max'] + 1):
+                put(d['pages'], str(lv), f'{f}_pages{lv}', 1, len(STORES), f'{lv}등급 창고 쪽 수', pg)
+        for k, key, lo, hi, label in (('xp_per_level', 'xp', 0, 100000, '등급당 매일 훈련 경험치'),
+                                      ('discount_pct_l2', 'disc', 0, 90, '2등급 구매 할인 (%)'),
+                                      ('upkeep_cut_pct', 'cut', 0, 33, '등급당 시설 유지비 할인 (%)'),
+                                      ('heal_pct_per_level', 'heal', 0, 33, '등급당 매일 추가 회복 (%)')):
+            if k in d:
+                put(d, k, f'{f}_{key}', lo, hi, label, pg)
+    for key, dv, lo, hi, label, pg in P:
+        if not (isinstance(dv, int) and lo <= dv <= hi):
+            raise PortError(f'oso.json {key} = {dv}: 허용 범위 {lo}~{hi} 밖')
+    return P, rc
+
+
+def cfg_scripts(P):
+    """P10: 기본값 넣기, 공용 파일에서 읽기(없는 키는 기본값, 범위로 자름), 공용 파일에 쓰기."""
+    dflt = [f'assign oso_c_{k} {d}' for k, d, *_ in P]
+    load = ['dict_create :l0', 'dict_load_file_json :l0 qstr_oso_cfg_file']
+    for k, d, lo, hi, *_ in P:
+        load += [f'dict_get_int oso_c_{k} :l0 qstr_oso_ck_{k} {d}', f'val_clamp oso_c_{k} {lo} {hi + 1}']
+    load += ['dict_free :l0']
+    save = ['dict_create :l0', *[f'dict_set_int :l0 qstr_oso_ck_{k} oso_c_{k}' for k, *_ in P],
+            'dict_save_json :l0 qstr_oso_cfg_file', 'dict_free :l0']
+    return dict(oso_cfg_default=dflt, oso_cfg_load=load, oso_cfg_save=save)
+
+
+def cfg_texts(P):
+    return [(f'ck_{k}', '{!}' + k) for k, *_ in P] + [(f'cl_{k}', lab) for k, _d, _lo, _hi, lab, _pg in P]
+
+
+def cfg_presentation(P, mesh, text, place, keep):
+    """P10 설정 화면(오버레이 470~499): 쪽마다 수치 줄(이름·숫자 상자·기본값과 범위), 이전·다음 쪽, 이 쪽 기본값, 모두 기본값, 완료."""
+    reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    U_ = CFG_UI - UI_SLOT
+    sl = lambda k: U_ + k  # noqa: E731
+    me = f'start_presentation {CONFIG}'
+    pages = sorted({pg for *_, pg in P}); n = len(pages)
+    rows = {pg: [x for x in P if x[5] == pg] for pg in pages}
+    if max(len(r) for r in rows.values()) > CFG_ROWS:
+        raise PortError('설정 한 쪽 줄 수가 화면 줄 수를 넘는다')
+    title = lambda pg: 'str_store_string 1 qstr_oso_cfg_pg0' if pg == 0 else f'str_store_string 1 qstr_oso_fn_{FACILITIES[pg - 1]}'  # noqa: E731
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([sl(k) for k in range(0, 30)]),
+          f'troop_get_slot :l0 {STORE} {CFG_PAGE_SLOT}', f'val_clamp :l0 0 {n}',
+          *text('cfg_title', 500, 700, TF_CENTER | TF_OUTLINE)]
+    for pg in pages:
+        ld += ['try_begin', f'eq :l0 {pg}', title(pg), f'assign reg1 {pg + 1}', f'assign reg2 {n}', *text('cfg_page', 500, 660, TF_CENTER)]
+        for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
+            y = 615 - 34 * j
+            ld += [*text(f'cl_{k}', 60, y), f'create_number_box_overlay reg20 {lo} {hi + 1}', *place(470, y - 5), *keep(sl(j)),
+                   f'overlay_set_val reg20 oso_c_{k}', f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', *text('cfg_range', 620, y)]
+        ld += ['end_try']
+    ld += ['try_begin', 'gt :l0 0', *gbutton('cfg_prev', 130, 70, sl(20)), 'end_try',
+           'try_begin', f'!ge :l0 {n - 1}', *gbutton('cfg_next', 370, 70, sl(21)), 'end_try',
+           *gbutton('cfg_def_page', 620, 70, sl(22)), *gbutton('cfg_def_all', 860, 70, sl(23)),
+           *text('cfg_note', 500, 115, TF_CENTER), *gbutton('set_done', 500, 24, sl(24))]
+    rn = ['try_begin', 'key_clicked 1', f'start_presentation {SETTINGS}', 'end_try']
+    ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', f'troop_get_slot :l5 {STORE} {CFG_PAGE_SLOT}']
+    for pg in pages:
+        ev += ['try_begin', f'eq :l5 {pg}']
+        for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
+            ev += on(sl(j), [f'assign oso_c_{k} :l1', f'val_clamp oso_c_{k} {lo} {hi + 1}', 'call_script oso_cfg_save'])
+        ev += on(sl(22), [*[f'assign oso_c_{k} {d}' for k, d, *_r in rows[pg]], 'call_script oso_cfg_save', me])
+        ev += ['end_try']
+    ev += [*on(sl(20), ['val_sub :l5 1', 'val_max :l5 0', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
+           *on(sl(21), ['val_add :l5 1', f'val_min :l5 {n - 1}', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
+           *on(sl(23), ['call_script oso_cfg_default', 'call_script oso_cfg_save', me]),
+           *on(sl(24), [f'start_presentation {SETTINGS}'])]
+    return ld, rn, ev
 
 
 def script_bodies(cfg, lim):
@@ -505,7 +624,8 @@ def p3_scripts(cfg):
 
 def p4_scripts(cfg):
     """P4: 주둔군 임금 예상(원본 예산과 같은 무료 조건), 한도 초과 반환(레벨 낮은 병종부터, 영웅 제외, 부상 수 함께), 레벨 높은 순 정렬."""
-    ig = INITIAL_GARRISON; mul, div, add = GARRISON_PAY; lim = check_config(cfg)
+    ig = INITIAL_GARRISON; mul, div, add = GARRISON_PAY
+    b = cfg['facilities']['barracks']; lim = [b['limit'][str(lv)] for lv in range(1, b['max'] + 1)]
     # → reg0 이번 주 낼 임금(무료면 0), reg1 1 = 유료, reg2 유료였다면의 임금
     wage = ['call_script oso_validate 0', 'assign :l1 reg1', 'assign :l2 reg2', 'assign :l9 1',
             'try_begin', f'party_get_num_companions :l3 {SH}', f'eq :l3 {ig["total"]}',
@@ -629,13 +749,15 @@ def p5_scripts(cfg, lim):
     # oso_fac_effect <시설> <등급> → 효과 문구를 s4에(reg1~reg3 사용)
     cv = cfg['convert']
     eff = ['store_script_param :l0 1', 'store_script_param :l1 2', 'str_store_string 4 qstr_oso_fx_none']
-    lim_ops = ['assign reg1 %d' % lim[0]] + [x for lv, n in enumerate(lim[1:], 2) for x in ('try_begin', f'eq :l1 {lv}', f'assign reg1 {n}', 'end_try')]
+    lim_ops = ['assign reg1 %s' % lim[0]] + [x for lv, n in enumerate(lim[1:], 2) for x in ('try_begin', f'eq :l1 {lv}', f'assign reg1 {n}', 'end_try')]
     eff += ['try_begin', f'eq :l0 {idx["barracks"]}', *lim_ops, 'str_store_string 4 qstr_oso_fx_barracks', 'end_try',
             'try_begin', f'eq :l0 {idx["training"]}', 'gt :l1 0', f'store_mul reg1 :l1 {fac["training"]["xp_per_level"]}',
             'str_store_string 4 qstr_oso_fx_training', 'end_try',
             'try_begin', f'eq :l0 {idx["school"]}', 'gt :l1 0', f'store_mul reg1 :l1 {cv["school_renown_pct"]}',
             f'store_mul reg2 :l1 {cv["school_gem_knight"]}', f'store_mul reg3 :l1 {cv["school_gem_sergeant"]}', 'str_store_string 4 qstr_oso_fx_school', 'end_try',
-            'try_begin', f'eq :l0 {idx["storage"]}', 'gt :l1 0', 'assign reg1 :l1', 'str_store_string 4 qstr_oso_fx_storage', 'end_try',
+            'try_begin', f'eq :l0 {idx["storage"]}', 'gt :l1 0', 'assign reg1 0',
+            *[x for lv in range(1, fac['storage']['max'] + 1) for x in ('try_begin', f'eq :l1 {lv}', f'assign reg1 {fac["storage"]["pages"][str(lv)]}', 'end_try')],
+            'str_store_string 4 qstr_oso_fx_storage', 'end_try',
             'try_begin', f'eq :l0 {idx["stable"]}', 'gt :l1 0', 'assign reg1 :l1', 'str_store_string 4 qstr_oso_fx_stable', 'end_try',
             'try_begin', f'eq :l0 {idx["supply"]}', 'gt :l1 0', 'assign reg1 :l1', 'str_store_string 4 qstr_oso_fx_supply', 'end_try',
             'try_begin', f'eq :l0 {idx["admin"]}', 'gt :l1 0', f'store_mul reg1 :l1 {fac["admin"]["upkeep_cut_pct"]}', 'str_store_string 4 qstr_oso_fx_admin', 'end_try',
@@ -756,7 +878,10 @@ def p7_scripts(cfg):
                  'assign :l3 0', 'try_begin', 'ge :l1 2', f'assign :l3 {disc}', 'end_try', 'end_try']
     shop += ['try_begin', 'eq :l1 0', 'assign reg0 1', ELSE, '!eq oso_suspended 0', 'assign reg0 2',
              ELSE, '@UIS_OPEN', 'assign reg0 0', 'end_try']
-    return dict(oso_train=train, oso_auto_promote=ap, oso_open_shop=shop)
+    # 창고 쪽 수 → reg0(창고 등급별 설정값, 0등급이면 0)
+    st = fac['storage']
+    pages = ['assign reg0 0', *[x for lv in range(1, st['max'] + 1) for x in ('try_begin', f'eq oso_lv_storage {lv}', f'assign reg0 {st["pages"][str(lv)]}', 'end_try')]]
+    return dict(oso_train=train, oso_auto_promote=ap, oso_open_shop=shop, oso_storage_pages=pages)
 
 
 def p7_presentations(cfg, mesh, text, place, keep):
@@ -801,21 +926,21 @@ def p7_presentations(cfg, mesh, text, place, keep):
     # 창고
     V = ST_UI - UI_SLOT; sv = lambda k: V + k  # noqa: E731
     n_pages = len(STORES)
-    st = [*head('sto_title'), *reset([sv(k) for k in range(0, 16)]),
-          'try_begin', 'gt oso_lv_storage 0', 'assign reg1 oso_lv_storage', *text('sto_level', 60, 590),
-          ELSE, *text('sto_none', 60, 590), 'end_try']
+    st = [*head('sto_title'), *reset([sv(k) for k in range(0, 16)]), 'call_script oso_storage_pages', 'assign :l9 reg0',
+          'try_begin', 'gt oso_lv_storage 0', 'assign reg1 oso_lv_storage', 'assign reg2 :l9', *text('sto_level', 60, 600),
+          ELSE, *text('sto_none', 60, 600), 'end_try']
     for k in range(1, n_pages + 1):
-        y = 540 - 50 * (k - 1)
-        st += ['try_begin', f'ge oso_lv_storage {k}', f'assign reg1 {k}',
+        y = 560 - 34 * (k - 1)
+        st += ['try_begin', f'ge :l9 {k}', f'assign reg1 {k}',
                f'store_free_inventory_capacity reg2 {STORES[k - 1]}', f'troop_get_inventory_capacity reg3 {STORES[k - 1]}',
                f'val_sub reg3 {EQUIP_SLOTS}',    # 용량에 장비 칸 10개가 들어 있다(2026-11-28 게임 내: 빈 창고 96 / 106)
                *text('sto_row', 60, y), f'assign reg1 {k}', *tbutton('sto_open', 520, y, sv(k)), 'end_try']
-    st += ['try_begin', 'gt oso_lv_storage 0', *text('sto_note', 60, 360), 'end_try', *gbutton('to_hq', 500, 24, sv(10))]
+    st += ['try_begin', 'gt oso_lv_storage 0', *text('sto_note', 60, 200), 'end_try', *gbutton('to_hq', 500, 24, sv(15))]
     st_run = ['try_begin', 'key_clicked 1', f'start_presentation {HQ}', 'end_try']
     st_ev = ['store_trigger_param_1 :l0',
              *[x for k in range(1, n_pages + 1) for x in on(sv(k), [f'troop_set_slot {STORE} {LOOT_REQ_SLOT} {k}', f'jump_to_menu {MENU}',
                                                                       'presentation_set_duration 0'])],
-             *on(sv(10), [f'start_presentation {HQ}'])]
+             *on(sv(15), [f'start_presentation {HQ}'])]
     return (tr, tr_run, tr_ev), (st, st_run, st_ev)
 
 
@@ -1285,7 +1410,11 @@ def build(src, out, cfg, layout=None):
     so, oo = os.path.normcase(os.path.abspath(src)), os.path.normcase(os.path.abspath(out))
     if oo == so or oo.startswith(so + os.sep) or os.sep + 'modules' + os.sep in oo + os.sep:
         raise PortError(f'출력 폴더가 입력 안이거나 게임 Modules 아래다: {out}')
-    lim = check_config(cfg)
+    check_config(cfg)
+    P, cfg = make_params(cfg)              # 이후 cfg = 숫자 자리에 변수 이름(oso_c_<키>)을 넣은 사본(P10)
+    b_ = cfg['facilities']['barracks']; lim = [b_['limit'][str(lv)] for lv in range(1, b_['max'] + 1)]
+    texts = TEXTS + cfg_texts(P)
+    allv = VARS + [f'oso_c_{k}' for k, *_ in P]
     os.makedirs(out, exist_ok=True)
     for f in os.listdir(src):
         if f.endswith('.txt'):
@@ -1308,7 +1437,7 @@ def build(src, out, cfg, layout=None):
     T = N['trp']
     if T.index('trp_player_knight') != T.index('trp_kraken_knight') + 1 or T.index('trp_kraken_knight') - T.index('trp_dragon_knight') != 18:
         raise PortError('기사단 기사 병종 배열(19개 + CKO)이 예상과 다르다')
-    bad = [t for _, t in TEXTS if not font_ok(t)]
+    bad = [t for _, t in texts if not font_ok(t)]
     if bad:
         raise PortError(f'글꼴에 없는 문자: {bad}')
     mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}
@@ -1321,9 +1450,9 @@ def build(src, out, cfg, layout=None):
     lay = layout or dict(base=BASE_DEFAULT, vars=[])
     if n_in > lay['base']:
         raise PortError(f'입력 변수 {n_in}개가 배치 base {lay["base"]}를 넘는다 — 앞 단계 변수가 늘었다. 배치를 새로 정하기 전 확인')
-    if lay['vars'] != VARS[:len(lay['vars'])]:
+    if lay['vars'] != allv[:len(lay['vars'])]:
         raise PortError('배치 파일의 변수 순서가 생성기와 다르다(세이브 호환)')
-    order = list(lay['vars']) + [v for v in VARS if v not in lay['vars']]
+    order = list(lay['vars']) + [v for v in allv if v not in lay['vars']]
     pads = [f'oso_pad_{i}' for i in range(lay['base'] - n_in)]
     VL = read_lines(os.path.join(out, 'variables.txt')); vb, vt = split_tail(VL)
     write_lines(os.path.join(out, 'variables.txt'), vb + pads + order + [''] * max(vt, 1))
@@ -1348,7 +1477,7 @@ def build(src, out, cfg, layout=None):
     amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k2: list(v) for k2, v in N.items()}
     amod.N['var'] = list(N['var']) + pads + order
     amod.N['trp'] = list(T) + STORES
-    amod.N['qstr'] = list(N['qstr']) + [f'qstr_oso_{k2}' for k2, _ in TEXTS]
+    amod.N['qstr'] = list(N['qstr']) + [f'qstr_oso_{k2}' for k2, _ in texts]
     amod.N['script'] = list(N['script']) + NEW_SCRIPTS
     amod.N['prsnt'] = list(N['prsnt']) + NEW_PRSNT
     asm = lambda lines, where: assemble(lines, amod, where)  # noqa: E731
@@ -1358,8 +1487,8 @@ def build(src, out, cfg, layout=None):
     QL = read_lines(os.path.join(out, 'quick_strings.txt')); qb, qt = split_tail(QL)
     if int(qb[0].strip()) != len(N['qstr']):
         raise PortError('quick_strings.txt 개수가 이름표와 다르다')
-    qb[0] = qb[0].replace(qb[0].strip(), str(len(N['qstr']) + len(TEXTS)))
-    write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso_{k2} {txt(v)}' for k2, v in TEXTS] + [''] * max(qt, 1))
+    qb[0] = qb[0].replace(qb[0].strip(), str(len(N['qstr']) + len(texts)))
+    write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso_{k2} {txt(v)}' for k2, v in texts] + [''] * max(qt, 1))
 
     # ---- 스크립트
     SL = read_lines(os.path.join(out, 'scripts.txt')); sb, st = split_tail(SL)
@@ -1372,13 +1501,14 @@ def build(src, out, cfg, layout=None):
         t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
         if end != len(t):
             raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
-        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_init'], name))) + ' '
+        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init'], name))) + ' '
     bodies = script_bodies(cfg, lim)
     bodies.update(p3_scripts(cfg))
     bodies.update(p4_scripts(cfg))
     bodies.update(p5_scripts(cfg, lim))
     bodies.update(p7_scripts(cfg))
     bodies.update(p8_scripts(cfg))
+    bodies.update(cfg_scripts(P))
     # 상점 열기: UIS 진입 인자(분류 고정·할인)를 넣고 상점 화면. UIS가 없으면 이 분기가 실패해 reg0 = 3(상점 없음)
     sh_ = bodies['oso_open_shop']; k_ = sh_.index('@UIS_OPEN')
     U_T, U_S = UIS.T, UIS.SLOT
@@ -1389,7 +1519,7 @@ def build(src, out, cfg, layout=None):
     conv, upc, src, lines, tinfo = p3_extract(out, sb, N, amod.kinds, cfg)
     pct = cfg['convert']['school_renown_pct']
     school = ['assign :l6 oso_lv_school', 'try_begin', '!eq oso_suspended 0', 'assign :l6 0', 'end_try',   # 효과 정지 중이면 0(P6)
-              'val_mul :l6 %d' % pct, 'store_sub :l6 100 :l6', 'val_max :l6 0',
+              'val_mul :l6 %s' % pct, 'store_sub :l6 100 :l6', 'val_max :l6 0',
               'val_mul reg2 :l6', 'val_div reg2 100', 'val_max reg2 1', 'val_mul reg3 :l6', 'val_div reg3 100', 'val_max reg3 1']
     lines_ops = ['store_script_param_1 :l0', f'troop_set_slot {STORE} {LINE_SLOT} 0']
     for k, edges in lines.items():
@@ -1503,13 +1633,15 @@ def build(src, out, cfg, layout=None):
                'store_sub :l0 1 oso_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
                *text('set_on', 290, 555),
                *text('set_note', 250, 500), 'position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size reg20 1',
+               'create_game_button_overlay reg20 qstr_oso_set_cfg', *place(500, 400), *keep(32),
                'create_game_button_overlay reg20 qstr_oso_set_done', *place(500, 24), *keep(31)]
     back = f'start_presentation {HOOK_PRSNT}'
     st_run = ['try_begin', 'key_clicked 1', back, 'end_try']
     st_ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
              f'troop_get_slot :l2 {STORE} {UI_SLOT + 30}', f'troop_get_slot :l3 {STORE} {UI_SLOT + 31}',
+             f'troop_get_slot :l4 {STORE} {UI_SLOT + 32}',
              'try_begin', 'eq :l0 :l2', 'store_sub oso_off 1 :l1', 'val_clamp oso_off 0 2',
-             ELSE, 'eq :l0 :l3', back, 'end_try']
+             ELSE, 'eq :l0 :l3', back, ELSE, 'eq :l0 :l4', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} 0', f'start_presentation {CONFIG}', 'end_try']
     PL = read_lines(os.path.join(out, 'presentations.txt')); pb, pt = split_tail(PL)
     if int(pb[1].strip()) != len(N['prsnt']):
         raise PortError('presentations.txt 개수가 이름표와 다르다')
@@ -1520,8 +1652,9 @@ def build(src, out, cfg, layout=None):
     fc = p5_presentation(cfg, mesh, text, place, keep)
     trn, sto = p7_presentations(cfg, mesh, text, place, keep)
     ptr = p8_presentation(cfg, mesh, text, place, keep)
+    cfgp = cfg_presentation(P, mesh, text, place, keep)
     for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm),
-                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr)):
+                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp)):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)

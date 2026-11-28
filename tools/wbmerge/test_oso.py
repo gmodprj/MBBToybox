@@ -101,6 +101,7 @@ class VM:
             t = ln.split(' ', 1)
             if len(t) == 2:
                 self.qtext[len(self.qtext)] = t[1].translate(_RESTORE).encode('latin-1').decode('utf-8').replace('_', ' ')
+        self.files = {}
         self.reset()
 
     def reset(self):
@@ -109,7 +110,13 @@ class VM:
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
         self.next_ov = 0; self.overlays = {}; self.trigger = (0, 0); self.calls = []
         self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
+        self.files = getattr(self, 'files', {}); self.dicts = {}
         self.hours = 0; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
+        self.defaults()
+
+    def defaults(self):
+        if 'oso_cfg_default' in getattr(self, 'scripts', {}):
+            self.run('oso_cfg_default'); self.calls = []
 
     def g(self, name):
         return self.vars.get(self.var[name], 0)
@@ -167,6 +174,10 @@ class VM:
                     return elses, k
                 depth -= 1
         raise AssertionError('end_try 없음')
+
+    def qname(self, q):
+        assert (q >> TAG_SHIFT) == 22, '사전 키·파일 이름은 빠른 문자열'
+        return self.qtext[q & IDX_MASK].replace('{!}', '')
 
     def text(self, q):
         t = self.qtext[q & IDX_MASK] if (q >> TAG_SHIFT) == 22 else self.strs.get(q, '')
@@ -309,6 +320,18 @@ class VM:
                 pid = self.ix(v(1)); self.strs[v(0)] = self.N['p'][pid] if pid < len(self.N['p']) else f'party{pid}'
             elif n == 'remove_party':
                 self.parties[self.ix(v(0))]['active'] = False; self.removed.append(self.ix(v(0)))
+            elif n == 'dict_create':
+                h = len(self.dicts) + 1; self.dicts[h] = {}; self.put(a[0], h, loc)
+            elif n == 'dict_load_file_json':
+                self.dicts[v(0)] = dict(self.files.get(self.qname(a[1]), {}))
+            elif n == 'dict_get_int':
+                self.put(a[0], self.dicts[v(1)].get(self.qname(a[2]), v(3)), loc)
+            elif n == 'dict_set_int':
+                self.dicts[v(0)][self.qname(a[1])] = v(2)
+            elif n == 'dict_save_json':
+                self.files[self.qname(a[1])] = dict(self.dicts[v(0)]); self.saves = getattr(self, 'saves', 0) + 1
+            elif n == 'dict_free':
+                del self.dicts[v(0)]
             elif n == 'party_clear':
                 pt = self.ix(v(0)); self.members[pt] = {}; self.companions[pt] = 0
                 for k in [k for k in self.wounded if k[0] == pt]:
@@ -454,7 +477,7 @@ def identity_tests(src, out):
     check('pf_var_layout_v2' in NA['var'] and NB['var'].index('pf_var_layout_v2') == NA['var'].index('pf_var_layout_v2'),
           'FIX-4 표식 번호가 바뀌었다')
     check(NB['var'].index('oso_version') == O.BASE_DEFAULT, f'oso_version 번호 {NB["var"].index("oso_version")} != base')
-    check(NB['trp'][:len(NA['trp'])] == NA['trp'] and NB['trp'][len(NA['trp']):] == O.STORES, '병종 목록이 끝에만 3개 늘지 않았다')
+    check(NB['trp'][:len(NA['trp'])] == NA['trp'] and NB['trp'][len(NA['trp']):] == O.STORES, '병종 목록이 끝에만 보관 병종이 늘지 않았다')
     TA, TB = read_lines(os.path.join(src, 'troops.txt')), read_lines(os.path.join(out, 'troops.txt'))
     check(TB[2:len(TA) - 1] == TA[2:len(TA) - 1], '기존 병종 레코드가 바뀌었다')
     MA = read_lines(os.path.join(src, 'menus.txt')); MB = read_lines(os.path.join(out, 'menus.txt'))
@@ -1339,7 +1362,7 @@ def vm_p7_tests(out, cfg):
     vm.screen = None; vm.ops(head)
     check(vm.screen == ('loot', T[O.STORES[1]]) and vm.tslots[(T[O.STORE], O.LOOT_REQ_SLOT)] == 0, '메뉴 머리가 창고 2쪽 전리품 화면')
     vm.screen = None; vm.ops(head); check(vm.screen is None, '요청 없으면 안 엶')
-    load(O.STORAGE); vm.ops(P[O.STORAGE][2], ov(sts(10))); check(vm.opened[-1:] == [O.HQ], '창고 → 본부로')
+    load(O.STORAGE); vm.ops(P[O.STORAGE][2], ov(sts(15))); check(vm.opened[-1:] == [O.HQ], '창고 → 본부로')
 
 
 # ---------------------------------------------------------------- 3-P8. 순찰대
@@ -1414,6 +1437,105 @@ def vm_p8_tests(out, cfg):
     load(); vm.ops(P[O.PATROL][2], ov(pts(10))); check(vm.opened[-1:] == [O.HQ], '순찰대 → 본부로')
 
 
+# ---------------------------------------------------------------- 3-P10. 수치 설정
+def vm_p10_tests(out, cfg):
+    print('[3-P10] 해석기: 수치 설정(변수·공용 파일·설정 화면·효과 반영), 창고 10쪽')
+    vm = VM(out); T = vm.trp; trp = lambda n: T[n]  # noqa: E731
+    P_, rc = O.make_params(cfg)
+    keys = [k for k, *_ in P_]
+    P = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations' and w in (O.SETTINGS, O.CONFIG, O.STORAGE):
+            P.setdefault(w, []).append(ops)
+    head = next(ops for f, w, ops in pa.walk(out) if f == 'menus' and w == 'menu_stronghold')
+    ov = lambda slot: vm.tslots[(T[O.STORE], slot)]  # noqa: E731
+    cs = lambda k: O.CFG_UI + k  # noqa: E731
+    sh = vm.N['p'].index(O.SH)
+    # 1. 설정 사본: 구조 값 말고는 숫자가 남지 않음, 키가 겹치지 않음, 기본값 = oso.json
+    structural = {'version', 'start', 'max', 'log_size', 'patrol_max'}
+    left = []
+
+    def walk(o, path):
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if not k.startswith('_'):
+                    walk(v, path + [k])
+        elif isinstance(o, int) and path[-1] not in structural:
+            left.append('.'.join(path))
+    walk(rc, [])
+    check(not left, f'설정 사본에 숫자가 남음: {left}')
+    check(len(keys) == len(set(keys)) and len(keys) >= 80, f'설정 키 {len(keys)}개 중복 없음')
+    vm.reset(); check(all(vm.g(f'oso_c_{k}') == d for k, d, *_ in P_), '기본값 = oso.json')
+    # 2. 공용 파일 읽기: 없음 → 기본값, 있는 키는 범위로 자름, 없는 키는 기본값
+    vm.reset(); vm.files = {}; [vm.s(f'oso_c_{k}', -5) for k in keys]; vm.run('oso_cfg_load')
+    check(all(vm.g(f'oso_c_{k}') == d for k, d, *_ in P_), '파일 없으면 기본값')
+    # 엔진이 빠른 문자열의 _를 공백으로 바꿔 파일 키에는 공백
+    vm.files = {'osoconfig': {'barracks limit2': 700, 'training xp': 10 ** 9, 'refund': -3}}; vm.reset(); vm.run('oso_cfg_load')
+    hi_xp = next(hi for k, d, lo, hi, *_ in P_ if k == 'training_xp')
+    check((vm.g('oso_c_barracks_limit2'), vm.g('oso_c_training_xp'), vm.g('oso_c_refund'), vm.g('oso_c_gem_knight')) == (700, hi_xp, 0, cfg['convert']['gem_knight']),
+          f'파일 값·범위 자름·없는 키 기본값 {(vm.g("oso_c_barracks_limit2"), vm.g("oso_c_training_xp"), vm.g("oso_c_refund"), vm.g("oso_c_gem_knight"), hi_xp)}')
+    vm.files = {}; vm.reset(); vm.s('oso_c_rc_knight', 55); vm.run('oso_cfg_save')
+    check(set(vm.files['osoconfig']) == {k.replace('_', ' ') for k in keys} and vm.files['osoconfig']['rc knight'] == 55, '파일에 전부 저장')
+    # 3. 게임 시작·세이브 로드: 설정 읽기 → 초기화 순서
+    L = read_lines(os.path.join(out, 'scripts.txt'))
+    for name in ('game_start', 'wse_savegame_loaded'):
+        k = next(i for i, x in enumerate(L) if x.split() == [name, '-1'])
+        ops = parse_block(L[k + 1].split(), 0)[0]; calls = [vm.N['script'][vm.ix(a[0])] for c, a in ops if REV[c & 0x3FFFFFFF] == 'call_script']
+        check(calls[-2:] == ['oso_cfg_load', 'oso_init'], f'{name} 끝: {calls[-2:]}')
+    # 4. 효과가 변수를 따름
+    pk = trp('trp_phoenix_knight')
+    world(vm, pk); vm.s('oso_version', 2); vm.s('oso_lv_barracks', 2); vm.s('oso_c_barracks_limit2', 777); vm.run('oso_garrison_limit')
+    check(vm.regs[0] == 777, '주둔 한도 설정값')
+    world(vm, pk); vm.s('oso_lv_training', 3); vm.s('oso_c_training_xp', 11); vm.members = {sh: {pk: 3}}; vm.run('oso_train')
+    check(vm.xp == [(sh, 33, 0)], f'훈련 경험치 설정값 {vm.xp}')
+    world(vm, pk); vm.s('oso_lv_barracks', 1); vm.s('oso_c_barracks_upkeep', 7); vm.s('oso_lv_admin', 0); vm.run('oso_upkeep')
+    check(vm.regs[0] == 7, f'유지비 설정값 {vm.regs[0]}')
+    world(vm, pk); vm.s('oso_c_training_cost1', 123); vm.s('oso_c_training_days1', 2); vm.run('oso_fac_info', 2)
+    check((vm.regs[2], vm.regs[3]) == (123, 2), '건설비·기간 설정값')
+    world(vm, pk); vm.s('oso_lv_supply', 2); vm.s('oso_c_supply_disc', 25); vm.run('oso_open_shop', 6)
+    import uis_patch as U
+    check(vm.tslots[(T[U.T], U.SLOT['disc'])] == 25, '보급창고 할인 설정값')
+    world(vm, pk); vm.s('oso_c_school_req', 0); vm.s('oso_lv_training', 0); vm.run('oso_fac_info', 3); check(vm.regs[4] == 1, '학교 선행 조건 설정값 0')
+    # 5. 창고 10쪽
+    world(vm, pk); vm.s('oso_version', 2); vm.s('oso_lv_storage', 3); vm.s('oso_c_storage_pages3', 10)
+    vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[O.STORAGE][0]); txts = [o[1] for o in vm.overlays.values() if o[1]]
+    check('창고 3등급: 10쪽 사용 가능' in txts and len([t for t in txts if t.startswith('창고 ') and '쪽: 빈칸' in t]) == 10, f'창고 10쪽 {txts[:4]}')
+    vm.ops(P[O.STORAGE][2], ov(O.ST_UI + 10)); vm.screen = None; vm.ops(head)
+    check(vm.screen == ('loot', T[O.STORES[9]]), '창고 10쪽 열기')
+    check(len(O.STORES) == 10 and all(t in T for t in O.STORES), '보관 병종 10개')
+    # 6. 설정 화면
+    def load():
+        vm.overlays.clear(); vm.next_ov = 0; vm.opened = []; vm.ops(P[O.CONFIG][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    vm.reset(); vm.files = {}; vm.ops(P[O.SETTINGS][0]); vm.ops(P[O.SETTINGS][2], ov(O.UI_SLOT + 32))
+    check(vm.opened[-1:] == [O.CONFIG] and vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == 0, '설정 → 수치 설정 화면')
+    pages = sorted({pg for *_, pg in P_})
+    txts = load(); n0 = len([x for x in P_ if x[5] == 0])
+    check('일반 (모집, 변환, 환불, 자동 승급) (1/9쪽)' in txts and '기사 모집가 (주급 x 배수)' in txts and
+          f'기본 {cfg["recruit"]["wage_mul_knight"]}, 범위 1~1000' in txts and ov(cs(n0 - 1)) != -1 and ov(cs(n0)) == -1 and ov(cs(20)) == -1,
+          f'1쪽 {txts[:6]}')
+    check(len(pages) == 9, f'쪽 수 {len(pages)}')
+    vm.ops(P[O.CONFIG][2], ov(cs(0)), 50); check(vm.g('oso_c_rc_knight') == 50 and vm.files['osoconfig']['rc knight'] == 50, '숫자 상자 → 값·파일')
+    vm.ops(P[O.CONFIG][2], ov(cs(0)), 5000); check(vm.g('oso_c_rc_knight') == 1000, '범위 밖은 최대로')
+    vm.ops(P[O.CONFIG][2], ov(cs(21))); check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == 1, '다음 쪽')
+    txts = load(); check('병영 (2/9쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
+    rows1 = [x for x in P_ if x[5] == 1]; j = [x[0] for x in rows1].index('barracks_limit3')
+    vm.ops(P[O.CONFIG][2], ov(cs(j)), 1234); check(vm.g('oso_c_barracks_limit3') == 1234, '병영 한도 입력')
+    load(); vm.ops(P[O.CONFIG][2], ov(cs(22))); check(vm.g('oso_c_barracks_limit3') == cfg['facilities']['barracks']['limit']['3'] and vm.g('oso_c_rc_knight') == 1000,
+                                                   '이 쪽 기본값(다른 쪽 값은 그대로)')
+    load(); vm.ops(P[O.CONFIG][2], ov(cs(23))); check(vm.g('oso_c_rc_knight') == cfg['recruit']['wage_mul_knight'] and vm.files['osoconfig']['rc knight'] == cfg['recruit']['wage_mul_knight'],
+                                                   '모두 기본값 + 저장')
+    for _ in range(12):
+        load(); vm.ops(P[O.CONFIG][2], ov(cs(21)) if ov(cs(21)) != -1 else -99)
+    check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == len(pages) - 1, '마지막 쪽에서 멈춤')
+    txts = load(); check(ov(cs(21)) == -1, '마지막 쪽에는 다음 쪽 없음')
+    vm.ops(P[O.CONFIG][2], ov(cs(20))); check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == len(pages) - 2, '이전 쪽')
+    load(); vm.ops(P[O.CONFIG][2], ov(cs(24))); check(vm.opened[-1:] == [O.SETTINGS], '완료 → 요새 설정')
+    for pg in pages:
+        vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; txts = load()
+        check(len([t for t in txts if t.startswith('기본 ')]) == len([x for x in P_ if x[5] == pg]), f'{pg}쪽 줄 수')
+
+
 # ---------------------------------------------------------------- 4. 오류 경우
 def error_tests(src, cfg):
     print('[4] 오류 경우')
@@ -1472,6 +1594,7 @@ def main():
         vm_p6_tests(out, cfg)
         vm_p7_tests(out, cfg)
         vm_p8_tests(out, cfg)
+        vm_p10_tests(out, cfg)
         error_tests(src, cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
