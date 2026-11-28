@@ -41,6 +41,8 @@ RENAMED = ('script', 'var')
 SLOT_KINDS = ('trp', 'p', 'fac', 'scn', 'pt', 'agent', 'qst', 'itm', 'player', 'team', 'prop')
 SLOT_BASES = (500, 520, 540, 560)
 SLOT_MAX = 1000          # 재배정 번호 상한(슬롯 배열이 0번부터 저장되므로 낮을수록 좋다)
+# 뒤 빌드 단계가 쓰는 구역(이 단계 입력에는 아직 없음): Pendor Tweaks ptw_tick 병종 슬롯 180~189(11단계, 2026-11-28 예약)
+SLOT_RESERVED = {'trp': set(range(180, 190))}
 
 
 def slot_op(opc):
@@ -344,7 +346,7 @@ def plan_slots(used, base_used, dst_used):
     """이식 코드의 상수 슬롯 중 충돌하는 번호를 비어 있는 낮은 번호로 바꾸는 표."""
     m = {}
     for k in SLOT_KINDS:
-        taken = set(dst_used[k]) | set(used[k])
+        taken = set(dst_used[k]) | set(used[k]) | SLOT_RESERVED.get(k, set())
         for a in sorted(used[k]):
             if a in base_used[k]:
                 continue                     # 원본 PoP 슬롯: 같은 뜻으로 공유

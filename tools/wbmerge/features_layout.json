@@ -62,7 +62,13 @@
   "pf_g_presentation_obj_6",
   "pf_g_presentation_obj_10",
   "pf_on_faction_relations",
-  "pf_ui_cb_faction_relations"
+  "pf_ui_cb_faction_relations",
+  "pf_g_the_new_system_of_disarmament",
+  "pf_on_party_sort",
+  "pf_on_auto_sell",
+  "pf_ui_cb_party_sort",
+  "pf_ui_cb_auto_sell",
+  "pf_ui_cb_disarmament"
  ],
  "simple": [
   "party_strength#0",
@@ -72,6 +78,7 @@
   "lord_garrison#0",
   "lord_sell_prisoners#0",
   "faction_restoration#0",
-  "prisoner_escape#0"
+  "prisoner_escape#0",
+  "disarmament#0"
  ]
 }
