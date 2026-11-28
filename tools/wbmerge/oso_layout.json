@@ -32,6 +32,11 @@
   "oso_pm_qty",
   "oso_pm_mode",
   "oso_gs_filter",
-  "oso_gs_page"
+  "oso_gs_page",
+  "oso_build_fac",
+  "oso_build_lv",
+  "oso_build_paid",
+  "oso_build_done",
+  "oso_fc_sel"
  ]
 }
