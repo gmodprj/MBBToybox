@@ -42,7 +42,8 @@ VARS = (['oso_version', 'oso_off', 'oso_funds', 'oso_last_day', 'oso_suspended']
         + [f'oso_lv_{f}' for f in FACILITIES[:7]] + ['oso_ui_open']                                     # P1
         + ['oso_wk_in', 'oso_wk_wd', 'oso_wk_out', 'oso_lw_in', 'oso_lw_wd', 'oso_lw_out',               # P2 장부(이번 주·지난주)
            'oso_rc_troop', 'oso_rc_dest', 'oso_rc_qty', 'oso_confirm', 'oso_fin_amt', 'oso_lv_infirmary']
-        + ['oso_pm_tab', 'oso_pm_party', 'oso_pm_row', 'oso_pm_qty', 'oso_pm_mode'])                    # P3 승급소 선택
+        + ['oso_pm_tab', 'oso_pm_party', 'oso_pm_row', 'oso_pm_qty', 'oso_pm_mode']                     # P3 승급소 선택
+        + ['oso_gs_filter', 'oso_gs_page'])                                                           # P4 주둔군 화면
 STORES = ['trp_oso_store_1', 'trp_oso_store_2', 'trp_oso_store_3']
 STORE = STORES[0]
 UI_SLOT = 0                    # trp_oso_store_1 슬롯 0~99: 화면 오버레이 번호(OSO_11 2절)
@@ -51,19 +52,28 @@ MENU_OPTIONS_EXPECT = 15       # 2026-11-28 실측. 다르면 다른 생성기�
 HQ, SETTINGS, HOOK_PRSNT = 'prsnt_oso_hq', 'prsnt_oso_settings', 'prsnt_mod_options'
 RECRUIT, FINANCE = 'prsnt_oso_recruit', 'prsnt_oso_finance'
 PROMOTE = 'prsnt_oso_promote'
-NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE]
+GARRISON = 'prsnt_oso_garrison'
+NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON]
 NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw',
                'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
-               'oso_upgrade_cost', 'oso_lines', 'oso_line_plan', 'oso_line_do', 'oso_line_all']
+               'oso_upgrade_cost', 'oso_lines', 'oso_line_plan', 'oso_line_do', 'oso_line_all',
+               'oso_garrison_wage', 'oso_enforce_limit', 'oso_sort_garrison']
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
-OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
+OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
 WAGE_SRC = 'game_get_troop_wage'
 # 원본 주급 공식 구간에 허용하는 연산(값 계산·조회만). 다른 연산이 섞이면 생성기가 멈춘다
 WAGE_OPS = {'try_begin', 'else_try_begin', 'end_try', 'eq', 'gt', 'ge', 'is_between', 'assign', 'store_character_level', 'val_add', 'val_mul',
             'val_div', 'val_max', 'troop_get_slot', 'troop_is_mounted', 'store_skill_level', 'store_mul', 'store_sub'}
 LOG_SLOT = 100                 # trp_oso_store_1 슬롯 100 = 기록 누계, 101~ = 기록(5칸 x log_size)
-LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_gem': 5, 'line': 6}
+LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_gem': 5, 'line': 6, 'garrison_return': 7}
+# P4: 원본 예산(prsnt_budget_report)이 요새 주둔군 임금을 면제하는 '추대 직후 구성'(A36: 규칙은 그대로, 화면에 안내)
+INITIAL_GARRISON = dict(total=330, knight=50, sergeant=80, extra=[('trp_mercenary_armcrossbow', 100), ('trp_mercenary_swordsman', 100)])
+GARRISON_PAY = (3, 4, 500)     # 유료일 때 주간 임금 = 주급 합 x 3/4 + 500 (원본 예산)
+GS_UI = 350                    # 주둔군 화면 오버레이 슬롯 350~375
+EXCHANGE_REQ_SLOT = 280        # 주둔군 화면 '교환 화면' 요청 표시(요새 메뉴 머리가 보고 연다)
+GS_ROWS = 10
+GS_FILTERS = [(0, 1000), (1, 21), (21, 31), (31, 1000)]   # 전체, 1~20, 21~30, 31 이상
 # P3: 작전실 변환 공식(대화 안)·기본 승급 비용(game_get_upgrade_cost 앞부분)을 떼어 오는 구간과 허용 연산
 CONV_FROM, CONV_TO = 'store_sub reg2 450 player_honor', 'val_clamp reg3 4 36'
 CONV_OPS = {'store_sub', 'try_begin', 'else_try_begin', 'end_try', 'eq', 'val_mul', 'val_div', 'store_faction_of_troop', 'store_relation',
@@ -134,6 +144,20 @@ TEXTS = [
     ('pm_cf_zero', '실행할 것이 없습니다.'),
     ('pm_done_conv', '{s1} {reg1}명으로 변환했습니다. (보석 {reg2}개, 명성 {reg3})'),
     ('pm_done_line', '{s1} {reg1}명으로 승급했습니다. (기사단 자금 -{reg2} 데나르)'),
+    # P4 주둔군
+    ('gs_title', '주둔군'),
+    ('gs_free', '주간 임금: 무료 (추대 직후 구성 그대로). 바꾸면 다음 주부터 약 {reg1} 데나르'),
+    ('gs_paid', '예상 주간 임금 {reg1} 데나르 (병종 주급 합 x 3/4 + 500, 플레이어 소지금에서)'),
+    ('gs_f0', '전체'), ('gs_f1', '레벨 1~20'), ('gs_f2', '레벨 21~30'), ('gs_f3', '레벨 31 이상'),
+    ('gs_head', '병종 / 인원(부상) / 레벨 / 1명 주급'),
+    ('gs_row', '{s1}: {reg1}명 (부상 {reg2}), 레벨 {reg3}, 주급 {reg4}'),
+    ('gs_none', '조건에 맞는 병종이 없습니다.'),
+    ('gs_page', '{reg1}/{reg2}쪽'), ('gs_prev', '이전'), ('gs_next', '다음'),
+    ('gs_sort', '정렬'), ('gs_exchange', '교환 화면'),
+    ('gs_moved', '주둔 한도 {reg1}명을 넘은 {reg2}명을 부대로 보냈습니다(레벨 낮은 병종부터).'),
+    ('gs_over', '주둔 한도 초과 {reg1}명: 부대에 빈 자리가 없어 요새에 남겨 두었습니다.'),
+    ('gs_sorted', '주둔군을 레벨 높은 순으로 정렬했습니다.'),
+    ('rc_wage_note', '지금은 주둔군 임금이 무료입니다. 주둔군에 모집하면 매주 임금(현재 기준 약 {reg1} 데나르 + 새 병력분)이 붙습니다.'),
     ('rc_title', '모집소'),
     ('rc_knight', '기사'), ('rc_sergeant', '하사관'), ('rc_party', '부대로'), ('rc_garrison', '주둔군으로'),
     ('rc_troop', '병종: {s1} (레벨 {reg1})'),
@@ -356,6 +380,104 @@ def p3_scripts(cfg):
             'end_try', 'assign reg0 :l1', 'assign reg1 :l2']
     return dict(oso_healthy=healthy, oso_wounded=wounded, oso_move=move, oso_convert_plan=plan, oso_convert_do=cdo,
                 oso_line_plan=lplan, oso_line_do=ldo, oso_line_all=lall)
+
+
+def p4_scripts(cfg):
+    """P4: 주둔군 임금 예상(원본 예산과 같은 무료 조건), 한도 초과 반환(레벨 낮은 병종부터, 영웅 제외, 부상 수 함께), 레벨 높은 순 정렬."""
+    ig = INITIAL_GARRISON; mul, div, add = GARRISON_PAY
+    # → reg0 이번 주 낼 임금(무료면 0), reg1 1 = 유료, reg2 유료였다면의 임금
+    wage = ['call_script oso_validate 0', 'assign :l1 reg1', 'assign :l2 reg2', 'assign :l9 1',
+            'try_begin', f'party_get_num_companions :l3 {SH}', f'eq :l3 {ig["total"]}',
+            f'party_count_members_of_type :l4 {SH} :l1', f'eq :l4 {ig["knight"]}',
+            f'party_count_members_of_type :l4 {SH} :l2', f'eq :l4 {ig["sergeant"]}',
+            *[x for t, n in ig['extra'] for x in (f'party_count_members_of_type :l4 {SH} {t}', f'eq :l4 {n}')],
+            'assign :l9 0', 'end_try',
+            'assign :l0 0', f'party_get_num_companion_stacks :l5 {SH}',
+            'try_for_range :l6 0 :l5', f'party_stack_get_troop_id :l7 {SH} :l6', f'party_stack_get_size :l8 {SH} :l6',
+            'call_script oso_troop_wage :l7', 'val_mul reg0 :l8', 'val_add :l0 reg0', 'end_try',
+            f'val_mul :l0 {mul}', f'val_div :l0 {div}', f'val_add :l0 {add}',
+            'assign reg2 :l0', 'assign reg1 :l9', 'assign reg0 0', 'try_begin', 'eq :l9 1', 'assign reg0 :l0', 'end_try']
+    enforce = ['call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', 'eq :l0 6', 'assign :l0 0', 'end_try',
+               'try_begin', 'eq :l0 0',
+               'call_script oso_garrison_limit', 'assign :l1 reg0', f'party_get_num_companions :l2 {SH}', 'store_sub :l3 :l2 :l1',
+               'assign :l9 0',
+               'try_for_range :l4 0 64', 'gt :l3 0',
+               'party_get_free_companions_capacity :l5 p_main_party', 'gt :l5 0',
+               'assign :l6 -1', 'assign :l7 100000', 'assign :l14 -1', f'party_get_num_companion_stacks :l8 {SH}',
+               'try_for_range :l10 0 :l8', f'party_stack_get_troop_id :l11 {SH} :l10', '!troop_is_hero :l11',
+               'store_character_level :l12 :l11', 'gt :l7 :l12', 'assign :l7 :l12', 'assign :l6 :l11', 'assign :l14 :l10', 'end_try',
+               'ge :l14 0',
+               f'party_stack_get_size :l13 {SH} :l14', 'assign :l15 :l13', 'val_min :l15 :l3', 'val_min :l15 :l5',
+               f'call_script oso_wounded {SH} :l6', 'assign :l16 reg0', f'party_remove_members {SH} :l6 :l15',
+               f'call_script oso_wounded {SH} :l6', 'store_sub :l17 :l16 reg0',
+               'party_add_members p_main_party :l6 :l15',
+               'try_begin', 'gt :l17 0', 'party_wound_members p_main_party :l6 :l17', 'end_try',
+               'val_sub :l3 :l15', 'val_add :l9 :l15', f'call_script oso_log {LOG_KINDS["garrison_return"]} :l6 :l15 0',
+               'end_try',
+               'try_begin', 'gt :l9 0', 'assign reg1 :l1', 'assign reg2 :l9', 'display_message qstr_oso_gs_moved 4474111', 'end_try',
+               'try_begin', 'gt :l3 0', 'assign reg1 :l3', 'display_message qstr_oso_gs_over 16732240', 'end_try',
+               'end_try']
+    sort = [f'party_get_num_companion_stacks :l0 {SH}',
+            'try_for_range :l1 0 :l0', 'store_sub :l2 :l0 :l1',
+            'assign :l3 -1', 'assign :l4 -1', 'assign :l5 -1',
+            'try_for_range :l6 0 :l2', f'party_stack_get_troop_id :l7 {SH} :l6', '!troop_is_hero :l7',
+            'store_character_level :l8 :l7', f'party_stack_get_size :l9 {SH} :l6', 'assign :l10 0',
+            'try_begin', 'gt :l8 :l4', 'assign :l10 1', ELSE, 'eq :l8 :l4', 'gt :l9 :l5', 'assign :l10 1', 'end_try',
+            'eq :l10 1', 'assign :l3 :l6', 'assign :l4 :l8', 'assign :l5 :l9', 'end_try',
+            'ge :l3 0',
+            f'party_stack_get_troop_id :l11 {SH} :l3', f'party_stack_get_size :l12 {SH} :l3', f'party_stack_get_num_wounded :l13 {SH} :l3',
+            f'party_remove_members {SH} :l11 :l12', f'party_add_members {SH} :l11 :l12',
+            'try_begin', 'gt :l13 0', f'party_wound_members {SH} :l11 :l13', 'end_try',
+            'end_try', 'display_message qstr_oso_gs_sorted 4474111']
+    return dict(oso_garrison_wage=wage, oso_enforce_limit=enforce, oso_sort_garrison=sort)
+
+
+def p4_presentation(cfg, mesh, text, place, keep):
+    """주둔군 화면: 인원/한도, 임금 안내(A36), 레벨 필터, 병종 목록(10줄 쪽 넘김), 정렬·교환 화면·본부로. 슬롯 350~375."""
+    reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    U = GS_UI - UI_SLOT
+    sl = lambda k: U + k  # noqa: E731
+    me = f'start_presentation {GARRISON}'
+    sel = lambda cond: ['try_begin', *cond, 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try']  # noqa: E731
+    flt = ['assign :l30 0', 'assign :l31 1000',
+           *[x for i, (a, b) in enumerate(GS_FILTERS) for x in ('try_begin', f'eq oso_gs_filter {i}', f'assign :l30 {a}', f'assign :l31 {b}', 'end_try')]]
+    load = [*head('gs_title'), *reset([sl(k) for k in range(0, 26)]),
+            f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1',
+            *text('hq_garrison', 560, 640),
+            'call_script oso_garrison_wage', 'assign :l2 reg1', 'assign reg1 reg2',
+            'try_begin', 'eq :l2 0', *text('gs_free', 60, 600), ELSE, *text('gs_paid', 60, 600), 'end_try',
+            *[x for i in range(len(GS_FILTERS)) for x in (*tbutton(f'gs_f{i}', 60 + 170 * i, 555, sl(i)), *sel([f'eq oso_gs_filter {i}']))],
+            *text('gs_head', 60, 515), *flt,
+            # 조건에 맞는 스택 수 → 쪽 수
+            'assign :l3 0', f'party_get_num_companion_stacks :l4 {SH}',
+            'try_for_range :l5 0 :l4', f'party_stack_get_troop_id :l6 {SH} :l5', 'store_character_level :l7 :l6',
+            'is_between :l7 :l30 :l31', 'val_add :l3 1', 'end_try',
+            f'store_add :l8 :l3 {GS_ROWS - 1}', f'val_div :l8 {GS_ROWS}', 'val_max :l8 1', 'store_sub :l9 :l8 1',
+            'val_clamp oso_gs_page 0 :l8',
+            f'store_mul :l10 oso_gs_page {GS_ROWS}', f'store_add :l11 :l10 {GS_ROWS}',
+            'assign :l12 0',
+            'try_for_range :l5 0 :l4', f'party_stack_get_troop_id :l6 {SH} :l5', 'store_character_level :l7 :l6',
+            'is_between :l7 :l30 :l31',
+            'try_begin', 'is_between :l12 :l10 :l11',
+            f'party_stack_get_size :l13 {SH} :l5', f'party_stack_get_num_wounded :l14 {SH} :l5', 'call_script oso_troop_wage :l6',
+            'str_store_troop_name 1 :l6', 'assign reg4 reg0', 'assign reg1 :l13', 'assign reg2 :l14', 'assign reg3 :l7',
+            'store_sub :l15 :l12 :l10', 'val_mul :l15 27', 'store_sub :l15 485 :l15',
+            'create_text_overlay reg20 qstr_oso_gs_row 0', 'position_set_x 1 60', 'position_set_y 1 :l15', 'overlay_set_position reg20 1',
+            'end_try', 'val_add :l12 1', 'end_try',
+            'try_begin', 'eq :l3 0', *text('gs_none', 60, 485), 'end_try',
+            'store_add reg1 oso_gs_page 1', 'assign reg2 :l8', *text('gs_page', 500, 175, TF_CENTER),
+            'try_begin', 'gt oso_gs_page 0', *tbutton('gs_prev', 360, 175, sl(4)), 'end_try',
+            'try_begin', '!ge oso_gs_page :l9', *tbutton('gs_next', 600, 175, sl(5)), 'end_try',
+            *gbutton('gs_sort', 250, 24, sl(6)), *gbutton('gs_exchange', 500, 24, sl(7)), *gbutton('to_hq', 750, 24, sl(8))]
+    run = ['try_begin', 'key_clicked 1', f'start_presentation {HQ}', 'end_try']
+    ev = ['store_trigger_param_1 :l0',
+          *[x for i in range(len(GS_FILTERS)) for x in on(sl(i), [f'assign oso_gs_filter {i}', 'assign oso_gs_page 0', me])],
+          *on(sl(4), ['val_sub oso_gs_page 1', me]), *on(sl(5), ['val_add oso_gs_page 1', me]),
+          *on(sl(6), ['call_script oso_sort_garrison', me]),
+          # 화면 안에서는 엔진 교환 화면이 열리지 않았다(2026-11-28 게임 내). 요청 표시를 남기고 요새 메뉴로 다시 들어가면 머리가 연다
+          *on(sl(7), [f'troop_set_slot {STORE} {EXCHANGE_REQ_SLOT} 1', f'jump_to_menu {MENU}', 'presentation_set_duration 0']),
+          *on(sl(8), [f'start_presentation {HQ}'])]
+    return load, run, ev
 
 
 def extract(ops, S, a_sym, b_sym, allowed, what):
@@ -621,7 +743,9 @@ def p2_presentations(cfg, mesh, text, place, keep):
           *panel(['str_store_troop_name 1 :l10', 'str_store_string 2 qstr_oso_rc_party_name',
                   'try_begin', 'eq oso_rc_dest 1', 'str_store_string 2 qstr_oso_rc_garrison_name', 'end_try',
                   'assign reg1 oso_rc_qty', 'assign reg2 oso_funds', 'store_mul :l18 :l12 oso_rc_qty', 'store_sub reg3 oso_funds :l18',
-                  *ptext('rc_confirm')]),
+                  *ptext('rc_confirm'),
+                  'try_begin', 'eq oso_rc_dest 1', 'call_script oso_garrison_wage', 'eq reg1 0', 'assign reg1 reg2', *ptext('rc_wage_note', 500, 305),
+                  'end_try']),
           'end_try']
     rc_run = ['try_begin', 'key_clicked 1',
               'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
@@ -770,6 +894,7 @@ def build(src, out, cfg, layout=None):
         sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_init'], name))) + ' '
     bodies = script_bodies(cfg, lim)
     bodies.update(p3_scripts(cfg))
+    bodies.update(p4_scripts(cfg))
     conv, upc, src, lines, tinfo = p3_extract(out, sb, N, amod.kinds, cfg)
     pct = cfg['convert']['school_renown_pct']
     school = ['store_mul :l6 oso_lv_school %d' % pct, 'store_sub :l6 100 :l6', 'val_max :l6 0',
@@ -799,7 +924,11 @@ def build(src, out, cfg, layout=None):
     if j != len(t) - 1 or n_opt != MENU_OPTIONS_EXPECT:
         raise PortError(f'{MENU} 구조가 예상과 다르다(선택지 {n_opt}개, 예상 {MENU_OPTIONS_EXPECT})')
     head += asm(['call_script oso_validate 0',
-                 'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try'], 'menu head')
+                 'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try',
+                 'call_script oso_enforce_limit',
+                 'try_begin', f'troop_slot_eq {STORE} {EXCHANGE_REQ_SLOT} 1', f'troop_set_slot {STORE} {EXCHANGE_REQ_SLOT} 0',
+                 f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1', 'end_try'],
+                'menu head')
     mb[i] = ' '.join(t[:4] + block_tokens(head) + [str(n_opt + 2)])
     if mb[i + 1].split().count(ANCHOR) != 1:
         raise PortError(f'{MENU}에 {ANCHOR}가 하나가 아니다')
@@ -876,7 +1005,9 @@ def build(src, out, cfg, layout=None):
     pb[1] = pb[1].replace(pb[1].strip(), str(len(N['prsnt']) + len(NEW_PRSNT)))
     rc, fn = p2_presentations(cfg, mesh, text, place, keep)
     pm = p3_presentation(cfg, mesh, text, place, keep)
-    for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm)):
+    gs = p4_presentation(cfg, mesh, text, place, keep)
+    for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm),
+                               (GARRISON, gs)):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)

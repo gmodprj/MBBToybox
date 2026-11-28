@@ -109,7 +109,7 @@ class VM:
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
         self.next_ov = 0; self.overlays = {}; self.trigger = (0, 0); self.calls = []
         self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
-        self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
+        self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
 
     def g(self, name):
         return self.vars.get(self.var[name], 0)
@@ -206,12 +206,16 @@ class VM:
                 c = self.qslots.get((self.ix(v(0)), v(1)), 0) == v(2)
             elif n == 'quest_slot_ge':
                 c = self.qslots.get((self.ix(v(0)), v(1)), 0) >= v(2)
+            elif n == 'troop_slot_eq':
+                c = self.tslots.get((self.ix(v(0)), v(1)), 0) == v(2)
             elif n == 'faction_slot_eq':
                 c = self.fslots.get((self.ix(v(0)), v(1)), 0) == v(2)
             elif n == 'key_clicked':
                 c = False
             elif n == 'troop_is_mounted':
                 c = bool(self.flags.get(self.ix(v(0)), 0) & 0x400)
+            elif n == 'troop_is_hero':
+                c = bool(self.flags.get(self.ix(v(0)), 0) & 16)
             if c is not None:
                 ok = c != neg
                 if code & 0x40000000:
@@ -285,6 +289,8 @@ class VM:
                 self.put(a[0], list(self.members.get(self.ix(v(1)), {}).values())[v(2)], loc)
             elif n == 'party_stack_get_num_wounded':
                 pt = self.ix(v(1)); self.put(a[0], self.wounded.get((pt, list(self.members.get(pt, {}))[v(2)]), 0), loc)
+            elif n == 'party_count_members_of_type':
+                self.put(a[0], self.members.get(self.ix(v(1)), {}).get(self.ix(v(2)), 0), loc)
             elif n == 'store_relation':
                 self.put(a[0], self.relation.get(self.ix(v(2)), 0), loc)
             elif n == 'display_message':
@@ -309,6 +315,8 @@ class VM:
                 self.opened.append(self.N['prsnt'][self.ix(v(0))])
             elif n == 'presentation_set_duration':
                 self.closed = v(0) == 0; self.duration = v(0)
+            elif n == 'jump_to_menu':
+                self.jumped.append(self.N['menu'][self.ix(v(0))])
             elif n == 'change_screen_exchange_members':
                 self.screen = ('exchange', v(0))
             elif n.startswith('create_'):
@@ -808,6 +816,100 @@ def vm_p3_tests(out, cfg):
     world(vm, dk, off=1); load(); check(vm.closed, '사용 불가면 닫음')
 
 
+# ---------------------------------------------------------------- 3-P4. 주둔군
+def vm_p4_tests(out, cfg):
+    print('[3-P4] 해석기: 주둔군 임금·한도 초과 반환·정렬·화면')
+    vm = VM(out); T = vm.trp; trp = lambda n: T[n]  # noqa: E731
+    P = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations' and w in (O.HQ, O.GARRISON, O.RECRUIT):
+            P.setdefault(w, []).append(ops)
+    head = next(ops for f, w, ops in pa.walk(out) if f == 'menus' and w == 'menu_stronghold')
+    sh, mp = vm.N['p'].index(O.SH), vm.N['p'].index('p_main_party')
+    ov = lambda slot: vm.tslots[(T[O.STORE], slot)]  # noqa: E731
+    gs = lambda k: O.GS_UI + k  # noqa: E731
+    pk, ps = trp('trp_phoenix_knight'), trp('trp_phoenix_squire')
+    xb, sw, rec = trp('trp_mercenary_armcrossbow'), trp('trp_mercenary_swordsman'), trp('trp_rav_recruit')
+    hero = next(i for i in sorted(vm.level) if vm.flags.get(i, 0) & 16 and vm.level[i] <= 1 and i > 5)
+
+    def setup(garrison=None, wounded=None, free=1000, lv=1):
+        world(vm, pk); vm.s('oso_version', 1); vm.s('oso_lv_barracks', lv)
+        g = dict(garrison or {pk: 50, ps: 80, xb: 100, sw: 100})
+        vm.members = {sh: g, mp: {}}; vm.companions = {sh: sum(g.values()), mp: 0}; vm.free = {mp: free}
+        vm.wounded = {(sh, k): w for k, w in (wounded or {}).items()}
+
+    def wage_sum(g):
+        tot = 0
+        for t, n in g.items():
+            vm.run('oso_troop_wage', t); tot += vm.regs[0] * n
+        return tot * 3 // 4 + 500
+    # 1. 임금: 추대 직후 구성이면 무료
+    setup(); want = wage_sum(vm.members[sh]); setup(); vm.run('oso_garrison_wage')
+    check((vm.regs[0], vm.regs[1], vm.regs[2]) == (0, 0, want), f'초기 구성 무료 {vm.regs[0]},{vm.regs[1]},{vm.regs[2]} != 0,0,{want}')
+    g2 = {pk: 51, ps: 80, xb: 100, sw: 100}; setup(g2); want = wage_sum(g2); setup(g2); vm.run('oso_garrison_wage')
+    check((vm.regs[0], vm.regs[1]) == (want, 1), '한 명 달라지면 유료')
+    g3 = {pk: 50, ps: 80, xb: 100, sw: 99, rec: 1}; setup(g3); vm.run('oso_garrison_wage'); check(vm.regs[1] == 1, '총원 330이어도 구성이 다르면 유료')
+    # 2. 한도 초과 반환
+    setup({pk: 50, ps: 80, xb: 100, sw: 100, rec: 120, hero: 1}, {rec: 10})
+    vm.run('oso_enforce_limit')
+    check(vm.members[sh].get(rec) == 69 and vm.members[mp] == {rec: 51} and hero in vm.members[sh], f'레벨 낮은 병종부터 51명(영웅 제외) {vm.members}')
+    check(vm.wounded.get((sh, rec), 0) + vm.wounded.get((mp, rec), 0) == 10, '부상 수 합계 보존')
+    check(vm.companions[sh] == 400 and any('51명을 부대로' in m for m in vm.msgs), '한도 400, 안내')
+    check(vm.tslots[(T[O.STORE], O.LOG_SLOT)] >= 1 and vm.tslots[(T[O.STORE], O.LOG_SLOT + 2)] == O.LOG_KINDS['garrison_return'], '반환 기록')
+    setup({pk: 50, ps: 80, xb: 100, sw: 100, rec: 120}, free=20); vm.run('oso_enforce_limit')
+    check(vm.members[mp] == {rec: 20} and vm.companions[sh] == 430 and any('초과 30명' in m for m in vm.msgs), f'부대 자리 20명만 + 경고 {vm.members[mp]}')
+    setup({pk: 50, ps: 80, xb: 100, sw: 100, rec: 30, trp('trp_rav_militia'): 120}); vm.run('oso_enforce_limit')
+    lv_rec, lv_mil = vm.level[rec], vm.level[trp('trp_rav_militia')]
+    check(lv_rec < lv_mil and vm.members[mp] == {rec: 30, trp('trp_rav_militia'): 50}, f'여러 스택: 낮은 레벨부터 {vm.members[mp]}')
+    setup({pk: 50, ps: 80, xb: 100, sw: 100, rec: 120}); vm.s('oso_off', 1); vm.run('oso_enforce_limit')
+    check(vm.members[mp] == {}, '꺼져 있으면 반환 안 함')
+    setup({pk: 50, ps: 80, xb: 100, sw: 100, rec: 120}, lv=2); vm.run('oso_enforce_limit'); check(vm.members[mp] == {}, '병영 2등급(600)이면 반환 없음')
+    setup({pk: 50, ps: 80, xb: 100, sw: 100, rec: 120}); vm.ops(head); check(vm.members[mp] == {rec: 50}, '요새 메뉴 머리에서 반환')
+    world(vm, pk, days=10); vm.s('oso_version', 1); vm.s('oso_lv_barracks', 1)
+    vm.members = {sh: {pk: 50, ps: 80, xb: 100, sw: 100, rec: 120}, mp: {}}; vm.companions = {sh: 450}; vm.free = {mp: 1000}; vm.wounded = {}
+    vm.run('oso_enforce_limit'); check(vm.members[mp] == {rec: 50}, '재건 중에도 반환(주둔군 관리 허용과 같음)')
+    # 3. 정렬
+    setup({xb: 100, hero: 1, rec: 5, pk: 50, ps: 80}, {pk: 3, rec: 2}); vm.run('oso_sort_garrison')
+    order = list(vm.members[sh]); lv = [vm.level[t] for t in order[1:]]
+    check(order[0] == hero and lv == sorted(lv, reverse=True) and vm.wounded[(sh, pk)] == 3 and vm.wounded[(sh, rec)] == 2,
+          f'정렬(영웅 앞, 레벨 내림차순, 부상 보존) {[vm.N["trp"][t] for t in order]}')
+    check(sum(vm.members[sh].values()) == 236, '정렬 뒤 인원 불변')
+    # 4. 화면
+    def load():
+        vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[O.GARRISON][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    world(vm, pk); vm.s('oso_version', 1); vm.ops(P[O.HQ][0]); vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + 2)])
+    check(vm.opened[-1:] == [O.GARRISON], '본부 주둔군 버튼')
+    setup(); w0 = wage_sum(vm.members[sh]); setup(); txts = load()
+    check('주둔군 330/400명' in txts and f'주간 임금: 무료 (추대 직후 구성 그대로). 바꾸면 다음 주부터 약 {w0} 데나르' in txts, f'머리·무료 안내 {txts[:4]}')
+    vm.run('oso_troop_wage', pk); wk = vm.regs[0]
+    check(f'trp_phoenix_knight: 50명 (부상 0), 레벨 {vm.level[pk]}, 주급 {wk}' in txts and '1/1쪽' in txts, '병종 줄·쪽')
+    many = {t: 3 for t in range(T['trp_rav_recruit'], T['trp_rav_recruit'] + 12)}; setup(many); txts = load()
+    rows = [t for t in txts if '명 (부상' in t]; check(len(rows) == 10 and '1/2쪽' in txts and ov(gs(5)) != -1 and ov(gs(4)) == -1, f'쪽 넘김 {len(rows)}')
+    vm.ops(P[O.GARRISON][2], ov(gs(5))); txts = load(); check(len([t for t in txts if '명 (부상' in t]) == 2 and '2/2쪽' in txts, '다음 쪽')
+    check('예상 주간 임금' in ' '.join(txts), '구성이 달라 유료 안내')
+    vm.ops(P[O.GARRISON][2], ov(gs(1))); txts = load()
+    exp = min(10, len([t for t in many if 1 <= vm.level[t] <= 20]))
+    check(vm.g('oso_gs_filter') == 1 and vm.g('oso_gs_page') == 0 and len([t for t in txts if '명 (부상' in t]) == exp, f'레벨 필터 1~20 ({exp})')
+    vm.ops(P[O.GARRISON][2], ov(gs(3))); txts = load()
+    check(len([t for t in txts if '명 (부상' in t]) == len([t for t in many if vm.level[t] >= 31]), '레벨 31 이상 필터')
+    setup({xb: 100, rec: 5, pk: 50}); vm.s('oso_gs_filter', 0); load(); vm.ops(P[O.GARRISON][2], ov(gs(6)))
+    check([vm.level[t] for t in vm.members[sh]] == sorted([vm.level[t] for t in vm.members[sh]], reverse=True), '정렬 버튼')
+    load(); vm.ops(P[O.GARRISON][2], ov(gs(7)))
+    check(vm.closed and vm.jumped == [O.MENU] and vm.tslots.get((T[O.STORE], O.EXCHANGE_REQ_SLOT)) == 1 and vm.screen is None, '교환 화면 버튼: 요청 + 메뉴로')
+    vm.ops(head)
+    check(vm.screen == ('exchange', 1) and vm.tslots[(T[O.STORE], O.EXCHANGE_REQ_SLOT)] == 0 and
+          vm.tslots.get((T[O.EXCHANGE_FLAG[0]], O.EXCHANGE_FLAG[1])) == O.EXCHANGE_FLAG[2], '메뉴 머리가 교환 화면을 엶(한 번만)')
+    vm.screen = None; vm.ops(head); check(vm.screen is None, '요청 없으면 머리는 교환 화면을 열지 않음')
+    load(); vm.ops(P[O.GARRISON][2], ov(gs(8))); check(vm.opened[-1:] == [O.HQ], '주둔군 -> 본부로')
+    # 5. 모집 확인 패널의 임금 안내(주둔군·무료일 때만)
+    setup(); vm.s('oso_funds', 10 ** 6); vm.s('oso_rc_dest', 1); vm.s('oso_rc_qty', 2); vm.s('oso_confirm', 1)
+    vm.overlays.clear(); vm.ops(P[O.RECRUIT][0]); txts = [o[1] for o in vm.overlays.values() if o[1]]
+    check(any(t.startswith('지금은 주둔군 임금이 무료입니다.') for t in txts), '모집 패널: 무료 안내')
+    vm.s('oso_rc_dest', 0); vm.overlays.clear(); vm.ops(P[O.RECRUIT][0]); txts = [o[1] for o in vm.overlays.values() if o[1]]
+    check(not any(t.startswith('지금은 주둔군 임금이') for t in txts), '모집 패널: 부대면 안내 없음')
+
+
 # ---------------------------------------------------------------- 4. 오류 경우
 def error_tests(src, cfg):
     print('[4] 오류 경우')
@@ -861,6 +963,7 @@ def main():
         vm_tests(out)
         vm_p2_tests(out, cfg)
         vm_p3_tests(out, cfg)
+        vm_p4_tests(out, cfg)
         error_tests(src, cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
