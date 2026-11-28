@@ -89,12 +89,13 @@ class VM:
                 self.scripts[t[0]] = parse_block(L[k + 1].split(), 0)[0]
         self.var = {n: i for i, n in enumerate(self.N['var'])}
         self.trp = {n: i for i, n in enumerate(self.N['trp'])}
-        self.fac_of = {}
+        self.fac_of, self.level, self.flags = {}, {}, {}
         T = read_lines(os.path.join(d, 'troops.txt'))
-        for x in T:
+        for k, x in enumerate(T):
             t = x.split()
-            if t[:1] and t[0].startswith('trp_') and t[0] in self.trp:
-                self.fac_of[self.trp[t[0]]] = int(t[7])
+            if t[:1] and t[0].startswith('trp_') and t[0] in self.trp and len(t) >= 10:
+                i = self.trp[t[0]]
+                self.fac_of[i] = int(t[7]); self.flags[i] = int(t[4]); self.level[i] = int(T[k + 2].split()[-1])
         self.qtext = {}
         for ln in read_lines(os.path.join(d, 'quick_strings.txt'))[1:]:
             t = ln.split(' ', 1)
@@ -107,6 +108,7 @@ class VM:
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
         self.next_ov = 0; self.overlays = {}; self.trigger = (0, 0); self.calls = []
+        self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
 
     def g(self, name):
         return self.vars.get(self.var[name], 0)
@@ -171,6 +173,7 @@ class VM:
         return re.sub(r'\{s(\d+)\}', lambda m: self.strs.get(int(m.group(1)), ''), t)
 
     def block(self, ops, i, end, loc, args):
+        pend = None                    # or: 사슬(마지막 조건만 or: 없음)
         while i < end:
             code, a = ops[i]
             neg = bool(code & 0x80000000); n = REV[code & 0x3FFFFFFF]
@@ -206,8 +209,15 @@ class VM:
                 c = self.fslots.get((self.ix(v(0)), v(1)), 0) == v(2)
             elif n == 'key_clicked':
                 c = False
+            elif n == 'troop_is_mounted':
+                c = bool(self.flags.get(self.ix(v(0)), 0) & 0x400)
             if c is not None:
-                if c == neg:
+                ok = c != neg
+                if code & 0x40000000:
+                    pend = bool(pend) or ok; i += 1; continue
+                if pend is not None:
+                    ok = ok or pend; pend = None
+                if not ok:
                     raise Fail
                 i += 1; continue
             assert not neg, n
@@ -239,6 +249,27 @@ class VM:
                 self.put(a[0], self.templates.get(self.ix(v(1)), 0), loc)
             elif n == 'store_current_day':
                 self.put(a[0], self.day, loc)
+            elif n == 'store_script_param_2':
+                self.put(a[0], args[1], loc)
+            elif n == 'store_character_level':
+                self.put(a[0], self.level.get(self.ix(v(1)), 0), loc)
+            elif n == 'store_skill_level':
+                self.put(a[0], self.skill.get(v(1), 0), loc)
+            elif n == 'store_troop_gold':
+                self.put(a[0], self.gold, loc)
+            elif n == 'troop_remove_gold':
+                assert self.ix(v(0)) == self.trp['trp_player'] and 0 < v(1) <= self.gold; self.gold -= v(1)
+            elif n == 'troop_add_gold':
+                assert self.ix(v(0)) == self.trp['trp_player'] and v(1) > 0; self.gold += v(1)
+            elif n == 'party_get_free_companions_capacity':
+                self.put(a[0], self.free.get(self.ix(v(1)), 0), loc)
+            elif n == 'party_add_members':
+                pt = self.ix(v(0)); m = self.members.setdefault(pt, {}); m[self.ix(v(1))] = m.get(self.ix(v(1)), 0) + v(2)
+                self.companions[pt] = self.companions.get(pt, 0) + v(2); self.free[pt] = self.free.get(pt, 0) - v(2)
+            elif n == 'display_message':
+                self.msgs.append(self.text(a[0]))
+            elif n == 'set_trigger_result':
+                self.result = v(0)
             elif n == 'str_store_string':
                 self.strs[v(0)] = self.text(a[1] if (a[1] >> TAG_SHIFT) == 22 else v(1))
             elif n == 'str_store_troop_name':
@@ -246,7 +277,8 @@ class VM:
             elif n == 'str_store_faction_name':
                 self.strs[v(0)] = self.N['fac'][self.ix(v(1))]
             elif n == 'call_script':
-                self.run(self.N['script'][self.ix(v(0))], *[v(k) for k in range(1, len(a))])
+                if self.N['script'][self.ix(v(0))] != 'initialize_exchange_screen_extensions':
+                    self.run(self.N['script'][self.ix(v(0))], *[v(k) for k in range(1, len(a))])
             elif n == 'start_presentation':
                 self.opened.append(self.N['prsnt'][self.ix(v(0))])
             elif n == 'presentation_set_duration':
@@ -256,7 +288,7 @@ class VM:
             elif n.startswith('create_'):
                 # 문구는 결과 레지스터에 번호를 넣은 '뒤' 만든다고 본다(더 엄한 쪽): 문구 레지스터와 결과 레지스터가 겹치면 시험이 잡는다
                 ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
-                if n in ('create_text_overlay', 'create_game_button_overlay'):
+                if n in ('create_text_overlay', 'create_game_button_overlay', 'create_button_overlay'):
                     self.overlays[ov] = [n, self.text(a[1]), None]
                 else:
                     self.overlays[ov] = [n, None, None]
@@ -267,7 +299,7 @@ class VM:
             elif n in ('store_trigger_param_1', 'store_trigger_param_2'):
                 self.put(a[0], self.trigger[int(n[-1]) - 1], loc)
             elif n in ('set_fixed_point_multiplier', 'position_set_x', 'position_set_y', 'overlay_set_position', 'overlay_set_size',
-                       'set_background_mesh', 'store_encountered_party', 'check_quest_active'):
+                       'set_background_mesh', 'store_encountered_party', 'check_quest_active', 'overlay_set_color', 'overlay_set_alpha'):
                 pass
             else:
                 raise AssertionError(f'해석기에 없는 연산 {n}')
@@ -399,7 +431,7 @@ def vm_tests(out):
           '주둔군 관리 결과(교환 화면·확장 표식)')
     # 3-4. 초기화·병영 한도
     vm.reset(); vm.day = 123; vm.s('oso_off', 1); vm.run('oso_init')
-    check([vm.g(f'oso_lv_{f}') for f in O.FACILITIES] == [1, 0, 0, 0, 0, 0, 0] and vm.g('oso_version') == 1 and vm.g('oso_last_day') == 123,
+    check([vm.g(f'oso_lv_{f}') for f in O.FACILITIES] == [1] + [0] * (len(O.FACILITIES) - 1) and vm.g('oso_version') == 1 and vm.g('oso_last_day') == 123,
           '초기화 기본값')
     check(vm.g('oso_off') == 1, '초기화가 oso_off를 바꿨다')
     vm.s('oso_funds', 5000); vm.s('oso_lv_barracks', 3); vm.day = 200; vm.run('oso_init')
@@ -443,6 +475,135 @@ def vm_tests(out):
     vm.reset(); vm.next_ov = 50; vm.ops(load[-4:])
     check(vm.g('oso_ui_open') == 50 and vm.overlays[50][1] == '기사단 요새', '모드 옵션 버튼')
     vm.ops(ev[:6], 50); check(vm.opened == [O.SETTINGS], '모드 옵션 버튼 -> 설정 화면')
+
+
+# ---------------------------------------------------------------- 3-P2. 모집·재정
+def vm_p2_tests(out, cfg):
+    print('[3-P2] 해석기: 주급·모집·입출금·화면')
+    vm = VM(out); T = vm.trp; trp = lambda n: T[n]  # noqa: E731
+    P = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations' and w in (O.HQ, O.RECRUIT, O.FINANCE):
+            P.setdefault(w, []).append(ops)
+    sh, mp = vm.N['p'].index(O.SH), vm.N['p'].index('p_main_party')
+    ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
+    mk, ms = cfg['recruit']['wage_mul_knight'], cfg['recruit']['wage_mul_sergeant']
+    # 1. 주급: OSO 스크립트(원본 공식 구간)와 원본 game_get_troop_wage가 같은 값
+    order = [o[k] for o in ORDERS for k in (0, 1)]
+    others = ['trp_watchman', 'trp_rav_knight', 'trp_pendor_knight', 'trp_mercenary_swordsman', 'trp_npc_elris', 'trp_player']
+    table = {}
+    for name in order + [x for x in others if x in T]:
+        for lead in (0, 4, 10):
+            for s172 in (0, 2, 3):
+                vm.reset(); vm.skill[1] = lead; vm.tslots[(trp(name), 172)] = s172
+                vm.run('oso_troop_wage', trp(name)); mine = vm.regs[0]
+                vm.reset(); vm.skill[1] = lead; vm.tslots[(trp(name), 172)] = s172
+                vm.run(O.WAGE_SRC, trp(name), mp); orig = vm.result
+                check(mine == orig, f'주급 {name} 통솔 {lead} 슬롯172 {s172}: OSO {mine} != 원본 {orig}')
+                if lead == 0 and s172 == 0:
+                    table[name] = mine
+    print('  주급(통솔 0):', {k[4:]: v for k, v in table.items() if k in order})
+    # 2. 모집 계산·실행
+    dk, dd = trp('trp_dragon_knight'), trp('trp_dragon_drake')
+    w_k, w_s = table['trp_dragon_knight'], table['trp_dragon_drake']
+
+    def setup(funds=10 ** 6, free=50, garrison=330, lv=1):
+        world(vm, dk); vm.s('oso_version', 1); vm.s('oso_lv_barracks', lv); vm.s('oso_funds', funds)
+        vm.free[mp] = free; vm.companions[sh] = garrison; vm.members = {}
+    setup(); vm.s('oso_rc_qty', 5); vm.run('oso_recruit_do')
+    check(vm.members.get(mp) == {dk: 5} and vm.g('oso_funds') == 10 ** 6 - 5 * w_k * mk and vm.g('oso_wk_out') == 5 * w_k * mk,
+          f'기사 5명 부대 모집: {vm.members} 자금 {vm.g("oso_funds")}')
+    check(vm.tslots.get((T[O.STORE], O.LOG_SLOT)) == 1 and vm.tslots.get((T[O.STORE], O.LOG_SLOT + 2)) == O.LOG_KINDS['recruit'], '모집 기록')
+    setup(); vm.s('oso_rc_troop', 1); vm.s('oso_rc_qty', 3); vm.run('oso_recruit_do')
+    check(vm.members.get(mp) == {dd: 3} and vm.g('oso_funds') == 10 ** 6 - 3 * w_s * ms, f'하사관 3명: {vm.members}')
+    price = w_k * mk
+    setup(funds=price * 4 + 1); vm.s('oso_rc_qty', 5); vm.run('oso_recruit_do')
+    check(vm.members == {} and vm.g('oso_funds') == price * 4 + 1 and vm.regs[0] == 0, '자금 부족 시 무변경')
+    setup(funds=price * 4 + 1); vm.run('oso_recruit_calc'); check((vm.regs[14], vm.regs[15]) == (4, 1), f'최대(자금) {vm.regs[14]},{vm.regs[15]}')
+    setup(free=2); vm.s('oso_rc_qty', 3); vm.run('oso_recruit_do'); check(vm.members == {}, '부대 자리 부족 시 무변경')
+    setup(free=2); vm.run('oso_recruit_calc'); check((vm.regs[14], vm.regs[15]) == (2, 2), '최대(부대)')
+    setup(garrison=398); vm.s('oso_rc_dest', 1); vm.run('oso_recruit_calc'); check((vm.regs[13], vm.regs[14], vm.regs[15]) == (2, 2, 3), '최대(주둔 한도)')
+    vm.s('oso_rc_qty', 2); vm.run('oso_recruit_do'); check(vm.members.get(sh) == {dk: 2} and vm.companions[sh] == 400, '주둔군 2명 모집')
+    setup(garrison=450); vm.s('oso_rc_dest', 1); vm.run('oso_recruit_calc'); check(vm.regs[13] == 0 and vm.regs[14] == 0, '한도 초과 주둔군이면 0')
+    setup(); vm.s('oso_rc_qty', 0); vm.run('oso_recruit_do'); check(vm.members == {}, '수량 0 무변경')
+    for kn, sg, _, _ in ORDERS:                # 다른 기사단 병종이 섞이지 않음
+        world(vm, trp(kn)); vm.s('oso_funds', 10 ** 7); vm.free[mp] = 50; vm.members = {}
+        for t_, want in ((0, kn), (1, sg)):
+            vm.members = {}; vm.s('oso_rc_troop', t_); vm.s('oso_rc_qty', 1); vm.run('oso_recruit_do')
+            check(vm.members.get(mp) == {trp(want): 1}, f'{kn} 모집 병종 {vm.members}')
+    # 3. 입출금
+    vm.reset(); vm.gold = 5000; vm.run('oso_deposit', 1000)
+    check((vm.gold, vm.g('oso_funds'), vm.g('oso_wk_in')) == (4000, 1000, 1000), '입금 1000')
+    vm.run('oso_deposit', 10 ** 6); check((vm.gold, vm.g('oso_funds')) == (0, 5000), '입금은 소지금까지')
+    vm.gold = 300; vm.run('oso_deposit', -1); check((vm.gold, vm.g('oso_funds')) == (0, 5300), '전액 입금')
+    vm.run('oso_deposit', 100); check(vm.g('oso_funds') == 5300 and vm.regs[0] == 0, '소지금 0이면 무변경')
+    vm.gold = 10 ** 9; vm.s('oso_funds', O.FUNDS_CAP - 50); vm.run('oso_deposit', 1000)
+    check(vm.g('oso_funds') == O.FUNDS_CAP and vm.gold == 10 ** 9 - 50, '자금 상한')
+    vm.reset(); vm.s('oso_funds', 7000); vm.run('oso_withdraw', 2000)
+    check((vm.gold, vm.g('oso_funds'), vm.g('oso_wk_wd')) == (2000, 5000, 2000), '인출 2000')
+    vm.run('oso_withdraw', 10 ** 6); check((vm.gold, vm.g('oso_funds')) == (7000, 0), '인출은 자금까지')
+    vm.run('oso_withdraw', -1); check(vm.gold == 7000 and vm.regs[0] == 0, '자금 0이면 무변경')
+    log_n = vm.tslots.get((T[O.STORE], O.LOG_SLOT)); check(log_n == 2, f'입출금 기록 {log_n}')
+    # 4. 유지비·기록 고리
+    vm.reset(); fac = cfg['facilities']
+    lv = dict(barracks=3, training=2, school=1, storage=1, stable=2, supply=1, admin=2, infirmary=3)
+    for f, x in lv.items():
+        vm.s(f'oso_lv_{f}', x)
+    want = sum(lv[f] * fac[f]['upkeep_per_level'] for f in lv) * (100 - lv['admin'] * fac['admin']['upkeep_cut_pct']) // 100
+    vm.run('oso_upkeep'); check(vm.regs[0] == want, f'유지비 {vm.regs[0]} != {want}')
+    vm.reset()
+    for k in range(cfg['log_size'] + 2):
+        vm.day = k; vm.run('oso_log', 2, 0, 0, k)
+    base = O.LOG_SLOT + 1
+    check(vm.tslots[(T[O.STORE], base)] == cfg['log_size'] and vm.tslots[(T[O.STORE], base + 5)] == cfg['log_size'] + 1,
+          '기록 고리(30건 뒤 처음 자리부터 덮어씀)')
+    check(max(k[1] for k in vm.tslots if k[0] == T[O.STORE]) == O.LOG_SLOT + cfg['log_size'] * 5, '기록 슬롯 범위')
+    # 5. 본부 → 모집소·재정
+    world(vm, dk); vm.s('oso_version', 1); vm.s('oso_lv_barracks', 1)
+    vm.ops(P[O.HQ][0]); vm.s('oso_confirm', 1); vm.s('oso_rc_qty', 9)
+    vm.ops(P[O.HQ][2], ov(0)); check(vm.opened[-1:] == [O.RECRUIT] and vm.g('oso_confirm') == 0 and vm.g('oso_rc_qty') == 1, '본부 모집소 버튼')
+    vm.ops(P[O.HQ][2], ov(5)); check(vm.opened[-1:] == [O.FINANCE], '본부 재정 버튼')
+    # 6. 모집소 화면
+    def load(screen):
+        vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[screen][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    setup(funds=price * 7); txts = load(O.RECRUIT)
+    check(f'주급 {w_k} 데나르, 1명 모집가 {price} 데나르 (주급 x {mk})' in txts, f'모집소 주급 문구 {txts[:8]}')
+    check('변환 경로: trp_rav_knight -> trp_dragon_knight (작전실 또는 승급소)' in txts, '변환 경로 문구')
+    check('모집 가능 최대 7명 (제한: 기사단 자금)' in txts and vm.g('oso_rc_qty') == 1, '최대 문구·수량 1')
+    vm.ops(P[O.RECRUIT][2], ov(50)); load(O.RECRUIT); check(vm.g('oso_rc_qty') == 7, '최대 버튼 -> 7')
+    vm.ops(P[O.RECRUIT][2], ov(46)); load(O.RECRUIT); check(vm.g('oso_rc_qty') == 5, '5 버튼')
+    vm.ops(P[O.RECRUIT][2], ov(44), 3); load(O.RECRUIT); check(vm.g('oso_rc_qty') == 3, '숫자 상자 3')
+    vm.ops(P[O.RECRUIT][2], ov(51)); check(vm.g('oso_confirm') == 1, '모집 버튼 -> 확인 패널')
+    txts = load(O.RECRUIT)
+    check(f'trp_dragon_knight 3명을 부대에 모집합니다.^기사단 자금 {price * 7} -> {price * 4} 데나르' in txts, f'확인 문구 {txts[-3:]}')
+    kinds = [o[0] for o in vm.overlays.values()]
+    check('create_button_overlay' not in kinds and 'create_number_box_overlay' not in kinds and kinds.count('create_game_button_overlay') == 2,
+          f'패널이 떠 있으면 본문 버튼을 만들지 않음 {kinds}')
+    vm.ops(P[O.RECRUIT][2], ov(41)); check(vm.g('oso_rc_troop') == 0, '패널이 떠 있으면 다른 버튼 무시')
+    vm.ops(P[O.RECRUIT][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and vm.members == {}, '취소 -> 무변경')
+    vm.s('oso_confirm', 1); load(O.RECRUIT); vm.ops(P[O.RECRUIT][2], ov(O.CONFIRM_SLOTS[0]))
+    check(vm.members.get(mp) == {dk: 3} and vm.g('oso_funds') == price * 4 and vm.g('oso_confirm') == 0, '확인 -> 3명 모집')
+    setup(funds=0); txts = load(O.RECRUIT)
+    check('지금은 모집할 수 없습니다.' in txts and vm.g('oso_rc_qty') == 0 and ov(51) == -1, '자금 0: 모집 버튼 없음')
+    vm.ops(P[O.RECRUIT][2], ov(52)); check(vm.opened[-1:] == [O.HQ], '본부로')
+    world(vm, dk, off=1); load(O.RECRUIT); check(vm.closed, '사용 불가면 화면을 닫음')
+    # 7. 재정 화면
+    vm.reset(); world(vm, dk); vm.s('oso_version', 1); vm.gold = 25000; vm.s('oso_funds', 3000); vm.s('oso_wk_in', 11)
+    txts = load(O.FINANCE)
+    check('소지금 25000 데나르' in txts and '기사단 자금 3000 데나르' in txts and '이번 주: 입금 11, 인출 0, 지출 0 데나르' in txts, f'재정 문구 {txts[:6]}')
+    check([o[1] for o in vm.overlays.values() if o[0] == 'create_button_overlay'] == ['1,000', '10,000', '100,000', '1,000,000', '전액'] * 2,
+          '금액 버튼')
+    vm.ops(P[O.FINANCE][2], ov(71)); check((vm.g('oso_confirm'), vm.g('oso_fin_amt')) == (2, 10000), '입금 1만 -> 패널')
+    txts = load(O.FINANCE); check('기사단 자금에 10000 데나르를 입금합니다.^소지금 25000 -> 15000 데나르' in txts, f'입금 확인 문구 {txts[-3:]}')
+    check('create_button_overlay' not in [o[0] for o in vm.overlays.values()], '재정 패널: 금액 버튼을 만들지 않음')
+    vm.ops(P[O.FINANCE][2], ov(O.CONFIRM_SLOTS[0])); check((vm.gold, vm.g('oso_funds'), vm.g('oso_confirm')) == (15000, 13000, 0), '입금 확인')
+    vm.ops(P[O.FINANCE][2], ov(79)); load(O.FINANCE)
+    check('기사단 자금에서 13000 데나르를 인출합니다.^기사단 자금 13000 -> 0 데나르' in [o[1] for o in vm.overlays.values()], '전액 인출 문구')
+    vm.ops(P[O.FINANCE][2], ov(O.CONFIRM_SLOTS[0])); check((vm.gold, vm.g('oso_funds')) == (28000, 0), '전액 인출')
+    vm.ops(P[O.FINANCE][2], ov(78)); txts = load(O.FINANCE); check('옮길 금액이 없습니다.' in txts, '자금 0 인출 패널')
+    vm.ops(P[O.FINANCE][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and vm.gold == 28000, '취소')
+    vm.ops(P[O.FINANCE][2], ov(80)); check(vm.opened[-1:] == [O.HQ], '재정 -> 본부로')
 
 
 # ---------------------------------------------------------------- 4. 오류 경우
@@ -496,6 +657,7 @@ def main():
                            encoding='utf-8')
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-400:])
         vm_tests(out)
+        vm_p2_tests(out, cfg)
         error_tests(src, cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

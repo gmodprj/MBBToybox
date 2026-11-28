@@ -18,7 +18,9 @@
   "supply": {"start": 0, "max": 2, "cost": {"1": 10000, "2": 25000}, "days": {"1": 5, "2": 10}, "upkeep_per_level": 200,
              "requires": {"storage": 1}, "discount_pct_l2": 10},
   "admin": {"start": 0, "max": 3, "cost": {"1": 30000, "2": 60000, "3": 120000}, "days": {"1": 10, "2": 15, "3": 20},
-            "upkeep_per_level": 0, "upkeep_cut_pct": 10}
+            "upkeep_per_level": 0, "upkeep_cut_pct": 10},
+  "infirmary": {"start": 0, "max": 3, "cost": {"1": 15000, "2": 30000, "3": 60000}, "days": {"1": 7, "2": 10, "3": 14},
+                "upkeep_per_level": 300, "heal_pct_per_level": 10, "_note": "A33 2026-11-28 확정"}
  },
  "cancel_refund_pct": 50,
  "auto_promote": {"default_on": 0, "per_day": 20, "cost_cap": 5000},

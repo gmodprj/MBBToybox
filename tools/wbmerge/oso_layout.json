@@ -13,6 +13,18 @@
   "oso_lv_stable",
   "oso_lv_supply",
   "oso_lv_admin",
-  "oso_ui_open"
+  "oso_ui_open",
+  "oso_wk_in",
+  "oso_wk_wd",
+  "oso_wk_out",
+  "oso_lw_in",
+  "oso_lw_wd",
+  "oso_lw_out",
+  "oso_rc_troop",
+  "oso_rc_dest",
+  "oso_rc_qty",
+  "oso_confirm",
+  "oso_fin_amt",
+  "oso_lv_infirmary"
  ]
 }
