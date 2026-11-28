@@ -43,3 +43,6 @@ disarmament
 lord_title
 # 2026-11-28 NPC 이관 시범: pandol 추가 동료 4명(엘리스·바크르·릴레아하·모빈)과 합류 대화
 npc_companions_pilot
+# 2026-11-28 T5: NPC 무기 2세트(전투 직전 메뉴 5곳·동료 대화), 가문 지원(아내 성격별 효과, 168시간)
+weapon_sets
+family_support

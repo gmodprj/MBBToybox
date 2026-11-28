@@ -198,6 +198,11 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                 src_ops = sp[orig][2]
                 if orig in drops:      # script_drop 훅으로 뺀 연산은 기대값에서도 뺀다
                     src_ops = [o for o, s in zip(src_ops, psym.sym(src_ops)) if s not in drops[orig]]
+                for k2 in keys:      # script_insert 훅으로 끼운 연산은 기대값에도 끼운다
+                    for h in cat[k2].get('hooks', []):
+                        if h['type'] == 'script_insert' and h['script'] == orig:
+                            at = pf_hooks.find(src_ops, h['anchor'], psym.N, psym.kinds, 'test')
+                            src_ops = src_ops[:at] + pf_hooks.assemble(h['ops'], psym, 'test') + src_ops[at:]
                 check(sym_ops(ops, NO) == sym_ops(nulled(src_ops), NP, smap, rename, gated) and flag == sp[orig][1], f'{keys}: 스크립트 {name} 의미 다름')
         pp = {r[0]: r for r in src_tab['prsnt']}
         for name, flags, mesh, trig in out_tab['prsnt'][len(base_tab['prsnt']):]:

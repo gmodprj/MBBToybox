@@ -79,7 +79,13 @@
   "pf_the_Vakr",
   "pf_the_Elris2",
   "pf_the_Vakr2",
-  "pf_the_Ryleaha2"
+  "pf_the_Ryleaha2",
+  "pf_g_weapons_set_no",
+  "pf_g_Darlion",
+  "pf_g_lord_wife_reinforcement",
+  "pf_on_weapon_sets",
+  "pf_ui_cb_weapon_sets",
+  "pf_ui_cb_family_support"
  ],
  "simple": [
   "party_strength#0",
@@ -90,6 +96,7 @@
   "lord_sell_prisoners#0",
   "faction_restoration#0",
   "prisoner_escape#0",
-  "disarmament#0"
+  "disarmament#0",
+  "family_support#0"
  ]
 }

@@ -712,11 +712,72 @@
    "stage": 3,
    "seeds": [
     "var:g_weapons_set_no",
-    "script:hero_toggle_weapons_set",
     "script:all_toggle_weapons_set"
    ],
-   "hooks": [],
-   "toggles": []
+   "hooks": [
+    {
+     "type": "menu_option",
+     "menu": "menu_simple_encounter",
+     "id": "mno_pf_member_toggle_weapons",
+     "text": "동료들의 무기 세트를 바꾼다",
+     "src_menu": "menu_simple_encounter",
+     "src_option": "mno_member_toggle_weapons",
+     "before_last": true
+    },
+    {
+     "type": "menu_option",
+     "menu": "menu_join_battle",
+     "id": "mno_pf_member_toggle_weapons",
+     "text": "동료들의 무기 세트를 바꾼다",
+     "src_menu": "menu_join_battle",
+     "src_option": "mno_member_toggle_weapons",
+     "before_last": true
+    },
+    {
+     "type": "menu_option",
+     "menu": "menu_besiegers_camp_with_allies",
+     "id": "mno_pf_member_toggle_weapons",
+     "text": "동료들의 무기 세트를 바꾼다",
+     "src_menu": "menu_besiegers_camp_with_allies",
+     "src_option": "mno_member_toggle_weapons",
+     "before_last": true
+    },
+    {
+     "type": "menu_option",
+     "menu": "menu_castle_besiege",
+     "id": "mno_pf_member_toggle_weapons",
+     "text": "동료들의 무기 세트를 바꾼다",
+     "src_menu": "menu_castle_besiege",
+     "src_option": "mno_member_toggle_weapons",
+     "before_last": true
+    },
+    {
+     "type": "menu_option",
+     "menu": "menu_siege_started_defender",
+     "id": "mno_pf_member_toggle_weapons",
+     "text": "동료들의 무기 세트를 바꾼다",
+     "src_menu": "menu_siege_started_defender",
+     "src_option": "mno_member_toggle_weapons",
+     "before_last": true
+    }
+   ],
+   "toggles": [],
+   "subst": {
+    "trp": {
+     "trp_npc_azrael": "trp_quick_battle_troops_end"
+    }
+   },
+   "dialogs": {
+    "vars": [
+     "all_toggle_weapons_set",
+     "hero_toggle_weapons_set"
+    ],
+    "only": [
+     "dlga_member_talk:member_toggle_weapons",
+     "dlga_member_toggle_weapons:do_member_personal_action"
+    ]
+   },
+   "note": "2026-11-28 T5: 동료 영웅의 두 번째 무기 세트(병종 슬롯 415~418 보관, 419 현재 세트, 430~437 교환). 진입은 전투 직전 메뉴 5곳의 선택지(설정에서 켰을 때만)와 동료 대화(dlga_member_talk:member_toggle_weapons). 두 번째 세트는 바꾼 뒤 비어 있는 무기 칸에 인벤토리로 넣어 만든다. pandol 동료 범위는 무력화(trp_npc_azrael은 범위 끝으로 대체), 달리온·웬디아엘프 전용 대화는 제외. Complete는 병종 슬롯 415~437을 상수로 쓰지 않음(440~443만)."
   },
   {
    "key": "soldier_armament",
@@ -1187,10 +1248,32 @@
     "script:player_wife_reinforcements",
     "script:lords_wife_reinforcements"
    ],
-   "hooks": [],
+   "hooks": [
+    {
+     "type": "simple_trigger",
+     "src_anchor": [
+      "!eq g_lord_wife_reinforcement 0"
+     ]
+    }
+   ],
    "toggles": [
     "g_lord_wife_reinforcement"
-   ]
+   ],
+   "subst": {
+    "trp": {
+     "trp_melitine_nobleman": "trp_melitine_infantry",
+     "trp_melitine_armed_nobleman": "trp_melitine_lancer",
+     "trp_melitine_knight": "trp_melitine_cataphract",
+     "trp_veccavi_manor_owner": "trp_veccavi_kral",
+     "trp_veccavi_squire": "trp_veccavi_horse",
+     "trp_mett_tercio_nobleman": "trp_mett_infantry",
+     "trp_mett_sword_retainer": "trp_mett_greatsword",
+     "trp_mett_forlorn_triarius": "trp_mett_forlorn",
+     "trp_sarleon_rider": "trp_sarleon_knight",
+     "trp_D'Shar_Praetorian": "trp_dshar_noble_cavalry"
+    }
+   },
+   "note": "2026-11-28 T5: 168시간마다 10% 확률로 아내 성격(슬롯 52)별 효과: 플레이어 아내 - 모험가형 부대 경험치, 이세계형 영지 관계·번영, 관습형 같은 왕국 영주 관계, 도덕가형 명성·명예, 야심가형 아내 고향 도시 수비대에 귀족 병종(통치권 구간별). 영주 아내도 같은 성격별로 그 영주 부대·영지에 효과. pandol 전용 병종 10개는 같은 세력 Complete 병종으로 대체(멜리틴·베카비아·메텐하임 분기는 pandol 문화 변수 g_fac_culture_6이 Complete에서 늘 0이라 실행되지 않음). Complete의 놀도르 아내 지원(noldor_wife_reinforcements)과는 별개 체계."
   },
   {
    "key": "enemy_land_slow",
@@ -1782,9 +1865,23 @@
       "troop_equip_items trp_npc_morvin",
       "end_try"
      ]
+    },
+    {
+     "type": "script_insert",
+     "script": "all_toggle_weapons_set",
+     "optional": true,
+     "anchor": [
+      "or:is_between :l3 trp_npc_adonja trp_kingdom_1_lord"
+     ],
+     "ops": [
+      "or:eq :l3 trp_npc_elris",
+      "or:eq :l3 trp_npc_vakr",
+      "or:eq :l3 trp_npc_ryleaha",
+      "or:eq :l3 trp_npc_morvin"
+     ]
     }
    ],
-   "note": "2026-11-28 NPC 이관 시범: pandol 추가 동료 11명 중 pandol 전용 인물 없이 합류할 수 있는 4명(엘리스: 훈련관 2, 바크르: 훈련관 4, 릴레아하: 6번 도시 영지 관리인·시장·상인, 모빈: 몸값 중개인). 병종 레코드(장비는 이름으로, 바크르 세력 fac_Vanskerry_2 -> fac_vanskerry, 모빈 소지품 itm_book 제외)와 그 병종·연쇄 변수를 쓰는 대화 + pandol 번호 상태로 이어진 대화 88줄. 엘리스의 무법 기사 -> 창기병 전환 2줄은 대상 병종이 없어 제외. pandol이 고친 공용 대화 중 용병 고용 완료 줄에 assign the_yb 1(연쇄 시작)만 끼우고, 용병 고용 선택지를 the_yb로 숨기는 pandol 조건은 넣지 않는다. 동료 수(get_count_of_companions)·주급(x3 분기)에 4명을 더한다. 나머지 7명은 pandol 전용 인물(그리폰 기사단 아그라엘, 발리노르 해밀턴, 세력 NPC 등)을 거쳐 합류해 보류. 인사말: pandol처럼 4명은 호칭 슬롯(130) 대신 str_npc_frederick_honorific. 장비: 기존 세이브에 새로 붙은 병종은 소지품이 비어 있어, 새 게임 시작·세이브 불러오기 끝에서 한 번(병종 슬롯 299 표시) 장비 칸 0~9가 비어 있으면 pandol 장비를 넣고 착용시킨다."
+   "note": "2026-11-28 NPC 이관 시범: pandol 추가 동료 11명 중 pandol 전용 인물 없이 합류할 수 있는 4명(엘리스: 훈련관 2, 바크르: 훈련관 4, 릴레아하: 6번 도시 영지 관리인·시장·상인, 모빈: 몸값 중개인). 병종 레코드(장비는 이름으로, 바크르 세력 fac_Vanskerry_2 -> fac_vanskerry, 모빈 소지품 itm_book 제외)와 그 병종·연쇄 변수를 쓰는 대화 + pandol 번호 상태로 이어진 대화 88줄. 엘리스의 무법 기사 -> 창기병 전환 2줄은 대상 병종이 없어 제외. pandol이 고친 공용 대화 중 용병 고용 완료 줄에 assign the_yb 1(연쇄 시작)만 끼우고, 용병 고용 선택지를 the_yb로 숨기는 pandol 조건은 넣지 않는다. 동료 수(get_count_of_companions)·주급(x3 분기)에 4명을 더한다. 나머지 7명은 pandol 전용 인물(그리폰 기사단 아그라엘, 발리노르 해밀턴, 세력 NPC 등)을 거쳐 합류해 보류. 인사말: pandol처럼 4명은 호칭 슬롯(130) 대신 str_npc_frederick_honorific. 장비: 기존 세이브에 새로 붙은 병종은 소지품이 비어 있어, 새 게임 시작·세이브 불러오기 끝에서 한 번(병종 슬롯 299 표시) 장비 칸 0~9가 비어 있으면 pandol 장비를 넣고 착용시킨다. 무기 2세트(weapon_sets)가 함께 이식되면 그 대상 판정(all_toggle_weapons_set)에 4명을 더한다(script_insert)."
   }
  ]
 }
