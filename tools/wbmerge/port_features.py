@@ -123,11 +123,13 @@ RANGE_OPS = ('is_between', 'try_for_range', 'try_for_range_backwards')
 
 
 class FeaturePorter(pi.Porter):
-    def __init__(self, src, dst, slot_map=None, layout_vars=(), subst=None, menu_over=None, meshes=(), holders=None):
+    def __init__(self, src, dst, slot_map=None, layout_vars=(), subst=None, menu_over=None, meshes=(), holders=None, troops=(), dialogs=None):
         super().__init__(src, dst, [])
         # T0(2026-11-28): 기능별 ID 대체표 {종류: {pandol 이름: 대상 이름}}, 메뉴 덮어쓰기, 대상 리소스에 있는 메시 추가 허용 목록
         self.subst = subst or {}; self.menu_over = menu_over or {}; self.mesh_allow = set(meshes)
         self.holders = holders or {}       # T4: 보관 병종 {pandol 이름: 한국어 이름}. 병종 목록 맨 끝(PCTF 쌍둥이 뒤)에 붙인다
+        self.troops_full = set(troops)    # NPC 시범(2026-11-28): 장비·세력까지 옮기는 병종(이름은 pandol 그대로, 번역은 troops.csv)
+        self.dlg_spec = dialogs or {}; self.dlg_lines = []; self.dlg_states_new = []; self.dlg_skipped = []; self.added['dlg'] = []; self.troop_dropped = []
         self.subst_used = set(); self.range_null = []; self._src_mod = None
         for k, m in self.subst.items():
             bad = [b for b in m.values() if b not in self.dst_ix.get(k, {})]
@@ -171,7 +173,7 @@ class FeaturePorter(pi.Porter):
         if names is not None and 0 <= i < len(names) and names[i] in self.subst.get(kind, {}):
             n = names[i]; self.subst_used.add((kind, n))
             return self.dst_ix[kind][self.subst[kind][n]]
-        if kind == 'trp' and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix['trp'] and names[i] in self.holders:
+        if kind == 'trp' and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix['trp'] and (names[i] in self.holders or names[i] in self.troops_full):
             return self._append_name('trp', names[i])
         if kind == 'mesh' and names is not None and 0 <= i < len(names) and names[i] not in self.dst_ix['mesh'] and names[i] in self.mesh_allow:
             return self._append_name('mesh', names[i])
@@ -220,18 +222,104 @@ class FeaturePorter(pi.Porter):
         for n in self.added['trp']:
             k = at[n]; head = L[k].split(); rec = [L[k + j] for j in range(1, 6)]
             inv = rec[0].split()
-            if any(x != '-1' for x in inv[0::2]) or head[8:10] != ['0', '0']:
-                raise pi.PortError(f'보관 병종이 아님(장비·승급 있음): {n}')
             fac = self.SN['fac'][int(head[7])]
+            fac = self.subst.get('fac', {}).get(fac, fac)      # 대상에 없는 pandol 세력은 대체표로
             if fac not in self.dst_ix['fac']:
-                raise pi.PortError(f'보관 병종 {n}의 세력 {fac}가 대상에 없음')
-            ko = self.holders[n].replace(' ', '_').encode('utf-8').decode('latin-1').translate(pi._PROTECT)
-            head[1:3] = [ko, ko]; head[7] = str(self.dst_ix['fac'][fac])
+                raise pi.PortError(f'병종 {n}의 세력 {fac}가 대상에 없음')
+            head[7] = str(self.dst_ix['fac'][fac])
+            if n in self.holders:
+                if any(x != '-1' for x in inv[0::2]) or head[8:10] != ['0', '0']:
+                    raise pi.PortError(f'보관 병종이 아님(장비·승급 있음): {n}')
+                ko = self.holders[n].replace(' ', '_').encode('utf-8').decode('latin-1').translate(pi._PROTECT)
+                head[1:3] = [ko, ko]
+            else:
+                # 전체 이식: 장비는 이름으로(이관 아이템), 승급 대상도 이름으로 다시 잇는다
+                for j in range(0, len(inv) - 1, 2):
+                    v = int(inv[j])
+                    if v >= 0:
+                        nm = self.SN['itm'][v]
+                        nm = self.subst.get('itm', {}).get(nm, nm)
+                        if nm not in self.dst_ix['itm']:
+                            # 대상에 없는 소지품(모델 없는 pandol 아이템 등)은 빼고 기록한다
+                            self.troop_dropped.append(f'{n}:{nm}'); inv[j], inv[j + 1] = '-1', '0'; continue
+                        inv[j] = str(self.dst_ix['itm'][nm])
+                lead = rec[0][:len(rec[0]) - len(rec[0].lstrip())]
+                rec[0] = lead + ' '.join(inv) + (' ' if rec[0].endswith(' ') else '')
+                for j in (8, 9):
+                    v = int(head[j])
+                    if v:
+                        nm = self.SN['trp'][v]
+                        if nm not in self.dst_ix['trp']:
+                            raise pi.PortError(f'병종 {n}의 승급 대상 {nm}가 대상에 없음')
+                        head[j] = str(self.dst_ix['trp'][nm])
             new += [''] + [' '.join(head)] + rec
         T = read_lines(os.path.join(out if os.path.exists(os.path.join(out, 'troops.txt')) else self.dst, 'troops.txt'))
         body, tail = pi.split_tail(T)
         body[1] = body[1].replace(body[1].strip(), str(len(self.DN['trp'])))
         write_lines(os.path.join(out, 'troops.txt'), body + new + [''] * tail)
+
+    # ---------------------------------------------------------- 대화(NPC 시범, 2026-11-28)
+    def port_dialogs(self):
+        """dialogs 사양({troops, vars, exclude})의 대화 줄을 고른다: 그 병종·변수를 쓰는 줄에서 시작해
+        pandol 번호 상태(dialog_states 목록 밖 숫자)로 앞뒤로 이어진 줄을 모두. 대상에 같은 id가 있는 줄(pandol이 고친 공용 줄)은 건너뛴다."""
+        spec = self.dlg_spec
+        if not spec:
+            return
+        mod = self.src_module()
+        L = raw_lines(os.path.join(self.src, 'conversation.txt')); rows = []
+        for k in range(2, len(L)):
+            t = L[k].split()
+            if len(t) < 4 or not t[0].startswith('dlga_'):
+                continue
+            c, i = parse_block(t, 3); cs, j = parse_block(t, i + 2)
+            rows.append(dict(toks=t, cond=c, text_at=i, cons=cs, rest_at=j))
+        rd = lambda d: [x.split()[0] for x in raw_lines(os.path.join(d, 'dialog_states.txt')) if x.strip()]
+        SS, DS = rd(self.src), rd(self.dst)
+        dst_ids = {x.split()[0] for x in raw_lines(os.path.join(self.dst, 'conversation.txt')) if x.startswith('dlga_')}
+        want = set(spec.get('troops', [])) | set(spec.get('vars', [])); excl = set(spec.get('exclude', []))
+        st = lambda r: int(r['toks'][2]); en = lambda r: int(r['toks'][r['text_at'] + 1])
+        words = lambda r: {w for s in mod.sym(r['cond']) + mod.sym(r['cons']) for w in s.split()}
+        sel = {k for k, r in enumerate(rows) if words(r) & want and r['toks'][0] not in excl}
+        while True:
+            ends = {en(rows[k]) for k in sel if en(rows[k]) >= len(SS)}
+            starts = {st(rows[k]) for k in sel if st(rows[k]) >= len(SS)}
+            more = {k for k, r in enumerate(rows) if k not in sel and r['toks'][0] not in excl and (st(r) in ends or en(r) in starts)}
+            if not more:
+                break
+            sel |= more
+
+        def state(v, where):
+            # pandol은 목록 밖 숫자 상태를 쓴다. 대상에서는 dialog_states 끝에 pf_dlg_<번호>로 등록해 정식 번호로 바꾼다
+            nm = SS[v] if v < len(SS) else f'pf_dlg_{v}'
+            if nm in DS:
+                return DS.index(nm)
+            if nm not in self.dlg_states_new:
+                self.dlg_states_new.append(nm)
+            return len(DS) + self.dlg_states_new.index(nm)
+        for k in sorted(sel):
+            r = rows[k]; t = r['toks']; did = t[0]
+            if did in dst_ids:
+                self.dlg_skipped.append(did); continue
+            w = f'dlg {did}'
+            partner = int(t[1])
+            if partner & 0xfff != 0xfff:
+                nm = self.SN['trp'][partner & 0xfff]
+                if nm not in self.dst_ix['trp']:
+                    self.errors.append(f'{w}: 대화 상대 {nm}가 대상에 없음')
+                else:
+                    partner = (partner & ~0xfff) | self.dst_ix['trp'][nm]
+            line = ' '.join([did, str(partner), str(state(st(r), w))] + block_tokens(self.remap(r['cond'], w)) +
+                            [t[r['text_at']], str(state(en(r), w))] + block_tokens(self.remap(r['cons'], w)) + t[r['rest_at']:]) + ' '
+            self.dlg_lines.append(line); self.added['dlg'].append(did)
+
+    def _write_dialogs(self, out):
+        if self.dlg_lines:
+            Cv = read_lines(os.path.join(self.dst, 'conversation.txt')); body, tail = pi.split_tail(Cv)
+            body[1] = body[1].replace(body[1].strip(), str(int(body[1]) + len(self.dlg_lines)))
+            write_lines(os.path.join(out, 'conversation.txt'), body + self.dlg_lines + [''] * tail)
+        if self.dlg_states_new:
+            S = read_lines(os.path.join(self.dst, 'dialog_states.txt')); body, tail = pi.split_tail(S)
+            write_lines(os.path.join(out, 'dialog_states.txt'), body + self.dlg_states_new + [''] * tail)
 
     def _table(self, kind):
         if kind not in self.raw:
@@ -321,6 +409,7 @@ class FeaturePorter(pi.Porter):
         self._write_psys(out); self._write_sounds(out)
         if self.added.get('trp'):
             self._write_holders(out)
+        self._write_dialogs(out)
         if self.added.get('mesh'):
             # 리소스가 대상(본체 CommonRes 등)에 이미 있는 메시만 허용 목록으로 받으므로 pandol 줄을 그대로 끝에 붙인다
             src_lines = {x.split()[0]: x for x in read_lines(os.path.join(self.src, 'meshes.txt')) if x.startswith('mesh_')}
@@ -366,6 +455,8 @@ class FeaturePorter(pi.Porter):
                     slot_map={f'{k}:{a}': b for (k, a), b in sorted(self.slot_map.items())},
                     slot_dynamic=sorted(f'{k} @ {w}' for k, w in self.slot_dynamic),
                     subst_used=sorted(f'{k}:{n}->{self.subst[k][n]}' for k, n in self.subst_used),
+                    dialogs=dict(added=len(self.dlg_lines), skipped=sorted(set(self.dlg_skipped)), new_states=self.dlg_states_new),
+                    troop_items_dropped=self.troop_dropped,
                     range_null=[list(x) for x in self.range_null])
 
 
@@ -388,13 +479,13 @@ def plan_slots(used, base_used, dst_used):
 
 def add_holders(p):
     """보관 병종은 번호 계산(store_add 시작 + 등급)으로 쓰여 참조가 안 보이는 것도 있으므로 출발 모듈 순서대로 모두 붙인다."""
-    for n in sorted(p.holders, key=p.SN['trp'].index):
+    for n in sorted(set(p.holders) | p.troops_full, key=p.SN['trp'].index):
         p.resolve('trp', p.SN['trp'].index(n), f'holder {n}')
 
 
 def feature_options(keys, catalog):
     """고른 기능의 subst(종류별 이름 대체), menus(메뉴 덮어쓰기), meshes(추가 허용 메시)를 합친다. 서로 다르게 정하면 오류."""
-    subst, menus, meshes, holders = {}, {}, [], {}
+    subst, menus, meshes, holders, troops, dialogs = {}, {}, [], {}, [], {}
     for k in keys:
         f = catalog[k]
         for kind, m in f.get('subst', {}).items():
@@ -407,7 +498,10 @@ def feature_options(keys, catalog):
             menus[n] = ov
         meshes += f.get('meshes', [])
         holders.update(f.get('holders', {}))
-    return dict(subst=subst, menu_over=menus, meshes=meshes, holders=holders)
+        troops += f.get('troops', [])
+        for k2, v in f.get('dialogs', {}).items():
+            dialogs.setdefault(k2, []).extend(v)
+    return dict(subst=subst, menu_over=menus, meshes=meshes, holders=holders, troops=troops, dialogs=dialogs)
 
 
 def load_catalog(p):
@@ -455,6 +549,7 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     for s in seeds:
         probe.seed(s)
     add_holders(probe)
+    probe.port_dialogs()
     pf_hooks.collect(probe, keys, catalog)
     if probe.errors:
         raise pi.PortError('\n'.join(sorted(set(probe.errors))[:40]))
@@ -463,6 +558,7 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     for s in seeds:
         p.seed(s)
     add_holders(p)
+    p.port_dialogs()
     edits = pf_hooks.collect(p, keys, catalog)
     skeys = [k for k in keys if not catalog[k].get('no_setting')]     # 시작 옵션처럼 켜고 끌 것이 없는 기능은 설정 화면에서 뺀다
     for v in (pf_settings.var_names(skeys, catalog) if skeys else []):      # 설정 화면 변수도 같은 배치 규칙
@@ -472,13 +568,14 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     simple = list(lay['simple']) + [e['slot'] for e in edits if e['kind'] == 'simple_append' and e['slot'] not in lay['simple']]
     hooks = pf_hooks.apply(out, edits, simple)
     ko = {k: v for key in keys for k, v in catalog[key].get('ko', {}).items()}
-    csv_log = port_translations(src, dst, out, p.added, ko)
+    tr_added = dict(p.added); tr_added['trp'] = [x for n in p.added.get('trp', []) if n not in p.holders for x in (n, n + '_pl')]
+    csv_log = port_translations(src, dst, out, tr_added, ko)
     new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple)
     return dict(features=keys, identity=False, **p.report(), hooks=hooks, translations=csv_log, layout=new_layout,
                 **(pf_settings.add(out, skeys, catalog) if skeys else dict(settings=None)))
 
 
-CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv', 'menu': 'game_menus.csv'}
+CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv', 'menu': 'game_menus.csv', 'trp': 'troops.csv', 'dlg': 'dialogs.csv'}
 
 
 def menu_csv_keys(d, names):

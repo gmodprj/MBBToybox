@@ -100,8 +100,9 @@ def check_hooks(keys, out, log):
     # 대화: 편집한 줄 외에는 바이트까지 그대로
     ed = {t[4:] for t, _ in groups if t.startswith('dlg:')}
     la = read_lines(os.path.join(out, 'conversation.txt')); lb = read_lines(os.path.join(DST, 'conversation.txt'))
-    keep = lambda L: [x for x in L if x.split()[:1] and x.split()[0] not in ed]
-    check(len(la) == len(lb) and keep(la) == keep(lb), f'{keys}: 편집하지 않은 대화 줄이 바뀜')
+    added = set(log.get('added', {}).get('dlg', []))      # NPC 시범: 끝에 붙인 대화 줄
+    keep = lambda L: [x for x in L if x.split()[:1] and x.split()[0] not in ed and x.split()[0] not in added and not x.strip().isdigit()]
+    check(len(la) == len(lb) + len(added) and keep(la) == keep(lb), f'{keys}: 편집하지 않은 대화 줄이 바뀜')
     sa, sb = A.simple(), B.simple(); edited = {int(t.split(':')[1]) for t, _ in groups if t.startswith('simple:')}
     n_add = sum(1 for e in hooks if e['kind'] == 'simple_append')
     check(len(sa) == len(sb) + n_add and all(x == y for k, (x, y) in enumerate(zip(sa, sb)) if k not in edited), f'{keys}: 단순 트리거 바뀜')
@@ -290,6 +291,24 @@ def t0_tests(cat, src_tab, NP, base_tab, NB):
         check([h[1].translate(pf._PROTECT) == h[1] and h[1].encode('latin-1').decode('utf-8') == hs[h[0]] for h in heads] == [True] * len(hs), '보관 병종 이름')
     except pi.PortError as e:
         check(False, f'보관 병종 이식 실패 {str(e)[:200]}')
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    # NPC 시범: 동료 병종 장비가 이름 기준으로 같고(빠진 소지품 제외), 대화 상태가 모두 목록 안
+    out = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        log = pf.port(pf.DEF_SRC, DST, out, ['npc_companions_pilot'], cat)
+        NPn, NOn = pi.names_of(pf.DEF_SRC), pi.names_of(out)
+        inv = lambda d, N, n: [N['itm'][int(x)] for x in next(L[k + 1] for k, L in [(k, pf.raw_lines(os.path.join(d, 'troops.txt'))) for k in [None]] for k in [next(i for i, y in enumerate(L) if y.split()[:1] == [n])]).split()[0::2] if int(x) >= 0]
+        dropped = {x.split(':')[1] for x in log['troop_items_dropped']}
+        for n in cat['npc_companions_pilot']['troops']:
+            a = [x for x in inv(pf.DEF_SRC, NPn, n) if x not in dropped]
+            check(a == inv(out, NOn, n), f'동료 {n} 장비 다름')
+        ns = sum(1 for x in pf.raw_lines(os.path.join(out, 'dialog_states.txt')) if x.strip())
+        bad = [x.split()[0] for x in pf.raw_lines(os.path.join(out, 'conversation.txt')) if x.startswith('dlga_') and x.split()[0] in log['added']['dlg']
+               and not (int(x.split()[2]) < ns)]
+        check(not bad and log['dialogs']['added'] == len(log['added']['dlg']), f'대화 상태 범위 밖 {bad[:3]}')
+    except pi.PortError as e:
+        check(False, f'NPC 시범 이식 실패 {str(e)[:200]}')
     finally:
         shutil.rmtree(out, ignore_errors=True)
     print('  T0', '통과' if not fails else '실패')
