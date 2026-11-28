@@ -11,7 +11,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from wbfmt import load_names, read_lines, write_lines, block_tokens  # noqa: E402
+from wbfmt import load_names, read_lines, write_lines, block_tokens, parse_block  # noqa: E402
 from port_items import split_tail, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
@@ -31,6 +31,7 @@ msgs = [('wound', '{!}OSO측정 요새 부상 {reg11}명 / 주둔 {reg12}명, �
         ('cv', '{!}OSO측정 {s11} {reg11}명(부상 {reg12}) -> {s12} {reg13}명 / {s13} {reg14}명 / 명성 {reg15} 사용 누적 {reg16}'),
         ('day', '{!}OSO측정 {reg11}일(7로 나눈 나머지 {reg12}), 자금 {reg13}, 정지 {reg14}, 마지막 처리일 {reg15}'),
         ('pris', '{!}OSO측정 요새 포로 {reg11}명, 주둔 {reg12}명'),
+        ('xchg', '{!}OSO측정 교환 결과: 왼쪽 {reg11}명, 오른쪽 {reg12}명, 실제 부대 {reg13}명, 실제 주둔 {reg14}명, 주 부대 {reg15}'),
         ('op', '{!}OSO측정 순찰대1 파티 {reg11}, 상태 {reg12}, 목표 {reg13}, 요새 거리 {reg14}, 병력 {reg15}')]
 qb[0] = str(qbase + len(msgs))
 write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso5_{k} {txt(v)}' for k, v in msgs] + [''] * max(qt, 1))
@@ -114,6 +115,15 @@ options = [
     ('enemy', 'OSO측정 22. 요새 옆에 산적 5명', ['spawn_around_party p_snake_stronghold pt_looters', 'party_set_faction reg0 fac_outlaws']),
     ('tick', 'OSO측정 23. 지금 순찰대 판단', ['call_script oso_op_tick'] + op_state),
     ('op', 'OSO측정 24. 순찰대1 상태', op_state),
+    # 교환 화면 실측: 두 정적 임시 파티에 사본만 넣고 주 부대를 잠시 오른쪽 파티로 바꾼다(실제 병력은 건드리지 않음)
+    ('xchg', 'OSO측정 25. 주둔군-순찰대 교환 화면',
+     ['party_clear p_temp_casualties_2', 'party_clear p_temp_casualties_3', 'call_script oso_validate 0',
+      'party_add_members p_temp_casualties_2 reg1 10',
+      'party_get_num_companion_stacks :l0 p_snake_stronghold', 'try_for_range :l1 0 :l0',
+      'party_stack_get_troop_id :l2 p_snake_stronghold :l1', '!troop_is_hero :l2', 'party_stack_get_size :l3 p_snake_stronghold :l1',
+      'party_add_members p_temp_casualties_3 :l2 :l3', 'end_try',
+      'troop_set_slot trp_oso_store_1 98 1', 'set_main_party p_temp_casualties_2',
+      'change_screen_exchange_members 1 p_temp_casualties_3']),
 ]
 if len(sys.argv) > 3:
     options = [o for o in options if o[0] in sys.argv[3].split(',')]
@@ -121,7 +131,19 @@ M = read_lines(os.path.join(src, 'menus.txt'))
 i = next(k for k, x in enumerate(M) if x.startswith('menu_stronghold '))
 h = M[i].split(); n0 = int(h[-1])
 M[i] = M[i][:M[i].rfind(h[-1])] + str(n0 + len(options))
+if any(o[0] == 'xchg' for o in options):
+    _t = M[i].split(); _ops, _ = parse_block(_t, 4)
+    _ops = assemble(['try_begin', 'troop_slot_eq trp_oso_store_1 98 1', 'troop_set_slot trp_oso_store_1 98 0', 'set_main_party p_main_party',
+                     'party_get_num_companions reg11 p_temp_casualties_3', 'party_get_num_companions reg12 p_temp_casualties_2',
+                     'party_get_num_companions reg13 p_main_party', 'party_get_num_companions reg14 p_snake_stronghold', 'get_main_party reg15',
+                     'display_message qstr_oso5_xchg', 'end_try'], amod, 'xchg head') + _ops
+    M[i] = ' '.join(_t[:4] + block_tokens(_ops) + [_t[-1]])
 line = ''.join(f'mno_oso5_{a} 0 {txt("{!}" + b)} {blk(c, a)} . ' for a, b, c in options)
 M[i + 1] = ' ' + line + M[i + 1].lstrip()
+# 야영 메뉴 맨 위: 요새 옆으로 이동(시험 세이브가 요새에서 멀 때)
+i = next(k for k, x in enumerate(M) if x.startswith('menu_camp '))
+h = M[i].split(); M[i] = M[i][:M[i].rfind(h[-1])] + str(int(h[-1]) + 1)
+M[i + 1] = ' ' + f'mno_oso5_go 0 {txt("{!}OSO측정 0. 요새 옆으로 이동")} ' + blk(['party_relocate_near_party p_main_party p_snake_stronghold 1', 'start_encounter p_snake_stronghold',
+    'change_screen_map'], 'go') + ' . ' + M[i + 1].lstrip()
 write_lines(os.path.join(out, 'menus.txt'), M)
 print(f'메뉴 옵션 {n0}->{n0 + len(options)}, 빠른 문자열 {qbase}->{qbase + len(msgs)}')
