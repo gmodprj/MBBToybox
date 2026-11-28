@@ -83,7 +83,7 @@ Nov 28, 2026 · @claude
 
 결과: reg0 = 0(사용 가능)/사유 번호, reg1 = 기사, reg2 = 하사관(기사 − `trp_dragon_knight` + `trp_dragon_drake`), reg3 = 세력, reg4·reg5 = `get_knighthood_order_info` reg21·reg22(변환 원본 병종).
 
-### 5-2. 원본 계열 `oso_collect_lines`
+### 5-2. 원본 계열 `oso_collect_lines` (P3 구현: 빌드 때 고정 표 `oso_lines`로 대체, `OSO_03_PROMOTION.md` 2절)
 
 - 시작점 reg4·reg5. 병종 전체를 한 번 훑어 엔진 승급 관계(`troop_get_upgrade_troop` 0·1)로 부모 표를 만들고, 시작점에서 거슬러 올라가며 같은 세력·영웅 아님·활성 병종만 모은다. 방문 표로 순환·자기 승급 차단, 깊이 10.
 - 결과 목록은 `trp_oso_store_1` 슬롯에 저장, 키 = (기사 번호, 생성기 버전). 키가 같으면 다시 계산하지 않는다(명세 39절).

@@ -136,6 +136,7 @@
 - WSE2 실행 파일에 `--module pandol`을 줘도 Complete가 열렸다(2026-11-28). 다른 모듈 비교는 이 방법으로 안 된다.
 - (2026-11-28, OSO P1 실측) 정지 거점(기사단 요새) 주둔군의 부상자도 엔진이 회복시킨다(30명 → 약 134시간 뒤 2명). 파티 하나에 병종 40종을 넣으면 스택 40개로 모두 들어간다(그 이상은 미확인). 영웅 보관 병종의 인벤토리 용량은 106(장비 10 + 96)이고 `change_screen_loot`에서 96칸이 스크롤로 보인다. 이 빌드의 AI 거점 반복 범위는 파티 22~169(도시 22~39·성 40~79·마을 80~169)라 기사단 요새(177)는 AI 공성 대상이 아니다. 성 주둔군 교환 화면 확장(올리기·내리기)은 `trp_quick_battle_6_player` 슬롯 406 = 12를 넣고 `change_screen_exchange_members 1`을 부르면 붙는다.
 - (2026-11-28, OSO P2) 화면에서 글자 버튼(`create_button_overlay`)은 나중에 만든 `mesh_white_plane` 판(불투명이라도) 위에 그려진다. 글자 오버레이(`create_text_overlay`)는 판 아래로 가려졌다(게임 버튼은 판 아래에 둔 적이 없어 미확인). 겹침 패널을 띄울 때는 아래 글자 버튼을 만들지 않아야 한다. `mesh_white_plane`은 `overlay_set_size` 값 = 너비 x 50(1000 기준 좌표)으로 원하는 크기가 된다. `troop_remove_gold`·`troop_add_gold`는 엔진이 소지금 변화 메시지를 띄운다. 원본 `game_get_troop_wage`는 `initialize_exchange_screen_extensions`(Ctrl 키 조합으로 병력·포로를 옮기는 처리)를 부르고 교환 화면 슬롯을 쓰므로 화면 스크립트에서 직접 부르지 않는다.
+- (2026-11-28, OSO P3) `mesh_white_plane`에 `overlay_set_color`로 준 어두운 색은 게임에서 지정값보다 밝게 보인다(0x3A2816이 중간 갈색으로, 0x140C06이 어두운 갈색으로 보임). 이 빌드의 `game_get_upgrade_cost`는 PCTF가 켜져 있으면 `pctf_up_convert p_main_party`를 부르므로(부대 병종 변환) 화면에서 직접 부르지 않는다. 시험용 확인 선택지에서 `party_count_members_of_type p_main_party <병종>`이 교환 화면 스택 인원보다 2 많게 나왔다(같은 병종 포로 2명을 함께 센 것으로 추정, 미확인). 메뉴 선택지가 30개 가까이 되면 아래쪽 선택지가 스크롤로도 보이지 않았다(요새 메뉴 + 임시 선택지 11개).
 
 ## 6. 관련 정리 문서
 

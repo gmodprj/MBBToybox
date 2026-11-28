@@ -25,6 +25,11 @@
   "oso_rc_qty",
   "oso_confirm",
   "oso_fin_amt",
-  "oso_lv_infirmary"
+  "oso_lv_infirmary",
+  "oso_pm_tab",
+  "oso_pm_party",
+  "oso_pm_row",
+  "oso_pm_qty",
+  "oso_pm_mode"
  ]
 }
