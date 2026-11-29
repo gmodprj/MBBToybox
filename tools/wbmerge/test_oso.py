@@ -687,6 +687,9 @@ def vm_tests(out):
     vm.ops(P[O.SETTINGS][2], ov(30), 0); check(vm.g('oso_off') == 1, '체크 해제 -> 꺼짐')
     vm.ops(P[O.SETTINGS][2], ov(30), 1); check(vm.g('oso_off') == 0, '체크 -> 켬')
     vm.ops(P[O.SETTINGS][2], ov(31)); check(vm.opened[-1:] == [O.HOOK_PRSNT], '완료 -> 모드 옵션')
+    vm.reset(); vm.overlays.clear(); vm.ovpos.clear(); vm.ovflag.clear(); vm.ops(P[O.SETTINGS][0]); x_ = [o[1] for o in vm.overlays.values()]      # A94
+    check(x_.count('나가 있는 기사단 순찰대는 그대로 남고, 다시 켤 때까지 복귀와 보충, 정산을 하지 않습니다.') == 1 and not overlaps(vm) and text_width(x_[-1]) < 1000, f'A94 안내 {x_} {overlaps(vm)}')
+    check(all(text_width(t) * 0.8 < 740 * 1.4 for t in x_ if t), 'A94 안내 폭')
     # 3-7. 모드 옵션 버튼
     load, ev = P[O.HOOK_PRSNT][0], P[O.HOOK_PRSNT][2]
     vm.reset(); vm.next_ov = 50; vm.ops(load[-4:])
@@ -1204,6 +1207,21 @@ def vm_p5_tests(out, cfg):
     check(vm.regs[0] == 0 and not vm.msgs and vm.tslots.get((T[O.STORE], O.LOG_SLOT), 0) == n_ and vm.g('oso_funds') == 10 ** 6, f'R23 공사 없이 취소 {vm.regs[0]} {vm.msgs}')
     setup(); vm.run('oso_build_start', idx['training']); paid = vm.g('oso_build_paid'); vm.run('oso_build_cancel'); k_ = (vm.tslots[(T[O.STORE], O.LOG_SLOT)] - 1) % cfg['log_size'] * 5 + O.LOG_SLOT + 1
     check(paid > 1 and [vm.tslots[(T[O.STORE], k_ + j)] for j in range(5)] == [10, 10, idx['training'], 1, paid * cfg['cancel_refund_pct'] // 100], 'R23 취소 기록')
+    # A98: 환불은 이번 주 입금에. 상한으로 줄면 실제로 받은 만큼만, 지출은 그대로
+    for funds_, got in ((10 ** 6, 7500), (O.FUNDS_CAP - 100, 100), (O.FUNDS_CAP, 0)):
+        setup(); vm.run('oso_build_start', idx['training']); vm.s('oso_wk_in', 30); vm.s('oso_wk_out', 40); vm.s('oso_funds', funds_); vm.run('oso_build_cancel')
+        check((vm.g('oso_wk_in'), vm.g('oso_wk_out'), vm.g('oso_wk_wd'), vm.g('oso_funds')) == (30 + got, 40, 0, funds_ + got), f'A98 환불 장부 {funds_}: {vm.g("oso_wk_in")}')
+    setup(); vm.s('oso_wk_in', 30); vm.run('oso_build_cancel'); check(vm.g('oso_wk_in') == 30, 'A98 공사가 없으면 장부 그대로')
+    # A96: 본부·시설 화면을 열 때도 완공 확인. 쓸 수 없으면 하지 않고, 한 번만
+    for w_ in (O.HQ, O.FACILITY):
+        for dh, kw, want in ((0, {}, 1), (5, {}, 1), (-1, {}, 0), (5, dict(oso_off=1), 0), (5, {O.REBUILD_VAR: 3}, 0)):
+            setup(); vm.run('oso_build_start', idx['training']); vm.hours = vm.g('oso_build_done') + dh; [vm.s(a_, b_) for a_, b_ in kw.items()]; vm.s('oso_confirm', 0); n_ = vm.tslots[(T[O.STORE], O.LOG_SLOT)]; vm.msgs = []
+            vm.overlays.clear(); vm.ops(P[w_][0]); x_ = [o[1] for o in vm.overlays.values() if o[1]]
+            check((vm.g('oso_lv_training'), vm.g('oso_build_fac') == 0, len(vm.msgs), vm.tslots[(T[O.STORE], O.LOG_SLOT)] - n_) == (want, want == 1, want, want), f'A96 {w_} {dh} {kw}: {vm.g("oso_lv_training")} {vm.msgs}')
+            check(any('완공까지' in t for t in x_) == (want == 0), f'A96 {w_} {dh} {kw} 화면 {x_[:8]}')
+            if want:
+                vm.msgs = []; vm.overlays.clear(); vm.ops(P[w_][0]); vm.ops(daily_trig); check(vm.g('oso_lv_training') == 1 and not vm.msgs, f'A96 {w_} 한 번만')
+    setup(); vm.run('oso_build_start', idx['training']); vm.hours = vm.g('oso_build_done'); vm.s('oso_fc_sel', idx['training']); vm.s('oso_confirm', 0); vm.overlays.clear(); vm.ops(P[O.FACILITY][0]); check(ov(fs(11)) == -1 and ov(fs(10)) != -1, 'A96 완공 뒤 취소 버튼 없음')
     # 3. 매일 처리
     setup(training=2, infirmary=2, day=10)
     vm.members = {sh: {pk: 50, trp('trp_rav_recruit'): 10}}; vm.wounded = {(sh, pk): 10, (sh, trp('trp_rav_recruit')): 1}
@@ -1988,7 +2006,7 @@ def vm_p11_tests(out, cfg):
     vm.members[sh][ps] = 200; vm.companions[sh] -= 100; b = total(); vm.run('oso_op_near', 0); check(vm.members[q] == {pk: 20} and total() == b, '자리가 나면 넘김')
     q = full(96, O.ST_ACTIVE); vm.s('oso_suspended', 1); vm.s('oso_lv_barracks', 2); vm.run('oso_op_near', 0); check(vm.members[q] == {pk: 20}, '요새 옆 반납 한도도 실제 병영 등급')
     q = full(130, O.ST_ACTIVE); b = total(); vm.run('oso_op_near', 0); check(vm.members[q] == {pk: 20, rec: 30} and total() == b, '이미 한도를 넘었으면 넘기지 않음')
-    q = full(96); vm.s('oso_suspended', 1); vm.s('oso_lv_barracks', 2); vm.run('oso_op_home', 0); check(vm.members[q] == {pk: 20}, '한도는 실제 병영 등급')
+    q = full(96); vm.s('oso_suspended', 1); vm.s('oso_lv_barracks', 2); b = total(); vm.run('oso_op_home', 0); check(vm.removed == [q] and rs(0, O.F_STATE) == O.ST_WAIT and vm.members[sh][rec] == 30 and total() == b, '정지 중 보충 복귀는 전부 요새로(A93)')
     # 3-4. P11 세이브의 순찰대: 지금 병력이 기본 인원
     setup(); q = form(); vm.tslots[(T[O.STORE], ro(0))] = 0; put(0, SIZE=99); vm.members[q] = {pk: 7, ps: 2}; vm.pos[q] = 130; vm.ops(tick)
     check(roster() == {pk: 7, ps: 2} and rs(0, O.F_SIZE) == 9 and rs(0, O.F_STATE) == O.ST_ACTIVE, f'P11 순찰대 이관 {roster()}')
@@ -2142,12 +2160,12 @@ def vm_p11_tests(out, cfg):
     for what in (dict(active=False), dict(pt=0)):      # (S-8) 죽었거나 다른 틀의 파티는 운영비에 넣지 않음
         setup(); q = form(); vm.run('oso_op_cost'); check(vm.regs[0] > 0, 'R23 운영비 준비'); vm.parties[q].update(what); vm.run('oso_op_cost'); check(vm.regs[0] == 0, f'R23 운영비 {what}: {vm.regs[0]}')
         form(1, r={ps: 10}); vm.run('oso_troop_wage', ps); w1 = vm.regs[0] * 10 * op['upkeep_pct'] // 100; vm.run('oso_op_cost'); check(vm.regs[0] == w1, f'R23 살아 있는 쪽만 {vm.regs[0]} {w1}')
-    for st, want, left in ((O.ST_REFILL, O.ST_ACTIVE, {pk: 10, ps: 10}), (O.ST_DISBAND, O.ST_NONE, None), (O.ST_RECALL, O.ST_UNPAID, None), (O.ST_RETREAT, O.ST_WAIT, None)):      # (O-1) 재건 중 복귀 도착: 병력·포로 인계
+    for st, want, left in ((O.ST_REFILL, O.ST_WAIT, None), (O.ST_DISBAND, O.ST_NONE, None), (O.ST_RECALL, O.ST_UNPAID, None), (O.ST_RETREAT, O.ST_WAIT, None)):      # (O-1) 재건 중 복귀 도착: 병력·포로 인계
         setup(); q = form(); put(0, STATE=st); vm.s(O.REBUILD_VAR, 5); vm.pos[q] = 100; vm.parties[q]['pris'] = {loot: 4}; vm.wounded[(q, pk)] = 3; foe(902, 104, 500); b = total(); vm.ops(tick)
         check(total() == b and vm.parties[sh]['pris'] == {loot: 4} and vm.parties[q]['pris'] == {} and vm.wounded[(sh, pk)] == 3 and rs(0, O.F_STATE) == want
               and (vm.members[q] == left if left else vm.removed == [q]), f'R23 재건 중 도착 {st}: 상태 {rs(0, O.F_STATE)} {vm.parties[sh]["pris"]}')
 
-    # ---------------- P19 R24: 순찰대 상태 x 사건의 빈칸. 지금 동작을 고정한다('결정 대기' 칸은 결정이 나면 바꾼다)
+    # ---------------- P19 R24: 순찰대 상태 x 사건의 빈칸. 지금 동작을 고정한다
     def snap(k=0):
         return [rs(k, f_) for f_ in range(O.OP_W)], roster(k), total(), copy.deepcopy(vm.parties.get(rs(k, O.F_PARTY), {})), vm.g('oso_funds')
 
@@ -2169,20 +2187,39 @@ def vm_p11_tests(out, cfg):
         check((rs(0, O.F_STATE), rs(0, O.F_PARTY), vm.g('oso_funds'), vm.g('oso_suspended')) == (O.ST_RECALL, q, 0, 0) and (vm.parties[q]['beh'], vm.parties[q]['obj'], ini(q)) == (1, sh, 100) and total() == b
               and any('운영비' in m and '모자라' in m for m in vm.msgs), f'R24 정산(미납) x {st}: {rs(0, O.F_STATE)}')
         vm.pos[q] = 100; vm.ops(tick); check((rs(0, O.F_STATE), rs(0, O.F_PARTY)) == (O.ST_UNPAID, 0) and total() == b and vm.parties[sh]['pris'] == {loot: 2}, f'R24 정산(미납) x {st} 도착')
-    # 결정 대기(R32): 미납 정산 때 재편성 대기(4)는 그대로이고, 자금이 없어도 다음 판단에 출동한다
-    at_(O.ST_WAIT); vm.pos[form(1)] = 130; vm.run('oso_upkeep'); vm.s('oso_funds', vm.regs[0]); vm.day = 14; vm.ops(daily); check((rs(0, O.F_STATE), rs(1, O.F_STATE)) == (O.ST_WAIT, O.ST_RECALL), 'R24 정산(미납) x 4')
-    vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE and vm.g('oso_funds') == 0, 'R24 미납 정산 뒤 재편성 대기의 출동')
+    # A92: 미납 정산 때 재편성 대기(4)도 운영비 대기(5)로. 다음 정산에서 낼 수 있으면 다시 재편성 대기
+    at_(O.ST_WAIT); r0 = roster(); vm.pos[form(1)] = 130; vm.run('oso_upkeep'); u = vm.regs[0]; vm.run('oso_op_rcost', 0); r1 = vm.regs[0]; vm.run('oso_op_cost'); c_ = vm.regs[0]; vm.s('oso_funds', u + c_ - 1); b = total(); vm.day = 14; vm.ops(daily)
+    check((rs(0, O.F_STATE), rs(0, O.F_PARTY), rs(1, O.F_STATE)) == (O.ST_UNPAID, 0, O.ST_RECALL) and roster() == r0 and total() == b, f'A92 정산(미납) x 4 {rs(0, O.F_STATE)}')
+    vm.s('oso_funds', 10 ** 6); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_UNPAID, 'A92 입금만으로는 나가지 않음')
+    vm.ops(daily); check(rs(0, O.F_STATE) == O.ST_UNPAID, 'A92 같은 날 다시 정산하지 않음')
+    vm.s('oso_funds', u + c_ + r1 - 1); vm.day = 21; vm.ops(daily); check((rs(0, O.F_STATE), rs(1, O.F_STATE)) == (O.ST_UNPAID, O.ST_REFILL), f'A92 한 주 운영비가 1 모자라면 그대로 {rs(0, O.F_STATE)}')
+    vm.run('oso_op_cost'); vm.s('oso_funds', u + vm.regs[0] + r1); vm.day = 28; vm.ops(daily); check(rs(0, O.F_STATE) == O.ST_WAIT, 'A92 다음 정산에서 풀림'); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE, 'A92 풀린 뒤 출동')
+    at_(O.ST_WAIT); vm.s('oso_funds', 10 ** 6); vm.pos[form(1)] = 130; vm.day = 14; vm.ops(daily); check((rs(0, O.F_STATE), rs(1, O.F_STATE)) == (O.ST_WAIT, O.ST_ACTIVE), 'A92 납부하면 재편성 대기 그대로')
+    at_(O.ST_WAIT); vm.pos[form(1)] = 130; vm.run('oso_upkeep'); u = vm.regs[0]; vm.run('oso_op_cost'); vm.s('oso_funds', u + vm.regs[0]); vm.day = 14; vm.ops(daily); check((rs(0, O.F_STATE), rs(1, O.F_STATE), vm.g('oso_funds')) == (O.ST_WAIT, O.ST_ACTIVE, 0), 'A92 딱 맞게 내고 0이 남아도 재편성 대기 그대로')
+    at_(O.ST_WAIT); vm.s('oso_funds', 0); vm.day = 14; vm.ops(daily); check(rs(0, O.F_STATE) == O.ST_WAIT and not any('운영비' in m for m in vm.msgs), 'A92 나가 있는 순찰대가 없으면 미납도 없음')
+    at_(O.ST_WAIT); put(2, PARTY=0, STATE=O.ST_NONE); vm.pos[form(1)] = 130; vm.s('oso_funds', 0); vm.day = 14; vm.ops(daily); check(rs(2, O.F_STATE) == O.ST_NONE, 'A92 없는 순찰대는 그대로')
+    for st in (O.ST_DISBAND, O.ST_NONE):      # 파티 없는 해산·없음은 건드리지 않음
+        at_(O.ST_WAIT); put(0, STATE=st); vm.pos[form(1)] = 130; vm.s('oso_funds', 0); vm.day = 14; vm.ops(daily); check(rs(0, O.F_STATE) == st, f'A92 상태 {st}는 그대로 {rs(0, O.F_STATE)}')
     # 정산(납부) x 2·3·7: 그대로
     for st in (O.ST_REFILL, O.ST_DISBAND, O.ST_RETREAT):
         q = at_(st); vm.run('oso_upkeep'); u = vm.regs[0]; vm.run('oso_op_cost'); c_ = vm.regs[0]; b = snap(); vm.day = 14; vm.ops(daily); a = snap()
         check(a[:4] == b[:4] and vm.g('oso_funds') == 10 ** 6 - u - c_ and (vm.parties[q]['beh'], vm.parties[q]['obj']) == (1, sh), f'R24 정산(납부) x {st}: {a[0]} {b[0]}')
     # 기능 끔 x 4: 출동하지 않음
     at_(O.ST_WAIT); vm.s('oso_off', 1); b = snap(); vm.ops(tick); check(snap() == b and not vm.msgs, 'R24 기능 끔 x 4'); vm.s('oso_off', 0); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE, 'R24 다시 켜면 출동')
-    # 재건 중 x 2 도착: 인계 뒤 다시 편성 — 결정 대기(R33). 정지·지휘부 등급 부족도 지금은 같다
+    # A93: 재건·정지·지휘부 등급 부족 x 2 도착: 전부 인계하고 재편성 대기. 조건이 풀리면 출동
+    held = '기사단 순찰대 1: 효과 정지나 재건, 지휘부 등급 때문에 재편성을 기다립니다. 병력은 주둔군에 있습니다.'
     for kw in ({O.REBUILD_VAR: 5}, dict(oso_suspended=1), dict(oso_lv_command=0)):
-        q = at_(O.ST_REFILL, 100); [vm.s(a_, b_) for a_, b_ in kw.items()]; vm.wounded[(q, ps)] = 4; b = total(); vm.ops(tick)
-        check((rs(0, O.F_STATE), rs(0, O.F_PARTY)) == (O.ST_ACTIVE, q) and vm.members[q] == {pk: 10, ps: 10} and not vm.wounded.get((q, ps)) and vm.parties[sh]['pris'] == {loot: 2} and vm.parties[q]['pris'] == {} and total() == b
-              and (vm.parties[q]['beh'], vm.parties[q]['obj']) == (3, t1), f'R24 {kw} x 2 도착: 인계 뒤 다시 편성 {rs(0, O.F_STATE)} {vm.members[q]}')
+        q = at_(O.ST_REFILL, 100); [vm.s(a_, b_) for a_, b_ in kw.items()]; vm.wounded[(q, ps)] = 4; vm.members[q][xb] = 3; vm.companions[q] += 3; b = total(); r0 = roster(); n_ = lg(); vm.ops(tick)
+        check((rs(0, O.F_STATE), rs(0, O.F_PARTY)) == (O.ST_WAIT, 0) and vm.removed == [q] and vm.wounded[(sh, ps)] == 4 and vm.parties[sh]['pris'] == {loot: 2} and total() == b and roster() == r0
+              and vm.msgs == [held] and lg() == n_ + 1 and last()[1] == 23 and not vm.members.get(N['p'].index(O.TEMP_PARTY)), f'A93 {kw} x 2 도착 {rs(0, O.F_STATE)} {vm.msgs}')
+        vm.msgs = []; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_WAIT and not vm.msgs, f'A93 {kw} 다음 판단에도 대기')
+        vm.s(O.REBUILD_VAR, 0); vm.s('oso_suspended', 0); vm.s('oso_lv_command', 3); vm.wounded.clear(); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE, f'A93 {kw} 풀리면 출동 {rs(0, O.F_STATE)}')
+    for lv_, k_, st in ((1, 0, O.ST_ACTIVE), (1, 1, O.ST_WAIT), (2, 1, O.ST_ACTIVE), (2, 2, O.ST_WAIT), (3, 2, O.ST_ACTIVE)):      # 허용 수 경계
+        setup(); q = form(k_); put(k_, STATE=O.ST_REFILL); vm.pos[q] = 100; vm.s('oso_lv_command', lv_); b = total(); vm.ops(tick); check(rs(k_, O.F_STATE) == st and total() == b, f'A93 지휘부 {lv_}등급 순찰대 {k_ + 1}: {rs(k_, O.F_STATE)}')
+    q = at_(O.ST_REFILL, 100); vm.members[sh] = {}; vm.companions[sh] = 0; vm.members[q] = {pk: 1}; vm.companions[q] = 1; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_WAIT and len(vm.msgs) == 1 and '채울 병력이 모자라' in vm.msgs[0], f'A93 병력 부족 문구는 그대로 {vm.msgs}')
+    q = at_(O.ST_RECALL, 100); vm.s('oso_suspended', 1); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_UNPAID and len(vm.msgs) == 1 and '운영비' in vm.msgs[0], f'A93 운영비 복귀 문구는 그대로 {vm.msgs}')
+    for kw in (dict(oso_suspended=1), {O.REBUILD_VAR: 5}):      # 요새 옆 보충(임무 중)은 그대로
+        q = at_(O.ST_ACTIVE, 101); [vm.s(a_, b_) for a_, b_ in kw.items()]; vm.members[q][pk] = 8; vm.companions[q] = 18; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE and vm.members[q][pk] == 10, f'A93 임무 중 {kw}')
     # 강한 적 접근 x 5: 변화 없음
     for x_ in (100, 101, 108):
         at_(O.ST_UNPAID); foe(902, x_, 500); b = snap(); n_ = lg(); vm.ops(tick); vm.ops(tick); check(snap() == b and lg() == n_ and not vm.msgs and not vm.removed, f'R24 강한 적 접근 x 5: 거리 {x_ - 100}')
@@ -2197,7 +2234,7 @@ def vm_p11_tests(out, cfg):
     # 편성 버튼 x 7: 거부(화면에 버튼이 없고, 스크립트도 거부)
     q = at_(O.ST_RETREAT); b = snap(); load(); check(ov(13) == -1 and ov(14) == -1 and ov(15) != -1, 'R24 편성 버튼 x 7: 버튼 없음'); vm.msgs = []; vm.run('oso_op_form', 0)
     check(vm.regs[0] == 0 and snap() == b and len(vm.msgs) == 1 and vm.msgs[0].startswith('편성할 수 없습니다') and len([x for x in vm.parties.values() if x['pt'] == ptid]) == 1, f'R24 편성 버튼 x 7: 거부 {vm.msgs}')
-    # 인원 선택 저장 x 2·4·7: 기본 인원만 바뀐다. 복귀·후퇴 중에 요새 옆에서 저장해도 바로 맞추지 않는 것은 결정 대기(R37)
+    # 인원 선택 저장 x 2·4·7: 기본 인원만 바뀐다. 복귀·후퇴 중에는 요새 옆에서 저장해도 바로 맞추지 않는다(A97)
     for st in (O.ST_REFILL, O.ST_WAIT, O.ST_RETREAT):
         for x_ in (130, 101):
             at_(st, x_); b = snap(); open_(); vm.members[R] = {xb: 12}; vm.companions[R] = 12; vm.ops(head); a = snap()
@@ -2887,7 +2924,7 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); check((Q[0], Q[389], len(O.TEXTS)) == ('opt_hq', 'qty_50', 390) and Q[-5:] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
+    Q = list(oso_strings(out)); check((Q[0], Q[389], len(O.TEXTS)) == ('opt_hq', 'qty_50', 390) and Q[-7:] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
     check(O.NEW_SCRIPTS[-3:] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan'], 'P19 새 스크립트는 목록 끝에만')
 
     # ---- R20 재고 넣기: 옮길 것이 없으면 알림
@@ -3047,6 +3084,15 @@ def vm_probe_tests(out, cfg):
         # 되돌릴 것이 없는 새 세이브(순찰대·창고 물건·포로 없음)에서도
         sh, mp, S1, q = probe_world(vm, True); vm.inv = {}; del vm.parties[q]; vm.parties[sh]['pris'] = {}; vm.tslots = {k: x for k, x in vm.tslots.items() if not (k[0] == S1 and 500 <= k[1] < 850)}; vm.ops(M['menu_stronghold.mno_oso5_t19'])
         check((probe_result(vm) or ())[:4] == (14, 14, 0, 1), f't19 빈 세이브: {vm.msgs[-1]}')
+        # t20: 같은 틀. 전부 통과하고 되돌린다
+        d20, M20, o20 = probe_build(out, 't20,b20', tmp); check(o20 == ['mno_oso5_t20', 'mno_oso5_b20'], f'선택지 {o20}'); v19, vm = vm, VM(d20)
+        for reuse in (True, False):
+            sh, mp, S1, q = probe_world(vm, reuse); keep = lambda: ({k: sorted(m.items()) for k, m in vm.members.items() if k in (sh, mp, q) and m}, dict(vm.parties[sh]['pris']), {k: x for k, x in vm.tslots.items() if x and not (k[0] == S1 and k[1] < 100)},  # noqa: E731
+                                                                    {n: vm.g(n) for n in vm.N['var'] if n.startswith('oso_') and n != 'oso_ui_open'}, vm.gold, vm.mainp, vm.g(O.REBUILD_VAR), {k: list(x) for k, x in vm.inv.items()})
+            own = set(vm.parties); b = keep(); vm.ops(M20['menu_stronghold.mno_oso5_t20']); r = probe_result(vm); a = keep()
+            check(r is not None and r[:3] == (10, 10, 0), f't20 {reuse}: {vm.msgs[-1]}'); diff = [j for j, (x, y) in enumerate(zip(a, b)) if x != y]; check(not diff, f't20 되돌리지 않은 것 {diff} {[(a[j], b[j]) for j in diff][:1]}')
+            left = [x for x in vm.parties if x not in own and vm.parties[x].get('active', True) and x >= 1000]; check(not left, f't20 남은 시험 파티 {left}')
+        vm = v19
         # retch: 판단 한 번 뒤 상태 7, 대피 거점 없음, 적이 순찰대를 쫓음
         sh, mp, S1, q = probe_world(vm); vm.ops(M['menu_stronghold.mno_oso5_retch']); q, e = vm.tslots[(S1, 500)], vm.tslots[(S1, 98)]
         check((vm.tslots[(S1, 508)], vm.tslots.get((S1, 513), 0)) == (O.ST_RETREAT, 0) and (vm.parties[e]['beh'], vm.parties[e].get('obj')) == (O.AI_ATTACK, q) and (vm.parties[q]['beh'], vm.parties[q]['obj']) == (1, sh)

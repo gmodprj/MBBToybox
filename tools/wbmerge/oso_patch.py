@@ -205,6 +205,7 @@ PANEL_FRAME, PANEL_FILL, PANEL_TEXT = 0x000000, 0x140C06, 0xF0E6D2
 FUNDS_CAP = 1000000000
 AMOUNTS = [1000, 10000, 100000, 1000000]
 QTYS = [1, 5, 10, 25, 50]
+DONE_CHECK = ['call_script oso_validate 0', 'try_begin', 'eq reg0 0', 'call_script oso_build_check', 'end_try']      # P20(A96) 본부·시설 화면을 열 때도 완공 확인
 CONFIRM_SLOTS = (90, 91)       # 확인 패널 확인·취소(모집·재정 공용)
 OPEN_BUTTON = (860, 680)       # 모드 옵션 오른쪽 위(A34). 아래 줄은 'pandol 기능'(200, 24)·'완료'(500, 24)·'Pendor Tweaks'(800, 24)
 SH = 'p_snake_stronghold'
@@ -476,11 +477,13 @@ TEXTS = [
 ] + [(f'f_{k}', v) for k, v in FEATURES] + [(f'fn_{f}', FAC_NAMES[f]) for f in FACILITIES] + \
     [(f'grade_{i}', g) for i, g in enumerate(GRADE_NAMES)] + [(f'amt_{a}', f'{a:,}') for a in AMOUNTS] + [(f'qty_{q}', str(q)) for q in QTYS]
 
-# P19에서 더한 문구. 문구 번호가 밀리지 않게 목록 맨 끝(설정 문구 뒤)에 둔다
+# P19·P20에서 더한 문구. 문구 번호가 밀리지 않게 목록 맨 끝(설정 문구 뒤)에 둔다
 TEXTS_END = [('op_susp', '유지비 부족: 새로 편성하거나 자동 출동하지 않습니다'), ('ap_cap_now', '현재 {reg1} 디나르'),
              ('cfg_cf_page', '이 쪽의 값을 기본값으로 되돌립니다.^모든 세이브가 함께 쓰는 파일에 저장됩니다.'),
              ('cfg_cf_all', '{reg1}쪽 모든 값을 기본값으로 되돌립니다.^모든 세이브가 함께 쓰는 파일에 저장됩니다.'),
-             ('stk_none', '소지품에 창고로 옮길 물건이 없습니다. (분류: {s1})')]
+             ('stk_none', '소지품에 창고로 옮길 물건이 없습니다. (분류: {s1})'),
+             ('op_held', '기사단 순찰대 {reg1}: 효과 정지나 재건, 지휘부 등급 때문에 재편성을 기다립니다. 병력은 주둔군에 있습니다.'),
+             ('set_note2', '나가 있는 기사단 순찰대는 그대로 남고, 다시 켤 때까지 복귀와 보충, 정산을 하지 않습니다.')]
 
 
 def load_json(path):
@@ -1043,7 +1046,7 @@ def p5_scripts(cfg, lim):
              *names(':l0', 1), 'assign reg1 :l1', 'assign reg2 :l3', 'display_message qstr_oso_fc_started 4474111', 'assign :l9 1',
              'end_try', 'assign reg0 :l9']
     cancel = ['assign :l9 0', 'try_begin', 'gt oso_build_fac 0',
-              f'store_mul :l0 oso_build_paid {refund}', 'val_div :l0 100', f'store_sub :l1 {FUNDS_CAP} oso_funds', 'val_min :l0 :l1', 'val_max :l0 0', 'val_add oso_funds :l0',
+              f'store_mul :l0 oso_build_paid {refund}', 'val_div :l0 100', f'store_sub :l1 {FUNDS_CAP} oso_funds', 'val_min :l0 :l1', 'val_max :l0 0', 'val_add oso_funds :l0', 'val_add oso_wk_in :l0',      # A98
               f'call_script oso_log {LOG_KINDS["build_cancel"]} oso_build_fac oso_build_lv :l0',
               'assign oso_build_fac 0', 'assign oso_build_lv 0', 'assign oso_build_paid 0', 'assign oso_build_done 0',
               'assign reg1 :l0', 'display_message qstr_oso_fc_canceled 4474111', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
@@ -1091,8 +1094,11 @@ def p5_scripts(cfg, lim):
               'assign reg1 :l1', 'display_message qstr_oso_op_paid 4474111',
               ELSE, 'assign :l6 0', f'call_script oso_log {LOG_KINDS["op_unpaid"]} 0 0 :l1', 'assign reg1 :l1', 'display_message qstr_oso_op_unpaid 16732240', 'end_try',
               # 못 냈으면 해산 중이 아닌 순찰대를 불러 운영비 대기로, 냈으면 부르던 순찰대를 보충 복귀로 되돌린다(A64)
-              f'try_for_range :l2 0 {OP_MAX}', f'store_mul :l3 :l2 {OP_W}', f'val_add :l3 {OP_BASE}', f'troop_get_slot :l4 {STORE} :l3', 'gt :l4 0',
+              f'try_for_range :l2 0 {OP_MAX}', f'store_mul :l3 :l2 {OP_W}', f'val_add :l3 {OP_BASE}', f'troop_get_slot :l4 {STORE} :l3',
               f'val_add :l3 {F_STATE}', f'troop_get_slot :l5 {STORE} :l3',
+              # P20(A92): 못 냈으면 재편성 대기(파티 없음)도 운영비 대기로
+              'try_begin', 'eq :l6 0', 'eq :l4 0', f'eq :l5 {ST_WAIT}', f'troop_set_slot {STORE} :l3 {ST_UNPAID}', 'end_try',
+              'gt :l4 0',
               'try_begin', 'eq :l6 0', f'!eq :l5 {ST_DISBAND}', f'troop_set_slot {STORE} :l3 {ST_RECALL}', 'call_script oso_op_set_ai :l2',
               ELSE, 'eq :l6 1', f'eq :l5 {ST_RECALL}', f'troop_set_slot {STORE} :l3 {ST_REFILL}', 'call_script oso_op_set_ai :l2', 'end_try',
               'end_try', ELSE, 'assign :l6 1', 'end_try',
@@ -1603,10 +1609,12 @@ def p11_scripts(cfg):
             *redo(':l2', ':l13', ':l14', ':l18', ':l15'), f'party_add_members {TEMP_PARTY} :l13 :l16',
             'try_begin', 'gt :l17 0', f'party_wound_members {TEMP_PARTY} :l13 :l17', 'end_try', 'end_try', 'end_try',
             f'call_script oso_xfer_all :l2 {SH}', *put(':l1', F_SAFE, 0, ':l5'),
+            # P20(A93): 자동 출동과 같은 조건(쓸 수 있음, 정지 아님, 지휘부 허용 수)일 때만 다시 편성
+            'assign :l19 0', 'try_begin', 'call_script oso_validate 0', 'eq reg0 0', 'call_script oso_op_allowed', 'gt reg0 :l0', 'assign :l19 1', 'end_try',
             'try_begin', f'eq :l3 {ST_DISBAND}', 'remove_party :l2', 'call_script oso_op_clear :l0',
             ELSE, f'eq :l3 {ST_RETREAT}', 'remove_party :l2', *put(':l1', F_PARTY, 0, ':l5'), *put(':l1', F_STATE, ST_WAIT, ':l5'),
             f'call_script oso_log {LOG_KINDS["op_shelter"]} 0 :l8 0', 'store_add reg1 :l0 1', 'display_message qstr_oso_op_sheltered 4474111',
-            ELSE, f'!eq :l3 {ST_RECALL}', 'call_script oso_op_avail :l0', 'ge reg0 reg1', 'call_script oso_op_pick :l0 :l2', 'assign :l4 reg0',
+            ELSE, f'!eq :l3 {ST_RECALL}', 'eq :l19 1', 'call_script oso_op_avail :l0', 'ge reg0 reg1', 'call_script oso_op_pick :l0 :l2', 'assign :l4 reg0',
             f'party_get_num_companion_stacks :l10 {TEMP_PARTY}', 'try_for_range :l11 0 :l10', f'party_stack_get_troop_id :l13 {TEMP_PARTY} :l11',
             f'party_stack_get_size :l14 {TEMP_PARTY} :l11', f'party_stack_get_num_wounded :l15 {TEMP_PARTY} :l11',
             'call_script oso_barracks_limit', f'party_get_num_companions :l16 {SH}', 'store_sub :l17 reg0 :l16', 'val_max :l17 0', 'val_min :l17 :l14',
@@ -1619,7 +1627,7 @@ def p11_scripts(cfg):
             ELSE, f'call_script oso_xfer_all {TEMP_PARTY} {SH}', 'remove_party :l2', *put(':l1', F_PARTY, 0, ':l5'), 'store_add reg1 :l0 1',
             f'call_script oso_log {LOG_KINDS["op_wait"]} 0 0 0',
             'try_begin', f'eq :l3 {ST_RECALL}', *put(':l1', F_STATE, ST_UNPAID, ':l5'), 'display_message qstr_oso_op_unpaidw 16732240',
-            ELSE, *put(':l1', F_STATE, ST_WAIT, ':l5'), 'display_message qstr_oso_op_waiting 16732240', 'end_try',
+            ELSE, *put(':l1', F_STATE, ST_WAIT, ':l5'), 'try_begin', 'eq :l19 1', 'display_message qstr_oso_op_waiting 16732240', ELSE, 'display_message qstr_oso_op_held 16732240', 'end_try', 'end_try',
             'end_try', 'end_try']
     # <번호>: 전멸 — 파티 번호와 대피 거점을 지우고 정비 기간·재편성 대기(부르던 중이면 운영비 대기, 해산 중이면 완전 해체)
     lose = ['store_script_param_1 :l0', *base(':l0', ':l1'), *get(':l1', F_STATE, ':l3'),
@@ -1905,7 +1913,7 @@ def p5_presentation(cfg, mesh, text, place, keep):
         'try_begin', f'eq {reg_from} {i}', f'str_store_string {s_to} qstr_oso_fn_{f}', 'end_try')]
     gname = lambda reg_from, s_to: [x for i in range(len(GRADE_NAMES)) for x in (  # noqa: E731
         'try_begin', f'eq {reg_from} {i}', f'str_store_string {s_to} qstr_oso_grade_{i}', 'end_try')]
-    load = [*head('fc_title'), *reset([sl(k) for k in range(0, 20)] + [ok_s, cancel_s]),
+    load = [*head('fc_title'), *DONE_CHECK, *reset([sl(k) for k in range(0, 20)] + [ok_s, cancel_s]),
             f'val_clamp oso_fc_sel 1 {n + 1}',
             'call_script oso_upkeep', 'assign reg1 reg0', *text('fc_upkeep', 560, 640),
             'try_begin', '!eq oso_suspended 0', *text('fc_susp', 560, 600), 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
@@ -2560,7 +2568,7 @@ def build(src, out, cfg, layout=None):
 
     trig = lambda iv, lines, w: f'{iv}  ' + ' '.join(block_tokens(asm(lines, w))) + ' '  # noqa: E731
     # 본부: 머리(기사단·자금·주둔), 요약, 대분류 5개와 고른 분류의 기능 버튼(모두 13개), 상태 줄, 요새 메뉴로
-    hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
+    hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *DONE_CHECK,
           'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
           *text('hq_title', 500, 690, TF_CENTER | TF_OUTLINE),
           'str_store_faction_name 1 :l12', *text('hq_head', 60, 640),
@@ -2617,6 +2625,7 @@ def build(src, out, cfg, layout=None):
                'store_sub :l0 1 oso_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
                *text('set_on', 290, 555),
                *text('set_note', 250, 500), 'position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size reg20 1',
+               *text('set_note2', 250, 470), 'position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size reg20 1',      # P20(A94)
                'create_game_button_overlay reg20 qstr_oso_set_cfg', *place(500, 400), *keep(32),
                'create_game_button_overlay reg20 qstr_oso_set_done', *place(500, 24), *keep(31)]
     back = f'start_presentation {HOOK_PRSNT}'
