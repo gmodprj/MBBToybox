@@ -32,8 +32,8 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'qst_full3')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
-CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt'}
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'p16_base_txt')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
+CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt'}
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
 ORDERS = [
@@ -324,7 +324,7 @@ class VM:
             elif n == 'party_set_ai_patrol_radius':
                 self.parties[self.ix(v(0))]['rad'] = v(1)
             elif n == 'party_get_num_prisoner_stacks':
-                self.put(a[0], len(self.parties[self.ix(v(1))]['pris']), loc)
+                self.put(a[0], len(self.parties.get(self.ix(v(1)), {}).get('pris', {})), loc)
             elif n == 'party_prisoner_stack_get_troop_id':
                 self.put(a[0], list(self.parties[self.ix(v(1))]['pris'])[v(2)], loc)
             elif n == 'party_prisoner_stack_get_size':
@@ -464,7 +464,7 @@ def blocks(d):
     return out
 
 
-HOOKS = {('menus', 'menu_stronghold', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1),
+HOOKS = {('scripts', 'uis_balance', 1), ('scripts', 'uis_pay', 1), ('menus', 'menu_stronghold', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1),
          ('presentations', 'prsnt_mod_options', 1), ('presentations', 'prsnt_mod_options', 3)}
 
 
@@ -484,6 +484,8 @@ def identity_tests(src, out):
     changed = [k for k in A if k in B and A[k] != B[k]]
     check(set(changed) == HOOKS, f'바뀐 원본 블록이 훅과 다르다: {sorted(set(changed) ^ HOOKS)[:6]}')
     for k in changed:
+        if k[1] in ('uis_balance', 'uis_pay'):      # P16: 통째로 바꿈
+            continue
         if k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 4개, 나머지는 원본 그대로
             check(B[k][:2] == A[k][:2] and B[k][6:] == A[k][2:] and len(B[k]) == len(A[k]) + 4, f'{k}: 원본 연산이 그대로 있지 않다')
         else:
@@ -491,9 +493,13 @@ def identity_tests(src, out):
             check(B[k][lead:lead + len(A[k])] == A[k], f'{k}: 원본 연산이 앞에 그대로 있지 않다')
     new = sorted({(f, w) for f, w, _ in B if (f, w, 1) not in A})
     expect = {('scripts', n) for n in O.NEW_SCRIPTS} | {('presentations', p) for p in O.NEW_PRSNT} | \
-             {('menus', 'menu_stronghold.mno_oso_hq'), ('menus', 'menu_stronghold.mno_oso_garrison')} | \
+             {('conversation', O.DLG_ID)} | {('menus', 'menu_stronghold.mno_oso_hq'), ('menus', 'menu_stronghold.mno_oso_garrison')} | \
              {('simple_triggers', f'simple_triggers#{n_simple(src) + k}') for k in (0, 1)}
     check(set(new) == expect, f'새 블록이 예상과 다르다: {sorted(set(new) ^ expect)}')
+    CA, CB = (read_lines(os.path.join(x, 'conversation.txt')) for x in (src, out)); CA = [x for x in CA if x.strip()]; CB = [x for x in CB if x.strip()]
+    check(CB[2:len(CA)] == CA[2:] and len(CB) == len(CA) + 1 and CB[-1].split()[0] == O.DLG_ID and int(CB[1]) == len(CB) - 2, '대화 줄은 끝에 하나만')
+    sib, new_ = next(x.split() for x in CA if x.split()[:1] == [O.DLG_FROM]), CB[-1].split()
+    check(new_[1:3] == sib[1:3] == ['66731', '1840'] and new_[-1] == 'NO_VOICEOVER', f'대화 화자·상태 {new_[:3]}')
     NA, NB = load_names(src), load_names(out)
     check(NB['var'][:len(NA['var'])] == NA['var'], '기존 변수 번호가 바뀌었다')
     check('pf_var_layout_v2' in NA['var'] and NB['var'].index('pf_var_layout_v2') == NA['var'].index('pf_var_layout_v2'),
@@ -1639,6 +1645,7 @@ def vm_p11_tests(out, cfg):
 
     def setup(lv=3, g=None, w=None, funds=10 ** 6, kingdom=K1):
         world(vm, pk); vm.s('oso_version', 2); vm.s('oso_funds', funds); vm.s('oso_lv_command', lv); vm.s('oso_lv_barracks', 1)
+        vm.s('oso_c_op_cav', 100); vm.s('oso_c_op_arc', 100)
         vm.s('oso_c_op_rest', 0); vm.s('players_kingdom', kingdom); vm.day = 10; vm.s('oso_last_day', 10)
         g = dict(g or {pk: 50, ps: 80, xb: 30, rec: 20})
         vm.members = {sh: g}; vm.companions = {sh: sum(g.values())}; vm.wounded = {(sh, k): x for k, x in (w or {}).items()}
@@ -1831,6 +1838,31 @@ def vm_p11_tests(out, cfg):
     q = ret_(); vm.ops(tick); vm.parties[q]['active'] = False; vm.ops(tick); check(rs(0, O.F_SAFE) == 0 and rs(0, O.F_STATE) == O.ST_WAIT, '전멸하면 대피 거점 지움')
     put(0, SAFE=c2_); vm.run('oso_op_form', 0); check(rs(0, O.F_PARTY) and rs(0, O.F_SAFE) == 0, '편성하면 대피 거점 지움'); put(0, SAFE=c2_); vm.run('oso_op_clear', 0); check(rs(0, O.F_SAFE) == 0, '해산하면 대피 거점 지움')
     q = ret_(O.ST_DISBAND); vm.ops(tick); b = total(); vm.pos[q] = 100; vm.ops(tick); check(vm.removed == [q] and total() == b and rs(0, O.F_SAFE) == 0, '대피 뒤 해산')
+    # 3-10. 병과 가중치(A83)
+    setup(); q = form(r={pk: 10}); vm.s('oso_c_op_cav', 130); vm.s('oso_c_op_arc', 110); vm.members[q] = {pk: 10, ps: 7, xb: 3}; vm.cls = {pk: 2, ps: 0, xb: 1}; vm.wounded[(q, xb)] = 1
+    vm.run('oso_op_power', q); check(vm.regs[0] == 10 * vm.level[pk] * 130 // 100 + 7 * vm.level[ps] + 2 * vm.level[xb] * 110 // 100, f'가중 전투력 {vm.regs[0]}')
+    set_roster(0, {pk: 10, xb: 3}); vm.run('oso_op_rpower', 0); check(vm.regs[0] == 10 * vm.level[pk] * 130 // 100 + 3 * vm.level[xb] * 110 // 100, '기본 인원 가중')
+    foe(902, 131, 4, t=xb); vm.run('oso_op_group', 902); check(vm.regs[0] == 4 * vm.level[xb] * 110 // 100, '무리도 가중')
+    # 3-11. 구출 병력과 주둔 한도(A84): 1등급 400명
+    lim1 = cfg['facilities']['barracks']['limit']['1']
+    def full(n_, st=O.ST_REFILL, w=0):
+        setup(g={pk: 60, ps: 340 - 0}); q_ = form(r={pk: 20}); vm.members[sh] = {pk: n_, ps: 300}; vm.companions[sh] = n_ + 300
+        vm.members[q_] = {pk: 20, rec: 30}; vm.companions[q_] = 50; vm.wounded[(q_, rec)] = w; put(0, STATE=st); vm.pos[q_] = 100; vm.parties[q_]['pris'] = {loot: 2}; return q_
+    q = full(90, w=12); b = total(); vm.run('oso_op_home', 0)
+    check(vm.members[q] == {pk: 20, rec: 20} and vm.companions[sh] == lim1 and vm.members[sh][rec] == 10 and vm.wounded[(sh, rec)] == 10 and vm.wounded[(q, rec)] == 2 and total() == b
+          and not vm.members.get(N['p'].index(O.TEMP_PARTY)) and vm.parties[sh]['pris'] == {loot: 2} and rs(0, O.F_STATE) == O.ST_ACTIVE, f'보충 복귀: 남은 자리 10명만 {vm.members[q]} {vm.members[sh]} {total()} {b}')
+    q = full(100); b = total(); vm.run('oso_op_home', 0); check(vm.members[q] == {pk: 20, rec: 30} and vm.companions[sh] == lim1 and total() == b, '자리 없으면 전부 데리고 있음')
+    q = full(10); b = total(); vm.run('oso_op_home', 0); check(vm.members[q] == {pk: 20} and vm.members[sh][rec] == 30 and total() == b, '자리가 있으면 전부 넘김')
+    q = full(90); vm.members[q] = {pk: 35}; vm.companions[q] = 35; b = total(); vm.run('oso_op_home', 0); check(vm.members[q] == {pk: 25} and vm.companions[sh] == lim1 and total() == b, f'기본 인원을 넘는 같은 병종도 {vm.members[q]}')
+    for st in (O.ST_DISBAND, O.ST_RETREAT, O.ST_RECALL):
+        q = full(95, st); b = total(); vm.run('oso_op_home', 0); check(vm.removed == [q] and total() == b and vm.members[sh][rec] == 30, f'파티가 없어지는 복귀({st})는 전부 요새로')
+    q = full(95); vm.members[q] = {rec: 30}; vm.companions[q] = 30; vm.members[sh] = {ps: 395}; vm.companions[sh] = 395; b = total(); vm.run('oso_op_home', 0)
+    check(vm.removed == [q] and vm.members[sh][rec] == 30 and total() == b and rs(0, O.F_STATE) == O.ST_WAIT and not vm.members.get(N['p'].index(O.TEMP_PARTY)), '재편성 대기가 되면 전부 요새로')
+    q = full(96, O.ST_ACTIVE, w=6); b = total(); vm.run('oso_op_near', 0); check(vm.members[q] == {pk: 20, rec: 26} and vm.wounded[(q, rec)] == 2 and vm.wounded[(sh, rec)] == 4 and vm.companions[sh] == lim1 and total() == b, f'요새 옆 반납도 남은 자리만 {vm.members[q]}')
+    vm.members[sh][ps] = 200; vm.companions[sh] -= 100; b = total(); vm.run('oso_op_near', 0); check(vm.members[q] == {pk: 20} and total() == b, '자리가 나면 넘김')
+    q = full(96, O.ST_ACTIVE); vm.s('oso_suspended', 1); vm.s('oso_lv_barracks', 2); vm.run('oso_op_near', 0); check(vm.members[q] == {pk: 20}, '요새 옆 반납 한도도 실제 병영 등급')
+    q = full(130, O.ST_ACTIVE); b = total(); vm.run('oso_op_near', 0); check(vm.members[q] == {pk: 20, rec: 30} and total() == b, '이미 한도를 넘었으면 넘기지 않음')
+    q = full(96); vm.s('oso_suspended', 1); vm.s('oso_lv_barracks', 2); vm.run('oso_op_home', 0); check(vm.members[q] == {pk: 20}, '한도는 실제 병영 등급')
     # 3-4. P11 세이브의 순찰대: 지금 병력이 기본 인원
     setup(); q = form(); vm.tslots[(T[O.STORE], ro(0))] = 0; put(0, SIZE=99); vm.members[q] = {pk: 7, ps: 2}; vm.pos[q] = 130; vm.ops(tick)
     check(roster() == {pk: 7, ps: 2} and rs(0, O.F_SIZE) == 9 and rs(0, O.F_STATE) == O.ST_ACTIVE, f'P11 순찰대 이관 {roster()}')
@@ -2011,6 +2043,68 @@ def vm_p15_tests(out, cfg):
     ar(); check(not any('임금이 무료' in x for x in load(O.RECRUIT)), '유료면 안내 없음'); vm.s('oso_confirm', 1); vm.s('oso_rc_qty', 1); load(O.RECRUIT); check(all(ov(k) == -1 for k in range(53, 58)), '패널이 뜨면 본문 없음')
 
 
+# ---------------------------------------------------------------- 3-P16. 상점 지불·말 상한·대화·훈련 담당자
+def vm_p16_tests(out, cfg):
+    print('[3-P16] 해석기: 상점 지불, 말 값 상한, 관리인 대화, 훈련 담당자')
+    import uis_patch as U
+    vm = VM(out); T, N = vm.trp, vm.N; P = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations' and w in (O.TRAINING, O.FACILITY):
+            P.setdefault(w, []).append(ops)
+    head = next(ops for f, w, ops in pa.walk(out) if f == 'menus' and w == 'menu_stronghold')
+    sh, mp, fac = N['p'].index(O.SH), N['p'].index('p_main_party'), cfg['facilities']
+    pk, pl = T['trp_phoenix_knight'], T['trp_player']; ov = lambda k: vm.tslots[(T[O.STORE], k)]  # noqa: E731
+    us = lambda k: vm.tslots.get((T[U.T], U.SLOT[k]), 0)  # noqa: E731
+    load = lambda n: (vm.overlays.clear(), setattr(vm, 'next_ov', 0), setattr(vm, 'opened', []), vm.ops(P[n][0]), [o[1] for o in vm.overlays.values() if o[1]])[-1]  # noqa: E731
+
+    def setup(**lv):
+        world(vm, pk); vm.s('oso_version', 3); vm.s('oso_funds', 1000); vm.gold = 500; vm.day = 10; vm.msgs = []
+        for f in O.FACILITIES:
+            vm.s(f'oso_lv_{f}', lv.get(f, fac[f]['start']))
+        vm.members = {sh: {pk: 10}, mp: {}}; vm.companions = {sh: 10, mp: 0}; vm.parties = {sh: dict(pt=-1, slots={}, pris={})}
+    # 1. 지불(A80)
+    setup(); vm.run('uis_balance', 0); check(vm.regs[0] == 500, '잔액: 소지금'); vm.run('uis_balance', 1); check(vm.regs[0] == 1000, '잔액: 기사단 자금')
+    vm.tslots[(T[U.T], U.SLOT['lock'])] = 2; vm.run('uis_pay', 1, 300)
+    check(vm.regs[0] == 1 and vm.g('oso_funds') == 700 and vm.g('oso_wk_out') == 300 and vm.gold == 500 and [vm.tslots[(T[O.STORE], O.LOG_SLOT + 1 + j)] for j in range(5)] == [10, 28, 0, 2, 300], '자금 지불·장부·기록')
+    vm.run('uis_pay', 1, 701); check(vm.regs[0] == 0 and vm.g('oso_funds') == 700 and vm.gold == 500 and vm.g('oso_wk_out') == 300, '자금이 모자라면 무변경')
+    vm.run('uis_pay', 1, 700); check(vm.regs[0] == 1 and vm.g('oso_funds') == 0, '딱 맞는 자금')
+    vm.run('uis_pay', 0, 200); check(vm.regs[0] == 1 and vm.gold == 300 and vm.g('oso_funds') == 0, '소지금 지불')
+    # 2. 상점 열기 인자(A80·A81)
+    for k, lv, cap in (('stable', 1, 3000), ('stable', 2, 0), ('supply', 1, 0), ('supply', 2, 0)):
+        setup(**{k: lv}); vm.tslots[(T[U.T], U.SLOT['pay'])] = 1; vm.tslots[(T[U.T], U.SLOT['cap'])] = 77; vm.run('oso_open_shop', O.FACILITIES.index(k) + 1)
+        check((us('funds'), us('pay'), us('cap')) == (1, 0, cap) and vm.opened == [U.PRSNT], f'{k} {lv}등급 인자 {us("funds"), us("pay"), us("cap")}')
+    setup(stable=1); vm.s('oso_c_stable_cap', 1234); vm.run('oso_open_shop', 5); check(us('cap') == 1234, '말 상한 설정값')
+    for lv, c, want in ((1, 3000, '말 상점 1단계 (값 3000 이하의 말)'), (1, 0, '말 상점 1단계 (값 제한 없음)'), (2, 3000, '말 상점 2단계 (값 제한 없음, 10% 할인)')):
+        setup(); vm.s('oso_c_stable_cap', c); vm.run('oso_fac_effect', 5, lv); check(vm.strs[4] == want, f'효과 문구 {vm.strs[4]}')
+    # 3. 관리인 대화(A82)
+    t = next(x.split() for x in read_lines(os.path.join(out, 'conversation.txt')) if x.split()[:1] == [O.DLG_ID])
+    cond, j = parse_block(t, 3); cons, e = parse_block(t, j + 2); check(t[j].translate(_RESTORE).encode('latin-1').decode('utf-8').replace('_', ' ').replace('{!}', '') == '기사단 본부를 열어 주게.' and t[j + 1] == '6', f'대화 글·다음 상태 {t[j + 1]}')
+    setup(); check(vm.cond(cond), '사용 가능하면 보임'); vm.s('oso_off', 1); check(not vm.cond(cond), '꺼져 있으면 없음'); setup(); vm.s(O.REBUILD_VAR, 3); check(not vm.cond(cond), '재건 중에는 없음')
+    setup(); check([REV[c & 0x3FFFFFFF] for c, _ in cons] == ['troop_set_slot', 'jump_to_menu', 'finish_mission'], '대화 결과 연산'); vm.ops(cons[:2])
+    check(ov(O.HQ_REQ) == 1 and vm.jumped == ['menu_stronghold'], '요청 + 요새 메뉴'); vm.opened = []; vm.ops(head); check(vm.opened == [O.HQ] and ov(O.HQ_REQ) == 0, '메뉴 머리가 본부를 엶')
+    vm.opened = []; vm.ops(head); check(vm.opened == [], '한 번만')
+    # 4. 훈련 담당자(A85)
+    heroes = [i for i in sorted(vm.level) if vm.flags.get(i, 0) & 16 and i > 5 and i != pl][:4]; h1, h2, h3, h4 = heroes
+    sk = [x.split()[0] for x in read_lines(os.path.join(out, 'skills.txt')) if x.startswith('skl_')].index('skl_trainer'); xp = fac['training']['xp_per_level']
+
+    def setup4():
+        setup(training=2); vm.members[mp] = {pl: 1, h1: 1, pk: 30, h2: 1, h3: 1}
+        for h in (h1, h3, h4, pl):
+            vm.tslots[(h, 2)] = 5
+        vm.skill = {sk: 6, (19 << TAG_SHIFT) | sk: 6}
+    setup4(); vm.run('oso_trainer'); check((vm.regs[0], vm.regs[2]) == (0, 0), '담당자 없음'); vm.run('oso_train'); check(vm.xp == [(sh, 2 * xp, 0)], '담당자 없으면 그대로')
+    setup4(); vm.s('oso_tr_npc', h1); vm.run('oso_trainer'); check([vm.regs[k] for k in (0, 1, 2)] == [30, 6, 1], f'담당자 {[vm.regs[k] for k in (0, 1, 2)]}'); vm.run('oso_train'); check(vm.xp == [(sh, 2 * xp * 130 // 100, 0)], f'경험치 +30% {vm.xp}')
+    vm.s('oso_c_training_npc', 10); vm.run('oso_trainer'); check(vm.regs[0] == 60, '설정값')
+    setup4(); vm.s('oso_tr_npc', h4); vm.run('oso_trainer'); check([vm.regs[k] for k in (0, 1, 2)] == [0, 0, 0], '부대에 없으면 0'); vm.run('oso_train'); check(vm.xp == [(sh, 2 * xp, 0)], '부대에 없으면 그대로')
+    setup4(); tx = load(O.TRAINING); check('훈련 담당자: 없음 (부대의 동료를 정하면 훈련 경험치가 늘어남)' in tx, f'화면 없음 {tx}'); seen = []
+    for _ in range(4):
+        load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 12)); seen.append(vm.g('oso_tr_npc')); check(vm.opened[-1:] == [O.TRAINING], '다시 그림')
+    check(seen == [h1, h3, 0, h1], f'동료만 차례로, 끝은 없음 {seen}')
+    tx = load(O.TRAINING); check(f'훈련 담당자: {N["trp"][h1]} (훈련 스킬 6, 경험치 +30%)' in tx, f'화면 담당자 {tx}')
+    vm.members[mp] = {pl: 1, h3: 1}; tx = load(O.TRAINING); check(f'훈련 담당자: {N["trp"][h1]} (부대에 없어 효과 없음)' in tx, '화면: 부대에 없음')
+    vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 12)); check(vm.g('oso_tr_npc') == h3, '떠난 담당자 다음은 처음부터')
+
+
 # ---------------------------------------------------------------- 3-P9. 보고서
 def vm_p9_tests(out, cfg):
     print('[3-P9] 해석기: 보고서 화면')
@@ -2026,6 +2120,7 @@ def vm_p9_tests(out, cfg):
         vm.run('oso_log', k, a, 3, 400)
     n = len(O.LOG_KINDS); tx = load()
     check(f'최근 {n}건 (1/2쪽)' in tx and tx.index('23일: 기사단 순찰대 재편성 대기') < tx.index('22일: 기사단 순찰대 기본 인원 3명으로 변경') and ov(0) == -1 and ov(1) != -1, f'최근 순서 {tx}')
+    check('28일: 상점에서 기사단 자금 400 데나르 사용' in tx, '상점 문구')
     check('27일: 주둔군에 trp_phoenix_knight 3명 자동 보충, 400 데나르' in tx and '26일: 기사단 순찰대 3명이 강한 적을 피해 가까운 거점으로 대피' in tx, f'P15 문구 {tx}')
     tx2 = list(tx); vm.ops(P[2], ov(1)); tx = tx2 + load(); vm.ops(P[2], ov(0)); load()
     check('12일: 유지비 400 데나르 부족, 시설 효과 정지' in tx and '13일: trp_phoenix_knight 3명으로 자동 승급, 400 데나르' in tx and '11일: 시설 유지비 400 데나르 정산' in tx, f'문구 {tx}')
@@ -2099,6 +2194,7 @@ def main():
         vm_p10_tests(out, cfg)
         vm_p11_tests(out, cfg)
         vm_p15_tests(out, cfg)
+        vm_p16_tests(out, cfg)
         vm_p9_tests(out, cfg)
         error_tests(src, cfg)
     finally:

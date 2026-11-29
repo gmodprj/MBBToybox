@@ -100,6 +100,12 @@ P6은 변수·병종·단순 트리거를 더하지 않았다(`oso_suspended`는
 
 변수 8개를 끝에: `oso_ar_on`, `oso_ar_target`, `oso_ar_day`, `oso_ar_min`, `oso_c_ar_target`, `oso_c_ar_day`, `oso_c_ar_min`, `oso_c_op_threat`(모두 157개). 앞 4개는 `oso_init` 버전 3 분기가 기본값(꺼짐)으로 채우고, 뒤 4개는 로드 때 파일·기본값으로 채운다. 순찰대 기록 칸 13 = 대피할 거점(0 = 없음). `trp_oso_store_1` 새 슬롯 22~26, 53~57, 338, 466. 스크립트 4개(`oso_op_refuge`, `oso_squire_plan`, `oso_squire_do`, `oso_auto_recruit`)는 목록 끝. 병종·트리거·파티 틀은 그대로.
 
+## P16 (2026-11-29)
+
+변수 5개를 끝에: `oso_tr_npc`, `oso_c_stable_cap`, `oso_c_training_npc`, `oso_c_op_cav`, `oso_c_op_arc`(모두 162개. 첫째는 0 = 담당자 없음에서 시작, 나머지는 로드 때 파일·기본값으로 채움). 스크립트 2개(`oso_trainer`, `oso_op_weight`)는 목록 끝(77개). 대화 줄 1개를 목록 끝에 더했고 새 대화 상태는 없다. `trp_oso_store_1` 새 슬롯 285·412, `trp_find_item_cheat` 새 슬롯 383~386. 병종·트리거·파티 틀은 그대로.
+
+12단계 UIS에 스크립트 2개와 빠른 문자열이 늘어 그 뒤(보석 주머니·OSO)의 스크립트·빠른 문자열 번호가 밀렸다. txt끼리만 참조하고 세이브에는 들어가지 않는다고 보며, P12 세이브 `oso12`가 정상으로 로드됐다.
+
 ## 출처
 
 - `tools/wbmerge/oso_patch.py`, `tools/wbmerge/oso_layout.json`, `tools/wbmerge/test_oso.py`

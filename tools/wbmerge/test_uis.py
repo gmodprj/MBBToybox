@@ -486,11 +486,38 @@ def main():
         draw(); txts = [t for k_, t in vm.overlays.values() if k_ == 'text']; check('구매가 10% 할인' in txts, '할인 글자')
         setslot('sel', h + 1); setslot('qty', 2); vm.gold[P] = 10 ** 6; vm.free = 20; vm.inv = {}; vm.run('uis_buy')
         check(vm.gold[P] == 10 ** 6 - 2 * max(1, p0 * 90 // 100) and vm.inv.get(P) == [h, h], '할인가로 구매')
+        # P16 지불 선택·말 값 상한
+        draw(); check(vm.slots[(T, U.OV['pay'])] == -1, '인자 없으면 지불 버튼 없음')
+        setslot('funds', 1); setslot('pay', 0); setslot('res', 0); draw(); tx = [t for k_, t in vm.overlays.values() if k_ == 'text']
+        check('지불: 소지금' in tx and vm.slots[(T, U.OV['pay'])] != -1, '지불: 소지금')
+        vm.opened = []; vm.trig(trig[-62.0], vm.slots[(T, U.OV['pay'])], 0); check(slot('pay') == 1 and vm.opened == [U.PRSNT], '지불 바꾸기')
+        # OSO가 바꿀 두 스크립트를 자금 5천인 것처럼 바꿔 본다
+        fund = {'v': 5000}; run0 = vm.run
+
+        def run(name, *a):
+            if name == 'uis_balance' and a[0] == 1:
+                vm.regs[0] = fund['v']
+            elif name == 'uis_pay' and a[0] == 1:
+                vm.regs[0] = int(fund['v'] >= a[1]); fund['v'] -= a[1] * vm.regs[0]
+            else:
+                run0(name, *a)
+        vm.run = run; unit = max(1, p0 * 90 // 100); fund['v'] = unit * 2 + 7; vm.gold[P] = 123; vm.inv = {}; vm.free = 20; setslot('qty', 2)
+        draw(); tx = [t for k_, t in vm.overlays.values() if k_ == 'text']
+        check(f'지불: 기사단 자금 {unit * 2 + 7} 디나르' in tx and '구매 후 기사단 자금 7 디나르' in vm.texts.values(), f'자금 글자 {vm.texts}')
+        vm.run('uis_buy'); check(fund['v'] == 7 and vm.gold[P] == 123 and vm.inv[P] == [h, h] and slot('res') == U.RES_OK, '자금으로 구매')
+        vm.run('uis_buy'); check(fund['v'] == 7 and len(vm.inv[P]) == 2 and slot('res') == U.RES_GOLD, '자금 부족')
+        draw(); tx = [t for k_, t in vm.overlays.values() if k_ == 'text']; check('기사단 자금이 부족합니다' in tx and '소지금이 부족합니다' not in tx, '자금 부족 글자')
+        vm.run = run0; setslot('pay', 0); vm.trig(trig[-62.0], vm.slots[(T, U.OV['pay'])], 0); check(slot('pay') == 1, '다시 바꾸기'); vm.trig(trig[-62.0], vm.slots[(T, U.OV['pay'])], 0); check(slot('pay') == 0, '소지금으로')
+        vals = sorted({items[i][3] for i in horses}); mid = vals[len(vals) // 2]; setslot('cap', mid); vm.run('uis_count')
+        check(vm.regs[0] == sum(items[i][3] <= mid for i in horses) < len(horses), f'말 값 상한 {mid}: {vm.regs[0]}')
+        draw(); tx = [t for k_, t in vm.overlays.values() if k_ == 'text']; check(f'분류: 말 (고정, 값 {mid} 이하)' in tx and '분류: 말 (고정)' not in tx, '상한 글자')
+        setslot('lock', U.LOCK_FOOD); vm.run('uis_count'); check(vm.regs[0] == len(food), '식량에는 상한 없음'); setslot('lock', U.LOCK_HORSE)
+        setslot('funds', 1); setslot('pay', 1); setslot('cap', 5)
         # 캠프 진입은 인자를 되돌린다
         ML = read_lines(os.path.join(out, 'menus.txt')); ca = [i for i, x in enumerate(ML) if x.split()[:1] == [U.CAMP_ACTION]][0]
         toks = ML[ca + 1].split(); e = toks.index(U.ENTRY); cond, j = parse_block(toks, e + 1); cons, _ = parse_block(toks, j + 1)
         setslot('page', 3); setslot('sel', 5); vm.opened = []; vm.trig(cons)
-        check(slot('lock') == 0 and slot('disc') == 0 and slot('page') == 0 and slot('sel') == 0 and vm.opened == [U.PRSNT], '캠프 진입: 인자·쪽·선택 초기화')
+        check(slot('funds') == slot('pay') == slot('cap') == 0 and slot('lock') == 0 and slot('disc') == 0 and slot('page') == 0 and slot('sel') == 0 and vm.opened == [U.PRSNT], '캠프 진입: 인자·쪽·선택 초기화')
         setslot('page', 3); vm.trig(cons); check(slot('page') == 3, '평소 진입은 쪽 유지(기존 동작)')
         vm.run('uis_price', h, 0); check(vm.regs[0] == p0, '캠프 진입 뒤 할인 없음')
         setslot('cat', 0); setslot('page', 0); setslot('sel', 0)

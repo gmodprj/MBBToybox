@@ -4,7 +4,7 @@
 출력에는 menus.txt·quick_strings.txt만 쓴다. 시험할 때만 설치본에 덮고, 끝나면 정식 생성 결과로 되돌린다(정식 빌드에 넣지 않음).
 선택지 키: wound(요새 기사 30명 부상) wstate(부상 인원) stack(스택 한도) inv(창고 칸·전리품 화면) invclr(창고 비우기)
   rebuild(재건 0일, 본부 열기) restore(재건 일수 되돌리기) cnt(기사·하사관 인원) addsrc(변환 원본 추가) addline(원본 계열 병종 추가)
-  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8) p11(지휘부 3·자금) enemy(산적) tick(지금 순찰대 판단) op(순찰대1 상태) t9a·t9b(P9 자동 판정) t15(P15 자동 판정) ref(순찰대1을 우호 도시 옆 복귀 중 + 강한 적) refclr(그 적 없애기) ar(자동 보충 켜기) wipe·hurt(순찰대1 전멸·부상) gadd(주둔군 +120) cko·phx(소속 바꾸기). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
+  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8) p11(지휘부 3·자금) enemy(산적) tick(지금 순찰대 판단) op(순찰대1 상태) t9a·t9b(P9 자동 판정) t15(P15 자동 판정) ref(순찰대1을 우호 도시 옆 복귀 중 + 강한 적) refclr(그 적 없애기) ar(자동 보충 켜기) t16(P16 자동 판정) dlg(관리인 대화 열기) lv(시설 등급·자금 준비) wipe·hurt(순찰대1 전멸·부상) gadd(주둔군 +120) cko·phx(소속 바꾸기). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
 인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
 """
 import os
@@ -104,7 +104,7 @@ T9A = [   # (준비 연산, 판정 조건)
 setr = [f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l46', f'troop_set_slot {ST} 702 10', f'troop_set_slot {ST} 501 10']
 T9B = [
     # 1 관리인 순찰대 귀환·도착 해산: 포로만 요새로
-    (['call_script oso_validate 0', 'assign :l46 reg1', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_command 3', 'assign :l63 oso_c_op_rest', 'assign oso_c_op_rest 0', 'assign :l64 oso_c_op_avoid', 'assign oso_c_op_avoid 0',
+    (['call_script oso_validate 0', 'assign :l46 reg1', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_barracks 5', 'assign oso_lv_command 3', 'assign :l63 oso_c_op_rest', 'assign oso_c_op_rest 0', 'assign :l64 oso_c_op_avoid', 'assign oso_c_op_avoid 0',
       f'spawn_around_party {SH} pt_stronghold_patrol', 'assign :l40 reg0', 'party_add_members :l40 :l46 5', 'party_add_prisoners :l40 trp_looter 4',
       'party_set_slot :l40 123 p_town_1', f'party_get_num_prisoners :l41 {SH}', f'party_get_num_companions :l42 {SH}',
       'call_script oso_patrol_return :l40', 'call_script oso_patrol_disband :l40', f'party_get_num_prisoners :l43 {SH}', 'val_sub :l43 :l41',
@@ -206,6 +206,37 @@ T15 = [
       'call_script oso_op_clear 0', 'assign reg14 :l53', 'assign reg15 :l10'], ['eq :l53 0']),
 ]
 
+UT = 'trp_find_item_cheat'   # UIS 슬롯: sel 208, qty 209, res 216, imod 228, lock 229, disc 337, funds 383, pay 384, cap 385
+uset = lambda **k: [f'troop_set_slot {UT} {dict(sel=208, qty=209, res=216, imod=228, lock=229, disc=337, funds=383, pay=384, cap=385, cat=200, uniq=203, hasq=207)[n]} {v}' for n, v in k.items()]  # noqa: E731
+T16 = [
+    # 1 기사단 자금으로 빵 2개: 소지금 그대로, 자금·장부 차감  2 자금 부족이면 무변경  3 소지금으로
+    (['assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_funds 100000', 'store_add :l40 itm_bread 1', *uset(sel=':l40', qty=2, imod=0, disc=0, pay=1, lock=2),
+      'store_troop_gold :l41 trp_player', 'assign :l42 oso_wk_out', 'call_script uis_price itm_bread 0', 'store_mul :l43 reg0 2', 'store_item_kind_count :l44 itm_bread trp_player', 'call_script uis_buy',
+      'store_item_kind_count :l45 itm_bread trp_player', 'val_sub :l45 :l44', 'store_troop_gold :l46 trp_player', 'store_sub :l47 100000 oso_funds', 'store_sub :l48 oso_wk_out :l42', 'assign reg14 :l47', 'assign reg15 :l45'],
+     ['eq :l45 2', 'eq :l46 :l41', 'eq :l47 :l43', 'eq :l48 :l43']),
+    (['assign oso_funds 0', 'call_script uis_buy', f'troop_get_slot :l49 {UT} 216', 'store_troop_gold :l46 trp_player'], ['eq oso_funds 0', 'eq :l46 :l41', 'eq :l49 2']),
+    (['assign oso_funds 777', *uset(pay=0), 'call_script uis_buy', 'store_troop_gold :l46 trp_player', 'store_sub :l46 :l41 :l46'], ['eq oso_funds 777', 'eq :l46 :l43']),
+    # 4 말 값 상한: 3000이면 일부, 0이면 전부
+    ([*uset(lock=1, cap=0, cat=0, uniq=0, hasq=0), 'call_script uis_count', 'assign :l50 reg0', *uset(cap=3000), 'call_script uis_count', 'assign :l51 reg0', *uset(lock=0, cap=0, sel=0, res=0),
+      'assign reg14 :l50', 'assign reg15 :l51'], ['gt :l51 0', 'gt :l50 :l51']),
+    # 5 담당자: 첫 동료의 훈련 스킬 x 5  6 없음이면 0
+    (['party_get_num_companion_stacks :l52 p_main_party', 'assign :l53 0', 'try_for_range :l54 0 :l52', 'party_stack_get_troop_id :l55 p_main_party :l54', 'eq :l53 0', 'troop_is_hero :l55',
+      '!eq :l55 trp_player', 'troop_slot_eq :l55 2 5', 'assign :l53 :l55', 'end_try', 'assign oso_tr_npc :l53', 'call_script oso_trainer', 'store_mul :l56 reg1 5', 'assign :l57 reg0', 'assign :l58 reg2',
+      'assign reg14 :l57', 'assign reg15 :l53'], ['gt :l53 0', 'eq :l56 :l57', 'eq :l58 1']),
+    (['assign oso_tr_npc 0', 'call_script oso_trainer', 'assign :l57 reg0'], ['eq :l57 0']),
+    # 7 병과 가중치
+    (['call_script oso_op_weight trp_phoenix_knight 100', 'assign :l57 reg0', 'troop_get_class :l58 trp_phoenix_knight', 'assign :l59 100', 'try_begin', 'eq :l58 2', 'assign :l59 130', 'end_try',
+      'call_script oso_op_weight trp_mercenary_armcrossbow 100', 'assign :l60 reg0', 'assign reg14 :l57', 'assign reg15 :l60'], ['eq :l57 :l59', 'eq :l60 110']),
+    # 8 구출 병력 30명, 남은 자리 5명: 주둔군은 한도까지, 나머지는 순찰대에, 합계 보존  9 뒷정리
+    (['call_script oso_validate 0', 'assign :l40 reg1', 'assign oso_lv_barracks 1', 'assign oso_lv_command 3', 'assign oso_funds 1000000', 'call_script oso_op_clear 0', f'party_add_members {SH} :l40 30',
+      'call_script oso_op_defaults 0', f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l40', f'troop_set_slot {ST} 702 10', f'troop_set_slot {ST} 501 10', 'call_script oso_op_form 0',
+      f'troop_get_slot :l41 {ST} 500', 'party_add_members :l41 trp_rav_recruit 30', 'party_wound_members :l41 trp_rav_recruit 8', f'party_get_num_companions :l42 {SH}', 'assign :l43 oso_c_barracks_limit1',
+      'store_add oso_c_barracks_limit1 :l42 5', f'troop_set_slot {ST} 508 2', 'call_script oso_op_home 0', f'party_get_num_companions :l44 {SH}', 'party_get_num_companions :l45 :l41', 'val_sub :l44 :l42',
+      'call_script oso_wounded :l41 trp_rav_recruit', 'assign :l46 reg0', 'assign reg14 :l44', 'assign reg15 :l45'], ['eq :l44 5', 'eq :l45 35', 'eq :l46 3']),
+    (['assign oso_c_barracks_limit1 100000', f'troop_set_slot {ST} 508 2', 'call_script oso_op_home 0', 'party_get_num_companions :l45 :l41', 'assign oso_c_barracks_limit1 :l43', f'troop_set_slot {ST} 508 3',
+      'call_script oso_op_home 0', f'troop_get_slot :l46 {ST} 500', 'assign reg14 :l45'], ['eq :l45 10', 'eq :l46 0']),
+]
+
 
 def t9(steps):
     o = ['assign :l61 0', 'assign :l62 0', 'assign reg14 0', 'assign reg15 0']
@@ -298,6 +329,10 @@ options = [
     ('refst', 'OSO측정 36. 순찰대1 대피 상태', ref_state),
     ('refclr', 'OSO측정 37. 강한 적 없애기', ref_clear + ref_state),
     ('ar', 'OSO측정 38. 자동 보충 켜기(목표 450, 하루 7), 자금 100만', ['assign oso_lv_barracks 2', 'assign oso_ar_on 1', 'assign oso_ar_target 450', 'assign oso_ar_day 7', 'assign oso_funds 1000000'] + day_state),
+    ('t16', 'OSO측정 39. P16 자동 판정', t9(T16)),
+    ('lv', 'OSO측정 40. 마구간 1·보급 1·훈련장 2, 자금 10만', ['assign oso_lv_stable 1', 'assign oso_lv_supply 1', 'assign oso_lv_training 2', 'assign oso_funds 100000', 'assign oso_suspended 0',
+      'assign order_stronghold_upgrade_days 0'] + day_state),
+    ('dlg', 'OSO측정 41. 관리인 대화 열기', ['call_script enter_court current_town', 'change_screen_map_conversation trp_order_constable']),
     ('cko', 'OSO측정 31. CKO 소속으로', ['troop_set_slot trp_player 162 trp_player_knight', 'jump_to_menu menu_stronghold']),
     ('phx', 'OSO측정 32. 불사조 소속으로', ['troop_set_slot trp_player 162 trp_phoenix_knight', 'jump_to_menu menu_stronghold']),
 ]
