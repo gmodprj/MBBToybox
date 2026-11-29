@@ -116,6 +116,10 @@ P6은 변수·병종·단순 트리거를 더하지 않았다(`oso_suspended`는
 
 변수·병종·트리거·파티 틀·대화·화면은 늘지 않았고 `oso_layout.json`도 그대로다. 스크립트 3개(`oso_op_lose`, `oso_fin_plan`, `oso_pm_plan`, 모두 87개)와 문구 6개는 목록 끝. `trp_oso_store_1` 새 슬롯 286·413(0에서 시작). `oso_confirm` 14·15(설정 기본값 패널)는 화면용이다. P18 세이브에 임무 중 순찰대의 대피 거점이 남아 있으면 복귀로 바뀔 때 길어야 1시간 그쪽으로 갔다가 스스로 고쳐진다(`OSO_17` 14절).
 
+## P20 (2026-11-29)
+
+변수·병종·트리거·파티 틀·스크립트·화면·슬롯은 늘지 않았다. 문구 2개(`op_held`, `set_note2`)를 목록 끝에. 시험 선택지 `t20`·`b20`은 정식 빌드에 들어가지 않는다. P19와 오갈 때 바꿀 값은 없다.
+
 ## 출처
 
 - `tools/wbmerge/oso_patch.py`, `tools/wbmerge/oso_layout.json`, `tools/wbmerge/test_oso.py`
