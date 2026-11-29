@@ -70,6 +70,10 @@ Nov 29, 2026 · @claude
 
 `build\oso_p15_txt`에서 자동 판정 t9a 13/13, t9b 17/17, t13 8/8, t15 9/9. 결과와 미확인은 `OSO_13_IMPLEMENTATION_LOG.md` P15.
 
+## 7. P16 뒤 다시 확인 (2026-11-29)
+
+`build\oso_p16_txt`에서 깨끗한 세이브로 t9a 13/13, t9b 17/17, t13 8/8, t15 9/9, t16 9/9. t16은 병력을 남기므로 마지막에 돌린다. 결과와 미확인은 `OSO_13_IMPLEMENTATION_LOG.md` P16.
+
 ## 출처
 
 - `tools/wbmerge/oso_probe.py`, `tools/wbmerge/test_oso.py`, `rgl_log.txt`(2026-11-29 08:00~08:14)
