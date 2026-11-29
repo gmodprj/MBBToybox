@@ -7,6 +7,7 @@
   cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8) p11(지휘부 3·자금) enemy(산적) tick(지금 순찰대 판단) op(순찰대1 상태) t9a·t9b(P9 자동 판정) t15(P15 자동 판정) ref(순찰대1을 우호 도시 옆 복귀 중 + 강한 적) refclr(그 적 없애기) ar(자동 보충 켜기) t16(P16 자동 판정) t17(P17 자동 판정) sset·sget(저장·재로드 확인: 값 넣기·판정) trn(담당자 보너스 실측) stk(재고 시험 준비) xp(원정 순찰대 준비) dlg(관리인 대화 열기) lv(시설 등급·자금 준비) wipe·hurt(순찰대1 전멸·부상) gadd(주둔군 +120) t18(P18 자동 판정) x30·x30st(30일 준비·상태) rest(30일 쉬기) bat·batst(실제 전투) refch·refpa(쫓기는 대피) step(1시간 쉬기) many(둘째 쪽) susp(정지 중 한도) cko·phx(소속 바꾸기)
   retch(순찰대1 임무 중 쫓아오는 강한 적, 상태 7 확인) t19(P19 자동 판정. 끝나면 기사단 순찰대 화면이 열린다, 실패 비트의 뜻은 T19 주석)
   t20(P20 자동 판정, 실패 비트의 뜻은 T20 주석) b20(훈련장 공사를 완공 시각이 된 상태로. 본부나 시설 화면을 열면 완공, A96)
+  w93(정지 중 걸어서 돌아오는 순찰대, 이어서 step·op) x7(기본 기간 원정, 이어서 day1·xpst) day1(1일 쉬기) found(임금 무료 구성) retgo(쫓던 적을 보냄) fast(더 빠른 적) bes(실제 포위된 거점)
   head(선택지가 아님: 요새 메뉴 머리 맨 앞에서 '메뉴 머리 실행 n회'를 왼쪽 아래 알림으로. 상점을 닫은 뒤 n이 늘면 머리가 다시 돈 것, R19)
   키를 주지 않으면 전부. 선택지가 11개를 넘으면 요새 메뉴 아래쪽이 화면 밖으로 밀리므로 쓸 것만 고른다(head는 세지 않는다).
 인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
@@ -42,6 +43,7 @@ msgs = [('wound', '{!}OSO측정 요새 부상 {reg11}명 / 주둔 {reg12}명, �
         ('x30', '{!}OSO측정 {reg11}일 자금 {reg12} 무기고 {reg13} 주둔 {reg14} 이번 주 {reg15} 지난주 {reg16} 훈련비 {reg17} 유지비 {reg18} 마지막 {reg19} 정지 {reg20}'),
         ('bat', '{!}OSO측정 순찰대{reg11} 상태 {reg12} 임무 {reg17} 병력 {reg13} 포로 {reg14} 구출 {reg15} 적 남음 {reg16} 거리 {reg18}'),
         ('head', '{!}OSO측정 메뉴 머리 실행 {reg11}회'),
+        ('bes', '{!}OSO측정 포위된 거점 {reg11}개, 시험한 거점 {reg12}, 대피처 {reg13}(포위 그대로) {reg14}(포위 표시를 지우면)'),
         ('ref', '{!}OSO측정 순찰대1 대피 거점 {reg11} {s11}, 거점 안 {reg12}, 거점 거리 {reg13}, 적 거리 {reg14}, 상태 {reg15}')]
 qb[0] = str(qbase + len(msgs))
 write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso5_{k} {txt(v)}' for k, v in msgs] + [''] * max(qt, 1))
@@ -659,6 +661,25 @@ options = [
     # 임무 중인 순찰대를 쫓는 강한 적: 판단 한 번(상태 7), 그 뒤 step으로 시간을 흘려 본다
     ('retch', 'OSO측정 70. 순찰대1 임무 중 쫓아오는 강한 적(상태 7 확인)', ref19 + [f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 513 0', *chase, 'call_script oso_op_tick'] + ref_state),
     ('t19', 'OSO측정 71. P19 자동 판정', t9(T19)),
+    # P20 뒤 게임 내 확인(OSO_16 4절)
+    ('w93', 'OSO측정 80. 정지 중 걸어서 돌아오는 순찰대1(A93)', [*OPREP, 'assign oso_c_op_avoid 0', f'troop_get_slot :l21 {ST} 500', 'assign :l22 0', 'try_for_range :l23 0 200', 'eq :l22 0', f'party_relocate_near_party :l21 {SH} 15',
+      f'store_distance_to_party_from_party :l24 :l21 {SH}', 'gt :l24 9', 'assign :l22 1', 'end_try', f'troop_set_slot {ST} 508 2', 'assign oso_suspended 1', 'call_script oso_op_set_ai 0'] + op_state),
+    ('x7', 'OSO측정 81. 기본 기간 원정 300명', [*[x.replace('60', '300') if x in (f'party_add_members {SH} :l40 60', f'troop_set_slot {ST} 702 60', f'troop_set_slot {ST} 501 60') else x for x in OPREP],
+      'assign oso_c_op_avoid 0', 'assign oso_c_op_pris 100000', 'assign oso_funds 100000000', f'troop_set_slot {ST} 507 1', 'call_script oso_op_xset 0 0', 'call_script oso_op_set_ai 0'] + XSTATE),
+    ('day1', 'OSO측정 82. 1일 쉬기', ['assign auto_enter_town current_town', 'assign g_town_visit_after_rest 0', 'assign g_last_rest_center current_town', 'assign g_last_rest_payment_until -1', 'rest_for_hours_interactive 24 20 0', 'change_screen_return']),
+    ('found', 'OSO측정 83. 주둔군을 추대 직후 구성으로(임금 무료, R12)', ['call_script oso_validate 0', 'assign :l1 reg1', 'assign :l2 reg2', *empty19, f'party_add_members {SH} :l1 50', f'party_add_members {SH} :l2 80', f'party_add_members {SH} trp_mercenary_armcrossbow 100',
+      f'party_add_members {SH} trp_mercenary_swordsman 100', 'assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_barracks 5', 'jump_to_menu menu_stronghold']),
+    ('retgo', 'OSO측정 84. 쫓던 적을 먼 도시로 보냄(임무 재개, R1)', [f'troop_get_slot :l21 {ST} 98', 'assign :l22 0', 'assign :l23 0', 'try_for_range :l24 p_town_1 p_castle_1', 'store_distance_to_party_from_party :l25 :l21 :l24', 'gt :l25 :l23',
+      'assign :l23 :l25', 'assign :l22 :l24', 'end_try', 'party_set_ai_initiative :l21 0', 'party_set_ai_behavior :l21 1', 'party_set_ai_object :l21 :l22'] + ref_state),
+    ('fast', 'OSO측정 85. 임무 중인 보병 순찰대를 쫓는 빠른 기병(R35)', [x.replace(':l1 30', 'trp_mercenary_swordsman 30') if x == f'party_add_members {SH} :l1 30' else f'troop_set_slot {ST} 701 trp_mercenary_swordsman' if x == f'troop_set_slot {ST} 701 :l1'
+      else 'party_add_members :l8 :l1 30' if x == 'party_add_members :l8 :l1 150' else x for x in ref19] + [f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 513 0', *chase, 'party_set_ai_initiative :l8 0', 'call_script oso_op_tick'] + ref_state),
+    ('bes', 'OSO측정 86. 실제로 포위된 거점의 대피 제외', [*OPREP, 'assign :l20 0', 'assign :l21 0', 'try_for_range :l22 p_town_1 p_village_1', 'party_get_slot :l23 :l22 54', 'gt :l23 0', 'party_is_active :l23', 'val_add :l20 1', 'assign :l21 :l22', 'end_try',
+      'assign reg13 -1', 'assign reg14 -1', 'try_begin', 'gt :l21 0', 'store_faction_of_party :l24 :l21', 'call_script oso_op_faction', 'party_set_faction :l21 reg0', f'troop_get_slot :l25 {ST} 500', 'party_relocate_near_party :l25 :l21 1',
+      'call_script oso_op_refuge 0 p_main_party', 'assign :l26 reg0', 'party_get_slot :l23 :l21 54', 'party_set_slot :l21 54 -1', 'call_script oso_op_refuge 0 p_main_party', 'assign :l27 reg0', 'party_set_slot :l21 54 :l23', 'party_set_faction :l21 :l24',
+      'assign reg13 :l26', 'assign reg14 :l27', 'end_try', 'assign reg11 :l20', 'assign reg12 :l21', 'assign reg15 0', 'call_script oso_op_clear 0', 'display_message qstr_oso5_bes']),
+    ('sie', 'OSO측정 87. 영주 부대에 성 포위를 명령', ['assign :l20 0', 'try_for_parties :l21', 'eq :l20 0', 'party_is_active :l21', 'party_slot_eq :l21 0 13', '!party_is_in_any_town :l21', 'party_get_battle_opponent :l27 :l21', '!ge :l27 0', 'store_faction_of_party :l22 :l21',
+      'try_for_range :l23 p_castle_1 p_village_1', 'eq :l20 0', 'store_faction_of_party :l24 :l23', 'store_relation :l25 :l22 :l24', '!ge :l25 0', 'party_slot_eq :l23 54 -1', 'party_add_members :l21 trp_dshar_djaha 300', 'party_relocate_near_party :l21 :l23 1',
+      'call_script party_set_ai_state :l21 1 :l23', 'assign :l20 :l21', 'assign :l26 :l23', 'end_try', 'end_try', 'assign reg11 :l20', 'assign reg12 :l26', 'assign reg13 0', 'assign reg14 0', 'display_message qstr_oso5_bes']),
     ('t20', 'OSO측정 72. P20 자동 판정', t9(T20)),
     ('b20', 'OSO측정 73. 훈련장 공사를 완공 직전(0시간)으로', ['call_script oso_validate 0', 'assign order_stronghold_upgrade_days 0', 'assign oso_funds 100000', 'assign oso_build_fac 0', 'assign oso_lv_training 0', 'call_script oso_build_start 2',
       'store_current_hours oso_build_done', 'jump_to_menu menu_stronghold']),
