@@ -106,6 +106,10 @@ P6은 변수·병종·단순 트리거를 더하지 않았다(`oso_suspended`는
 
 12단계 UIS에 스크립트 2개와 빠른 문자열이 늘어 그 뒤(보석 주머니·OSO)의 스크립트·빠른 문자열 번호가 밀렸다. txt끼리만 참조하고 세이브에는 들어가지 않는다고 보며, P12 세이브 `oso12`가 정상으로 로드됐다.
 
+## P17 (2026-11-29)
+
+변수 12개를 끝에: `oso_lv_armory`(0 = 미건설), `oso_c_armory_cost1~3`, `oso_c_armory_days1~3`, `oso_c_armory_upkeep`, `oso_c_armory_cap1`, `oso_c_armory_cap2`, `oso_c_storage_sell`, `oso_c_op_xdays`(모두 174개, 설정값은 로드 때 파일·기본값으로 채움). 스크립트 7개(84개)와 화면 `prsnt_oso_stock`(14개)은 목록 끝. 순찰대 기록 칸 14~16(원정 기간·끝 시각·목표, 0에서 시작). `trp_oso_store_1` 새 슬롯 12·393·444·577~579·890~925. 병종·트리거·파티 틀·대화는 그대로. P13~P17 값의 저장·재로드를 게임에서 확인했다(`OSO_13` P17).
+
 ## 출처
 
 - `tools/wbmerge/oso_patch.py`, `tools/wbmerge/oso_layout.json`, `tools/wbmerge/test_oso.py`
