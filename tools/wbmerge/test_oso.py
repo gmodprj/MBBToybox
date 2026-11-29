@@ -1617,7 +1617,7 @@ def vm_p11_tests(out, cfg):
 
     def setup(lv=3, g=None, w=None, funds=10 ** 6, kingdom=K1):
         world(vm, pk); vm.s('oso_version', 2); vm.s('oso_funds', funds); vm.s('oso_lv_command', lv); vm.s('oso_lv_barracks', 1)
-        vm.s('players_kingdom', kingdom); vm.day = 10; vm.s('oso_last_day', 10)
+        vm.s('oso_c_op_rest', 0); vm.s('players_kingdom', kingdom); vm.day = 10; vm.s('oso_last_day', 10)
         g = dict(g or {pk: 50, ps: 80, xb: 30, rec: 20})
         vm.members = {sh: g}; vm.companions = {sh: sum(g.values())}; vm.wounded = {(sh, k): x for k, x in (w or {}).items()}
         # 주인 없는 거점의 영주 칸은 -1(0은 trp_player)
@@ -1729,6 +1729,39 @@ def vm_p11_tests(out, cfg):
     vm.ops(tick); q = rs(0, O.F_PARTY); check(q and vm.members[q] == {pk: 6, ps: 4} and rs(0, O.F_STATE) == O.ST_ACTIVE, '10/20명이면 자동 출동')
     setup(); q = form(); put(0, STATE=O.ST_REFILL); vm.members[sh] = {}; vm.companions[sh] = 0; vm.members[q] = {pk: 4}; vm.companions[q] = 4; vm.pos[q] = 100
     b = total(); vm.ops(tick); check(rs(0, O.F_PARTY) == 0 and rs(0, O.F_STATE) == O.ST_WAIT and total() == b and roster() == {pk: 10, ps: 10}, '복귀했는데 모자라면 대기')
+    # 3-5. 정비 기간(A71): 3일, 편성 7일 안에 또 전멸하면 6일, 12일(최대), 7일 넘게 버텼으면 다시 3일
+    H = lambda d: vm.hours + 24 * d  # noqa: E731
+    setup(g={pk: 500, ps: 500}); vm.s('oso_c_op_rest', 3); vm.hours = 1000; q = form()
+    for live, rest in ((2, 3), (1, 6), (0, 12), (7, 12), (8, 3), (1, 6)):
+        vm.hours += 24 * live; vm.parties[rs(0, O.F_PARTY)]['active'] = False; vm.ops(tick)
+        check(rs(0, O.F_REST) == H(rest) and rs(0, O.F_STATE) == O.ST_WAIT, f'정비 {live}일 뒤 전멸 → {rest}일 {rs(0, O.F_REST) - vm.hours}')
+        vm.hours += 24 * rest - 1; vm.ops(tick); check(rs(0, O.F_PARTY) == 0, '정비 중에는 출동 안 함')
+        vm.hours += 1; vm.ops(tick); check(rs(0, O.F_PARTY) and rs(0, O.F_STATE) == O.ST_ACTIVE and rs(0, O.F_FORMED) == vm.hours, '정비가 끝나면 출동')
+    vm.parties[rs(0, O.F_PARTY)]['active'] = False; vm.ops(tick); vm.run('oso_op_form', 0); check(rs(0, O.F_PARTY) and rs(0, O.F_REST) == 0, '편성을 누르면 기다리지 않음')
+    vm.parties[rs(0, O.F_PARTY)]['active'] = False; vm.ops(tick); vm.run('oso_op_clear', 0); check(rs(0, O.F_REST) == rs(0, O.F_STREAK) == 0, '완전 해산하면 정비·연속 수도 지움')
+    # 3-6. 최소 인원(A73)
+    setup(); check(form(r={pk: 9}) == 0, '9명이면 편성 안 됨'); vm.s('oso_c_op_min', 9); vm.run('oso_op_form', 0); check(rs(0, O.F_PARTY), '설정값')
+    setup(); vm.run('oso_op_defaults', 0); set_roster(0, {pk: 9}); put(0, STATE=O.ST_WAIT); vm.msgs = []; vm.ops(tick); check(rs(0, O.F_PARTY) == 0 and not vm.msgs, '9명이면 자동 출동도 안 함(알림도 없음)')
+    setup(); q = form(); set_roster(0, {pk: 5}); vm.pos[q] = 100; put(0, STATE=O.ST_REFILL); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE and vm.members[q] == {pk: 5}, '이미 나간 순찰대는 그대로 보충')
+    # 3-7. 강한 적(A72): 전투력 = 건강 인원 x 레벨
+    setup(); q = form(r={pk: 10}); vm.wounded[(q, pk)] = 4; vm.run('oso_op_power', q); check(vm.regs[0] == 6 * vm.level[pk], '전투력은 건강 인원만')
+    vm.wounded[(q, pk)] = 0; vm.run('oso_op_rpower', 0); L_ = 10 * vm.level[pk]; check(vm.regs[0] == L_, '기본 인원 전투력')
+    def foe(pid, x, n_, t=pk, f_=K2, **kw):
+        enemy(pid, f_, x, **kw); vm.members[pid] = {t: n_}; vm.companions[pid] = n_
+    vm.pos[q] = 130; put(0, MISSION=1, FAC=K2, RADIUS=50); foe(902, 139, 16); foe(903, 145, 15); vm.run('oso_op_find', 0); check(vm.regs[0] == 903, f'150%를 넘는 가까운 적은 빼고 다음 목표 {vm.regs[0]}')
+    vm.s('oso_c_op_avoid', 0); vm.run('oso_op_find', 0); check(vm.regs[0] == 902, '0이면 피하지 않음'); vm.s('oso_c_op_avoid', 150)
+    vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE and vm.parties[q]['obj'] == 903, '거리 9의 강한 적은 아직 위협 아님')
+    vm.pos[902] = 138; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_RETREAT and (vm.parties[q]['beh'], vm.parties[q]['obj']) == (1, sh), '거리 8의 강한 적이면 후퇴')
+    vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_RETREAT, '가까우면 계속 후퇴'); vm.pos[902] = 200; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE, '멀어지면 임무 재개')
+    vm.pos[902] = 103; vm.pos[q] = 101; vm.members[q] = {pk: 9}; vm.companions[q] = 9; vm.members[sh] = {pk: 0, ps: 80}; vm.ops(tick)
+    check(rs(0, O.F_STATE) == O.ST_RETREAT, '요새 옆에서도 후퇴'); vm.members[sh] = {ps: 80}; vm.parties[q]['pris'] = {loot: 3}; b = total(); vm.ops(tick)
+    check(rs(0, O.F_PARTY) == 0 and rs(0, O.F_STATE) == O.ST_WAIT and total() == b and vm.parties[sh]['pris'].get(loot) == 3 and any('강한 적을 피해' in m for m in vm.msgs), '요새에 닿으면 대피')
+    k_ = (vm.tslots[(T[O.STORE], O.LOG_SLOT)] - 1) % cfg['log_size'] * 5 + O.LOG_SLOT + 1
+    check((vm.tslots[(T[O.STORE], k_ + 1)], vm.tslots[(T[O.STORE], k_ + 3)]) == (25, 9), '대피 기록(9명)')
+    vm.ops(tick); check(rs(0, O.F_PARTY) == 0, '요새 옆에 강한 적이 있으면 출동 안 함'); vm.pos[902] = 300; vm.ops(tick); check(rs(0, O.F_PARTY) and rs(0, O.F_STATE) == O.ST_ACTIVE, '물러가면 다시 출동')
+    for nm, kw in (('아군', dict(f_=K1)), ('도시 안', dict(intown=True))):
+        setup(); q = form(r={pk: 10}); vm.pos[q] = 130; foe(902, 131, 500, **kw); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE, f'{nm}은 위협 아님')
+    setup(); q = form(r={pk: 10}); vm.pos[q] = 130; foe(902, 131, 500); vm.s('oso_c_op_avoid', 0); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE, '0이면 후퇴하지 않음')
     # 3-4. P11 세이브의 순찰대: 지금 병력이 기본 인원
     setup(); q = form(); vm.tslots[(T[O.STORE], ro(0))] = 0; put(0, SIZE=99); vm.members[q] = {pk: 7, ps: 2}; vm.pos[q] = 130; vm.ops(tick)
     check(roster() == {pk: 7, ps: 2} and rs(0, O.F_SIZE) == 9 and rs(0, O.F_STATE) == O.ST_ACTIVE, f'P11 순찰대 이관 {roster()}')
@@ -1801,8 +1834,10 @@ def vm_p11_tests(out, cfg):
     set_roster(0, {pk: 10, ps: 15}); tx = load(); check('기본 인원 25명, 2개 병종' in tx and '순찰대 1: 편성 전 (기본 25명)' in tx and 'trp_phoenix_knight 0/10' in tx and ov(13) != -1 and ov(15) != -1, f'기본 인원 표시 {tx}')
     put(0, STATE=O.ST_WAIT); tx = load(); check('순찰대 1: 재편성 대기 (기본 25명, 지금 25명 가능, 15명부터 출동)' in tx, f'대기 줄 {tx}')
     put(0, STATE=O.ST_UNPAID); tx = load(); check('순찰대 1: 운영비 부족으로 대기 (기본 25명, 다음 정산에서 확인)' in tx and ov(13) == -1 and ov(15) != -1, '운영비 대기 줄')
+    put(0, STATE=O.ST_WAIT, REST=vm.hours + 50); tx = load(); check('순찰대 1: 전멸 뒤 정비 중 (기본 25명, 50시간 뒤 출동, 편성을 누르면 바로)' in tx and ov(13) != -1, f'정비 줄 {tx}'); put(0, REST=0)
+    set_roster(0, {pk: 9}); put(0, STATE=0); tx = load(); check('순찰대 1: 기본 인원 9명 (최소 10명이라야 출동)' in tx and ov(13) == -1, f'최소 인원 줄 {tx}'); set_roster(0, {pk: 10, ps: 15})
     put(0, STATE=0); click(15); panel(0); check(roster() == {} and rs(0, O.F_SIZE) == 0, '파티가 없으면 해산은 구성만 지움')
-    set_roster(0, {t: 1 for t in range(100, 108)}); check('외 2개 병종' in load(), '여섯 개 넘는 병종'); set_roster(0, {pk: 10, ps: 15})
+    set_roster(0, {t: 2 for t in range(100, 108)}); check('외 2개 병종' in load(), '여섯 개 넘는 병종'); set_roster(0, {pk: 10, ps: 15})
     click(11); check(rs(0, O.F_ANCHOR) == v1, '다음 기준 거점'); click(8); check(rs(0, O.F_MISSION) == 1, '임무 고르기')
     seen = []
     for _ in range(3):
@@ -1836,7 +1871,7 @@ def vm_p9_tests(out, cfg):
         vm.run('oso_log', k, a, 3, 400)
     n = len(O.LOG_KINDS); tx = load()
     check(f'최근 {n}건 (1/2쪽)' in tx and tx.index('23일: 기사단 순찰대 재편성 대기') < tx.index('22일: 기사단 순찰대 기본 인원 3명으로 변경') and ov(0) == -1 and ov(1) != -1, f'최근 순서 {tx}')
-    check('10일: 훈련장 3등급 공사 취소, 400 데나르 환불' in tx and '13일: trp_phoenix_knight 3명으로 자동 승급, 400 데나르' in tx and '11일: 시설 유지비 400 데나르 정산' in tx, f'문구 {tx}')
+    check('12일: 유지비 400 데나르 부족, 시설 효과 정지' in tx and '13일: trp_phoenix_knight 3명으로 자동 승급, 400 데나르' in tx and '11일: 시설 유지비 400 데나르 정산' in tx, f'문구 {tx}')
     vm.ops(P[2], ov(1)); tx = load(); check(f'최근 {n}건 (2/2쪽)' in tx and '1일: trp_phoenix_knight 3명 모집, 400 데나르' in tx and '2일: 입금 400 데나르' in tx and ov(1) == -1, f'2쪽 {tx}')
     check('5일: trp_phoenix_knight 400명 변환에 보석 3개 사용' in tx, '보석 문구'); vm.ops(P[2], ov(0)); check(f'최근 {n}건 (1/2쪽)' in load() and '24일: 주둔군 trp_phoenix_knight 3명 해산' in load(), '이전 쪽')
     for d in range(100, 140):
