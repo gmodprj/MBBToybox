@@ -304,6 +304,8 @@ class VM:
                 self.put(a[0], self.parties.get(self.ix(v(1)), {}).get('slots', {}).get(v(2), 0), loc)
             elif n == 'party_set_slot':
                 self.parties[self.ix(v(0))]['slots'][v(1)] = v(2)
+            elif n == 'party_set_ai_initiative':
+                self.parties[self.ix(v(0))]['ini'] = v(1)
             elif n == 'party_set_ai_behavior':
                 self.parties[self.ix(v(0))]['beh'] = v(1)
             elif n == 'party_set_ai_object':
@@ -1852,6 +1854,11 @@ def vm_p11_tests(out, cfg):
     vm.s('oso_c_op_threat', 9); vm.ops(tick); check(go_(q)[0] == c2_, '위협 거리 설정값(A76)'); q = ret_(); vm.s('oso_c_op_threat', 0); vm.ops(tick); check(go_(q)[0] == 0, '위협 거리 0')
     q = ret_(); vm.s('oso_c_op_avoid', 0); vm.ops(tick); check(go_(q)[0] == 0, '피하지 않음 설정')
     q = ret_(O.ST_ACTIVE, SAFE=c2_); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_RETREAT and vm.parties[q]['obj'] == sh, '임무 중 후퇴는 그대로 요새로')
+    # P18(A91) 대피할 거점으로 갈 때만 엔진의 자동 회피를 끈다(켜져 있으면 거점 앞에서 달아나 들어가지 못함)
+    ini = lambda q_: vm.parties[q_].get('ini')  # noqa: E731
+    for st in (O.ST_REFILL, O.ST_DISBAND, O.ST_RECALL):
+        q = ret_(st); vm.run('oso_op_set_ai', 0); check(ini(q) == 100, '복귀 중 자동 판단 그대로'); vm.ops(tick); check(rs(0, O.F_SAFE) == c2_ and ini(q) == 0, f'대피 중 자동 판단 0 {ini(q)}'); vm.pos[902] = 900; vm.ops(tick); check(rs(0, O.F_SAFE) == 0 and ini(q) == 100, '적이 물러가면 되돌림')
+    q = ret_(O.ST_ACTIVE, SAFE=c2_); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_RETREAT and ini(q) == 100, '후퇴는 자동 판단 그대로'); q = ret_(); vm.ops(tick); vm.pos[q] = 100; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE and ini(q) == 100, '임무 재개면 되돌림')
     q = ret_(); vm.ops(tick); vm.pos[q] = 100; vm.ops(tick); check(rs(0, O.F_SAFE) == 0 and rs(0, O.F_STATE) == O.ST_ACTIVE, '도착하면 대피 거점 지움')
     q = ret_(); vm.ops(tick); vm.parties[q]['active'] = False; vm.ops(tick); check(rs(0, O.F_SAFE) == 0 and rs(0, O.F_STATE) == O.ST_WAIT, '전멸하면 대피 거점 지움')
     put(0, SAFE=c2_); vm.run('oso_op_form', 0); check(rs(0, O.F_PARTY) and rs(0, O.F_SAFE) == 0, '편성하면 대피 거점 지움'); put(0, SAFE=c2_); vm.run('oso_op_clear', 0); check(rs(0, O.F_SAFE) == 0, '해산하면 대피 거점 지움')
@@ -2233,6 +2240,15 @@ def vm_p17_tests(out, cfg):
     q = exp(); vm.run('oso_op_xset', 0, 0); vm.pos[q] = 135; vm.party_fac[C] = K1; vm.ops(tick); check(rs(O.F_MISSION) == 0 and rs(O.F_STATE) == O.ST_REFILL, '목표를 점령하면 끝'); q = exp(); vm.run('oso_op_xset', 0, 0); vm.pos[q] = 135; vm.relation[K2] = 0; vm.ops(tick); check(rs(O.F_MISSION) == 0, '평화면 끝')
     q = exp(); vm.run('oso_op_xset', 0, 0); vm.pos[q] = 135; vm.parties[q]['pris'] = {pk: 99}; vm.ops(tick); check(rs(O.F_MISSION) == 4 and rs(O.F_STATE) == O.ST_REFILL, '포로가 차면 보충하러 왔다가'); vm.pos[q] = 100; vm.ops(tick); check(rs(O.F_STATE) == O.ST_ACTIVE and vm.parties[q]['obj'] == C, '원정으로 돌아감')
     q = exp(); vm.run('oso_op_xset', 0, 0); vm.run('oso_op_clear', 0); check(rs(O.F_XEND) == 0, '해산하면 끝 시각 지움')
+    # P18(A90) 요새에서 기다리는 동안(재편성 대기·운영비 대기) 기간이 지나거나 목표가 적이 아니게 되면 나가지 않고 순찰 임무로
+    for st_ in (O.ST_WAIT, O.ST_UNPAID):
+        exp(False); vm.run('oso_op_xset', 0, 0); put(STATE=st_, XEND=1100, REST=5000); vm.hours = 1099; vm.msgs = []; vm.ops(tick); check((rs(O.F_MISSION), rs(O.F_XEND)) == (4, 1100) and not vm.msgs, '대기 중 끝 시각 전')
+        vm.hours = 1100; vm.ops(tick); check((rs(O.F_MISSION), rs(O.F_XEND), rs(O.F_STATE), rs(O.F_PARTY)) == (0, 0, st_, 0) and vm.msgs == ['기사단 순찰대 1: 원정이 끝나 순찰 임무로 바꿨습니다.'], f'대기 중 원정 끝 {vm.msgs}')
+        k_ = (vm.tslots[(ST, O.LOG_SLOT)] - 1) % cfg['log_size'] * 5 + O.LOG_SLOT + 1; check(vm.tslots[(ST, k_ + 1)] == 30, '대기 중 원정 종료 기록'); vm.ops(tick); check(len(vm.msgs) == 1, '한 번만')
+    exp(False); vm.run('oso_op_xset', 0, 0); put(STATE=O.ST_WAIT, XEND=1100, REST=0); vm.hours = 1100; vm.ops(tick); q = rs(O.F_PARTY); check(q and rs(O.F_MISSION) == 0 and (vm.parties[q]['beh'], vm.parties[q]['obj']) == (3, rs(O.F_ANCHOR)), '끝난 원정으로 헛출동하지 않고 순찰로 출동')
+    exp(False); vm.run('oso_op_xset', 0, 0); put(STATE=O.ST_WAIT, XEND=1100, REST=5000); vm.relation[K2] = 0; vm.ops(tick); check(rs(O.F_MISSION) == 0, '대기 중 평화면 끝')
+    exp(False); vm.run('oso_op_xset', 0, 0); put(STATE=O.ST_WAIT, REST=5000); vm.hours = 9000; put(REST=9999); vm.ops(tick); check((rs(O.F_MISSION), rs(O.F_XEND)) == (4, 0), '아직 떠나지 않은 원정은 그대로')
+    exp(False); vm.run('oso_op_xset', 0, 0); put(STATE=O.ST_WAIT, XEND=1100, REST=5000, MISSION=1); vm.hours = 1200; vm.ops(tick); check((rs(O.F_MISSION), rs(O.F_XEND)) == (1, 1100), '원정이 아니면 그대로')
     ok = lambda k: ov(O.OP_UI + k)  # noqa: E731
 
     def click(k, v_=0):

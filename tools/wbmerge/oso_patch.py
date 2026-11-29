@@ -332,7 +332,7 @@ TEXTS = [
     ('rp_29', '{reg1}일: 창고 물건 {reg2}개를 팔아 {reg3} 데나르'), ('rp_30', '{reg1}일: 기사단 순찰대 원정 종료, 병력 {reg2}명'),
     *[(f'stk_{i}', n) for i, n in enumerate(STOCK_NAMES)],
     ('op_m4', '원정'), ('op_xrow', '원정 목표: {s3} (남은 기간 {reg1}일)'), ('op_xdays', '원정 기간 (일)'),
-    ('op_xnone', '원정을 보낼 적대 세력의 도시나 성이 없습니다.'), ('op_xended', '기사단 순찰대 {reg1}: 원정을 마치고 요새로 돌아옵니다.'),
+    ('op_xnone', '원정을 보낼 적대 세력의 도시나 성이 없습니다.'), ('op_xended', '기사단 순찰대 {reg1}: 원정을 마치고 요새로 돌아옵니다.'), ('op_xwait', '기사단 순찰대 {reg1}: 원정이 끝나 순찰 임무로 바꿨습니다.'),
     # P16
     ('dlg_hq', '기사단 본부를 열어 주게.'), ('rp_28', '{reg1}일: 상점에서 기사단 자금 {reg3} 데나르 사용'),
     ('tr_npc', '훈련 담당자: {s1} (훈련 스킬 {reg1}, 경험치 +{reg2}%)'), ('tr_npc0', '훈련 담당자: 없음 (부대의 동료를 정하면 훈련 경험치가 늘어남)'),
@@ -1518,15 +1518,15 @@ def p11_scripts(cfg):
             'try_begin', 'eq :l9 0', 'display_message qstr_oso_op_form_fail 16732240', 'end_try', 'assign reg0 :l9']
     # <번호>: 상태·임무대로 AI 행동
     setai = ['store_script_param_1 :l0', *base(':l0', ':l1'), *get(':l1', F_PARTY, ':l2'),
-             'try_begin', 'gt :l2 0', *alive(':l2', ':l9'), *get(':l1', F_STATE, ':l3'),
+             'try_begin', 'gt :l2 0', *alive(':l2', ':l9'), *get(':l1', F_STATE, ':l3'), 'assign :l11 100',
              'try_begin', 'ge :l3 2', f'assign :l7 {SH}', *get(':l1', F_SAFE, ':l8'),
-             'try_begin', 'gt :l8 0', f'!eq :l3 {ST_RETREAT}', 'assign :l7 :l8', 'end_try',        # P15 복귀 중 대피할 거점
+             'try_begin', 'gt :l8 0', f'!eq :l3 {ST_RETREAT}', 'assign :l7 :l8', 'assign :l11 0', 'end_try',        # P15 복귀 중 대피할 거점. P18(A91) 엔진의 자동 회피가 켜져 있으면 거점 앞에서 달아나 들어가지 못한다
              f'party_set_ai_behavior :l2 {AI_TRAVEL_TO_PARTY}', 'party_set_ai_object :l2 :l7',
              ELSE, *get(':l1', F_TARGET, ':l4'), 'gt :l4 0', 'party_is_active :l4', f'party_set_ai_behavior :l2 {AI_ATTACK}', 'party_set_ai_object :l2 :l4',
              ELSE, *get(':l1', F_ANCHOR, ':l5'), *get(':l1', F_RADIUS, ':l6'),
              'try_begin', *get(':l1', F_MISSION, ':l10'), 'eq :l10 4', *get(':l1', F_XC, ':l10'), 'gt :l10 0', 'assign :l5 :l10', 'end_try',
              f'party_set_ai_behavior :l2 {AI_PATROL_PARTY}', 'party_set_ai_object :l2 :l5', 'party_set_ai_patrol_radius :l2 :l6',
-             'end_try', 'end_try']
+             'end_try', 'party_set_ai_initiative :l2 :l11', 'end_try']
     # <번호> → reg0 목표 파티(없으면 0). 순찰 반경 안(기준 거점에서), 순찰대에서 가장 가까운 것
     raid = [x for i, f_ in enumerate(RAIDER_FACS) for x in (f'{"or:" if i < len(RAIDER_FACS) - 1 else ""}eq :l12 {f_}',)]
     find = ['store_script_param_1 :l0', *base(':l0', ':l1'), *get(':l1', F_PARTY, ':l2'), *get(':l1', F_MISSION, ':l3'),
@@ -1583,6 +1583,10 @@ def p11_scripts(cfg):
     tick = ['call_script oso_validate 0', 'assign :l20 reg0', 'try_begin', 'or:eq :l20 0', 'eq :l20 6',
             f'try_for_range :l0 0 {OP_MAX}', *base(':l0', ':l1'), 'call_script oso_op_defaults :l0', *get(':l1', F_PARTY, ':l2'), *get(':l1', F_STATE, ':l3'),
             'assign :l21 0', 'try_begin', 'gt :l2 0', *alive(':l2', ':l22'), 'assign :l21 1', 'end_try',
+            # P18(A90): 요새에서 기다리는 동안 원정 기간이 지나거나 목표가 적이 아니게 되면 순찰 임무로(아직 떠나지 않은 원정은 끝 시각 0이라 그대로)
+            'try_begin', 'eq :l2 0', *get(':l1', F_MISSION, ':l23'), 'eq :l23 4', *get(':l1', F_XEND, ':l24'), 'gt :l24 0', 'call_script oso_op_xover :l0', 'eq reg0 1',
+            *put(':l1', F_MISSION, 0, ':l13'), *put(':l1', F_XEND, 0, ':l13'), f'call_script oso_log {LOG_KINDS["op_xend"]} 0 0 0',
+            'store_add reg1 :l0 1', 'display_message qstr_oso_op_xwait 4474111', 'end_try',
             'try_begin', 'eq :l2 0',                      # 파티 없음: 재편성 대기면 병력이 모였는지 보고 출동(A63). 재건 중에는 편성하지 않음
             f'eq :l3 {ST_WAIT}', 'eq :l20 0', 'call_script oso_op_allowed', 'gt reg0 :l0',
             # P14: 정비 기간이 끝났고 최소 인원이며 요새 옆에 강한 적이 없을 때
