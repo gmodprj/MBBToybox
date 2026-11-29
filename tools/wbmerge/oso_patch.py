@@ -1063,7 +1063,7 @@ def p7_presentations(cfg, mesh, text, place, keep):
           'try_begin', 'gt oso_lv_training 0', 'assign reg1 oso_lv_training', f'store_mul reg2 oso_lv_training {xp}', *text('tr_level', 60, 590),
           ELSE, *text('tr_none', 60, 590), 'end_try',
           'try_begin', '!eq oso_suspended 0', *text('tr_susp', 60, 612), red, 'end_try',
-          'call_script oso_train_cost', 'assign reg2 reg0', *text('tr_fee', 60, 555),
+          'call_script oso_train_cost', 'assign reg2 reg0', *text('tr_fee', 60, 555), *keep(sl(11)),
           *text('tr_minlv', 60, 480), 'create_number_box_overlay reg20 0 64', *place(470, 475), *keep(sl(10)), 'overlay_set_val reg20 oso_train_minlv',
           *text('tr_target', 60, 520),
           *[x for t in range(4) for x in (*tbutton(f'tr_t{t}', 240 + 120 * t, 520, sl(t)),
@@ -1092,7 +1092,8 @@ def p7_presentations(cfg, mesh, text, place, keep):
              *on(sl(6), ['assign oso_ap_cap :l1', 'val_clamp oso_ap_cap 0 1000001']),
              *on(sl(7), ['assign oso_ap_maxlv :l1', 'val_clamp oso_ap_maxlv 0 100']),
              *on(sl(8), [*nxt, me]),
-             *on(sl(10), ['assign oso_train_minlv :l1', 'val_clamp oso_train_minlv 0 64']),
+             *on(sl(10), ['assign oso_train_minlv :l1', 'val_clamp oso_train_minlv 0 64', 'call_script oso_train_cost', 'assign reg2 reg0',
+                              'str_store_string 1 qstr_oso_tr_fee', f'troop_get_slot :l6 {STORE} {UI_SLOT + sl(11)}', 'overlay_set_text :l6 1']),
              *on(sl(9), [f'start_presentation {HQ}'])]
     # 창고
     V = ST_UI - UI_SLOT; sv = lambda k: V + k  # noqa: E731

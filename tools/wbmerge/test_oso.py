@@ -1325,7 +1325,7 @@ def vm_p7_tests(out, cfg):
     vm.run('oso_train'); check(len(vm.xp) == 1 and vm.g('oso_funds') == 51 and vm.g('oso_wk_out') == 49, '훈련비 차감·장부'); vm.run('oso_train')
     vm.run('oso_train'); check(len(vm.xp) == 2 and vm.g('oso_funds') == 2 and any('훈련비 49 데나르가 모자라' in m for m in vm.msgs), '모자라면 차감도 훈련도 없음')
     vm.ops(P[O.TRAINING][0]); check('오늘 훈련 대상 241명, 훈련비 49 데나르 (기사단 자금)' in [o[1] for o in vm.overlays.values()], '훈련 화면 훈련비')
-    vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 10), 99); check(vm.g('oso_train_minlv') == 63, '최소 레벨 숫자 상자(자름)')
+    vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 10), 99); check(vm.g('oso_train_minlv') == 63, '최소 레벨 숫자 상자(자름)'); check('오늘 훈련 대상 0명, 훈련비 0 데나르 (기사단 자금)' in [o[1] for o in vm.overlays.values()], '최소 레벨을 바꾸면 훈련비 줄 갱신')
     setup(training=2, funds=0); vm.members[sh] = {inf: 250}; vm.run('oso_train'); check(len(vm.xp) == 1 and vm.g('oso_funds') == 0, '기본 0이면 무료')
     # 3. 자동 승급(A45): 원본 계열 단계 표에서 낮은 레벨부터, 하루 한 단계
     vm.run('oso_lines', dk); n = vm.tslots[(T[O.STORE], O.LINE_SLOT)]

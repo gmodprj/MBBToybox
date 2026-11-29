@@ -79,7 +79,7 @@ T9A = [   # (준비 연산, 판정 조건)
      ['eq oso_lv_training 1', 'eq oso_build_fac 0']),
     # 12 유지비 부족 → 차감 없이 정지, 13 다음 정산에서 내고 해제
     (['assign oso_funds 10', 'call_script oso_settle'], ['eq oso_funds 10', 'eq oso_suspended 1']),
-    (['assign oso_funds 1000000', 'call_script oso_upkeep', 'assign :l59 reg0', 'call_script oso_settle', 'store_sub :l59 1000000 :l59', 'assign reg14 oso_funds', 'assign reg15 :l59'],
+    (['assign oso_funds 1000000', 'call_script oso_upkeep', 'assign :l59 reg0', 'call_script oso_op_cost', 'val_add :l59 reg0', 'call_script oso_settle', 'store_sub :l59 1000000 :l59', 'assign reg14 oso_funds', 'assign reg15 :l59'],
      ['eq oso_funds :l59', 'eq oso_suspended 0']),
 ]
 setr = [f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l46', f'troop_set_slot {ST} 702 10', f'troop_set_slot {ST} 501 10']
