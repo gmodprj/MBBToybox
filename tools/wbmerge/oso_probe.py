@@ -125,7 +125,16 @@ T9B = [
     ([f'party_relocate_near_party :l48 {SH} 1', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', f'troop_get_slot :l55 {ST} 500', f'party_get_num_companions :l56 {SH}', 'assign reg14 :l54', 'assign reg15 :l56'],
      ['eq :l54 4', 'eq :l55 0', 'eq :l56 :l47']),
     (['call_script oso_op_tick', f'troop_get_slot :l55 {ST} 500', 'remove_party :l58', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0',
-      'assign oso_c_op_rest :l63', 'assign oso_c_op_avoid :l64', 'assign reg14 :l55', 'assign reg15 :l54'], ['eq :l55 0', 'eq :l54 1']),
+      'assign reg14 :l55', 'assign reg15 :l54'], ['eq :l55 0', 'eq :l54 1']),
+    # 16 군세: 순찰대 10명 옆에 9명 부대 하나면 맞섬, 같은 자리에 하나 더면 무리 전투력이 두 배라 후퇴. 17 뒷정리
+    ([*setr, 'assign oso_c_op_avoid 100', 'call_script oso_op_form 0', f'troop_get_slot :l48 {ST} 500', 'call_script oso_op_power :l48', 'assign :l59 reg0',
+      f'spawn_around_party {SH} pt_looters', 'assign :l58 reg0', 'party_set_faction :l58 fac_outlaws', 'party_clear :l58', 'party_add_members :l58 :l46 9',
+      'call_script oso_op_group :l58', 'assign :l60 reg0', 'call_script oso_op_threat :l48 :l59', 'assign :l54 reg0',
+      f'spawn_around_party :l58 pt_looters', 'assign :l65 reg0', 'party_set_faction :l65 fac_outlaws', 'party_clear :l65', 'party_add_members :l65 :l46 9',
+      'call_script oso_op_group :l58', 'store_mul :l66 :l60 2', 'val_sub :l66 reg0', 'call_script oso_op_threat :l48 :l59', 'assign :l55 reg0',
+      'assign reg14 :l66', 'store_mul reg15 :l54 10', 'val_add reg15 :l55'], ['eq :l66 0', 'eq :l54 0', 'eq :l55 1']),
+    (['remove_party :l58', 'remove_party :l65', f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0', f'troop_get_slot :l54 {ST} 500',
+      'assign oso_c_op_rest :l63', 'assign oso_c_op_avoid :l64'], ['eq :l54 0']),
 ]
 
 GM, MAXL = 'trp_mercenary_swordsman', 'trp_mercenary_armcrossbow'

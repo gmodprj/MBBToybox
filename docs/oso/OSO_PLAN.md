@@ -11,7 +11,7 @@ Nov 28, 2026 · @claude
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete(`develop` `ee9db99` 빌드), 기준일 2026-11-28 |
 | 실측 | `docs/oso/OSO_00_SOURCE_AUDIT.md` |
 | 명세 대조 | `docs/oso/OSO_00B_SPEC_VS_CURRENT.md` |
-| 결정 | `docs/oso/OSO_DECISIONS.md`(A1~A73) |
+| 결정 | `docs/oso/OSO_DECISIONS.md`(A1~A74) |
 | 계획서 대비 누락 | `docs/oso/OSO_00C_PLAN_DOC_GAPS.md`(G1~G16, 할지 미정) |
 | 선행 기능 | `docs/qualis-stack-design.md`(쿠알리스 보석 주머니) |
 | 설계 | `docs/oso/OSO_01_SYSTEM_ARCHITECTURE.md`(0절: 구현하며 바뀐 점) |

@@ -83,7 +83,7 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_op_faction', 'oso_op_find', 'oso_op_home', 'oso_op_tick', 'oso_op_cost',
                'oso_op_base', 'oso_op_save', 'oso_op_avail', 'oso_op_near', 'oso_op_clear', 'oso_op_rcost',     # P12
                'oso_op_open', 'oso_op_close', 'oso_op_restore',
-               'oso_train_cost', 'oso_dismiss', 'oso_op_power', 'oso_op_rpower', 'oso_op_threat']                                                                # P13
+               'oso_train_cost', 'oso_dismiss', 'oso_op_power', 'oso_op_rpower', 'oso_op_threat', 'oso_op_group']                                                                # P13
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
          'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
@@ -126,6 +126,7 @@ F_PARTY, F_SIZE, F_KPCT, F_MISSION, F_ANCHOR, F_RADIUS, F_FAC, F_RET, F_STATE, F
 # P14(A71~A73): 정비 끝 시각, 편성 시각, 연속 전멸 수. 강한 적이 이 거리 안에 오면 후퇴
 F_REST, F_FORMED, F_STREAK = 10, 11, 12
 OP_THREAT_DIST, OP_STREAK_HOURS, OP_STREAK_MAX = 8, 168, 3
+OP_GROUP_DIST = 3                  # A74: 이 거리 안의 같은 편 적 부대를 한 무리로 합산
 # 상태: 없음, 임무 중, 복귀해 보충, 복귀해 해산, (파티 없음) 재편성 대기, (파티 없음) 운영비 대기, 복귀해 운영비 대기
 ST_NONE, ST_ACTIVE, ST_REFILL, ST_DISBAND, ST_WAIT, ST_UNPAID, ST_RECALL, ST_RETREAT = range(8)      # 7 = 강한 적을 피해 요새로(P14)
 # P12(A61~A66): 기본 인원 = 슬롯 700 + 50 x 번호에 병종 수, 그 뒤 (병종, 인원) 쌍. 인원 선택은 엔진 교환 화면에 사본만 넣는다:
@@ -1359,7 +1360,7 @@ def p11_scripts(cfg):
             'store_distance_to_party_from_party :l17 :l10 :l15', f'!gt :l17 {op["defend_dist"]}', 'assign :l14 1', 'end_try',
             'end_try',
             'eq :l14 1', 'store_distance_to_party_from_party :l18 :l2 :l10', '!ge :l18 :l9',
-            'assign :l20 0', 'try_begin', f'gt {op["avoid_pct"]} 0', 'call_script oso_op_power :l10', 'val_mul reg0 100', 'gt reg0 :l21', 'assign :l20 1', 'end_try', 'eq :l20 0',
+            'assign :l20 0', 'try_begin', f'gt {op["avoid_pct"]} 0', 'call_script oso_op_group :l10', 'val_mul reg0 100', 'gt reg0 :l21', 'assign :l20 1', 'end_try', 'eq :l20 0',
             'assign :l9 :l18', 'assign :l8 :l10',
             'end_try', 'assign reg0 :l8']
     # <번호>: 요새 도착. 병력·포로 전부 요새로, 해산이면 파티 제거, 보충이면 다시 편성(부상병은 주둔군에 남음)
@@ -1424,13 +1425,20 @@ def p11_scripts(cfg):
              'store_character_level :l7 :l4', 'val_mul :l5 :l7', 'val_add :l1 :l5', 'end_try', 'assign reg0 :l1']
     rpower = ['store_script_param_1 :l0', *rs(':l0', ':l1'), f'troop_get_slot :l2 {STORE} :l1', 'assign :l3 0',
               'try_for_range :l4 0 :l2', *ent(':l1', ':l4', ':l5', ':l6', ':l7'), 'store_character_level :l8 :l5', 'val_mul :l6 :l8', 'val_add :l3 :l6', 'end_try', 'assign reg0 :l3']
+    # <적 부대> → reg0 무리의 전투력(A74): 거리 3 안에 있고 우리와 적대하며 그 부대와 같은 세력이거나 적대하지 않는 부대의 합(자신 포함, 거점 안 제외)
+    group = ['store_script_param_1 :l0', 'call_script oso_op_faction', 'assign :l1 reg0', 'store_faction_of_party :l2 :l0', 'assign :l3 0',
+             'try_for_parties :l4', 'party_is_active :l4', f'!is_between :l4 {c0} {c1}', f'!eq :l4 {SH}', '!eq :l4 p_main_party', '!party_is_in_any_town :l4',
+             'store_distance_to_party_from_party :l5 :l4 :l0', f'!gt :l5 {OP_GROUP_DIST}',
+             'store_faction_of_party :l6 :l4', 'store_relation :l7 :l1 :l6', '!ge :l7 0',
+             'assign :l8 0', 'try_begin', 'eq :l6 :l2', 'assign :l8 1', ELSE, 'store_relation :l7 :l2 :l6', 'ge :l7 0', 'assign :l8 1', 'end_try', 'eq :l8 1',
+             'call_script oso_op_power :l4', 'val_add :l3 reg0', 'end_try', 'assign reg0 :l3']
     # <파티> <전투력> → reg0 1 = 가까이(8)에 전투력이 설정 %를 넘는 적대 부대가 있음(거점 안 부대 제외). 설정 0이면 항상 0
     threat = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign :l9 0', 'try_begin', f'gt {op["avoid_pct"]} 0', f'val_mul :l1 {op["avoid_pct"]}',
               'call_script oso_op_faction', 'assign :l2 reg0',
               'try_for_parties :l3', 'eq :l9 0', 'party_is_active :l3', f'!is_between :l3 {c0} {c1}', '!eq :l3 :l0', f'!eq :l3 {SH}', '!eq :l3 p_main_party', '!party_is_in_any_town :l3',
               'store_distance_to_party_from_party :l4 :l3 :l0', f'!gt :l4 {OP_THREAT_DIST}',
               'store_faction_of_party :l5 :l3', 'store_relation :l6 :l2 :l5', '!ge :l6 0',
-              'call_script oso_op_power :l3', 'val_mul reg0 100', 'gt reg0 :l1', 'assign :l9 1', 'end_try', 'end_try', 'assign reg0 :l9']
+              'call_script oso_op_group :l3', 'val_mul reg0 100', 'gt reg0 :l1', 'assign :l9 1', 'end_try', 'end_try', 'assign reg0 :l9']
     cost = ['assign :l0 0', f'try_for_range :l1 0 {OP_MAX}', *base(':l1', ':l2'), *get(':l2', F_PARTY, ':l3'), 'gt :l3 0', *alive(':l3', ':l8'),
             'party_get_num_companion_stacks :l4 :l3', 'try_for_range :l5 0 :l4', 'party_stack_get_troop_id :l6 :l3 :l5', 'party_stack_get_size :l7 :l3 :l5',
             'call_script oso_troop_wage :l6', 'val_mul reg0 :l7', 'val_add :l0 reg0', 'end_try', 'end_try',
@@ -1439,7 +1447,7 @@ def p11_scripts(cfg):
                 oso_op_set_ai=setai, oso_op_faction=faction, oso_op_find=find, oso_op_home=home, oso_op_tick=tick, oso_op_cost=cost,
                 oso_op_base=basec, oso_op_save=save, oso_op_avail=avail, oso_op_near=near, oso_op_clear=clear, oso_op_rcost=rcost,
                 oso_op_open=opn, oso_op_close=cls, oso_op_restore=restore,
-                oso_op_power=power, oso_op_rpower=rpower, oso_op_threat=threat)
+                oso_op_power=power, oso_op_rpower=rpower, oso_op_threat=threat, oso_op_group=group)
 
 
 def p11_presentation(cfg, mesh, text, place, keep):
