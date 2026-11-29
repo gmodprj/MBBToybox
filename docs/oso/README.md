@@ -38,7 +38,7 @@ Nov 29, 2026 · @claude
 | `OSO_10_UI_UX.md` | 화면 좌표·조작·확인 패널·슬롯 배치·글자 폭 | P1~P20 |
 | `OSO_17_REVIEW.md` | P0~P18 전체 재검증 R1~R39, 수정·재검증 결과, R32~R37 결정(A92~A99, P20 구현) | P19 |
 | `OSO_11_SAVE_COMPATIBILITY.md` | 변수·병종·슬롯·단순 트리거·파티 틀 배치, 초기화 | P1~P20 |
-| `OSO_13_IMPLEMENTATION_LOG.md` | 구현 기록 | P1~P18 |
+| `OSO_13_IMPLEMENTATION_LOG.md` | 구현 기록 | P1~P21 |
 
 ## 3. 코드와 빌드
 

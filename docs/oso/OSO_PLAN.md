@@ -11,7 +11,7 @@ Nov 29, 2026 · @claude
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete(`develop` `ee9db99` 빌드), 기준일 2026-11-28 |
 | 실측 | `docs/oso/OSO_00_SOURCE_AUDIT.md` |
 | 명세 대조 | `docs/oso/OSO_00B_SPEC_VS_CURRENT.md` |
-| 결정 | `docs/oso/OSO_DECISIONS.md`(A1~A89) |
+| 결정 | `docs/oso/OSO_DECISIONS.md`(A1~A99) |
 | 계획서 대비 누락 | `docs/oso/OSO_00C_PLAN_DOC_GAPS.md`(G1~G16 중 15개 구현, G11은 A89로 제외) |
 | 선행 기능 | `docs/qualis-stack-design.md`(쿠알리스 보석 주머니) |
 | 설계 | `docs/oso/OSO_01_SYSTEM_ARCHITECTURE.md`(0절: 구현하며 바뀐 점) |
@@ -81,7 +81,7 @@ Nov 29, 2026 · @claude
 | 계산된 슬롯 번호(파티 127곳·병종 575곳)와 충돌 | 기존 슬롯을 쓰지 않음. 새 변수·새 병종 슬롯만 |
 | 다른 생성기(PCTF·pandol·Pendor Tweaks·UIS)가 `menu_stronghold`·`game_start`를 바꿈 | 12단계 출력 기준으로 삽입 지점을 이름으로 찾고 1개가 아니면 멈춤 |
 | 원본 변환 공식을 복제(대화 안에 있어 부를 수 없음) | P3 시험에서 19개 기사단 x 명예 값 몇 개로 원본 대화 공식과 값 비교 |
-| Pendor Tweaks 요새 재건 기간 설정(구현 대기, `docs/ptw-build-time-plan.md`)과의 관계 | OSO는 `order_stronghold_upgrade_days`를 읽기만 해 충돌 없음 |
+| Pendor Tweaks 요새 재건 기간 설정(2026-11-29 설치, `docs/pendor-tweaks-design.md` 17-7절)과의 관계 | OSO는 `order_stronghold_upgrade_days`를 읽기만 해 충돌 없음(게임 내 확인) |
 | 엔진 교환 화면이 한도를 강제하지 못함 | 돌아올 때 반환(A7) |
 | UIS 변경이 기존 상점에 영향 | 진입 인자 기본값 = 현재 동작, `test_uis.py` 통과 필수 |
 | 화면 오버레이 수 | 작은 목록 중심, 쪽 넘김 |
