@@ -27,13 +27,13 @@ Nov 29, 2026 · @claude
 | `OSO_04_GARRISON.md` | 병영 한도·초과 반환, 주둔군 화면, 요새 임금 안내(A36), 정렬(A37·A70), 해산(A67) | P4·P13 |
 | `OSO_05_FACILITIES.md` | 시설 10종·건설·취소·완공·매일 처리·시설 화면 | P5·P17 |
 | `OSO_06_FINANCE.md` | 기사단 자금·입출금·장부(1부), 주간 정산·효과 정지·장부 넘김(2부) | P2·P6 |
-| `OSO_07_TRAINING.md` | 훈련 대상·최소 레벨, 훈련비, 자동 승급, 훈련 화면 | P7·P13 |
+| `OSO_07_TRAINING.md` | 훈련 대상·최소 레벨, 훈련비, 자동 승급, 훈련 담당자, 훈련 화면 | P7·P13·P16 |
 | `OSO_08_ARMORY_LOGISTICS.md` | 창고(전리품 화면), 마구간·보급창고·무기고(UIS 진입 인자), 재고 | P7·P16·P17 |
 | `OSO_09_PATROL.md` | 순찰대 목록·귀환·해산 | P8 |
-| `OSO_00C_PLAN_DOC_GAPS.md` | 사용자 계획서 대비 누락 점검(G1~G16) | — |
-| `OSO_14_SETTINGS.md` | 수치 설정(공용 파일) | P10 |
+| `OSO_00C_PLAN_DOC_GAPS.md` | 사용자 계획서 대비 누락 점검(G1~G16, 모두 정리됨) | — |
+| `OSO_14_SETTINGS.md` | 수치 설정(공용 파일) | P10~P17 |
 | `OSO_15_ORDER_PATROL.md` | 지휘부·기사단 순찰대(인원 선택·보충·정비·회피·대피·원정) | P11·P12·P14~P17 |
-| `OSO_12_TEST_PLAN.md` | 통합 검증 결과 | P9 |
+| `OSO_12_TEST_PLAN.md` | 통합 검증 결과, 뒤 단계의 게임 내 시험 요약 | P9~P17 |
 | `OSO_16_NEXT.md` | 남은 일·다음 작업 후보·못 본 것·주의 | — |
 | `OSO_10_UI_UX.md` | 화면 좌표·조작·확인 패널·슬롯 배치·글자 폭 | P1~P17 |
 | `OSO_11_SAVE_COMPATIBILITY.md` | 변수·병종·슬롯·단순 트리거·파티 틀 배치, 초기화 | P1~P17 |
