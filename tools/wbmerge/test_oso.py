@@ -116,7 +116,7 @@ class VM:
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
         self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
         self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
-        self.files = getattr(self, 'files', {}); self.dicts = {}
+        self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
         self.defaults()
 
@@ -243,7 +243,7 @@ class VM:
             elif n == 'party_slot_ge':
                 c = self.parties[self.ix(v(0))]['slots'].get(v(1), 0) >= v(2)
             elif n == 'key_clicked':
-                c = False
+                c = v(0) == self.key
             elif n == 'troop_is_mounted':
                 c = bool(self.flags.get(self.ix(v(0)), 0) & 0x400)
             elif n == 'item_has_property':
@@ -428,7 +428,7 @@ class VM:
             elif n == 'store_relation':
                 self.put(a[0], self.relation.get((self.ix(v(1)), self.ix(v(2))), self.relation.get(self.ix(v(2)), 0)), loc)
             elif n == 'display_message':
-                self.msgs.append(self.text(a[0]))
+                self.msgs.append(self.text(a[0])); self.seq.append(('msg', self.msgs[-1]))
             elif n == 'set_trigger_result':
                 self.result = v(0)
             elif n == 'str_store_string':
@@ -446,7 +446,7 @@ class VM:
                 elif nm != 'initialize_exchange_screen_extensions':
                     self.run(nm, *[v(k) for k in range(1, len(a))])
             elif n == 'start_presentation':
-                self.opened.append(self.N['prsnt'][self.ix(v(0))])
+                self.opened.append(self.N['prsnt'][self.ix(v(0))]); self.seq.append(('open', self.opened[-1]))
             elif n == 'presentation_set_duration':
                 self.closed = v(0) == 0; self.duration = v(0)
             elif n == 'jump_to_menu':
@@ -801,8 +801,8 @@ def vm_p2_tests(out, cfg):
     vm.ops(P[O.FINANCE][2], ov(79)); load(O.FINANCE)
     check('기사단 자금에서 13000 디나르를 인출합니다.^기사단 자금 13000 -> 0 디나르' in [o[1] for o in vm.overlays.values()], '전액 인출 문구')
     vm.ops(P[O.FINANCE][2], ov(O.CONFIRM_SLOTS[0])); check((vm.gold, vm.g('oso_funds')) == (28000, 0), '전액 인출')
-    vm.ops(P[O.FINANCE][2], ov(78)); txts = load(O.FINANCE); check('옮길 금액이 없습니다.' in txts, '자금 0 인출 패널')
-    vm.ops(P[O.FINANCE][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and vm.gold == 28000, '취소')
+    load(O.FINANCE); vm.ops(P[O.FINANCE][2], ov(78)); check(vm.g('oso_confirm') == 0 and vm.msgs[-1:] == ['옮길 금액이 없습니다.'], '자금 0 인출은 알림만')
+    load(O.FINANCE); vm.ops(P[O.FINANCE][2], ov(70)); load(O.FINANCE); vm.ops(P[O.FINANCE][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and vm.gold == 28000, '취소')
     vm.ops(P[O.FINANCE][2], ov(80)); check(vm.opened[-1:] == [O.HQ], '재정 -> 본부로')
 
 
@@ -1660,9 +1660,9 @@ def vm_p10_tests(out, cfg):
     txts = load(); check('병영 (2/12쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
     rows1 = [x for x in P_ if x[5] == 1]; j = [x[0] for x in rows1].index('barracks_limit3')
     vm.ops(P[O.CONFIG][2], ov(cs(j)), 1234); check(vm.g('oso_c_barracks_limit3') == 1234, '병영 한도 입력')
-    load(); vm.ops(P[O.CONFIG][2], ov(cs(22))); check(vm.g('oso_c_barracks_limit3') == cfg['facilities']['barracks']['limit']['3'] and vm.g('oso_c_rc_knight') == 1000,
+    load(); vm.ops(P[O.CONFIG][2], ov(cs(22))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_c_barracks_limit3') == cfg['facilities']['barracks']['limit']['3'] and vm.g('oso_c_rc_knight') == 1000,
                                                    '이 쪽 기본값(다른 쪽 값은 그대로)')
-    load(); vm.ops(P[O.CONFIG][2], ov(cs(23))); check(vm.g('oso_c_rc_knight') == cfg['recruit']['wage_mul_knight'] and vm.files['osoconfig']['rc knight'] == cfg['recruit']['wage_mul_knight'],
+    load(); vm.ops(P[O.CONFIG][2], ov(cs(23))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_c_rc_knight') == cfg['recruit']['wage_mul_knight'] and vm.files['osoconfig']['rc knight'] == cfg['recruit']['wage_mul_knight'],
                                                    '모두 기본값 + 저장')
     for _ in range(12):
         load(); vm.ops(P[O.CONFIG][2], ov(cs(21)) if ov(cs(21)) != -1 else -99)
@@ -2552,6 +2552,231 @@ def vm_p19_tests(src, out, cfg):
         vm.run(scr, pid); check(vm.msgs == [want], f'R16 {scr}: {vm.msgs}')
 
 
+# ---------------------------------------------------------------- 3-P19. UX 흐름(묶음 다, R18~R22)
+def vm_p19c_tests(out, cfg):
+    print('[3-P19] 해석기: UX 흐름(R18~R22)')
+    vm = VM(out); T, N = vm.trp, vm.N
+    blk = list(pa.walk(out)); P = {}
+    for f, w, ops in blk:
+        if f == 'presentations' and w.startswith('prsnt_oso'):
+            P.setdefault(w, []).append(ops)
+    head = next(ops for f, w, ops in blk if f == 'menus' and w == 'menu_stronghold')
+    g_s = [ops for f, w, ops in blk if w == 'menu_stronghold.mno_oso_garrison'][1]
+    ST, pl = T[O.STORE], T['trp_player']; sh, mp = N['p'].index(O.SH), N['p'].index('p_main_party')
+    pk, ps, xb = T['trp_phoenix_knight'], T['trp_phoenix_squire'], T['trp_mercenary_armcrossbow']
+    ov = lambda k: vm.tslots.get((ST, k), 0)  # noqa: E731
+    put = lambda k, x: vm.tslots.__setitem__((ST, k), x)  # noqa: E731
+    ok_s, no_s = O.CONFIRM_SLOTS
+
+    def load(n):
+        vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[n][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+
+    def press(n, slot):
+        """화면을 새로 그리고 그 슬롯의 버튼을 누른다. 버튼이 없으면 아무 일도 없는 번호."""
+        load(n); o = ov(slot); vm.msgs = []; vm.opened = []; vm.ops(P[n][2], o if o != -1 else -99)
+        return o != -1
+
+    def esc(n):
+        vm.opened = []; vm.key = 1; vm.ops(P[n][1]); vm.key = None
+
+    # ---- R18 수치 설정의 기본값 버튼
+    P_, _rc = O.make_params(cfg); keys = [k for k, *_ in P_]; cs = lambda k: O.CFG_UI + k  # noqa: E731
+    pages = sorted({x[5] for x in P_ if x[5] >= 0})
+    texts = {22: '이 쪽의 값을 기본값으로 되돌립니다.', 23: f'{len(pages)}쪽 모든 값을 기본값으로 되돌립니다.'}
+    vals = lambda: {k: vm.g(f'oso_c_{k}') for k in keys}  # noqa: E731
+    nbox = lambda: sum(o[0] == 'create_number_box_overlay' for o in vm.overlays.values())  # noqa: E731
+    nrow = lambda pg: len([x for x in P_ if x[5] == pg])  # noqa: E731
+    OLD = {'osoconfig': {'x': 1}}
+
+    def dirty(pg):
+        vm.reset(); vm.saves = 0
+        for k, d, lo, hi, *_r in P_:
+            vm.s(f'oso_c_{k}', lo if d != lo else hi)
+        vm.files = copy.deepcopy(OLD); put(O.CFG_PAGE_SLOT, pg)
+        return vals()
+    for pg in pages:
+        for btn, cf in ((22, 14), (23, 15)):
+            b = dirty(pg); w_ = f'R18 {pg}쪽 {btn}'
+            check(press(O.CONFIG, cs(btn)) and (vm.g('oso_confirm'), vals(), vm.files, vm.saves, vm.opened) == (cf, b, OLD, 0, [O.CONFIG]), f'{w_}: 누르면 패널만')
+            tx = load(O.CONFIG); check(texts[btn] in [t.split('^')[0] for t in tx] and tx[-2:] == ['확인', '취소'] and len(tx) == 4 and nbox() == 0, f'{w_}: 패널 {tx[:5]} {nbox()}')
+            check(not overlaps(vm) and all(200 <= x[1] and x[2] <= 800 for x in boxes(vm) if '되돌립니다' in x[0]), f'{w_}: 패널 배치')
+            check(all(ov(cs(k)) == -1 for k in range(25)), f'{w_}: 패널이 뜨면 본문 번호 없음')
+            for k in range(25):            # 지난 오버레이 번호가 남아 있다고 보아도 이벤트가 살아 있지 않다
+                put(cs(k), 700 + k); vm.opened = []; vm.ops(P[O.CONFIG][2], 700 + k, 7)
+                check((vals(), vm.saves, vm.opened, ov(O.CFG_PAGE_SLOT), vm.g('oso_confirm')) == (b, 0, [], pg, cf), f'{w_}: 패널 중 {k}번 이벤트 무시')
+            press(O.CONFIG, no_s); check((vals(), vm.saves, vm.files, vm.g('oso_confirm'), vm.opened) == (b, 0, OLD, 0, [O.CONFIG]), f'{w_}: 취소')
+            press(O.CONFIG, cs(btn)); load(O.CONFIG); esc(O.CONFIG); check((vals(), vm.saves, vm.g('oso_confirm'), vm.opened) == (b, 0, 0, [O.CONFIG]), f'{w_}: Esc는 패널만')
+            load(O.CONFIG); check(nbox() == nrow(pg) and ov(ok_s) == ov(no_s) == -1, f'{w_}: 닫으면 본문'); esc(O.CONFIG); check(vm.opened == [O.SETTINGS], f'{w_}: 다시 Esc면 설정으로')
+            press(O.CONFIG, cs(btn)); press(O.CONFIG, ok_s)
+            want = {k: d if btn == 23 or p_ == pg else b[k] for k, d, _l, _h, _t, p_ in P_}
+            check((vals(), vm.files['osoconfig'], vm.saves, vm.g('oso_confirm'), vm.opened, ov(O.CFG_PAGE_SLOT)) == (want, {k.replace('_', ' '): x for k, x in want.items()}, 1, 0, [O.CONFIG], pg), f'{w_}: 확인')
+    vm.reset(); vm.s('oso_confirm', 11); load(O.SETTINGS); vm.ops(P[O.SETTINGS][2], ov(32)); check(vm.g('oso_confirm') == 0 and vm.opened[-1:] == [O.CONFIG], 'R18 들어갈 때 남은 확인 번호를 지움')
+    load(O.CONFIG); check(nbox() == nrow(0), 'R18 들어가면 본문')
+    cv = (2 << TAG_SHIFT) | vm.var['oso_confirm']
+    users = {w for f, w, ops in blk for code, a in ops if REV.get(code & 0x3FFFFFFF) in ('eq', 'assign') and a[0] == cv and a[1] in (14, 15)}
+    check(users == {O.CONFIG}, f'R18 확인 번호 14·15는 수치 설정만 {users}')
+
+    # ---- R19 엔진 화면을 닫으면 원래 화면으로
+    RS = O.RET_SLOT
+
+    def setup(g=None, storage=2, days=0, off=0, lv=1, susp=0, slot11=6):
+        world(vm, pk, days=days, off=off, slot11=slot11); vm.s('oso_version', O.VERSION); vm.s('oso_lv_barracks', lv); vm.s('oso_lv_storage', storage); vm.s('oso_suspended', susp)
+        g = dict(g or {pk: 50, ps: 80}); vm.members = {sh: g, mp: {}}; vm.companions = {sh: sum(g.values()), mp: 0}; vm.free = {mp: 1000}; vm.inv_free = {T[x]: 96 for x in O.STORES}
+        vm.parties = {sh: dict(pt=-1, slots={}, pris={})}
+
+    def menu():
+        vm.opened = []; vm.screen = None; vm.msgs = []; vm.seq = []; vm.ops(head)
+
+    for k in (1, 2):
+        setup(); press(O.STORAGE, O.ST_UI + k); check(vm.closed and vm.jumped[-1:] == [O.MENU] and vm.opened == [], f'R19 창고 {k}쪽 요청')
+        menu(); check((vm.screen, vm.opened, ov(RS)) == (('loot', T[O.STORES[k - 1]]), [], 2), f'R19 창고 {k}쪽: 여는 차례에는 전리품 화면만 {vm.opened} {ov(RS)}')
+        vm.s('oso_confirm', 9); menu(); check((vm.opened, vm.screen, ov(RS), vm.g('oso_confirm')) == ([O.STORAGE], None, 0, 0), f'R19 닫으면 창고 {vm.opened}')
+        menu(); check((vm.opened, vm.screen) == ([], None), 'R19 한 번만')
+    setup(susp=1); press(O.STORAGE, O.ST_UI + 1); menu(); menu(); check(vm.opened == [O.STORAGE], 'R19 정지 중에도 창고로(A44)')
+    setup(storage=3); vm.s('oso_c_storage_pages3', 10)
+    for k in range(1, 11):                # 이어서 다른 쪽
+        press(O.STORAGE, O.ST_UI + k); menu(); check((vm.screen, vm.opened) == (('loot', T[O.STORES[k - 1]]), []), f'R19 {k}쪽'); menu(); check((vm.screen, vm.opened) == (None, [O.STORAGE]), f'R19 {k}쪽을 닫음')
+    menu(); check(vm.opened == [], 'R19 끝')
+    setup(); press(O.GARRISON, O.GS_UI + 7); menu(); check((vm.screen, vm.opened, ov(RS)) == (('exchange', 1), [], 1), f'R19 교환: 여는 차례 {vm.opened}')
+    vm.s('oso_confirm', 11); menu(); check((vm.opened, vm.screen, ov(RS), vm.g('oso_confirm')) == ([O.GARRISON], None, 0, 0), f'R19 교환을 닫으면 주둔군 {vm.opened}')
+    menu(); check((vm.opened, vm.screen) == ([], None), 'R19 교환 한 번만')
+    # 반환(A7·A39)이 먼저
+    setup({pk: 50, xb: 300}); press(O.GARRISON, O.GS_UI + 7); menu(); vm.members[sh][xb] += 77; vm.companions[sh] += 77; menu()
+    check(vm.companions[sh] == 400 and vm.members[mp] == {xb: 27} and [x[0] for x in vm.seq] == ['msg', 'open'] and '27명을 부대로' in vm.seq[0][1] and vm.opened == [O.GARRISON], f'R19 한도 반환 뒤 주둔군 {vm.seq}')
+    setup({pk: 50, xb: 400}, lv=2, susp=1); press(O.GARRISON, O.GS_UI + 7); menu(); check(ov(O.PRE_EXCHANGE_SLOT) == 451, 'R19 정지 중 연 때 인원'); vm.members[sh][xb] += 30; vm.companions[sh] += 30; menu()
+    check(vm.companions[sh] == 450 and vm.members[mp] == {xb: 30} and vm.seq[-1:] == [('open', O.GARRISON)] and '30명을 부대로' in vm.seq[0][1] and ov(O.PRE_EXCHANGE_SLOT) == 0, f'R19 정지 중 반환 뒤 {vm.seq}')
+    setup({pk: 50, xb: 400}); vm.free = {mp: 0}; put(RS, 1); menu(); check([x[0] for x in vm.seq] == ['msg', 'open'] and '초과 50명' in vm.seq[0][1], f'R19 자리 부족 안내 뒤 {vm.seq}')
+    # 요새 메뉴 선택지로 연 교환 화면은 메뉴로
+    for left in (0, 1, 2):
+        setup(); put(RS, left); vm.ops(g_s); check(vm.screen == ('exchange', 1) and ov(O.PRE_EXCHANGE_SLOT) == 131, 'R19 선택지'); menu(); check((vm.opened, vm.screen) == ([], None), f'R19 선택지로 열면 메뉴로 (남은 표시 {left}) {vm.opened}')
+    # 쓸 수 없으면 되돌아가지 않고 표시를 지운다
+    for kw in (dict(days=5), dict(off=1), dict(slot11=5)):
+        for r_ in (1, 2):
+            setup(**kw); put(RS, r_); menu(); check((vm.opened, ov(RS)) == ([], 0), f'R19 사용 불가 {kw} {r_}: {vm.opened}')
+            setup(**kw); vm.s('oso_confirm', 3); put(RS, r_); menu(); vm.s(O.REBUILD_VAR, 0); vm.s('oso_off', 0); vm.qslots[(N['qst'].index(O.GM_QUEST), 11)] = 6; menu(); check(vm.opened == [], 'R19 다시 쓸 수 있게 되어도 안 엶')
+    for r_ in (-1, 0, 3, 99):
+        setup(); put(RS, r_); menu(); check((vm.opened, ov(RS)) == ([], 0), f'R19 없는 화면 번호 {r_}')
+    # 다른 요청이 있으면 그 요청만
+    for r_ in (1, 2):
+        setup(); put(RS, r_); put(O.HQ_REQ, 1); menu(); check((vm.opened, ov(RS)) == ([O.HQ], 0), f'R19 관리인 대화 요청이 먼저 {vm.opened}'); menu(); check(vm.opened == [], 'R19 대화 요청 뒤 남지 않음')
+        for q_ in range(1, O.OP_MAX + 1):
+            setup(); put(RS, r_); put(O.RS_REQ, q_); menu(); check(vm.opened == [] and vm.screen is not None and vm.mainp == N['p'].index(O.RS_RIGHT) and ov(RS) == 0, f'R19 인원 선택 요청이 먼저 {vm.opened}')
+            menu(); check(vm.opened == [O.OPATROL] and vm.mainp == mp, f'R19 인원 선택 뒤에는 순찰대 화면만 {vm.opened}'); menu(); check(vm.opened == [], 'R19 인원 선택 뒤 남지 않음')
+            # 인원 선택이 닫힌 차례에 표시가 남아 있어도 순찰대 화면만
+            setup(); put(O.RS_REQ, q_); menu(); put(RS, r_); menu(); check((vm.opened, ov(RS)) == ([O.OPATROL], 0), f'R19 인원 선택이 닫힌 차례 {vm.opened}')
+        setup(); put(RS, r_); put(O.EXCHANGE_REQ_SLOT, 1); menu(); check((vm.opened, vm.screen, ov(RS)) == ([], ('exchange', 1), 1), f'R19 교환 요청이 먼저 {vm.opened}'); menu(); check(vm.opened == [O.GARRISON], 'R19 교환 요청 뒤')
+        for k in (1, 10):
+            setup(); put(RS, r_); put(O.LOOT_REQ_SLOT, k); menu(); check((vm.opened, vm.screen, ov(RS)) == ([], ('loot', T[O.STORES[k - 1]]), 2), f'R19 창고 요청이 먼저 {vm.opened}'); menu(); check(vm.opened == [O.STORAGE], 'R19 창고 요청 뒤')
+    setup(); put(O.HQ_REQ, 1); menu(); check((vm.opened, ov(RS)) == ([O.HQ], 0), 'R19 대화 요청만'); menu(); check(vm.opened == [], 'R19 대화 요청 한 번만')
+    # 로드·새 게임 때 지운다(초기화 훅: oso_cfg_load부터 끝까지)
+    L = read_lines(os.path.join(out, 'scripts.txt'))
+    for name in ('game_start', 'wse_savegame_loaded'):
+        i = next(j for j, x in enumerate(L) if x.split() == [name, '-1']); ops = parse_block(L[i + 1].split(), 0)[0]
+        ops = ops[next(j for j, (c, a) in enumerate(ops) if REV[c & 0x3FFFFFFF] == 'call_script' and N['script'][vm.ix(a[0])] == 'oso_cfg_load'):]
+        for r_ in (1, 2):
+            setup(); put(RS, r_); vm.ops(ops); check(ov(RS) == 0, f'R19 {name}: 남은 표시를 지움'); menu(); check(vm.opened == [], f'R19 {name} 뒤 안 엶')
+        setup(); put(O.RS_OPEN, 1); vm.ops(ops); check(vm.mainp == mp and ov(O.RS_OPEN) == 0, 'R19 로드 때 주 부대 되돌리기는 그대로')
+    users = {w for f, w, ops_ in blk for code, a in ops_ if REV.get(code & 0x3FFFFFFF) in ('troop_set_slot', 'troop_get_slot', 'troop_slot_eq', 'troop_slot_ge') and RS in a[1:] and ST in [x & IDX_MASK for x in a if x > 0 and x >> TAG_SHIFT == 5]}
+    check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close'}, f'R19 슬롯 {RS} 사용처 {users}')
+    check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
+
+    Q = list(oso_strings(out)); check((Q[0], Q[389], len(O.TEXTS)) == ('opt_hq', 'qty_50', 390) and Q[-5:] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
+    check(O.NEW_SCRIPTS[-3:] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan'], 'P19 새 스크립트는 목록 끝에만')
+
+    # ---- R20 재고 넣기: 옮길 것이 없으면 알림
+    items = {c: 101 + c for c in range(5)}; vm.items = {101: (2, 100, 0, 0), 102: (7, 100, 0, 0), 103: (1, 100, 0, 0), 104: (11, 100, O.UIS.ITP_FOOD, 5), 105: (14 + 100, 100, 0, 0), 106: (2, 0, 0, 0)}
+    none = lambda c: f'소지품에 창고로 옮길 물건이 없습니다. (분류: {O.STOCK_NAMES[c]})'  # noqa: E731
+
+    def stock(inv, **kw):
+        setup(**kw); vm.inv_free = {}; vm.inv = inv
+    for c in range(5):
+        stock({(pl, 10): [items[(c + 1) % 5], 0, 0], (pl, 11): [106, 0, 0]}); b = copy.deepcopy(vm.inv); vm.run('oso_stock_put', c)
+        check((vm.msgs, vm.regs[0], vm.regs[1], vm.inv) == ([none(c)], 0, 0, b), f'R20 {c}: 다른 분류뿐 {vm.msgs}')
+        stock({}); press(O.STOCK, O.STOCK_UI + c); check((vm.msgs, vm.opened, vm.g('oso_confirm')) == ([none(c)], [O.STOCK], 0), f'R20 {c}: 화면 버튼 {vm.msgs}')
+        stock({(pl, 10): [items[c], 0, 0]}); vm.run('oso_stock_put', c); check(vm.msgs == [f'소지품의 {O.STOCK_NAMES[c]} 1개를 창고에 넣었습니다.'], f'R20 {c}: 옮기면 옮긴 안내만 {vm.msgs}')
+        full = {(ST, j): [102, 0, 0] for j in range(10, 106)}
+        stock({**full, (pl, 10): [items[c], 0, 0]}, storage=1); vm.run('oso_stock_put', c); check(vm.msgs == ['창고에 빈칸이 없어 1개는 남았습니다.'], f'R20 {c}: 빈칸 문제 {vm.msgs}')
+        stock(dict(full), storage=1); vm.run('oso_stock_put', c); check(vm.msgs == [none(c)], f'R20 {c}: 창고가 가득 차도 옮길 것이 없으면 같은 안내')
+        stock({}, off=1); vm.run('oso_stock_put', c); check(vm.msgs == [], f'R20 {c}: 쓸 수 없으면 안내 없음')
+    vm.items = {}; vm.inv = {}
+
+    # ---- R21 0건이면 패널 없이 알림
+    Z, M_ = '실행할 것이 없습니다.', '옮길 금액이 없습니다.'; CAP = O.FUNDS_CAP
+    for k in range(10):
+        dep = k < 5; amt = [*O.AMOUNTS, None][k % 5]
+        for gold, funds in ((0, 0), (25000, 0), (0, 25000), (500, 500), (25000, CAP), (25000, CAP + 5), (25000, CAP - 1), (1, 1), (5, -3)):
+            setup(); vm.gold = gold; vm.s('oso_funds', funds); src_ = gold if dep else funds
+            n_ = src_ if amt is None else min(amt, src_); n_ = max(0, min(n_, CAP - funds) if dep else n_)
+            press(O.FINANCE, 70 + k); w_ = f'R21 재정 {k} 소지금 {gold} 자금 {funds}'
+            check((vm.g('oso_confirm'), vm.msgs, vm.gold, vm.g('oso_funds')) == ((2 if dep else 3) if n_ else 0, [] if n_ else [M_], gold, funds), f'{w_}: {vm.g("oso_confirm")} {vm.msgs}')
+            tx = load(O.FINANCE); check(('확인' in tx) == bool(n_) and any(t.startswith('이번 주:') for t in tx) == (not n_) and M_ not in tx, f'{w_}: 화면 {tx[-3:]}')
+            if n_:
+                check(any(t.startswith(f'기사단 자금에 {n_} 디나르를 입금' if dep else f'기사단 자금에서 {n_} 디나르를 인출') for t in tx), f'{w_}: 패널 {tx[-3:]}')
+                press(O.FINANCE, ok_s); check((vm.gold, vm.g('oso_funds')) == ((gold - n_, funds + n_) if dep else (gold + n_, funds - n_)), f'{w_}: 확인')
+    pm = lambda k: O.PM_UI + k  # noqa: E731
+    setup(); vm.run('oso_validate', 1); k_src, s_src = vm.regs[4] & IDX_MASK, vm.regs[5] & IDX_MASK
+
+    def prom(tab=0, row=0, party=0, mode=0, qty=1, renown=0, gems=0, funds=10 ** 6, m=None):
+        setup(); q = sh if party else mp; vm.members[q] = dict(m or {}); vm.companions[q] = sum((m or {}).values()); vm.tslots[(pl, 7)] = renown; vm.gems = gems; vm.s('oso_funds', funds)
+        for n_, x in (('tab', tab), ('row', row), ('party', party), ('mode', mode), ('qty', qty)):
+            vm.s(f'oso_pm_{n_}', x)
+        return q
+
+    def panel_or(slot, cf, w_, after=None):
+        load(O.PROMOTE); o_ = ov(slot); check(o_ != -1, f'{w_}: 버튼'); vm.msgs = []; vm.opened = []
+        for k_, x in (after or {}).items():       # 그린 뒤 바뀐 값
+            vm.s(k_, x)
+        vm.ops(P[O.PROMOTE][2], o_); check((vm.g('oso_confirm'), vm.msgs, vm.opened) == ((cf, []) if cf else (0, [Z])) + ([O.PROMOTE],), f'{w_}: {vm.g("oso_confirm")} {vm.msgs} {vm.opened}')
+        tx = load(O.PROMOTE); check(('확인' in tx) == bool(cf) and Z not in tx, f'{w_}: 화면 {tx[-3:]}')
+    for party in (0, 1):
+        for row, src_ in ((0, k_src), (1, s_src)):
+            # 방식 0 보석 우선(보석 단위 미만은 명성), 1 명성만
+            for mode, gems, renown, qty, cf in ((0, 0, 0, 5, 0), (1, 9, 0, 5, 0), (0, 9, 0, 1, 0), (0, 1, 0, 50, 4), (1, 0, 10 ** 5, 1, 4), (0, 0, 10 ** 5, 1, 4)):
+                prom(0, row, party, mode, qty, renown, gems, m={src_: 60}); panel_or(pm(15), cf, f'R21 변환 {party} 줄 {row} 방식 {mode} 보석 {gems} 명성 {renown} 수량 {qty}')
+        prom(0, 2, party, m={ps: 5}); panel_or(pm(15), 12, f'R21 하사관 {party}')
+        for af in (dict(oso_funds=0), dict(oso_pm_qty=0)):
+            prom(0, 2, party, m={ps: 5}); panel_or(pm(15), 0, f'R21 하사관 0명 {af}', af)
+        vm.run('oso_lines', pk); n_ln = ov(O.LINE_SLOT); lo = [ov(O.LINE_SLOT + 1 + 2 * j) & IDX_MASK for j in range(n_ln)]
+        for j in (0, 1, 2, n_ln - 1):              # 단계 번호 2가 하사관 줄과 섞이지 않게
+            prom(1, j, party, m={lo[j]: 5}); panel_or(pm(15), 5, f'R21 원본 계열 {j}')
+            for af in (dict(oso_funds=0), dict(oso_pm_qty=0)):
+                prom(1, j, party, m={lo[j]: 5}); panel_or(pm(15), 0, f'R21 원본 계열 0명 {j} {af}', af)
+        prom(1, 0, party); panel_or(pm(16), 0, 'R21 가능한 모두: 병력 없음'); prom(1, 0, party, funds=0, m={lo[0]: 9}); panel_or(pm(16), 0, 'R21 가능한 모두: 자금 없음')
+        prom(1, 0, party, m={lo[0]: 1}); panel_or(pm(16), 6, 'R21 가능한 모두: 1명')
+        prom(1, 0, party, m={lo[1]: 3}); panel_or(pm(16), 6, 'R21 가능한 모두: 고른 단계가 아니어도 있으면 패널')
+        q = prom(1, 0, party, m={lo[0]: 3}); vm.wounded = {(q, lo[0]): 3}; panel_or(pm(16), 0, 'R21 가능한 모두: 부상병뿐'); check(vm.members[q] == {lo[0]: 3}, 'R21 병력 그대로')
+
+    # ---- R22 주둔군 해산 선택
+    gs = lambda k: O.GS_UI + k  # noqa: E731
+    sel = lambda: (ov(O.GS_SEL), ov(O.GS_UNIT))  # noqa: E731
+    HINT = '병종 줄을 누르면 해산할 병종으로 고릅니다.'; rows = lambda tx: [x for x in tx if x.startswith('해산:')]  # noqa: E731
+
+    def pick():
+        setup({xb: 100, pk: 50, ps: 20}); vm.s('oso_gs_filter', 0); vm.s('oso_gs_page', 0); press(O.GARRISON, gs(10)); press(O.GARRISON, gs(21)); check(sel() == (xb, 5), f'R22 고름 {sel()}')
+    pick(); press(O.GARRISON, gs(8)); check(vm.opened == [O.HQ], 'R22 본부로'); hq_cat(vm, 2); press(O.HQ, O.UI_SLOT + 2)
+    check((vm.opened, sel()) == ([O.GARRISON], (0, 0)), f'R22 본부에서 들어가면 선택 없음 {sel()}'); tx = load(O.GARRISON); check(HINT in tx and ov(gs(24)) == -1, f'R22 화면 {tx[-6:]}')
+    pick(); esc(O.GARRISON); check(vm.opened == [O.HQ], 'R22 Esc'); press(O.HQ, O.UI_SLOT + 2); check(sel() == (0, 0), 'R22 Esc로 나갔다 와도')
+    for k, u in ((0, 5), (6, 5), (25, 5), (9, 5), (22, 10), (23, -1)):
+        pick(); press(O.GARRISON, gs(k)); tx = load(O.GARRISON); check(sel() == (xb, u) and rows(tx) == ['해산: trp_mercenary_armcrossbow (100명)'], f'R22 필터·정렬·단위 뒤 유지 {k} {sel()}')
+    many = {t: 3 for t in range(T['trp_rav_recruit'], T['trp_rav_recruit'] + 12)}; setup(many); vm.s('oso_gs_filter', 0); vm.s('oso_gs_page', 0); press(O.GARRISON, gs(11)); press(O.GARRISON, gs(5)); load(O.GARRISON); check(sel()[0] == list(many)[1] and vm.g('oso_gs_page') == 1, 'R22 쪽 넘김 뒤 유지')
+    pick(); press(O.GARRISON, gs(1)); tx = load(O.GARRISON); check(sel() == (xb, 5) and len(rows(tx)) == 1, 'R22 필터로 안 보여도 유지')
+    pick(); press(O.GARRISON, gs(24)); press(O.GARRISON, no_s); check(sel() == (xb, 5), 'R22 해산 취소 뒤 유지')
+    pick(); hq_cat(vm, 0)
+    for k in (0, 1, 3):
+        press(O.HQ, O.UI_SLOT + k); check(len(vm.opened) == 1 and sel() == (xb, 5), f'R22 다른 기능 버튼 {k}는 건드리지 않음')
+    # 교환 화면에서 돌아오면(R19) 유지, 사라진 병종이면 선택 없음
+    pick(); press(O.GARRISON, gs(7)); menu(); check(sel() == (xb, 5), 'R22 교환 화면을 여는 차례'); vm.members[sh][xb] = 40; vm.companions[sh] -= 60; menu(); tx = load(O.GARRISON)
+    check((vm.opened, sel(), rows(tx)) == ([O.GARRISON], (xb, 5), ['해산: trp_mercenary_armcrossbow (40명)']), f'R22 교환 뒤 유지 {sel()}')
+    pick(); press(O.GARRISON, gs(7)); menu(); del vm.members[sh][xb]; vm.companions[sh] -= 100; menu(); tx = load(O.GARRISON)
+    check(vm.opened == [O.GARRISON] and sel()[0] == 0 and HINT in tx and ov(gs(24)) == -1, f'R22 사라진 병종이면 선택 없음 {sel()}')
+    vm.members[sh][xb] = 5; vm.companions[sh] += 5; tx = load(O.GARRISON); check(HINT in tx and sel()[0] == 0, 'R22 다시 생겨도 선택 없음')
+    # 반환(A7)으로 돌아온 부대 병력 때문에 사라진 경우는 반환 뒤 인원으로 본다
+    pick(); vm.wounded = {(sh, xb): 100}; tx = load(O.GARRISON); check(sel() == (xb, 5) and rows(tx) == ['해산: trp_mercenary_armcrossbow (100명)'], 'R22 부상병만 남아도 선택 유지')
+    setup({xb: 10, pk: 50}); vm.s('oso_gs_filter', 0); press(O.GARRISON, gs(10)); press(O.GARRISON, gs(7)); menu(); vm.members[sh][ps] = 400; vm.companions[sh] += 400; menu(); tx = load(O.GARRISON)
+    check((xb in vm.members[sh]) == bool(sel()[0]) == bool(rows(tx)), f'R22 반환 뒤 인원 기준 {sel()} {vm.members[sh]}')
+
+
 def vm_p9_tests(out, cfg):
     print('[3-P9] 해석기: 보고서 화면')
     vm = VM(out); T = vm.trp; P = [ops for f, w, ops in pa.walk(out) if f == 'presentations' and w == O.REPORT]
@@ -2649,6 +2874,7 @@ def main():
         vm_p17_tests(out, cfg)
         vm_p9_tests(out, cfg)
         vm_p19_tests(src, out, cfg)
+        vm_p19c_tests(out, cfg)
         error_tests(src, cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

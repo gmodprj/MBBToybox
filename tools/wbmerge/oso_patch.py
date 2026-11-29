@@ -88,7 +88,7 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_op_refuge', 'oso_squire_plan', 'oso_squire_do', 'oso_auto_recruit',                         # P15
                'oso_trainer', 'oso_op_weight',
                'oso_stock_class', 'oso_stock_price', 'oso_stock_count', 'oso_stock_sell', 'oso_stock_put', 'oso_op_xover', 'oso_op_xset',                          # P17
-               'oso_op_lose']                                                                                  # P19
+               'oso_op_lose', 'oso_fin_plan', 'oso_pm_plan']                                                                                  # P19
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
          'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
@@ -148,6 +148,8 @@ GS_ROW_TROOP, GS_SEL, GS_UNIT = 870, 880, 881
 HQ_CAT_SLOT, HQ_CAT_UI = 466, 22
 # P16: 관리인 대화 → 본부(A82). 대화 줄은 목록 끝, 요새 메뉴 머리가 요청을 보고 연다. 훈련 담당자(A85)는 동료(병종 슬롯 2 = 5)
 HQ_REQ = 285
+# P19(R19) 엔진 화면을 닫은 뒤 돌아갈 화면: 1 주둔군(교환 화면), 2 창고(창고 쪽). 여는 차례에 적고 다음 메뉴 머리가 쓰고 지운다
+RET_SLOT, RET_GARRISON, RET_STORAGE = 286, 1, 2
 DLG_FROM, DLG_ID = 'dlga_order_constable_player_response:order_constable_patrols', 'dlga_order_constable_player_response:oso_open_hq'
 OCC_SLOT, OCC_COMPANION = 2, 5
 TRAINER_SKILL = 'skl_trainer'
@@ -475,7 +477,10 @@ TEXTS = [
     [(f'grade_{i}', g) for i, g in enumerate(GRADE_NAMES)] + [(f'amt_{a}', f'{a:,}') for a in AMOUNTS] + [(f'qty_{q}', str(q)) for q in QTYS]
 
 # P19에서 더한 문구. 문구 번호가 밀리지 않게 목록 맨 끝(설정 문구 뒤)에 둔다
-TEXTS_END = [('op_susp', '유지비 부족: 새로 편성하거나 자동 출동하지 않습니다'), ('ap_cap_now', '현재 {reg1} 디나르')]
+TEXTS_END = [('op_susp', '유지비 부족: 새로 편성하거나 자동 출동하지 않습니다'), ('ap_cap_now', '현재 {reg1} 디나르'),
+             ('cfg_cf_page', '이 쪽의 값을 기본값으로 되돌립니다.^모든 세이브가 함께 쓰는 파일에 저장됩니다.'),
+             ('cfg_cf_all', '{reg1}쪽 모든 값을 기본값으로 되돌립니다.^모든 세이브가 함께 쓰는 파일에 저장됩니다.'),
+             ('stk_none', '소지품에 창고로 옮길 물건이 없습니다. (분류: {s1})')]
 
 
 def load_json(path):
@@ -594,7 +599,7 @@ def cfg_presentation(P, mesh, text, place, keep):
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
     U_ = CFG_UI - UI_SLOT
     sl = lambda k: U_ + k  # noqa: E731
-    me = f'start_presentation {CONFIG}'
+    me = f'start_presentation {CONFIG}'; ok_s, cancel_s = CONFIRM_SLOTS
     P = [x for x in P if x[5] >= 0]
     pages = sorted({pg for *_, pg in P}); n = len(pages)
     rows = {pg: [x for x in P if x[5] == pg] for pg in pages}
@@ -602,9 +607,9 @@ def cfg_presentation(P, mesh, text, place, keep):
         raise PortError('설정 한 쪽 줄 수가 화면 줄 수를 넘는다')
     title = lambda pg: ('str_store_string 1 qstr_oso_cfg_pg0' if pg == 0 else 'str_store_string 1 qstr_oso_cfg_pgop' if pg > len(FACILITIES)  # noqa: E731
                         else f'str_store_string 1 qstr_oso_fn_{FACILITIES[pg - 1]}')
-    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([sl(k) for k in range(0, 30)]),
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([sl(k) for k in range(0, 30)] + [ok_s, cancel_s]),
           f'troop_get_slot :l0 {STORE} {CFG_PAGE_SLOT}', f'val_clamp :l0 0 {n}',
-          *text('cfg_title', 500, 700, TF_CENTER | TF_OUTLINE)]
+          *text('cfg_title', 500, 700, TF_CENTER | TF_OUTLINE), 'try_begin', 'eq oso_confirm 0']
     for pg in pages:
         ld += ['try_begin', f'eq :l0 {pg}', title(pg), f'assign reg1 {pg + 1}', f'assign reg2 {n}', *text('cfg_page', 500, 660, TF_CENTER)]
         for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
@@ -615,21 +620,25 @@ def cfg_presentation(P, mesh, text, place, keep):
     ld += ['try_begin', 'gt :l0 0', *gbutton('cfg_prev', 130, 70, sl(20)), 'end_try',
            'try_begin', f'!ge :l0 {n - 1}', *gbutton('cfg_next', 370, 70, sl(21)), 'end_try',
            *gbutton('cfg_def_page', 620, 70, sl(22)), *gbutton('cfg_def_all', 860, 70, sl(23)),
-           *text('cfg_note', 500, 115, TF_CENTER), *gbutton('set_done', 500, 24, sl(24))]
-    rn = ['try_begin', 'key_clicked 1', f'start_presentation {SETTINGS}', 'end_try']
-    ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', f'troop_get_slot :l5 {STORE} {CFG_PAGE_SLOT}']
+           *text('cfg_note', 500, 115, TF_CENTER), *gbutton('set_done', 500, 24, sl(24)),
+           # P19(R18) 기본값 확인 패널: 14 이 쪽, 15 모두. 떠 있는 동안 본문(숫자 상자 포함)을 만들지 않는다
+           ELSE, 'eq oso_confirm 14', *panel(ptext('cfg_cf_page')), ELSE, 'eq oso_confirm 15', *panel([f'assign reg1 {n}', *ptext('cfg_cf_all')]), 'end_try']
+    rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {SETTINGS}', 'end_try', 'end_try']
+    ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', f'troop_get_slot :l5 {STORE} {CFG_PAGE_SLOT}', 'try_begin', 'eq oso_confirm 0']
     for pg in pages:
         ev += ['try_begin', f'eq :l5 {pg}']
         for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
             ev += on(sl(j), [f'assign oso_c_{k} :l1', f'val_clamp oso_c_{k} {lo} {hi + 1}', 'call_script oso_cfg_save',
                               f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}', 'str_store_string 1 qstr_oso_cfg_range',
                               f'troop_get_slot :l6 {STORE} {CFG_RANGE + j}', 'overlay_set_text :l6 1'])
-        ev += on(sl(22), [*[f'assign oso_c_{k} {d}' for k, d, *_r in rows[pg]], 'call_script oso_cfg_save', me])
         ev += ['end_try']
     ev += [*on(sl(20), ['val_sub :l5 1', 'val_max :l5 0', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
            *on(sl(21), ['val_add :l5 1', f'val_min :l5 {n - 1}', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
-           *on(sl(23), ['call_script oso_cfg_default', 'call_script oso_cfg_save', me]),
-           *on(sl(24), [f'start_presentation {SETTINGS}'])]
+           *on(sl(22), ['assign oso_confirm 14', me]), *on(sl(23), ['assign oso_confirm 15', me]),
+           *on(sl(24), [f'start_presentation {SETTINGS}']), ELSE,
+           *on(ok_s, ['try_begin', 'eq oso_confirm 14', *[x for pg in pages for x in ('try_begin', f'eq :l5 {pg}', *[f'assign oso_c_{k} {d}' for k, d, *_r in rows[pg]], 'end_try')],
+                      ELSE, 'call_script oso_cfg_default', 'end_try', 'call_script oso_cfg_save', 'assign oso_confirm 0', me]),
+           *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     return ld, rn, ev
 
 
@@ -715,7 +724,12 @@ def p2_scripts(cfg):
                 'try_begin', 'gt :l0 0', 'val_sub oso_funds :l0', 'val_add oso_wk_wd :l0', 'troop_add_gold trp_player :l0',
                 f'call_script oso_log {LOG_KINDS["withdraw"]} 0 0 :l0', 'assign reg1 :l0', 'display_message qstr_oso_fn_done_out 4474111', 'end_try',
                 'assign reg0 :l0']
-    return dict(oso_upkeep=upkeep, oso_log=log, oso_recruit_calc=calc, oso_recruit_do=do, oso_deposit=deposit, oso_withdraw=withdraw)
+    # P19(R21) <2 입금·3 인출>: oso_fin_amt로 실제 옮겨질 금액이 있으면 확인 패널, 없으면 알림만
+    fplan = ['store_script_param_1 :l0', 'assign :l1 oso_fin_amt', 'store_troop_gold :l2 trp_player',
+             'try_begin', 'eq :l0 3', 'assign :l2 oso_funds', 'end_try', 'try_begin', '!ge :l1 0', 'assign :l1 :l2', 'end_try', 'val_min :l1 :l2',
+             'try_begin', 'eq :l0 2', f'store_sub :l3 {FUNDS_CAP} oso_funds', 'val_min :l1 :l3', 'end_try',
+             'try_begin', 'gt :l1 0', 'assign oso_confirm :l0', ELSE, 'display_message qstr_oso_fn_cf_zero 16732240', 'end_try']
+    return dict(oso_fin_plan=fplan, oso_upkeep=upkeep, oso_log=log, oso_recruit_calc=calc, oso_recruit_do=do, oso_deposit=deposit, oso_withdraw=withdraw)
 
 
 def wage_ops(sb, N, kinds):
@@ -821,7 +835,14 @@ def p3_scripts(cfg):
            'val_sub oso_funds :l3', 'val_add oso_wk_out :l3', 'call_script oso_move :l6 :l1 :l2 :l0',
            f'call_script oso_log {LOG_KINDS["line"]} :l2 :l0 :l3',
            'str_store_troop_name 1 :l2', 'assign reg1 :l0', 'assign reg2 :l3', 'display_message qstr_oso_pm_done_line 4474111', 'end_try']
-    return dict(oso_squire_plan=qplan, oso_squire_do=qdo, oso_healthy=healthy, oso_wounded=wounded, oso_move=move, oso_convert_plan=plan, oso_convert_do=cdo,
+    # P19(R21) <4 변환·5 원본 계열·12 하사관·6 가능한 모두>: 실행할 인원이 있으면 확인 패널, 없으면 알림만
+    mplan = ['store_script_param_1 :l0', 'assign :l1 oso_pm_qty',
+             'try_begin', 'eq :l0 4', 'call_script oso_convert_plan', 'store_add :l1 reg36 reg37',
+             ELSE, 'eq :l0 5', 'call_script oso_line_plan oso_pm_row', 'val_min :l1 reg34',
+             ELSE, 'eq :l0 12', 'call_script oso_squire_plan', 'val_min :l1 reg34',
+             ELSE, 'call_script oso_line_all 0', 'assign :l1 reg0', 'end_try',
+             'try_begin', 'gt :l1 0', 'assign oso_confirm :l0', ELSE, 'display_message qstr_oso_pm_cf_zero 16732240', 'end_try']
+    return dict(oso_pm_plan=mplan, oso_squire_plan=qplan, oso_squire_do=qdo, oso_healthy=healthy, oso_wounded=wounded, oso_move=move, oso_convert_plan=plan, oso_convert_do=cdo,
                 oso_line_plan=lplan, oso_line_do=ldo, oso_line_all=lall)
 
 
@@ -912,6 +933,7 @@ def p4_presentation(cfg, mesh, text, place, keep):
              f'troop_get_slot :l22 {STORE} {GS_UNIT}', 'try_begin', 'eq :l22 0', 'assign :l22 1', 'end_try',
              'assign :l23 :l22', 'try_begin', '!ge :l23 0', 'assign :l23 :l21', 'end_try', 'val_min :l23 :l21']
     load = [*head('gs_title'), *reset([sl(k) for k in range(0, 26)] + [ok_s, cancel_s]), *pickd,
+            'try_begin', 'eq :l21 0', f'troop_set_slot {STORE} {GS_SEL} 0', 'end_try',      # P19(R22) 고른 병종이 주둔군에서 사라졌으면 선택 없음
             'try_begin', 'eq oso_confirm 11',
             *panel(['str_store_troop_name 1 :l20', 'assign reg1 :l23', *ptext('gs_cf')]), ELSE,
             f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1',
@@ -1282,7 +1304,7 @@ def p17_scripts(cfg):
             ELSE, 'assign :l1 0', 'assign :l2 0', 'display_message qstr_oso_stk_cap 16732240', 'end_try', 'end_try',
             'assign reg0 :l1', 'assign reg1 :l2']
     # <분류>: 플레이어 소지품(장비 칸 제외)의 같은 분류를 창고 빈칸으로(접두사·남은 양 그대로) → reg0 옮긴 개수, reg1 못 옮긴 개수
-    put_ = ['store_script_param_1 :l0', 'assign :l1 0', 'assign :l2 0', 'call_script oso_validate 0', 'try_begin', 'eq reg0 0', *pages,
+    put_ = ['store_script_param_1 :l0', 'assign :l1 0', 'assign :l2 0', 'assign :l11 0', 'call_script oso_validate 0', 'try_begin', 'eq reg0 0', 'assign :l11 1', *pages,
             'troop_get_inventory_capacity :l3 trp_player', f'try_for_range :l4 {EQUIP_SLOTS} :l3', 'troop_get_inventory_slot :l5 trp_player :l4', 'gt :l5 0',
             'call_script oso_stock_class :l5', 'eq reg0 :l0', 'eq reg1 1',
             'troop_get_inventory_slot_modifier :l6 trp_player :l4', 'troop_inventory_slot_get_item_max_amount :l7 trp_player :l4', 'assign :l8 0',
@@ -1293,7 +1315,8 @@ def p17_scripts(cfg):
             'try_begin', 'gt :l7 1', 'troop_inventory_slot_set_item_amount :l21 :l23 :l8', 'end_try', 'assign :l9 1', 'end_try', 'end_try',
             'try_begin', 'eq :l9 1', 'troop_set_inventory_slot trp_player :l4 -1', 'val_add :l1 1', ELSE, 'val_add :l2 1', 'end_try', 'end_try', 'end_try',
             *name(':l0'), 'try_begin', 'gt :l1 0', 'assign reg1 :l1', 'display_message qstr_oso_stk_moved 4474111', 'end_try',
-            'try_begin', 'gt :l2 0', 'assign reg1 :l2', 'display_message qstr_oso_stk_full 16732240', 'end_try', 'assign reg0 :l1', 'assign reg1 :l2']
+            'try_begin', 'gt :l2 0', 'assign reg1 :l2', 'display_message qstr_oso_stk_full 16732240',
+            ELSE, 'eq :l11 1', 'eq :l1 0', 'display_message qstr_oso_stk_none 16732240', 'end_try', 'assign reg0 :l1', 'assign reg1 :l2']
     return dict(oso_stock_class=cls, oso_stock_price=price, oso_stock_count=count, oso_stock_sell=sell, oso_stock_put=put_)
 
 
@@ -1513,7 +1536,7 @@ def p11_scripts(cfg):
            *get(':l1', F_PARTY, ':l5'), *get(':l1', F_STATE, ':l6'),
            'try_begin', 'gt :l5 0', f'eq :l6 {ST_ACTIVE}', *alive(':l5', ':l7'),
            f'store_distance_to_party_from_party :l8 :l5 {SH}', f'!ge :l8 {OP_ARRIVE}', 'call_script oso_op_near :l0', 'end_try', 'end_try',
-           f'party_clear {RS_RIGHT}', f'party_clear {RS_LEFT}', f'troop_set_slot {STORE} {OP_SEL_SLOT} :l0', f'start_presentation {OPATROL}', 'end_try']
+           f'party_clear {RS_RIGHT}', f'party_clear {RS_LEFT}', f'troop_set_slot {STORE} {OP_SEL_SLOT} :l0', f'troop_set_slot {STORE} {RET_SLOT} 0', f'start_presentation {OPATROL}', 'end_try']
     # <번호> → reg0 1 성공. 사용 가능·허용 수 안·비어 있음일 때 파티를 만들고 편성
     form = ['store_script_param_1 :l0', 'assign :l9 0', 'call_script oso_op_defaults :l0', *base(':l0', ':l1'),
             'call_script oso_validate 0',
@@ -2118,9 +2141,8 @@ def p3_presentation(cfg, mesh, text, place, keep):
           *on(sl(8), ['assign oso_pm_qty :l1', me]),
           *[x for i, q in enumerate(QTYS) for x in on(sl(9 + i), [f'assign oso_pm_qty {q}', me])],
           *on(sl(14), ['assign oso_pm_qty 999999', me]),
-          *on(sl(15), ['try_begin', 'ge oso_pm_qty 1', 'assign oso_confirm 4', 'try_begin', 'eq oso_pm_tab 1', 'assign oso_confirm 5', ELSE, 'eq oso_pm_row 2', 'assign oso_confirm 12', 'end_try',
-                       'end_try', me]),
-          *on(sl(16), ['assign oso_confirm 6', me]),
+          *on(sl(15), ['assign :l3 4', 'try_begin', 'eq oso_pm_tab 1', 'assign :l3 5', ELSE, 'eq oso_pm_row 2', 'assign :l3 12', 'end_try', 'call_script oso_pm_plan :l3', me]),
+          *on(sl(16), ['call_script oso_pm_plan 6', me]),
           *on(sl(17), [f'start_presentation {HQ}']),
           *[x for i in range(LINE_MAX) for x in on(sl(20 + i), [f'assign oso_pm_row {i}', 'assign oso_pm_qty 1', me])],
           ELSE,
@@ -2274,10 +2296,10 @@ def p2_presentations(cfg, mesh, text, place, keep):
               'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
     fn_ev = ['store_trigger_param_1 :l0',
              'try_begin', 'eq oso_confirm 0',
-             *[x for i, a in enumerate(AMOUNTS) for x in on(70 + i, [f'assign oso_fin_amt {a}', 'assign oso_confirm 2', me])],
-             *on(74, ['assign oso_fin_amt -1', 'assign oso_confirm 2', me]),
-             *[x for i, a in enumerate(AMOUNTS) for x in on(75 + i, [f'assign oso_fin_amt {a}', 'assign oso_confirm 3', me])],
-             *on(79, ['assign oso_fin_amt -1', 'assign oso_confirm 3', me]),
+             *[x for i, a in enumerate(AMOUNTS) for x in on(70 + i, [f'assign oso_fin_amt {a}', 'call_script oso_fin_plan 2', me])],
+             *on(74, ['assign oso_fin_amt -1', 'call_script oso_fin_plan 2', me]),
+             *[x for i, a in enumerate(AMOUNTS) for x in on(75 + i, [f'assign oso_fin_amt {a}', 'call_script oso_fin_plan 3', me])],
+             *on(79, ['assign oso_fin_amt -1', 'call_script oso_fin_plan 3', me]),
              *on(80, [f'start_presentation {HQ}']),
              ELSE,
              *on(ok_s, ['try_begin', 'eq oso_confirm 2', 'call_script oso_deposit oso_fin_amt', ELSE, 'call_script oso_withdraw oso_fin_amt',
@@ -2410,7 +2432,7 @@ def build(src, out, cfg, layout=None):
         t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
         if end != len(t):
             raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
-        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init', 'call_script oso_op_restore'], name))) + ' '
+        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init', 'call_script oso_op_restore', f'troop_set_slot {STORE} {RET_SLOT} 0'], name))) + ' '
     bodies = script_bodies(cfg, lim)
     bodies.update(p3_scripts(cfg))
     bodies.update(p4_scripts(cfg))
@@ -2492,16 +2514,22 @@ def build(src, out, cfg, layout=None):
     if j != len(t) - 1 or n_opt != MENU_OPTIONS_EXPECT:
         raise PortError(f'{MENU} 구조가 예상과 다르다(선택지 {n_opt}개, 예상 {MENU_OPTIONS_EXPECT})')
     pre_exchange = [f'party_get_num_companions :l0 {SH}', 'val_add :l0 1', f'troop_set_slot {STORE} {PRE_EXCHANGE_SLOT} :l0']   # A39
+    # P19(R19) 엔진 화면이 닫힌 뒤: 한도 반환 다음에 표시를 읽고 바로 지운다. 이번 차례에 인원 선택이 닫혔거나(reg0) 다른 요청이 있거나 쓸 수 없으면(재건 포함) 열지 않는다
+    ret = [f'troop_get_slot :l8 {STORE} {RET_SLOT}', f'troop_set_slot {STORE} {RET_SLOT} 0',
+           'try_begin', 'gt :l8 0', *[f'troop_slot_eq {STORE} {s_} 0' for s_ in (EXCHANGE_REQ_SLOT, RS_REQ, HQ_REQ, LOOT_REQ_SLOT)],
+           'call_script oso_validate 0', 'eq reg0 0',
+           'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'start_presentation {GARRISON}',
+           ELSE, f'eq :l8 {RET_STORAGE}', 'assign oso_confirm 0', f'start_presentation {STORAGE}', 'end_try', 'end_try']
     head = asm(['call_script oso_op_close'], 'menu head first') + head + asm(['call_script oso_validate 0',
                  'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try',
-                 'call_script oso_enforce_limit',
-                 'try_begin', f'troop_slot_eq {STORE} {EXCHANGE_REQ_SLOT} 1', f'troop_set_slot {STORE} {EXCHANGE_REQ_SLOT} 0',
+                 'call_script oso_enforce_limit', *ret,
+                 'try_begin', f'troop_slot_eq {STORE} {EXCHANGE_REQ_SLOT} 1', f'troop_set_slot {STORE} {EXCHANGE_REQ_SLOT} 0', f'troop_set_slot {STORE} {RET_SLOT} {RET_GARRISON}',
                  *pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1', 'end_try',
                  'call_script oso_op_open',          # P12 인원 선택 요청
                  'try_begin', f'troop_slot_eq {STORE} {HQ_REQ} 1', f'troop_set_slot {STORE} {HQ_REQ} 0', f'start_presentation {HQ}', 'end_try',   # P16
                  # P7 창고 화면 요청: 창고 쪽 k를 엔진 전리품 화면으로
                  *[x for k, t in enumerate(STORES, 1) for x in ('try_begin', f'troop_slot_eq {STORE} {LOOT_REQ_SLOT} {k}',
-                                                              f'troop_set_slot {STORE} {LOOT_REQ_SLOT} 0', f'change_screen_loot {t}', 'end_try')]],
+                                                              f'troop_set_slot {STORE} {LOOT_REQ_SLOT} 0', f'troop_set_slot {STORE} {RET_SLOT} {RET_STORAGE}', f'change_screen_loot {t}', 'end_try')]],
                 'menu head')
     mb[i] = ' '.join(t[:4] + block_tokens(head) + [str(n_opt + 2)])
     if mb[i + 1].split().count(ANCHOR) != 1:
@@ -2511,7 +2539,7 @@ def build(src, out, cfg, layout=None):
     hq_cons = blk([f'start_presentation {HQ}'], 'hq cons')
     g_cond = blk(['call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', 'eq :l0 6', 'assign :l0 0', 'end_try', 'eq :l0 0',
                   f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1'], 'garrison cond')
-    g_cons = blk([*pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
+    g_cons = blk([f'troop_set_slot {STORE} {RET_SLOT} 0', *pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
                  'garrison cons')
     opts = (f'mno_oso_hq {hq_cond} {txt(TEXTS[0][1])} {hq_cons} . '
             f'mno_oso_garrison {g_cond} {txt(TEXTS[1][1])} {g_cons} . ')
@@ -2563,6 +2591,7 @@ def build(src, out, cfg, layout=None):
            'create_game_button_overlay reg20 qstr_oso_hq_back', *place(500, 24), *keep(21)]
     hq_run = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
     go = lambda key: (['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'troop_set_slot {STORE} {REP_PAGE} 0',  # noqa: E731
+                       *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0'] if key == 'garrison' else []),      # P19(R22)
                        f'start_presentation {OPENS[key]}'])
     hq_ev = ['store_trigger_param_1 :l0',
              *[x for c, (_, _, ks) in enumerate(CATS) for x in (
@@ -2595,7 +2624,7 @@ def build(src, out, cfg, layout=None):
              f'troop_get_slot :l2 {STORE} {UI_SLOT + 30}', f'troop_get_slot :l3 {STORE} {UI_SLOT + 31}',
              f'troop_get_slot :l4 {STORE} {UI_SLOT + 32}',
              'try_begin', 'eq :l0 :l2', 'store_sub oso_off 1 :l1', 'val_clamp oso_off 0 2',
-             ELSE, 'eq :l0 :l3', back, ELSE, 'eq :l0 :l4', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} 0', f'start_presentation {CONFIG}', 'end_try']
+             ELSE, 'eq :l0 :l3', back, ELSE, 'eq :l0 :l4', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} 0', 'assign oso_confirm 0', f'start_presentation {CONFIG}', 'end_try']
     PL = read_lines(os.path.join(out, 'presentations.txt')); pb, pt = split_tail(PL)
     if int(pb[1].strip()) != len(N['prsnt']):
         raise PortError('presentations.txt 개수가 이름표와 다르다')
