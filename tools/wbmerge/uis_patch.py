@@ -50,7 +50,12 @@ OV = dict(cat=210, uniq=211, box=212, find=213, clear=214, close=215, prev=220, 
           sum=224, after=225, free=226, bigicon=227, imodbox=338)
 OVC, MSH, ITM = 230, 230 + PER, 230 + 2 * PER     # 칸 버튼·아이콘 오버레이, 칸 아이템(각 PER개)
 IMAP = 340                                 # 강화 콤보 순번 → 접두사 번호(최대 43개)
-SLOT_END = IMAP + IM.N_IMODS
+# P16(2026-11-29, OSO G6·G9): funds 1 = 기사단 자금으로도 낼 수 있음, pay 0 소지금·1 기사단 자금, cap = 말 값 상한(접두사 없는 값, 0 = 없음).
+# 잔액 조회·지불은 uis_balance·uis_pay를 거친다. 여기서는 소지금만 다루고, OSO(16단계)가 두 스크립트를 기사단 자금까지 다루는 것으로 바꾼다
+SLOT.update(funds=383, pay=384, cap=385)
+OV['pay'] = 386
+assert IMAP + IM.N_IMODS <= 383
+SLOT_END = 387
 QREG = 70                                  # 검색어 문자열 레지스터(기존 스크립트·화면이 쓰지 않는 번호, 시험에서 확인)
 INIT_VERSION = 3
 ITP_UNIQUE = 0x1000
@@ -75,7 +80,7 @@ LISTED = sorted({t for _, ts in CATS if isinstance(ts, tuple) for t in ts})
 SCOPES = ['모든 아이템', '고유 장비만']
 TYPE_NAMES = ['기타', '말', '한손 무기', '양손 무기', '폴암', '화살', '볼트', '방패', '활', '석궁', '투척 무기', '무역품',
               '머리 방어구', '몸통 방어구', '다리 방어구', '손 방어구', '권총', '머스킷', '탄환', '동물', '책']
-NEW_SCRIPTS = ('uis_init', 'uis_match', 'uis_count', 'uis_price', 'uis_buy', 'uis_totals')
+NEW_SCRIPTS = ('uis_init', 'uis_match', 'uis_count', 'uis_price', 'uis_buy', 'uis_totals', 'uis_balance', 'uis_pay')
 PRSNT, ENTRY, ANCHOR, CAMP_ACTION = 'prsnt_uis_main', 'mno_action_uis', 'mno_action_retire', 'menu_camp_action'
 ENTRY_TEXT = '{!}전체 아이템 상점'
 RES_OK, RES_GOLD, RES_SPACE = 1, 2, 3
@@ -96,7 +101,9 @@ TEXTS = [('title', '{!}전체 아이템 상점        소지금 {reg2} 디나르
          ('ench_hint', '{!}강화(접두사): 큰 아이콘에 마우스를 올리면 접두사 능력치'),
          ('lock1', '{!}분류: 말 (고정)'), ('lock2', '{!}분류: 식량 (고정)'),
          ('title1', '{!}말 상점        소지금 {reg2} 디나르'), ('title2', '{!}식량 상점        소지금 {reg2} 디나르'),
-         ('disc', '{!}구매가 {reg3}% 할인')]
+         ('disc', '{!}구매가 {reg3}% 할인'), ('lock1c', '{!}분류: 말 (고정, 값 {reg3} 이하)'),
+         ('pay0', '{!}지불: 소지금'), ('pay1', '{!}지불: 기사단 자금 {reg3} 디나르'), ('paybtn', '{!}지불 바꾸기'),
+         ('after1', '{!}구매 후 기사단 자금 {reg8} 디나르'), ('no_funds', '{!}기사단 자금이 부족합니다')]
 TEXTS += [(f'im{i}', '{!}강화: ' + IM.label(i)) for i in range(IM.N_IMODS)]
 TEXTS += [(f'pre{i}', '{!}' + IM.IMODS[i][1]) for i in range(1, IM.N_IMODS)]
 TEXTS += [(f'cat{j}', '{!}' + c[0]) for j, c in enumerate(CATS)]
@@ -182,6 +189,7 @@ def match_ops(excl):
     ops += [s('!is_between', ':l0', a, b) for a, b in excl]
     ops += [slot_get(':l1', 'cat'), 'item_get_type :l2 :l0', 'assign :l3 0', slot_get(':l4', 'lock'),
             'try_begin', f'eq :l4 {LOCK_HORSE}', 'eq :l2 1', 'assign :l3 1',
+            'try_begin', slot_get(':l6', 'cap'), 'gt :l6 0', 'store_item_value :l7 :l0', 'gt :l7 :l6', 'assign :l3 0', 'end_try',
             # 식량: 무역품 중 음식 표식(값 0 보급 마차 등은 빌드 때 excluded_ranges로 모든 목록에서 빠짐)
             ELSE, f'eq :l4 {LOCK_FOOD}', 'eq :l2 11', f'item_has_property :l0 {ITP_FOOD}', 'assign :l3 1',
             ELSE, 'eq :l4 0',
@@ -266,25 +274,27 @@ def build(src, out):
               'val_mul :l3 :l6', 'val_div :l3 100', 'val_max :l3 1', 'end_try', 'assign reg0 :l3', 'assign reg1 :l2']
     buy = [slot_get(':l0', 'sel'), 'try_begin', 'gt :l0 0', 'val_sub :l0 1',
            slot_get(':l1', 'qty'), 'val_max :l1 1', slot_get(':l5', 'imod'), 'call_script uis_price :l0 :l5', 'store_mul :l2 reg0 :l1',
-           'store_troop_gold :l3 trp_player', 'store_free_inventory_capacity :l4 trp_player',
+           slot_get(':l7', 'pay'), 'call_script uis_balance :l7', 'assign :l3 reg0', 'store_free_inventory_capacity :l4 trp_player',
            'try_begin', '!ge :l3 :l2', slot_set('res', RES_GOLD),
            ELSE, '!ge :l4 :l1', slot_set('res', RES_SPACE),
-           ELSE, 'try_for_range :l6 0 :l1', 'troop_add_item trp_player :l0 :l5', 'end_try', 'troop_remove_gold trp_player :l2',
+           ELSE, 'call_script uis_pay :l7 :l2', 'eq reg0 1', 'try_for_range :l6 0 :l1', 'troop_add_item trp_player :l0 :l5', 'end_try',
            slot_set('res', RES_OK), slot_set('res_qty', ':l1'), slot_set('res_total', ':l2'), slot_set('res_imod', ':l5'),
            'end_try', 'end_try']
     # uis_totals: 선택 아이템의 합계·구매 후 소지금·인벤토리 빈칸 글자를 수량에 맞춰 바꾼다(화면을 다시 그리지 않음)
     red = ERR_COLOR
     totals = [slot_get(':l0', 'sel'), 'try_begin', 'gt :l0 0', 'val_sub :l0 1', slot_get(':l1', 'qty'), 'val_max :l1 1',
               slot_get(':l7', 'imod'), 'call_script uis_price :l0 :l7', 'store_mul :l2 reg0 :l1',
-              'store_troop_gold :l3 trp_player', 'store_sub :l4 :l3 :l2',
+              slot_get(':l8', 'pay'), 'call_script uis_balance :l8', 'assign :l3 reg0', 'store_sub :l4 :l3 :l2',
               'store_free_inventory_capacity :l5 trp_player',
               'assign reg7 :l2', 'str_store_string 1 qstr_uis_sum', s('troop_get_slot', ':l6', T, OV['sum']), 'overlay_set_text :l6 1',
-              'assign reg8 :l4', 'str_store_string 1 qstr_uis_after', s('troop_get_slot', ':l6', T, OV['after']), 'overlay_set_text :l6 1',
+              'assign reg8 :l4', 'str_store_string 1 qstr_uis_after', 'try_begin', 'eq :l8 1', 'str_store_string 1 qstr_uis_after1', 'end_try', s('troop_get_slot', ':l6', T, OV['after']), 'overlay_set_text :l6 1',
               'try_begin', 'ge :l4 0', 'overlay_set_color :l6 0', ELSE, f'overlay_set_color :l6 {red}', 'end_try',
               'assign reg9 :l5', 'str_store_string 1 qstr_uis_free', s('troop_get_slot', ':l6', T, OV['free']), 'overlay_set_text :l6 1',
               'try_begin', 'ge :l5 :l1', 'overlay_set_color :l6 0', ELSE, f'overlay_set_color :l6 {red}', 'end_try',
               'end_try']
-    bodies = dict(uis_init=init, uis_match=match_ops(excl), uis_count=count, uis_price=price, uis_buy=buy, uis_totals=totals)
+    bodies = dict(uis_init=init, uis_match=match_ops(excl), uis_count=count, uis_price=price, uis_buy=buy, uis_totals=totals,
+                  uis_balance=['store_script_param_1 :l0', 'store_troop_gold reg0 trp_player'],
+                  uis_pay=['store_script_param_2 :l1', 'troop_remove_gold trp_player :l1', 'assign reg0 1'])
     SL = read_lines(os.path.join(out, 'scripts.txt')); sb, st = split_tail(SL)
     nsc = int(sb[1].strip())
     if nsc != len(N['script']):
@@ -305,7 +315,7 @@ def build(src, out):
         raise PortError(f'{CAMP_ACTION} 옵션 구조가 예상과 다르다({ANCHOR} 없음 또는 {ENTRY} 있음)')
     mb[ca] = mb[ca][:mb[ca].rfind(h[-1])] + str(n_opt + 1)
     camp_reset = ['try_begin', s('!troop_slot_eq', T, SLOT['lock'], 0), slot_set('page', 0), slot_set('sel', 0), slot_set('res', 0), 'end_try',
-                  slot_set('lock', 0), slot_set('disc', 0)]
+                  slot_set('lock', 0), slot_set('disc', 0), slot_set('funds', 0), slot_set('pay', 0), slot_set('cap', 0)]
     enter = f"{ENTRY} 0 {txt(ENTRY_TEXT)} {blk(camp_reset + [f'start_presentation {PRSNT}'], ENTRY)} . "
     pos = mb[ca + 1].index(ANCHOR)
     mb[ca + 1] = mb[ca + 1][:pos] + enter + ' ' + mb[ca + 1][pos:]
@@ -337,8 +347,14 @@ def build(src, out):
             ELSE, f'eq :l44 {LOCK_FOOD}', *text('title2', 500, 705, sz=1100),
             ELSE, *text('title', 500, 705, sz=1100), 'end_try',
             slot_get(':l45', 'disc'), 'try_begin', 'gt :l45 0', 'assign reg3 :l45', *text('disc', 560, 612, flags=0, sz=800, color=OK_COLOR), 'end_try',
+            # 지불(진입 인자 funds = 1일 때만)
+            s('troop_set_slot', T, OV['pay'], -1), slot_get(':l47', 'funds'),
+            'try_begin', 'eq :l47 1', slot_get(':l48', 'pay'), 'call_script uis_balance :l48', 'assign reg3 reg0',
+            'try_begin', 'eq :l48 1', *text('pay1', 700, 618, flags=0, sz=800), ELSE, *text('pay0', 700, 618, flags=0, sz=800), 'end_try',
+            *button('paybtn', 'pay', PANEL_X, 564), 'end_try',
             # 분류(진입 인자로 고정이면 글자만)·범위
-            'try_begin', f'eq :l44 {LOCK_HORSE}', *text('lock1', 40, 655, flags=0), s('troop_set_slot', T, OV['cat'], -1),
+            'try_begin', f'eq :l44 {LOCK_HORSE}',
+            slot_get(':l46', 'cap'), 'try_begin', 'gt :l46 0', 'assign reg3 :l46', *text('lock1c', 40, 655, flags=0), ELSE, *text('lock1', 40, 655, flags=0), 'end_try', s('troop_set_slot', T, OV['cat'], -1),
             ELSE, f'eq :l44 {LOCK_FOOD}', *text('lock2', 40, 655, flags=0), s('troop_set_slot', T, OV['cat'], -1),
             ELSE,
             *text('cat_label', 40, 655, flags=0), 'create_combo_label_overlay reg1', keep('cat'), *place('reg1', 300, 650)]
@@ -415,6 +431,7 @@ def build(src, out):
              'try_begin', f'eq :l33 {RES_OK}', slot_get(':l34', 'sel'), 'val_sub :l34 1', 'str_store_item_name 1 :l34',
              slot_get(':l39', 'res_imod'), *prefix(':l39'), 'str_store_string 3 1',
              slot_get('reg10', 'res_qty'), slot_get('reg11', 'res_total'), *text('ok', PANEL_X, 100, sz=800, color=OK_COLOR),
+             ELSE, f'eq :l33 {RES_GOLD}', s('troop_slot_eq', T, SLOT['pay'], 1), *text('no_funds', PANEL_X, 100, sz=850, color=ERR_COLOR),
              ELSE, f'eq :l33 {RES_GOLD}', *text('no_gold', PANEL_X, 100, sz=850, color=ERR_COLOR),
              ELSE, f'eq :l33 {RES_SPACE}', *text('no_space', PANEL_X, 100, sz=850, color=ERR_COLOR), 'end_try',
              *button('close', 'close', PANEL_X, 42)]
@@ -436,6 +453,7 @@ def build(src, out):
           ELSE, ov('buy'), 'eq :l0 :l2', 'call_script uis_buy', *reload_,
           ELSE, ov('imodbox'), 'eq :l0 :l2', f'store_add :l3 :l1 {IMAP}', s('troop_get_slot', ':l3', T, ':l3'),
           slot_set('imod', ':l3'), slot_set('res', 0), *reload_,
+          ELSE, ov('pay'), 'eq :l0 :l2', slot_get(':l3', 'pay'), 'store_sub :l3 1 :l3', slot_set('pay', ':l3'), slot_set('res', 0), *reload_,
           ELSE, ov('close'), 'eq :l0 :l2', *close,
           ELSE, slot_get(':l4', 'cells'), 'try_for_range :l5 0 :l4', f'store_add :l6 :l5 {OVC}', s('troop_slot_eq', T, ':l6', ':l0'),
           f'store_add :l6 :l5 {ITM}', s('troop_get_slot', ':l7', T, ':l6'), 'val_add :l7 1',
