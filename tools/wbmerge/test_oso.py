@@ -401,7 +401,7 @@ class VM:
             elif n == 'party_count_members_of_type':
                 self.put(a[0], self.members.get(self.ix(v(1)), {}).get(self.ix(v(2)), 0), loc)
             elif n == 'store_relation':
-                self.put(a[0], self.relation.get(self.ix(v(2)), 0), loc)
+                self.put(a[0], self.relation.get((self.ix(v(1)), self.ix(v(2))), self.relation.get(self.ix(v(2)), 0)), loc)
             elif n == 'display_message':
                 self.msgs.append(self.text(a[0]))
             elif n == 'set_trigger_result':
@@ -1762,6 +1762,20 @@ def vm_p11_tests(out, cfg):
     for nm, kw in (('아군', dict(f_=K1)), ('도시 안', dict(intown=True))):
         setup(); q = form(r={pk: 10}); vm.pos[q] = 130; foe(902, 131, 500, **kw); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE, f'{nm}은 위협 아님')
     setup(); q = form(r={pk: 10}); vm.pos[q] = 130; foe(902, 131, 500); vm.s('oso_c_op_avoid', 0); vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_ACTIVE, '0이면 후퇴하지 않음')
+    # 3-8. 군세 합산(A74): 거리 3 안의 같은 편
+    K3 = fc('fac_kingdom_3')
+    def army(x2=132, f2=K2, rel=None, n2=9, **kw):
+        setup(); q_ = form(r={pk: 10}); vm.pos[q_] = 130; put(0, MISSION=1, FAC=K2, RADIUS=50); vm.relation[K3] = -20
+        if rel is not None:
+            vm.relation[(K2, f2)] = rel
+        foe(902, 134, 9); foe(903, x2 + 4, n2, f_=f2, **kw); vm.ops(tick); return rs(0, O.F_STATE)
+    check(army() == O.ST_RETREAT, '9명 + 9명(거리 2, 같은 세력)은 합쳐 150%를 넘음')
+    vm.run('oso_op_group', 902); check(vm.regs[0] == 18 * vm.level[pk], f'무리 전투력 {vm.regs[0]}'); vm.run('oso_op_find', 0); check(vm.regs[0] == 0, '무리는 목표에서도 제외')
+    check(army(x2=133) == O.ST_RETREAT, '거리 3이면 합산'); check(army(x2=134) == O.ST_ACTIVE and vm.parties[rs(0, O.F_PARTY)]['obj'] == 902, '거리 4면 따로')
+    check(army(f2=K3, rel=5) == O.ST_RETREAT, '서로 적대하지 않는 다른 세력도 합산'); check(army(f2=K3, rel=-5) == O.ST_ACTIVE, '서로 적대하면 합치지 않음')
+    check(army(f2=K1) == O.ST_ACTIVE, '아군은 합치지 않음'); check(army(intown=True) == O.ST_ACTIVE, '거점 안 부대는 합치지 않음')
+    check(army(n2=6) == O.ST_ACTIVE, '합쳐도 150%면 맞섬'); vm.wounded[(902, pk)] = 5; vm.run('oso_op_group', 902); check(vm.regs[0] == 10 * vm.level[pk], '무리도 건강 인원만')
+    army(); vm.parties[903]['active'] = False; vm.run('oso_op_group', 902); check(vm.regs[0] == 9 * vm.level[pk], '없어진 부대는 빼고')
     # 3-4. P11 세이브의 순찰대: 지금 병력이 기본 인원
     setup(); q = form(); vm.tslots[(T[O.STORE], ro(0))] = 0; put(0, SIZE=99); vm.members[q] = {pk: 7, ps: 2}; vm.pos[q] = 130; vm.ops(tick)
     check(roster() == {pk: 7, ps: 2} and rs(0, O.F_SIZE) == 9 and rs(0, O.F_STATE) == O.ST_ACTIVE, f'P11 순찰대 이관 {roster()}')
