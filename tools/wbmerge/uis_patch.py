@@ -5,7 +5,7 @@
 - 한 화면 상점(prsnt_uis_main): 위쪽 분류·범위·이름 검색, 왼쪽 아이템 칸 격자(7 x 5 = 35개, 칸 안에 아이콘 + 가격),
   칸에 마우스를 올리면 게임 기본 아이템 정보창(show_item_details, 능력치·가격), 칸을 누르면 오른쪽에 선택 아이템
   (큰 아이콘·이름·종류·강화(접두사)·개당 가격·수량·합계·구매 후 소지금·인벤토리 빈칸)과 '구매' 버튼, 아래 쪽 이동과 닫기.
-- 강화(접두사): 선택 아이템이 허용하는 접두사(item_has_modifier)만 콤보에 나온다. 가격은 접두사 배율(imods.py, 엔진
+- 강화(접두사): 선택 아이템이 허용하는 접두사(item_has_modifier)와 장비 유형의 강화 단계 전부(imods.STAGES)가 콤보에 나온다. 가격은 접두사 배율(imods.py, 엔진
   Data/item_modifiers.txt)을 곱하고, 큰 아이콘에 마우스를 올리면 show_item_details_with_modifier로 접두사 능력치를 보여 주며,
   구매는 troop_add_item(플레이어, 아이템, 접두사)를 수량만큼 반복한다.
   칸은 이미지 버튼(mesh_inv_slot) + 아이템 아이콘(create_mesh_overlay_with_item_id) + 칸 안 가격. 선택한 칸은 칸 색과 노란 가격.
@@ -175,6 +175,17 @@ def prefix(imod_local):
     for i in range(1, IM.N_IMODS):
         out += ['try_begin', f'eq {imod_local} {i}', f'str_store_string 4 qstr_uis_pre{i}', 'end_try']
     return out + ['str_store_string 1 qstr_uis_prename', 'end_try']
+
+
+def stage_ops(i, item, itype, tmp):
+    """접두사 i를 강화 콤보에 넣을 조건(IM.shop_allows와 같은 규칙). 맞지 않으면 블록을 빠져나간다."""
+    if i == 0:
+        return []
+    types = [t for t in sorted(IM.STAGES) if i in IM.STAGES[t]]
+    if not types:
+        return [f'item_has_modifier {item} {i}']
+    return [f'assign {tmp} 0', 'try_begin', f'item_has_modifier {item} {i}', f'assign {tmp} 1', 'end_try',
+            *[x for t in types for x in ('try_begin', f'eq {itype} {t}', f'assign {tmp} 1', 'end_try')], f'eq {tmp} 1']
 
 
 def slot_get(dst, k):
@@ -419,10 +430,10 @@ def build(src, out):
         load += ['try_begin', f'eq :l31 {j}', f'str_store_string 2 qstr_uis_type{j}', 'end_try']
     load += [slot_get(':l32', 'qty'), 'val_max :l32 1', 'assign reg6 :l35',
              *text('kind', PANEL_X, 388, sz=900),
-             # 강화 콤보: 기본 + 이 아이템이 허용하는 접두사(item_has_modifier), 가격 배율 낮은 것부터
+             # 강화 콤보: 기본 + 이 아이템이 허용하는 접두사(item_has_modifier) + 장비 유형의 강화 단계 전부(IM.STAGES), 가격 배율 낮은 것부터
              'create_combo_label_overlay reg1', keep('imodbox'), *place('reg1', PANEL_X, 350), 'assign :l36 0', 'assign :l38 0',
              *[x for i in IM.SHOP_ORDER for x in (
-                 ['try_begin'] + ([] if i == 0 else [f'item_has_modifier :l30 {i}']) +
+                 ['try_begin'] + stage_ops(i, ':l30', ':l31', ':l49') +
                  [f'overlay_add_item reg1 qstr_uis_im{i}', f'store_add :l37 :l36 {IMAP}', s('troop_set_slot', T, ':l37', i),
                   'try_begin', f'eq :l39 {i}', 'assign :l38 :l36', 'end_try', 'val_add :l36 1', 'end_try'])],
              'overlay_set_val reg1 :l38', *text('ench_hint', PANEL_X, 322, sz=700),
