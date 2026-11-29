@@ -237,6 +237,11 @@ if ($NoOverlay -or $NoOso) {
   # 새 변수는 tools\wbmerge\oso_layout.json의 base(2000) 뒤에만, 새 병종 trp_oso_store_1~3은 병종 목록 끝에(세이브 호환). 바뀌면 커밋할 것.
   Step '16. 기사단 요새 통합 운영 (tools\wbmerge\oso_patch.py)'
   Invoke-TxtPatch 'OSO' "$toolDir\oso_patch.py" 'oso_build' -Extra @('--update-layout')
+  # A122 목록 줄 버튼 메시(Resource\oso_ui.brf, module.ini 한 줄)
+  $mout = Join-Path $buildRoot 'oso_mesh_build'
+  Invoke-PyTool @("$toolDir\oso_meshes.py", $Dst, $mout)
+  Copy-Item (Join-Path $mout 'Resource\oso_ui.brf') (Join-Path $Dst 'Resource\oso_ui.brf') -Force
+  Copy-Item (Join-Path $mout 'module.ini') (Join-Path $Dst 'module.ini') -Force
 }
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
