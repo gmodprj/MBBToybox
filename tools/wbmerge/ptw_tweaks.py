@@ -7,7 +7,10 @@
 - 변수: 설정마다 ptw_<키>(값)와 ptw_ui_<키>(화면 숫자 상자 번호), 공용 ptw_cfg_version·ptw_ui_open·ptw_ui_done·ptw_ui_reset.
   전역 변수는 세이브에 번호로 저장된다. 그래서
     1) 입력 변수 수가 배치 목록의 base보다 작으면 ptw_pad_<n>으로 base까지 채운다(10단계 pandol 변수가 늘어날 자리, 처음 64칸).
-    2) 그 뒤에 배치 목록(vars) 순서대로 넣고, 새 변수는 끝에만 더한다(--update-layout으로 목록 저장).
+    2) 그 뒤에 배치 목록(vars) 순서대로 넣는다. 이 목록은 2026-11-28부터 늘리지 않는다: 끝에 더하면 14단계 표식 pf_var_layout_v2의 번호가 밀려
+       기존 세이브에서 변수 이전이 다시 돌고, 새 변수가 옛 표식 값 1을 읽는다.
+    3) 그 뒤에 생긴 새 변수(pad_vars)는 base 바로 앞의 채움 칸을 뒤에서부터 쓴다(k번째 = base-1-k). 세이브에서 늘 0이던 칸이라
+       다른 번호가 바뀌지 않고 기본값으로 시작한다. 새 변수는 목록 끝에만 더한다(--update-layout으로 목록 저장).
   입력 변수 수가 base를 넘으면 기존 세이브의 ptw_ 값이 밀리므로 중단한다.
 - 값의 뜻: 저장 0은 '설정 안 함'으로 보고 ptw_validate가 기본값으로 바꾼다. 그 뒤 범위(min~max)로 자른다.
   ptw_validate는 game_start(새 게임)와 wse_savegame_loaded(로드마다) 끝에서 부른다.
@@ -251,10 +254,13 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     # ---- 변수(배치 고정)
     n_in = len(N['var'])
     lay = layout or dict(base=n_in + PAD, vars=[])
-    if n_in > lay['base']:
-        raise PortError(f'입력 변수 {n_in}개가 배치 base {lay["base"]}를 넘는다. 기존 세이브의 ptw_ 값이 밀린다 — 배치를 새로 정하기 전 확인')
-    pads = [f'ptw_pad_{i}' for i in range(lay['base'] - n_in)]
-    order = list(lay['vars']) + [v for v in var_list(keys) if v not in lay['vars']]
+    pv = list(lay.get('pad_vars', []))
+    if layout:                             # 배치가 있으면 새 변수는 채움 칸에(vars는 늘리지 않는다)
+        pv += [v for v in var_list(keys) if v not in lay['vars'] and v not in pv]
+    if n_in + len(pv) > lay['base']:
+        raise PortError(f'입력 변수 {n_in}개와 채움 칸 변수 {len(pv)}개가 배치 base {lay["base"]}를 넘는다. 기존 세이브의 ptw_ 값이 밀린다 — 배치를 새로 정하기 전 확인')
+    pads = [f'ptw_pad_{i}' for i in range(lay['base'] - n_in - len(pv))] + pv[::-1]
+    order = list(lay['vars']) + [v for v in var_list(keys) if v not in lay['vars'] and v not in pv]
     L = read_lines(os.path.join(out, 'variables.txt')); body, tail = split_tail(L)
     write_lines(os.path.join(out, 'variables.txt'), body + pads + order + [''] * max(tail, 1))
     V = {n: i for i, n in enumerate(N['var'] + pads + order)}
@@ -343,8 +349,26 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
             raise PortError(f'{w}: {name} 트리거 구조가 예상과 다르다')
         return k[0], t[0], ops
 
+    # 단순 트리거 편집: 번호가 아니라 식별 연산('simple')을 가진 트리거가 하나뿐인지로 찾고 간격('interval')을 확인한다
+    STL = read_lines(os.path.join(out, 'simple_triggers.txt')); simple_changed = False
+
+    def simple_ops(hk, w):
+        ident = asm([hk['simple']], w)[0]; found = []
+        for k in range(2, 2 + int(STL[1].strip())):
+            t = STL[k].split(); ops, end = parse_block(t, 1)
+            if end != len(t):
+                raise PortError(f'{w}: 단순 트리거 #{k - 2} 구조가 예상과 다르다')
+            if ident in ops:
+                found.append((k, t[0], ops))
+        if len(found) != 1:
+            raise PortError(f'{w}: "{hk["simple"]}"을 가진 단순 트리거 {len(found)}개(1개여야 함)')
+        k, iv, ops = found[0]
+        if float(iv) != float(hk['interval']):
+            raise PortError(f'{w}: 단순 트리거 #{k - 2}의 간격 {iv}이 {hk["interval"]}과 다르다')
+        return k, iv, ops
+
     # 설정별 훅: result(콜백 결과 reg0) / param(인수를 읽은 직후 그 지역 변수) / before·after(지정 연산 직전·직후 그 인수)
-    # 대상은 script, menu(메뉴 자기 조건 블록) 또는 prsnt(Presentation 트리거)
+    # 대상은 script, menu(메뉴 자기 조건 블록), prsnt(Presentation 트리거) 또는 simple(단순 트리거)
     results = []
     tick_keys = []
     for s in sets:
@@ -356,10 +380,14 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
                 tgt = f'menu:{hk["menu"]}'; mline, mt, mend, ops = menu_ops(hk['menu'], w)
             elif 'prsnt' in hk:
                 tgt = f'prsnt:{hk["prsnt"]}'; pline, piv, ops = prsnt_ops(hk['prsnt'], hk.get('trigger', -60), w)
+            elif 'simple' in hk:
+                sline, siv, ops = simple_ops(hk, w); tgt = f'simple:{sline - 2}'
             else:
                 tgt = f'script:{hk["script"]}'; line, ops = script_ops(hk['script'], w)
-            if hk['type'] in ('result', 'param') and ('menu' in hk or 'prsnt' in hk):
-                raise PortError(f'{w}: 메뉴·Presentation에는 before·after만 쓴다')
+            if hk['type'] in ('result', 'param') and ('menu' in hk or 'prsnt' in hk or 'simple' in hk):
+                raise PortError(f'{w}: 메뉴·Presentation·단순 트리거에는 before·after만 쓴다')
+            if 'simple' in hk and not hk.get('custom'):
+                raise PortError(f'{w}: 단순 트리거 훅에는 custom이 필요하다')
             if hk['type'] == 'after':
                 want = asm([hk['op']], w)[0]
                 at = [i for i, o in enumerate(ops) if o == want]
@@ -405,14 +433,18 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
                 ML[mline] = ' '.join(mt[:4] + block_tokens(ops) + mt[mend:]) + ' '; menus_changed = True
             elif 'prsnt' in hk:
                 PLs[pline] = f'{piv}  ' + ' '.join(block_tokens(ops)) + ' '; prsnt_changed = True
+            elif 'simple' in hk:
+                STL[sline] = f'{siv}  ' + ' '.join(block_tokens(ops)) + ' '; simple_changed = True
             else:
                 sb[line] = ops_line(ops)
-            results.append(dict(key=s['key'], target=tgt, script=hk.get('script') or hk.get('menu') or hk['prsnt'],
+            results.append(dict(key=s['key'], target=tgt, script=hk.get('script') or hk.get('menu') or hk.get('prsnt') or tgt,
                                 type=hk['type'], at=at, n=len(blk)))
     if menus_changed:
         write_lines(os.path.join(out, 'menus.txt'), ML)
     if prsnt_changed:
         write_lines(os.path.join(out, 'presentations.txt'), PLs)
+    if simple_changed:                       # 시간 추적(아래)이 같은 파일을 다시 읽으므로 먼저 쓴다
+        write_lines(os.path.join(out, 'simple_triggers.txt'), STL)
     new_scripts = list(NEW_SCRIPTS)
     tick = None
     if tick_keys:
@@ -512,7 +544,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     if nh != 2:
         raise PortError(f'{HOOK_PRSNT} 훅 위치 {nh}/2')
     write_lines(os.path.join(out, 'presentations.txt'), pb + [''] * max(pt, 1))
-    new_layout = dict(base=lay['base'], vars=order)
+    new_layout = dict(base=lay['base'], vars=order, **({'pad_vars': pv} if pv else {}))
     return dict(identity=False, settings=keys, pads=len(pads), var_base=lay['base'], new_vars=order,
                 scripts=new_scripts, hooked_scripts=hooked, results=results, tick=tick_hook, prsnt=PRSNT, hooked_prsnt=HOOK_PRSNT,
                 qstr=[f'qstr_{k}' for k, _ in texts], layout=new_layout, build=dict(bcfg, **build_log))
@@ -537,7 +569,8 @@ def main():
         print(f'  설정 {len(keys)}개, 채움 변수 {log["pads"]}개(base {log["var_base"]}), 변수 {len(log["new_vars"])}개, '
               f'스크립트 {len(log["scripts"])}개, 훅 {log["hooked_scripts"]} + {log["hooked_prsnt"]}, 결과 보정 {[r["script"] for r in log["results"]]}')
         if log['layout'] != lay:
-            grown = lay is None or (log['layout']['base'] == lay['base'] and log['layout']['vars'][:len(lay['vars'])] == lay['vars'])
+            grown = lay is None or (log['layout']['base'] == lay['base'] and log['layout']['vars'] == lay['vars']
+                                    and log['layout'].get('pad_vars', [])[:len(lay.get('pad_vars', []))] == lay.get('pad_vars', []))
             if o.update_layout and grown:
                 with open(o.layout, 'w', encoding='utf-8') as f:
                     json.dump(log['layout'], f, ensure_ascii=False, indent=1); f.write('\n')

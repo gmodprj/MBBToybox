@@ -43,3 +43,8 @@ loot_pct
 ransom_pct
 prosperity_pct
 food_limit_pct
+# 2026-11-29 영지 건설 시간·기사단 요새 재건 기간
+build_time_town_pct
+build_time_castle_pct
+build_time_village_pct
+stronghold_rebuild_days
