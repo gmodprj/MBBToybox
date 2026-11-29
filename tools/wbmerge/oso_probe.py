@@ -6,6 +6,7 @@
   rebuild(재건 0일, 본부 열기) restore(재건 일수 되돌리기) cnt(기사·하사관 인원) addsrc(변환 원본 추가) addline(원본 계열 병종 추가)
   cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8) p11(지휘부 3·자금) enemy(산적) tick(지금 순찰대 판단) op(순찰대1 상태) t9a·t9b(P9 자동 판정) t15(P15 자동 판정) ref(순찰대1을 우호 도시 옆 복귀 중 + 강한 적) refclr(그 적 없애기) ar(자동 보충 켜기) t16(P16 자동 판정) t17(P17 자동 판정) sset·sget(저장·재로드 확인: 값 넣기·판정) trn(담당자 보너스 실측) stk(재고 시험 준비) xp(원정 순찰대 준비) dlg(관리인 대화 열기) lv(시설 등급·자금 준비) wipe·hurt(순찰대1 전멸·부상) gadd(주둔군 +120) t18(P18 자동 판정) x30·x30st(30일 준비·상태) rest(30일 쉬기) bat·batst(실제 전투) refch·refpa(쫓기는 대피) step(1시간 쉬기) many(둘째 쪽) susp(정지 중 한도) cko·phx(소속 바꾸기)
   retch(순찰대1 임무 중 쫓아오는 강한 적, 상태 7 확인) t19(P19 자동 판정. 끝나면 기사단 순찰대 화면이 열린다, 실패 비트의 뜻은 T19 주석)
+  t20(P20 자동 판정, 실패 비트의 뜻은 T20 주석) b20(훈련장 공사를 완공 시각이 된 상태로. 본부나 시설 화면을 열면 완공, A96)
   head(선택지가 아님: 요새 메뉴 머리 맨 앞에서 '메뉴 머리 실행 n회'를 왼쪽 아래 알림으로. 상점을 닫은 뒤 n이 늘면 머리가 다시 돈 것, R19)
   키를 주지 않으면 전부. 선택지가 11개를 넘으면 요새 메뉴 아래쪽이 화면 밖으로 밀리므로 쓸 것만 고른다(head는 세지 않는다).
 인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
@@ -512,6 +513,35 @@ T19 = [   # (준비, 판정). 실패 비트 = 1 << 순서
      ['eq :l20 :l66', 'eq :l21 :l67', 'eq :l22 :l68', 'eq :l23 :l69', 'eq oso_funds :l70', 'eq :l24 :l71', 'eq :l25 :l72']),
 ]
 
+# P20 자동 판정(A92·A93·A96·A98). 준비·되돌림은 T19와 같다. 실패 비트 = 1 << 순서
+ready20 = [*empty19, f'party_add_members {SH} :l27 40', 'call_script oso_op_clear 0', 'call_script oso_op_defaults 0', *rost(0, ':l27', 10), 'assign oso_suspended 0', 'assign oso_lv_command 3', 'assign order_stronghold_upgrade_days 0',
+           f'troop_set_slot {ST} 508 4', 'call_script oso_op_form 0', f'troop_get_slot :l2 {ST} 500', 'party_add_members :l2 :l28 3', f'troop_set_slot {ST} 508 2']
+left20 = [f'party_get_num_companions :l30 {SH}', f'troop_get_slot :l20 {ST} 508', f'troop_get_slot :l21 {ST} 500']
+held20 = lambda how: ([*ready20, how, 'call_script oso_op_home 0', *left20], ['eq :l20 4', 'eq :l21 0', 'eq :l30 :l29'])  # noqa: E731
+T20 = [
+    # 비트 1~4 A93: 정지·재건·지휘부 0등급이면 전부 넘기고 재편성 대기
+    ([*save19, *empty19, 'call_script oso_validate 0', 'assign :l27 reg1', 'assign :l28 reg2', 'assign oso_funds 1000000', 'assign oso_lv_barracks 5', 'assign oso_c_op_rest 0', 'assign oso_c_op_min 10', 'assign oso_c_op_avoid 0',
+      *ready20, f'party_get_num_companions :l29 {SH}', 'val_add :l29 13', 'assign oso_suspended 1', 'call_script oso_op_home 0', *left20], ['gt :l2 0', 'eq :l20 4', 'eq :l21 0', 'eq :l30 :l29']),
+    held20('assign order_stronghold_upgrade_days 5'), held20('assign oso_lv_command 0'),
+    # 비트 8 A93: 조건이 풀리면 다음 판단에 출동
+    (['assign oso_lv_command 3', 'assign order_stronghold_upgrade_days 0', 'call_script oso_op_tick', *left20], ['eq :l20 1', 'gt :l21 0']),
+    # 비트 16 A93: 조건이 맞으면 전처럼 다시 편성(같은 파티)
+    (['assign :l2 :l21', f'troop_set_slot {ST} 508 2', 'call_script oso_op_home 0', *left20], ['eq :l20 1', 'eq :l21 :l2']),
+    # 비트 32 A92: 순찰대 2가 나가 있고 운영비가 모자라면 재편성 대기 1은 운영비 대기
+    ([*empty19, 'call_script oso_op_clear 1', 'call_script oso_op_defaults 1', f'party_add_members {SH} :l27 40', *rost(1, ':l27', 10), f'troop_set_slot {ST} 528 4', 'call_script oso_op_form 1',
+      f'troop_get_slot :l21 {ST} 500', 'remove_party :l21', f'troop_set_slot {ST} 500 0', f'troop_set_slot {ST} 508 4', 'call_script oso_upkeep', 'assign oso_funds reg0', 'call_script oso_settle',
+      f'troop_get_slot :l20 {ST} 508', f'troop_get_slot :l22 {ST} 528', f'troop_get_slot :l23 {ST} 520'], ['eq :l20 5', 'eq :l22 6', 'gt :l23 0', 'eq oso_funds 0']),
+    # 비트 64 A92: 자금을 채워도 다음 정산 전에는 그대로
+    (['assign oso_funds 1000000', 'call_script oso_op_tick', *left20], ['eq :l20 5']),
+    # 비트 128 A92: 다음 정산에서 풀림
+    (['call_script oso_settle', *left20], ['eq :l20 4']),
+    # 비트 256 A98: 환불은 이번 주 입금에, 지출은 그대로
+    (['assign oso_build_fac 0', 'assign oso_lv_training 0', 'assign oso_wk_in 10', 'assign oso_wk_out 20', 'assign :l24 oso_funds', 'call_script oso_build_start 2', 'assign :l25 oso_wk_out', 'call_script oso_build_cancel',
+      'store_sub :l26 :l24 oso_funds', 'store_sub :l31 :l25 20', 'store_sub :l32 oso_wk_in 10', 'val_sub :l31 :l32'], ['gt :l26 0', 'eq :l31 :l26', 'gt :l32 0', 'eq oso_wk_out :l25']),
+    # 비트 512 되돌림
+    T19[-1],
+]
+
 
 def t9(steps):
     o = ['assign :l61 0', 'assign :l62 0', 'assign reg14 0', 'assign reg15 0']
@@ -629,6 +659,9 @@ options = [
     # 임무 중인 순찰대를 쫓는 강한 적: 판단 한 번(상태 7), 그 뒤 step으로 시간을 흘려 본다
     ('retch', 'OSO측정 70. 순찰대1 임무 중 쫓아오는 강한 적(상태 7 확인)', ref19 + [f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 513 0', *chase, 'call_script oso_op_tick'] + ref_state),
     ('t19', 'OSO측정 71. P19 자동 판정', t9(T19)),
+    ('t20', 'OSO측정 72. P20 자동 판정', t9(T20)),
+    ('b20', 'OSO측정 73. 훈련장 공사를 완공 직전(0시간)으로', ['call_script oso_validate 0', 'assign order_stronghold_upgrade_days 0', 'assign oso_funds 100000', 'assign oso_build_fac 0', 'assign oso_lv_training 0', 'call_script oso_build_start 2',
+      'store_current_hours oso_build_done', 'jump_to_menu menu_stronghold']),
     ('step', 'OSO측정 60. 1시간 쉬기', ['assign auto_enter_town current_town', 'assign g_town_visit_after_rest 0', 'assign g_last_rest_center current_town', 'assign g_last_rest_payment_until -1', 'rest_for_hours_interactive 1 5 0', 'change_screen_return']),
     ('many', 'OSO측정 57. 주둔군에 병종 14개 3명씩', ['assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_lv_barracks 5', 'assign :l0 0', 'try_for_range :l1 trp_rav_recruit trp_dshar_djaha',
       '!ge :l0 14', '!troop_is_hero :l1', f'party_add_members {SH} :l1 3', 'val_add :l0 1', 'end_try']),
