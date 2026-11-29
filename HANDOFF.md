@@ -57,6 +57,7 @@
 | `docs/ui/` | PCTF UI/UX 명세 분석(`00`~`07`), 계획(`09`), 구현 추적(`08`) |
 | `docs/pctf-unsupported-features-plan.md` | PCTF 미지원 기능(계열·모집 장소·재고·신뢰도·진급 재료·장비 세트 등 15개) 판정과 단계 계획 P1~P5(2026-11-27 검토안, 미구현) |
 | `docs/ptw-build-time-plan.md` | Pendor Tweaks 설정 4개 추가 계획(도시·성·마을 건설 시간 %, 기사단 요새 재건 기간 1~60일, 설계는 `docs/pendor-tweaks-design.md` 17절). 2026-11-29 완료·설치(설계 17-7절) |
+| `docs/omcs/README.md` | 기사단 군사 지휘(OMCS) 설계·구현 계획(2026-11-29, 구현 시작 전). 사용자 문서 7·8 재정리, 결정 A100~A119, 단계 P22~P34. 다음: B1~B22 승인 뒤 P22 실측 |
 | `docs/oso/README.md` | OSO 문서 목차·읽는 순서·단계 진행 방법(16단계만 다시 생성, 임시 선택지로 게임 내 시험). 원본 조사 `OSO_00`, 명세 대조 `OSO_00B`, 결정 `OSO_DECISIONS`(A1~A99), 계획서 대비 누락 `OSO_00C`(G1~G16, 모두 정리됨) |
 | `docs/oso/`, `tools/wbmerge/oso_patch.py`, `oso.json`, `oso_layout.json`, `test_oso.py` | 기사단 요새 통합 운영. 계획 `OSO_PLAN.md`, 결정 `OSO_DECISIONS.md`(A1~A99), 설계 `OSO_01`, 모집 `OSO_02`, 승급 `OSO_03`, 주둔군 `OSO_04`, 시설 `OSO_05`, 재정 `OSO_06`, 훈련 `OSO_07`, 창고·상점 `OSO_08`, 순찰대 `OSO_09`, 화면 `OSO_10`, 세이브 `OSO_11`, 기록 `OSO_13`, 수치 설정 `OSO_14`, 기사단 순찰대 `OSO_15`. 빌드 **16단계**, 변수 base 2000, 병종 `trp_oso_store_1~10`·파티 틀 `pt_oso_patrol`·단순 트리거 2개 끝에. 시험 기본 입력 `build\p17_base_txt`(P17 UIS 진입 인자까지 든 15단계 출력 txt). 게임 내 시험용 임시 선택지 `oso_probe.py`. P0~P17 완료 |
 | `docs/qualis-stack-design.md`, `tools/wbmerge/qualis_stack.py`, `qualis_layout.json` | 쿠알리스 보석 주머니(개수 변수 `qgp_pouch` + 인벤토리 주머니 한 칸, 원본 보석 연산 245곳 치환(직접 237·대화 변수 아이템 감싸기 8), 패배 시 개당 20% 손실). 빌드 **15단계**(14단계 FIX-4 표식 뒤에 변수를 붙이려고). 2026-11-28 W1~W6 완료(생성기·단위 시험·설치·게임 내 확인). 시험 기본 입력 `build\qst_pre15`. OSO 변환의 선행 기능 |
