@@ -44,7 +44,8 @@ SLOT = dict(cat=200, page=201, total=202, uniq=203, init=206, hasq=207, sel=208,
             res=216, res_qty=217, res_total=218, cells=219, imod=228, res_imod=336, lock=229, disc=337)
 # 진입 인자(2026-11-28, 기사단 요새 OSO P7 마구간·보급창고): lock 0 = 평소(분류 콤보), 1 = 말만, 2 = 식량만(무역품 중 음식 표식).
 # disc = 구매가 할인율(%). 캠프 진입은 둘 다 0으로 되돌린다. 다른 생성기가 슬롯을 채우고 prsnt_uis_main을 연다
-LOCK_HORSE, LOCK_FOOD = 1, 2
+LOCK_HORSE, LOCK_FOOD, LOCK_ARMS = 1, 2, 3      # 3(P17 무기고) = 무기·방어구 전부, 분류 콤보는 그대로
+ARMS_TYPES = (2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18)
 ITP_FOOD = 0x80000
 OV = dict(cat=210, uniq=211, box=212, find=213, clear=214, close=215, prev=220, next=221, buy=222, qtybox=223,
           sum=224, after=225, free=226, bigicon=227, imodbox=338)
@@ -103,7 +104,8 @@ TEXTS = [('title', '{!}전체 아이템 상점        소지금 {reg2} 디나르
          ('title1', '{!}말 상점        소지금 {reg2} 디나르'), ('title2', '{!}식량 상점        소지금 {reg2} 디나르'),
          ('disc', '{!}구매가 {reg3}% 할인'), ('lock1c', '{!}분류: 말 (고정, 값 {reg3} 이하)'),
          ('pay0', '{!}지불: 소지금'), ('pay1', '{!}지불: 기사단 자금 {reg3} 디나르'), ('paybtn', '{!}지불 바꾸기'),
-         ('after1', '{!}구매 후 기사단 자금 {reg8} 디나르'), ('no_funds', '{!}기사단 자금이 부족합니다')]
+         ('after1', '{!}구매 후 기사단 자금 {reg8} 디나르'), ('no_funds', '{!}기사단 자금이 부족합니다'),
+         ('title3', '{!}무기고        소지금 {reg2} 디나르'), ('cap3', '{!}값 {reg3} 이하')]
 TEXTS += [(f'im{i}', '{!}강화: ' + IM.label(i)) for i in range(IM.N_IMODS)]
 TEXTS += [(f'pre{i}', '{!}' + IM.IMODS[i][1]) for i in range(1, IM.N_IMODS)]
 TEXTS += [(f'cat{j}', '{!}' + c[0]) for j, c in enumerate(CATS)]
@@ -192,7 +194,7 @@ def match_ops(excl):
             'try_begin', slot_get(':l6', 'cap'), 'gt :l6 0', 'store_item_value :l7 :l0', 'gt :l7 :l6', 'assign :l3 0', 'end_try',
             # 식량: 무역품 중 음식 표식(값 0 보급 마차 등은 빌드 때 excluded_ranges로 모든 목록에서 빠짐)
             ELSE, f'eq :l4 {LOCK_FOOD}', 'eq :l2 11', f'item_has_property :l0 {ITP_FOOD}', 'assign :l3 1',
-            ELSE, 'eq :l4 0',
+            ELSE, f'!is_between :l4 1 {LOCK_ARMS}',
             'try_begin', 'eq :l1 0', 'assign :l3 1']
     for j, (_, ts) in enumerate(CATS):
         if ts is None:
@@ -205,6 +207,9 @@ def match_ops(excl):
         for t in ts:
             ops += [ELSE, f'eq :l1 {j}', f'eq :l2 {t}', 'assign :l3 1']
     ops += ['end_try', 'end_try', 'eq :l3 1',
+            'try_begin', f'eq :l4 {LOCK_ARMS}', 'assign :l8 0', *[x for t in ARMS_TYPES for x in ('try_begin', f'eq :l2 {t}', 'assign :l8 1', 'end_try')],
+            slot_get(':l6', 'cap'), 'try_begin', 'gt :l6 0', 'store_item_value :l7 :l0', 'gt :l7 :l6', 'assign :l8 0', 'end_try',
+            'eq :l8 0', 'assign :l3 0', 'end_try', 'eq :l3 1',
             'try_begin', s('troop_slot_eq', T, SLOT['uniq'], 1), s('!item_has_property', ':l0', ITP_UNIQUE), 'assign :l3 0', 'end_try',
             'eq :l3 1',
             'try_begin', 'eq :l5 1', 'str_store_item_name 8 :l0', '!str_contains 8 9 1', 'assign :l3 0', 'end_try',
@@ -345,6 +350,8 @@ def build(src, out):
             'store_troop_gold :l43 trp_player', 'assign reg2 :l43', slot_get(':l44', 'lock'),
             'try_begin', f'eq :l44 {LOCK_HORSE}', *text('title1', 500, 705, sz=1100),
             ELSE, f'eq :l44 {LOCK_FOOD}', *text('title2', 500, 705, sz=1100),
+            ELSE, f'eq :l44 {LOCK_ARMS}', *text('title3', 500, 705, sz=1100),
+            slot_get(':l46', 'cap'), 'try_begin', 'gt :l46 0', 'assign reg3 :l46', *text('cap3', 560, 618, flags=0, sz=800), 'end_try',
             ELSE, *text('title', 500, 705, sz=1100), 'end_try',
             slot_get(':l45', 'disc'), 'try_begin', 'gt :l45 0', 'assign reg3 :l45', *text('disc', 560, 612, flags=0, sz=800, color=OK_COLOR), 'end_try',
             # 지불(진입 인자 funds = 1일 때만)
