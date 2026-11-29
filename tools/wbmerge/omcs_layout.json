@@ -1,0 +1,6 @@
+{
+ "base": 2400,
+ "vars": [
+  "omcs_version"
+ ]
+}
