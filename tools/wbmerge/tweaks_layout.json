@@ -81,5 +81,15 @@
   "ptw_ui_prosperity_pct",
   "ptw_food_limit_pct",
   "ptw_ui_food_limit_pct"
+ ],
+ "pad_vars": [
+  "ptw_build_time_town_pct",
+  "ptw_ui_build_time_town_pct",
+  "ptw_build_time_castle_pct",
+  "ptw_ui_build_time_castle_pct",
+  "ptw_build_time_village_pct",
+  "ptw_ui_build_time_village_pct",
+  "ptw_stronghold_rebuild_days",
+  "ptw_ui_stronghold_rebuild_days"
  ]
 }

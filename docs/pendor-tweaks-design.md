@@ -376,7 +376,7 @@ Nov 24, 2026 · @claude
 
 출처(16절 추가): [Raiderking — 전투 규모 늘리기](https://raiderking.com/mount-and-blade-warband-how-to-increase-battle-size/), [ModDB — 600 battle size patch](https://www.ModDB.com/games/mount-blade-warband/addons/600-battle-size-patch-for-bannerpage), [Warband battle size changer](https://sourceforge.net/app/warband-battle-size-changer/), [Warband Script Enhancer 2 포럼](https://forums.taleworlds.com/index.php/topic,384882.0.html) (모두 커뮤니티 자료, 2026-11-26 검색).
 
-## 17. 영지 건설 시간·기사단 요새 재건 기간 (2026-11-28 설계, 구현 전)
+## 17. 영지 건설 시간·기사단 요새 재건 기간 (2026-11-28 설계, 2026-11-29 구현·설치)
 
 사용자 지시(2026-11-28): (1) 도시·성·마을 건설물의 건설 시간 배율, (2) 기사단 요새 재건 기간(기본 2개월)을 1일~2개월로 조절. 아래 지점은 설치본 `Modules\Prophesy of Pendor Complete`(`build\iphead_full`)를 `pf_hooks.Module`로 해석한 결과다. 작업 순서는 `docs/ptw-build-time-plan.md`.
 
@@ -430,10 +430,24 @@ Nov 24, 2026 · @claude
 
 ### 17-5. 공통
 
-- 변수: 설정 4개 x(`ptw_<키>`, `ptw_ui_<키>`) = 8개를 `tweaks_layout.json` 끝에 붙인다(빌드 `--update-layout`, 기존 세이브 값 위치 불변).
+- 변수: 설정 4개 x(`ptw_<키>`, `ptw_ui_<키>`) = 8개. **설계 때는 `tweaks_layout.json` 끝에 붙이려 했으나 바꿨다**(17-7절): base(1694) 바로 앞의 채움 칸을 뒤에서부터 쓴다(`pad_vars`).
 - 저장 0 = 기본값(`ptw_validate`). 옛 세이브는 로드 때 100·60이 들어가 원본 동작.
 - 겹침: 17-1·17-3 지점을 바꾸는 기존 생성기(PCTF·pandol 기능·UIS·latefix)는 없다. 구현 때 10단계 출력 기준으로 기준 연산을 다시 확인한다(8절 규칙 2).
 - 화면 문구는 pandol 글꼴 범위(한글 2,350자 + ASCII)만 쓴다.
+
+### 17-7. 구현 결과 (2026-11-29)
+
+| 항목 | 내용 |
+| --- | --- |
+| 변수 자리 | 목록 끝에 8개를 더하면 14단계 FIX-4 표식 `pf_var_layout_v2`가 1774 → 1782번으로 밀려, 기존 세이브에서 변수 이전이 다시 돌고 새 변수 `ptw_build_time_town_pct`가 옛 표식 값 1(=1%)을 읽는다. 그래서 k번째 새 변수를 base-1-k(1693부터 아래로)의 채움 칸에 둔다. 세이브에서 늘 0이던 칸이라 기본값으로 시작하고 다른 번호는 하나도 바뀌지 않는다. 남은 채움 칸 59개(pandol 새 변수와 함께 쓴다) |
+| 앞으로 | `vars`는 더 늘리지 않는다. 새 설정은 생성기가 자동으로 `pad_vars` 끝에 더한다. 입력 변수와 겹치면 멈춘다 |
+| `simple` 훅 | 식별 연산을 가진 단순 트리거가 하나뿐인지로 찾고 간격을 확인, before·after + custom만. 시간 추적(`ptw_tick`)보다 먼저 쓴다 |
+| 바뀐 파일 | variables(채움 칸 8개 이름만)·quick_strings(5개)·scripts(`ptw_validate`·`ptw_reset`)·menus(`menu_center_improve`)·simple_triggers(#90)·presentations(`prsnt_ptw_settings`). 이름 기준 연산 블록 18,590개를 P20과 비교해 이 밖의 차이 0 |
+| 시험 | `test_ptw_tweaks.py` 통과(3b 채움 칸, 7 원본 연산째 해석 추가). 변이 23종 중 20종 잡힘, 남은 3종(최소 1일·100% 건너뜀·재건 기준 연산)은 결과가 같은 동등 변이. 새 입력으로 `test_oso.py`·`test_uis.py` 통과, `validate.py` 오류 0 |
+| 빌드 | 11~16단계의 txt만 다시 만들었다(`build\features_build`에서. 옛 설정으로는 `skins.txt`를 뺀 모든 txt가 설치본과 바이트까지 같음을 먼저 확인, `skins.txt`는 10b단계 결과를 그대로 씀). 전체 빌드(`build_complete.ps1`)는 돌리지 않았다. 결과 `build\ptw42_tweaks`(11단계)·`ptw42_base_txt`(15단계)·`ptw42_txt`(16단계, 설치본) |
+| 게임 내 | 옛 세이브 `oso12`에서 기존 Pendor Tweaks 값(35·30·15·1000·10·115·25 등)이 그대로, 새 설정은 100·100·100. 건설 메뉴 머리를 그대로 돌린 자동 판정 13/13(도시·성·마을 x 50·1·200%, 비용 불변, 다른 종류 설정의 영향 없음). 내 마을 1%: 메뉴 '1일', 관리 화면 '1일', 22일 시작 → 23일 '장원 건설 완료'. 재건 60일: 설정 60이면 하루 뒤 59, 설정 1이면 다음 날 완공. OSO 자동 판정 9종 통과. SCRIPT ERROR 0, 세이브 8개·`osoconfig.json` 그대로 |
+| 설치·복구 | 설치본 34/34 = `build\ptw42_txt`. 되돌리기 `backup\ptwbuild_2026-11-29\txt` 34개(변수 번호가 같아 세이브 영향 없음) |
+| 미확인 | 설정 화면에서 값을 바꾼 뒤의 저장·재로드와 `기본값으로`(화면 코드는 기존 설정과 같음, 단위 시험), 화면의 '기사단 요새 재건 기간' 줄(스크롤 중간이라 보지 않음), 게임 안에서 실제 도시·성의 건설 시작 |
 
 ### 17-6. 후속 후보 (사용자 결정, 이번 계획 밖)
 

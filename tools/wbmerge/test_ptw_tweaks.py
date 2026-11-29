@@ -122,8 +122,9 @@ def main():
         o1 = os.path.join(tmp, 'all'); log = pt.build(SRC, o1, keys, cat, None, pt.load_build(pt.DEF_CATALOG))
         changed = [f for f in txts(SRC) if not filecmp.cmp(os.path.join(SRC, f), os.path.join(o1, f), shallow=False)]
         tick = any(hk['type'] == 'tick' for k in keys for hk in cat[k].get('hooks', []))
+        has_simple = any('simple' in hk for k in keys for hk in cat[k].get('hooks', []))
         has_menu = any('menu' in hk for k in keys for hk in cat[k].get('hooks', []))
-        want_files = {'variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt'} | ({'simple_triggers.txt'} if tick else set()) \
+        want_files = {'variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt'} | ({'simple_triggers.txt'} if tick or has_simple else set()) \
             | ({'menus.txt'} if has_menu else set())
         bc = pt.load_build(pt.DEF_CATALOG)
         if bc['skill_max'] != 10:
@@ -159,6 +160,11 @@ def main():
             line = next(x for x in rows[1:] if float(x.split()[0]) == -60.0)
             return [list(o) for o in parse_block(line.split(), 1)[0]]
         cur.update({f'prsnt:{n}': load_ops(Po[n]) for n in hooked_prsnt})
+        simples = lambda d: [(x.split()[0], [list(o) for o in parse_block(x.split(), 1)[0]]) for x in read_lines(os.path.join(d, 'simple_triggers.txt'))[2:] if x.strip()]  # noqa: E731
+        St0, St1 = simples(SRC), simples(o1)
+        hooked_simple = {int(r['target'][7:]) for r in log['results'] if r['target'].startswith('simple:')}
+        check([x[0] for x in St0] == [x[0] for x in St1], '단순 트리거 간격·수가 바뀜')
+        cur.update({f'simple:{k}': St1[k][1] for k in hooked_simple})
         for r in reversed(log['results']):
             ops = cur[r['target']]; blk = ops[r['at']:r['at'] + r['n']]; cur[r['target']] = ops[:r['at']] + ops[r['at'] + r['n']:]
             sb_ = [ph.sym(o, No, K) for o in blk]
@@ -174,6 +180,8 @@ def main():
         for n in hooked_prsnt:
             check(cur[f'prsnt:{n}'] == load_ops(Ps[n]), f'{n}: 화면 보정 블록을 빼도 원본과 다르다')
             check([x for x in Ps[n] if not x.startswith('-60')] == [x for x in Po[n] if not x.startswith('-60')], f'{n}: 다른 트리거가 바뀜')
+        for k in hooked_simple:
+            check(k != pt.TICK_TRIGGER and cur[f'simple:{k}'] == St0[k][1], f'단순 트리거 #{k}: 보정 블록을 빼도 원본과 다르다')
         if tick:
             check(log['tick'] and 'ptw_tick' in log['scripts'], '시간 추적 스크립트')
             T0 = pf.tokens(os.path.join(SRC, 'simple_triggers.txt')); T1 = pf.tokens(os.path.join(o1, 'simple_triggers.txt'))
@@ -183,7 +191,7 @@ def main():
                 a, i0 = parse_block(T0, i0 + 1); b, i1 = parse_block(T1, i1 + 1)
                 if k == pt.TICK_TRIGGER:
                     check(b[1:] == a and ph.sym(b[0], No, K) == 'call_script ptw_tick', '시간 추적 호출 위치')
-                else:
+                elif k not in hooked_simple:
                     check(a == b, f'단순 트리거 #{k}가 바뀜')
             tk = [ph.sym(o, No, K) for o in So['ptw_tick'][2]]
             for v in pt.TICK_KEYS:
@@ -240,6 +248,33 @@ def main():
         except pi.PortError:
             pass
 
+        # 3b. 채움 칸 변수(pad_vars): 실제 배치 파일로. 기존 변수 번호가 하나도 바뀌지 않는다
+        print('3b. 채움 칸 변수')
+        real = pt.load_layout(pt.DEF_LAYOUT); old_keys = [k for k in keys if f'ptw_{k}' in real['vars']]; new_keys = [k for k in keys if k not in old_keys]
+        old_lay = dict(base=real['base'], vars=real['vars'])
+        d0, d1 = os.path.join(tmp, 'p0'), os.path.join(tmp, 'p1'); pt.build(SRC, d0, old_keys, cat, old_lay); log1 = pt.build(SRC, d1, keys, cat, old_lay); V0, V1 = pi.names_of(d0)['var'], pi.names_of(d1)['var']
+        pv = log1['layout'].get('pad_vars', []); check(pv == [x for k in new_keys for x in (f'ptw_{k}', f'ptw_ui_{k}')] and len(pv) == 8, f'채움 칸 변수 {pv}')
+        check(log1['layout']['vars'] == real['vars'] and len(V0) == len(V1), '배치 vars가 늘어남')
+        check([V1.index(x) for x in pv] == [real['base'] - 1 - j for j in range(len(pv))], '채움 칸 자리')
+        moved = [x for x in V0 if x not in V1 or V0.index(x) != V1.index(x)]; check(sorted(moved) == sorted(f'ptw_pad_{real["base"] - n_in - 1 - j}' for j in range(len(pv))), f'채움 밖 변수가 밀림 {moved[:5]}')
+        check(real.get('pad_vars', pv) == pv, '저장된 배치 파일의 pad_vars')
+        d2 = os.path.join(tmp, 'p2'); pt.build(o3, d2, keys, cat, dict(old_lay, pad_vars=pv)); V2 = pi.names_of(d2)['var']; check([V2.index(x) for x in pv + real['vars']] == [V1.index(x) for x in pv + real['vars']], '입력 변수가 늘어도 번호 그대로')
+        d3 = os.path.join(tmp, 'p3'); pt.build(SRC, d3, old_keys, cat, dict(old_lay, pad_vars=pv)); check(pi.names_of(d3)['var'] == V1, '새 설정을 빼도 번호 그대로')
+        d4 = os.path.join(tmp, 'p4'); shutil.copytree(o3, d4); write_lines(os.path.join(d4, 'variables.txt'), body + [f'pf_x{j}' for j in range(real['base'] - n_in - len(pv))] + [''])
+        pt.build(d4, os.path.join(tmp, 'p4o'), keys, cat, dict(old_lay, pad_vars=pv))          # 딱 맞으면 통과
+        write_lines(os.path.join(d4, 'variables.txt'), body + [f'pf_x{j}' for j in range(real['base'] - n_in - len(pv) + 1)] + [''])
+        try:
+            pt.build(d4, os.path.join(tmp, 'p4b'), keys, cat, dict(old_lay, pad_vars=pv)); check(False, '채움 칸과 겹치는 입력을 막지 않음')
+        except pi.PortError:
+            pass
+        # 단순 트리거 훅의 거부: 간격이 다름, 식별 연산 없음·여럿, result 훅, custom 없음
+        for ch, why in ((dict(interval=12), '간격'), (dict(simple='val_sub order_stronghold_upgrade_days 7'), '단순 트리거 0개'), (dict(simple='try_begin', interval=float(next(x for x, o in St0 if any(pi.op_name(y[0]) == 'try_begin' for y in o)))), '여야 함'),
+                        (dict(type='result'), 'before·after만'), (dict(custom=None), 'custom이 필요'), (dict(op='try_begin'), '기준 연산')):
+            c2 = dict(cat); s2 = dict(cat['stronghold_rebuild_days']); s2['hooks'] = [dict(s2['hooks'][0], **ch)]; c2['stronghold_rebuild_days'] = s2
+            try:
+                pt.build(SRC, os.path.join(tmp, 'bad_simple_' + '_'.join(ch)+str(len(str(ch)))), ['stronghold_rebuild_days'], c2); check(False, f'단순 트리거 훅 {ch}를 막지 않음')
+            except pi.PortError as e:
+                check(why in str(e) and ('단순 트리거' in str(e) or why == '기준 연산'), f'단순 트리거 훅 {ch}: 다른 이유로 막힘 {e}')
         # 4. 검증 스크립트 해석
         print('4. ptw_validate / ptw_reset')
         V = {n: 0 for n in No['var']}
@@ -265,7 +300,7 @@ def main():
         MK = (1 << pt.TAG_SHIFT) - 1
         for r, blk in blocks:
             s = cat[r['key']]; v = f'ptw_{r["key"]}'
-            hk = next(h for h in s['hooks'] if (h.get('script') or h.get('menu') or h.get('prsnt')) == r['script'])
+            hk = next(h for h in s['hooks'] if (h.get('script') or h.get('menu') or h.get('prsnt') or r['target']) == r['script'])
             if hk.get('custom') or s['kind'] == 'val':
                 continue                      # 직접 쓴 블록은 모양 검사만(위 2)
             names = [pi.op_name(o[0]) for o in blk]
@@ -314,6 +349,55 @@ def main():
                 run_ops(blk, V, No['var'])
                 check(V[tname] == want, f'{r["key"]}: 값 {given}, {tname} {start} → {V[tname]}(기대 {want})')
         check(seen == {k for k in custom_cases if k in keys}, f'직접 쓴 블록 누락: {set(custom_cases) - seen}')
+        # 7. 영지 건설·요새 재건(2026-11-29): 메뉴 머리의 일수 계산부터, 단순 트리거의 하루 처리까지 원본 연산째로 돌린다
+        print('7. 영지 건설 시간·요새 재건')
+        MK = (1 << pt.TAG_SHIFT) - 1; gep = No['var'].index('g_encountered_party'); days_v = 'order_stronghold_upgrade_days'
+
+        def sim(ops, V, slot0, quest=6):
+            """run_ops에 없는 파티·퀘스트 조건과 그 밖의 효과 연산을 처리한다. 조건이 실패하면 그 try의 끝까지 건너뛴다."""
+            skip = 0; calls = []
+            for opc, args in ops:
+                n = pi.op_name(opc & 0x3FFFFFFF); neg = bool(opc & 0x80000000)
+                if skip:
+                    skip += (n in ('try_begin', 'try_for_range', 'try_for_parties')) - (n == 'end_try'); continue
+                if n == 'party_slot_eq':
+                    assert args[0] & MK == gep and args[1] == 0
+                    if (slot0 == args[2]) == neg:
+                        skip = 1
+                elif n == 'quest_slot_eq':
+                    if (quest == args[2]) == neg:
+                        skip = 1
+                elif n == 'val_sub':
+                    nm = No['var'][args[0] & MK]; V[nm] -= args[1]
+                elif n in ('try_begin', 'end_try'):
+                    continue
+                elif n in ('eq', 'gt'):
+                    g = lambda a: V[No['var'][a & MK]] if a >> pt.TAG_SHIFT == 2 else V.get(f'l{a & MK}', 0) if a >> pt.TAG_SHIFT == 17 else a  # noqa: E731
+                    ok = g(args[0]) == g(args[1]) if n == 'eq' else g(args[0]) > g(args[1])
+                    if ok == neg:
+                        skip = 1
+                elif n in ('assign', 'val_mul', 'val_add', 'val_div', 'val_max'):
+                    run_ops([[opc, args]], V, No['var'])
+                else:
+                    calls.append(n)
+            return calls
+        m = [list(o) for o in Mo['menu_center_improve'][4]]; sy = [ph.sym(o, No, K) for o in m]; a_ = sy.index('val_div :l5 80') + 1; z_ = sy.index('assign reg6 :l5') + 1
+        check(sy.count('assign reg6 :l5') == 1, '건설 메뉴 기준 연산')
+        names3 = {3: 'town', 2: 'castle', 4: 'village', 0: 'castle'}
+        for slot0, kind in names3.items():
+            for days in (1, 2, 30, 59):
+                for pct in (0, 1, 50, 99, 100, 101, 200, 40000):
+                    V = {x: 0 for x in No['var']}; V.update({f'ptw_build_time_{k}_pct': 777 for k in ('town', 'castle', 'village')}); V[f'ptw_build_time_{kind}_pct'] = pct; V['l5'] = days; V['l0'] = 10000; V['reg5'] = V['reg6'] = -1
+                    sim(m[a_:z_], V, slot0); want = days if pct in (0, 100) else max(1, -(-days * pct // 100))
+                    check((V['reg6'], V['reg5']) == (want, 10000), f'건설 {kind} 슬롯 {slot0} {days}일 {pct}%: {V["reg6"]}(기대 {want}), 비용 {V["reg5"]}')
+        k = next(iter(hooked_simple)); q0 = St1[k][1]; e_ = next(i for i, o in enumerate(q0) if ph.sym(o, No, K) == 'val_sub order_stronghold_upgrade_days 1')
+        depth, end_ = 1, e_
+        while depth:
+            end_ += 1; n = pi.op_name(q0[end_][0]); depth += (n == 'try_begin') - (n == 'end_try')
+        for left, conf, want, done in ((60, 1, 0, True), (60, 60, 59, False), (10, 30, 9, False), (30, 10, 9, False), (60, 0, 59, False), (1, 60, 0, True), (2, 1, 0, True), (0, 1, 0, False), (60, 2, 1, False)):
+            V = {x: 0 for x in No['var']}; V[days_v] = left; V['ptw_stronghold_rebuild_days'] = conf; c_ = sim(q0[:end_ + 1], V, 0)
+            check(V[days_v] == want and ('party_set_slot' in c_) == done, f'재건 남은 {left} 설정 {conf}: {V[days_v]} {c_}')
+        V = {x: 0 for x in No['var']}; V[days_v] = 60; V['ptw_stronghold_rebuild_days'] = 1; sim(q0[:end_ + 1], V, 0, quest=5); check(V[days_v] == 60, '추대 전에는 그대로')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

@@ -8,6 +8,7 @@
   retch(순찰대1 임무 중 쫓아오는 강한 적, 상태 7 확인) t19(P19 자동 판정. 끝나면 기사단 순찰대 화면이 열린다, 실패 비트의 뜻은 T19 주석)
   t20(P20 자동 판정, 실패 비트의 뜻은 T20 주석) b20(훈련장 공사를 완공 시각이 된 상태로. 본부나 시설 화면을 열면 완공, A96)
   w93(정지 중 걸어서 돌아오는 순찰대, 이어서 step·op) x7(기본 기간 원정, 이어서 day1·xpst) day1(1일 쉬기) found(임금 무료 구성) retgo(쫓던 적을 보냄) fast(더 빠른 적) bes(실제 포위된 거점)
+  t42(건설 시간 자동 판정) bvill(내 마을 건설 1%) reb1·reb60·rebst(요새 재건 기간): Pendor Tweaks 설정이 들어간 빌드에서만
   head(선택지가 아님: 요새 메뉴 머리 맨 앞에서 '메뉴 머리 실행 n회'를 왼쪽 아래 알림으로. 상점을 닫은 뒤 n이 늘면 머리가 다시 돈 것, R19)
   키를 주지 않으면 전부. 선택지가 11개를 넘으면 요새 메뉴 아래쪽이 화면 밖으로 밀리므로 쓸 것만 고른다(head는 세지 않는다).
 인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
@@ -552,6 +553,33 @@ def t9(steps):
     return o + ['assign reg11 :l61', f'assign reg12 {len(steps)}', 'assign reg13 :l62', 'display_message qstr_oso5_t9 4474111']
 
 
+# Pendor Tweaks 영지 건설 시간·요새 재건(docs/pendor-tweaks-design.md 17절) 자동 판정: 빌드된 건설 메뉴 머리의 연산을 그대로 돌려 일수(reg6)와 비용(reg5)을 100%일 때와 비교
+PTW42 = []
+if 'ptw_build_time_town_pct' in N['var']:
+    _ln = next(x for x in read_lines(os.path.join(src, 'menus.txt')) if x.startswith('menu_center_improve ')).split(); _ops = parse_block(_ln, 4)[0]
+    BHEAD = [o for o in _ops if o[0] != OPC['set_background_mesh']]
+    all_pct = lambda v: [f'assign ptw_build_time_{k}_pct {v}' for k in ('town', 'castle', 'village')]  # noqa: E731
+    for kind, slot0 in (('town', 3), ('castle', 2), ('village', 4)):
+        pick = ['assign :l40 0', 'try_for_range :l41 p_town_1 p_salt_mine', 'eq :l40 0', f'party_slot_eq :l41 0 {slot0}', 'assign :l42 0', 'try_for_range :l43 250 293', 'eq :l42 0', 'call_script get_improvement_details :l43 :l41',
+                'gt reg10 5000', 'party_slot_eq :l41 :l43 0', 'assign :l42 :l43', 'end_try', 'gt :l42 0', 'assign :l40 :l41', 'end_try', 'assign g_encountered_party :l40', 'assign g_improvement_type :l42', *all_pct(100), 'try_begin', *BHEAD, 'end_try',
+                'assign :l44 reg6', 'assign :l45 reg5']
+        first = [f'assign :l5{j} ptw_build_time_{k}_pct' for j, k in enumerate(('town', 'castle', 'village'))] + ['assign :l53 g_encountered_party', 'assign :l54 g_improvement_type'] if kind == 'town' else []
+        PTW42.append(([*first, *pick], ['gt :l40 0', 'gt :l44 1', 'gt :l45 0']))
+        for pct in (50, 1, 200):
+            PTW42.append(([*all_pct(777), f'assign ptw_build_time_{kind}_pct {pct}', 'try_begin', *BHEAD, 'end_try', f'store_mul :l46 :l44 {pct}', 'val_add :l46 99', 'val_div :l46 100', 'val_max :l46 1', 'assign reg14 reg6', 'assign reg15 :l44'],
+                          ['eq reg6 :l46', 'eq reg5 :l45']))
+    PTW42.append(([*[f'assign ptw_build_time_{k}_pct :l5{j}' for j, k in enumerate(('town', 'castle', 'village'))], 'assign g_encountered_party :l53', 'assign g_improvement_type :l54'], ['eq g_encountered_party :l53']))
+T42 = t9(PTW42) if PTW42 else []
+PTW_OPTS = [] if not PTW42 else [
+    ('t42', 'OSO측정 90. 건설 시간 자동 판정', T42),
+    ('bvill', 'OSO측정 91. 내 마을 건설 1%(건설 메뉴로)', ['assign :l40 0', 'try_for_range :l41 p_village_1 p_salt_mine', 'eq :l40 0', 'party_slot_eq :l41 7 trp_player', 'party_slot_eq :l41 124 0', 'assign :l42 0', 'try_for_range :l43 250 293', 'eq :l42 0',
+      'call_script get_improvement_details :l43 :l41', 'gt reg10 5000', 'party_slot_eq :l41 :l43 0', 'assign :l42 :l43', 'end_try', 'gt :l42 0', 'assign :l40 :l41', 'end_try', 'try_begin', 'gt :l40 0', 'assign g_encountered_party :l40',
+      'assign current_town :l40', 'assign g_improvement_type :l42', 'assign ptw_build_time_village_pct 1', 'troop_add_gold trp_player 100000', 'jump_to_menu menu_center_improve', 'end_try']),
+    ('reb1', 'OSO측정 92. 재건 60일·설정 1일', ['assign order_stronghold_upgrade_days 60', 'assign ptw_stronghold_rebuild_days 1', 'assign reg11 order_stronghold_upgrade_days', 'assign reg12 ptw_stronghold_rebuild_days', 'display_message qstr_oso5_days']),
+    ('reb60', 'OSO측정 93. 재건 60일·설정 60일', ['assign order_stronghold_upgrade_days 60', 'assign ptw_stronghold_rebuild_days 60', 'assign reg11 order_stronghold_upgrade_days', 'assign reg12 ptw_stronghold_rebuild_days', 'display_message qstr_oso5_days']),
+    ('rebst', 'OSO측정 94. 재건 남은 일수', ['assign reg11 order_stronghold_upgrade_days', 'assign reg12 ptw_stronghold_rebuild_days', 'display_message qstr_oso5_days']),
+]
+
 options = [
     ('wound', 'OSO측정 1. 요새 기사 30명 부상시키기',
      ['call_script oso_validate 0', 'party_wound_members p_snake_stronghold reg1 30'] + wound_state),
@@ -680,6 +708,7 @@ options = [
     ('sie', 'OSO측정 87. 영주 부대에 성 포위를 명령', ['assign :l20 0', 'try_for_parties :l21', 'eq :l20 0', 'party_is_active :l21', 'party_slot_eq :l21 0 13', '!party_is_in_any_town :l21', 'party_get_battle_opponent :l27 :l21', '!ge :l27 0', 'store_faction_of_party :l22 :l21',
       'try_for_range :l23 p_castle_1 p_village_1', 'eq :l20 0', 'store_faction_of_party :l24 :l23', 'store_relation :l25 :l22 :l24', '!ge :l25 0', 'party_slot_eq :l23 54 -1', 'party_add_members :l21 trp_dshar_djaha 300', 'party_relocate_near_party :l21 :l23 1',
       'call_script party_set_ai_state :l21 1 :l23', 'assign :l20 :l21', 'assign :l26 :l23', 'end_try', 'end_try', 'assign reg11 :l20', 'assign reg12 :l26', 'assign reg13 0', 'assign reg14 0', 'display_message qstr_oso5_bes']),
+    *PTW_OPTS,
     ('t20', 'OSO측정 72. P20 자동 판정', t9(T20)),
     ('b20', 'OSO측정 73. 훈련장 공사를 완공 직전(0시간)으로', ['call_script oso_validate 0', 'assign order_stronghold_upgrade_days 0', 'assign oso_funds 100000', 'assign oso_build_fac 0', 'assign oso_lv_training 0', 'call_script oso_build_start 2',
       'store_current_hours oso_build_done', 'jump_to_menu menu_stronghold']),

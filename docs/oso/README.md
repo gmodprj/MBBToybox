@@ -47,13 +47,13 @@ Nov 29, 2026 · @claude
 | `tools/wbmerge/oso_patch.py` | 빌드 16단계 생성기(`build_complete.ps1`, `-NoOso`로 생략) |
 | `tools/wbmerge/oso.json` | 밸런스 기본값(`OSO_01` 15절, A18·A33). 게임 안 설정의 기본값이기도 함(`OSO_14`) |
 | `tools/wbmerge/oso_layout.json` | 변수 배치 고정(base 2000, 세이브 호환. 끝에만 더함) |
-| `tools/wbmerge/test_oso.py` | 단위 시험(항등·validate·해석기·오류 경우). 기본 입력 `build\p17_base_txt`(15단계 출력, P7부터: UIS 진입 인자 포함) |
+| `tools/wbmerge/test_oso.py` | 단위 시험(항등·validate·해석기·오류 경우). 기본 입력 `build\ptw42_base_txt`(15단계 출력, P7부터: UIS 진입 인자 포함) |
 | `tools/wbmerge/oso_probe.py` | 게임 내 시험용 임시 선택지(설치본에 잠시 덮고 끝나면 되돌림) |
 
 ## 4. 단계 하나를 진행하는 순서 (P1~P20에서 쓴 방식)
 
 1. `develop`에서 `feat/oso-p<N>-<이름>` 브랜치. 설계·결정에 없는 선택은 `OSO_DECISIONS.md`에 적고 사용자에게 묻는다.
-2. `oso_patch.py` 수정 → `test_oso.py` 통과 → `py -I -X utf8 tools/wbmerge/oso_patch.py build\p17_base_txt build\oso_p<N>_txt --update-layout`(16단계만. 입력이 15단계 출력과 같아 전체 빌드와 결과가 같다) → `validate.py` 오류 0.
+2. `oso_patch.py` 수정 → `test_oso.py` 통과 → `py -I -X utf8 tools/wbmerge/oso_patch.py build\ptw42_base_txt build\oso_p<N>_txt --update-layout`(16단계만. 입력이 15단계 출력과 같아 전체 빌드와 결과가 같다) → `validate.py` 오류 0.
 3. 설치본과 바뀐 txt를 `backup\oso_p<N>_<날짜>`에 백업(세이브 해시 포함) → 설치 → `oso_probe.py`로 임시 선택지를 덮어 게임 내 시험(저장하지 않음. 시험 세이브 `oso12` 우선, 그다음 `qgp5`. 자동 판정 t9a·t9b·t13·t15·t17·t16·t18·t20·t19 순으로 먼저 돌린다. `sg02`는 사용자 진행분이라 요새 안 확인이 꼭 필요할 때만) → `저장하지 않고 종료` → `나가기`로 정상 종료(강제 종료하면 로그가 끝까지 남지 않을 수 있음) → 정식 생성 결과로 되돌려 설치본과 같음·세이브 해시 같음·SCRIPT ERROR 0 확인. 시험 전 세이브 사본을 뜬다.
 4. 기능 문서·`OSO_13`·`OSO_10`·`OSO_11`·`OSO_PLAN`·`OSO_16`·`HANDOFF.md`·`tools/wbmerge/README.md` 갱신 → 구현·문서 커밋 → `develop` 병합 → 브랜치 삭제.
 

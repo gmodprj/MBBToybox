@@ -382,7 +382,7 @@ v4는 격자 그리는 부분만 바꿨고 구매·검색·쪽 로직은 v3과 �
 
 - 슬롯 229(분류 고정) = 3: 무기·방어구 유형만(유형 2~10, 12~18). 분류 콤보는 그대로 쓴다. 슬롯 385(값 상한)가 있으면 적용하고 '값 n 이하'를 보인다. 제목은 '무기고'.
 - 쓰는 곳: OSO 무기고(`docs/oso/OSO_08_ARMORY_LOGISTICS.md`). 시험: `test_uis.py` 3b(분류 14 x 상한 3).
-- UIS를 바꿨을 때 12~15단계만 다시 만들기: `uis_patch.py build\tweaks_build <A>` → `latefix.py <A>` → `qualis_stack.py <A> <B>`(2026-11-29 P16 입력으로 `build\p16_base_txt`와 바이트 일치 확인).
+- UIS를 바꿨을 때 12~15단계만 다시 만들기: `uis_patch.py build\ptw42_tweaks <A>`(2026-11-29부터. 그 전 `tweaks_build`) → `latefix.py <A>` → `qualis_stack.py <A> <B>`(2026-11-29 P16 입력으로 `build\p16_base_txt`와 바이트 일치 확인).
 
 ## 출처
 
