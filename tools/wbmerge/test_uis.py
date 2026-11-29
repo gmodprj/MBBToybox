@@ -512,6 +512,18 @@ def main():
         check(vm.regs[0] == sum(items[i][3] <= mid for i in horses) < len(horses), f'말 값 상한 {mid}: {vm.regs[0]}')
         draw(); tx = [t for k_, t in vm.overlays.values() if k_ == 'text']; check(f'분류: 말 (고정, 값 {mid} 이하)' in tx and '분류: 말 (고정)' not in tx, '상한 글자')
         setslot('lock', U.LOCK_FOOD); vm.run('uis_count'); check(vm.regs[0] == len(food), '식량에는 상한 없음'); setslot('lock', U.LOCK_HORSE)
+        # P17 무기고: 무기·방어구만, 분류 콤보는 그대로, 값 상한
+        arms = lambda cat, cap: [i for i in want_of(cat, 0, '') if items[i][0] in U.ARMS_TYPES and (not cap or items[i][3] <= cap)]
+        setslot('lock', U.LOCK_ARMS)
+        for cat in range(len(U.CATS)):
+            for cap in (0, 2000, 8000):
+                setslot('cat', cat); setslot('cap', cap); vm.run('uis_count'); check(vm.regs[0] == len(arms(cat, cap)), f'무기고 분류 {cat} 상한 {cap}: {vm.regs[0]} != {len(arms(cat, cap))}')
+        check(0 < len(arms(0, 2000)) < len(arms(0, 8000)) < len(arms(0, 0)) and not arms(11, 0) and not arms(12, 0), '무기고 상한별 수')
+        print('  무기고', [len(arms(0, c)) for c in (2000, 8000, 0)])
+        setslot('cat', 0); setslot('cap', 2000); setslot('page', 0); vm.combo = {}; draw(); tx = [t for k_, t in vm.overlays.values() if k_ == 'text']
+        check(any(t.startswith('무기고') for t in tx) and '값 2000 이하' in tx and vm.slots[(T, U.OV['cat'])] != -1, '무기고 화면')
+        setslot('cap', 0); draw(); check(not any('이하' in t for k_, t in vm.overlays.values() if k_ == 'text'), '상한 없으면 글자 없음')
+        setslot('lock', U.LOCK_HORSE); setslot('cat', 11)
         setslot('funds', 1); setslot('pay', 1); setslot('cap', 5)
         # 캠프 진입은 인자를 되돌린다
         ML = read_lines(os.path.join(out, 'menus.txt')); ca = [i for i, x in enumerate(ML) if x.split()[:1] == [U.CAMP_ACTION]][0]
