@@ -87,7 +87,8 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_train_cost', 'oso_dismiss', 'oso_op_power', 'oso_op_rpower', 'oso_op_threat', 'oso_op_group',     # P13·P14
                'oso_op_refuge', 'oso_squire_plan', 'oso_squire_do', 'oso_auto_recruit',                         # P15
                'oso_trainer', 'oso_op_weight',
-               'oso_stock_class', 'oso_stock_price', 'oso_stock_count', 'oso_stock_sell', 'oso_stock_put', 'oso_op_xover', 'oso_op_xset']                          # P17
+               'oso_stock_class', 'oso_stock_price', 'oso_stock_count', 'oso_stock_sell', 'oso_stock_put', 'oso_op_xover', 'oso_op_xset',                          # P17
+               'oso_op_lose']                                                                                  # P19
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
          'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
@@ -329,6 +330,7 @@ TEXTS = [
     ('stk_note2', '고유 장비, 값 없는 아이템, 쿠알리스 보석은 팔지 않습니다.'),
     ('stk_cf', '창고의 {s1} {reg1}개를 {reg2} 데나르에 팝니다.^되돌릴 수 없습니다.'), ('stk_sold', '창고의 {s1} {reg1}개를 팔아 기사단 자금 {reg2} 데나르를 얻었습니다.'),
     ('stk_moved', '소지품의 {s1} {reg1}개를 창고에 넣었습니다.'), ('stk_full', '창고에 빈칸이 없어 {reg1}개는 남았습니다.'),
+    ('stk_cap', '기사단 자금이 상한(10억 데나르)을 넘게 되어 팔지 않았습니다.'),
     ('rp_29', '{reg1}일: 창고 물건 {reg2}개를 팔아 {reg3} 데나르'), ('rp_30', '{reg1}일: 기사단 순찰대 원정 종료, 병력 {reg2}명'),
     *[(f'stk_{i}', n) for i, n in enumerate(STOCK_NAMES)],
     ('op_m4', '원정'), ('op_xrow', '원정 목표: {s3} (남은 기간 {reg1}일)'), ('op_xdays', '원정 기간 (일)'),
@@ -488,6 +490,10 @@ def check_config(cfg):
     lim = [b['limit'].get(str(lv)) for lv in range(1, b['max'] + 1)]
     if None in lim or any(x <= 0 for x in lim) or lim != sorted(lim):
         raise PortError(f'oso.json 병영 한도가 등급 1~{b["max"]}에 맞지 않거나 줄어든다: {lim}')
+    # P19(R7) 슬롯 구간: 기록 101 + 5 x log_size는 LINE_SLOT(260) 앞까지, 관리인 순찰대 목록 300~302 다음은 해산 대상 303
+    for k, hi in (('log_size', 31), ('patrol_max', 3)):
+        if cfg[k] > hi:
+            raise PortError(f'oso.json {k} = {cfg[k]}: 슬롯이 겹친다(최대 {hi})')
     return lim
 
 
@@ -961,7 +967,7 @@ def p5_scripts(cfg, lim):
     """P5: 시설 정보·등급 설정·효과 값, 건설 시작·취소·완공 확인, 매일 처리(완공·훈련·의무실)."""
     fac = cfg['facilities']; refund = cfg['cancel_refund_pct']
     idx = {f: i + 1 for i, f in enumerate(FACILITIES)}
-    # oso_fac_info <시설> → reg0 등급, reg1 최대, reg2 다음 비용(최대면 0), reg3 다음 기간, reg4 선행 충족, reg5 선행 시설, reg6 선행 등급,
+    # oso_fac_info <시설> → reg0 등급, reg1 최대, reg2 다음 비용(0일 수 있어 최대 판정에는 쓰지 않는다, P19 R5), reg3 다음 기간, reg4 선행 충족, reg5 선행 시설, reg6 선행 등급,
     # reg7 등급당 유지비
     info = ['store_script_param_1 :l0', 'assign reg0 0', 'assign reg1 0', 'assign reg2 0', 'assign reg3 0', 'assign reg4 1', 'assign reg5 0',
             'assign reg6 0', 'assign reg7 0']
@@ -1003,7 +1009,7 @@ def p5_scripts(cfg, lim):
     names = lambda reg_from, s_to: [x for f in FACILITIES for x in ('try_begin', f'eq {reg_from} {idx[f]}', f'str_store_string {s_to} qstr_oso_fn_{f}', 'end_try')]  # noqa: E731
     # 건설 시작 <시설> → reg0 1 성공
     start = ['store_script_param_1 :l0', 'assign :l9 0', 'call_script oso_validate 0',
-             'try_begin', 'eq reg0 0', 'eq oso_build_fac 0', 'call_script oso_fac_info :l0', 'gt reg2 0', 'eq reg4 1', 'ge oso_funds reg2',
+             'try_begin', 'eq reg0 0', 'eq oso_build_fac 0', 'call_script oso_fac_info :l0', '!ge reg0 reg1', 'eq reg4 1', 'ge oso_funds reg2',
              'assign :l1 reg0', 'val_add :l1 1', 'assign :l2 reg2', 'assign :l3 reg3',
              'val_sub oso_funds :l2', 'val_add oso_wk_out :l2',
              'assign oso_build_fac :l0', 'assign oso_build_lv :l1', 'assign oso_build_paid :l2',
@@ -1012,7 +1018,7 @@ def p5_scripts(cfg, lim):
              *names(':l0', 1), 'assign reg1 :l1', 'assign reg2 :l3', 'display_message qstr_oso_fc_started 4474111', 'assign :l9 1',
              'end_try', 'assign reg0 :l9']
     cancel = ['assign :l9 0', 'try_begin', 'gt oso_build_fac 0',
-              f'store_mul :l0 oso_build_paid {refund}', 'val_div :l0 100', 'val_add oso_funds :l0',
+              f'store_mul :l0 oso_build_paid {refund}', 'val_div :l0 100', f'store_sub :l1 {FUNDS_CAP} oso_funds', 'val_min :l0 :l1', 'val_max :l0 0', 'val_add oso_funds :l0',
               f'call_script oso_log {LOG_KINDS["build_cancel"]} oso_build_fac oso_build_lv :l0',
               'assign oso_build_fac 0', 'assign oso_build_lv 0', 'assign oso_build_paid 0', 'assign oso_build_done 0',
               'assign reg1 :l0', 'display_message qstr_oso_fc_canceled 4474111', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
@@ -1261,11 +1267,14 @@ def p17_scripts(cfg):
                     'try_begin', 'eq :l28 1', *add(1, 1), 'call_script oso_stock_price :l21 :l23', *add(2, 'reg0'), 'end_try'])]
     name = lambda v: [x for i in range(len(STOCK_NAMES)) for x in ('try_begin', f'eq {v} {i}', f'str_store_string 1 qstr_oso_stk_{i}', 'end_try')]  # noqa: E731
     # <분류> → reg0 판 개수, reg1 판매가
+    # 먼저 세기만 하고, 자금 상한까지 남은 몫이 판매가 합 이상일 때만 지운다(P19 R6)
+    mine = ['call_script oso_stock_class :l24', 'eq reg0 :l0', 'eq reg2 1']
     sell = ['store_script_param_1 :l0', 'assign :l1 0', 'assign :l2 0', 'call_script oso_validate 0', 'try_begin', 'eq reg0 0', *pages,
-            *each(['call_script oso_stock_class :l24', 'eq reg0 :l0', 'eq reg2 1', 'call_script oso_stock_price :l21 :l23', 'val_add :l2 reg0', 'val_add :l1 1',
-                   'troop_set_inventory_slot :l21 :l23 -1']), 'end_try',
-            'try_begin', 'gt :l1 0', f'store_sub :l3 {FUNDS_CAP} oso_funds', 'val_min :l2 :l3', 'val_add oso_funds :l2', 'val_add oso_wk_in :l2',
-            f'call_script oso_log {LOG_KINDS["sell"]} 0 :l1 :l2', *name(':l0'), 'assign reg1 :l1', 'assign reg2 :l2', 'display_message qstr_oso_stk_sold 4474111', 'end_try',
+            *each([*mine, 'call_script oso_stock_price :l21 :l23', 'val_add :l2 reg0', 'val_add :l1 1']), 'end_try',
+            'try_begin', 'gt :l1 0', f'store_sub :l3 {FUNDS_CAP} oso_funds', 'try_begin', 'ge :l3 :l2',
+            *each([*mine, 'troop_set_inventory_slot :l21 :l23 -1']), 'val_add oso_funds :l2', 'val_add oso_wk_in :l2',
+            f'call_script oso_log {LOG_KINDS["sell"]} 0 :l1 :l2', *name(':l0'), 'assign reg1 :l1', 'assign reg2 :l2', 'display_message qstr_oso_stk_sold 4474111',
+            ELSE, 'assign :l1 0', 'assign :l2 0', 'display_message qstr_oso_stk_cap 16732240', 'end_try', 'end_try',
             'assign reg0 :l1', 'assign reg1 :l2']
     # <분류>: 플레이어 소지품(장비 칸 제외)의 같은 분류를 창고 빈칸으로(접두사·남은 양 그대로) → reg0 옮긴 개수, reg1 못 옮긴 개수
     put_ = ['store_script_param_1 :l0', 'assign :l1 0', 'assign :l2 0', 'call_script oso_validate 0', 'try_begin', 'eq reg0 0', *pages,
@@ -1377,6 +1386,11 @@ def p8_presentation(cfg, mesh, text, place, keep):
     return ld, rn, ev
 
 
+def alive(q, t):
+    """우리 순찰대인지: 사라진 파티 번호를 다른 부대가 다시 쓸 수 있어 틀까지 본다."""
+    return [f'party_is_active {q}', f'party_get_template_id {t} {q}', f'eq {t} {OP_PT}']
+
+
 def p11_scripts(cfg):
     """P11 기사단 순찰대: 병력 이동(건강만/전부), 허용 수, 기본 설정, 편성(주둔군에서, A50·A54), 행동 지정, 목표 찾기(임무 1~3),
     도착 처리(포로 인계·보충 A57 / 해산), 3시간 판단(전멸·자동 복귀 A56·목표), 주간 운영비(A51)."""
@@ -1390,8 +1404,6 @@ def p11_scripts(cfg):
                                     f'val_add {tmp} 1', f'troop_get_slot {c} {STORE} {tmp}']
     back = lambda n, i, j: [f'try_for_range {i} 0 {n}', f'store_sub {j} {n} {i}', f'val_sub {j} 1']  # noqa: E731  뒤에서부터
     c0, c1 = CENTERS
-    # 우리 순찰대인지: 사라진 파티 번호를 다른 부대가 다시 쓸 수 있어 틀까지 본다
-    alive = lambda q, t: [f'party_is_active {q}', f'party_get_template_id {t} {q}', f'eq {t} {OP_PT}']  # noqa: E731
     # A58: 순찰대 세력 = 플레이어가 속한 왕국(없으면 플레이어 세력)
     faction = ['assign reg0 fac_player_supporters_faction', 'try_begin', 'gt players_kingdom 0', 'assign reg0 players_kingdom', 'end_try']
     # <출발> <도착> <병종> <인원>: 건강 인원만 옮기고 출발 스택의 부상 수는 그대로(엔진이 부상자부터 지워도)
@@ -1508,6 +1520,8 @@ def p11_scripts(cfg):
             'call_script oso_op_pick :l0 :l3', 'assign :l5 reg0',
             'try_begin', 'eq :l5 0', 'remove_party :l3',
             ELSE, *put(':l1', F_PARTY, ':l3', ':l6'), *put(':l1', F_STATE, ST_ACTIVE, ':l6'), *put(':l1', F_TARGET, 0, ':l6'),
+            # P19(R3): 없어진 순찰대의 번호를 새 파티가 받았으면 그 기록은 전멸(두 기록이 한 파티를 가리키지 않게)
+            f'try_for_range :l10 0 {OP_MAX}', '!eq :l10 :l0', *base(':l10', ':l11'), *get(':l11', F_PARTY, ':l12'), 'eq :l12 :l3', 'call_script oso_op_lose :l10', 'end_try',
             'store_current_hours :l7', *put(':l1', F_FORMED, ':l7', ':l6'), *put(':l1', F_REST, 0, ':l6'), *put(':l1', F_SAFE, 0, ':l6'),
             # P17 원정이면 출동한 때부터 기간을 센다(전멸 뒤 다시 출동하면 처음 끝 시각 그대로)
             'try_begin', *get(':l1', F_MISSION, ':l8'), 'eq :l8 4', *get(':l1', F_XEND, ':l8'), 'eq :l8 0', *get(':l1', F_XDAYS, ':l8'), 'val_mul :l8 24', 'val_add :l8 :l7',
@@ -1579,6 +1593,18 @@ def p11_scripts(cfg):
             'try_begin', f'eq :l3 {ST_RECALL}', *put(':l1', F_STATE, ST_UNPAID, ':l5'), 'display_message qstr_oso_op_unpaidw 16732240',
             ELSE, *put(':l1', F_STATE, ST_WAIT, ':l5'), 'display_message qstr_oso_op_waiting 16732240', 'end_try',
             'end_try', 'end_try']
+    # <번호>: 전멸 — 파티 번호와 대피 거점을 지우고 정비 기간·재편성 대기(부르던 중이면 운영비 대기, 해산 중이면 완전 해체)
+    lose = ['store_script_param_1 :l0', *base(':l0', ':l1'), *get(':l1', F_STATE, ':l3'),
+            'store_add reg1 :l0 1', 'display_message qstr_oso_op_lost 16732240', f'call_script oso_log {LOG_KINDS["op_lost"]} 0 0 0',
+            *put(':l1', F_PARTY, 0, ':l13'), *put(':l1', F_SAFE, 0, ':l13'),
+            # 정비 기간(A71): 첫 전멸 n일, 편성 7일 안에 또 전멸하면 2배, 4배
+            'store_current_hours :l14', *get(':l1', F_STREAK, ':l15'), *get(':l1', F_FORMED, ':l16'), 'store_sub :l17 :l14 :l16',
+            'try_begin', f'gt :l17 {OP_STREAK_HOURS}', 'assign :l15 0', 'end_try', 'val_add :l15 1', f'val_min :l15 {OP_STREAK_MAX}', *put(':l1', F_STREAK, ':l15', ':l13'),
+            'assign :l18 %s' % op['rest_days'], 'val_mul :l18 24', 'try_begin', 'ge :l15 2', 'val_mul :l18 2', 'end_try', 'try_begin', 'ge :l15 3', 'val_mul :l18 2', 'end_try',
+            'val_add :l18 :l14', *put(':l1', F_REST, ':l18', ':l13'),
+            'assign :l14 %d' % ST_WAIT,
+            'try_begin', f'eq :l3 {ST_RECALL}', 'assign :l14 %d' % ST_UNPAID, 'end_try', *put(':l1', F_STATE, ':l14', ':l13'),
+            'try_begin', f'eq :l3 {ST_DISBAND}', 'call_script oso_op_clear :l0', 'end_try']
     # 3시간마다: 전멸 확인, 임무 중이면 자동 복귀(A56) 또는 목표 갱신, 복귀 중이면 도착 확인
     tick = ['call_script oso_validate 0', 'assign :l20 reg0', 'try_begin', 'or:eq :l20 0', 'eq :l20 6',
             f'try_for_range :l0 0 {OP_MAX}', *base(':l0', ':l1'), 'call_script oso_op_defaults :l0', *get(':l1', F_PARTY, ':l2'), *get(':l1', F_STATE, ':l3'),
@@ -1596,20 +1622,12 @@ def p11_scripts(cfg):
             'call_script oso_op_form :l0',
             ELSE, 'eq :l2 0',
             ELSE, 'eq :l21 0',
-            'store_add reg1 :l0 1', 'display_message qstr_oso_op_lost 16732240', f'call_script oso_log {LOG_KINDS["op_lost"]} 0 0 0',
-            *put(':l1', F_PARTY, 0, ':l13'), *put(':l1', F_SAFE, 0, ':l13'),
-            # 정비 기간(A71): 첫 전멸 n일, 편성 7일 안에 또 전멸하면 2배, 4배
-            'store_current_hours :l14', *get(':l1', F_STREAK, ':l15'), *get(':l1', F_FORMED, ':l16'), 'store_sub :l17 :l14 :l16',
-            'try_begin', f'gt :l17 {OP_STREAK_HOURS}', 'assign :l15 0', 'end_try', 'val_add :l15 1', f'val_min :l15 {OP_STREAK_MAX}', *put(':l1', F_STREAK, ':l15', ':l13'),
-            'assign :l18 %s' % op['rest_days'], 'val_mul :l18 24', 'try_begin', 'ge :l15 2', 'val_mul :l18 2', 'end_try', 'try_begin', 'ge :l15 3', 'val_mul :l18 2', 'end_try',
-            'val_add :l18 :l14', *put(':l1', F_REST, ':l18', ':l13'),
-            'assign :l14 %d' % ST_WAIT,
-            'try_begin', f'eq :l3 {ST_RECALL}', 'assign :l14 %d' % ST_UNPAID, 'end_try', *put(':l1', F_STATE, ':l14', ':l13'),
-            'try_begin', f'eq :l3 {ST_DISBAND}', 'call_script oso_op_clear :l0', 'end_try',
+            'call_script oso_op_lose :l0',
             ELSE, f'eq :l3 {ST_ACTIVE}',
             # 요새 옆이면 먼저 맞추고 보충(A63)
             'try_begin', f'store_distance_to_party_from_party :l14 :l2 {SH}', f'!ge :l14 {OP_ARRIVE}', 'call_script oso_op_near :l0', 'end_try',
-            *get(':l1', F_PARTY, ':l2'), 'gt :l2 0',
+            # P19(R2): 맞추다 순찰대가 비어 없어졌으면 여기서 끝(조건이 실패해 아래 갈래로 떨어지면 파티 0 = 플레이어 부대로 판단한다)
+            *get(':l1', F_PARTY, ':l2'), 'try_begin', 'gt :l2 0',
             *get(':l1', F_SIZE, ':l4'), *get(':l1', F_RET, ':l5'), 'store_mul :l6 :l4 :l5', 'val_div :l6 100',
             'party_get_num_companions :l7 :l2', 'assign :l8 0', 'party_get_num_companion_stacks :l9 :l2',
             'try_for_range :l10 0 :l9', 'party_stack_get_num_wounded :l11 :l2 :l10', 'val_add :l8 :l11', 'end_try', 'val_sub :l7 :l8',
@@ -1621,13 +1639,13 @@ def p11_scripts(cfg):
             ELSE, '!or:ge :l7 :l6', f'ge :l12 {op["prisoner_return"]}',
             *put(':l1', F_STATE, ST_REFILL, ':l13'), 'call_script oso_op_set_ai :l0', f'call_script oso_log {LOG_KINDS["op_return"]} 0 :l7 :l12',
             'store_add reg1 :l0 1', 'display_message qstr_oso_op_returning 4474111',
-            ELSE, 'call_script oso_op_power :l2', 'call_script oso_op_threat :l2 reg0', 'eq reg0 1', *put(':l1', F_STATE, ST_RETREAT, ':l13'), 'call_script oso_op_set_ai :l0',
-            ELSE, 'call_script oso_op_find :l0', *put(':l1', F_TARGET, 'reg0', ':l13'), 'call_script oso_op_set_ai :l0', 'end_try',
+            ELSE, 'call_script oso_op_power :l2', 'call_script oso_op_threat :l2 reg0', 'eq reg0 1', *put(':l1', F_STATE, ST_RETREAT, ':l13'), *put(':l1', F_SAFE, 0, ':l13'), 'call_script oso_op_set_ai :l0',
+            ELSE, 'call_script oso_op_find :l0', *put(':l1', F_TARGET, 'reg0', ':l13'), 'call_script oso_op_set_ai :l0', 'end_try', 'end_try',
             ELSE, f'eq :l3 {ST_RETREAT}', 'call_script oso_op_power :l2', 'call_script oso_op_threat :l2 reg0', 'eq reg0 0',
-            *put(':l1', F_STATE, ST_ACTIVE, ':l13'), *put(':l1', F_TARGET, 0, ':l13'), 'call_script oso_op_set_ai :l0',
+            *put(':l1', F_STATE, ST_ACTIVE, ':l13'), *put(':l1', F_TARGET, 0, ':l13'), *put(':l1', F_SAFE, 0, ':l13'), 'call_script oso_op_set_ai :l0',
             ELSE, f'store_distance_to_party_from_party :l14 :l2 {SH}', f'!ge :l14 {OP_ARRIVE}', 'call_script oso_op_home :l0',
-            # P15 복귀 중 강한 적(A75): 요새보다 가까운 우호 도시·성으로 대피, 물러가면 다시 복귀
-            ELSE, 'call_script oso_op_power :l2', 'call_script oso_op_threat :l2 reg0', 'assign :l13 reg0', 'assign :l14 reg1', *get(':l1', F_SAFE, ':l15'), 'assign :l16 0',
+            # P15 복귀 중 강한 적(A75): 요새보다 가까운 우호 도시·성으로 대피, 물러가면 다시 복귀. 후퇴(상태 7)는 위협이 남으면 그대로 요새로(P19 R1)
+            ELSE, f'or:eq :l3 {ST_REFILL}', f'or:eq :l3 {ST_DISBAND}', f'eq :l3 {ST_RECALL}', 'call_script oso_op_power :l2', 'call_script oso_op_threat :l2 reg0', 'assign :l13 reg0', 'assign :l14 reg1', *get(':l1', F_SAFE, ':l15'), 'assign :l16 0',
             'try_begin', 'eq :l13 1', 'call_script oso_op_refuge :l0 :l14', 'assign :l16 reg0', 'end_try',
             *put(':l1', F_SAFE, ':l16', ':l17'), 'call_script oso_op_set_ai :l0',
             'try_begin', 'gt :l16 0', '!eq :l16 :l15', 'party_get_num_companions :l18 :l2', f'call_script oso_log {LOG_KINDS["op_refuge"]} 0 :l18 0',
@@ -1692,7 +1710,8 @@ def p11_scripts(cfg):
                 oso_op_set_ai=setai, oso_op_faction=faction, oso_op_find=find, oso_op_home=home, oso_op_tick=tick, oso_op_cost=cost,
                 oso_op_base=basec, oso_op_save=save, oso_op_avail=avail, oso_op_near=near, oso_op_clear=clear, oso_op_rcost=rcost,
                 oso_op_open=opn, oso_op_close=cls, oso_op_restore=restore,
-                oso_op_power=power, oso_op_rpower=rpower, oso_op_threat=threat, oso_op_group=group, oso_op_refuge=refuge, oso_op_weight=weight, oso_op_xover=xover, oso_op_xset=xset)
+                oso_op_power=power, oso_op_rpower=rpower, oso_op_threat=threat, oso_op_group=group, oso_op_refuge=refuge, oso_op_weight=weight, oso_op_xover=xover, oso_op_xset=xset,
+                oso_op_lose=lose)
 
 
 def p11_presentation(cfg, mesh, text, place, keep):
@@ -1716,7 +1735,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
     for k in range(OP_MAX):
         y = 565 - 30 * k
         ld += [f'store_mul :l33 {k} {OP_W}', f'val_add :l33 {OP_BASE}', f'troop_get_slot :l34 {STORE} :l33', f'assign reg1 {k + 1}',
-               'try_begin', 'gt :l34 0', 'party_is_active :l34',
+               'try_begin', 'gt :l34 0', *alive(':l34', ':l57'),
                'store_add :l35 :l33 %d' % F_STATE, f'troop_get_slot :l35 {STORE} :l35',
                *[x for st in (1, 2, 3, 6, 7) for x in ('try_begin', f'eq :l35 {st}', f'str_store_string 2 qstr_oso_op_st{st}', 'end_try')],
                'try_begin', 'ge :l35 2', f'!eq :l35 {ST_RETREAT}', 'store_add :l36 :l33 %d' % F_SAFE, f'troop_get_slot :l36 {STORE} :l36', 'gt :l36 0',
@@ -1764,7 +1783,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
     for i in range(6):
         ld += ['try_begin', f'gt :l48 {i}', f'store_add :l49 :l47 {1 + 2 * i}', f'troop_get_slot :l50 {STORE} :l49', 'val_add :l49 1',
                f'troop_get_slot :l51 {STORE} :l49', 'assign :l52 0',
-               'try_begin', 'gt :l44 0', 'party_is_active :l44', 'call_script oso_healthy :l44 :l50', 'assign :l52 reg0',
+               'try_begin', 'gt :l44 0', *alive(':l44', ':l57'), 'call_script oso_healthy :l44 :l50', 'assign :l52 reg0',
                'call_script oso_wounded :l44 :l50', 'val_add :l52 reg0', 'end_try',
                'str_store_troop_name 1 :l50', 'assign reg1 :l52', 'assign reg2 :l51', *text('op_entry', 60 + 300 * (i % 3), 175 - 28 * (i // 3)), 'end_try']
     ld += ['try_begin', 'gt :l48 6', 'store_sub reg1 :l48 6', *text('op_more', 60, 119), 'end_try',
@@ -1805,10 +1824,12 @@ def p11_presentation(cfg, mesh, text, place, keep):
           *on(sl(15), ['assign oso_confirm 10', me]),
           *on(sl(16), [f'start_presentation {HQ}']),
           ELSE,
-          *on(ok_s, [*f_(F_PARTY, ':l44'), 'try_begin', 'eq :l44 0', 'call_script oso_op_clear :l30', ELSE,
+          *on(ok_s, [*f_(F_PARTY, ':l44'), 'try_begin', 'gt :l44 0', *alive(':l44', ':l57'),
                      *setf(F_STATE, ST_DISBAND), 'call_script oso_op_set_ai :l30',
                      # 이미 요새 옆이면 바로 해산
-                     f'store_distance_to_party_from_party :l56 :l44 {SH}', 'try_begin', f'!ge :l56 {OP_ARRIVE}', 'call_script oso_op_home :l30', 'end_try', 'end_try',
+                     f'store_distance_to_party_from_party :l56 :l44 {SH}', 'try_begin', f'!ge :l56 {OP_ARRIVE}', 'call_script oso_op_home :l30', 'end_try',
+                     # 파티가 없거나 사라졌으면(전멸 직후, P19 R4) 기록만 바로 지운다
+                     ELSE, 'call_script oso_op_clear :l30', 'end_try',
                      'assign oso_confirm 0', me]),
           *on(cancel_s, ['assign oso_confirm 0', me]),
           'end_try']
@@ -1872,13 +1893,13 @@ def p5_presentation(cfg, mesh, text, place, keep):
             'call_script oso_fac_info oso_fc_sel', *[f'assign :l{10 + j} reg{j}' for j in range(8)],
             *fname('oso_fc_sel', 1), *gname(':l10', 2), 'assign reg1 :l10', *text('fc_sel', 440, 555),
             'call_script oso_fac_effect oso_fc_sel :l10', *text('fc_now', 440, 520),
-            'try_begin', 'gt :l12 0', 'store_add :l20 :l10 1', 'call_script oso_fac_effect oso_fc_sel :l20', *text('fc_next', 440, 490),
+            'try_begin', '!ge :l10 :l11', 'store_add :l20 :l10 1', 'call_script oso_fac_effect oso_fc_sel :l20', *text('fc_next', 440, 490),
             'assign reg1 :l12', 'assign reg2 :l13', 'assign reg3 :l17', *text('fc_cost', 440, 460), *text('fc_upkeep_add', 440, 430),
             ELSE, *text('fc_next_max', 440, 490), 'end_try',
             'try_begin', 'gt :l15 0', *fname(':l15', 3), 'str_store_string 5 qstr_oso_fc_req_ok',
             'try_begin', 'eq :l14 0', 'str_store_string 5 qstr_oso_fc_req_no', 'end_try', 'assign reg1 :l16', *text('fc_req', 440, 400), 'end_try',
             # 건설 가능 여부와 이유
-            'try_begin', 'eq :l12 0', *text('fc_why_max', 440, 365),
+            'try_begin', 'ge :l10 :l11', *text('fc_why_max', 440, 365),
             ELSE, 'gt oso_build_fac 0', *text('fc_why_busy', 440, 365),
             ELSE, 'eq :l14 0', *text('fc_why_req', 440, 365),
             ELSE, '!ge oso_funds :l12', *text('fc_why_funds', 440, 365),
