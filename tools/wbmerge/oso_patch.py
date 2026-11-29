@@ -12,7 +12,7 @@ P1(기반) 범위:
 - 요새 메뉴(menu_stronghold): '떠나기'(mno_town_leave) 앞에 선택지 2개.
   '기사단 본부'(사유 0) → prsnt_oso_hq, '주둔군 관리 (현재/한도)'(사유 0·6) → 엔진 교환 화면(성 주둔군과 같은 확장 표식).
   머리 끝: 재건 중이면 설명 문구 끝에 남은 일수.
-- 화면: prsnt_oso_hq(요약 + 기능 버튼 11개는 '준비 중' 안내 + 요새 메뉴로), prsnt_oso_settings(켜기 체크박스, 모드 옵션에서 진입).
+- 화면: prsnt_oso_hq(요약 + 대분류 5개와 기능 버튼 13개 + 요새 메뉴로), prsnt_oso_settings(켜기 체크박스, 모드 옵션에서 진입).
   모드 옵션 화면(prsnt_mod_options)에 '기사단 요새' 버튼.
 - 초기화 oso_init(game_start·wse_savegame_loaded 끝): oso_version < 1이면 기본값(병영 1, 나머지 0, 자금 0, 정지 0, oso_last_day = 오늘).
   oso_off는 건드리지 않는다(0 = 켬. 기존 세이브의 새 변수는 0이라 켜진 상태로 시작, A14).
@@ -232,7 +232,7 @@ TEXTS = [
     ('hq_ok', '시설 상태: 정상'),
     ('hq_suspended', '시설 상태: 유지비 부족으로 효과 정지'),
     ('hq_status', '기능 버튼을 누르면 해당 화면으로 갑니다.'),
-    ('hq_soon', '{s0}: 준비 중인 기능입니다(다음 단계에서 열림).'),
+    ('hq_soon', '{s0}: 준비 중인 기능입니다(다음 단계에서 열림).'),      # 이제 쓰지 않는다(모든 기능에 화면이 있음). 지우면 뒤 문구 번호가 밀려 그대로 둔다
     ('hq_back', '요새 메뉴로'), ('hq_cat', '분류: {s0}'),
     ('set_title', '기사단 요새 설정'),
     ('set_on', '기사단 요새 기능 사용'),
@@ -1084,7 +1084,7 @@ def p5_scripts(cfg, lim):
               'assign reg1 :l0', 'assign reg2 oso_funds', 'display_message qstr_oso_st_short 16732240',
               'assign oso_suspended 1',
               'end_try',
-              # P11 순찰대 운영비(A51): 시설 유지비 뒤에. 모자라면 차감하지 않고 모든 순찰대를 요새로 불러 해산
+              # P11 순찰대 운영비(A51): 시설 유지비 뒤에. 모자라면 차감하지 않고 나가 있는 순찰대를 요새로 불러 운영비 대기(A64)
               'call_script oso_op_cost', 'assign :l1 reg0',
               'try_begin', 'gt :l1 0',
               'assign :l6 1', 'try_begin', 'ge oso_funds :l1', 'val_sub oso_funds :l1', 'val_add oso_wk_out :l1', f'call_script oso_log {LOG_KINDS["op_upkeep"]} 0 0 :l1',
@@ -1421,7 +1421,7 @@ def alive(q, t):
 
 def p11_scripts(cfg):
     """P11 기사단 순찰대: 병력 이동(건강만/전부), 허용 수, 기본 설정, 편성(주둔군에서, A50·A54), 행동 지정, 목표 찾기(임무 1~3),
-    도착 처리(포로 인계·보충 A57 / 해산), 3시간 판단(전멸·자동 복귀 A56·목표), 주간 운영비(A51)."""
+    도착 처리(포로 인계·보충 A57 / 해산), 1시간 판단(전멸·자동 복귀 A56·목표, P14), 주간 운영비(A51)."""
     cm, op = cfg['facilities']['command'], cfg['order_patrol']
     base = lambda k, dst: [f'store_mul {dst} {k} {OP_W}', f'val_add {dst} {OP_BASE}']  # noqa: E731
     get = lambda b, f_, dst: [f'store_add {dst} {b} {f_}', f'troop_get_slot {dst} {STORE} {dst}']  # noqa: E731
@@ -1633,7 +1633,7 @@ def p11_scripts(cfg):
             'assign :l14 %d' % ST_WAIT,
             'try_begin', f'eq :l3 {ST_RECALL}', 'assign :l14 %d' % ST_UNPAID, 'end_try', *put(':l1', F_STATE, ':l14', ':l13'),
             'try_begin', f'eq :l3 {ST_DISBAND}', 'call_script oso_op_clear :l0', 'end_try']
-    # 3시간마다: 전멸 확인, 임무 중이면 자동 복귀(A56) 또는 목표 갱신, 복귀 중이면 도착 확인
+    # 1시간마다(P14): 전멸 확인, 임무 중이면 자동 복귀(A56) 또는 목표 갱신, 복귀 중이면 도착 확인
     tick = ['call_script oso_validate 0', 'assign :l20 reg0', 'try_begin', 'or:eq :l20 0', 'eq :l20 6',
             f'try_for_range :l0 0 {OP_MAX}', *base(':l0', ':l1'), 'call_script oso_op_defaults :l0', *get(':l1', F_PARTY, ':l2'), *get(':l1', F_STATE, ':l3'),
             'assign :l21 0', 'try_begin', 'gt :l2 0', *alive(':l2', ':l22'), 'assign :l21 1', 'end_try',
@@ -2313,7 +2313,7 @@ def build(src, out, cfg, layout=None):
     so, oo = os.path.normcase(os.path.abspath(src)), os.path.normcase(os.path.abspath(out))
     if oo == so or oo.startswith(so + os.sep) or os.sep + 'modules' + os.sep in oo + os.sep:
         raise PortError(f'출력 폴더가 입력 안이거나 게임 Modules 아래다: {out}')
-    check_config(cfg)
+    limits = check_config(cfg)             # 병영 한도(숫자, 로그용)
     P, cfg = make_params(cfg)              # 이후 cfg = 숫자 자리에 변수 이름(oso_c_<키>)을 넣은 사본(P10)
     b_ = cfg['facilities']['barracks']; lim = [b_['limit'][str(lv)] for lv in range(1, b_['max'] + 1)]
     texts = TEXTS + cfg_texts(P) + TEXTS_END
@@ -2558,7 +2558,7 @@ def build(src, out, cfg, layout=None):
         return [f'troop_set_slot {STORE} {UI_SLOT + slot} reg20']
 
     trig = lambda iv, lines, w: f'{iv}  ' + ' '.join(block_tokens(asm(lines, w))) + ' '  # noqa: E731
-    # 본부: 머리(기사단·자금·주둔), 요약, 기능 버튼 11개(4열), 상태 줄, 요새 메뉴로
+    # 본부: 머리(기사단·자금·주둔), 요약, 대분류 5개와 고른 분류의 기능 버튼(모두 13개), 상태 줄, 요새 메뉴로
     hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
           'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
           *text('hq_title', 500, 690, TF_CENTER | TF_OUTLINE),
@@ -2670,7 +2670,7 @@ def build(src, out, cfg, layout=None):
 
     return dict(version=VERSION, vars=dict(base=lay['base'], order=order, pads=len(pads)), troops=STORES, scripts=NEW_SCRIPTS,
                 presentations=NEW_PRSNT, menu=dict(menu=MENU, before=ANCHOR, options=['mno_oso_hq', 'mno_oso_garrison']),
-                barracks_limit=lim, layout=dict(base=lay['base'], vars=order))
+                barracks_limit=limits, layout=dict(base=lay['base'], vars=order))
 
 
 def main():
