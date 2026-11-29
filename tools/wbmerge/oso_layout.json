@@ -149,6 +149,14 @@
   "oso_c_training_fee",
   "oso_c_op_rest",
   "oso_c_op_avoid",
-  "oso_c_op_min"
+  "oso_c_op_min",
+  "oso_ar_on",
+  "oso_ar_target",
+  "oso_ar_day",
+  "oso_ar_min",
+  "oso_c_ar_target",
+  "oso_c_ar_day",
+  "oso_c_ar_min",
+  "oso_c_op_threat"
  ]
 }
