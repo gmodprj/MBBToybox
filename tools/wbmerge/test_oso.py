@@ -2837,6 +2837,16 @@ def vm_p19c_tests(out, cfg):
     setup(); press(O.GARRISON, O.GS_UI + 7); menu(); check((vm.screen, vm.opened, ov(RS)) == (('exchange', 1), [], 1), f'R19 교환: 여는 차례 {vm.opened}')
     vm.s('oso_confirm', 11); menu(); check((vm.opened, vm.screen, ov(RS), vm.g('oso_confirm')) == ([O.GARRISON], None, 0, 0), f'R19 교환을 닫으면 주둔군 {vm.opened}')
     menu(); check((vm.opened, vm.screen) == ([], None), 'R19 교환 한 번만')
+    # 상점(UIS 화면)을 닫으면 본부(2026-11-29 게임 내: 닫을 때 요새 메뉴 머리가 한 번 다시 돈다)
+    shops = (('stable', 7), ('supply', 8), ('armory', 12))
+    for key, b_ in shops:
+        for lv_ in range(1, cfg['facilities'][key]['max'] + 1):
+            setup(); vm.s(f'oso_lv_{key}', lv_); put(O.HQ_CAT_SLOT, 3); press(O.HQ, O.UI_SLOT + b_); check((vm.opened, ov(RS), vm.jumped) == ([O.UIS.PRSNT], 3, []), f'R19 상점 {key} {lv_}등급 {vm.opened} {ov(RS)}')
+            vm.s('oso_confirm', 9); menu(); check((vm.opened, vm.screen, ov(RS), vm.g('oso_confirm'), ov(O.HQ_CAT_SLOT)) == ([O.HQ], None, 0, 0, 3), f'R19 상점 {key}을 닫으면 본부 {vm.opened}')
+            menu(); check((vm.opened, vm.screen) == ([], None), f'R19 상점 {key} 한 번만')
+        for kw_, want in ((dict(), 0), (dict(susp=1), 1)):          # 0등급, 정지 중: 열리지 않으면 표시도 없다
+            setup(**kw_); vm.s(f'oso_lv_{key}', want); put(O.HQ_CAT_SLOT, 3); press(O.HQ, O.UI_SLOT + b_); check((vm.opened, ov(RS)) == ([], 0), f'R19 열리지 않은 상점 {key} {vm.opened} {ov(RS)}'); menu(); check(vm.opened == [], f'R19 열리지 않은 상점 {key} 뒤')
+    setup({pk: 50, xb: 400}); put(RS, 3); menu(); check([x[0] for x in vm.seq] == ['msg', 'open'] and vm.opened == [O.HQ], f'R19 상점 뒤에도 한도 반환이 먼저 {vm.seq}')
     # 반환(A7·A39)이 먼저
     setup({pk: 50, xb: 300}); press(O.GARRISON, O.GS_UI + 7); menu(); vm.members[sh][xb] += 77; vm.companions[sh] += 77; menu()
     check(vm.companions[sh] == 400 and vm.members[mp] == {xb: 27} and [x[0] for x in vm.seq] == ['msg', 'open'] and '27명을 부대로' in vm.seq[0][1] and vm.opened == [O.GARRISON], f'R19 한도 반환 뒤 주둔군 {vm.seq}')
@@ -2844,17 +2854,17 @@ def vm_p19c_tests(out, cfg):
     check(vm.companions[sh] == 450 and vm.members[mp] == {xb: 30} and vm.seq[-1:] == [('open', O.GARRISON)] and '30명을 부대로' in vm.seq[0][1] and ov(O.PRE_EXCHANGE_SLOT) == 0, f'R19 정지 중 반환 뒤 {vm.seq}')
     setup({pk: 50, xb: 400}); vm.free = {mp: 0}; put(RS, 1); menu(); check([x[0] for x in vm.seq] == ['msg', 'open'] and '초과 50명' in vm.seq[0][1], f'R19 자리 부족 안내 뒤 {vm.seq}')
     # 요새 메뉴 선택지로 연 교환 화면은 메뉴로
-    for left in (0, 1, 2):
+    for left in (0, 1, 2, 3):
         setup(); put(RS, left); vm.ops(g_s); check(vm.screen == ('exchange', 1) and ov(O.PRE_EXCHANGE_SLOT) == 131, 'R19 선택지'); menu(); check((vm.opened, vm.screen) == ([], None), f'R19 선택지로 열면 메뉴로 (남은 표시 {left}) {vm.opened}')
     # 쓸 수 없으면 되돌아가지 않고 표시를 지운다
     for kw in (dict(days=5), dict(off=1), dict(slot11=5)):
-        for r_ in (1, 2):
+        for r_ in (1, 2, 3):
             setup(**kw); put(RS, r_); menu(); check((vm.opened, ov(RS)) == ([], 0), f'R19 사용 불가 {kw} {r_}: {vm.opened}')
             setup(**kw); vm.s('oso_confirm', 3); put(RS, r_); menu(); vm.s(O.REBUILD_VAR, 0); vm.s('oso_off', 0); vm.qslots[(N['qst'].index(O.GM_QUEST), 11)] = 6; menu(); check(vm.opened == [], 'R19 다시 쓸 수 있게 되어도 안 엶')
-    for r_ in (-1, 0, 3, 99):
+    for r_ in (-1, 0, 4, 99):
         setup(); put(RS, r_); menu(); check((vm.opened, ov(RS)) == ([], 0), f'R19 없는 화면 번호 {r_}')
     # 다른 요청이 있으면 그 요청만
-    for r_ in (1, 2):
+    for r_ in (1, 2, 3):
         setup(); put(RS, r_); put(O.HQ_REQ, 1); menu(); check((vm.opened, ov(RS)) == ([O.HQ], 0), f'R19 관리인 대화 요청이 먼저 {vm.opened}'); menu(); check(vm.opened == [], 'R19 대화 요청 뒤 남지 않음')
         for q_ in range(1, O.OP_MAX + 1):
             setup(); put(RS, r_); put(O.RS_REQ, q_); menu(); check(vm.opened == [] and vm.screen is not None and vm.mainp == N['p'].index(O.RS_RIGHT) and ov(RS) == 0, f'R19 인원 선택 요청이 먼저 {vm.opened}')
@@ -2870,11 +2880,11 @@ def vm_p19c_tests(out, cfg):
     for name in ('game_start', 'wse_savegame_loaded'):
         i = next(j for j, x in enumerate(L) if x.split() == [name, '-1']); ops = parse_block(L[i + 1].split(), 0)[0]
         ops = ops[next(j for j, (c, a) in enumerate(ops) if REV[c & 0x3FFFFFFF] == 'call_script' and N['script'][vm.ix(a[0])] == 'oso_cfg_load'):]
-        for r_ in (1, 2):
+        for r_ in (1, 2, 3):
             setup(); put(RS, r_); vm.ops(ops); check(ov(RS) == 0, f'R19 {name}: 남은 표시를 지움'); menu(); check(vm.opened == [], f'R19 {name} 뒤 안 엶')
         setup(); put(O.RS_OPEN, 1); vm.ops(ops); check(vm.mainp == mp and ov(O.RS_OPEN) == 0, 'R19 로드 때 주 부대 되돌리기는 그대로')
     users = {w for f, w, ops_ in blk for code, a in ops_ if REV.get(code & 0x3FFFFFFF) in ('troop_set_slot', 'troop_get_slot', 'troop_slot_eq', 'troop_slot_ge') and RS in a[1:] and ST in [x & IDX_MASK for x in a if x > 0 and x >> TAG_SHIFT == 5]}
-    check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close'}, f'R19 슬롯 {RS} 사용처 {users}')
+    check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
     Q = list(oso_strings(out)); check((Q[0], Q[389], len(O.TEXTS)) == ('opt_hq', 'qty_50', 390) and Q[-5:] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')

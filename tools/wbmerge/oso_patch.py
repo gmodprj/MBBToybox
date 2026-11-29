@@ -148,8 +148,8 @@ GS_ROW_TROOP, GS_SEL, GS_UNIT = 870, 880, 881
 HQ_CAT_SLOT, HQ_CAT_UI = 466, 22
 # P16: 관리인 대화 → 본부(A82). 대화 줄은 목록 끝, 요새 메뉴 머리가 요청을 보고 연다. 훈련 담당자(A85)는 동료(병종 슬롯 2 = 5)
 HQ_REQ = 285
-# P19(R19) 엔진 화면을 닫은 뒤 돌아갈 화면: 1 주둔군(교환 화면), 2 창고(창고 쪽). 여는 차례에 적고 다음 메뉴 머리가 쓰고 지운다
-RET_SLOT, RET_GARRISON, RET_STORAGE = 286, 1, 2
+# P19(R19) 닫은 뒤 돌아갈 화면: 1 주둔군(교환 화면), 2 창고(창고 쪽), 3 본부(상점). 여는 차례에 적고 다음 메뉴 머리가 쓰고 지운다
+RET_SLOT, RET_GARRISON, RET_STORAGE, RET_HQ = 286, 1, 2, 3
 DLG_FROM, DLG_ID = 'dlga_order_constable_player_response:order_constable_patrols', 'dlga_order_constable_player_response:oso_open_hq'
 OCC_SLOT, OCC_COMPANION = 2, 5
 TRAINER_SKILL = 'skl_trainer'
@@ -2449,7 +2449,7 @@ def build(src, out, cfg, layout=None):
                        f'troop_set_slot {U_T} {U_S["funds"]} 1', f'troop_set_slot {U_T} {U_S["pay"]} 0',
                        *[f'troop_set_slot {U_T} {U_S[k]} 0' for k in ('page', 'sel', 'res', 'imod', 'hasq')],
                        'try_begin', f'eq :l2 {SHOP_LOCK["armory"]}', f'troop_set_slot {U_T} {U_S["cat"]} 0', 'end_try',
-                       f'troop_set_slot {U_T} {U_S["qty"]} 1', f'str_clear {UIS.QREG}', f'start_presentation {UIS.PRSNT}']
+                       f'troop_set_slot {U_T} {U_S["qty"]} 1', f'str_clear {UIS.QREG}', f'troop_set_slot {STORE} {RET_SLOT} {RET_HQ}', f'start_presentation {UIS.PRSNT}']
                       if has_uis else ['eq 0 1'])
     conv, upc, src, lines, tinfo = p3_extract(out, sb, N, amod.kinds, cfg)
     pct = cfg['convert']['school_renown_pct']
@@ -2514,12 +2514,13 @@ def build(src, out, cfg, layout=None):
     if j != len(t) - 1 or n_opt != MENU_OPTIONS_EXPECT:
         raise PortError(f'{MENU} 구조가 예상과 다르다(선택지 {n_opt}개, 예상 {MENU_OPTIONS_EXPECT})')
     pre_exchange = [f'party_get_num_companions :l0 {SH}', 'val_add :l0 1', f'troop_set_slot {STORE} {PRE_EXCHANGE_SLOT} :l0']   # A39
-    # P19(R19) 엔진 화면이 닫힌 뒤: 한도 반환 다음에 표시를 읽고 바로 지운다. 이번 차례에 인원 선택이 닫혔거나(reg0) 다른 요청이 있거나 쓸 수 없으면(재건 포함) 열지 않는다
+    # P19(R19) 엔진 화면이나 상점이 닫힌 뒤: 한도 반환 다음에 표시를 읽고 바로 지운다. 이번 차례에 인원 선택이 닫혔거나(reg0) 다른 요청이 있거나 쓸 수 없으면(재건 포함) 열지 않는다
     ret = [f'troop_get_slot :l8 {STORE} {RET_SLOT}', f'troop_set_slot {STORE} {RET_SLOT} 0',
            'try_begin', 'gt :l8 0', *[f'troop_slot_eq {STORE} {s_} 0' for s_ in (EXCHANGE_REQ_SLOT, RS_REQ, HQ_REQ, LOOT_REQ_SLOT)],
            'call_script oso_validate 0', 'eq reg0 0',
            'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'start_presentation {GARRISON}',
-           ELSE, f'eq :l8 {RET_STORAGE}', 'assign oso_confirm 0', f'start_presentation {STORAGE}', 'end_try', 'end_try']
+           ELSE, f'eq :l8 {RET_STORAGE}', 'assign oso_confirm 0', f'start_presentation {STORAGE}',
+           ELSE, f'eq :l8 {RET_HQ}', 'assign oso_confirm 0', f'start_presentation {HQ}', 'end_try', 'end_try']
     head = asm(['call_script oso_op_close'], 'menu head first') + head + asm(['call_script oso_validate 0',
                  'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try',
                  'call_script oso_enforce_limit', *ret,
