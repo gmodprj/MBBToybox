@@ -12,7 +12,7 @@
   "school": {"start": 0, "max": 3, "cost": {"1": 50000, "2": 100000, "3": 200000}, "days": {"1": 14, "2": 21, "3": 30},
              "upkeep_per_level": 1000, "requires": {"training": 2}},
   "storage": {"start": 0, "max": 3, "cost": {"1": 10000, "2": 25000, "3": 50000}, "days": {"1": 5, "2": 10, "3": 15},
-              "upkeep_per_level": 200, "pages": {"1": 1, "2": 2, "3": 3}, "_note": "pages = 등급별 창고 쪽 수(P10, 최대 10)"},
+              "upkeep_per_level": 200, "pages": {"1": 1, "2": 2, "3": 3}, "sell_pct": 20, "_note": "pages = 등급별 창고 쪽 수(P10, 최대 10)"},
   "stable": {"start": 0, "max": 2, "cost": {"1": 20000, "2": 50000}, "days": {"1": 7, "2": 14}, "upkeep_per_level": 300,
              "requires": {"storage": 1}, "discount_pct_l2": 10, "horse_cap_l1": 3000},
   "supply": {"start": 0, "max": 2, "cost": {"1": 10000, "2": 25000}, "days": {"1": 5, "2": 10}, "upkeep_per_level": 200,
@@ -22,7 +22,9 @@
   "infirmary": {"start": 0, "max": 3, "cost": {"1": 15000, "2": 30000, "3": 60000}, "days": {"1": 7, "2": 10, "3": 14},
                 "upkeep_per_level": 300, "heal_pct_per_level": 10, "_note": "A33 2026-11-28 확정"},
   "command": {"start": 0, "max": 3, "cost": {"1": 30000, "2": 60000, "3": 120000}, "days": {"1": 10, "2": 15, "3": 20},
-              "upkeep_per_level": 500, "patrols_per_level": 1, "_note": "P11 지휘부(A53): 등급당 기사단 순찰대 수(최대 3개)"}
+              "upkeep_per_level": 500, "patrols_per_level": 1, "_note": "P11 지휘부(A53): 등급당 기사단 순찰대 수(최대 3개)"},
+  "armory": {"start": 0, "max": 3, "cost": {"1": 20000, "2": 40000, "3": 80000}, "days": {"1": 7, "2": 14, "3": 21},
+             "upkeep_per_level": 400, "cap_l1": 2000, "cap_l2": 8000, "_note": "P17 무기고(A86): 등급별 값 상한, 3등급 전부"}
  },
  "cancel_refund_pct": 50,
  "auto_promote": {"default_on": 0, "per_day": 20, "cost_cap": 5000},
@@ -32,5 +34,5 @@
  "order_patrol": {"_note": "P11 기사단 순찰대(A50~A57). 운영비 = 병력 주급 합 x upkeep_pct / 100(매주)",
                   "upkeep_pct": 100, "size": 30, "knight_pct": 30, "return_pct": 50, "radius": 10,
                   "defend_dist": 6, "prisoner_return": 30,
-                  "rest_days": 3, "avoid_pct": 150, "min_size": 10, "threat_dist": 8, "cavalry_pct": 130, "archer_pct": 110}
+                  "rest_days": 3, "avoid_pct": 150, "min_size": 10, "threat_dist": 8, "cavalry_pct": 130, "archer_pct": 110, "expedition_days": 7}
 }

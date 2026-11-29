@@ -162,6 +162,18 @@
   "oso_c_stable_cap",
   "oso_c_training_npc",
   "oso_c_op_cav",
-  "oso_c_op_arc"
+  "oso_c_op_arc",
+  "oso_lv_armory",
+  "oso_c_armory_cost1",
+  "oso_c_armory_cost2",
+  "oso_c_armory_cost3",
+  "oso_c_armory_days1",
+  "oso_c_armory_days2",
+  "oso_c_armory_days3",
+  "oso_c_armory_upkeep",
+  "oso_c_armory_cap1",
+  "oso_c_armory_cap2",
+  "oso_c_storage_sell",
+  "oso_c_op_xdays"
  ]
 }
