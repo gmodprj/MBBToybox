@@ -157,6 +157,11 @@
   "oso_c_ar_target",
   "oso_c_ar_day",
   "oso_c_ar_min",
-  "oso_c_op_threat"
+  "oso_c_op_threat",
+  "oso_tr_npc",
+  "oso_c_stable_cap",
+  "oso_c_training_npc",
+  "oso_c_op_cav",
+  "oso_c_op_arc"
  ]
 }
