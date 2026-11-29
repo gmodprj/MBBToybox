@@ -759,6 +759,16 @@ A92(R32)·A93(R33)·A94(R34)·A96(R36)·A98(R37 환불)을 구현했다. 입력 
 - 설치: `build\oso_ui2`(입력 `build\uisst_base_txt`). 바뀐 파일 `meshes.txt`·`presentations.txt`·`quick_strings.txt`. 백업 `backup\oso_ui_2026-11-30`(세이브·txt·osoconfig). 끝난 뒤 설치본 34개와 같고 세이브·osoconfig 변화 없음.
 - 같은 결함이 남은 다른 화면(바꾸지 않음): PCTF 공방의 승급 비용(최대 10만)·승급 경험치(100만)와 Pendor Tweaks의 1만을 넘는 설정은 숫자 상자라 다섯째 자리부터 잘린다.
 
+## 목록 줄 교체 A122 (2026-11-30, 완료)
+
+사용자 지적: A120의 목록 줄이 낮고 간격이 좁아 보기 불편하다. 파티 화면의 부대 목록 방식을 참고하라.
+
+- 줄 메시: `oso_meshes.py`가 `party_member_button`(눌린 것 포함)을 가로 세 조각으로 나눠 다시 만든다. 첫 시험에서 몸통이 계산보다 커 줄이 맞붙어, 몸통 범위를 게임 화면에서 다시 쟀다(왼쪽 -0.060, 오른쪽 0.530, 높이 0.058).
+- 화면: 주둔군, 승급소 두 탭, 시설, 기사단 순찰대의 줄과 그 아래 배치. 창고 열기 버튼 간격. 빌드 16단계에 메시 생성 추가.
+- 시험: `test_oso.py` 통과, `validate.py` 오류 0.
+- 게임 내(oso12 + 시험 선택지, 저장 안 함): 주둔군 줄 고르기, 승급소 두 탭·줄 고르기·하사관 승급 팝업, 시설 줄 고르기, 기사단 순찰대 줄 고르기·해산 팝업, 창고. 창고 간격(37 → 42)과 안내 글자 자리는 확인 뒤에 고쳐 해석기 시험만 했다. 전체 빌드(`build_complete.ps1`)는 문법만 확인하고 돌리지 않았다.
+- 설치: txt는 `build\oso_ui5`(입력 `build\uisst_base_txt`), `module.ini`·`Resource\oso_ui.brf`는 `build\oso_ui3_res`. 백업 `backup\oso_rows_2026-11-30`. 되돌리기: 백업의 `module` 안 파일을 덮고 `Resource\oso_ui.brf`를 지운다.
+
 ## 출처
 
 - `tools/wbmerge/oso_patch.py`, `tools/wbmerge/test_oso.py`, `docs/oso/OSO_10_UI_UX.md`, `docs/oso/OSO_11_SAVE_COMPATIBILITY.md`

@@ -107,14 +107,14 @@ class VM:
             t = ln.split(' ', 1)
             if len(t) == 2:
                 self.qtext[len(self.qtext)] = t[1].translate(_RESTORE).encode('latin-1').decode('utf-8').replace('_', ' ')
-        self.files = {}
+        self.files = {}; self.meshn = [x.split()[0][5:] for x in read_lines(os.path.join(d, 'meshes.txt')) if x.startswith('mesh_')]
         self.reset()
 
     def reset(self):
         self.vars, self.regs, self.strs = {}, {}, {}
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
-        self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
+        self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
         self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
@@ -478,6 +478,8 @@ class VM:
                 # 문구는 결과 레지스터에 번호를 넣은 '뒤' 만든다고 본다(더 엄한 쪽): 문구 레지스터와 결과 레지스터가 겹치면 시험이 잡는다
                 ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
                 self.ovpos.pop(ov, None); self.ovsize.pop(ov, None); self.ovcol.pop(ov, None); self.ovflag[ov] = v(2) if n == 'create_text_overlay' else 0
+                if n == 'create_image_button_overlay':
+                    self.ovrow[ov] = {'oso_row_s': 's', 'oso_row_l': 'l'}.get(self.meshn[v(1) & IDX_MASK].removesuffix('_down'))
                 if n in ('create_text_overlay', 'create_game_button_overlay', 'create_button_overlay'):
                     self.overlays[ov] = [n, self.text(a[1]), None]
                 else:
@@ -1106,11 +1108,11 @@ def vm_p4_tests(out, cfg):
     vm.run('oso_troop_wage', pk); wk = vm.regs[0]
     check(f'trp_phoenix_knight: 50명 (부상 0), 레벨 {vm.level[pk]}, 주급 {wk}' in txts and '1/1쪽' in txts, '병종 줄·쪽')
     many = {t: 3 for t in range(T['trp_rav_recruit'], T['trp_rav_recruit'] + 12)}; setup(many); txts = load()
-    rows = [t for t in txts if '명 (부상' in t]; check(len(rows) == 10 and '1/2쪽' in txts and ov(gs(5)) != -1 and ov(gs(4)) == -1, f'쪽 넘김 {len(rows)}')
-    vm.ops(P[O.GARRISON][2], ov(gs(5))); txts = load(); check(len([t for t in txts if '명 (부상' in t]) == 2 and '2/2쪽' in txts, '다음 쪽')
+    rows = [t for t in txts if '명 (부상' in t]; check(len(rows) == O.GS_ROWS and '1/2쪽' in txts and ov(gs(5)) != -1 and ov(gs(4)) == -1, f'쪽 넘김 {len(rows)}')
+    vm.ops(P[O.GARRISON][2], ov(gs(5))); txts = load(); check(len([t for t in txts if '명 (부상' in t]) == 12 - O.GS_ROWS and '2/2쪽' in txts, '다음 쪽')
     check('예상 주간 임금' in ' '.join(txts), '구성이 달라 유료 안내')
     vm.ops(P[O.GARRISON][2], ov(gs(1))); txts = load()
-    exp = min(10, len([t for t in many if 1 <= vm.level[t] <= 20]))
+    exp = min(O.GS_ROWS, len([t for t in many if 1 <= vm.level[t] <= 20]))
     check(vm.g('oso_gs_filter') == 1 and vm.g('oso_gs_page') == 0 and len([t for t in txts if '명 (부상' in t]) == exp, f'레벨 필터 1~20 ({exp})')
     vm.ops(P[O.GARRISON][2], ov(gs(3))); txts = load()
     check(len([t for t in txts if '명 (부상' in t]) == len([t for t in many if vm.level[t] >= 31]), '레벨 31 이상 필터')
@@ -1129,7 +1131,7 @@ def vm_p4_tests(out, cfg):
     check(xb not in vm.members[sh] and '병종 줄을 누르면 해산할 병종으로 고릅니다.' in load(), '전부 해산하면 선택이 풀림')
     setup({hero: 1, pk: 5}); load(); vm.ops(E, ov(gs(10))); txts = load(); check(ss(O.GS_SEL) == hero and ov(gs(24)) == -1 and '병종 줄을 누르면 해산할 병종으로 고릅니다.' not in txts, '영웅을 고르면 해산 버튼 없음')
     many2 = {t: 3 for t in range(T['trp_rav_recruit'], T['trp_rav_recruit'] + 12)}; setup(many2); vm.s('oso_gs_page', 1); load(); vm.ops(E, ov(gs(11)))
-    check(ss(O.GS_SEL) == list(many2)[11], '둘째 쪽 줄 고르기')
+    check(ss(O.GS_SEL) == list(many2)[O.GS_ROWS + 1], '둘째 쪽 줄 고르기')
     setup({xb: 100, rec: 5, pk: 50}); vm.s('oso_gs_page', 0)
     load(); vm.ops(P[O.GARRISON][2], ov(gs(7)))
     check(vm.closed and vm.jumped == [O.MENU] and vm.tslots.get((T[O.STORE], O.EXCHANGE_REQ_SLOT)) == 1 and vm.screen is None, '교환 화면 버튼: 요청 + 메뉴로')
@@ -2613,7 +2615,8 @@ def boxes(vm):
         if kind == 'create_simple_text_box_overlay':
             out.append((f'글자 상자 ({x}, {y})', x, x + sz[0], y, y + 24)); continue
         if kind == 'create_image_button_overlay':      # 몸통 = 크기 x 0.7·0.075, 기준점보다 2 아래
-            out.append((IMG, x, x + sz[0] * 0.7, y - 2, y - 2 + sz[1] * 0.075)); continue
+            w_ = O.ROW_WIDTHS.get(vm.ovrow.get(k))
+            out.append((IMG, x, x + w_, y, y + O.ROW_H) if w_ else (IMG, x, x + sz[0] * 0.7, y - 2, y - 2 + sz[1] * 0.075)); continue
         if kind == 'create_game_button_overlay' and sz:
             out.append((t, x - sz[0] / 2, x + sz[0] / 2, y, y + sz[1])); continue
         if not t:
@@ -2693,10 +2696,10 @@ def vm_p19_tests(src, out, cfg):
               and all(r_ in tx for r_ in rows), f'R9 {lv}등급 x {per} 정지 {susp}: {tx[:7]}')
         check((note in tx) == bool(susp), f'R9 정지 안내 {lv} {susp}'); clean(f'R9 기사단 순찰대 {lv}등급 정지 {susp}')
         if susp and note in tx:
-            ys = [605, at(note)[0][1], *[at(r_)[0][1] for r_ in rows], 465]
+            ys = [605, at(note)[0][1], *[at(r_)[0][1] for r_ in rows], 432]
             check(col(note) == [RED] and at(note)[0][0] == 60 and min(x - y for x, y in zip(ys, ys[1:])) >= 28, f'R9 붉은 글씨·간격 {ys} {col(note)}')
         elif not susp:
-            check([at(r_)[0] for r_ in rows] == [(O.row_x(45, 900), y_) for y_ in (565, 535, 505)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
+            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (562, 520, 478)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
         # 편성 조건은 그대로: 정지가 아니고 허용 수 안일 때만 편성 버튼
         vm.run('oso_op_allowed'); check(vm.regs[0] == (0 if susp else n_), f'R9 허용 수 {vm.regs[0]}')
         for k in range(3):
