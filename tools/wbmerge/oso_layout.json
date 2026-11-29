@@ -146,6 +146,9 @@
   "oso_c_op_defend",
   "oso_c_op_pris",
   "oso_train_minlv",
-  "oso_c_training_fee"
+  "oso_c_training_fee",
+  "oso_c_op_rest",
+  "oso_c_op_avoid",
+  "oso_c_op_min"
  ]
 }

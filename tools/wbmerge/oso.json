@@ -30,5 +30,6 @@
  "patrol_max": 3,
  "order_patrol": {"_note": "P11 기사단 순찰대(A50~A57). 운영비 = 병력 주급 합 x upkeep_pct / 100(매주)",
                   "upkeep_pct": 100, "size": 30, "knight_pct": 30, "return_pct": 50, "radius": 10,
-                  "defend_dist": 6, "prisoner_return": 30}
+                  "defend_dist": 6, "prisoner_return": 30,
+                  "rest_days": 3, "avoid_pct": 150, "min_size": 10}
 }

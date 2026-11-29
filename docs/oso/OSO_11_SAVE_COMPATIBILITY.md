@@ -92,6 +92,10 @@ P6은 변수·병종·단순 트리거를 더하지 않았다(`oso_suspended`는
 
 변수 2개를 끝에 더했다: `oso_train_minlv`, `oso_c_training_fee`(모두 0에서 시작, 설정값은 로드 때 파일·기본값으로 채움). 스크립트 2개(`oso_train_cost`, `oso_dismiss`)는 목록 끝. `trp_oso_store_1` 새 슬롯 870~881.
 
+## P14 (2026-11-29)
+
+변수 3개를 끝에: `oso_c_op_rest`, `oso_c_op_avoid`, `oso_c_op_min`(로드 때 파일·기본값으로 채움). 순찰대 기록 칸 10~12(모두 0에서 시작: 정비 없음, 연속 전멸 0). 스크립트 3개는 목록 끝. 기사단 순찰대 단순 트리거의 주기만 3시간 → 1시간(번호 그대로).
+
 ## 출처
 
 - `tools/wbmerge/oso_patch.py`, `tools/wbmerge/oso_layout.json`, `tools/wbmerge/test_oso.py`

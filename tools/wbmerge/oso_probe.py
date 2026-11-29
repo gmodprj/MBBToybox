@@ -85,7 +85,7 @@ T9A = [   # (준비 연산, 판정 조건)
 setr = [f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l46', f'troop_set_slot {ST} 702 10', f'troop_set_slot {ST} 501 10']
 T9B = [
     # 1 관리인 순찰대 귀환·도착 해산: 포로만 요새로
-    (['call_script oso_validate 0', 'assign :l46 reg1', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_command 3',
+    (['call_script oso_validate 0', 'assign :l46 reg1', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_command 3', 'assign :l63 oso_c_op_rest', 'assign oso_c_op_rest 0', 'assign :l64 oso_c_op_avoid', 'assign oso_c_op_avoid 0',
       f'spawn_around_party {SH} pt_stronghold_patrol', 'assign :l40 reg0', 'party_add_members :l40 :l46 5', 'party_add_prisoners :l40 trp_looter 4',
       'party_set_slot :l40 123 p_town_1', f'party_get_num_prisoners :l41 {SH}', f'party_get_num_companions :l42 {SH}',
       'call_script oso_patrol_return :l40', 'call_script oso_patrol_disband :l40', f'party_get_num_prisoners :l43 {SH}', 'val_sub :l43 :l41',
@@ -117,6 +117,15 @@ T9B = [
     # 11 완전 해산: 파티·구성 지움, 합계 보존
     ([f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0', f'troop_get_slot :l54 {ST} 500', f'troop_get_slot :l55 {ST} 700', f'troop_get_slot :l56 {ST} 501', f'party_get_num_companions :l57 {SH}',
       'val_sub :l57 :l47', 'assign reg14 :l57'], ['eq :l54 0', 'eq :l55 0', 'eq :l56 0']),
+    # 12 정비: 전멸하면 3일 뒤로, 13 후퇴: 옆에 강한 적 → 상태 7, 14 대피 → 재편성 대기, 병력 합계 보존, 15 적이 사라지면 출동
+    ([*setr, 'assign oso_c_op_rest 3', 'call_script oso_op_form 0', f'troop_get_slot :l48 {ST} 500', 'remove_party :l48', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 510',
+      'store_current_hours :l55', 'val_sub :l54 :l55', f'troop_get_slot :l56 {ST} 500', 'call_script oso_op_tick', f'troop_get_slot :l57 {ST} 500', 'assign reg14 :l54'], ['eq :l54 72', 'eq :l56 0', 'eq :l57 0']),
+    (['assign oso_c_op_avoid 150', 'call_script oso_op_form 0', f'troop_get_slot :l48 {ST} 500', f'spawn_around_party {SH} pt_looters', 'assign :l58 reg0', 'party_set_faction :l58 fac_outlaws',
+      'party_add_members :l58 :l46 100', f'party_get_num_companions :l47 {SH}', 'val_add :l47 10', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', 'assign reg14 :l54'], ['gt :l48 0', 'eq :l54 7']),
+    ([f'party_relocate_near_party :l48 {SH} 1', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', f'troop_get_slot :l55 {ST} 500', f'party_get_num_companions :l56 {SH}', 'assign reg14 :l54', 'assign reg15 :l56'],
+     ['eq :l54 4', 'eq :l55 0', 'eq :l56 :l47']),
+    (['call_script oso_op_tick', f'troop_get_slot :l55 {ST} 500', 'remove_party :l58', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0',
+      'assign oso_c_op_rest :l63', 'assign oso_c_op_avoid :l64', 'assign reg14 :l55', 'assign reg15 :l54'], ['eq :l55 0', 'eq :l54 1']),
 ]
 
 GM, MAXL = 'trp_mercenary_swordsman', 'trp_mercenary_armcrossbow'
