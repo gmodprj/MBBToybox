@@ -387,7 +387,7 @@ def main():
         check(len(sel_price) == 1 and len(sel_cell) == 5 and all(cells[2] < o < cells[3] for o in sel_cell) and len(name_red) == 1, f'선택 칸 강조 {len(sel_price)}/{sel_cell}/{len(name_red)}')
         check(icons.count(want[2]) == 2, '오른쪽 큰 아이콘')
         box = vm.slots[(T, U.OV['imodbox'])]
-        allowed = [i for i in IM.SHOP_ORDER if i == 0 or items[want[2]][4] >> i & 1]
+        allowed = [i for i in IM.SHOP_ORDER if IM.shop_allows(items[want[2]][0], items[want[2]][4], i)]
         check(vm.combo.get(box) == ['강화: ' + IM.label(i) for i in allowed], f'강화 콤보 {vm.combo.get(box)}')
         unit = max(1, items[want[2]][3] * FACTOR // 100)
         sum_ov = vm.slots[(T, U.OV['sum'])]
@@ -406,11 +406,26 @@ def main():
         check(vm.inv.get(P) == [want[2]] and vm.gold[P] == 10 ** 6 - unit and vm.opened == [U.PRSNT], '구매 버튼')
         draw()
         check(any(kind == 'text' and t.startswith('샀습니다: ') and f'1개, {unit} 디나르' in t for kind, t in vm.overlays.values()), '구매 결과 글자')
+        # 강화 단계: 유형 x 허용 비트 조합마다 한 아이템씩, 콤보가 규칙과 같고 장비는 그 유형의 단계를 모두 가진다(비트 0인 장비 포함)
+        combos, zero = {}, 0
+        for i in want_of(0, 0, ''):
+            combos.setdefault((items[i][0], items[i][4]), i)
+        for (ty, mask), i in combos.items():
+            setslot('sel', i + 1); setslot('imod', 0); setslot('res', 0); vm.combo = {}; draw()
+            got = vm.combo.get(vm.slots[(T, U.OV['imodbox'])])
+            exp = [j for j in IM.SHOP_ORDER if IM.shop_allows(ty, mask, j)]
+            check(got == ['강화: ' + IM.label(j) for j in exp] and set(IM.STAGES.get(ty, ())) <= set(exp), f'강화 단계 {i}: {got}')
+            check([vm.slots[(T, U.IMAP + j)] for j in range(len(exp))] == exp, f'강화 순번 {i}')
+            zero += bool(ty in IM.STAGES and not mask & ~1)
+            if ty not in IM.STAGES:
+                check(len(exp) == 1 + bin(mask & ~1).count('1'), f'장비 아님 {i}')
+        check(zero >= 14, f'허용 비트가 없는 장비 표본 {zero}')
+        print(f'강화 단계: 유형 x 비트 조합 {len(combos)}개, 비트 없는 장비 유형 {zero}개')
         # 강화: 위엄 있는 투구를 골라 이름·가격·정보창·구매 확인
         helm = next(i for i in want_of(8, 0, '') if items[i][4] >> IM.IMOD['lordly'] & 1)
         setslot('cat', 8); setslot('page', want_of(8, 0, '').index(helm) // U.PER); setslot('sel', helm + 1); setslot('imod', 0); setslot('qty', 2)
         vm.combo = {}; draw(); box = vm.slots[(T, U.OV['imodbox'])]
-        allowed = [i for i in IM.SHOP_ORDER if i == 0 or items[helm][4] >> i & 1]
+        allowed = [i for i in IM.SHOP_ORDER if IM.shop_allows(items[helm][0], items[helm][4], i)]
         check(vm.combo[box] == ['강화: ' + IM.label(i) for i in allowed] and IM.IMOD['lordly'] in allowed, '투구 강화 콤보')
         vm.opened = []
         vm.trig(trig[-62.0], box, allowed.index(IM.IMOD['lordly']))

@@ -46,6 +46,22 @@ AUTO_ORDER = [IMOD[k] for k in sorted(
 # 상점 강화 콤보의 순서: 가격 배율이 낮은 것부터(기본은 배율 1.0 자리)
 SHOP_ORDER = sorted(range(N_IMODS), key=lambda i: (IMODS[i][2], i))
 
+# 상점 강화 단계(2026-11-29): 장비 유형(item_get_type) → 그 유형에 쓰이는 좋은 쪽 접두사 전부. 아이템 정의의 허용 비트가 비었거나 일부만 있어도
+# 상점에서는 이 단계를 모두 고를 수 있다(비트에 있는 다른 접두사는 그대로 더 보인다). 설치 모듈에서 같은 유형 장비에 실제로 붙는 것만 넣었고,
+# 변형에 딸린 소수 예외(투척 겸용 한손의 large_bag 8개, 왕관·망토의 fine 10개)는 그 아이템에만 남긴다.
+_MELEE = ('fine', 'heavy', 'balanced', 'tempered', 'exquisite', 'masterwork')
+_ARMOR = ('sturdy', 'thick', 'superb', 'hardened', 'reinforced', 'lordly')
+_AMMO, _GUN = ('large_bag',), ('fine', 'masterwork')
+STAGES = {t: tuple(IMOD[k] for k in ks) for t, ks in {
+    1: ('heavy', 'spirited', 'champion'), 2: _MELEE, 3: _MELEE, 4: _MELEE, 5: _AMMO, 6: _AMMO, 7: ('thick', 'reinforced'),
+    8: ('fine', 'strong', 'masterwork'), 9: ('fine', 'balanced', 'masterwork'), 10: ('heavy', 'balanced', 'large_bag'),
+    12: _ARMOR, 13: _ARMOR, 14: _ARMOR, 15: _ARMOR, 16: _GUN, 17: _GUN, 18: _AMMO}.items()}
+
+
+def shop_allows(itype, mask, i):
+    """상점 강화 콤보에 접두사 i가 나오는지(uis_patch.py가 만드는 연산과 같은 규칙)."""
+    return i == 0 or bool(mask >> i & 1) or i in STAGES.get(itype, ())
+
 
 def label(i):
     """'위엄 있는 (가격 x11.5)' 꼴. 기본은 '기본 (접두사 없음)'."""
