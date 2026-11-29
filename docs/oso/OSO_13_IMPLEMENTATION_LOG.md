@@ -743,6 +743,10 @@ A92(R32)·A93(R33)·A94(R34)·A96(R36)·A98(R37 환불)을 구현했다. 입력 
 - 시험 중 있었던 일: w93은 회피 설정을 0으로 두므로 같은 세션에서 retch를 하면 후퇴하지 않는다(첫 R1 시도가 이래서 무효였고 세이브를 다시 불러와 했다). 선택지가 13개면 `기사단 본부`가 화면 밖으로 밀려 9개로 나눠 다시 띄웠다. 작업 관리자가 화면을 가릴 때는 게임 창을 줄여 화면만 보고, 조작은 최대화해서 한다(줄인 창에서는 클릭 위치가 맞지 않음).
 - 미확인: 파티 번호 재사용의 실제 발생(R3), 게임이 1분 만에 종료된 원인.
 
+## 입력 교체 (2026-11-29, Pendor Tweaks 설정 4개)
+
+11단계에 영지 건설 시간·요새 재건 기간 설정이 더해져 OSO 입력이 `build\p17_base_txt` → `build\ptw42_base_txt`로 바뀌었다(`docs/pendor-tweaks-design.md` 17-7절). OSO 생성기·변수·슬롯은 그대로다. 요새 재건 기간 설정은 `order_stronghold_upgrade_days`를 줄이기만 하므로 OSO의 재건 중 처리도 그 값을 따른다. OSO 자동 판정 9종 통과.
+
 ## 출처
 
 - `tools/wbmerge/oso_patch.py`, `tools/wbmerge/test_oso.py`, `docs/oso/OSO_10_UI_UX.md`, `docs/oso/OSO_11_SAVE_COMPATIBILITY.md`

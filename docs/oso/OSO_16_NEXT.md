@@ -9,8 +9,8 @@ P0~P21이 끝난 2026-11-29 기준으로 남은 일을 모은 문서다. 새 세
 | 항목 | 값 |
 | --- | --- |
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete, 2026-11-29 |
-| 설치본 | `build\oso_p20_txt`의 txt 34개와 같음, 시험 선택지 0 |
-| 생성 | `py -I -X utf8 tools/wbmerge/oso_patch.py build\p17_base_txt <새 폴더>` (입력은 15단계 출력 txt. `qst_full3`·`p16_base_txt`는 옛 UIS라 거부된다). UIS를 바꾸면 12~15단계만 다시: `uis_patch.py build\tweaks_build <A>` → `latefix.py <A>` → `qualis_stack.py <A> <B>` |
+| 설치본 | `build\ptw42_txt`의 txt 34개와 같음(OSO 내용은 P20과 같고 Pendor Tweaks 설정 4개를 더한 것), 시험 선택지 0 |
+| 생성 | `py -I -X utf8 tools/wbmerge/oso_patch.py build\ptw42_base_txt <새 폴더>` (입력은 15단계 출력 txt. 2026-11-29 전 입력 `p17_base_txt`로 만들면 새 설정이 빠진다. `qst_full3`·`p16_base_txt`는 옛 UIS라 거부된다). UIS를 바꾸면 12~15단계만 다시: `uis_patch.py build\ptw42_tweaks <A>` → `latefix.py <A>` → `qualis_stack.py <A> <B>` |
 | 시험 | `py -I -X utf8 tools/wbmerge/test_oso.py` 통과. 게임 내 자동 판정은 `oso_probe.py`의 t9a(13)·t9b(17)·t13(8)·t15(9)·t17(10)·t16(9)·t18(22, 주둔군을 비움)·t20(10)·t19(14, 마지막에. 끝나면 기사단 순찰대 화면이 열린다). 옆에 실제 강한 적이 있으면 t18의 21번이 실패할 수 있다 |
 | 시험 세이브 | `oso12`(sg06, P12에서 만든 요새 앞 세이브) 우선, `qgp5`(sg05). `oso17`(sg07)은 P17 저장 시험용: 시험 값이 들어 있고 휴식 중에 저장돼 불러오면 시간이 흐른다. `sg02`는 사용자 진행분이라 덮어쓰기·되돌리기 금지 |
 | 다음 번호 | 결정 A100, 검토 항목 R40, 단계 P22. 브랜치 `feat/oso-p22-<이름>`을 `develop`에서 |
@@ -29,9 +29,9 @@ P0~P21이 끝난 2026-11-29 기준으로 남은 일을 모은 문서다. 새 세
 | --- | --- | --- |
 | C2 | 사용하며 나온 값 조정 | 먼저 수치 설정 화면(`OSO_14`)으로 바꿔 보고, 기본값으로 굳힐 것만 `oso.json`에 |
 | C3 | 새 기능 | 계획서 밖이므로 뜻과 범위를 먼저 정한다(`OSO_DECISIONS.md` A100부터) |
-| C4 | 정리 | 지난 단계의 `build\oso_*` 중간 폴더(지울지 사용자 확인. `oso_p20_txt`·`oso_p19_txt`·`oso_p18_txt`·`oso_p17_txt`·`p17_base_txt`·`tweaks_build`는 남김), 시험 세이브 `oso17`(게임에서 지움) |
+| C4 | 정리 | 지난 단계의 `build\oso_*` 중간 폴더(지울지 사용자 확인. `ptw42_txt`·`ptw42_base_txt`·`ptw42_tweaks`·`oso_p20_txt`·`oso_p19_txt`·`oso_p18_txt`·`oso_p17_txt`·`p17_base_txt`·`tweaks_build`는 남김), 시험 세이브 `oso17`(게임에서 지움) |
 
-OSO 밖의 남은 일은 `HANDOFF.md` 5절 표(예: `docs/ptw-build-time-plan.md`).
+OSO 밖의 남은 일은 `HANDOFF.md` 5절 표(`docs/ptw-build-time-plan.md`는 2026-11-29 완료).
 
 ## 4. 게임에서 아직 못 본 것
 
