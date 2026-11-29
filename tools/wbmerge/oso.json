@@ -26,10 +26,11 @@
  },
  "cancel_refund_pct": 50,
  "auto_promote": {"default_on": 0, "per_day": 20, "cost_cap": 5000},
+ "auto_recruit": {"_note": "P15 자동 보충(A78) 기본값. 켜기·목표는 세이브마다", "target": 400, "per_day": 10, "min_funds": 10000},
  "log_size": 30,
  "patrol_max": 3,
  "order_patrol": {"_note": "P11 기사단 순찰대(A50~A57). 운영비 = 병력 주급 합 x upkeep_pct / 100(매주)",
                   "upkeep_pct": 100, "size": 30, "knight_pct": 30, "return_pct": 50, "radius": 10,
                   "defend_dist": 6, "prisoner_return": 30,
-                  "rest_days": 3, "avoid_pct": 150, "min_size": 10}
+                  "rest_days": 3, "avoid_pct": 150, "min_size": 10, "threat_dist": 8}
 }
