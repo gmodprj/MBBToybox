@@ -82,6 +82,10 @@ Nov 29, 2026 · @claude
 
 `build\oso_p18_txt`에서 `oso12`로 t9a 13/13, t9b 17/17, t13 8/8, t15 9/9, t17 10/10, t16 9/9, t18 22/22(이 순서로 한 세션). 35일 휴식, 실제 전투, 쫓기는 대피는 `OSO_13_IMPLEMENTATION_LOG.md` P18.
 
+## 10. P19 뒤 다시 확인 (2026-11-29)
+
+`build\oso_p19_txt`에서 `oso12`로 t9a 13/13, t9b 17/17, t13 8/8, t15 9/9, t17 10/10, t16 9/9, t18 22/22, 새 t19 14/14(이 순서로 한 세션). 바뀐 화면과 쫓기는 순찰대(`retch`)는 `OSO_17_REVIEW.md` 14절.
+
 ## 출처
 
 - `tools/wbmerge/oso_probe.py`, `tools/wbmerge/test_oso.py`, `rgl_log.txt`(2026-11-29 08:00~08:14)
