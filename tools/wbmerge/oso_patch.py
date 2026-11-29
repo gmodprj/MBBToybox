@@ -968,7 +968,7 @@ def p4_presentation(cfg, mesh, text, place, keep):
             'str_store_troop_name 1 :l6', 'assign reg4 reg0', 'assign reg1 :l13', 'assign reg2 :l14', 'assign reg3 :l7',
             'store_sub :l15 :l12 :l10', 'val_mul :l15 27', 'store_sub :l15 485 :l15',
             'store_add :l19 :l15 2', *image_button(mesh, place, 45, ':l19', 880, ROW_H - 1),
-            'store_sub :l16 :l12 :l10', f'store_add :l17 :l16 {sl(10)}', f'troop_set_slot {STORE} :l17 reg20', *text('gs_row', 60, ':l15'),
+            'store_sub :l16 :l12 :l10', f'store_add :l17 :l16 {sl(10)}', f'troop_set_slot {STORE} :l17 reg20', *text('gs_row', row_x(45, 880), ':l15'),
             'try_begin', 'eq :l6 :l20', 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
             f'val_add :l16 {GS_ROW_TROOP}', f'troop_set_slot {STORE} :l16 :l6',
             'end_try', 'val_add :l12 1', 'end_try',
@@ -1793,27 +1793,27 @@ def p11_presentation(cfg, mesh, text, place, keep):
                'party_get_num_companions reg2 :l34', 'store_add :l37 :l33 %d' % F_SIZE, f'troop_get_slot reg3 {STORE} :l37',
                'assign reg4 reg2', 'party_get_num_companion_stacks :l38 :l34',
                'try_for_range :l39 0 :l38', 'party_stack_get_num_wounded :l40 :l34 :l39', 'val_sub reg4 :l40', 'end_try',
-               'party_get_num_prisoners reg5 :l34', *text('op_row', 60, ':l59'),
+               'party_get_num_prisoners reg5 :l34', *text('op_row', row_x(45, 900), ':l59'),
                ELSE, f'store_add :l37 :l33 {F_SIZE}', f'troop_get_slot reg3 {STORE} :l37', 'gt reg3 0',
                f'store_add :l35 :l33 {F_STATE}', f'troop_get_slot :l35 {STORE} :l35', 'assign :l37 reg3',
                f'call_script oso_op_avail {k}', 'assign reg4 reg0', 'assign reg5 reg1', f'assign reg1 {k + 1}', 'assign reg3 :l37',
                f'store_add :l35 :l33 {F_REST}', f'troop_get_slot :l36 {STORE} :l35', 'store_current_hours :l35', 'val_sub :l36 :l35',
                f'store_add :l35 :l33 {F_STATE}', f'troop_get_slot :l35 {STORE} :l35',
-               'try_begin', f'eq :l35 {ST_WAIT}', 'gt :l36 0', 'assign reg4 :l36', *text('op_row_rest', 60, ':l59'),
-               ELSE, f'!eq :l35 {ST_UNPAID}', f'!ge reg3 {cfg["order_patrol"]["min_size"]}', f'assign reg4 {cfg["order_patrol"]["min_size"]}', *text('op_row_small', 60, ':l59'),
-               ELSE, f'eq :l35 {ST_WAIT}', *text('op_row_wait', 60, ':l59'),
-               ELSE, f'eq :l35 {ST_UNPAID}', *text('op_row_unpaid', 60, ':l59'),
-               ELSE, *text('op_row_base', 60, ':l59'), 'end_try',
-               ELSE, f'gt :l58 {k}', *text('op_row_empty', 60, ':l59'),
-               ELSE, *text('op_row_locked', 60, ':l59'), 'end_try',
+               'try_begin', f'eq :l35 {ST_WAIT}', 'gt :l36 0', 'assign reg4 :l36', *text('op_row_rest', row_x(45, 900), ':l59'),
+               ELSE, f'!eq :l35 {ST_UNPAID}', f'!ge reg3 {cfg["order_patrol"]["min_size"]}', f'assign reg4 {cfg["order_patrol"]["min_size"]}', *text('op_row_small', row_x(45, 900), ':l59'),
+               ELSE, f'eq :l35 {ST_WAIT}', *text('op_row_wait', row_x(45, 900), ':l59'),
+               ELSE, f'eq :l35 {ST_UNPAID}', *text('op_row_unpaid', row_x(45, 900), ':l59'),
+               ELSE, *text('op_row_base', row_x(45, 900), ':l59'), 'end_try',
+               ELSE, f'gt :l58 {k}', *text('op_row_empty', row_x(45, 900), ':l59'),
+               ELSE, *text('op_row_locked', row_x(45, 900), ':l59'), 'end_try',
                'try_begin', f'eq :l30 {k}', red, 'end_try', 'val_sub :l59 :l60']
     # 고른 순찰대 설정
     ld += ['store_add reg1 :l30 1', *text('op_sel', 60, 465),
            *f_(F_SIZE, ':l46'), f'store_mul :l47 :l30 {RS_W}', f'val_add :l47 {RS_BASE}', f'troop_get_slot :l48 {STORE} :l47',
            'try_begin', 'gt :l46 0', 'assign reg1 :l46', 'assign reg2 :l48', *text('op_base', 60, 430), ELSE, *text('op_base_none', 60, 430), 'end_try',
            *tbutton('op_roster', 620, 430, sl(3)),
-           *text('op_ret', 60, 395), 'create_number_box_overlay reg20 0 101', *place(420, 390), *keep(sl(5)), *f_(F_RET, ':l40'), 'overlay_set_val reg20 :l40',
-           *text('op_radius', 520, 395), 'create_number_box_overlay reg20 1 51', *place(860, 390), *keep(sl(6)), *f_(F_RADIUS, ':l40'), 'overlay_set_val reg20 :l40',
+           *text('op_ret', 60, 395), 'create_number_box_overlay reg20 0 101', *place(420, 395), *keep(sl(5)), *f_(F_RET, ':l40'), 'overlay_set_val reg20 :l40',
+           *text('op_radius', 520, 395), 'create_number_box_overlay reg20 1 51', *place(860, 395), *keep(sl(6)), *f_(F_RADIUS, ':l40'), 'overlay_set_val reg20 :l40',
            *text('op_mission', 60, 355), *f_(F_MISSION, ':l41')]
     for m in range(5):
         ld += [*tbutton(f'op_m{m}', 200 + 150 * m, 355, sl(7 + m if m < 4 else 17)), 'try_begin', f'eq :l41 {m}', red, 'end_try']
@@ -1821,7 +1821,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
            'try_begin', 'eq :l41 4', *f_(F_XC, ':l42'), 'try_begin', 'gt :l42 0', 'str_store_party_name 3 :l42', 'end_try',
            *f_(F_XDAYS, ':l53'), 'assign reg1 :l53', *f_(F_XEND, ':l54'), 'try_begin', 'gt :l54 0', 'store_current_hours :l55', 'val_sub :l54 :l55', 'val_add :l54 23', 'val_div :l54 24', 'val_max :l54 0',
            'assign reg1 :l54', 'end_try', *text('op_xrow', 60, 320), *tbutton('op_next', 620, 320, sl(18)),
-           *text('op_xdays', 60, 285), 'create_number_box_overlay reg20 1 61', *place(420, 280), *keep(sl(19)), 'overlay_set_val reg20 :l53', ELSE,
+           *text('op_xdays', 60, 285), 'create_number_box_overlay reg20 1 61', *place(420, 285), *keep(sl(19)), 'overlay_set_val reg20 :l53', ELSE,
            *text('op_anchor', 60, 320), *tbutton('op_next', 620, 320, sl(11)), 'end_try',
            'try_begin', 'eq :l41 1', *f_(F_FAC, ':l43'), 'str_store_string 4 qstr_oso_op_fac_none', 'try_begin', 'gt :l43 0', 'str_store_faction_name 4 :l43', 'end_try',
            *text('op_fac', 60, 285), *tbutton('op_next', 620, 285, sl(12)), 'end_try',
@@ -2077,7 +2077,7 @@ def p3_presentation(cfg, mesh, text, place, keep):
     sl = lambda k: U + k  # noqa: E731
     me = f'start_presentation {PROMOTE}'
     sel = lambda cond: ['try_begin', *cond, 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try']  # noqa: E731  선택 표시(붉은 글씨)
-    row_btn = lambda q, x, y, k: row(q, x, y, 860, sl(k))  # noqa: E731
+    row_btn = lambda q, x, y, k: row(q, x - 20, y, 900, sl(k))  # noqa: E731
     qty_row = lambda y, maxv: [  # noqa: E731
         *text('rc_qty', 60, y), *num(1, None, 130, y, sl(8), 'oso_pm_qty'),
         *[x for i, q in enumerate(QTYS) for x in tbutton(f'qty_{q}', 290 + 70 * i, y, sl(9 + i))], *tbutton('rc_max', 290 + 70 * len(QTYS), y, sl(14))]
@@ -2226,6 +2226,11 @@ def ui_kit(mesh, text, place, keep):
     return reset, head, tbutton, gbutton, panel, on, ptext
 
 
+def row_x(x, w):
+    """긴 버튼 안 글자의 왼쪽 끝: 버튼을 늘이면 양 끝 장식도 늘어나므로 너비에 비례해 들인다(게임 내 실측)."""
+    return x + w // 20 + 6
+
+
 def image_button(mesh, place, x, y, w, h):
     """longer_button 이미지 버튼: 몸통 왼쪽 아래 (x, y), 너비 w, 높이 h(실측 2026-11-30: 크기 1000 = 몸통 700 x 75, 몸통 아래가 기준점보다 2 아래).
     y가 지역 변수면 2를 더한 값을 넣어 부른다."""
@@ -2237,12 +2242,12 @@ def ui_ext(mesh, text, place, keep):
     """목록 줄 버튼과 숫자 입력칸(A120). row: 긴 버튼 + 왼쪽 정렬 글자(끝의 reg20 = 글자, 선택 색을 칠하는 곳).
     num: 다섯 자리 이상이 들어갈 수 있으면 글자 상자(숫자 상자는 폭을 못 바꿔 네 자리까지만 보임), 아니면 숫자 상자. on_num: 그 이벤트."""
     def row(q, x, y, w, slot):
-        return [*image_button(mesh, place, x - 15, y, w, ROW_H), *keep(slot), *text(q, x, y)]
+        return [*image_button(mesh, place, x - 15, y, w, ROW_H), *keep(slot), *text(q, row_x(x - 15, w), y)]
 
     def num(lo, hi, x, y, slot, val, w=100):
         if isinstance(hi, int) and hi <= 10000:
-            return [f'create_number_box_overlay reg20 {lo} {hi}', *place(x, y - 5), *keep(slot), f'overlay_set_val reg20 {val}']
-        return ['create_simple_text_box_overlay reg20', f'position_set_x 1 {w}', 'position_set_y 1 900', 'overlay_set_size reg20 1', *place(x, y - 2), *keep(slot),
+            return [f'create_number_box_overlay reg20 {lo} {hi}', *place(x, y), *keep(slot), f'overlay_set_val reg20 {val}']
+        return ['create_simple_text_box_overlay reg20', f'position_set_x 1 {w}', 'position_set_y 1 900', 'overlay_set_size reg20 1', *place(x, y + 3), *keep(slot),
                 f'assign reg19 {val}', 'overlay_set_text reg20 qstr_oso_num']
 
     def on_num(slot, lo, hi, val, acts):
@@ -2343,8 +2348,8 @@ def p2_presentations(cfg, mesh, text, place, keep):
           *text('fn_upkeep', 60, 500),
           'try_begin', 'eq oso_suspended 0', *text('fn_ok', 60, 470), ELSE, *text('fn_susp', 60, 470), 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
           'call_script oso_op_cost', 'assign reg1 reg0', *text('fn_op', 60, 440),
-          *text('fn_in', 60, 410), *[x for i, a in enumerate(AMOUNTS) for x in tbutton(f'amt_{a}', 180 + 140 * i, 410, 70 + i, 130)],
-          *tbutton('fn_all', 180 + 140 * len(AMOUNTS), 410, 74, 90),
+          *text('fn_in', 60, 395), *[x for i, a in enumerate(AMOUNTS) for x in tbutton(f'amt_{a}', 180 + 140 * i, 395, 70 + i, 130)],
+          *tbutton('fn_all', 180 + 140 * len(AMOUNTS), 395, 74, 90),
           *text('fn_out', 60, 350), *[x for i, a in enumerate(AMOUNTS) for x in tbutton(f'amt_{a}', 180 + 140 * i, 350, 75 + i, 130)],
           *tbutton('fn_all', 180 + 140 * len(AMOUNTS), 350, 79, 90),
           *gbutton('to_hq', 500, 24, 80),
@@ -2658,6 +2663,7 @@ def build(src, out, cfg, layout=None):
     hq += [f'troop_get_slot :l4 {STORE} {HQ_CAT_SLOT}', f'val_clamp :l4 0 {len(CATS)}']
     for c, (ck, _, ks) in enumerate(CATS):
         hq += [f'create_game_button_overlay reg20 qstr_oso_cat_{ck}', *place(120 + 190 * c, 350), *keep(HQ_CAT_UI + c),
+               'try_begin', f'eq :l4 {c}', 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
                'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 60, 300)]
         for j, key in enumerate(ks):
             hq += [f'create_game_button_overlay reg20 qstr_oso_f_{key}', *place(140 + 240 * j, 225), *keep(fidx[key])]

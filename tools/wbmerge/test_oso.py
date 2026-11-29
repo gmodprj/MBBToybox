@@ -2585,6 +2585,7 @@ def vm_p17_tests(out, cfg):
 # ---------------------------------------------------------------- 3-P19. 화면 문구·배치(묶음 나, R9~R17)
 def text_width(t):
     """글자 폭 어림: 모듈 글꼴의 진행 폭(한글 25, 빈칸 10, 숫자 11, 그 밖은 크게 14) x 0.8(게임에서 한 줄에 들어간 문구로 잡은 배율의 위쪽)."""
+    t = re.sub(r'trp_\w+', '가' * 9, t)      # 해석기는 병종 이름 대신 id를 쓴다: 한글 이름 9자로 본다
     return 0.8 * sum(25 if ord(c) > 127 else 10 if c == ' ' else 11 if c.isdigit() else 14 for c in t)
 
 
@@ -2695,7 +2696,7 @@ def vm_p19_tests(src, out, cfg):
             ys = [605, at(note)[0][1], *[at(r_)[0][1] for r_ in rows], 465]
             check(col(note) == [RED] and at(note)[0][0] == 60 and min(x - y for x, y in zip(ys, ys[1:])) >= 28, f'R9 붉은 글씨·간격 {ys} {col(note)}')
         elif not susp:
-            check([at(r_)[0] for r_ in rows] == [(60, 565), (60, 535), (60, 505)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
+            check([at(r_)[0] for r_ in rows] == [(O.row_x(45, 900), y_) for y_ in (565, 535, 505)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
         # 편성 조건은 그대로: 정지가 아니고 허용 수 안일 때만 편성 버튼
         vm.run('oso_op_allowed'); check(vm.regs[0] == (0 if susp else n_), f'R9 허용 수 {vm.regs[0]}')
         for k in range(3):
