@@ -66,6 +66,10 @@ Nov 29, 2026 · @claude
 
 작은 순찰대는 전멸과 재편성을 되풀이해 주둔군을 조금씩 줄였다(A64대로의 동작). P14에서 정비 기간·회피·최소 인원으로 고쳤다.
 
+## 6. P15 뒤 다시 확인 (2026-11-29)
+
+`build\oso_p15_txt`에서 자동 판정 t9a 13/13, t9b 17/17, t13 8/8, t15 9/9. 결과와 미확인은 `OSO_13_IMPLEMENTATION_LOG.md` P15.
+
 ## 출처
 
 - `tools/wbmerge/oso_probe.py`, `tools/wbmerge/test_oso.py`, `rgl_log.txt`(2026-11-29 08:00~08:14)
