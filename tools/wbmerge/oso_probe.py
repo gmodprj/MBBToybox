@@ -4,7 +4,10 @@
 출력에는 menus.txt·quick_strings.txt만 쓴다. 시험할 때만 설치본에 덮고, 끝나면 정식 생성 결과로 되돌린다(정식 빌드에 넣지 않음).
 선택지 키: wound(요새 기사 30명 부상) wstate(부상 인원) stack(스택 한도) inv(창고 칸·전리품 화면) invclr(창고 비우기)
   rebuild(재건 0일, 본부 열기) restore(재건 일수 되돌리기) cnt(기사·하사관 인원) addsrc(변환 원본 추가) addline(원본 계열 병종 추가)
-  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8) p11(지휘부 3·자금) enemy(산적) tick(지금 순찰대 판단) op(순찰대1 상태) t9a·t9b(P9 자동 판정) t15(P15 자동 판정) ref(순찰대1을 우호 도시 옆 복귀 중 + 강한 적) refclr(그 적 없애기) ar(자동 보충 켜기) t16(P16 자동 판정) t17(P17 자동 판정) sset·sget(저장·재로드 확인: 값 넣기·판정) trn(담당자 보너스 실측) stk(재고 시험 준비) xp(원정 순찰대 준비) dlg(관리인 대화 열기) lv(시설 등급·자금 준비) wipe·hurt(순찰대1 전멸·부상) gadd(주둔군 +120) t18(P18 자동 판정) x30·x30st(30일 준비·상태) rest(30일 쉬기) bat·batst(실제 전투) refch·refpa(쫓기는 대피) step(1시간 쉬기) many(둘째 쪽) susp(정지 중 한도) cko·phx(소속 바꾸기). 키를 주지 않으면 전부(선택지가 많으면 요새 메뉴 아래쪽이 화면 밖으로 밀린다).
+  cv(변환 확인) finish(공사 완공 시각을 지금으로) day(날짜·자금·정지) funds0(자금 0) settle(지금 주간 정산, P6) p7(P7 준비) ap(지금 자동 승급) train(지금 하루 훈련) pspawn(시험 순찰대) ppris(요새 포로 수, P8) p11(지휘부 3·자금) enemy(산적) tick(지금 순찰대 판단) op(순찰대1 상태) t9a·t9b(P9 자동 판정) t15(P15 자동 판정) ref(순찰대1을 우호 도시 옆 복귀 중 + 강한 적) refclr(그 적 없애기) ar(자동 보충 켜기) t16(P16 자동 판정) t17(P17 자동 판정) sset·sget(저장·재로드 확인: 값 넣기·판정) trn(담당자 보너스 실측) stk(재고 시험 준비) xp(원정 순찰대 준비) dlg(관리인 대화 열기) lv(시설 등급·자금 준비) wipe·hurt(순찰대1 전멸·부상) gadd(주둔군 +120) t18(P18 자동 판정) x30·x30st(30일 준비·상태) rest(30일 쉬기) bat·batst(실제 전투) refch·refpa(쫓기는 대피) step(1시간 쉬기) many(둘째 쪽) susp(정지 중 한도) cko·phx(소속 바꾸기)
+  retch(순찰대1 임무 중 쫓아오는 강한 적, 상태 7 확인) t19(P19 자동 판정. 끝나면 기사단 순찰대 화면이 열린다, 실패 비트의 뜻은 T19 주석)
+  head(선택지가 아님: 요새 메뉴 머리 맨 앞에서 '메뉴 머리 실행 n회'를 왼쪽 아래 알림으로. 상점을 닫은 뒤 n이 늘면 머리가 다시 돈 것, R19)
+  키를 주지 않으면 전부. 선택지가 11개를 넘으면 요새 메뉴 아래쪽이 화면 밖으로 밀리므로 쓸 것만 고른다(head는 세지 않는다).
 인원 확인(cnt·cv)의 party_count_members_of_type은 같은 병종 포로까지 센 것으로 보인다(2026-11-28 P3 시험).
 """
 import os
@@ -12,7 +15,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wbfmt import load_names, read_lines, write_lines, block_tokens, parse_block  # noqa: E402
-from port_items import split_tail, KINDS  # noqa: E402
+from port_items import split_tail, KINDS, OPC  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 
@@ -37,12 +40,14 @@ msgs = [('wound', '{!}OSO측정 요새 부상 {reg11}명 / 주둔 {reg12}명, �
         ('xp', '{!}OSO측정 원정: 상태 {reg11}, 임무 {reg12}, 목표 {s11}, 목표 거리 {reg13}, 남은 시간 {reg14}, 병력 {reg15}'),
         ('x30', '{!}OSO측정 {reg11}일 자금 {reg12} 무기고 {reg13} 주둔 {reg14} 이번 주 {reg15} 지난주 {reg16} 훈련비 {reg17} 유지비 {reg18} 마지막 {reg19} 정지 {reg20}'),
         ('bat', '{!}OSO측정 순찰대{reg11} 상태 {reg12} 임무 {reg17} 병력 {reg13} 포로 {reg14} 구출 {reg15} 적 남음 {reg16} 거리 {reg18}'),
+        ('head', '{!}OSO측정 메뉴 머리 실행 {reg11}회'),
         ('ref', '{!}OSO측정 순찰대1 대피 거점 {reg11} {s11}, 거점 안 {reg12}, 거점 거리 {reg13}, 적 거리 {reg14}, 상태 {reg15}')]
 qb[0] = str(qbase + len(msgs))
 write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_oso5_{k} {txt(v)}' for k, v in msgs] + [''] * max(qt, 1))
 amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
 amod.N['qstr'] += [f'qstr_oso5_{k}' for k, _ in msgs]
-blk = lambda lines, w: ' '.join(block_tokens(assemble(lines, amod, w)))  # noqa: E731
+# 기호 줄 사이에 src에서 떼어 온 연산([연산, 인수])을 그대로 섞을 수 있다
+blk = lambda lines, w: ' '.join(block_tokens([o for x in lines for o in (assemble([x], amod, w) if isinstance(x, str) else [x])]))  # noqa: E731
 wound_state = ['assign reg11 0', 'party_get_num_companion_stacks :l0 p_snake_stronghold',
                'try_for_range :l1 0 :l0', 'party_stack_get_num_wounded :l2 p_snake_stronghold :l1', 'val_add reg11 :l2', 'end_try',
                'party_get_num_companions reg12 p_snake_stronghold', 'store_current_hours reg13', 'display_message qstr_oso5_wound']
@@ -409,6 +414,105 @@ BATST = [x for k in range(3) for x in (
     'try_begin', 'eq reg16 1', 'gt :l20 0', 'store_distance_to_party_from_party reg18 :l20 :l21', 'end_try', 'display_message qstr_oso5_bat')]
 
 
+# ---- P19: 고친 것의 엔진 안 판정(OSO_17 R1·R2·R3·R5·R6·R9·R19·R20·R21). 시작할 때 주둔군·OSO 변수(설정 포함)·슬롯 100~949·창고1·플레이어 위치를 치워 두고 끝에서 되돌린다.
+# 치워 두는 곳: 주둔군 = p_temp_killed, 값 = trp_oso_store_2의 슬롯(OSO는 이 병종의 슬롯을 쓰지 않는다). 되돌린 뒤 지운다
+GT, ST2, TMP, CAP = 'p_temp_killed', 'trp_oso_store_2', 'p_temp_party', 1000000000
+SV19 = [v for v in N['var'] if v.startswith('oso_') and not v.startswith('oso_pad_') and v != 'oso_ui_open'] + ['order_stronghold_upgrade_days']
+GEAR = 10      # 인벤토리의 장비 칸 수. 창고 칸 k의 (아이템, 접두사, 남은 양) = store_2 슬롯 1000 + 3k
+inv19 = lambda body: ['troop_get_inventory_capacity :l34 ' + ST, f'try_for_range :l33 {GEAR} :l34', 'store_mul :l35 :l33 3', 'val_add :l35 1000', *body, 'end_try']  # noqa: E731
+wipe19 = ['try_for_range :l33 500 560', f'troop_set_slot {ST} :l33 0', 'end_try', 'try_for_range :l33 700 850', f'troop_set_slot {ST} :l33 0', 'end_try']
+empty19 = [f'call_script oso_xfer_all {SH} {TMP}', f'party_clear {TMP}']
+save19 = ['party_get_position 50 p_main_party', f'party_get_num_companions :l66 {SH}', f'party_get_num_prisoners :l67 {SH}', f'troop_get_slot :l68 {ST} 500', f'troop_get_slot :l69 {ST} 100', 'assign :l70 oso_funds',
+          'store_troop_gold :l71 trp_player', 'assign :l72 0', *inv19([f'troop_get_inventory_slot :l36 {ST} :l33', f'troop_get_inventory_slot_modifier :l37 {ST} :l33', f'troop_inventory_slot_get_item_amount :l38 {ST} :l33',
+          f'troop_set_slot {ST2} :l35 :l36', 'val_add :l35 1', f'troop_set_slot {ST2} :l35 :l37', 'val_add :l35 1', f'troop_set_slot {ST2} :l35 :l38', 'try_begin', 'gt :l36 0', 'val_add :l72 1', 'end_try']),
+          'try_for_range :l33 100 950', f'troop_get_slot :l34 {ST} :l33', f'troop_set_slot {ST2} :l33 :l34', 'end_try', *[f'troop_set_slot {ST2} {2000 + i} {v}' for i, v in enumerate(SV19)],
+          f'party_clear {GT}', f'call_script oso_xfer_all {SH} {GT}', *wipe19, f'troop_set_slot {ST} 283 0', f'troop_set_slot {ST} 284 0', f'troop_set_slot {ST} 286 0']
+load19 = ['set_main_party p_main_party', 'party_set_position p_main_party 50', *empty19, f'call_script oso_xfer_all {GT} {SH}', f'party_clear {GT}', f'troop_clear_inventory {ST}',
+          *inv19([f'troop_get_slot :l36 {ST2} :l35', 'try_begin', 'gt :l36 0', f'troop_set_inventory_slot {ST} :l33 :l36', 'val_add :l35 1', f'troop_get_slot :l37 {ST2} :l35',
+                  f'troop_set_inventory_slot_modifier {ST} :l33 :l37', f'troop_inventory_slot_get_item_max_amount :l36 {ST} :l33', 'try_begin', 'gt :l36 1', 'val_add :l35 1', f'troop_get_slot :l38 {ST2} :l35',
+                  f'troop_inventory_slot_set_item_amount {ST} :l33 :l38', 'end_try', 'end_try']),
+          'try_for_range :l33 100 950', f'troop_get_slot :l34 {ST2} :l33', f'troop_set_slot {ST} :l33 :l34', 'end_try', *[f'troop_get_slot {v} {ST2} {2000 + i}' for i, v in enumerate(SV19)],
+          'try_for_range :l33 100 %d' % (2000 + len(SV19)), f'troop_set_slot {ST2} :l33 0', 'end_try']
+
+
+def src_block(f, head, at):
+    """src의 f에서 head로 시작하는 줄 다음 줄의 연산 블록(토큰 at부터)."""
+    L = read_lines(os.path.join(src, f)); k = next(j for j, x in enumerate(L) if x.split()[:1] == [head])
+    return parse_block(L[k + 1].split(), at)[0]
+
+
+def cut(ops, first, until):
+    """스크립트 first를 부르는 연산부터 연산 until 앞(없으면 끝)까지."""
+    i = ops.index(assemble([f'call_script {first}'], amod, 'cut')[0])
+    j = next((k for k in range(i, len(ops)) if until and ops[k][0] == OPC[until]), len(ops))
+    return ops[i:j]
+
+
+# 빌드된 연산 그대로: 기사단 순찰대 화면의 허용 수·머리 줄 값(reg1 등급, reg2 최대 개수, :l32 허용 수), 세이브 로드 처리의 OSO 부분
+R9_OPS = cut(src_block('presentations.txt', 'prsnt_oso_orderpatrol', 1), 'oso_op_allowed', 'create_text_overlay')
+LOAD_OPS = cut(src_block('scripts.txt', 'wse_savegame_loaded', 0), 'oso_cfg_load', None)
+ref19 = ref_prep[:-2]      # ref_prep에서 상태 2로 두고 판단하는 끝 두 줄을 뺀 것(:l2 순찰대, :l3 우호 도시, :l8 적, :l10 자리를 잡음)
+assert ref_prep[-2:] == [f'troop_set_slot {ST} 508 2', 'call_script oso_op_tick']
+chase = ['party_set_ai_behavior :l8 4', 'party_set_ai_object :l8 :l2']
+rost = lambda k, trp, n: [f'troop_set_slot {ST} {700 + 50 * k} 1', f'troop_set_slot {ST} {701 + 50 * k} {trp}', f'troop_set_slot {ST} {702 + 50 * k} {n}', f'troop_set_slot {ST} {501 + 20 * k} {n}']  # noqa: E731
+get19 = [f'troop_get_slot :l20 {ST} 508', f'troop_get_slot :l21 {ST} 500', f'troop_get_slot :l22 {ST} 513', f'troop_get_slot :l23 {ST} 100']      # 상태, 파티, 대피 거점, 기록 수
+T19 = [   # (준비, 판정). 실패 비트 = 1 << 순서
+    # 비트 1 R1: 임무 중 후퇴가 이어져도(판단 두 번) 대피 거점 0, 기록 없음, 목적지 요새
+    ([*save19, *empty19, 'assign oso_lv_barracks 5', 'assign oso_c_op_avoid 150', 'assign oso_c_op_threat 8', 'assign oso_c_op_rest 0', 'assign oso_c_op_min 10', *ref19, f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 513 0', *chase,
+      f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_tick', f'troop_get_slot :l25 {ST} 508', 'call_script oso_op_tick', *get19, 'get_party_ai_object :l26 :l2'],
+     ['eq :l10 1', 'eq :l25 7', 'eq :l20 7', 'eq :l22 0', 'eq :l23 :l24', f'eq :l26 {SH}']),
+    # 비트 2 R1: 위협이 없어지면 임무 재개, 남아 있던 대피 거점·목표도 지움(위협 판정을 끄고 판단)
+    (['assign oso_c_op_avoid 0', f'troop_set_slot {ST} 513 :l3', f'troop_set_slot {ST} 509 :l8', 'call_script oso_op_tick', *get19, f'troop_get_slot :l26 {ST} 509'], ['eq :l20 1', 'eq :l22 0', 'eq :l26 0', 'eq :l23 :l24']),
+    # 비트 4 R2: 요새 옆에서 맞추다 비면 재편성 대기만(플레이어 부대를 강한 적 옆·우호 도시 근처에 두어도 대피 기록 없음)
+    (['assign oso_c_op_avoid 1', 'call_script oso_validate 0', 'assign :l27 reg1', 'assign :l28 reg2', *empty19, *rost(0, ':l28', 10), 'party_get_position 51 :l2', 'party_set_position p_main_party 51',
+      'assign :l29 0', 'try_for_range :l33 0 200', 'eq :l29 0', f'party_relocate_near_party :l2 {SH} 1', f'store_distance_to_party_from_party :l30 :l2 {SH}', '!ge :l30 2', 'assign :l29 1', 'end_try',
+      f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 509 0', f'party_get_num_companions :l31 {SH}', f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_tick', *get19, 'party_set_position p_main_party 50',
+      f'party_get_num_companions :l30 {SH}', 'val_sub :l30 :l31', 'assign :l26 0', 'try_begin', 'party_is_active :l2', 'assign :l26 1', 'end_try'],
+     ['eq :l29 1', 'eq :l20 4', 'eq :l21 0', 'eq :l22 0', 'eq :l23 :l24', 'eq :l30 10', 'eq :l26 0']),
+    # 비트 8 R3: 순찰대 3의 (방금 없앤) 파티 번호를 순찰대 1이 받으면 3은 전멸. 엔진이 번호를 바로 다시 쓰지 않으면 볼 수 없어 통과로 두고, 마지막 값 1이 본 것·0이 못 본 것
+    ([*ref_clear, 'try_begin', 'party_is_active :l2', 'remove_party :l2', 'end_try', *wipe19, 'assign oso_c_op_rest 3', *empty19, f'party_get_num_companions :l74 {SH}', f'party_add_members {SH} :l27 30', 'call_script oso_op_defaults 0', 'call_script oso_op_defaults 2',
+      *rost(0, ':l27', 10), *rost(2, ':l27', 10), f'spawn_around_party {SH} pt_oso_patrol', 'assign :l40 reg0', 'remove_party :l40', f'troop_set_slot {ST} 540 :l40', f'troop_set_slot {ST} 548 1', 'store_current_hours :l41',
+      f'troop_set_slot {ST} 551 :l41', f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_form 0', *get19, f'troop_get_slot :l42 {ST} 540', f'troop_get_slot :l43 {ST} 548', f'troop_get_slot :l44 {ST} 552', f'troop_get_slot :l45 {ST} 550',
+      'val_sub :l45 :l41', 'val_sub :l23 :l24', 'assign :l46 0', 'try_begin', 'gt :l21 0', 'party_get_num_companions :l46 :l21', 'end_try', 'assign :l73 0', 'assign :l48 1',
+      'try_begin', 'eq :l21 :l40', 'assign :l73 1', 'assign :l48 0', 'try_begin', 'eq :l42 0', 'eq :l43 4', 'eq :l44 1', 'eq :l45 72', 'eq :l23 2', 'assign :l48 1', 'end_try', 'end_try', f'party_get_num_companions :l49 {SH}', 'val_sub :l49 :l74',
+      'try_begin', 'gt :l21 0', 'remove_party :l21', 'end_try'],
+     ['gt :l21 0', 'eq :l20 1', 'eq :l46 10', 'eq :l49 20', 'eq :l48 1']),
+    # 비트 16 R5: 건설비 0이면 무료로 시작, 최대 등급은 건설비 0이어도 거부
+    (['assign oso_build_fac 0', 'assign oso_lv_training 0', 'assign oso_c_training_cost1 0', 'assign oso_c_training_cost5 0', 'assign oso_funds 1000', 'assign oso_wk_out 0', 'call_script oso_build_start 2', 'assign :l20 reg0', 'assign :l21 oso_build_fac',
+      'call_script oso_build_cancel', 'assign oso_lv_training 5', 'call_script oso_build_start 2', 'assign :l22 reg0'], ['eq :l20 1', 'eq :l21 2', 'eq :l22 0', 'eq oso_build_fac 0', 'eq oso_funds 1000', 'eq oso_wk_out 0']),
+    # 비트 32 R6: 자금 상한이면 팔지 않음(물건·자금 그대로), 자리가 나면 팔림
+    ([f'troop_clear_inventory {ST}', 'assign oso_lv_storage 1', f'troop_add_item {ST} itm_sword_medieval_a 0', f'assign oso_funds {CAP}', 'assign oso_wk_in 0', 'call_script oso_stock_sell 0', 'assign :l20 reg0', 'assign :l21 oso_funds',
+      f'store_item_kind_count :l22 itm_sword_medieval_a {ST}', 'assign oso_funds 0', 'call_script oso_stock_sell 0', 'assign :l23 reg0', 'assign :l24 reg1', f'store_item_kind_count :l25 itm_sword_medieval_a {ST}'],
+     ['eq :l20 0', f'eq :l21 {CAP}', 'eq :l22 1', 'eq :l23 1', 'gt :l24 0', 'eq oso_funds :l24', 'eq oso_wk_in :l24', 'eq :l25 0']),
+    # 비트 64 R6: 취소 환불은 자금 상한까지
+    (['assign oso_build_fac 2', 'assign oso_build_lv 1', 'assign oso_build_paid 10000', f'assign oso_funds {CAP - 100}', 'call_script oso_build_cancel', 'assign :l20 reg0'], ['eq :l20 1', f'eq oso_funds {CAP}', 'eq oso_build_fac 0']),
+    # 비트 128 R9: 정지 중 화면 머리 줄의 최대 개수는 등급 기준(등급 3 x 1 = 3개, 2 x 2 = 3개까지), 허용 수는 0
+    (['assign oso_suspended 1', 'assign oso_lv_command 3', 'assign oso_c_command_per 1', *R9_OPS, 'assign :l20 reg1', 'assign :l21 reg2', 'assign :l22 :l32', 'assign oso_lv_command 2', 'assign oso_c_command_per 2', *R9_OPS, 'assign :l23 reg2',
+      'assign oso_lv_command 1', 'assign oso_c_command_per 1', *R9_OPS, 'assign :l24 reg2', 'assign oso_suspended 0', *R9_OPS, 'assign :l25 :l32'], ['eq :l20 3', 'eq :l21 3', 'eq :l22 0', 'eq :l23 3', 'eq :l24 1', 'eq :l25 1']),
+    # 비트 256 R20: 소지품에 없는 분류(없으면 있을 수 없는 분류 5)를 넣으면 0개, 창고 빈칸·자금·소지금 불변
+    (['assign oso_funds 1000', f'troop_clear_inventory {ST}', 'assign :l20 5', 'troop_get_inventory_capacity :l21 trp_player', 'try_for_range :l22 0 4', 'assign :l23 0', f'try_for_range :l24 {GEAR} :l21', 'troop_get_inventory_slot :l25 trp_player :l24',
+      'gt :l25 0', 'call_script oso_stock_class :l25', 'eq reg0 :l22', 'val_add :l23 1', 'end_try', 'eq :l23 0', 'assign :l20 :l22', 'end_try', f'store_free_inventory_capacity :l26 {ST}', 'store_free_inventory_capacity :l27 trp_player',
+      'assign reg0 7', 'assign reg1 7', 'call_script oso_stock_put :l20', 'assign :l28 reg0', 'assign :l29 reg1', f'store_free_inventory_capacity :l30 {ST}', 'store_free_inventory_capacity :l31 trp_player', 'store_troop_gold :l40 trp_player'],
+     ['eq :l28 0', 'eq :l29 0', 'eq :l30 :l26', 'eq :l31 :l27', 'eq oso_funds 1000', 'eq :l40 :l71']),
+    # 비트 512 R21 재정: 자금 0의 인출, 자금 상한의 입금은 패널을 띄우지 않고 금액도 그대로
+    (['assign oso_confirm 0', 'assign oso_fin_amt -1', 'assign oso_funds 0', 'call_script oso_fin_plan 3', 'assign :l20 oso_confirm', f'assign oso_funds {CAP}', 'call_script oso_fin_plan 2', 'assign :l21 oso_confirm', 'store_troop_gold :l40 trp_player',
+      'assign :l22 oso_funds', 'assign oso_funds 1000', 'call_script oso_fin_plan 3', 'assign :l23 oso_confirm', 'assign oso_confirm 0'], ['eq :l20 0', 'eq :l21 0', 'eq :l40 :l71', f'eq :l22 {CAP}', 'eq :l23 3', 'eq oso_funds 1000']),
+    # 비트 1024 R21 승급소: 빈 주둔군이면 변환·원본 계열·하사관·가능한 모두가 패널을 띄우지 않고 인원·자금 그대로. 하사관이 있으면 패널
+    ([*empty19, 'call_script oso_validate 0', 'assign :l28 reg2', f'party_get_num_companions :l20 {SH}', 'assign oso_funds 10000000', 'assign oso_pm_party 1', 'assign oso_pm_row 0', 'assign oso_pm_mode 1', 'assign oso_pm_qty 5', 'assign oso_pm_tab 1',
+      'assign oso_confirm 0', 'call_script oso_validate 1', 'call_script oso_lines reg1', 'call_script oso_pm_plan 4', 'call_script oso_pm_plan 5', 'call_script oso_pm_plan 6', 'call_script oso_pm_plan 12', 'assign :l21 oso_confirm',
+      f'party_get_num_companions :l22 {SH}', f'party_add_members {SH} :l28 5', 'call_script oso_pm_plan 12', 'assign :l23 oso_confirm', 'assign oso_confirm 0'], ['eq :l21 0', 'eq :l22 :l20', 'eq :l23 12', 'eq oso_funds 10000000']),
+    # 비트 2048 R19: 세이브 로드 처리(빌드된 연산 그대로)가 돌아갈 표시를 지움
+    ([f'troop_set_slot {ST} 286 2', *LOAD_OPS], [f'troop_slot_eq {ST} 286 0']),
+    # 비트 4096 R19: 인원 선택을 닫는 처리가 돌아갈 표시를 지우고(순찰대 화면만 연다) 고른 구성을 저장
+    ([*wipe19, 'call_script oso_validate 0', 'assign :l27 reg1', 'call_script oso_op_defaults 0', 'party_clear p_temp_casualties_2', 'party_add_members p_temp_casualties_2 :l27 12', f'troop_set_slot {ST} 284 1', f'troop_set_slot {ST} 286 1',
+      'call_script oso_op_close'], [f'troop_slot_eq {ST} 286 0', f'troop_slot_eq {ST} 284 0', f'troop_slot_eq {ST} 702 12', f'troop_slot_eq {ST} 501 12']),
+    # 비트 8192 되돌림: 주둔군·포로·순찰대 기록·기록 수·자금·소지금·창고 물건 수가 시작과 같음
+    ([*load19, f'party_get_num_companions :l20 {SH}', f'party_get_num_prisoners :l21 {SH}', f'troop_get_slot :l22 {ST} 500', f'troop_get_slot :l23 {ST} 100', 'store_troop_gold :l24 trp_player', 'assign :l25 0',
+      *inv19([f'troop_get_inventory_slot :l36 {ST} :l33', 'gt :l36 0', 'val_add :l25 1']), 'assign reg14 :l73', 'assign reg15 :l20'],
+     ['eq :l20 :l66', 'eq :l21 :l67', 'eq :l22 :l68', 'eq :l23 :l69', 'eq oso_funds :l70', 'eq :l24 :l71', 'eq :l25 :l72']),
+]
+
+
 def t9(steps):
     o = ['assign :l61 0', 'assign :l62 0', 'assign reg14 0', 'assign reg15 0']
     for k, (prep, cond) in enumerate(steps):
@@ -522,6 +626,9 @@ options = [
     ('refpa', 'OSO측정 59. 같은 상황, 적이 거점 주변을 돌며 스스로 쫓음', ref_prep + [f'troop_get_slot :l21 {ST} 98', f'troop_get_slot :l20 {ST} 97', 'party_set_ai_behavior :l21 3', 'party_set_ai_object :l21 :l20',
       'party_set_ai_patrol_radius :l21 4', 'party_set_ai_initiative :l21 100', 'party_set_aggressiveness :l21 15', 'party_set_courage :l21 15'] + ref_state),
     ('refini', 'OSO측정 61. 순찰대1 자동 판단 0으로(측정)', [f'troop_get_slot :l20 {ST} 500', 'party_set_ai_initiative :l20 0'] + ref_state),
+    # 임무 중인 순찰대를 쫓는 강한 적: 판단 한 번(상태 7), 그 뒤 step으로 시간을 흘려 본다
+    ('retch', 'OSO측정 70. 순찰대1 임무 중 쫓아오는 강한 적(상태 7 확인)', ref19 + [f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 513 0', *chase, 'call_script oso_op_tick'] + ref_state),
+    ('t19', 'OSO측정 71. P19 자동 판정', t9(T19)),
     ('step', 'OSO측정 60. 1시간 쉬기', ['assign auto_enter_town current_town', 'assign g_town_visit_after_rest 0', 'assign g_last_rest_center current_town', 'assign g_last_rest_payment_until -1', 'rest_for_hours_interactive 1 5 0', 'change_screen_return']),
     ('many', 'OSO측정 57. 주둔군에 병종 14개 3명씩', ['assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_lv_barracks 5', 'assign :l0 0', 'try_for_range :l1 trp_rav_recruit trp_dshar_djaha',
       '!ge :l0 14', '!troop_is_hero :l1', f'party_add_members {SH} :l1 3', 'val_add :l0 1', 'end_try']),
@@ -530,11 +637,16 @@ options = [
     ('cko', 'OSO측정 31. CKO 소속으로', ['troop_set_slot trp_player 162 trp_player_knight', 'jump_to_menu menu_stronghold']),
     ('phx', 'OSO측정 32. 불사조 소속으로', ['troop_set_slot trp_player 162 trp_phoenix_knight', 'jump_to_menu menu_stronghold']),
 ]
-if len(sys.argv) > 3:
-    options = [o for o in options if o[0] in sys.argv[3].split(',')]
+keys = sys.argv[3].split(',') if len(sys.argv) > 3 else [*[o[0] for o in options], 'head']
+options = [o for o in options if o[0] in keys]
 M = read_lines(os.path.join(src, 'menus.txt'))
 i = next(k for k, x in enumerate(M) if x.startswith('menu_stronghold '))
 h = M[i].split(); n0 = int(h[-1])
+if 'head' in keys:
+    # 메뉴 머리 실행 횟수: 빈 시험 슬롯 960. 머리가 쓰는 값은 건드리지 않는다(reg11은 되돌린다)
+    ops, j = parse_block(h, 4); assert j == len(h) - 1
+    cnt = [f'troop_get_slot :l99 {ST} 960', 'val_add :l99 1', f'troop_set_slot {ST} 960 :l99', 'assign :l98 reg11', 'assign reg11 :l99', 'display_message qstr_oso5_head', 'assign reg11 :l98']
+    M[i] = ' '.join(h[:4] + block_tokens(assemble(cnt, amod, 'head') + ops) + [str(n0)])
 M[i] = M[i][:M[i].rfind(h[-1])] + str(n0 + len(options))
 line = ''.join(f'mno_oso5_{a} 0 {txt("{!}" + b)} {blk(c, a)} . ' for a, b, c in options)
 M[i + 1] = ' ' + line + M[i + 1].lstrip()

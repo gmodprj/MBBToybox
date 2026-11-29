@@ -112,7 +112,7 @@ Order Stronghold Overhaul(OSO) 명세 v1.0(사용자 제공, 2026-11-28)의 PHAS
 | 선례 | 내용 | OSO에 쓰는 점 |
 | --- | --- | --- |
 | 옛 폐허(숨은 야영지, Immersive Pendor) `menu_old_ruins:mno_camp_station_troops` | 선택지 문구 `Manage the garrison ({reg33}/{reg34})`, `change_screen_exchange_members 1`로 엔진 기본 교환 화면. 수용 한도 = 50(또는 100) + 50 x `ip_ruins_barracks_tier` (+50, 2등급 이상). 떠날 때 한도 초과분을 무작위로 줄임 | 주둔군 입출고·한도·병영 등급의 그대로 쓸 수 있는 모양 |
-| 옛 폐허 시설(`camp_master_upgrades`) | 지하실 25,000·회관 40,000 데나르, 즉시 완공 | 시설 등급을 변수 하나로 두는 방식 |
+| 옛 폐허 시설(`camp_master_upgrades`) | 지하실 25,000·회관 40,000 디나르, 즉시 완공 | 시설 등급을 변수 하나로 두는 방식 |
 | 영지 건설(`menu_center_improve`) | 비용·기간 계산, 완공 시각 슬롯, 12시간 트리거 완공 | 건설 시간 처리 |
 | UIS(`tools/wbmerge/uis_patch.py`) | 새 화면 하나·스크립트·빠른 문자열을 목록 끝에 붙이는 생성기, 아이콘 격자·검색 상자·수량 | 새 화면 생성 방식 |
 | `pop_sort_garrison` | 원본의 주둔군 정렬 스크립트 | 정렬 버튼 |
