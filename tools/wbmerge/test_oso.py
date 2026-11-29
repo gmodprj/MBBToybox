@@ -32,8 +32,8 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'ptw42_base_txt')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
-CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt'}
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'uisst_base_txt')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
+CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt'}
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
 ORDERS = [
@@ -114,7 +114,7 @@ class VM:
         self.vars, self.regs, self.strs = {}, {}, {}
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
-        self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
+        self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
         self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
@@ -159,6 +159,8 @@ class VM:
         self.block(self.scripts[name], 0, len(self.scripts[name]), {}, list(args))
 
     def ops(self, ops, p1=0, p2=0):
+        if self.overlays.get(p1, [''])[0] == 'create_simple_text_box_overlay':      # 글자 상자 이벤트는 글자를 s0으로 준다(게임 내 실측)
+            self.strs[0] = str(p2)
         self.trigger = (p1, p2); self.block(ops, 0, len(ops), {}, [])
 
     def cond(self, ops):
@@ -226,6 +228,8 @@ class VM:
             c = None
             if n in ('eq', 'ge', 'gt'):
                 c = {'eq': v(0) == v(1), 'ge': v(0) >= v(1), 'gt': v(0) > v(1)}[n]
+            elif n == 'str_is_integer':
+                c = self.strs.get(v(0), '').lstrip('-').isdigit()
             elif n == 'is_between':
                 c = v(1) <= v(0) < v(2)
             elif n == 'quest_slot_eq':
@@ -473,15 +477,17 @@ class VM:
             elif n.startswith('create_'):
                 # 문구는 결과 레지스터에 번호를 넣은 '뒤' 만든다고 본다(더 엄한 쪽): 문구 레지스터와 결과 레지스터가 겹치면 시험이 잡는다
                 ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
-                self.ovpos.pop(ov, None); self.ovcol.pop(ov, None); self.ovflag[ov] = v(2) if n == 'create_text_overlay' else 0
+                self.ovpos.pop(ov, None); self.ovsize.pop(ov, None); self.ovcol.pop(ov, None); self.ovflag[ov] = v(2) if n == 'create_text_overlay' else 0
                 if n in ('create_text_overlay', 'create_game_button_overlay', 'create_button_overlay'):
                     self.overlays[ov] = [n, self.text(a[1]), None]
                 else:
                     self.overlays[ov] = [n, None, None]
+            elif n == 'str_to_num':
+                self.put(a[0], int(self.strs.get(v(1), '')), loc)
             elif n == 'overlay_set_val':
                 self.overlays[v(0)][2] = v(1)
             elif n == 'overlay_set_text':
-                self.overlays[v(0)][1] = self.strs.get(v(1), '')
+                self.overlays[v(0)][1] = self.text(a[1]) if a[1] >> TAG_SHIFT == 22 else self.strs.get(v(1), '')
             elif n in ('store_trigger_param_1', 'store_trigger_param_2'):
                 self.put(a[0], self.trigger[int(n[-1]) - 1], loc)
             elif n in ('position_set_x', 'position_set_y'):
@@ -490,7 +496,9 @@ class VM:
                 self.ovpos[v(0)] = (self.posreg[(v(1), 'x')], self.posreg[(v(1), 'y')])
             elif n == 'overlay_set_color':
                 self.ovcol[v(0)] = v(1)
-            elif n in ('set_fixed_point_multiplier', 'overlay_set_size',
+            elif n == 'overlay_set_size':
+                self.ovsize[v(0)] = (self.posreg[(v(1), 'x')], self.posreg[(v(1), 'y')])
+            elif n in ('set_fixed_point_multiplier',
                        'set_background_mesh', 'store_encountered_party', 'check_quest_active', 'overlay_set_alpha'):
                 pass
             else:
@@ -521,6 +529,8 @@ def identity_tests(src, out):
         if f.endswith('.txt') and f not in CHANGED:
             with open(os.path.join(src, f), 'rb') as a, open(os.path.join(out, f), 'rb') as b:
                 check(a.read() == b.read(), f'{f}가 바뀌었다')
+    ma, mb = (read_lines(os.path.join(d, 'meshes.txt')) for d in (src, out))      # A121: 목록 끝에 3개만, 기존 번호 그대로
+    na = int(ma[0]); check(int(mb[0]) == na + len(O.MESHES) and mb[1:na + 1] == ma[1:na + 1] and [x.split()[0] for x in mb[na + 1:na + 1 + len(O.MESHES)]] == [m for m, _ in O.MESHES], 'meshes.txt: 끝에 3개만')
     A, B = blocks(src), blocks(out)
     missing = [k for k in A if k not in B]
     check(not missing, f'출력에 없는 원본 블록 {missing[:3]}')
@@ -798,7 +808,7 @@ def vm_p2_tests(out, cfg):
     txts = load(O.RECRUIT)
     check(f'trp_dragon_knight 3명을 부대에 모집합니다.^기사단 자금 {price * 7} -> {price * 4} 디나르' in txts, f'확인 문구 {txts[-3:]}')
     kinds = [o[0] for o in vm.overlays.values()]
-    check('create_button_overlay' not in kinds and 'create_number_box_overlay' not in kinds and kinds.count('create_game_button_overlay') == 2,
+    check('create_button_overlay' not in kinds and 'create_number_box_overlay' not in kinds and kinds.count('create_game_button_overlay') == 0 and kinds.count('create_image_button_overlay') == 2,
           f'패널이 떠 있으면 본문 버튼을 만들지 않음 {kinds}')
     vm.ops(P[O.RECRUIT][2], ov(41)); check(vm.g('oso_rc_troop') == 0, '패널이 떠 있으면 다른 버튼 무시')
     vm.ops(P[O.RECRUIT][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and vm.members == {}, '취소 -> 무변경')
@@ -812,11 +822,11 @@ def vm_p2_tests(out, cfg):
     vm.reset(); world(vm, dk); vm.s('oso_version', 1); vm.gold = 25000; vm.s('oso_funds', 3000); vm.s('oso_wk_in', 11)
     txts = load(O.FINANCE)
     check('소지금 25000 디나르' in txts and '기사단 자금 3000 디나르' in txts and '이번 주: 입금 11, 인출 0, 지출 0 디나르' in txts, f'재정 문구 {txts[:6]}')
-    check([o[1] for o in vm.overlays.values() if o[0] == 'create_button_overlay'] == ['1,000', '10,000', '100,000', '1,000,000', '전액'] * 2,
+    check([o[1] for o in vm.overlays.values() if o[0] == 'create_game_button_overlay'][:10] == ['1,000', '10,000', '100,000', '1,000,000', '전액'] * 2,
           '금액 버튼')
     vm.ops(P[O.FINANCE][2], ov(71)); check((vm.g('oso_confirm'), vm.g('oso_fin_amt')) == (2, 10000), '입금 1만 -> 패널')
     txts = load(O.FINANCE); check('기사단 자금에 10000 디나르를 입금합니다.^소지금 25000 -> 15000 디나르' in txts, f'입금 확인 문구 {txts[-3:]}')
-    check('create_button_overlay' not in [o[0] for o in vm.overlays.values()], '재정 패널: 금액 버튼을 만들지 않음')
+    check('create_game_button_overlay' not in [o[0] for o in vm.overlays.values()], '재정 패널: 금액 버튼을 만들지 않음')
     vm.ops(P[O.FINANCE][2], ov(O.CONFIRM_SLOTS[0])); check((vm.gold, vm.g('oso_funds'), vm.g('oso_confirm')) == (15000, 13000, 0), '입금 확인')
     vm.ops(P[O.FINANCE][2], ov(79)); load(O.FINANCE)
     check('기사단 자금에서 13000 디나르를 인출합니다.^기사단 자금 13000 -> 0 디나르' in [o[1] for o in vm.overlays.values()], '전액 인출 문구')
@@ -982,7 +992,7 @@ def vm_p3_tests(out, cfg):
     vm.ops(P[O.PROMOTE][2], ov(pm(15))); check(vm.g('oso_confirm') == 4, '실행 -> 변환 패널')
     txts = load()
     check(f'trp_rav_knight 10명을 trp_dragon_knight(으)로 변환합니다.^보석 2개, 명성 0 사용, 미실행 0명' in txts, f'변환 패널 {txts[-2:]}')
-    check('create_button_overlay' not in [o[0] for o in vm.overlays.values()], '패널: 본문 버튼 없음')
+    check('create_game_button_overlay' not in [o[0] for o in vm.overlays.values()], '패널: 본문 버튼 없음')
     vm.ops(P[O.PROMOTE][2], ov(O.CONFIRM_SLOTS[0])); check(vm.members[pt].get(dk) == 10 and vm.gems == 0 and vm.g('oso_confirm') == 0, '패널 확인 -> 변환')
     vm.ops(P[O.PROMOTE][2], ov(pm(1))); check(vm.g('oso_pm_tab') == 1, '원본 계열 탭')
     pt, idx = lsetup(funds=5000, members={rec: 20, mil: 4}, wounded={rec: 3}); vm.s('oso_pm_tab', 1); vm.s('oso_pm_row', idx[rec]); vm.s('oso_pm_qty', 1)
@@ -2578,6 +2588,17 @@ def text_width(t):
     return 0.8 * sum(25 if ord(c) > 127 else 10 if c == ' ' else 11 if c.isdigit() else 14 for c in t)
 
 
+IMG = '(긴 버튼)'
+
+
+def label_in(p, q):
+    """긴 버튼 안에 든 글자(줄 이름·팝업 버튼 이름)는 겹침이 아니다. 버튼 밖으로 나가면 겹침으로 본다."""
+    if (p[0] == IMG) == (q[0] == IMG):
+        return False
+    b, t = (p, q) if p[0] == IMG else (q, p)
+    return b[1] <= t[1] and t[2] <= b[2] and b[3] <= (t[3] + t[4]) / 2 <= b[4]
+
+
 def boxes(vm):
     """화면에 놓인 글자·버튼·숫자 상자의 자리 [(이름, x0, x1, y0, y1)]. 여러 줄 글자는 아래로 이어진다고 본다."""
     out = []
@@ -2587,6 +2608,13 @@ def boxes(vm):
         x, y = vm.ovpos[k]
         if kind == 'create_number_box_overlay':
             out.append((f'숫자 상자 ({x}, {y})', x, x + 80, y + 5, y + 29)); continue
+        sz = vm.ovsize.get(k)
+        if kind == 'create_simple_text_box_overlay':
+            out.append((f'글자 상자 ({x}, {y})', x, x + sz[0], y, y + 24)); continue
+        if kind == 'create_image_button_overlay':      # 몸통 = 크기 x 0.7·0.075, 기준점보다 2 아래
+            out.append((IMG, x, x + sz[0] * 0.7, y - 2, y - 2 + sz[1] * 0.075)); continue
+        if kind == 'create_game_button_overlay' and sz:
+            out.append((t, x - sz[0] / 2, x + sz[0] / 2, y, y + sz[1])); continue
         if not t:
             continue
         ls = t.split('^'); w = max(map(text_width, ls))
@@ -2601,7 +2629,7 @@ def boxes(vm):
 
 def overlaps(vm):
     b = boxes(vm)
-    return [(p[0], q[0]) for i, p in enumerate(b) for q in b[i + 1:] if p[1] < q[2] and q[1] < p[2] and p[3] < q[4] and q[3] < p[4]]
+    return [(p[0], q[0]) for i, p in enumerate(b) for q in b[i + 1:] if p[1] < q[2] and q[1] < p[2] and p[3] < q[4] and q[3] < p[4] and not label_in(p, q)]
 
 
 def oso_strings(out):
@@ -2710,7 +2738,7 @@ def vm_p19_tests(src, out, cfg):
         check(len(wn) == 1 and len(wn[0].split('^')) == 2 and max(map(len, wn[0].split('^'))) <= 31 and any('에 모집합니다.^' in t for t in tx), f'R12 안내 두 줄 {wn} {tx}')
         vm.run('oso_garrison_wage'); check(vm.regs[1] == 0 and wn and f'약 {vm.regs[2]} 디나르' in wn[0], f'R12 금액 {wn}')
         clean('R12 모집 패널'); b = [x for x in boxes(vm) if x[0] in wn]
-        check(all(200 <= x[1] and x[2] <= 800 and 304 <= x[3] and x[4] <= 500 for x in b), f'R12 패널 안, 버튼 위 {b}')
+        check(all(200 <= x[1] and x[2] <= 800 and O.POPUP_OK_Y + O.POPUP_BTN[1] <= x[3] and x[4] <= 550 for x in b), f'R12 패널 안, 버튼 위 {b}')
     setup(); vm.s('oso_rc_qty', 1); vm.s('oso_confirm', 1); check(not any(t.startswith('지금은 주둔군 임금') for t in load(O.RECRUIT)), 'R12 부대로 모집하면 안내 없음')
 
     # R13 하루 비용 상한의 현재 값
@@ -2720,7 +2748,7 @@ def vm_p19_tests(src, out, cfg):
     for x, want in ((12000, 12000), (0, 0), (5 * 10 ** 6, 10 ** 6)):
         vm.opened = []; vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 6), x)
         check(vm.g('oso_ap_cap') == want and vm.overlays.get(cap, [0, 0])[1] == f'현재 {want} 디나르' and not vm.opened, f'R13 입력 {x}: {vm.overlays.get(cap)}')
-        check(snap(cap) == others, f'R13 다른 글자는 그대로 {x}')
+        check({k_: x_ for k_, x_ in snap(cap).items() if k_ != ov(O.TR_UI + 6)} == {k_: x_ for k_, x_ in others.items() if k_ != ov(O.TR_UI + 6)}, f'R13 다른 글자는 그대로 {x}')
     check('현재 1000000 디나르' in load(O.TRAINING), 'R13 다시 그려도 같은 값'); clean('R13 최대 값')
     setup(school=2); load(O.TRAINING); check(ov(O.TR_UI + 13) == -1, 'R13 학교 3등급 전에는 없음')
     users = {w for f, w, ops in pa.walk(out) for code, a in ops
@@ -2740,6 +2768,41 @@ def vm_p19_tests(src, out, cfg):
 
     # R15 이름: 본부·관리인 순찰대 화면
     bare = lambda tx: [t for t in tx if '순찰대' in re.sub('(관리인|기사단|새) 순찰대', '', t)]  # noqa: E731
+    # A120·A121 모든 화면: 글자만 있는 버튼 금지, 다섯 자리 이상은 글자 상자, 겹침·화면 밖·팝업 밖 글자 없음
+    for w, trs in P.items():
+        for code, a in trs[0]:
+            n_ = REV.get(code & 0x3FFFFFFF)
+            check(n_ != 'create_button_overlay', f'A120 {w}: 글자만 있는 버튼')
+            check(n_ != 'create_number_box_overlay' or (a[2] >> TAG_SHIFT == 0 and a[2] <= 10000), f'A120 {w}: 다섯 자리 숫자 상자')
+    hi = {f: fac[f]['max'] for f in O.FACILITIES}
+
+    def popup(what):
+        x_, y_, w_, h_ = O.POPUP
+        for b in boxes(vm):
+            check(b[0] in ('모집소',) or not (b[3] < y_ + h_ and b[4] > y_) or (b[1] >= x_ + 8 and b[2] <= x_ + w_ - 8), f'A121 {what}: 팝업 밖으로 나간 글자 {b}')
+    for lv in ({}, hi):
+        for fl in (0, 10 ** 9):
+            setup(**lv); vm.s('oso_funds', fl); vm.members[mp] = {ps: 300, xb: 40}; vm.companions[mp] = 340
+            for n in (O.RECRUIT, O.FINANCE, O.PROMOTE, O.GARRISON, O.FACILITY, O.TRAINING, O.STORAGE, O.STOCK, O.OPATROL, O.REPORT, O.HQ):
+                vm.s('oso_confirm', 0); vm.s('oso_rc_qty', 999999); vm.s('oso_pm_qty', 999999); vm.items = getattr(vm, 'items', {})
+                for tab in ((0, 1) if n == O.PROMOTE else (0,)):
+                    for row_ in ((0, 1, 2) if n == O.PROMOTE else (0,)):
+                        for dest in ((0, 1) if n in (O.PROMOTE, O.RECRUIT) else (0,)):
+                            vm.s('oso_pm_tab', tab); vm.s('oso_pm_row', row_); vm.s('oso_pm_party', dest); vm.s('oso_rc_dest', dest)
+                            load(n); clean(f'A120 {n} {fl} 탭 {tab} 줄 {row_} 대상 {dest}')
+            for n, cs in ((O.RECRUIT, (1,)), (O.FINANCE, (2, 3)), (O.PROMOTE, (4, 5, 6, 12)), (O.FACILITY, (7, 8)), (O.CONFIG, (14, 15))):
+                for c_ in cs:
+                    vm.s('oso_fin_amt', -1); vm.s('oso_pm_tab', int(c_ == 5)); vm.s('oso_pm_row', 2 if c_ == 12 else 0); vm.s('oso_pm_qty', 5); vm.s('oso_rc_qty', 5); vm.s('oso_confirm', c_)
+                    load(n); clean(f'A121 {n} 팝업 {c_}'); popup(f'{n} {c_}')
+                vm.s('oso_confirm', 0)
+            for pg in range(O.CFG_ROWS):
+                vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; load(O.CONFIG); clean(f'A120 수치 설정 {pg}쪽')
+    # 글자 상자: 숫자가 아니면 그대로, 범위 밖이면 자름, 상자 글자도 고침
+    setup(); vm.s('oso_ar_min', 10000); load(O.RECRUIT)
+    for x_, want in ((1234567, 1234567), ('abc', 1234567), ('', 1234567), (99999999, 10000000), (-5, 0)):
+        vm.ops(P[O.RECRUIT][2], ov(56), x_); check(vm.g('oso_ar_min') == want and vm.overlays[ov(56)][1] == str(want), f'A120 글자 상자 {x_}: {vm.g("oso_ar_min")} {vm.overlays[ov(56)][1]}')
+    setup(); vm.s('oso_rc_qty', 1); load(O.RECRUIT); vm.opened = []; vm.ops(P[O.RECRUIT][2], ov(44), 7)
+    check(vm.g('oso_rc_qty') == 7 and vm.opened == [] and vm.overlays[ov(44)][1] == '7' and vm.overlays[ov(58)][1].startswith('합계 '), 'A120 모집 수량: 화면을 다시 열지 않음')
     setup(); hq_cat(vm, 9); tx = load(O.HQ); clean('R15 본부')
     check('관리인 순찰대 0/3개' in tx and {'관리인 순찰대', '기사단 순찰대'} <= set(tx) and not bare(tx), f'R15 본부 {tx}')
     for n_ in (0, 3):
@@ -2818,7 +2881,7 @@ def vm_p19c_tests(out, cfg):
     pages = sorted({x[5] for x in P_ if x[5] >= 0})
     texts = {22: '이 쪽의 값을 기본값으로 되돌립니다.', 23: f'{len(pages)}쪽 모든 값을 기본값으로 되돌립니다.'}
     vals = lambda: {k: vm.g(f'oso_c_{k}') for k in keys}  # noqa: E731
-    nbox = lambda: sum(o[0] == 'create_number_box_overlay' for o in vm.overlays.values())  # noqa: E731
+    nbox = lambda: sum(o[0] in ('create_number_box_overlay', 'create_simple_text_box_overlay') for o in vm.overlays.values())  # noqa: E731
     nrow = lambda pg: len([x for x in P_ if x[5] == pg])  # noqa: E731
     OLD = {'osoconfig': {'x': 1}}
 
@@ -2924,7 +2987,7 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); check((Q[0], Q[389], len(O.TEXTS)) == ('opt_hq', 'qty_50', 390) and Q[-7:] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
+    Q = list(oso_strings(out)); check((Q[0], Q[389], len(O.TEXTS)) == ('opt_hq', 'qty_50', 390) and Q[-8:] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
     check(O.NEW_SCRIPTS[-3:] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan'], 'P19 새 스크립트는 목록 끝에만')
 
     # ---- R20 재고 넣기: 옮길 것이 없으면 알림

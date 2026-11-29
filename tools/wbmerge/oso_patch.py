@@ -201,7 +201,11 @@ LINE_SLOT = 260                # trp_oso_store_1 260 = 원본 계열 승급 단�
 LINE_MAX = 8                   # 화면 줄 수
 PM_UI = 310                    # 승급소 오버레이 슬롯 310~340
 # A35 어두운 갈색 + 밝은 글씨. 2026-11-28 게임 내: 판 색은 지정값보다 밝게 보여(0x3A2816 → 중간 갈색) 더 어둡게 잡는다
-PANEL_FRAME, PANEL_FILL, PANEL_TEXT = 0x000000, 0x140C06, 0xF0E6D2
+POPUP = (140, 165, 720, 400)   # 확인 팝업(A121) 왼쪽 아래 x·y, 너비, 높이
+POPUP_BTN, POPUP_OK_Y, POPUP_CANCEL_Y, POPUP_TEXT_Y = (460, 46), 262, 202, 430
+TB_H, ROW_H = 30, 27           # 작은 버튼·목록 줄 높이
+QTY_MAX = 9999                 # 한 번에 고를 수 있는 수량
+MESHES = [('mesh_oso_popup', 'message_window'), ('mesh_oso_button', 'longer_button'), ('mesh_oso_button_down', 'longer_button_down')]   # 엔진 팝업 조각을 목록 끝에(A121)
 FUNDS_CAP = 1000000000
 AMOUNTS = [1000, 10000, 100000, 1000000]
 QTYS = [1, 5, 10, 25, 50]
@@ -483,7 +487,9 @@ TEXTS_END = [('op_susp', '유지비 부족: 새로 편성하거나 자동 출동
              ('cfg_cf_all', '{reg1}쪽 모든 값을 기본값으로 되돌립니다.^모든 세이브가 함께 쓰는 파일에 저장됩니다.'),
              ('stk_none', '소지품에 창고로 옮길 물건이 없습니다. (분류: {s1})'),
              ('op_held', '기사단 순찰대 {reg1}: 효과 정지나 재건, 지휘부 등급 때문에 재편성을 기다립니다. 병력은 주둔군에 있습니다.'),
-             ('set_note2', '나가 있는 기사단 순찰대는 그대로 남고, 다시 켤 때까지 복귀와 보충, 정산을 하지 않습니다.')]
+             ('set_note2', '나가 있는 기사단 순찰대는 그대로 남고, 다시 켤 때까지 복귀와 보충, 정산을 하지 않습니다.'),
+             ('num', '{reg19}')]
+TEXT_OF = dict(TEXTS + TEXTS_END)
 
 
 def load_json(path):
@@ -568,7 +574,7 @@ def make_params(cfg):
                                   ('defend_dist', 'op_defend', 1, 30, '영지 방어: 영지와 적 부대 거리 기준'),
                                   ('prisoner_return', 'op_pris', 1, 500, '포로가 이만큼 모이면 복귀'),
                                   ('rest_days', 'op_rest', 0, 60, '전멸 뒤 정비 기간 (일, 잇따르면 2배, 4배)'),
-                                  ('avoid_pct', 'op_avoid', 0, 1000, '피할 적의 전투력 (우리의 %, 0 = 피하지 않음)'),
+                                  ('avoid_pct', 'op_avoid', 0, 1000, '피할 적 전투력 (우리의 %, 0 = 끔)'),
                                   ('min_size', 'op_min', 1, 500, '편성 최소 인원'),
                                   ('threat_dist', 'op_threat', 1, 30, '강한 적을 피하기 시작하는 거리'),
                                   ('cavalry_pct', 'op_cav', 10, 1000, '전투력: 기병 가중치 (%)'),
@@ -600,6 +606,7 @@ def cfg_texts(P):
 def cfg_presentation(P, mesh, text, place, keep):
     """P10 설정 화면(오버레이 470~499): 쪽마다 수치 줄(이름·숫자 상자·기본값과 범위), 이전·다음 쪽, 이 쪽 기본값, 모두 기본값, 완료."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     U_ = CFG_UI - UI_SLOT
     sl = lambda k: U_ + k  # noqa: E731
     me = f'start_presentation {CONFIG}'; ok_s, cancel_s = CONFIRM_SLOTS
@@ -617,8 +624,8 @@ def cfg_presentation(P, mesh, text, place, keep):
         ld += ['try_begin', f'eq :l0 {pg}', title(pg), f'assign reg1 {pg + 1}', f'assign reg2 {n}', *text('cfg_page', 500, 660, TF_CENTER)]
         for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
             y = 615 - 34 * j
-            ld += [*text(f'cl_{k}', 60, y), f'create_number_box_overlay reg20 {lo} {hi + 1}', *place(470, y - 5), *keep(sl(j)),
-                   f'overlay_set_val reg20 oso_c_{k}', f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}', *text('cfg_range', 560, y), *keep(CFG_RANGE + j)]
+            ld += [*text(f'cl_{k}', 60, y), *num(lo, hi + 1, 470 if hi < 10000 else 450, y, sl(j), f'oso_c_{k}'),
+                   f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}', *text('cfg_range', 560, y), *keep(CFG_RANGE + j)]
         ld += ['end_try']
     ld += ['try_begin', 'gt :l0 0', *gbutton('cfg_prev', 130, 70, sl(20)), 'end_try',
            'try_begin', f'!ge :l0 {n - 1}', *gbutton('cfg_next', 370, 70, sl(21)), 'end_try',
@@ -631,7 +638,7 @@ def cfg_presentation(P, mesh, text, place, keep):
     for pg in pages:
         ev += ['try_begin', f'eq :l5 {pg}']
         for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
-            ev += on(sl(j), [f'assign oso_c_{k} :l1', f'val_clamp oso_c_{k} {lo} {hi + 1}', 'call_script oso_cfg_save',
+            ev += (on_num if hi >= 10000 else lambda a_, b_, c_, d_, e_: on(a_, e_))(sl(j), lo, hi + 1, f'oso_c_{k}', [f'assign oso_c_{k} :l1', f'val_clamp oso_c_{k} {lo} {hi + 1}', 'call_script oso_cfg_save',
                               f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}', 'str_store_string 1 qstr_oso_cfg_range',
                               f'troop_get_slot :l6 {STORE} {CFG_RANGE + j}', 'overlay_set_text :l6 1'])
         ev += ['end_try']
@@ -923,6 +930,7 @@ def p4_scripts(cfg):
 def p4_presentation(cfg, mesh, text, place, keep):
     """주둔군 화면: 인원/한도, 임금 안내(A36), 레벨 필터, 병종 목록(10줄 쪽 넘김), 정렬·교환 화면·본부로. 슬롯 350~375."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     U = GS_UI - UI_SLOT
     sl = lambda k: U + k  # noqa: E731
     me = f'start_presentation {GARRISON}'
@@ -959,9 +967,9 @@ def p4_presentation(cfg, mesh, text, place, keep):
             f'party_stack_get_size :l13 {SH} :l5', f'party_stack_get_num_wounded :l14 {SH} :l5', 'call_script oso_troop_wage :l6',
             'str_store_troop_name 1 :l6', 'assign reg4 reg0', 'assign reg1 :l13', 'assign reg2 :l14', 'assign reg3 :l7',
             'store_sub :l15 :l12 :l10', 'val_mul :l15 27', 'store_sub :l15 485 :l15',
-            'create_button_overlay reg20 qstr_oso_gs_row 0', 'position_set_x 1 60', 'position_set_y 1 :l15', 'overlay_set_position reg20 1',
+            'store_add :l19 :l15 2', *image_button(mesh, place, 45, ':l19', 880, ROW_H - 1),
+            'store_sub :l16 :l12 :l10', f'store_add :l17 :l16 {sl(10)}', f'troop_set_slot {STORE} :l17 reg20', *text('gs_row', 60, ':l15'),
             'try_begin', 'eq :l6 :l20', 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
-            'store_sub :l16 :l12 :l10', f'store_add :l17 :l16 {sl(10)}', f'troop_set_slot {STORE} :l17 reg20',
             f'val_add :l16 {GS_ROW_TROOP}', f'troop_set_slot {STORE} :l16 :l6',
             'end_try', 'val_add :l12 1', 'end_try',
             'try_begin', 'eq :l3 0', *text('gs_none', 60, 485), 'end_try',
@@ -1203,6 +1211,7 @@ def p7_scripts(cfg):
 def p7_presentations(cfg, mesh, text, place, keep):
     """훈련 화면(슬롯 400~425): 훈련장 상태, 훈련 대상 4개, 자동 승급 설정(학교 3등급). 창고 화면(430~445): 쪽별 빈칸·열기."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     xp = cfg['facilities']['training']['xp_per_level']
     U_ = TR_UI - UI_SLOT; sl = lambda k: U_ + k  # noqa: E731
     me = f'start_presentation {TRAINING}'
@@ -1212,17 +1221,17 @@ def p7_presentations(cfg, mesh, text, place, keep):
           ELSE, *text('tr_none', 60, 590), 'end_try',
           'try_begin', '!eq oso_suspended 0', *text('tr_susp', 500, 640), red, 'end_try',
           'try_begin', 'eq oso_suspended 0', 'gt oso_lv_training 0', 'call_script oso_train_cost', 'assign reg2 reg0', *text('tr_fee', 60, 555), *keep(sl(11)), 'end_try',   # P19(R10)
-          *text('tr_minlv', 60, 480), 'create_number_box_overlay reg20 0 64', *place(470, 475), *keep(sl(10)), 'overlay_set_val reg20 oso_train_minlv',
+          *text('tr_minlv', 60, 480), *num(0, 64, 440, 480, sl(10), 'oso_train_minlv'),
           *text('tr_target', 60, 520),
           *[x for t in range(4) for x in (*tbutton(f'tr_t{t}', 240 + 120 * t, 520, sl(t)),
                                           'try_begin', f'eq oso_train_target {t}', red, 'end_try')],
           'try_begin', '!ge oso_lv_school 3', 'assign reg1 oso_lv_school', *text('ap_locked', 60, 440),
           ELSE, *text('ap_head', 60, 440),
           'try_begin', 'eq oso_ap_on 1', *tbutton('ap_on', 60, 400, sl(4)), red, ELSE, *tbutton('ap_off', 60, 400, sl(4)), 'end_try',
-          *text('ap_day', 60, 360), 'create_number_box_overlay reg20 0 1001', *place(470, 355), *keep(sl(5)), 'overlay_set_val reg20 oso_ap_day',
-          *text('ap_cap', 60, 320), 'create_number_box_overlay reg20 0 1000001', *place(470, 315), *keep(sl(6)), 'overlay_set_val reg20 oso_ap_cap',
+          *text('ap_day', 60, 360), *num(0, 1001, 440, 360, sl(5), 'oso_ap_day'),
+          *text('ap_cap', 60, 320), *num(0, 1000001, 440, 320, sl(6), 'oso_ap_cap'),
           'assign reg1 oso_ap_cap', *text('ap_cap_now', 560, 320), *keep(sl(13)),
-          *text('ap_maxlv', 60, 280), 'create_number_box_overlay reg20 0 100', *place(470, 275), *keep(sl(7)), 'overlay_set_val reg20 oso_ap_maxlv',
+          *text('ap_maxlv', 60, 280), *num(0, 100, 440, 280, sl(7), 'oso_ap_maxlv'),
           'str_store_string 1 qstr_oso_ap_excl_none', 'try_begin', 'gt oso_ap_excl 0', 'str_store_troop_name 1 oso_ap_excl', 'end_try',
           *text('ap_excl', 60, 240), *tbutton('ap_excl_next', 620, 240, sl(8)),
           'end_try',
@@ -1246,7 +1255,7 @@ def p7_presentations(cfg, mesh, text, place, keep):
              *[x for t in range(4) for x in on(sl(t), [f'assign oso_train_target {t}', me])],
              *on(sl(4), ['store_sub oso_ap_on 1 oso_ap_on', 'val_clamp oso_ap_on 0 2', me]),
              *on(sl(5), ['assign oso_ap_day :l1', 'val_clamp oso_ap_day 0 1001']),
-             *on(sl(6), ['assign oso_ap_cap :l1', 'val_clamp oso_ap_cap 0 1000001', 'assign reg1 oso_ap_cap', 'str_store_string 1 qstr_oso_ap_cap_now',
+             *on_num(sl(6), 0, 1000001, 'oso_ap_cap', ['assign oso_ap_cap :l1', 'val_clamp oso_ap_cap 0 1000001', 'assign reg1 oso_ap_cap', 'str_store_string 1 qstr_oso_ap_cap_now',
                          f'troop_get_slot :l6 {STORE} {UI_SLOT + sl(13)}', 'overlay_set_text :l6 1']),
              *on(sl(7), ['assign oso_ap_maxlv :l1', 'val_clamp oso_ap_maxlv 0 100']),
              *on(sl(8), [*nxt, me]),
@@ -1329,6 +1338,7 @@ def p17_scripts(cfg):
 def p17_presentation(cfg, mesh, text, place, keep):
     """창고 재고 화면(910~925): 분류 5줄(개수·팔 수 있는 것·판매가) + 넣기·팔기, 판매 확인 패널."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     ok_s, cancel_s = CONFIRM_SLOTS
     U_, n, me = STOCK_UI - UI_SLOT, len(STOCK_NAMES), f'start_presentation {STOCK}'
     get = lambda c, k, dst: f'troop_get_slot {dst} {STORE} {STOCK_N + 3 * c + k}'  # noqa: E731
@@ -1378,6 +1388,7 @@ def p8_scripts(cfg):
 def p8_presentation(cfg, mesh, text, place, keep):
     """순찰대 화면(슬롯 450~465): 개수·관리인 안내, 순찰대 줄(병력·포로·상태) + 귀환·해산, 해산 확인 패널, 본부로."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     ok_s, cancel_s = CONFIRM_SLOTS
     U_ = PT_UI - UI_SLOT
     sl = lambda k: U_ + k  # noqa: E731
@@ -1754,6 +1765,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
     """기사단 순찰대 화면(오버레이 560~580): 지휘부·한도, 순찰대 3줄(고르기), 고른 순찰대 설정(인원·기사 비율·복귀 기준·반경·임무 4·기준 거점·추적 세력),
     편성 / 복귀해 재편성 / 해산(확인 패널), 본부로."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     ok_s, cancel_s = CONFIRM_SLOTS
     U_ = OP_UI - UI_SLOT
     sl = lambda k: U_ + k  # noqa: E731
@@ -1771,7 +1783,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
           'try_begin', 'eq oso_confirm 0',
           'assign :l59 565', 'assign :l60 30', 'try_begin', '!eq oso_suspended 0', *text('op_susp', 60, 577), red, 'assign :l59 549', 'assign :l60 28', 'end_try']
     for k in range(OP_MAX):
-        ld += [f'store_mul :l33 {k} {OP_W}', f'val_add :l33 {OP_BASE}', f'troop_get_slot :l34 {STORE} :l33', f'assign reg1 {k + 1}',
+        ld += ['store_add :l61 :l59 2', *image_button(mesh, place, 45, ':l61', 900, ROW_H), *keep(sl(k)), f'store_mul :l33 {k} {OP_W}', f'val_add :l33 {OP_BASE}', f'troop_get_slot :l34 {STORE} :l33', f'assign reg1 {k + 1}',
                'try_begin', 'gt :l34 0', *alive(':l34', ':l57'),
                'store_add :l35 :l33 %d' % F_STATE, f'troop_get_slot :l35 {STORE} :l35',
                *[x for st in (1, 2, 3, 6, 7) for x in ('try_begin', f'eq :l35 {st}', f'str_store_string 2 qstr_oso_op_st{st}', 'end_try')],
@@ -1781,20 +1793,20 @@ def p11_presentation(cfg, mesh, text, place, keep):
                'party_get_num_companions reg2 :l34', 'store_add :l37 :l33 %d' % F_SIZE, f'troop_get_slot reg3 {STORE} :l37',
                'assign reg4 reg2', 'party_get_num_companion_stacks :l38 :l34',
                'try_for_range :l39 0 :l38', 'party_stack_get_num_wounded :l40 :l34 :l39', 'val_sub reg4 :l40', 'end_try',
-               'party_get_num_prisoners reg5 :l34', f'create_button_overlay reg20 qstr_oso_op_row 0',
+               'party_get_num_prisoners reg5 :l34', *text('op_row', 60, ':l59'),
                ELSE, f'store_add :l37 :l33 {F_SIZE}', f'troop_get_slot reg3 {STORE} :l37', 'gt reg3 0',
                f'store_add :l35 :l33 {F_STATE}', f'troop_get_slot :l35 {STORE} :l35', 'assign :l37 reg3',
                f'call_script oso_op_avail {k}', 'assign reg4 reg0', 'assign reg5 reg1', f'assign reg1 {k + 1}', 'assign reg3 :l37',
                f'store_add :l35 :l33 {F_REST}', f'troop_get_slot :l36 {STORE} :l35', 'store_current_hours :l35', 'val_sub :l36 :l35',
                f'store_add :l35 :l33 {F_STATE}', f'troop_get_slot :l35 {STORE} :l35',
-               'try_begin', f'eq :l35 {ST_WAIT}', 'gt :l36 0', 'assign reg4 :l36', 'create_button_overlay reg20 qstr_oso_op_row_rest 0',
-               ELSE, f'!eq :l35 {ST_UNPAID}', f'!ge reg3 {cfg["order_patrol"]["min_size"]}', f'assign reg4 {cfg["order_patrol"]["min_size"]}', 'create_button_overlay reg20 qstr_oso_op_row_small 0',
-               ELSE, f'eq :l35 {ST_WAIT}', 'create_button_overlay reg20 qstr_oso_op_row_wait 0',
-               ELSE, f'eq :l35 {ST_UNPAID}', 'create_button_overlay reg20 qstr_oso_op_row_unpaid 0',
-               ELSE, 'create_button_overlay reg20 qstr_oso_op_row_base 0', 'end_try',
-               ELSE, f'gt :l58 {k}', 'create_button_overlay reg20 qstr_oso_op_row_empty 0',
-               ELSE, 'create_button_overlay reg20 qstr_oso_op_row_locked 0', 'end_try',
-               *place(60, ':l59'), *keep(sl(k)), 'try_begin', f'eq :l30 {k}', red, 'end_try', 'val_sub :l59 :l60']
+               'try_begin', f'eq :l35 {ST_WAIT}', 'gt :l36 0', 'assign reg4 :l36', *text('op_row_rest', 60, ':l59'),
+               ELSE, f'!eq :l35 {ST_UNPAID}', f'!ge reg3 {cfg["order_patrol"]["min_size"]}', f'assign reg4 {cfg["order_patrol"]["min_size"]}', *text('op_row_small', 60, ':l59'),
+               ELSE, f'eq :l35 {ST_WAIT}', *text('op_row_wait', 60, ':l59'),
+               ELSE, f'eq :l35 {ST_UNPAID}', *text('op_row_unpaid', 60, ':l59'),
+               ELSE, *text('op_row_base', 60, ':l59'), 'end_try',
+               ELSE, f'gt :l58 {k}', *text('op_row_empty', 60, ':l59'),
+               ELSE, *text('op_row_locked', 60, ':l59'), 'end_try',
+               'try_begin', f'eq :l30 {k}', red, 'end_try', 'val_sub :l59 :l60']
     # 고른 순찰대 설정
     ld += ['store_add reg1 :l30 1', *text('op_sel', 60, 465),
            *f_(F_SIZE, ':l46'), f'store_mul :l47 :l30 {RS_W}', f'val_add :l47 {RS_BASE}', f'troop_get_slot :l48 {STORE} :l47',
@@ -1876,6 +1888,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
 def p9_presentation(cfg, mesh, text, place, keep):
     """P9 보고서: 기록(trp_oso_store_1 100~)을 최근 것부터 15줄씩. 오버레이 860~862."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     U_, n, me = REP_UI - UI_SLOT, cfg['log_size'], f'start_presentation {REPORT}'
     ld = [*head('rp_title'), *reset([U_, U_ + 1, U_ + 2]), f'troop_get_slot :l0 {STORE} {LOG_SLOT}', 'assign :l1 :l0', f'val_min :l1 {n}',
           f'store_add :l2 :l1 {REP_ROWS - 1}', f'val_div :l2 {REP_ROWS}', 'val_max :l2 1', f'troop_get_slot :l3 {STORE} {REP_PAGE}', 'val_clamp :l3 0 :l2',
@@ -1902,6 +1915,7 @@ def p5_presentation(cfg, mesh, text, place, keep):
     """시설 화면: 공사 상태·유지비, 시설 8줄(선택은 붉은 글씨), 선택 시설 상세(현재·다음 효과, 비용·기간·유지비, 선행 조건, 못 짓는 이유),
     건설·공사 취소(확인 패널)·본부로. 슬롯 380~399."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     ok_s, cancel_s = CONFIRM_SLOTS
     U = FC_UI - UI_SLOT
     sl = lambda k: U + k  # noqa: E731
@@ -1925,7 +1939,7 @@ def p5_presentation(cfg, mesh, text, place, keep):
             *[x for i, f in enumerate(FACILITIES, 1) for x in (
                 f'call_script oso_fac_info {i}', f'str_store_string 1 qstr_oso_fn_{f}', 'assign :l2 reg0', 'assign :l3 reg1', *gname(':l2', 2),
                 'assign reg1 :l2', 'assign reg2 :l3',
-                f'create_button_overlay reg20 qstr_oso_fc_row 0', *place(60, 555 - 30 * (i - 1)), *keep(sl(rk(i))), *sel([f'eq oso_fc_sel {i}']))],
+                *row('fc_row', 60, 555 - 30 * (i - 1), 355, sl(rk(i))), *sel([f'eq oso_fc_sel {i}']))],
             # 상세
             'call_script oso_fac_info oso_fc_sel', *[f'assign :l{10 + j} reg{j}' for j in range(8)],
             *fname('oso_fc_sel', 1), *gname(':l10', 2), 'assign reg1 :l10', *text('fc_sel', 440, 555),
@@ -2057,25 +2071,33 @@ def p3_extract(out, sb, N, kinds, cfg):
 def p3_presentation(cfg, mesh, text, place, keep):
     """승급소: 탭(변환·원본 계열 승급), 대상(부대·주둔군), 변환 줄 2개·지불 방식·수량, 원본 계열 단계 줄·수량·가능한 모두. 슬롯 310~340."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
     ok_s, cancel_s = CONFIRM_SLOTS
     U = PM_UI - UI_SLOT                       # keep/on은 UI_SLOT 기준 번호를 받는다
     sl = lambda k: U + k  # noqa: E731
     me = f'start_presentation {PROMOTE}'
     sel = lambda cond: ['try_begin', *cond, 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try']  # noqa: E731  선택 표시(붉은 글씨)
-    row_btn = lambda q, x, y, k: [f'create_button_overlay reg20 qstr_oso_{q} 0', *place(x, y), *keep(sl(k))]  # noqa: E731
+    row_btn = lambda q, x, y, k: row(q, x, y, 860, sl(k))  # noqa: E731
     qty_row = lambda y, maxv: [  # noqa: E731
-        *text('rc_qty', 60, y), f'store_add :l16 {maxv} 1', 'create_number_box_overlay reg20 1 :l16', *place(140, y - 5),
-        'overlay_set_val reg20 oso_pm_qty', *keep(sl(8)),
-        *[x for i, q in enumerate(QTYS) for x in tbutton(f'qty_{q}', 360 + 70 * i, y, sl(9 + i))], *tbutton('rc_max', 360 + 70 * len(QTYS), y, sl(14))]
-    clamp = lambda maxv: ['try_begin', f'ge {maxv} 1', f'store_add :l16 {maxv} 1', 'val_clamp oso_pm_qty 1 :l16', ELSE,  # noqa: E731
+        *text('rc_qty', 60, y), *num(1, None, 130, y, sl(8), 'oso_pm_qty'),
+        *[x for i, q in enumerate(QTYS) for x in tbutton(f'qty_{q}', 290 + 70 * i, y, sl(9 + i))], *tbutton('rc_max', 290 + 70 * len(QTYS), y, sl(14))]
+    # 수량 글자 상자: 값과 합계 줄(sl(29))만 고친다
+    qty_line = lambda plan: [f'call_script {plan}', 'assign :l31 reg34', 'assign :l33 reg33', f'val_min :l31 {QTY_MAX}', 'val_min oso_pm_qty :l31',  # noqa: E731
+                             'store_mul reg1 :l33 oso_pm_qty', 'assign reg2 :l31', 'overlay_set_text :l6 qstr_oso_pm_line_total']
+    qty_set = ['assign oso_pm_qty :l1', f'troop_get_slot :l6 {STORE} {UI_SLOT + sl(29)}',
+               'try_begin', 'eq oso_pm_tab 1', *qty_line('oso_line_plan oso_pm_row'),
+               ELSE, 'eq oso_pm_row 2', *qty_line('oso_squire_plan'),
+               ELSE, 'call_script oso_convert_plan', 'assign :l31 reg32', f'val_min :l31 {QTY_MAX}', 'val_min oso_pm_qty :l31', 'call_script oso_convert_plan',
+               'assign reg1 reg35', 'assign reg2 reg36', 'assign reg3 reg38', 'assign reg4 reg37', 'assign reg5 reg39', 'overlay_set_text :l6 qstr_oso_pm_conv_plan', 'end_try']
+    clamp = lambda maxv: [f'val_min {maxv} {QTY_MAX}', 'try_begin', f'ge {maxv} 1', f'store_add :l16 {maxv} 1', 'val_clamp oso_pm_qty 1 :l16', ELSE,  # noqa: E731
                           'assign oso_pm_qty 0', 'end_try']
     load = [*head('pm_title'), *reset([sl(k) for k in range(0, 31)] + [ok_s, cancel_s]),
             'troop_get_slot :l1 trp_player 7', 'troop_get_slot :l2 trp_player 156', 'val_sub :l1 :l2', 'val_max :l1 0', 'assign reg1 :l1',
             *text('pm_renown', 420, 640), 'call_script qgp_count', 'assign reg1 reg0', *text('pm_gems', 720, 640),
             'call_script oso_lines :l22',
             'try_begin', 'eq oso_confirm 0',
-            *gbutton('pm_tab_conv', 150, 590, sl(0)), *gbutton('pm_tab_line', 370, 590, sl(1)),
-            *gbutton('pm_party', 640, 590, sl(2)), *gbutton('pm_garrison', 860, 590, sl(3)),
+            *gbutton('pm_tab_conv', 150, 590, sl(0)), *sel(['eq oso_pm_tab 0']), *gbutton('pm_tab_line', 370, 590, sl(1)), *sel(['eq oso_pm_tab 1']),
+            *gbutton('pm_party', 640, 590, sl(2)), *sel(['eq oso_pm_party 0']), *gbutton('pm_garrison', 860, 590, sl(3)), *sel(['eq oso_pm_party 1']),
             'str_store_string 3 qstr_oso_pm_tab_conv', 'try_begin', 'eq oso_pm_tab 1', 'str_store_string 3 qstr_oso_pm_tab_line', 'end_try',
             'try_begin', 'eq oso_pm_party 0', *text('pm_where_party', 60, 545), ELSE, *text('pm_where_garrison', 60, 545), 'end_try',
             'try_begin', 'eq oso_pm_tab 0',
@@ -2090,7 +2112,7 @@ def p3_presentation(cfg, mesh, text, place, keep):
             *row_btn('pm_squire_row', 80, 445, 28), *sel(['eq :l30 2']),
             'try_begin', 'eq oso_pm_row 2',
             'assign :l31 reg34', 'assign :l33 reg33', *clamp(':l31'),
-            'try_begin', 'ge :l31 1', *qty_row(370, ':l31'), 'store_mul reg1 :l33 oso_pm_qty', 'assign reg2 :l31', *text('pm_line_total', 60, 320),
+            'try_begin', 'ge :l31 1', *qty_row(370, ':l31'), 'store_mul reg1 :l33 oso_pm_qty', 'assign reg2 :l31', *text('pm_line_total', 60, 320), *keep(sl(29)),
             *gbutton('pm_go', 250, 24, sl(15)),
             ELSE, *text('pm_squire_none', 60, 370), 'end_try',
             ELSE,
@@ -2098,7 +2120,7 @@ def p3_presentation(cfg, mesh, text, place, keep):
             *tbutton('pm_mode_renown', 260, 408, sl(7)), *sel(['eq oso_pm_mode 1']),
             'call_script oso_convert_plan', 'assign :l31 reg32', *clamp(':l31'), 'call_script oso_convert_plan',
             'try_begin', 'ge :l31 1', *qty_row(370, ':l31'),
-            'assign reg1 reg35', 'assign reg2 reg36', 'assign reg3 reg38', 'assign reg4 reg37', 'assign reg5 reg39', *text('pm_conv_plan', 60, 320),
+            'assign reg1 reg35', 'assign reg2 reg36', 'assign reg3 reg38', 'assign reg4 reg37', 'assign reg5 reg39', *text('pm_conv_plan', 60, 320), *keep(sl(29)),
             *gbutton('pm_go', 250, 24, sl(15)),
             ELSE, *text('pm_conv_none', 60, 370), 'end_try', 'end_try',
             ELSE,
@@ -2111,7 +2133,7 @@ def p3_presentation(cfg, mesh, text, place, keep):
             'try_begin', 'eq :l32 0', *text('pm_line_none', 60, 480),
             ELSE, 'call_script oso_line_plan oso_pm_row', 'assign :l31 reg34', 'assign :l33 reg33', *clamp(':l31'),
             'try_begin', 'ge :l31 1', *qty_row(260, ':l31'),
-            'store_mul reg1 :l33 oso_pm_qty', 'assign reg2 :l31', *text('pm_line_total', 60, 222),
+            'store_mul reg1 :l33 oso_pm_qty', 'assign reg2 :l31', *text('pm_line_total', 60, 222), *keep(sl(29)),
             *gbutton('pm_go', 250, 24, sl(15)),
             ELSE, *text('pm_line_cant', 60, 260), 'end_try',
             *gbutton('pm_all', 500, 24, sl(16)),
@@ -2146,7 +2168,7 @@ def p3_presentation(cfg, mesh, text, place, keep):
           *on(sl(2), ['assign oso_pm_party 0', 'assign oso_pm_qty 1', me]), *on(sl(3), ['assign oso_pm_party 1', 'assign oso_pm_qty 1', me]),
           *on(sl(4), ['assign oso_pm_row 0', 'assign oso_pm_qty 1', me]), *on(sl(5), ['assign oso_pm_row 1', 'assign oso_pm_qty 1', me]), *on(sl(28), ['assign oso_pm_row 2', 'assign oso_pm_qty 1', me]),
           *on(sl(6), ['assign oso_pm_mode 0', me]), *on(sl(7), ['assign oso_pm_mode 1', me]),
-          *on(sl(8), ['assign oso_pm_qty :l1', me]),
+          *on_num(sl(8), 1, QTY_MAX + 1, 'oso_pm_qty', qty_set),
           *[x for i, q in enumerate(QTYS) for x in on(sl(9 + i), [f'assign oso_pm_qty {q}', me])],
           *on(sl(14), ['assign oso_pm_qty 999999', me]),
           *on(sl(15), ['assign :l3 4', 'try_begin', 'eq oso_pm_tab 1', 'assign :l3 5', ELSE, 'eq oso_pm_row 2', 'assign :l3 12', 'end_try', 'call_script oso_pm_plan :l3', me]),
@@ -2177,27 +2199,61 @@ def ui_kit(mesh, text, place, keep):
                 'assign :l20 reg4', 'assign :l21 reg5', 'assign :l22 reg1', 'assign :l23 reg2',
                 *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
 
-    def tbutton(q, x, y, slot):          # 글자 버튼(작은 수량·금액 버튼)
-        return [f'create_button_overlay reg20 qstr_oso_{q} 0', *place(x, y), *keep(slot)]
+    def tbutton(q, x, y, slot, w=None):  # 작은 버튼: 게임 버튼을 글자 길이에 맞춰 줄인 것(x = 왼쪽 끝, y = 같은 줄 글자의 y). 글자만 있는 버튼은 쓰지 않는다(A120)
+        w = w or max(56, 12 * len(TEXT_OF[q]) + 36)
+        return [f'create_game_button_overlay reg20 qstr_oso_{q}', f'position_set_x 1 {w}', f'position_set_y 1 {TB_H}', 'overlay_set_size reg20 1',
+                *place(x + w // 2, y + 13 - TB_H // 2), *keep(slot)]
 
     def gbutton(q, x, y, slot):
         return [f'create_game_button_overlay reg20 qstr_oso_{q}', *place(x, y), *keep(slot)]
 
     def panel(body):
-        # A35: 진한 테두리 + 어두운 갈색 불투명 판, 문구는 ptext(크림색). 2026-11-28 게임 내: 반투명 검은 판은 글씨가 안 보였고,
-        # 흰 판은 너무 밝았다(사용자). 글자 버튼은 판 위에 그려지므로 패널이 떠 있을 때는 본문 버튼을 만들지 않는다
-        plane = lambda x, y, w, h, color: [  # noqa: E731
-            f'create_mesh_overlay reg20 {mesh["mesh_white_plane"]}', f'position_set_x 1 {w * 50}', f'position_set_y 1 {h * 50}',
-            'overlay_set_size reg20 1', *place(x, y), f'overlay_set_color reg20 {color}', 'overlay_set_alpha reg20 255']
-        return [*plane(194, 214, 612, 292, PANEL_FRAME), *plane(200, 220, 600, 280, PANEL_FILL),
-                *body, *gbutton('ok', 380, 250, ok_s), *gbutton('cancel', 620, 250, cancel_s)]
+        # A121: 원본 예/아니오 팝업과 같은 판(message_window)·긴 버튼(longer_button). 글자·버튼이 판 위에 그려지도록 본문은 만들지 않는다
+        x, y, w, h = POPUP
+        return [f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}', f'position_set_x 1 {w * 1000 // 693}', f'position_set_y 1 {h * 1000 // 436}',
+                'overlay_set_size reg20 1', *place(x, y), *body,
+                *pbutton('ok', POPUP_OK_Y, ok_s), *pbutton('cancel', POPUP_CANCEL_Y, cancel_s)]
 
-    def ptext(q, x=500, y=360):
-        return [*text(q, x, y, TF_CENTER), f'overlay_set_color reg20 {PANEL_TEXT}']
+    def pbutton(q, y, slot):
+        w, h = POPUP_BTN
+        return [*image_button(mesh, place, 500 - w // 2, y, w, h), *keep(slot), *text(q, 500, y + h // 2 - 13, TF_CENTER)]
+
+    def ptext(q, x=500, y=POPUP_TEXT_Y):
+        return text(q, x, y, TF_CENTER)
 
     def on(slot, acts):
         return [f'troop_get_slot :l2 {STORE} {UI_SLOT + slot}', 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
     return reset, head, tbutton, gbutton, panel, on, ptext
+
+
+def image_button(mesh, place, x, y, w, h):
+    """longer_button 이미지 버튼: 몸통 왼쪽 아래 (x, y), 너비 w, 높이 h(실측 2026-11-30: 크기 1000 = 몸통 700 x 75, 몸통 아래가 기준점보다 2 아래).
+    y가 지역 변수면 2를 더한 값을 넣어 부른다."""
+    return [f'create_image_button_overlay reg20 {mesh["mesh_oso_button"]} {mesh["mesh_oso_button_down"]}',
+            f'position_set_x 1 {w * 1000 // 700}', f'position_set_y 1 {h * 1000 // 75}', 'overlay_set_size reg20 1', *place(x, y + 2 if isinstance(y, int) else y)]
+
+
+def ui_ext(mesh, text, place, keep):
+    """목록 줄 버튼과 숫자 입력칸(A120). row: 긴 버튼 + 왼쪽 정렬 글자(끝의 reg20 = 글자, 선택 색을 칠하는 곳).
+    num: 다섯 자리 이상이 들어갈 수 있으면 글자 상자(숫자 상자는 폭을 못 바꿔 네 자리까지만 보임), 아니면 숫자 상자. on_num: 그 이벤트."""
+    def row(q, x, y, w, slot):
+        return [*image_button(mesh, place, x - 15, y, w, ROW_H), *keep(slot), *text(q, x, y)]
+
+    def num(lo, hi, x, y, slot, val, w=100):
+        if isinstance(hi, int) and hi <= 10000:
+            return [f'create_number_box_overlay reg20 {lo} {hi}', *place(x, y - 5), *keep(slot), f'overlay_set_val reg20 {val}']
+        return ['create_simple_text_box_overlay reg20', f'position_set_x 1 {w}', 'position_set_y 1 900', 'overlay_set_size reg20 1', *place(x, y - 2), *keep(slot),
+                f'assign reg19 {val}', 'overlay_set_text reg20 qstr_oso_num']
+
+    def on_num(slot, lo, hi, val, acts):
+        # 글자 상자는 Enter나 바깥을 누를 때만 이벤트가 온다(실측). 화면을 다시 열면 함께 누른 버튼이 사라지므로 글자만 고친다
+        get = f'troop_get_slot :l2 {STORE} {UI_SLOT + slot}'
+        if hi <= 10000 and lo == 0:
+            return [get, 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
+        return [get, 'try_begin', '!eq :l2 -1', 'eq :l0 :l2', f'assign :l1 {val}',
+                'try_begin', 'str_is_integer 0', 'str_to_num :l1 0 0', 'end_try', f'val_clamp :l1 {lo} {hi}', *acts,
+                get, f'assign reg19 {val}', 'overlay_set_text :l2 qstr_oso_num', 'end_try']
+    return row, num, on_num
 
 
 def p2_presentations(cfg, mesh, text, place, keep):
@@ -2207,22 +2263,24 @@ def p2_presentations(cfg, mesh, text, place, keep):
     mk, ms = cfg['recruit']['wage_mul_knight'], cfg['recruit']['wage_mul_sergeant']
     ok_s, cancel_s = CONFIRM_SLOTS
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
+    row, num, on_num = ui_ext(mesh, text, place, keep)
 
     # ---------------- 모집소 (슬롯 40~52)
     me = f'start_presentation {RECRUIT}'
     ar_regs = [f'party_get_num_companions reg1 {SH}', 'assign reg2 oso_ar_target', 'assign reg3 oso_ar_day', 'assign reg4 oso_ar_min']
     ar_set = lambda k, lo, hi: [f'assign oso_ar_{k} :l1', f'val_clamp oso_ar_{k} {lo} {hi}', *ar_regs, 'str_store_string 1 qstr_oso_ar_state',  # noqa: E731
                                 f'troop_get_slot :l6 {STORE} {UI_SLOT + 57}', 'overlay_set_text :l6 1']
+    sel = lambda v, k: ['try_begin', f'eq oso_{v} {k}', 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try']  # noqa: E731
     rc = [*head('rc_title'), *reset(list(range(40, 60)) + [ok_s, cancel_s]),
           'call_script oso_recruit_calc', 'assign :l10 reg10', 'assign :l11 reg11', 'assign :l12 reg12', 'assign :l13 reg13',
-          'assign :l14 reg14', 'assign :l15 reg15',
+          'assign :l14 reg14', 'assign :l15 reg15', f'val_min :l14 {QTY_MAX}',
           'try_begin', 'ge :l14 1', 'store_add :l16 :l14 1', 'val_clamp oso_rc_qty 1 :l16', ELSE, 'assign oso_rc_qty 0', 'end_try',
           f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1',
           *text('hq_garrison', 560, 640),
           # 패널이 떠 있으면 본문을 만들지 않는다(2026-11-28 게임 내: 글자 버튼은 메시 판 위에 그려져 패널을 뚫고 보임)
           'try_begin', 'eq oso_confirm 0',
-          *gbutton('rc_knight', 150, 580, 40), *gbutton('rc_sergeant', 350, 580, 41),
-          *gbutton('rc_party', 620, 580, 42), *gbutton('rc_garrison', 840, 580, 43),
+          *gbutton('rc_knight', 150, 580, 40), *sel('rc_troop', 0), *gbutton('rc_sergeant', 350, 580, 41), *sel('rc_troop', 1),
+          *gbutton('rc_party', 620, 580, 42), *sel('rc_dest', 0), *gbutton('rc_garrison', 840, 580, 43), *sel('rc_dest', 1),
           'store_character_level :l17 :l10', 'str_store_troop_name 1 :l10', 'assign reg1 :l17', *text('rc_troop', 60, 515),
           'assign reg1 :l11', 'assign reg2 :l12', f'assign reg3 {mk}', 'try_begin', 'eq oso_rc_troop 1', f'assign reg3 {ms}', 'end_try',
           *text('rc_wage', 60, 485),
@@ -2232,18 +2290,17 @@ def p2_presentations(cfg, mesh, text, place, keep):
           'assign reg1 :l14', 'try_begin', 'eq :l15 1', *text('rc_max_funds', 60, 395),
           ELSE, 'eq :l15 2', *text('rc_max_party', 60, 395), ELSE, *text('rc_max_garrison', 60, 395), 'end_try',
           'try_begin', 'ge :l14 1',
-          *text('rc_qty', 60, 330), 'store_add :l16 :l14 1', 'create_number_box_overlay reg20 1 :l16', *place(140, 325),
-          'overlay_set_val reg20 oso_rc_qty', *keep(44),
-          *[x for i, q in enumerate(QTYS) for x in tbutton(f'qty_{q}', 360 + 70 * i, 330, 45 + i)],
-          *tbutton('rc_max', 360 + 70 * len(QTYS), 330, 50),
-          'store_mul :l18 :l12 oso_rc_qty', 'store_mul :l19 :l11 oso_rc_qty', 'assign reg1 :l18', 'assign reg2 :l19', *text('rc_total', 60, 280),
+          *text('rc_qty', 60, 330), *num(1, None, 130, 330, 44, 'oso_rc_qty'),
+          *[x for i, q in enumerate(QTYS) for x in tbutton(f'qty_{q}', 290 + 70 * i, 330, 45 + i)],
+          *tbutton('rc_max', 290 + 70 * len(QTYS), 330, 50),
+          'store_mul :l18 :l12 oso_rc_qty', 'store_mul :l19 :l11 oso_rc_qty', 'assign reg1 :l18', 'assign reg2 :l19', *text('rc_total', 60, 280), *keep(58),
           *gbutton('rc_go', 300, 24, 51),
           ELSE, *text('rc_none', 60, 330), 'end_try',
           # P15 자동 보충(슬롯 53~57)
           *text('ar_head', 60, 235), 'try_begin', 'eq oso_ar_on 1', *tbutton('ap_on', 700, 235, 53), 'overlay_set_color reg20 %d' % 0xAA2200, ELSE, *tbutton('ap_off', 700, 235, 53), 'end_try',
-          *text('ar_target', 60, 198), 'create_number_box_overlay reg20 1 10001', *place(300, 193), *keep(54), 'overlay_set_val reg20 oso_ar_target',
-          *text('ar_day', 400, 198), 'create_number_box_overlay reg20 0 1001', *place(590, 193), *keep(55), 'overlay_set_val reg20 oso_ar_day',
-          *text('ar_min', 690, 198), 'create_number_box_overlay reg20 0 10000001', *place(860, 193), *keep(56), 'overlay_set_val reg20 oso_ar_min',
+          *text('ar_target', 60, 198), *num(1, 10001, 265, 198, 54, 'oso_ar_target', 85),
+          *text('ar_day', 385, 198), *num(0, 1001, 550, 198, 55, 'oso_ar_day', 100),
+          *text('ar_min', 650, 198), *num(0, 10000001, 815, 198, 56, 'oso_ar_min', 115),
           *ar_regs, *text('ar_state', 60, 158), *keep(57),
           'call_script oso_garrison_wage', 'try_begin', 'eq reg1 0', *text('ar_wage', 60, 123), 'end_try',
           *gbutton('to_hq', 700, 24, 52),
@@ -2252,7 +2309,7 @@ def p2_presentations(cfg, mesh, text, place, keep):
                   'try_begin', 'eq oso_rc_dest 1', 'str_store_string 2 qstr_oso_rc_garrison_name', 'end_try',
                   'assign reg1 oso_rc_qty', 'assign reg2 oso_funds', 'store_mul :l18 :l12 oso_rc_qty', 'store_sub reg3 oso_funds :l18',
                   *ptext('rc_confirm'),
-                  'try_begin', 'eq oso_rc_dest 1', 'call_script oso_garrison_wage', 'eq reg1 0', 'assign reg1 reg2', *ptext('rc_wage_note', 500, 440),
+                  'try_begin', 'eq oso_rc_dest 1', 'call_script oso_garrison_wage', 'eq reg1 0', 'assign reg1 reg2', *ptext('rc_wage_note', 500, 500),
                   'end_try']),
           'end_try']
     rc_run = ['try_begin', 'key_clicked 1',
@@ -2261,13 +2318,15 @@ def p2_presentations(cfg, mesh, text, place, keep):
              'try_begin', 'eq oso_confirm 0',
              *on(40, ['assign oso_rc_troop 0', me]), *on(41, ['assign oso_rc_troop 1', me]),
              *on(42, ['assign oso_rc_dest 0', me]), *on(43, ['assign oso_rc_dest 1', me]),
-             *on(44, ['assign oso_rc_qty :l1', me]),
+             *on_num(44, 1, QTY_MAX + 1, 'oso_rc_qty', [
+                 'assign oso_rc_qty :l1', 'call_script oso_recruit_calc', 'assign :l11 reg11', 'assign :l12 reg12', 'val_min oso_rc_qty reg14',
+                 'store_mul reg1 :l12 oso_rc_qty', 'store_mul reg2 :l11 oso_rc_qty', f'troop_get_slot :l6 {STORE} {UI_SLOT + 58}', 'overlay_set_text :l6 qstr_oso_rc_total']),
              *[x for i, q in enumerate(QTYS) for x in on(45 + i, [f'assign oso_rc_qty {q}', me])],
              *on(50, ['assign oso_rc_qty 999999', me]),
              *on(51, ['try_begin', 'ge oso_rc_qty 1', 'assign oso_confirm 1', 'end_try', me]),
              *on(52, [f'start_presentation {HQ}']),
              *on(53, ['store_sub oso_ar_on 1 oso_ar_on', 'val_clamp oso_ar_on 0 2', me]),
-             *on(54, ar_set('target', 1, 10001)), *on(55, ar_set('day', 0, 1001)), *on(56, ar_set('min', 0, 10000001)),
+             *on_num(54, 1, 10001, 'oso_ar_target', ar_set('target', 1, 10001)), *on(55, ar_set('day', 0, 1001)), *on_num(56, 0, 10000001, 'oso_ar_min', ar_set('min', 0, 10000001)),
              ELSE,
              *on(ok_s, ['call_script oso_recruit_do', 'assign oso_confirm 0', me]),
              *on(cancel_s, ['assign oso_confirm 0', me]),
@@ -2284,10 +2343,10 @@ def p2_presentations(cfg, mesh, text, place, keep):
           *text('fn_upkeep', 60, 500),
           'try_begin', 'eq oso_suspended 0', *text('fn_ok', 60, 470), ELSE, *text('fn_susp', 60, 470), 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
           'call_script oso_op_cost', 'assign reg1 reg0', *text('fn_op', 60, 440),
-          *text('fn_in', 60, 410), *[x for i, a in enumerate(AMOUNTS) for x in tbutton(f'amt_{a}', 220 + 130 * i, 410, 70 + i)],
-          *tbutton('fn_all', 220 + 130 * len(AMOUNTS), 410, 74),
-          *text('fn_out', 60, 350), *[x for i, a in enumerate(AMOUNTS) for x in tbutton(f'amt_{a}', 220 + 130 * i, 350, 75 + i)],
-          *tbutton('fn_all', 220 + 130 * len(AMOUNTS), 350, 79),
+          *text('fn_in', 60, 410), *[x for i, a in enumerate(AMOUNTS) for x in tbutton(f'amt_{a}', 180 + 140 * i, 410, 70 + i, 130)],
+          *tbutton('fn_all', 180 + 140 * len(AMOUNTS), 410, 74, 90),
+          *text('fn_out', 60, 350), *[x for i, a in enumerate(AMOUNTS) for x in tbutton(f'amt_{a}', 180 + 140 * i, 350, 75 + i, 130)],
+          *tbutton('fn_all', 180 + 140 * len(AMOUNTS), 350, 79, 90),
           *gbutton('to_hq', 500, 24, 80),
           # 확인 패널: 실제로 옮겨질 금액(소지금·자금·상한으로 줄인 값)을 보인다
           ELSE, 'eq oso_confirm 2',
@@ -2371,6 +2430,13 @@ def build(src, out, cfg, layout=None):
     for m in ('mesh_load_window', 'mesh_checkbox_off', 'mesh_checkbox_on', 'mesh_white_plane'):
         if m not in mesh:
             raise PortError(f'입력에 {m}이 없다')
+
+    ML = read_lines(os.path.join(out, 'meshes.txt')); mb_, mt_ = split_tail(ML)
+    if int(mb_[0]) != len(mb_) - 1 or len(mesh) != len(mb_) - 1 or any(m in mesh for m, _ in MESHES):
+        raise PortError('meshes.txt 개수가 다르거나 OSO 메시가 이미 있다')
+    for m, res in MESHES:
+        mesh[m] = len(mb_) - 1; mb_.append(f'{m} 0 {res} ' + ' '.join(['0.000000'] * 6 + ['1.000000'] * 3))
+    mb_[0] = str(len(mb_) - 1); write_lines(os.path.join(out, 'meshes.txt'), mb_ + [''] * max(mt_, 1))
 
     # ---- 변수(배치 고정)
     n_in = len(N['var'])
