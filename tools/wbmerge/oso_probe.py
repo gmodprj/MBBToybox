@@ -79,7 +79,7 @@ T9A = [   # (준비 연산, 판정 조건)
      ['eq oso_lv_training 1', 'eq oso_build_fac 0']),
     # 12 유지비 부족 → 차감 없이 정지, 13 다음 정산에서 내고 해제
     (['assign oso_funds 10', 'call_script oso_settle'], ['eq oso_funds 10', 'eq oso_suspended 1']),
-    (['assign oso_funds 1000000', 'call_script oso_upkeep', 'assign :l59 reg0', 'call_script oso_settle', 'store_sub :l59 1000000 :l59', 'assign reg14 oso_funds', 'assign reg15 :l59'],
+    (['assign oso_funds 1000000', 'call_script oso_upkeep', 'assign :l59 reg0', 'call_script oso_op_cost', 'val_add :l59 reg0', 'call_script oso_settle', 'store_sub :l59 1000000 :l59', 'assign reg14 oso_funds', 'assign reg15 :l59'],
      ['eq oso_funds :l59', 'eq oso_suspended 0']),
 ]
 setr = [f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l46', f'troop_set_slot {ST} 702 10', f'troop_set_slot {ST} 501 10']
@@ -117,6 +117,32 @@ T9B = [
     # 11 완전 해산: 파티·구성 지움, 합계 보존
     ([f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0', f'troop_get_slot :l54 {ST} 500', f'troop_get_slot :l55 {ST} 700', f'troop_get_slot :l56 {ST} 501', f'party_get_num_companions :l57 {SH}',
       'val_sub :l57 :l47', 'assign reg14 :l57'], ['eq :l54 0', 'eq :l55 0', 'eq :l56 0']),
+]
+
+GM, MAXL = 'trp_mercenary_swordsman', 'trp_mercenary_armcrossbow'
+T13 = [
+    # 1 부상 5명 중 3명 해산 → 부상 2명 남음, 2 전부 해산
+    (['assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_funds 100000', 'call_script oso_validate 1', 'assign :l40 reg4',
+      f'call_script oso_dismiss :l40 -1', f'party_add_members {SH} :l40 20', f'party_wound_members {SH} :l40 5', f'party_get_num_companions :l41 {SH}',
+      'call_script oso_dismiss :l40 3', f'call_script oso_wounded {SH} :l40', 'assign :l42 reg0', f'call_script oso_healthy {SH} :l40', 'assign :l43 reg0',
+      f'party_get_num_companions :l44 {SH}', 'val_sub :l41 :l44'], ['eq :l42 2', 'eq :l43 15', 'eq :l41 3', 'eq oso_funds 100000']),
+    (['call_script oso_dismiss :l40 -1', f'call_script oso_healthy {SH} :l40', 'assign :l43 reg0', f'call_script oso_wounded {SH} :l40', 'val_add :l43 reg0'], ['eq :l43 0']),
+    # 3·4 인원순·병과순: 합계 보존, 첫 스택과 끝 스택 비교
+    ([f'party_get_num_companions :l41 {SH}', 'call_script oso_sort_garrison 1', f'party_get_num_companion_stacks :l45 {SH}', 'val_sub :l45 1',
+      f'party_stack_get_size :l46 {SH} 0', f'party_stack_get_size :l47 {SH} :l45', f'party_get_num_companions :l44 {SH}'], ['ge :l46 :l47', 'eq :l41 :l44']),
+    (['call_script oso_sort_garrison 2', f'party_stack_get_troop_id :l48 {SH} 0', 'troop_get_class :l49 :l48', f'party_stack_get_troop_id :l50 {SH} :l45', 'troop_get_class :l51 :l50',
+      f'party_get_num_companions :l44 {SH}', 'assign reg14 :l49', 'assign reg15 :l51'], ['eq :l49 2', 'eq :l51 1', 'eq :l41 :l44']),
+    # 5 훈련비: 궁병 대상 = 건강한 석궁병 수, 100명당 20 → 올림
+    (['assign oso_train_target 3', 'assign oso_train_minlv 0', 'assign :l52 oso_c_training_fee', 'assign oso_c_training_fee 20', 'call_script oso_train_cost', 'assign :l53 reg0', 'assign :l54 reg1',
+      f'call_script oso_healthy {SH} {MAXL}', 'assign :l55 reg0', 'store_mul :l56 :l55 20', 'val_add :l56 99', 'val_div :l56 100', 'assign reg14 :l54', 'assign reg15 :l53'],
+     ['eq :l54 :l55', 'eq :l53 :l56', 'gt :l53 0']),
+    # 6 훈련: 차감, 인원 보존  7 자금 부족: 차감 없음
+    (['assign oso_lv_training 1', 'assign oso_funds 1000', 'call_script oso_train', 'store_sub :l57 1000 oso_funds', f'party_get_num_companions :l44 {SH}'], ['eq :l57 :l53', 'eq :l41 :l44']),
+    (['assign oso_funds 1', 'call_script oso_train'], ['eq oso_funds 1']),
+    # 8 최소 레벨 63: 대상 0명, 비용 0, 훈련해도 병력 그대로(스택을 뺐다 넣음)
+    (['assign oso_train_target 0', 'assign oso_train_minlv 63', 'call_script oso_train_cost', 'assign :l54 reg1', 'call_script oso_train', f'party_get_num_companions :l44 {SH}',
+      f'call_script oso_healthy {SH} {GM}', 'assign reg14 reg0', 'assign oso_train_minlv 0', 'assign oso_c_training_fee :l52', 'assign oso_funds 1000000'],
+     ['eq :l54 0', 'eq :l41 :l44']),
 ]
 
 
@@ -204,6 +230,8 @@ options = [
       'party_stack_get_troop_id :l1 :l0 0', 'party_wound_members :l0 :l1 5', 'party_relocate_near_party :l0 p_snake_stronghold 1', 'end_try'] + op_state),
     ('gadd', 'OSO측정 30. 주둔군에 계열 맨 아래 병종 120명', ['call_script oso_validate 1', 'call_script oso_lines reg1', 'troop_get_slot :l0 trp_oso_store_1 260',
       'val_sub :l0 1', 'val_mul :l0 2', 'val_add :l0 261', 'troop_get_slot :l1 trp_oso_store_1 :l0', 'party_add_members p_snake_stronghold :l1 120']),
+    # P13 엔진 안 자동 판정: 해산(부상병부터)·정렬·훈련 대상·훈련비
+    ('t13', 'OSO측정 33. P13 자동 판정', t9(T13)),
     ('cko', 'OSO측정 31. CKO 소속으로', ['troop_set_slot trp_player 162 trp_player_knight', 'jump_to_menu menu_stronghold']),
     ('phx', 'OSO측정 32. 불사조 소속으로', ['troop_set_slot trp_player 162 trp_phoenix_knight', 'jump_to_menu menu_stronghold']),
 ]

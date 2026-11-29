@@ -985,11 +985,25 @@ def vm_p4_tests(out, cfg):
     vm.members = {sh: {pk: 50, ps: 80, xb: 100, sw: 100, rec: 120}, mp: {}}; vm.companions = {sh: 450}; vm.free = {mp: 1000}; vm.wounded = {}
     vm.run('oso_enforce_limit'); check(vm.members[mp] == {rec: 50}, '재건 중에도 반환(주둔군 관리 허용과 같음)')
     # 3. 정렬
-    setup({xb: 100, hero: 1, rec: 5, pk: 50, ps: 80}, {pk: 3, rec: 2}); vm.run('oso_sort_garrison')
+    setup({xb: 100, hero: 1, rec: 5, pk: 50, ps: 80}, {pk: 3, rec: 2}); vm.run('oso_sort_garrison', 0)
     order = list(vm.members[sh]); lv = [vm.level[t] for t in order[1:]]
     check(order[0] == hero and lv == sorted(lv, reverse=True) and vm.wounded[(sh, pk)] == 3 and vm.wounded[(sh, rec)] == 2,
           f'정렬(영웅 앞, 레벨 내림차순, 부상 보존) {[vm.N["trp"][t] for t in order]}')
     check(sum(vm.members[sh].values()) == 236, '정렬 뒤 인원 불변')
+    g = {xb: 100, hero: 1, rec: 5, pk: 50, ps: 80}; setup(g, {pk: 3}); vm.run('oso_sort_garrison', 1)
+    check(list(vm.members[sh]) == [hero, xb, ps, pk, rec] and vm.members[sh] == g and vm.wounded[(sh, pk)] == 3, f'인원순 {list(vm.members[sh])}')
+    setup({rec: 9, xb: 9, pk: 9, ps: 9}); vm.run('oso_sort_garrison', 1)
+    check([vm.level[t] for t in vm.members[sh]] == sorted((vm.level[t] for t in (rec, xb, pk, ps)), reverse=True), '인원이 같으면 레벨 높은 순')
+    setup(g, {pk: 3}); vm.cls = {xb: 1, rec: 0, pk: 2, ps: 2}; vm.run('oso_sort_garrison', 2)
+    check(list(vm.members[sh]) == [hero, pk, ps, rec, xb] and vm.wounded[(sh, pk)] == 3, f'병과순(기병·보병·궁병) {list(vm.members[sh])}')
+    # 3-2. 해산(A67): 부상병부터, 환급 없음
+    for n_, left, wl in ((3, 47, 5), (10, 40, 0), (-1, 0, 0), (999, 0, 0), (0, 50, 8)):
+        for first in (True, False):
+            setup({pk: 50, ps: 80}, {pk: 8, ps: 2}); vm.wounded_first = first; vm.s('oso_funds', 77); vm.run('oso_dismiss', pk, n_)
+            check(vm.members[sh].get(pk, 0) == left and vm.wounded.get((sh, pk), 0) == wl and vm.members[sh][ps] == 80 and vm.wounded[(sh, ps)] == 2
+                  and vm.g('oso_funds') == 77 and vm.regs[0] == 50 - left, f'해산 {n_} {vm.members[sh]} {vm.wounded}')
+    setup({hero: 1, pk: 5}); vm.run('oso_dismiss', hero, 1); check(vm.members[sh] == {hero: 1, pk: 5}, '영웅은 해산하지 않음')
+    setup({pk: 5}); vm.run('oso_dismiss', 0, 1); vm.run('oso_dismiss', rec, 5); check(vm.members[sh] == {pk: 5} and not vm.msgs, '없는 병종이면 아무것도 안 함')
     # 4. 화면
     def load():
         vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[O.GARRISON][0])
@@ -1011,6 +1025,21 @@ def vm_p4_tests(out, cfg):
     check(len([t for t in txts if '명 (부상' in t]) == len([t for t in many if vm.level[t] >= 31]), '레벨 31 이상 필터')
     setup({xb: 100, rec: 5, pk: 50}); vm.s('oso_gs_filter', 0); load(); vm.ops(P[O.GARRISON][2], ov(gs(6)))
     check([vm.level[t] for t in vm.members[sh]] == sorted([vm.level[t] for t in vm.members[sh]], reverse=True), '정렬 버튼')
+    E = P[O.GARRISON][2]; ss = lambda k: vm.tslots.get((T[O.STORE], k), 0)  # noqa: E731
+    load(); vm.ops(E, ov(gs(25))); check(list(vm.members[sh]) == [xb, pk, rec], '인원순 버튼')
+    vm.cls = {xb: 1, rec: 0, pk: 2}; load(); vm.ops(E, ov(gs(9))); check(list(vm.members[sh]) == [pk, rec, xb], '병과순 버튼')
+    txts = load(); check('병종 줄을 누르면 해산할 병종으로 고릅니다.' in txts and ov(gs(24)) == -1, '고르기 전 안내')
+    vm.ops(E, ov(gs(12))); txts = load(); check(ss(O.GS_SEL) == xb and 'trp_mercenary_armcrossbow' in ' '.join(x for x in txts if x.startswith('해산:')) and ov(gs(24)) != -1, f'줄 고르기 {txts}')
+    vm.ops(E, ov(gs(21))); load(); vm.ops(E, ov(gs(24))); check(vm.g('oso_confirm') == 11, '해산 → 확인 패널')
+    txts = load(); check('trp_mercenary_armcrossbow 5명을 해산합니다 (부상병부터).^되돌릴 수 없고 돌려받는 돈도 없습니다.' in txts and ov(gs(24)) == -1, f'패널 {txts}')
+    vm.ops(E, vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[1])]); check(vm.g('oso_confirm') == 0 and vm.members[sh][xb] == 100, '취소')
+    load(); vm.ops(E, ov(gs(24))); load(); vm.ops(E, vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[0])]); check(vm.members[sh][xb] == 95 and vm.g('oso_confirm') == 0, '확인 → 5명 해산')
+    load(); vm.ops(E, ov(gs(23))); load(); vm.ops(E, ov(gs(24))); load(); vm.ops(E, vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[0])])
+    check(xb not in vm.members[sh] and '병종 줄을 누르면 해산할 병종으로 고릅니다.' in load(), '전부 해산하면 선택이 풀림')
+    setup({hero: 1, pk: 5}); load(); vm.ops(E, ov(gs(10))); txts = load(); check(ss(O.GS_SEL) == hero and ov(gs(24)) == -1 and '병종 줄을 누르면 해산할 병종으로 고릅니다.' not in txts, '영웅을 고르면 해산 버튼 없음')
+    many2 = {t: 3 for t in range(T['trp_rav_recruit'], T['trp_rav_recruit'] + 12)}; setup(many2); vm.s('oso_gs_page', 1); load(); vm.ops(E, ov(gs(11)))
+    check(ss(O.GS_SEL) == list(many2)[11], '둘째 쪽 줄 고르기')
+    setup({xb: 100, rec: 5, pk: 50}); vm.s('oso_gs_page', 0)
     load(); vm.ops(P[O.GARRISON][2], ov(gs(7)))
     check(vm.closed and vm.jumped == [O.MENU] and vm.tslots.get((T[O.STORE], O.EXCHANGE_REQ_SLOT)) == 1 and vm.screen is None, '교환 화면 버튼: 요청 + 메뉴로')
     vm.ops(head)
@@ -1285,6 +1314,19 @@ def vm_p7_tests(out, cfg):
               f'훈련 대상 {target}: 뒤에 원래대로(부상 수 포함) {vm.members[sh]}')
     setup(training=1); vm.cls = dict(cls); vm.members[sh] = {cav: 5}; vm.s('oso_train_target', 2)
     vm.day = 12; vm.ops(daily_trig); check(len(vm.xp) == 2 and vm.xp[0][1] == xpl, '매일 처리가 훈련 대상을 씀(2일)')
+    # 2-2. 최소 레벨(A69)과 훈련비(A68)
+    lo, hi = sorted((inf, arc), key=lambda t: vm.level[t]); assert vm.level[lo] < vm.level[hi]
+    for target, minlv, want in ((0, vm.level[hi], {hi, cav, hero} if vm.level[cav] >= vm.level[hi] else {hi, hero}), (3, vm.level[arc] + 1, {hero}), (3, vm.level[arc], {arc, hero}), (0, 0, {inf, cav, arc, hero})):
+        setup(training=2); vm.cls = dict(cls); g = {inf: 20, cav: 10, arc: 15, hero: 1}; vm.members[sh] = dict(g); vm.wounded = {(sh, inf): 4, (sh, cav): 2}
+        vm.s('oso_train_target', target); vm.s('oso_train_minlv', minlv); vm.run('oso_train')
+        check(set(vm.xp_members[0]) == want and vm.members[sh] == g and vm.wounded[(sh, inf)] == 4 and not vm.members.get(tp), f'최소 레벨 {target},{minlv}: {set(vm.xp_members[0])} != {want}')
+    setup(training=2, funds=100); vm.cls = dict(cls); vm.members[sh] = {inf: 250, cav: 10, hero: 1}; vm.wounded = {(sh, inf): 9}; vm.s('oso_train_target', 1); vm.s('oso_c_training_fee', 20)
+    vm.run('oso_train_cost'); check((vm.regs[0], vm.regs[1]) == (49, 241), f'훈련비 241명 x 20/100 올림 = 49 ({vm.regs[0]}, {vm.regs[1]})')
+    vm.run('oso_train'); check(len(vm.xp) == 1 and vm.g('oso_funds') == 51 and vm.g('oso_wk_out') == 49, '훈련비 차감·장부'); vm.run('oso_train')
+    vm.run('oso_train'); check(len(vm.xp) == 2 and vm.g('oso_funds') == 2 and any('훈련비 49 데나르가 모자라' in m for m in vm.msgs), '모자라면 차감도 훈련도 없음')
+    vm.ops(P[O.TRAINING][0]); check('오늘 훈련 대상 241명, 훈련비 49 데나르 (기사단 자금)' in [o[1] for o in vm.overlays.values()], '훈련 화면 훈련비')
+    vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 10), 99); check(vm.g('oso_train_minlv') == 63, '최소 레벨 숫자 상자(자름)'); check('오늘 훈련 대상 0명, 훈련비 0 데나르 (기사단 자금)' in [o[1] for o in vm.overlays.values()], '최소 레벨을 바꾸면 훈련비 줄 갱신')
+    setup(training=2, funds=0); vm.members[sh] = {inf: 250}; vm.run('oso_train'); check(len(vm.xp) == 1 and vm.g('oso_funds') == 0, '기본 0이면 무료')
     # 3. 자동 승급(A45): 원본 계열 단계 표에서 낮은 레벨부터, 하루 한 단계
     vm.run('oso_lines', dk); n = vm.tslots[(T[O.STORE], O.LINE_SLOT)]
     edges = [(vm.tslots[(T[O.STORE], O.LINE_SLOT + 1 + 2 * j)], vm.tslots[(T[O.STORE], O.LINE_SLOT + 2 + 2 * j)]) for j in range(n)]
@@ -1790,13 +1832,13 @@ def vm_p9_tests(out, cfg):
         return [o[1] for o in vm.overlays.values() if o[1]]
     world(vm, pk); tx = load(); check('기록이 없습니다.' in tx and '최근 0건 (1/1쪽)' in tx and ov(0) == ov(1) == -1, f'기록 없음 {tx}')
     for k in sorted(O.LOG_KINDS.values()):
-        vm.day = k; a = 2 if 8 <= k <= 10 else pk if k in (1, 4, 5, 6, 7, 13) else 0
+        vm.day = k; a = 2 if 8 <= k <= 10 else pk if k in (1, 4, 5, 6, 7, 13, 24) else 0
         vm.run('oso_log', k, a, 3, 400)
     n = len(O.LOG_KINDS); tx = load()
     check(f'최근 {n}건 (1/2쪽)' in tx and tx.index('23일: 기사단 순찰대 재편성 대기') < tx.index('22일: 기사단 순찰대 기본 인원 3명으로 변경') and ov(0) == -1 and ov(1) != -1, f'최근 순서 {tx}')
-    check('9일: 훈련장 3등급 완공' in tx and '13일: trp_phoenix_knight 3명으로 자동 승급, 400 데나르' in tx and '11일: 시설 유지비 400 데나르 정산' in tx, f'문구 {tx}')
+    check('10일: 훈련장 3등급 공사 취소, 400 데나르 환불' in tx and '13일: trp_phoenix_knight 3명으로 자동 승급, 400 데나르' in tx and '11일: 시설 유지비 400 데나르 정산' in tx, f'문구 {tx}')
     vm.ops(P[2], ov(1)); tx = load(); check(f'최근 {n}건 (2/2쪽)' in tx and '1일: trp_phoenix_knight 3명 모집, 400 데나르' in tx and '2일: 입금 400 데나르' in tx and ov(1) == -1, f'2쪽 {tx}')
-    check('5일: trp_phoenix_knight 400명 변환에 보석 3개 사용' in tx, '보석 문구'); vm.ops(P[2], ov(0)); check('최근 23건 (1/2쪽)' in load(), '이전 쪽')
+    check('5일: trp_phoenix_knight 400명 변환에 보석 3개 사용' in tx, '보석 문구'); vm.ops(P[2], ov(0)); check(f'최근 {n}건 (1/2쪽)' in load() and '24일: 주둔군 trp_phoenix_knight 3명 해산' in load(), '이전 쪽')
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
     tx = load(); check('최근 30건 (1/2쪽)' in tx and '139일: 입금 139 데나르' in tx and '125일: 입금 125 데나르' in tx and '124일: 입금 124 데나르' not in tx, f'30건 순환 {tx[:4]}')
