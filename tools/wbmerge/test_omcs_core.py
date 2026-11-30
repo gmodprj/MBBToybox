@@ -37,6 +37,10 @@ def check(c, m):
 
 class VM(TO.VM):
     def run(self, name, *args):
+        if name == 'lift_siege':
+            self.parties[self.ix(args[0])]['slots'][O.BESIEGED_SLOT] = -1; self.lifted = getattr(self, 'lifted', 0) + 1; return
+        if name == 'village_set_state':
+            self.parties[self.ix(args[0])]['slots'][35] = args[1]; return
         if name == 'give_center_to_lord':
             self.given.append((self.ix(args[0]), self.ix(args[1]))); self.parties[self.ix(args[0])]['slots'][7] = self.ix(args[1]); return
         super().run(name, *args)
@@ -266,7 +270,7 @@ def ui_tests(out):
     # 수치 설정
     w.new(); vm.files = {}; vm.tslots[(vm.trp[O.STORE], O.CFG_PAGE_SLOT)] = 0
     for pg in range(5):
-        t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/6쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
+        t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/7쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
         vm.ops(S[U.CONFIG][2], ov(O.CFG_UI), 33); check(vm.g(f'omcs_c_r{pg}_base') == 33 and vm.files['omcsconfig'][f'r{pg} base'] == 33, '설정 값 저장')
         if pg < 4:
             vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 21))

@@ -118,6 +118,9 @@
   "omcs_gr_src",
   "omcs_gr_page",
   "omcs_gr_pick",
-  "omcs_gr_mod"
+  "omcs_gr_mod",
+  "omcs_c_sg_need",
+  "omcs_c_sg_assault",
+  "omcs_c_sg_hours"
  ]
 }

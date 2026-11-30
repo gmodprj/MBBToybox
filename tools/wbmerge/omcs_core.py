@@ -66,8 +66,8 @@ def scripts():
                          'try_begin', 'gt :l2 0', 'party_is_active :l2', 'party_get_template_id :l6 :l2', f'eq :l6 {PT}', f'party_slot_eq :l2 {BORN_SLOT} :l3',
                          'party_get_num_companion_stacks :l7 :l2', 'gt :l7 0', 'party_stack_get_troop_id :l8 :l2 0', 'eq :l8 :l4', 'assign :l5 1', 'end_try',
                          'assign reg0 :l5', 'assign reg1 :l2']
-    B['omcs_order_clear'] = ['store_script_param_1 :l0', *addr(':l1', ':l0', AB, AW), *[x for k in (A_CMD, A_TARGET, A_RADIUS, A_STATE, 27, 14, 28, 29, 30) for x in fset(S2, ':l1', k, '0')],
-                             'call_script omcs_army_ok :l0', 'try_begin', 'eq reg0 1', 'assign :l2 reg1', 'party_set_slot :l2 4 0', 'end_try']
+    B['omcs_order_clear'] = ['store_script_param_1 :l0', *addr(':l1', ':l0', AB, AW), *fget(':l5', S2, ':l1', A_PARTY), *fget(':l6', S2, ':l1', A_CMD), *fget(':l7', S2, ':l1', A_TARGET), *[x for k in (A_CMD, A_TARGET, A_RADIUS, A_STATE, 27, 14, 28, 29, 30, 33, 34) for x in fset(S2, ':l1', k, '0')],
+                             'call_script omcs_army_ok :l0', 'try_begin', 'eq reg0 1', 'assign :l2 reg1', 'party_set_slot :l2 4 0', 'end_try', 'call_script omcs_sg_off :l5 :l6 :l7']
     # 영주 신분 해제 <지휘관 번호>: 영지 회수, 슬롯·세력·파티(설계 9-5절)
     B['omcs_lord_release'] = [
         'store_script_param_1 :l0', f'store_add :l1 {C0} :l0', *addr(':l2', ':l0', CB, CW),
@@ -140,7 +140,7 @@ def scripts():
     B['omcs_validate'] = V
     # 동결(7-5절): 꺼짐·기사단장 상실·재건이면 영주가 아닌 군대를 요새(적대면 가장 가까운 우호 거점)로. 풀리면 대기
     B['omcs_tick'] = [
-        'call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', '!eq omcs_off 0', 'assign :l0 1', 'end_try', 'assign omcs_frozen :l0', 'call_script omcs_banner_all', 'call_script omcs_ai_scan',
+        'call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', '!eq omcs_off 0', 'assign :l0 1', 'end_try', 'assign omcs_frozen :l0', 'call_script omcs_banner_all', 'call_script omcs_ai_scan', 'call_script omcs_sg_scan',
         f'try_for_range :l1 0 {N_CMD}', *addr(':l2', ':l1', AB, AW), *fget(':l3', S2, ':l2', A_PARTY), 'gt :l3 0',
         'call_script omcs_army_ok :l1', 'eq reg0 1', *addr(':l4', ':l1', CB, CW), *fget(':l5', S1, ':l4', C_LORD), '!eq :l5 1',
         'party_get_battle_opponent :l6 :l3', '!gt :l6 0', *fget(':l7', S2, ':l2', A_FLAG), 'call_script omcs_fac_sync :l1 :l3',
