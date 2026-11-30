@@ -184,7 +184,7 @@ def scripts():
         ELSE, *fget(':l8', S1, ':l3', C_LORD), 'try_begin', 'eq :l8 1', 'call_script omcs_lord_release :l1', 'end_try',
         'try_begin', 'eq :l5 1', 'party_get_num_companions :l9 :l6', 'val_sub :l9 1', 'call_script omcs_party_home :l6', f'call_script oso_log {O.LOG_KINDS["cmd_disband"]} :l2 :l9 0', 'end_try',
         'try_begin', 'troop_get_slot :l10 :l2 8', 'gt :l10 0', 'party_is_active :l10', 'party_remove_prisoners :l10 :l2 1', 'end_try',
-        'troop_set_slot :l2 8 -1', 'troop_set_slot :l2 10 -1', 'troop_set_slot :l2 2 0',
+        'troop_set_slot :l2 8 -1', 'troop_set_slot :l2 10 -1', 'troop_set_slot :l2 2 0', 'call_script omcs_items_back :l1',
         f'try_for_range :l11 0 {CW}', 'store_add :l12 :l3 :l11', f'troop_set_slot {S1} :l12 0', 'end_try',
         *addr(':l13', ':l1', AB, AW), f'try_for_range :l11 0 {AW}', 'store_add :l12 :l13 :l11', f'troop_set_slot {S2} :l12 0', 'end_try', *fset(S2, ':l13', A_GROUP, '-1'),
         'end_try', 'end_try',
