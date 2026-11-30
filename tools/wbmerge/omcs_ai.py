@@ -41,7 +41,7 @@ def scripts(tactics):
     B['omcs_ai_scan'] = [
         'call_script omcs_mode', 'assign :l0 reg1', 'assign :l1 0', f'troop_set_slot {S3} {T_N} 0',
         # 스스로 움직이거나 명령을 받은 군대가 없으면 살피지 않는다
-        'assign :l30 0', f'try_for_range :l31 0 {C.N_CMD}', *army_of(':l31', ':l32'), *fget(':l33', S2, ':l32', C.A_PARTY), 'gt :l33 0', *fget(':l34', S2, ':l32', A_STANCE), *fget(':l35', S2, ':l32', C.A_CMD), 'val_add :l34 :l35', 'val_add :l30 :l34', 'end_try',
+        'assign :l30 omcs_co_scan', f'try_for_range :l31 0 {C.N_CMD}', *army_of(':l31', ':l32'), *fget(':l33', S2, ':l32', C.A_PARTY), 'gt :l33 0', *fget(':l34', S2, ':l32', A_STANCE), *fget(':l35', S2, ':l32', C.A_CMD), 'val_add :l34 :l35', 'val_add :l30 :l34', 'end_try',
         'try_begin', 'gt :l30 0',
         'try_for_parties :l2', f'!ge :l1 {T_MAX}', 'gt :l2 p_parties_end', 'party_is_active :l2', 'store_faction_of_party :l3 :l2', '!eq :l3 :l0', 'store_relation :l4 :l0 :l3', '!ge :l4 0',
         'party_get_attached_to :l5 :l2', '!ge :l5 0', 'party_get_num_companion_stacks :l6 :l2', 'gt :l6 0', 'party_get_template_id :l7 :l2', *[f'!eq :l7 {k}' for k in SAFE],
@@ -91,7 +91,7 @@ def scripts(tactics):
                          'try_begin', 'eq :l7 1', 'call_script omcs_enter :l1 :l4', ELSE, 'call_script omcs_release :l1', 'party_set_ai_behavior :l1 1', 'party_set_ai_object :l1 :l4', 'party_set_ai_initiative :l1 0', 'end_try']
     # 한 군대의 판단 <지휘관> <파티>. 명령이 없고 유지비 부족·동결·전투가 아닐 때만 부른다
     B['omcs_ai_step'] = [
-        'store_script_param :l0 1', 'store_script_param :l1 2', *army_of(':l0', ':l2'), 'call_script omcs_ai_power :l0 :l1', 'assign :l3 reg0', 'call_script omcs_ai_danger :l0 :l1 :l3', 'assign :l4 reg0', 'assign :l5 reg1', 'call_script omcs_at_home :l1', 'assign :l6 reg0', *fget(':l7', S2, ':l2', A_GOAL), *fget(':l8', S2, ':l2', A_OBJ),
+        'store_script_param :l0 1', 'store_script_param :l1 2', *army_of(':l0', ':l2'), 'call_script omcs_ai_power :l0 :l1', 'assign :l3 reg0', 'call_script omcs_gr_bonus :l0', 'val_mul :l3 reg0', 'val_div :l3 100', 'call_script omcs_ai_danger :l0 :l1 :l3', 'assign :l4 reg0', 'assign :l5 reg1', 'call_script omcs_at_home :l1', 'assign :l6 reg0', *fget(':l7', S2, ':l2', A_GOAL), *fget(':l8', S2, ':l2', A_OBJ),
         'party_get_num_companions :l9 :l1', 'val_sub :l9 1', 'assign :l10 0', 'party_get_num_companion_stacks :l11 :l1', 'try_for_range :l12 0 :l11', 'party_stack_get_num_wounded :l13 :l1 :l12', 'val_add :l10 :l13', 'end_try', 'val_sub :l9 :l10', 'val_mul :l9 100',
         *fget(':l14', S2, ':l2', A.A_TARGET_N), *fget(':l15', S2, ':l2', A_LOSS), 'assign :l16 100', *disp(':l15', 3, lambda k: [f'assign :l16 {MIN_PCT[k]}']), 'val_mul :l14 :l16', 'store_current_hours :l17',
         # 너무 오래 쫓은 적은 잠시 잊는다. 목표가 다른 부대로 바뀌었거나 사라졌으면 버린다

@@ -28,6 +28,7 @@ import omcs_ai as OI  # noqa: E402
 import omcs_gear as OG  # noqa: E402
 import omcs_siege as OS  # noqa: E402
 import omcs_lord as OL  # noqa: E402
+import omcs_group as OW  # noqa: E402
 import omcs_ui as OU  # noqa: E402
 import oso_patch as OSO  # noqa: E402
 
@@ -41,10 +42,10 @@ TMPS = ['trp_omcs_tmp_1', 'trp_omcs_tmp_2']
 PT = 'pt_omcs_army'
 P_ = OC.params(OSO.load_json(DEF_CONFIG))
 PX_ = OA.params()      # P26 설정(번호는 P25 변수 뒤)
-VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS + [f'omcs_c_{k}' for k, *_ in OI.params() if f'omcs_c_{k}' not in OI.VARS] + OI.VARS + OG.VARS + OS.VARS + OL.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
-P_ = P_ + PX_ + OI.params() + OS.params()
+VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS + [f'omcs_c_{k}' for k, *_ in OI.params() if f'omcs_c_{k}' not in OI.VARS] + OI.VARS + OG.VARS + OS.VARS + OL.VARS + OW.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
+P_ = P_ + PX_ + OI.params() + OS.params() + OW.params()
 BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
-SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES + OG.NAMES + OS.NAMES[:-1] + ['omcs_od_siege'] + OS.NAMES[-1:] + OL.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
+SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES + OG.NAMES + OS.NAMES[:-1] + ['omcs_od_siege'] + OS.NAMES[-1:] + OL.NAMES + OW.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
 CAMP_MENU, CAMP_BEFORE, CAMP_OPT = 'menu_camp_action', 'mno_action_retire', 'mno_omcs_camp'
 # 원본 game_start가 영주 구간에 넣는 초깃값(슬롯 → -1). 생성기가 원본과 같은지 확인한다
 INIT_SLOTS = [31, 32, 33, 30, 34, 8, 38, 154]
@@ -117,7 +118,10 @@ def build(src, out, layout=None, update_ranges=False, features=True):
     # ---- 스크립트: omcs_init, game_start·wse_savegame_loaded 끝에서 부른다
     amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
     amod.N['trp'] += CMDS + STORES + TMPS; amod.N['pt'] = list(N['pt']) + [PT]; amod.N['var'] = list(N['var']) + pads + nvars; amod.N['script'] = list(N['script']) + (SCRIPTS if features else SCRIPTS[:1])
-    texts = OU.all_texts(P_); amod.N['qstr'] = list(N['qstr']) + [f'qstr_omcs_{k}' for k, _ in texts]; amod.N['prsnt'] = list(N['prsnt']) + OU.NEW_PRSNT; amod.N['menu'] = list(N['menu']) + [OA.MENU]
+    texts = OU.all_texts(P_)
+    if len({k for k, _ in texts}) != len(texts):
+        raise PortError('문구 이름이 겹친다: %s' % sorted({k for k, _ in texts if [x for x, _ in texts].count(k) > 1}))
+    amod.N['qstr'] = list(N['qstr']) + [f'qstr_omcs_{k}' for k, _ in texts]; amod.N['prsnt'] = list(N['prsnt']) + OU.NEW_PRSNT; amod.N['menu'] = list(N['menu']) + [OA.MENU]
     asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
     L = read_lines(os.path.join(out, 'scripts.txt')); sb, stl = split_tail(L)
     if int(sb[1]) != len(N['script']):
@@ -131,7 +135,7 @@ def build(src, out, layout=None, update_ranges=False, features=True):
         sb[i + 1] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_load' if features else 'call_script omcs_init'], n))) + ' '
     sb += ['omcs_init -1', ' ' + ' '.join(block_tokens(asm(init_ops(), 'omcs_init'))) + ' ']
     if features:
-        bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N), **OD.scripts(), **OB.scripts(), **OI.scripts(OM.skill_ids(src, ['skl_tactics'])['skl_tactics']), **OG.scripts(src, amod.N), **OS.scripts(), **OL.scripts()}
+        bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N), **OD.scripts(), **OB.scripts(), **OI.scripts(OM.skill_ids(src, ['skl_tactics'])['skl_tactics']), **OG.scripts(src, amod.N), **OS.scripts(), **OL.scripts(), **OW.scripts(*(OM.skill_ids(src, ['skl_tactics', 'skl_leadership'])[k] for k in ('skl_tactics', 'skl_leadership')))}
         at = lambda n: next(k for k, x in enumerate(sb) if x.split() == [n, '-1']) + 1  # noqa: E731
         i = at('oso_daily'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_daily'], 'oso_daily'))) + ' '
         i = at('oso_settle'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_settle'], 'oso_settle'))) + ' '
