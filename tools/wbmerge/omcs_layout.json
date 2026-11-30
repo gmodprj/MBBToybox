@@ -98,6 +98,11 @@
   "omcs_lw_up",
   "omcs_al_flt",
   "omcs_al_page",
-  "omcs_cp_back"
+  "omcs_cp_back",
+  "omcs_od_cmd",
+  "omcs_od_kind",
+  "omcs_od_page",
+  "omcs_od_sel",
+  "omcs_od_rad"
  ]
 }

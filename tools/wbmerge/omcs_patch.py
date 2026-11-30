@@ -17,11 +17,13 @@ sys.path.insert(0, HERE)
 from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens  # noqa: E402
 from port_items import split_tail, PortError, KINDS  # noqa: E402
 from pf_settings import txt, font_ok  # noqa: E402
-from pf_hooks import assemble  # noqa: E402
+from pf_hooks import assemble, sym  # noqa: E402
 import omcs_ranges as RG  # noqa: E402
 import omcs_core as OC  # noqa: E402
 import omcs_cmd as OM  # noqa: E402
 import omcs_army as OA  # noqa: E402
+import omcs_order as OD  # noqa: E402
+import omcs_banner as OB  # noqa: E402
 import omcs_ui as OU  # noqa: E402
 import oso_patch as OSO  # noqa: E402
 
@@ -35,10 +37,10 @@ TMPS = ['trp_omcs_tmp_1', 'trp_omcs_tmp_2']
 PT = 'pt_omcs_army'
 P_ = OC.params(OSO.load_json(DEF_CONFIG))
 PX_ = OA.params()      # P26 설정(번호는 P25 변수 뒤)
-VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
+VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
 P_ = P_ + PX_
 BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
-SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
+SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
 CAMP_MENU, CAMP_BEFORE, CAMP_OPT = 'menu_camp_action', 'mno_action_retire', 'mno_omcs_camp'
 # 원본 game_start가 영주 구간에 넣는 초깃값(슬롯 → -1). 생성기가 원본과 같은지 확인한다
 INIT_SLOTS = [31, 32, 33, 30, 34, 8, 38, 154]
@@ -125,10 +127,12 @@ def build(src, out, layout=None, update_ranges=False, features=True):
         sb[i + 1] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_load' if features else 'call_script omcs_init'], n))) + ' '
     sb += ['omcs_init -1', ' ' + ' '.join(block_tokens(asm(init_ops(), 'omcs_init'))) + ' ']
     if features:
-        bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N)}
+        bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N), **OD.scripts(), **OB.scripts()}
         at = lambda n: next(k for k, x in enumerate(sb) if x.split() == [n, '-1']) + 1  # noqa: E731
         i = at('oso_daily'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_daily'], 'oso_daily'))) + ' '
         i = at('oso_settle'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_settle'], 'oso_settle'))) + ' '
+        i = at(OB.MESH_SCRIPT); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(OB.mesh_hook(o, lambda x: sym(x, N, amod.kinds), asm))) + ' '
+        i = at(OD.JOIN_SCRIPT); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(OD.join_hook(o, lambda x: sym(x, N, amod.kinds), asm))) + ' '
         # 우리 군대를 만나면(전투 중이 아니고 적대가 아니면) 만남 메뉴로
         i = at('game_event_party_encounter'); o, _ = parse_block(sb[i].split(), 0)
         meet = ['try_begin', '!ge g_encountered_party_2 0', f'eq g_encountered_party_template {PT}', 'ge g_encountered_party_relation 0', f'jump_to_menu {OA.MENU}', 'end_try']
