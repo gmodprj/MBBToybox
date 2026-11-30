@@ -16,6 +16,7 @@ N_WPN, N_SLOT = 9, 9
 SLOTS = ['무기 1', '무기 2', '무기 3', '무기 4', '투구', '갑옷', '신발', '장갑', '군마']
 TAB_N, TAB, LIST_N, LIST = 199, 200, 1499, 1500          # tmp_1 슬롯: 묶음의 아이템 수와 값이 큰 순서, 지금 쪽의 후보 수와 후보
 COLS, ROWS = 6, 4
+SEL, GOLD = 0xFFB01010, 0xFFE0B040                       # 고른 칸 글자, 고른 후보 테두리
 PAGE = COLS * ROWS
 IMOD = [0] + list(reversed(IM.AUTO_ORDER))               # 고를 수 있는 접두사(나쁜 것 제외), 값 배율이 낮은 것부터
 REQ = {'masterwork': 4, 'strong': 2, 'champion': 2}      # 접두사가 더하는 요구 능력치
@@ -123,7 +124,7 @@ def scripts(src, N):
         'troop_get_inventory_slot :l13 :l1 omcs_gr_slot', 'try_begin', 'gt :l13 0', 'call_script omcs_gear_back :l1 omcs_gr_slot', 'assign :l20 reg0', 'end_try',
         'assign :l21 :l1', 'assign :l23 omcs_gr_slot', 'try_begin', 'eq :l20 0', 'assign :l21 :l11', 'assign :l23 :l12', ELSE, 'assign :l19 1', 'end_try',
         'assign :l5 :l14', 'assign :l6 :l15', 'assign :l7 :l16', 'assign :l8 :l17', *put, 'end_try',
-        'try_begin', 'eq :l19 1', 'str_store_troop_name 1 :l1', 'assign reg1 :l2', 'display_message qstr_omcs_gr_done 4474111', 'assign omcs_gr_pick -1', 'assign omcs_gr_mod 0', 'end_try', 'end_try', 'assign reg0 :l19']
+        'try_begin', 'eq :l19 1', 'str_store_troop_name 1 :l1', 'assign reg1 :l2', 'try_begin', 'eq omcs_gr_src 0', 'display_message qstr_omcs_gr_done 4474111', ELSE, 'display_message qstr_omcs_gr_done0 4474111', 'end_try', 'assign omcs_gr_pick -1', 'assign omcs_gr_mod 0', 'end_try', 'end_try', 'assign reg0 :l19']
     # 벗기기 <지휘관> → reg0 사유(0 성공)
     B['omcs_gear_off'] = ['store_script_param_1 :l0', f'store_add :l1 {C0} :l0', 'call_script omcs_gear_check :l0', 'assign :l2 reg0', f'val_clamp omcs_gr_slot 0 {N_SLOT}', 'try_begin', 'eq :l2 0', 'troop_get_inventory_slot :l3 :l1 omcs_gr_slot',
                           'try_begin', '!gt :l3 0', 'assign :l2 19', ELSE, 'call_script omcs_gear_back :l1 omcs_gr_slot', 'eq reg0 0', 'assign :l2 15', 'end_try', 'end_try', 'assign reg0 :l2']
@@ -152,15 +153,15 @@ def scripts(src, N):
 
 
 NAMES = ['omcs_kit', 'omcs_gear_tab', 'omcs_gear_price', 'omcs_gear_imod', 'omcs_gear_use', 'omcs_gear_check', 'omcs_gear_groups', 'omcs_gear_kind', 'omcs_gear_sel', 'omcs_gear_item', 'omcs_gear_list', 'omcs_gear_back', 'omcs_gear_free', 'omcs_gear_put', 'omcs_gear_try', 'omcs_gear_do', 'omcs_gear_off', 'omcs_gear_rate', 'omcs_gear_auto', 'omcs_gear_next', 'omcs_gear_name']
-TEXTS = [('gr_done', '{s1}: 장비를 바꾸었습니다. (군사 예산 -{reg1} 디나르)'), ('gr_none', '비어 있음'), ('gr_pre', '{s4} {s1}')]
+TEXTS = [('gr_done', '{s1}: 장비를 바꾸었습니다. (군사 예산 -{reg1} 디나르)'), ('gr_done0', '{s1}: 장비를 바꾸었습니다.'), ('gr_none', '비어 있음'), ('gr_pre', '{s4} {s1}')]
 
 # ---- 화면
 SCREEN, UI, CF_GEAR, CF_AUTO = 'prsnt_omcs_gear', 1500, 29, 30
-U_CELL, U_ICON, U_BTN = UI + 10, UI + 40, UI + 70       # 왼쪽 칸 버튼 0~8, 후보 칸, 후보 그림, 그 밖
+U_CELL, U_ICON, U_BTN, U_ROW = UI + 10, UI + 40, UI + 70, UI + 80       # 왼쪽 칸 버튼 0~8, 후보 칸, 후보 그림, 그 밖
 UTEXTS = [('gr_title', '지휘관 장비'), ('gr_head', '{s1} ({s2})'), ('gr_cap', '장비 값 상한 {reg1} 디나르'), ('gr_cap0', '장비 값 상한 없음'), ('gr_rate', '장비 평가: {s1} (값 {reg1})'), ('gr_src0', '출처: 구입'), ('gr_src1', '출처: 소지품과 창고'), ('gr_kind', '{s1}'), ('gr_name', '{s5}'),
           *[(f'gr_s{i}', s) for i, s in enumerate(SLOTS)], *[(f'gr_g{i}', s) for i, s in enumerate(GN)], *[(f'gr_r{i}', s) for i, (s, _) in enumerate(RATES)], ('gr_off', '벗기기'), ('gr_auto', '계급 장비 구입'), ('gr_buy', '구입'), ('gr_give', '지급'),
           ('gr_page', '{reg1}/{reg2}쪽, {reg3}개'), ('gr_empty', '조건에 맞는 장비가 없습니다.'), ('gr_mod', '강화: {s1}'), ('gr_mod0', '없음'), ('gr_cost', '값 {reg1} 디나르'), ('gr_free', '가진 장비라 비용이 없습니다.'), ('gr_num', '{reg1}'), ('gr_ready', '바꿀 수 있습니다.'), ('gr_ok', '장비를 창고로 보냈습니다.'),
-          ('gr_cf', '{s1}: {s6} -> {s5}^군사 예산 {reg1} -> {reg2} 디나르^빠진 장비는 창고로 갑니다.'), ('gr_cfa', '{s1}: 장비 {reg3}칸을 계급 장비로 바꿉니다.^군사 예산 {reg1} -> {reg2} 디나르^빠진 장비 {reg4}개는 창고로 갑니다.'), *[(f'grw_{k}', v) for k, v in WHY.items()]]
+          ('gr_cf', '{s1}: {s6} -> {s5}^군사 예산 {reg1} -> {reg2} 디나르{s7}'), ('gr_cfg', '{s1}: {s6} -> {s5}^가진 장비를 지급합니다.{s7}'), ('gr_cfb', '^빠진 장비는 창고로 갑니다.'), ('gr_cfa', '{s1}: 장비 {reg3}칸을 계급 장비로 바꿉니다.^군사 예산 {reg1} -> {reg2} 디나르^빠진 장비 {reg4}개는 창고로 갑니다.'), *[(f'grw_{k}', v) for k, v in WHY.items()]]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in UTEXTS})
 
 
@@ -169,23 +170,25 @@ def presentation(mesh, place, text, keep, back):
     ok_s, cancel_s = O.CONFIRM_SLOTS; me = f'start_presentation {SCREEN}'; i_ = 'omcs_sel'; cell_m = mesh['mesh_inv_slot']; st = U_BTN + 9
     small = lambda sz=800: [f'position_set_x 1 {sz}', f'position_set_y 1 {sz}', 'overlay_set_size reg20 1']  # noqa: E731
     put = lambda x, y: ['position_set_x 1 ' + x, 'position_set_y 1 ' + y, 'overlay_set_position reg20 1']  # noqa: E731
+    # 고른 후보: 옅은 금색 바탕과 테두리(전체 아이템 상점과 같은 방식, 흰 판 크기 1.0 = 20단위)
+    hl = lambda dx, dy, w, h, al=None: [f'create_mesh_overlay reg20 {mesh["mesh_white_plane"]}', f'overlay_set_color reg20 {GOLD}', *([f'overlay_set_alpha reg20 {al}'] if al else []), f'position_set_x 1 {w * 50}', f'position_set_y 1 {h * 50}', 'overlay_set_size reg20 1', f'store_add :l27 :l17 {dx}', f'store_add :l28 :l18 {dy}', *put(':l27', ':l28')]  # noqa: E731
     names = lambda reg, s, pre, n: [x for i in range(n) for x in ('try_begin', f'eq {reg} {i}', f'str_store_string {s} qstr_oso_omcs_{pre}{i}', 'end_try')]  # noqa: E731
     pre1 = lambda reg: ['str_store_string 1 qstr_oso_omcs_gr_mod0', *[x for i, m in enumerate(IM.IMODS) if m[1] for x in ('try_begin', f'eq {reg} {i}', f'str_store_string 1 qstr_uis_pre{i}', 'end_try')]]  # noqa: E731
     why = lambda reg, act: [x for w in WHY for x in ('try_begin', f'eq {reg} {w}', *act(w), 'end_try')]  # noqa: E731
-    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'close_item_details', 'call_script omcs_avail', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try', 'call_script omcs_validate', *reset([UI + k for k in range(80)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', 'val_clamp omcs_gr_src 0 2',
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'close_item_details', 'call_script omcs_avail', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try', 'call_script omcs_validate', *reset([UI + k for k in range(90)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', 'val_clamp omcs_gr_src 0 2',
           *C.addr(':l3', i_, C.CB, C.CW), *fget(':l4', S1, ':l3', C.C_STATE), 'assign :l30 0', 'try_begin', 'gt :l4 0', 'assign :l30 1', 'end_try', 'try_begin', 'eq :l30 0', f'start_presentation {back}', 'end_try', f'store_add :l31 {C0} {i_}', *text('omcs_gr_title', 500, 700, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', 'eq :l30 1', 'eq oso_confirm 0', f'call_script omcs_names {i_}', *text('omcs_gr_head', 50, 655), 'assign reg1 omcs_budget', *text('omcs_bg_now', 560, 655), f'call_script omcs_gear_check {i_}', 'try_begin', 'gt reg1 0', *text('omcs_gr_cap', 50, 622), ELSE, *text('omcs_gr_cap0', 50, 622), 'end_try',
           f'call_script omcs_gear_rate {i_}', 'assign :l5 reg0', 'assign :l6 reg1', *names(':l6', 1, 'gr_r', len(RATES)), 'assign reg1 :l5', *text('omcs_gr_rate', 560, 622)]
     for k in range(N_SLOT):
         y = 572 - 38 * k
-        ld += [*tbutton(f'omcs_gr_s{k}', 50, y, UI + k, 100), f'troop_get_inventory_slot :l7 :l31 {k}', 'assign :l8 0', 'try_begin', 'gt :l7 0', f'troop_get_inventory_slot_modifier :l8 :l31 {k}', 'end_try', 'call_script omcs_gear_name :l7 :l8', *text('omcs_gr_name', 165, y + 2), *small(), 'try_begin', f'eq omcs_gr_slot {k}', f'overlay_set_color reg20 {O.ROW_SEL}', 'end_try']
+        ld += [*tbutton(f'omcs_gr_s{k}', 50, y, UI + k, 100), f'troop_get_inventory_slot :l7 :l31 {k}', 'assign :l8 0', 'try_begin', 'gt :l7 0', f'troop_get_inventory_slot_modifier :l8 :l31 {k}', 'end_try', 'call_script omcs_gear_name :l7 :l8', 'try_begin', 'gt :l7 0', 'create_mesh_overlay_with_item_id reg20 :l7', *small(330), *place(176, y + 12), *keep(U_ROW + k), 'end_try', *text('omcs_gr_name', 200, y + 2), *small(), 'try_begin', f'eq omcs_gr_slot {k}', f'overlay_set_color reg20 {SEL}', 'end_try']
     ld += [*tbutton('omcs_gr_off', 50, 220, U_BTN), *tbutton('omcs_gr_auto', 165, 220, U_BTN + 1),
            'try_begin', 'eq omcs_gr_src 0', *text('omcs_gr_src0', 480, 580), ELSE, *text('omcs_gr_src1', 480, 580), 'end_try', *tbutton('omcs_ls_next', 690, 580, U_BTN + 2),
            f'call_script omcs_gear_list {i_}', 'assign :l10 reg0', 'assign :l11 reg1', *names('omcs_gr_kind', 1, 'gr_g', len(GN)), *text('omcs_gr_kind', 765, 580), 'try_begin', '!ge omcs_gr_slot 4', *tbutton('omcs_ls_next', 880, 580, U_BTN + 3), 'end_try',
            'try_begin', 'eq :l10 0', *text('omcs_gr_empty', 710, 420, O.TF_CENTER), 'end_try',
            f'try_for_range :l12 0 {PAGE}', f'store_add :l13 :l12 {LIST}', f'troop_get_slot :l14 {KTRP} :l13', 'ge :l14 0', 'call_script omcs_gear_item :l14', 'gt reg0 0', 'assign :l15 reg0', 'assign :l16 reg1', 'try_begin', 'eq omcs_gr_src 0', 'assign :l16 0', 'end_try',
            f'store_mod :l17 :l12 {COLS}', 'val_mul :l17 78', 'val_add :l17 480', f'store_div :l18 :l12 {COLS}', 'val_mul :l18 -74', 'val_add :l18 496',
-           f'create_image_button_overlay reg20 {cell_m} {cell_m}', *small(780), *put(':l17', ':l18'), f'store_add :l19 :l12 {O.UI_SLOT + U_CELL}', f'troop_set_slot {O.STORE} :l19 reg20', 'try_begin', 'eq :l14 omcs_gr_pick', 'overlay_set_color reg20 4292919376', 'end_try',
+           f'create_image_button_overlay reg20 {cell_m} {cell_m}', *small(780), *put(':l17', ':l18'), f'store_add :l19 :l12 {O.UI_SLOT + U_CELL}', f'troop_set_slot {O.STORE} :l19 reg20', 'try_begin', 'eq :l14 omcs_gr_pick', *hl(0, 0, 77, 69, 0x50), *hl(0, 0, 77, 3), *hl(0, 66, 77, 3), *hl(0, 0, 3, 69), *hl(74, 0, 3, 69), 'end_try',
            'create_mesh_overlay_with_item_id reg20 :l15', *small(620), 'store_add :l20 :l17 37', 'store_add :l21 :l18 40', *put(':l20', ':l21'), f'store_add :l19 :l12 {O.UI_SLOT + U_ICON}', f'troop_set_slot {O.STORE} :l19 reg20',
            'call_script omcs_gear_price :l15 :l16', 'assign reg1 reg0', *text('omcs_gr_num', 500, 500, O.TF_CENTER), *small(600), 'overlay_set_color reg20 4293451968', 'store_add :l21 :l18 2', *put(':l20', ':l21'), 'end_try',
            'try_begin', 'gt omcs_gr_page 0', *tbutton('gs_prev', 480, 235, U_BTN + 4), 'end_try', 'store_add reg1 omcs_gr_page 1', 'assign reg2 :l11', 'assign reg3 :l10', *text('omcs_gr_page', 710, 235, O.TF_CENTER), 'store_sub :l22 :l11 1', 'try_begin', '!ge omcs_gr_page :l22', *tbutton('gs_next', 870, 235, U_BTN + 5), 'end_try',
@@ -193,7 +196,7 @@ def presentation(mesh, place, text, keep, back):
            'try_begin', 'gt :l25 0', 'call_script omcs_gear_name :l25 :l26', *text('omcs_gr_name', 480, 192), 'try_begin', 'eq omcs_gr_src 0', *pre1('omcs_gr_mod'), *text('omcs_gr_mod', 480, 155), *tbutton('omcs_ls_next', 660, 155, U_BTN + 6), 'assign reg1 :l24', *text('omcs_gr_cost', 745, 155), ELSE, *text('omcs_gr_free', 480, 155), 'end_try', 'end_try',
            'try_begin', 'eq :l23 0', *text('omcs_gr_ready', 500, 95, O.TF_CENTER), *keep(st), 'try_begin', 'eq omcs_gr_src 0', *gbutton('omcs_gr_buy', 300, 24, U_BTN + 7), ELSE, *gbutton('omcs_gr_give', 300, 24, U_BTN + 7), 'end_try', ELSE, *why(':l23', lambda w: [*text(f'omcs_grw_{w}', 500, 95, O.TF_CENTER), *keep(st)]), 'end_try', *gbutton('omcs_ot_back', 700, 24, U_BTN + 8),
            ELSE, 'eq :l30 1', f'eq oso_confirm {CF_GEAR}', f'call_script omcs_gear_try {i_}', 'assign :l24 reg1', f'troop_get_inventory_slot :l7 :l31 omcs_gr_slot', 'assign :l8 0', 'try_begin', 'gt :l7 0', 'troop_get_inventory_slot_modifier :l8 :l31 omcs_gr_slot', 'end_try', 'call_script omcs_gear_name :l7 :l8', 'str_store_string_reg 6 5', 'call_script omcs_gear_item omcs_gr_pick', 'call_script omcs_gear_name reg0 reg1',
-           'str_store_troop_name 1 :l31', 'assign reg1 omcs_budget', 'store_sub reg2 omcs_budget :l24', *panel(ptext('omcs_gr_cf')),
+           'str_store_troop_name 1 :l31', 'assign reg1 omcs_budget', 'store_sub reg2 omcs_budget :l24', 'str_clear 7', 'try_begin', 'gt :l7 0', 'str_store_string 7 qstr_oso_omcs_gr_cfb', 'end_try', *panel(['try_begin', 'eq omcs_gr_src 0', *ptext('omcs_gr_cf'), ELSE, *ptext('omcs_gr_cfg'), 'end_try']),
            ELSE, 'eq :l30 1', f'eq oso_confirm {CF_AUTO}', f'call_script omcs_gear_auto {i_} 0', 'assign :l24 reg1', 'assign :l26 reg2', 'assign :l27 reg3', 'str_store_troop_name 1 :l31', 'assign reg1 omcs_budget', 'store_sub reg2 omcs_budget :l24', 'assign reg3 :l26', 'assign reg4 :l27', *panel(ptext('omcs_gr_cfa')), 'end_try']
     msg = [f'troop_get_slot :l5 {O.STORE} {O.UI_SLOT + st}']
     tell = lambda reg: why(reg, lambda w: [*msg, f'overlay_set_text :l5 qstr_oso_omcs_grw_{w}'])  # noqa: E731
@@ -208,7 +211,7 @@ def presentation(mesh, place, text, keep, back):
           ELSE, *on(ok_s, ['try_begin', f'eq oso_confirm {CF_AUTO}', f'call_script omcs_gear_auto {i_} 1', ELSE, f'call_script omcs_gear_do {i_}', 'end_try', 'assign oso_confirm 0', me]), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     # 마우스 올림: 게임 기본 정보창(왼쪽 칸은 낀 장비, 오른쪽은 후보)
     hv = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'assign :l2 -1', 'assign :l3 0', f'store_add :l31 {C0} {i_}',
-          *[x for k in range(N_SLOT) for x in ('try_begin', f'troop_slot_eq {O.STORE} {O.UI_SLOT + UI + k} :l0', f'troop_get_inventory_slot :l2 :l31 {k}', 'try_begin', 'gt :l2 0', f'troop_get_inventory_slot_modifier :l3 :l31 {k}', 'end_try', 'end_try')],
+          *[x for k in range(N_SLOT) for x in ('try_begin', f'troop_slot_eq {O.STORE} {O.UI_SLOT + U_ROW + k} :l0', f'troop_get_inventory_slot :l2 :l31 {k}', 'try_begin', 'gt :l2 0', f'troop_get_inventory_slot_modifier :l3 :l31 {k}', 'end_try', 'end_try')],
           f'try_for_range :l4 0 {PAGE}', 'assign :l5 0', *[x for b in (U_CELL, U_ICON) for x in (f'store_add :l6 :l4 {O.UI_SLOT + b}', 'try_begin', f'troop_slot_eq {O.STORE} :l6 :l0', 'assign :l5 1', 'end_try')], 'eq :l5 1', f'store_add :l6 :l4 {LIST}', f'troop_get_slot :l7 {KTRP} :l6', 'call_script omcs_gear_item :l7', 'assign :l2 reg0', 'assign :l3 reg1', 'try_begin', 'eq omcs_gr_src 0', '!eq :l7 omcs_gr_pick', 'assign :l3 0', 'end_try', 'end_try',
           'try_begin', 'gt :l2 0', 'try_begin', 'eq :l1 0', 'overlay_get_position 0 :l0', 'show_item_details_with_modifier :l2 :l3 0 100', ELSE, 'close_item_details', 'end_try', 'end_try']
     rn = ['try_begin', 'key_clicked 1', 'close_item_details', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {back}', 'end_try', 'end_try']
