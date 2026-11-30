@@ -73,11 +73,15 @@ FOES = ['store_faction_of_party :l5 :l4', f'store_relation :l6 :l5 {C.PSF}', '!g
 wipe = [f'troop_set_slot {S1} {cb(i) + k} 0' for i in range(3) for k in (10, 11, 12, GW.C_UPS)]
 spawn = lambda i, troop, n, slot: [f'troop_get_slot :l52 {S2} {ab(i)}', call('order_stop', i), call('release', ':l52'), f'party_relocate_near_party :l52 {SH} 4', 'set_spawn_radius 1', 'spawn_around_party :l52 pt_looters', 'assign :l53 reg0', 'party_clear :l53', f'party_add_members :l53 {troop} {n}', 'party_set_faction :l53 fac_outlaws', 'party_set_ai_behavior :l53 4', 'party_set_ai_object :l53 :l52', f'troop_set_slot {S3} {slot} :l53', call('order_set', i, 5, ':l53', 0)]  # noqa: E731
 win = [*wipe, *spawn(0, 'trp_looter', 60, 1100), say('이길 전투')]
-lose = [*wipe, *spawn(1, 'trp_dragon_knight', 400, 1101), say('질 전투')]
-mine = ['assign omcs_remote 1', f'troop_get_slot :l52 {S2} {ab(0)}', call('order_stop', 0), call('release', ':l52'), 'party_relocate_near_party :l52 p_main_party 1', call('order_set', 0, 1, 0, 0), 'set_spawn_radius 1', 'spawn_around_party p_main_party pt_looters', 'assign :l53 reg0', 'party_clear :l53', 'party_add_members :l53 trp_looter 20', 'party_set_faction :l53 fac_outlaws', 'party_set_ai_behavior :l53 4', 'party_set_ai_object :l53 p_main_party', *wipe, say('함께 싸울 전투')]
+lose = [*wipe, *spawn(3, 'trp_mercenary_swordsman', 260, 1101), f'troop_get_slot :l52 {S2} {ab(3)}', 'party_relocate_near_party :l52 p_main_party 2', 'party_relocate_near_party :l53 :l52 0', say('도울 전투')]
+mine = [*wipe, 'assign omcs_remote 1', f'troop_get_slot :l52 {S2} {ab(3)}', call('order_stop', 3), call('release', ':l52'), 'party_relocate_near_party :l52 p_main_party 1', call('order_set', 3, 1, 0, 0), 'set_spawn_radius 1', 'spawn_around_party p_main_party pt_looters', 'assign :l53 reg0', 'party_clear :l53', 'party_add_members :l53 trp_looter 80', 'party_set_faction :l53 fac_outlaws', 'party_set_ai_behavior :l53 4', 'party_set_ai_object :l53 p_main_party', *wipe, say('함께 싸울 전투')]
 stat = ['call_script omcs_validate', 'assign :l22 reg0', 'store_current_hours :l7', *rec(h=':l7', val=':l22', on='omcs_bt_on', pbo='omcs_pb_open', pbe='omcs_pb_enemy'), *[x for i in range(4) for x in (*[y for nm, k in (('st', 0), ('rank', 2), ('loyal', 8), ('exp', 10), ('win', 11), ('siege', 12), ('act', GW.C_ACT), ('ups', GW.C_UPS), ('sw', GW.C_SUM), ('sf', GW.C_SUM + 9)) for y in (*c_(i, k, ':l31'), *rec(**{f'{nm}{i}': ':l31'}))], f'troop_get_slot :l10 {S2} {ab(i)}', f'troop_get_slot :l11 {S2} {ab(i) + GW.A_OPEN}', f'troop_get_slot :l12 {S2} {ab(i) + GW.A_DEST}', 'assign :l13 -9', 'assign :l14 -9', 'assign :l15 -9', 'assign :l16 -9', 'try_begin', 'gt :l10 0', 'party_is_active :l10', 'party_get_num_companions :l13 :l10', 'party_get_battle_opponent :l14 :l10', 'party_get_attached_to :l15 :l10', f'party_get_slot :l16 :l10 {GW.JOIN_SLOT}', 'end_try', *rec(**{f'open{i}': ':l11', f'dest{i}': ':l12', f'n{i}': ':l13', f'opp{i}': ':l14', f'att{i}': ':l15', f'join{i}': ':l16'}))], say('기록')]
 prep = [*[x for i in range(3) for x in ready(i, 0)], *[x for i in range(3) for x in cs(i, 2, 0)], 'assign omcs_budget 5000000', say('승급 준비')]
 ADD = []
+# 정산마다 기록(store_3 1200~): 지휘관 x 10 + 결과, 무찌른 전투력, 시각, 플레이어 전투가 열려 있나. 열린 기록만
+LOGB = ['store_script_param :l100 1', 'store_script_param :l101 2', f'store_mul :l102 :l100 {C.AW}', f'val_add :l102 {C.AB + GW.A_OPEN}', f'troop_get_slot :l103 {S2} :l102', 'val_sub :l102 1', f'troop_get_slot :l104 {S2} :l102', 'try_begin', 'eq :l103 1', f'troop_get_slot :l105 {S3} 3200', 'store_mul :l106 :l105 4', 'val_add :l106 3201', 'store_mul :l107 :l100 10', 'val_add :l107 :l101', f'troop_set_slot {S3} :l106 :l107', 'val_add :l106 1', f'troop_set_slot {S3} :l106 :l104', 'val_add :l106 1', 'store_current_hours :l108', f'troop_set_slot {S3} :l106 :l108', 'val_add :l106 1', f'troop_set_slot {S3} :l106 omcs_pb_enemy', 'val_add :l105 1', 'val_min :l105 12', f'troop_set_slot {S3} 3200 :l105', 'end_try']
+stat += [f'troop_get_slot :l10 {S3} 3200', *rec(log_n=':l10'), *[x for k in range(8) for x in (*[f'troop_get_slot :l{11 + j} {S3} {3201 + 4 * k + j}' for j in range(4)], *rec(**{f'log{k}{q}': f':l{11 + j}' for j, q in enumerate(('who', 'dest', 'hour', 'pbe'))}))]]
+wipe += [f'troop_set_slot {S3} 3200 0']
 OPTS = [('auto', '1. 자동', auto), ('win', '2. 이길 전투', win), ('lose', '3. 질 전투', lose), ('mine', '4. 함께 싸울 전투', mine), ('stat', '5. 기록', stat), ('prep', '6. 승급 준비', prep)]
 src, out = sys.argv[1], sys.argv[2]
 assert os.sep + 'modules' + os.sep not in os.path.abspath(out).lower() + os.sep
@@ -102,7 +106,8 @@ def menus(L):
 
 def scripts(L):      # omcs_tick 앞에
     i = next(k for k, x in enumerate(L) if x.split() == ['omcs_tick', '-1']) + 1; ops, _ = parse_block(L[i].split(), 0)
-    L[i] = ' ' + ' '.join(block_tokens(assemble(ADD, amod, 'tick') + ops)) + ' '; return L
+    L[i] = ' ' + ' '.join(block_tokens(assemble(ADD, amod, 'tick') + ops)) + ' '
+    i = next(k for k, x in enumerate(L) if x.split() == ['omcs_bt_settle', '-1']) + 1; ops, _ = parse_block(L[i].split(), 0); L[i] = ' ' + ' '.join(block_tokens(assemble(LOGB, amod, 'settle') + ops)) + ' '; return L
 
 
 def strings(L):

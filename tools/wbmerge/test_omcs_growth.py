@@ -153,6 +153,12 @@ def battle_tests(vm):
     g = G(vm); e = g.foe(30, n=100); g.see(g.p, e); g.kill(e, 100); g.round(g.p, e); vm.parties[g.p]['battle'] = e; vm.run('omcs_bt_tick'); check(g.rec()[0] == 1, '아직 전투 중'); vm.parties[g.p]['battle'] = -1; g.hours(); check(g.st() == (60, 100 * lv // 100 // 4, 0, 0) and g.rec() == (0, 0), f'중단 {g.st()}')
     g = G(vm); e = g.foe(30, n=100); g.see(g.p, e); g.kill(e, 8); g.round(g.p, e); vm.parties[g.p]['active'] = False; vm.run('omcs_bt_tick'); check(g.st()[0] == 57 and g.st()[2] == 0 and g.rec() == (0, 0), '군대를 잃으면 패배')
     g = G(vm); e = g.foe(30, n=100); g.see(g.p, e); g.round(g.p, e); g.w.c(0, C.C_STATE, 0); vm.run('omcs_bt_settle', 0, 1); check(g.w.c(0, M.C_WIN) == 0 and g.rec() == (0, 0), '빈 자리'); g = G(vm); g.w.a(0, W.A_DEST, 5000); vm.run('omcs_bt_settle', 0, 1); check(g.st() == (60, 0, 0, 0) and g.rec() == (0, 0), '열리지 않은 기록')
+    for d, res, want in ((50, 1, 1), (0, 1, 0), (50, 0, 0), (50, 2, 0), (199, 1, 1), (200, 1, 2)):
+        g = G(vm); g.w.a(0, W.A_OPEN, 1); g.w.a(0, W.A_DEST, d); vm.run('omcs_bt_settle', 0, res); check(g.st()[1] == want, f'작은 전투 {d} {res}: {g.st()}')
+    # 한쪽이 이미 전멸한 차례는 새 전투가 아니다
+    for side in (0, 1):
+        for who in (0, 1):
+            g = G(vm); e = g.foe(30, n=100); a, b = (g.p, e) if side == 0 else (e, g.p); t = (a, b)[who]; vm.members[t] = {}; vm.companions[t] = 0; g.see(a, b); check(vm.g('omcs_bt_on') == 0, f'전멸한 채 시작 {side} {who}'); g.round(a, b); vm.run('omcs_bt_end', (a, b)[1 - who], t); check(g.st() == (60, 0, 0, 0) and g.rec() == (0, 0), f'다시 정산하지 않음 {side} {who} {g.st()}')
     # 숙소
     for q, want in ((0, 100), (1, 110), (3, 130)):
         g = G(vm); vm.s('oso_lv_quarters', q); vm.s('oso_c_quarters_xpp', 10); g.w.a(0, W.A_OPEN, 1); g.w.a(0, W.A_DEST, 10000); vm.run('omcs_bt_settle', 0, 1); check(g.st()[1] == want, f'숙소 {q}: {g.st()}')
@@ -266,7 +272,7 @@ def ui_tests(out):
 
 
 # 다른 조건이 같은 결과를 내는 것
-EQ = {('omcs_bt_end', 12), ('omcs_bt_end', 23), ('omcs_bt_round', 17), ('omcs_bt_round', 28), ('omcs_bt_round', 48), ('omcs_bt_see', 8), ('omcs_bt_see', 19), ('omcs_bt_see', 32), ('omcs_bt_settle', 29), ('omcs_bt_tick', 5), ('omcs_dn_check', 16), ('omcs_exp', 98), ('omcs_exp', 108), ('omcs_loyal', 8), ('omcs_pb_end', 8), ('omcs_pb_end', 15), ('omcs_pb_end', 20), ('omcs_pb_end', 32), ('omcs_rk_check', 13), ('omcs_rk_cond', 27),
+EQ = {('omcs_bt_end', 12), ('omcs_bt_end', 23), ('omcs_bt_round', 17), ('omcs_bt_round', 28), ('omcs_bt_round', 48), ('omcs_bt_see', 8), ('omcs_bt_see', 19), ('omcs_bt_see', 32), ('omcs_bt_settle', 30), ('omcs_bt_tick', 5), ('omcs_dn_check', 16), ('omcs_exp', 98), ('omcs_exp', 108), ('omcs_loyal', 8), ('omcs_pb_end', 8), ('omcs_pb_end', 15), ('omcs_pb_end', 20), ('omcs_pb_end', 32), ('omcs_rk_check', 13), ('omcs_rk_cond', 27),
       *[('omcs_rk_cond', i) for i in (33, 58, 83, 108)], ('omcs_rk_down', 12), ('omcs_rk_down', 14), ('omcs_rk_down', 26), *[('omcs_rk_stats', i) for i in (5, 9, *range(104, 153, 6))], ('omcs_bt_round', 47)}
 
 
