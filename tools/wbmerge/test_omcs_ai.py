@@ -71,7 +71,7 @@ def scan_tests(vm):
         vm.run('omcs_ai_scan'); got = {g.d(AI.T_P + k): g.d(AI.T_C + k) for k in range(g.d(AI.T_N))}; check(got.get(e) == cat, f'갈래 {nm}: {got.get(e)}')
     g = G(vm); e = g.foe(31); vm.parties[g.t2]['slots'][7] = vm.parties[g.v]['slots'][7] = g.w.player; vm.run('omcs_ai_scan'); check(g.d(AI.T_C) == 2, '플레이어 영지')
     g = G(vm); vm.pos[g.t2] = vm.pos[g.v] = 900; e = g.foe(30); f = g.foe(34, fac=g.w.psf, typ=13); vm.run('omcs_ai_scan'); check(g.d(AI.T_C) == 3, '영주 부대 곁'); vm.pos[f] = 35; vm.run('omcs_ai_scan'); check(g.d(AI.T_C) == 1, '아군이 멀면 그 밖'); vm.pos[vm.mainp] = 28; vm.run('omcs_ai_scan'); check(g.d(AI.T_C) == 3, '플레이어 곁')
-    for nm, fn in [('중립', lambda e: vm.party_fac.update({e: ALLY})), ('거점 안', lambda e: vm.parties[e].update(att=g.t1)), ('농부', lambda e: vm.parties[e].update(pt=vm.N['pt'].index(AI.SAFE[0]))), ('상단', lambda e: vm.parties[e].update(pt=vm.N['pt'].index(AI.SAFE[1]))), ('사라짐', lambda e: vm.parties[e].update(active=False)), ('모두 부상', lambda e: vm.wounded.update({(e, g.w.sol): 10}))]:
+    for nm, fn in [('중립', lambda e: vm.party_fac.update({e: ALLY})), ('거점 안', lambda e: vm.parties[e].update(att=g.t1)), ('농부', lambda e: vm.parties[e].update(pt=vm.N['pt'].index(AI.SAFE[0]))), ('상단', lambda e: vm.parties[e].update(pt=vm.N['pt'].index(AI.SAFE[1]))), *[(f'우리 부대 {k}', lambda e, k=k: vm.parties[e].update(pt=vm.N['pt'].index(k))) for k in (C.PT, O.OP_PT, 'pt_stronghold_patrol')], ('사라짐', lambda e: vm.parties[e].update(active=False)), ('모두 부상', lambda e: vm.wounded.update({(e, g.w.sol): 10}))]:
         g = G(vm); e = g.foe(8); fn(e); vm.run('omcs_ai_scan'); check(g.d(AI.T_N) == 0, f'표에서 뺌 {nm}')
     g = G(vm); a, b, c, d = g.foe(8), g.foe(9), g.foe(11), g.foe(9, fac=FOE2); vm.run('omcs_ai_scan'); T = {g.d(AI.T_P + k): g.d(AI.T_G + k) for k in range(g.d(AI.T_N))}; w = g.power(a); check(T == {a: 4 * w, b: 4 * w, c: 4 * w, d: 4 * w}, f'무리 {T} {w}')
     vm.relation[(FOE, FOE2)] = vm.relation[(FOE2, FOE)] = -5; vm.run('omcs_ai_scan'); T = {g.d(AI.T_P + k): g.d(AI.T_G + k) for k in range(g.d(AI.T_N))}; check(T[a] == 3 * w and T[d] == w, '서로 적대하면 따로')
@@ -84,7 +84,7 @@ def best(g, i=0):
     vm = g.vm; s = g.w.a(i, AI.A_STANCE); p = g.n(i); my = g.power(p); ratio = {1: 130, 2: 100, 3: 80}[s]; now, best_, at = vm.hours, 0, -1
     for k in range(g.d(AI.T_N)):
         e, grp, cat = g.d(AI.T_P + k), g.d(AI.T_G + k), g.d(AI.T_C + k); d = abs(vm.pos[e] - vm.pos[p])
-        if grp * 100 > my * ratio or d > (AI.REACH_ATTACK[s] if cat == 1 else AI.REACH[cat]) or (e == g.w.a(i, AI.A_SKIP) and now < g.w.a(i, AI.A_SKIPT)):
+        if grp * 100 > my * ratio or d > (AI.REACH_ATTACK[s] if cat == 1 else AI.REACH[cat]) or (cat in (1, 3) and abs(vm.pos[e] - vm.pos[g.sh]) > 80) or (e == g.w.a(i, AI.A_SKIP) and now < g.w.a(i, AI.A_SKIPT)):
             continue
         m = AI.MULT[s][cat] * (2 if cat == g.w.a(i, AI.A_PRIO) else 1); sc = min(300, my * 100 // grp) * m // (d + 5) * 10
         if g.goal(i) == (1, e):
@@ -120,6 +120,13 @@ def pick_tests(vm):
     check(res == {1: False, 2: False, 3: True}, f'성향별 선택 {res}')
     for s, hit in ((1, True), (2, False), (3, False)):
         g = G(vm, s); vm.pos[g.t2] = vm.pos[g.v] = 900; g.foe(39, n=5); vm.run('omcs_ai_scan'); vm.run('omcs_ai_pick', 0, g.p, g.power(g.p)); check((vm.regs[0] >= 0) == hit, f'먼 적 {s}')
+    # 한계 거리: 적군 공격·아군 지원만, 쫓던 적이 넘어가면 놓아준다
+    for cat, pos, hit in ((1, 80, 1), (1, 81, 0), (3, 80, 1), (3, 81, 0), (0, 81, 1), (2, 81, 1)):
+        g = G(vm, 1); vm.pos[g.t2] = 81 if cat in (0, 2) else 900; vm.pos[g.v] = 900; vm.pos[vm.mainp] = pos if cat == 3 else 500; g.out(70)
+        if cat == 2:
+            vm.parties[g.t2]['slots'][7] = g.w.player
+        g.foe(pos, n=5); vm.run('omcs_ai_scan'); check(g.d(AI.T_C) == cat, f'한계 거리 갈래 {cat} {g.d(AI.T_C)}'); vm.run('omcs_ai_pick', 0, g.p, g.power(g.p)); check((vm.regs[0] >= 0) == bool(hit), f'한계 거리 {cat} {pos}')
+    g = G(vm, 1); vm.pos[g.t2] = vm.pos[g.v] = 900; g.out(78); e = g.foe(80, n=5); g.hours(1); a = g.goal(); vm.pos[e] = 81; g.hours(1); check(a == (1, e) and g.goal()[0] == 2, f'한계를 넘으면 돌아옴 {a} {g.goal()}')
     for s in (1, 2, 3):      # 상대할 전투력 경계
         g = G(vm, s); e = g.foe(8); vm.run('omcs_ai_scan'); grp = g.d(AI.T_G); r = {1: 130, 2: 100, 3: 80}[s]; need = -(-grp * 100 // r); vm.run('omcs_ai_pick', 0, g.p, need); a = vm.regs[0]; vm.run('omcs_ai_pick', 0, g.p, need - 1); check(a == 0 and vm.regs[0] == -1, f'전투력 경계 {s}')
     g = G(vm); vm.run('omcs_ai_power', 0, g.p); a = vm.regs[0]; tac = M.skill_ids(TC.SRC, ['skl_tactics'])['skl_tactics']; vm.skill = {tac: 10, tac & 0xFFFFFF: 10}; vm.run('omcs_ai_power', 0, g.p); check(vm.regs[0] == a * 130 // 100, f'전술 {vm.regs[0]} {a}'); vm.skill = {}
@@ -242,8 +249,8 @@ def main():
         print(f'[{k}] {n}'); f(vmof(out))
     print('[5] 화면'); ui_tests(out)
     print('[6] 변이'); quiet[0] = True; B = {**C.scripts(), **A.scripts(TC.SRC, N0), **D.scripts(), **AI.scripts(M.skill_ids(TC.SRC, ['skl_tactics'])['skl_tactics'])}; n0 = len(bad)
-    muts = [('omcs_ai_scan', f'!gt :l9 {AI.NEAR_SH}', 'eq 0 1', 0), ('omcs_ai_scan', f'!gt :l13 {AI.NEAR_C}', 'eq 0 1', 0), ('omcs_ai_scan', f'!gt :l10 {AI.NEAR_ALLY}', 'eq 0 0', 0), ('omcs_ai_scan', f'!eq :l7 {AI.SAFE[0]}', 'eq 0 0', 0), ('omcs_ai_scan', 'gt :l18 0', 'eq 0 0', 0), ('omcs_ai_scan', 'ge :l9 0', 'eq 0 0', 0), ('omcs_ai_scan', f'!ge :l1 {AI.T_MAX}', 'eq 0 0', 0), ('omcs_ai_scan', 'eq :l21 1', 'eq 0 0', 0),
-            ('omcs_ai_pick', '!gt :l19 :l13', 'eq 0 0', 1), ('omcs_ai_pick', '!gt :l22 :l23', 'eq 0 0', 1), ('omcs_ai_pick', 'eq :l20 0', 'eq 0 0', 1), ('omcs_ai_pick', 'val_mul :l24 2', 'assign :l99 0', 1), ('omcs_ai_pick', 'val_min :l25 300', 'assign :l99 0', 1), ('omcs_ai_pick', 'val_mul :l25 3', 'val_mul :l25 2', 1), ('omcs_ai_pick', 'ge :l27 :l33', 'eq 0 1', 1), ('omcs_ai_pick', '!eq :l28 :l0', 'eq 0 0', 1), ('omcs_ai_power', 'val_mul :l4 3', 'val_mul :l4 2', 1),
+    muts = [('omcs_ai_scan', f'!gt :l9 {AI.NEAR_SH}', 'eq 0 1', 0), ('omcs_ai_scan', f'!gt :l13 {AI.NEAR_C}', 'eq 0 1', 0), ('omcs_ai_scan', f'!gt :l10 {AI.NEAR_ALLY}', 'eq 0 0', 0), ('omcs_ai_scan', f'!eq :l7 {AI.SAFE[0]}', 'eq 0 0', 0), ('omcs_ai_scan', f'!eq :l7 {O.OP_PT}', 'eq 0 0', 0), ('omcs_ai_scan', 'gt :l18 0', 'eq 0 0', 0), ('omcs_ai_scan', 'ge :l9 0', 'eq 0 0', 0), ('omcs_ai_scan', f'!ge :l1 {AI.T_MAX}', 'eq 0 0', 0), ('omcs_ai_scan', 'eq :l21 1', 'eq 0 0', 0),
+            ('omcs_ai_pick', '!gt :l19 :l13', 'eq 0 0', 1), ('omcs_ai_pick', '!gt :l22 :l23', 'eq 0 0', 1), ('omcs_ai_pick', 'eq :l20 0', 'eq 0 0', 1), ('omcs_ai_pick', 'eq :l36 0', 'eq 0 0', 1), ('omcs_ai_pick', 'eq :l34 1', 'eq 0 0', 1), ('omcs_ai_pick', 'gt :l35 omcs_c_ai_leash', 'ge :l35 omcs_c_ai_leash', 1), ('omcs_ai_pick', 'val_mul :l24 2', 'assign :l99 0', 1), ('omcs_ai_pick', 'val_min :l25 300', 'assign :l99 0', 1), ('omcs_ai_pick', 'val_mul :l25 3', 'val_mul :l25 2', 1), ('omcs_ai_pick', 'ge :l27 :l33', 'eq 0 1', 1), ('omcs_ai_pick', '!eq :l28 :l0', 'eq 0 0', 1), ('omcs_ai_power', 'val_mul :l4 3', 'val_mul :l4 2', 1),
             ('omcs_ai_danger', 'gt :l15 :l8', 'ge :l15 :l8', 2), ('omcs_ai_danger', f'!gt :l14 {AI.THREAT}', 'eq 0 0', 2), ('omcs_ai_danger', '!ge :l17 :l16', '!gt :l17 :l16', 2), ('omcs_ai_danger', 'eq :l6 0', 'eq 0 0', 2), ('omcs_ai_flee', f'!eq :l3 {AI.G_FLEE}', 'eq 0 0', 2), ('omcs_ai_flee', 'call_script omcs_enter :l1 :l4', 'assign :l99 0', 2),
             ('omcs_ai_step', 'ge :l17 :l18', 'eq 0 1', 2), ('omcs_ai_step', 'eq :l21 :l22', 'eq 0 0', 2), ('omcs_ai_step', '!ge :l9 :l14', 'eq 0 1', 2), ('omcs_ai_step', 'eq :l5 1', 'eq 0 1', 2), ('omcs_ai_step', 'call_script omcs_release :l1', 'assign :l99 0', 2), ('omcs_ai_step', 'eq :l28 0', 'eq 0 0', 2), ('omcs_ai_step', 'val_sub :l9 :l10', 'assign :l99 0', 2),
             ('omcs_ai_guard', 'eq reg0 1', 'eq 0 0', 2), ('omcs_ai_guard', 'eq reg1 1', 'eq 0 0', 2), ('omcs_ai_guard', 'gt :l6 0', 'eq 0 1', 2), ('omcs_ai_tick', 'eq :l5 0', 'eq 0 0', 2), ('omcs_ai_tick', 'eq :l6 0', 'eq 0 0', 2), ('omcs_ai_tick', '!gt :l11 0', 'eq 0 0', 2), ('omcs_ai_tick', '!eq :l9 1', 'eq 0 0', 2), ('omcs_ai_tick', f'!ge :l0 {AI.PER_HOUR}', 'eq 0 0', 3), ('omcs_ai_tick', 'store_add omcs_ai_cur :l2 1', 'assign :l99 0', 3),

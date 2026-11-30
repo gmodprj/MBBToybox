@@ -1,10 +1,11 @@
 """기사단 부대의 깃발을 플레이어와 같게(사용자 지시 2026-11-30): 지도 깃발과 전투의 문장(방패·갑옷·말 장식)."""
 import omcs_core as C
 import omcs_army as A
+import omcs_order as D
 import oso_patch as O
 
 MESH_SCRIPT = 'agent_troop_get_banner_mesh'
-KINDS = [C.PT, O.OP_PT, 'pt_stronghold_patrol']      # 지휘관 군대, 기사단 순찰대, 관리인 순찰대
+KINDS = D.OWN      # 지휘관 군대, 기사단 순찰대, 관리인 순찰대
 NAMES = ['omcs_banner', 'omcs_banner_all']
 
 
@@ -12,7 +13,9 @@ def scripts():
     B = {}
     # <파티>: 지도 깃발을 플레이어 부대와 같게(깃발을 바꾸거나 직접 그린 깃발이어도 따라간다)
     B['omcs_banner'] = ['store_script_param_1 :l0', 'party_get_banner_icon :l1 p_main_party', 'party_get_banner_icon :l2 :l0', 'try_begin', '!eq :l1 :l2', 'party_set_banner_icon :l0 :l1', 'end_try']
-    B['omcs_banner_all'] = ['try_for_parties :l0', 'gt :l0 p_parties_end', 'party_is_active :l0', 'party_get_template_id :l1 :l0', 'assign :l2 0', *[x for k in KINDS for x in ('try_begin', f'eq :l1 {k}', 'assign :l2 1', 'end_try')], 'eq :l2 1', 'call_script omcs_banner :l0', 'end_try']
+    B['omcs_banner_all'] = ['try_for_parties :l0', 'gt :l0 p_parties_end', 'party_is_active :l0', 'party_get_template_id :l1 :l0', 'assign :l2 0', *[x for k in KINDS for x in ('try_begin', f'eq :l1 {k}', 'assign :l2 1', 'end_try')], 'eq :l2 1', 'call_script omcs_banner :l0',
+                            # 기사단 순찰대는 만들 때만 세력을 정하므로 국가 상태가 바뀌면 우리 왕국의 적으로 남는다(P29에서 발견). 여기서 맞춘다
+                            'try_begin', f'eq :l1 {O.OP_PT}', 'call_script oso_op_faction', 'assign :l3 reg0', 'store_faction_of_party :l4 :l0', '!eq :l3 :l4', 'party_get_battle_opponent :l5 :l0', '!gt :l5 0', 'party_set_faction :l0 :l3', 'end_try', 'end_try']
     return B
 
 

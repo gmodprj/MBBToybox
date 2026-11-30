@@ -38,7 +38,7 @@ TMPS = ['trp_omcs_tmp_1', 'trp_omcs_tmp_2']
 PT = 'pt_omcs_army'
 P_ = OC.params(OSO.load_json(DEF_CONFIG))
 PX_ = OA.params()      # P26 설정(번호는 P25 변수 뒤)
-VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS + [f'omcs_c_{k}' for k, *_ in OI.params()] + OI.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
+VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS + [f'omcs_c_{k}' for k, *_ in OI.params() if f'omcs_c_{k}' not in OI.VARS] + OI.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
 P_ = P_ + PX_ + OI.params()
 BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
 SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다

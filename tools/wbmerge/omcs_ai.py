@@ -4,6 +4,7 @@ import omcs_core as C
 import omcs_cmd as M
 import omcs_army as A
 import omcs_order as D
+import omcs_banner as BN
 
 ELSE, S1, S2, S3, SH, C0 = C.ELSE, C.S1, C.S2, C.S3, C.SH, C.C0
 fget, fset = C.fget, C.fset
@@ -21,10 +22,11 @@ REACH = [100, 0, 100, 40, 100]
 PER_HOUR, CHASE, SKIP = 15, 48, 24                   # 한 시간에 판단하는 군대, 같은 적을 쫓는 시간, 놓친 적을 잊는 시간
 THREAT, NEAR_SH, NEAR_C, NEAR_ALLY, GROUP = 8, 10, 6, 4, 3
 T_N, T_P, T_W, T_G, T_C, T_MAX, SCAN = 1199, 1200, 1400, 1600, 1800, 120, 40
-SAFE = ['pt_village_farmers', 'pt_kingdom_caravan_party']     # 자율 작전이 건드리지 않는 부대
-VARS = ['omcs_ai_cur']
+SAFE = ['pt_village_farmers', 'pt_kingdom_caravan_party', *BN.KINDS]     # 자율 작전이 건드리지 않는 부대(우리 부대는 세력이 어긋나 있어도)
+VARS = ['omcs_ai_cur', 'omcs_c_ai_leash']     # 뒤에 더한 설정값은 배치 끝에
 PARAMS = [('ai_new', 2, 0, 3, '새 군대의 성향 (0 끔, 1 공격, 2 균형, 3 방어)'), ('ai_r1', 130, 10, 500, '상대할 적 전투력: 공격적 (%)'), ('ai_r2', 100, 10, 500, '상대할 적 전투력: 균형형 (%)'), ('ai_r3', 80, 10, 500, '상대할 적 전투력: 방어적 (%)'),
-          ('ai_d0', 110, 50, 1000, '자동 후퇴 적 전투력: 손실 낮음 (%)'), ('ai_d1', 150, 50, 1000, '자동 후퇴 적 전투력: 손실 보통 (%)'), ('ai_d2', 200, 50, 1000, '자동 후퇴 적 전투력: 손실 높음 (%)')]
+          ('ai_d0', 110, 50, 1000, '자동 후퇴 적 전투력: 손실 낮음 (%)'), ('ai_d1', 150, 50, 1000, '자동 후퇴 적 전투력: 손실 보통 (%)'), ('ai_d2', 200, 50, 1000, '자동 후퇴 적 전투력: 손실 높음 (%)'),
+          ('ai_leash', 80, 20, 300, '적군 공격, 아군 지원: 요새에서의 한계 거리')]
 
 
 def params():
@@ -71,6 +73,8 @@ def scripts(tactics):
         'assign :l20 0', 'try_begin', 'eq :l16 :l9', '!ge :l12 :l10', 'assign :l20 1', 'end_try', 'eq :l20 0',
         *at(':l21', T_C, ':l15'), 'store_distance_to_party_from_party :l22 :l1 :l16', 'assign :l23 0', 'assign :l24 0',
         *[x for s in (1, 2, 3) for x in ('try_begin', f'eq :l6 {s}', *disp(':l21', 5, lambda c, s=s: [f'assign :l23 {REACH_ATTACK[s] if c == 1 else REACH[c]}', f'assign :l24 {MULT[s][c]}']), 'end_try')], '!gt :l22 :l23',
+        # 지킬 곳이 아닌 적(적군 공격·아군 지원)은 요새에서 한계 거리 안에서만
+        'assign :l34 0', 'try_begin', 'eq :l21 1', 'assign :l34 1', ELSE, 'eq :l21 3', 'assign :l34 1', 'end_try', f'store_distance_to_party_from_party :l35 :l16 {SH}', 'assign :l36 0', 'try_begin', 'eq :l34 1', 'gt :l35 omcs_c_ai_leash', 'assign :l36 1', 'end_try', 'eq :l36 0',
         'try_begin', 'eq :l21 :l7', 'val_mul :l24 2', 'end_try',
         # 전투력 비(3배까지) x 가중치 ÷ 거리. 지금 쫓는 적은 1.5배(자주 바꾸지 않게)
         'store_mul :l25 :l2 100', 'val_div :l25 :l18', 'val_min :l25 300', 'val_mul :l25 :l24', 'store_add :l26 :l22 5', 'val_div :l25 :l26', 'val_mul :l25 10', 'try_begin', f'eq :l11 {G_FIGHT}', 'eq :l16 :l8', 'val_mul :l25 3', 'val_div :l25 2', 'end_try',

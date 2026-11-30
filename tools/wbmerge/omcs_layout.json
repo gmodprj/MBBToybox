@@ -111,6 +111,7 @@
   "omcs_c_ai_d0",
   "omcs_c_ai_d1",
   "omcs_c_ai_d2",
-  "omcs_ai_cur"
+  "omcs_ai_cur",
+  "omcs_c_ai_leash"
  ]
 }
