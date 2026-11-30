@@ -38,7 +38,7 @@ py -I -X utf8 tools/wbmerge/validate.py build\omcs_p26a
 | `test_omcs_core.py` | P24 기록·무결성·동결·본부 화면 + 변이 20종 | 약 1분 |
 | `test_omcs_cmd.py` | P25 지휘관·화면 + 변이 24종 | 약 4분 |
 
-- 시험은 16단계 출력이 기본 입력이다(`build\oso_p25a`). 16단계를 다시 만들면 시험 파일의 기본 경로도 고친다.
+- `test_omcs*.py`의 기본 입력은 16단계 출력(`build\oso_p25a`), `test_oso.py`는 15단계 출력(`build\uisst_base_txt`)이다. 16단계를 다시 만들면 시험 파일의 기본 경로도 고친다.
 - 변수는 `oso_layout.json`·`omcs_layout.json` 끝에만 더하고 `--update-layout`으로 저장한 뒤 커밋한다.
 - 새 병종·단순 트리거는 더하지 않는다. 문구·스크립트·화면은 목록 끝에 둔다.
 - 해석기에 없는 연산은 `omcs_vm.py`에 더한다.
