@@ -262,7 +262,7 @@ def life_scripts():
         f'spawn_around_party {SH} {C.PT}', 'assign :l4 reg0', 'party_clear :l4', 'call_script omcs_mode', 'assign :l5 reg1', 'party_set_faction :l4 :l5', 'party_set_slot :l4 0 0', f'party_set_slot :l4 {O.LORD_SLOT} -1',
         'store_current_hours :l6', f'party_set_slot :l4 {C.BORN_SLOT} :l6', 'party_add_leader :l4 :l1', 'troop_set_slot :l1 10 :l4', *fset(S2, ':l3', C.A_PARTY, ':l4'), *fset(S2, ':l3', C.A_BORN, ':l6'), *fset(S2, ':l3', C.A_FLAG, '0'), *fset(S2, ':l3', C.A_GROUP, '-1'), *fset(S2, ':l3', A_HOME, SH),
         *fset(S1, ':l2', C.C_STATE, str(C.CS_ARMY)), *fset(S1, ':l2', M.C_FAC, ':l5'), 'call_script omcs_order_clear :l0', 'call_script omcs_draft_save :l0', 'call_script omcs_army_name :l0', 'call_script omcs_banner :l4', at_sh,
-        'call_script omcs_fill :l0 1 omcs_budget', 'assign :l7 reg1', 'assign :l8 reg2', *fset(S2, ':l3', A_LEFT, ':l7'), log('army_new', ':l1', ':l7', ':l8'),
+        'call_script omcs_fill :l0 1 omcs_budget', 'assign :l7 reg1', 'assign :l8 reg2', *fset(S2, ':l3', A_LEFT, ':l7'), *fset(S2, ':l3', 20, 'omcs_c_ai_new'), *fset(S2, ':l3', 22, '1'), log('army_new', ':l1', ':l7', ':l8'),
         'str_store_troop_name 1 :l1', 'assign reg1 :l7', 'assign reg2 :l8', f'display_message qstr_omcs_ar_new {MG}', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
     # 모집과 함께 편성할 때의 검사 → reg0 0 가능, 1~6 모집 사유, 7 병력 없음, 8 합계 예산. reg1 합계
     B['omcs_rc_army'] = ['call_script omcs_rc_check', 'assign :l0 reg0', 'assign :l1 reg1', 'try_begin', f'troop_slot_eq {S3} {D_WITH} 1', 'call_script omcs_plan -1 1 0', *sg(':l2', SUM_C), 'val_add :l1 :l2', 'eq :l0 0', *sg(':l3', SUM_G), *sg(':l4', SUM_R), 'val_add :l3 :l4',
@@ -282,13 +282,15 @@ def life_scripts():
     # 1시간마다 <지휘관> <파티>(동결 아님, 영주 아님, 전투 아님)
     B['omcs_army_tick'] = [
         'store_script_param :l0 1', 'store_script_param :l1 2', *army_of(':l0', ':l2'), *fget(':l3', S2, ':l2', C.A_FLAG), *fget(':l4', S2, ':l2', C.A_CMD), 'call_script omcs_at_home :l1', 'assign :l5 reg0', f'store_add :l6 {C0} :l0',
+        # 요새에 있을 때의 인원이 손실을 재는 기준. :l9 자율 작전이 싸우러 나가 있으면 요새 옆이라도 부르지 않는다
+        'try_begin', 'eq :l5 1', 'party_get_num_companions :l10 :l1', 'val_sub :l10 1', *fset(S2, ':l2', A_LEFT, ':l10'), 'end_try', *fget(':l9', S2, ':l2', 28),
         'assign :l8 0', 'try_begin', f'eq :l4 {C.CMD_RETURN}', 'assign :l8 1', ELSE, f'eq :l4 {C.CMD_REINF}', 'assign :l8 1', 'end_try',
         'try_begin', f'eq :l4 {C.CMD_DISBAND}', 'try_begin', 'eq :l5 1', 'call_script omcs_disband :l0', ELSE, 'call_script omcs_go_home :l1', 'end_try',
         ELSE, f'eq :l3 {FLAG_UNPAID}', 'call_script omcs_go_home :l1',
         ELSE, 'eq :l8 1', 'call_script omcs_go_home :l1', 'try_begin', 'eq :l5 1', 'call_script omcs_order_clear :l0', 'str_store_troop_name 1 :l6', f'display_message qstr_omcs_ar_home {MG}',
         'try_begin', f'eq :l4 {C.CMD_REINF}', 'call_script omcs_fill_auto :l0 0', 'end_try', 'end_try',
-        ELSE, 'eq :l4 0', 'eq :l5 1', 'call_script omcs_go_home :l1', *fget(':l7', S2, ':l2', A_AUTO), 'eq :l7 2', 'call_script omcs_fill_auto :l0 omcs_c_reserve',
-        ELSE, 'gt :l4 0', 'call_script omcs_order_run :l0 :l1', 'end_try']
+        ELSE, 'eq :l4 0', 'eq :l5 1', '!eq :l9 1', 'call_script omcs_go_home :l1', *fget(':l7', S2, ':l2', A_AUTO), 'eq :l7 2', 'call_script omcs_fill_auto :l0 omcs_c_reserve',
+        ELSE, 'gt :l4 0', 'call_script omcs_ai_guard :l0 :l1', 'eq reg0 0', 'call_script omcs_order_run :l0 :l1', 'end_try']
     # 설정대로 보충 <지휘관> <남길 예산> → reg0 늘어난 인원, reg1 비용
     B['omcs_fill_auto'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'call_script omcs_draft_load :l0', 'store_sub :l2 omcs_budget :l1', 'val_max :l2 0', 'call_script omcs_fill :l0 0 :l2', 'assign :l3 reg1', 'assign :l4 reg2',
                            'try_begin', 'gt :l3 0', f'store_add :l5 {C0} :l0', log('army_fill', ':l5', ':l3', ':l4'), 'str_store_troop_name 1 :l5', 'assign reg1 :l3', 'assign reg2 :l4', f'display_message qstr_omcs_ar_fill {MG}', 'end_try', 'assign reg0 :l3', 'assign reg1 :l4']

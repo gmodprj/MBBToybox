@@ -93,7 +93,8 @@ def scripts():
     B['omcs_fac_sync'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'call_script omcs_mode', 'assign :l2 reg1', 'store_faction_of_party :l3 :l1', 'try_begin', '!eq :l2 :l3', 'party_set_faction :l1 :l2', *A.cmd_of(':l0', ':l4'), *fset(S1, ':l4', M.C_FAC, ':l2'), 'end_try']
     # <지휘관> → s3 명령, s5 목표
     B['omcs_order_name'] = ['store_script_param_1 :l0', *A.army_of(':l0', ':l1'), *fget(':l2', S2, ':l1', C.A_CMD), *fget(':l3', S2, ':l1', C.A_TARGET), 'str_store_string 3 qstr_omcs_oc_0', *A.disp(':l2', len(NAMES_CMD), lambda i: [f'str_store_string 3 qstr_omcs_oc_{i}']), 'str_store_string 5 qstr_omcs_od_none',
-                            'try_begin', f'is_between :l2 {C.CMD_MOVE} {C.CMD_REGROUP + 1}', 'gt :l3 0', 'party_is_active :l3', 'str_store_party_name 5 :l3', 'end_try']
+                            'try_begin', f'is_between :l2 {C.CMD_MOVE} {C.CMD_REGROUP + 1}', 'gt :l3 0', 'party_is_active :l3', 'str_store_party_name 5 :l3', 'end_try',
+                            'try_begin', 'eq :l2 0', *fget(':l4', S2, ':l1', 20), *A.disp(':l4', 4, lambda k: [f'str_store_string 3 qstr_omcs_ai_s{k}']), *fget(':l5', S2, ':l1', 28), 'eq :l5 1', *fget(':l6', S2, ':l1', 14), 'gt :l6 0', 'party_is_active :l6', 'str_store_party_name 5 :l6', 'end_try']
     # ---- 목표 목록: 가까운 순서로 최대 60개
     B['omcs_od_add'] = ['store_script_param :l0 1', 'store_script_param :l1 2', f'troop_get_slot :l2 {S3} {OD_N}', 'assign :l3 1',
                         'try_begin', f'ge :l2 {OD_MAX}', *A.at(':l4', OD_KEY, OD_MAX - 1), 'ge :l1 :l4', 'assign :l3 0', 'end_try',

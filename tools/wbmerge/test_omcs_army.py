@@ -42,7 +42,7 @@ class G:
     def __init__(self, vm):
         self.vm, self.w = vm, TM.world(vm); w = self.w
         vm.mainp = vm.N['p'].index('p_main_party'); vm.parties[vm.mainp] = dict(pt=-1, slots={}, pris={}); vm.members[vm.mainp] = {}; vm.companions[vm.mainp] = 0; vm.pos[vm.mainp] = 0
-        self.s3 = w.s3; self.sh = w.sh; self.u = UN[15]; vm.s('omcs_budget', 10 ** 7)
+        self.s3 = w.s3; self.sh = w.sh; self.u = UN[15]; vm.s('omcs_budget', 10 ** 7); vm.s('omcs_c_ai_new', 0)
 
     def d(self, k, v=None):
         if v is not None:

@@ -191,7 +191,7 @@ def ui_tests(out):
     t = load(KO.ORDERS); check('현재 명령: 긴급 후퇴, 목표: -' in t and '상태: 후퇴' in t, '명령 표시'); click(KO.ORDERS, B[0]); check(g.rec()[0] == 0 and vm.opened == [KO.ORDERS], '취소'); load(KO.ORDERS); click(KO.ORDERS, B[0]); check(say(st) == '내린 명령이 없습니다.', '취소할 것 없음')
     for n, why in ((6, 8), (7, 9)):
         load(KO.ORDERS); click(KO.ORDERS, B[n]); check(say(st) == KO.WHY[why] and vm.opened == [], f'거부 문구 {n}')
-    click(KO.ORDERS, B[-1]); check(say(st) == KO.WHY[9], '자율 작전'); click(KO.ORDERS, B[-2]); check(vm.opened == [KA.ARMY], '뒤로'); vm.parties[g.p]['battle'] = 4; load(KO.ORDERS)
+    click(KO.ORDERS, B[-1]); check(vm.opened == ['prsnt_omcs_ai'], '자율 작전'); load(KO.ORDERS); click(KO.ORDERS, B[-2]); check(vm.opened == [KA.ARMY], '뒤로'); vm.parties[g.p]['battle'] = 4; load(KO.ORDERS)
     for n in (1, 2, 9, 10, 0):
         click(KO.ORDERS, B[n]); check(say(st) == KO.WHY[2] and vm.opened == [], f'전투 중 {n}')
     vm.parties[g.p]['active'] = False; load(KO.ORDERS); check(KA.ARMY in vm.opened, '군대 없음')

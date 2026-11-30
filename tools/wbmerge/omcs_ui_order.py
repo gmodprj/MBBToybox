@@ -44,7 +44,7 @@ def presentations(mesh, place, text, keep, army):
         if n == -2:
             act = [f'start_presentation {army}']
         elif n == -1:
-            act = [f'troop_get_slot :l5 {O.STORE} {st}', 'overlay_set_text :l5 qstr_oso_omcs_ow_9']
+            act = ['start_presentation prsnt_omcs_ai']
         elif n == 0:
             act = [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *C.addr(':l7', i_, C.AB, C.AW), *C.fget(':l8', C.S2, ':l7', C.A_CMD), 'try_begin', '!eq :l6 0', *why(':l6', st), ELSE, 'eq :l8 0', f'troop_get_slot :l5 {O.STORE} {st}', 'overlay_set_text :l5 qstr_oso_omcs_od_nocmd',
                    ELSE, f'call_script omcs_order_stop {i_}', f'store_add :l9 {C.C0} {i_}', 'str_store_troop_name 1 :l9', f'display_message qstr_omcs_od_stop {A.MG}', me, 'end_try']
