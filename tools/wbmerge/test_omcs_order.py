@@ -22,6 +22,7 @@ import omcs_core as C  # noqa: E402
 import omcs_cmd as M  # noqa: E402
 import omcs_army as A  # noqa: E402
 import omcs_order as D  # noqa: E402
+import omcs_banner as BN  # noqa: E402
 import omcs_ui as U  # noqa: E402
 import omcs_ui_cmd as K  # noqa: E402
 import omcs_ui_army as KA  # noqa: E402
@@ -149,6 +150,22 @@ def join_tests(base, out):
         g = G(vm); e = g.foe(); vm.parties[e]['pt'] = pt; loc = {2: e, 16: 0}; vm.block(ops, k, k + n, loc, []); check(loc[16] == want, f'전투 참가 {pt}')
 
 
+def banner_tests(base, out):
+    vm = TC.VM(out); pt = [vm.N['pt'].index(k) for k in BN.KINDS]
+    # 지도 깃발
+    g = G(vm); vm.parties[vm.mainp]['banner'] = 77; p1 = g.mk(1, 0); check(vm.parties[p1]['banner'] == 77 and vm.parties[g.p].get('banner', 0) == 0, '새 군대의 깃발'); e = g.foe(); vm.parties[e]['banner'] = 5; q = [g.foe() for _ in pt]
+    for x, k in zip(q, pt):
+        vm.parties[x]['pt'] = k
+    vm.run('omcs_banner_all'); check(all(vm.parties[x]['banner'] == 77 for x in [g.p, p1, *q]) and vm.parties[e]['banner'] == 5, '기사단 부대만 플레이어 깃발'); vm.parties[vm.mainp]['banner'] = 90; g.tick(); check(all(vm.parties[x]['banner'] == 90 for x in [g.p, p1, *q]), '깃발을 바꾸면 1시간 안에 따라감')
+    vm.parties[vm.mainp]['banner'] = 91; vm.run('omcs_load'); check(vm.parties[g.p]['banner'] == 91, '로드 때')
+    # 전투 문장: 더한 연산만 실행해 :l2(문장을 빌릴 인물)를 본다
+    ops = vm.scripts[BN.MESH_SCRIPT]; b4 = TC.VM(base).scripts[BN.MESH_SCRIPT]; n = len(ops) - len(b4); i = next(i for i in range(len(b4) + 1) if ops[:i] == b4[:i] and ops[i + n:] == b4[i:] and TO.REV[ops[i][0] & 0x3FFFFFFF] == 'try_begin' and TO.REV[ops[i + n - 1][0] & 0x3FFFFFFF] == 'end_try'); check(n > 0, '문장 훅')
+    P0 = vm.trp['trp_player']
+    for nm, agent, troop, part, kw, want in [('군대', 7, -1, 0, {}, P0), ('순찰대', 7, -1, 1, {}, P0), ('관리인 순찰대', 7, -1, 2, {}, P0), ('적', 7, -1, None, {}, 555), ('파티 없음', 8, -1, 0, {}, 555), ('빠른 전투', 7, -1, 0, dict(quick=1), 555), ('멀티', 7, -1, 0, dict(multi=True), 555), ('지휘관 초상', -1, 'c', 0, {}, P0), ('영주 초상', -1, 'k', 0, {}, 555), ('끝난 파티', 7, -1, 0, dict(dead=1), 555)]:
+        g = G(vm); e = g.foe(); vm.parties[e]['pt'] = 1 if part is None else pt[part]; vm.agents = {7: e, 8: -1}; vm.multi = kw.get('multi', False); vm.s('g_is_quick_battle', kw.get('quick', 0)); vm.parties[e]['active'] = not kw.get('dead'); loc = {0: agent, 1: {'c': g.w.c0 + 3, 'k': vm.trp['trp_knight_1_1']}.get(troop, troop), 2: 555}; vm.block(ops, i, i + n, loc, []); check(loc[2] == want, f'문장 {nm}: {loc[2]}')
+    vm.multi = False
+
+
 def ui_tests(out):
     vm = TC.VM(out); TM.load_items(out, vm); S = {}; T = vm.trp
     for f, name, ops in pa.walk(out):
@@ -185,7 +202,7 @@ def ui_tests(out):
     g.out(0)
     for n in KO.TARGETED:
         load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.TARGET] and vm.g('omcs_od_cmd') == n and vm.g('omcs_od_sel') == -1, f'목표 화면 {n}'); t = load(KO.TARGET); check(f'목표 고르기: {D.NAMES_CMD[n]}' in t and ov(X + 14) == -1, f'목표 제목 {n}'); check((ov(X + 11) != -1) == (n == 3) and (ov(X + 10) != -1) == (n in (2, 3, 4)), f'목표 버튼 {n}')
-    vm.s('omcs_od_cmd', 3); t = load(KO.TARGET); check('60곳 (1/6쪽), 가까운 순서' in t and f'순찰 반경: {D.RADII[vm.g("omcs_od_rad")]}' in t, f'목표 쪽 {t[:6]}'); click(KO.TARGET, X + 13); check(vm.g('omcs_od_page') == 1, '다음 쪽'); load(KO.TARGET); click(KO.TARGET, X + 2); check(vm.g('omcs_od_sel') == p0 + 12 and vm.opened == [KO.TARGET], '줄 고르기'); t = load(KO.TARGET); check(f'목표: {p[p0 + 12]}' in t and ov(X + 14) != -1, '고른 목표')
+    vm.s('omcs_od_cmd', 3); t = load(KO.TARGET); check('60개 (1/6쪽), 가까운 순서' in t and f'순찰 반경: {D.RADII[vm.g("omcs_od_rad")]}' in t, f'목표 쪽 {t[:6]}'); click(KO.TARGET, X + 13); check(vm.g('omcs_od_page') == 1, '다음 쪽'); load(KO.TARGET); click(KO.TARGET, X + 2); check(vm.g('omcs_od_sel') == p0 + 12 and vm.opened == [KO.TARGET], '줄 고르기'); t = load(KO.TARGET); check(f'목표: {p[p0 + 12]}' in t and ov(X + 14) != -1, '고른 목표')
     for _ in range(4):
         load(KO.TARGET); b = vm.g('omcs_od_rad'); click(KO.TARGET, X + 11); check(vm.g('omcs_od_rad') == (b + 1) % 4, '반경')
     load(KO.TARGET); click(KO.TARGET, X + 10); check(vm.g('omcs_od_kind') == 1 and vm.g('omcs_od_page') == 0, '보기'); vm.s('omcs_od_rad', 2); load(KO.TARGET); click(KO.TARGET, X + 14); check(g.rec() == (3, p0 + 12, 15, 3) and vm.opened == [KO.ORDERS], f'명령 실행 {g.rec()}'); t = load(KO.ORDERS); check(f'현재 명령: 지역 순찰, 목표: {p[p0 + 12]}' in t, '순찰 표시')
@@ -203,7 +220,7 @@ def main():
     def vmof(d):
         vm = TC.VM(d); TM.load_items(d, vm); return vm
     parts = [order_tests, list_tests]
-    print('[1] 명령'); order_tests(vmof(out)); print('[2] 목록'); list_tests(vmof(out)); print('[3] 전투 참가'); join_tests(base, out); print('[4] 화면'); ui_tests(out)
+    print('[1] 명령'); order_tests(vmof(out)); print('[2] 목록'); list_tests(vmof(out)); print('[3] 전투 참가'); join_tests(base, out); banner_tests(base, out); print('[4] 화면'); ui_tests(out)
     print('[5] 변이'); quiet[0] = True; B = {**D.scripts(), **A.scripts(TC.SRC, N0), **C.scripts()}; n0 = len(bad)
     muts = [('omcs_target_ok', '!eq :l14 :l13', 'eq 0 1', 0), ('omcs_target_ok', 'ge :l11 0', 'eq 0 1', 0), ('omcs_target_ok', '!ge :l11 0', 'eq 0 1', 0), ('omcs_target_ok', 'party_is_active :l3', 'eq 0 0', 0), ('omcs_order_set', 'eq :l2 :l8', 'eq 0 1', 0), ('omcs_order_set', 'assign :l4 7', 'assign :l4 0', 0), ('omcs_order_set', 'party_set_slot :l8 4 0', 'assign :l99 0', 0),
             ('omcs_order_set', 'call_script omcs_army_tick :l0 :l8', 'assign :l99 0', 0), ('omcs_order_check', f'ge :l4 {C.FLAG_FROZEN}', 'eq 0 1', 0), ('omcs_order_check', 'eq :l4 1', 'eq 0 1', 0), ('omcs_order_check', 'eq :l6 0', 'eq 0 0', 0), ('omcs_order_check', f'!eq :l5 {C.MODE_KING}', 'eq 0 1', 0), ('omcs_order_stop', 'party_set_ai_behavior :l1 0', 'assign :l99 0', 0),

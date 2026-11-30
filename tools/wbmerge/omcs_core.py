@@ -140,7 +140,7 @@ def scripts():
     B['omcs_validate'] = V
     # 동결(7-5절): 꺼짐·기사단장 상실·재건이면 영주가 아닌 군대를 요새(적대면 가장 가까운 우호 거점)로. 풀리면 대기
     B['omcs_tick'] = [
-        'call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', '!eq omcs_off 0', 'assign :l0 1', 'end_try', 'assign omcs_frozen :l0',
+        'call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', '!eq omcs_off 0', 'assign :l0 1', 'end_try', 'assign omcs_frozen :l0', 'call_script omcs_banner_all',
         f'try_for_range :l1 0 {N_CMD}', *addr(':l2', ':l1', AB, AW), *fget(':l3', S2, ':l2', A_PARTY), 'gt :l3 0',
         'call_script omcs_army_ok :l1', 'eq reg0 1', *addr(':l4', ':l1', CB, CW), *fget(':l5', S1, ':l4', C_LORD), '!eq :l5 1',
         'party_get_battle_opponent :l6 :l3', '!gt :l6 0', *fget(':l7', S2, ':l2', A_FLAG), 'call_script omcs_fac_sync :l1 :l3',
@@ -158,7 +158,7 @@ def scripts():
         'try_begin', 'eq :l10 :l4', 'call_script omcs_enter :l0 :l4', ELSE, f'!ge :l9 {O.OP_ARRIVE}', 'call_script omcs_enter :l0 :l4',
         ELSE, 'try_begin', 'ge :l10 0', 'party_detach :l0', 'end_try', 'party_set_ai_behavior :l0 1', 'party_set_ai_object :l0 :l4', 'party_set_ai_initiative :l0 0', 'end_try']
     B['omcs_daily'] = ['call_script omcs_validate', 'call_script omcs_escape']
-    B['omcs_load'] = ['call_script omcs_cfg_load', 'call_script omcs_init', 'call_script omcs_init2', f'troop_set_slot {S3} 460 0', f'troop_set_slot {S3} 461 0', 'call_script omcs_validate']
+    B['omcs_load'] = ['call_script omcs_cfg_load', 'call_script omcs_init', 'call_script omcs_init2', f'troop_set_slot {S3} 460 0', f'troop_set_slot {S3} 461 0', 'call_script omcs_validate', 'call_script omcs_banner_all']
     # 요약 → store_3 10~15
     B['omcs_summary'] = [
         *[f'assign :l{20 + k} 0' for k in range(6)], f'try_for_range :l0 0 {N_CMD}', *addr(':l1', ':l0', CB, CW), *fget(':l2', S1, ':l1', C_STATE), 'gt :l2 0', 'val_add :l20 1',

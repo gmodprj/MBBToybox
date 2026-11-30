@@ -64,6 +64,12 @@ def extra(vm, n, a, v, loc):
         vm.parties[ix(v(0))].pop('att', None)
     elif n == 'party_get_attached_to':
         vm.put(a[0], vm.parties.get(ix(v(1)), {}).get('att', -1), loc)
+    elif n == 'party_get_banner_icon':
+        vm.put(a[0], vm.parties.get(ix(v(1)), {}).get('banner', 0), loc)
+    elif n == 'party_set_banner_icon':
+        vm.parties[ix(v(0))]['banner'] = v(1)
+    elif n == 'agent_get_party_id':
+        vm.put(a[0], getattr(vm, 'agents', {}).get(v(1), -1), loc)
     elif n == 'party_add_leader':
         p, t = ix(v(0)), ix(v(1)); vm.members[p] = {t: 1, **vm.members.get(p, {})}; vm.companions[p] = vm.companions.get(p, 0) + 1
     elif n in ('leave_encounter', 'change_screen_return'):
@@ -78,6 +84,8 @@ def extra(vm, n, a, v, loc):
 
 
 def extra_cond(vm, n, a, v):
+    if n == 'game_in_multiplayer_mode':
+        return getattr(vm, 'multi', False)
     if n == 'str_is_empty':
         return vm.strs.get(v(0), '') == ''
     if n == 'str_contains':

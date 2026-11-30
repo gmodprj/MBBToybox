@@ -277,9 +277,9 @@ def ui_tests(out):
 
 def identity_tests(base, out):
     A, B = (TO.blocks(x) for x in (base, out))
-    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle')} | {('menus', O.MENU, 1)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
+    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle', 'agent_troop_get_banner_mesh')} | {('menus', O.MENU, 1)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
     ch = {k for k in A if A[k] != B.get(k)}; tick = [k for k in ch if k[0] == 'simple_triggers']; check(len(tick) == 1 and ch - set(tick) == hooks, f'바뀐 블록 {sorted(ch ^ hooks)}')
-    for k in ch - {('scripts', 'oso_open_omcs', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1), ('scripts', 'let_nearby_parties_join_current_battle', 1)}:
+    for k in ch - {('scripts', 'oso_open_omcs', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1), ('scripts', 'let_nearby_parties_join_current_battle', 1), ('scripts', 'agent_troop_get_banner_mesh', 1)}:
         check(B[k][:len(A[k])] == A[k], f'{k}: 기존 연산이 앞에 그대로')
     for n in ('game_start', 'wse_savegame_loaded'):
         check(B[('scripts', n, 1)][:-1] == A[('scripts', n, 1)][:-1] and len(B[('scripts', n, 1)]) == len(A[('scripts', n, 1)]), f'{n}: 끝 호출만')

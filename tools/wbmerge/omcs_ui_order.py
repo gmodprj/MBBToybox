@@ -18,7 +18,7 @@ WHY = {1: '군대가 없습니다.', 2: '전투나 공성 중인 군대에는 �
 TARGETED = (2, 3, 4, 5, 8)
 TEXTS = [('od_title', '군사 명령'), ('od_now', '현재 명령: {s3}, 목표: {s5}'), ('od_size', '병력 {reg1}/{reg2}명'), ('od_set', '{s1}: {s3} 명령을 내렸습니다.'), ('od_stop', '{s1}: 명령을 취소했습니다.'), ('od_nocmd', '내린 명령이 없습니다.'),
          ('od_hint', '직접 명령은 자율 작전보다 우선합니다.'), *[(f'ob_{k}', LABEL[n]) for k, n in BTN], *[(f'ow_{k}', v) for k, v in WHY.items()],
-         ('ot_title', '목표 고르기: {s3}'), ('ot_kind', '보기: {s1}'), ('ot_rad', '순찰 반경: {reg1}'), ('ot_n', '{reg1}곳 ({reg2}/{reg3}쪽), 가까운 순서'), ('ot_row', '{s1} ({s2}), 거리 {reg1}'), ('ot_rowp', '{s1} ({s2}), 병력 {reg2}명, 거리 {reg1}'),
+         ('ot_title', '목표 고르기: {s3}'), ('ot_kind', '보기: {s1}'), ('ot_rad', '순찰 반경: {reg1}'), ('ot_n', '{reg1}개 ({reg2}/{reg3}쪽), 가까운 순서'), ('ot_row', '{s1} ({s2}), 거리 {reg1}'), ('ot_rowp', '{s1} ({s2}), 병력 {reg2}명, 거리 {reg1}'),
          ('ot_none', '고를 수 있는 목표가 없습니다.'), ('ot_pick', '목표를 고르고 명령을 누릅니다.'), ('ot_go', '명령'), ('ot_back', '뒤로'), ('ot_sel', '목표: {s1}'), *[(f'ok_{i}', s) for i, s in enumerate(D.KINDS_)]]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in TEXTS})
 

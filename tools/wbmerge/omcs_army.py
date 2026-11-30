@@ -261,7 +261,7 @@ def life_scripts():
         'store_script_param_1 :l0', 'assign :l9 0', 'call_script omcs_army_check :l0', 'try_begin', 'eq reg0 0', f'store_add :l1 {C0} :l0', *cmd_of(':l0', ':l2'), *army_of(':l0', ':l3'),
         f'spawn_around_party {SH} {C.PT}', 'assign :l4 reg0', 'party_clear :l4', 'call_script omcs_mode', 'assign :l5 reg1', 'party_set_faction :l4 :l5', 'party_set_slot :l4 0 0', f'party_set_slot :l4 {O.LORD_SLOT} -1',
         'store_current_hours :l6', f'party_set_slot :l4 {C.BORN_SLOT} :l6', 'party_add_leader :l4 :l1', 'troop_set_slot :l1 10 :l4', *fset(S2, ':l3', C.A_PARTY, ':l4'), *fset(S2, ':l3', C.A_BORN, ':l6'), *fset(S2, ':l3', C.A_FLAG, '0'), *fset(S2, ':l3', C.A_GROUP, '-1'), *fset(S2, ':l3', A_HOME, SH),
-        *fset(S1, ':l2', C.C_STATE, str(C.CS_ARMY)), *fset(S1, ':l2', M.C_FAC, ':l5'), 'call_script omcs_order_clear :l0', 'call_script omcs_draft_save :l0', 'call_script omcs_army_name :l0', at_sh,
+        *fset(S1, ':l2', C.C_STATE, str(C.CS_ARMY)), *fset(S1, ':l2', M.C_FAC, ':l5'), 'call_script omcs_order_clear :l0', 'call_script omcs_draft_save :l0', 'call_script omcs_army_name :l0', 'call_script omcs_banner :l4', at_sh,
         'call_script omcs_fill :l0 1 omcs_budget', 'assign :l7 reg1', 'assign :l8 reg2', *fset(S2, ':l3', A_LEFT, ':l7'), log('army_new', ':l1', ':l7', ':l8'),
         'str_store_troop_name 1 :l1', 'assign reg1 :l7', 'assign reg2 :l8', f'display_message qstr_omcs_ar_new {MG}', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
     # 모집과 함께 편성할 때의 검사 → reg0 0 가능, 1~6 모집 사유, 7 병력 없음, 8 합계 예산. reg1 합계
