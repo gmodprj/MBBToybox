@@ -8,9 +8,10 @@ import omcs_army as A
 import omcs_ui_army as KA
 import omcs_order as D
 import omcs_ui_order as KO
+import omcs_ai as AI
 
 HQ, SETTINGS, CONFIG = 'prsnt_omcs_hq', 'prsnt_omcs_settings', 'prsnt_omcs_config'
-NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT + KA.NEW_PRSNT + KO.NEW_PRSNT
+NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT + KA.NEW_PRSNT + KO.NEW_PRSNT + [AI.SCREEN]
 U = 1000                       # trp_oso_store_1 화면 슬롯: 1000~1019 본부, 1040 OSO 설정의 버튼, 1050~ 설정
 ENTRY_SLOT, SET_UI = 1040, 1050
 CF_CLEAN = 20                  # 확인 패널 번호(oso_confirm)
@@ -59,7 +60,7 @@ def cfg_scripts(P):
 
 
 def all_texts(P):
-    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS
+    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS + AI.TEXTS + AI.UTEXTS
 
 
 def presentations(P, mesh, sk):
@@ -130,6 +131,7 @@ def presentations(P, mesh, sk):
     out.update(K.presentations(mesh, place, text, keep, sk, HQ))
     out.update(KA.presentations(mesh, place, text, keep, HQ))
     out.update(KO.presentations(mesh, place, text, keep, KA.ARMY))
+    out.update(AI.presentation(mesh, place, text, keep, KO.ORDERS))
     # ---- OSO 설정 화면의 버튼
     entry_ld = gbutton('omcs_open_set', 500, 330, ENTRY_SLOT)
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])

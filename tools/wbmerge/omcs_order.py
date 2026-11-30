@@ -18,6 +18,7 @@ KINDS_ = ['전체', '도시', '성', '마을']
 VARS = ['omcs_od_cmd', 'omcs_od_kind', 'omcs_od_page', 'omcs_od_sel', 'omcs_od_rad']
 JOIN_SCRIPT = 'let_nearby_parties_join_current_battle'
 CASTLE_FROM = 'p_castle_1'
+OWN = [C.PT, O.OP_PT, 'pt_stronghold_patrol']      # 우리 부대: 세력이 어긋나 있어도 공격 대상이 아니다
 
 
 def scripts():
@@ -93,7 +94,8 @@ def scripts():
     B['omcs_fac_sync'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'call_script omcs_mode', 'assign :l2 reg1', 'store_faction_of_party :l3 :l1', 'try_begin', '!eq :l2 :l3', 'party_set_faction :l1 :l2', *A.cmd_of(':l0', ':l4'), *fset(S1, ':l4', M.C_FAC, ':l2'), 'end_try']
     # <지휘관> → s3 명령, s5 목표
     B['omcs_order_name'] = ['store_script_param_1 :l0', *A.army_of(':l0', ':l1'), *fget(':l2', S2, ':l1', C.A_CMD), *fget(':l3', S2, ':l1', C.A_TARGET), 'str_store_string 3 qstr_omcs_oc_0', *A.disp(':l2', len(NAMES_CMD), lambda i: [f'str_store_string 3 qstr_omcs_oc_{i}']), 'str_store_string 5 qstr_omcs_od_none',
-                            'try_begin', f'is_between :l2 {C.CMD_MOVE} {C.CMD_REGROUP + 1}', 'gt :l3 0', 'party_is_active :l3', 'str_store_party_name 5 :l3', 'end_try']
+                            'try_begin', f'is_between :l2 {C.CMD_MOVE} {C.CMD_REGROUP + 1}', 'gt :l3 0', 'party_is_active :l3', 'str_store_party_name 5 :l3', 'end_try',
+                            'try_begin', 'eq :l2 0', *fget(':l4', S2, ':l1', 20), *A.disp(':l4', 4, lambda k: [f'str_store_string 3 qstr_omcs_ai_s{k}']), *fget(':l5', S2, ':l1', 28), 'eq :l5 1', *fget(':l6', S2, ':l1', 14), 'gt :l6 0', 'party_is_active :l6', 'str_store_party_name 5 :l6', 'end_try']
     # ---- 목표 목록: 가까운 순서로 최대 60개
     B['omcs_od_add'] = ['store_script_param :l0 1', 'store_script_param :l1 2', f'troop_get_slot :l2 {S3} {OD_N}', 'assign :l3 1',
                         'try_begin', f'ge :l2 {OD_MAX}', *A.at(':l4', OD_KEY, OD_MAX - 1), 'ge :l1 :l4', 'assign :l3 0', 'end_try',
@@ -108,7 +110,7 @@ def scripts():
         'try_begin', f'eq omcs_od_cmd {C.CMD_DEFEND}', 'store_faction_of_party :l6 :l3', '!eq :l6 :l2', 'store_relation :l7 :l2 :l6', '!ge :l7 1', 'assign :l5 0', 'end_try',
         'eq :l5 1', 'store_distance_to_party_from_party :l8 :l1 :l3', 'call_script omcs_od_add :l3 :l8', 'end_try',
         ELSE, 'try_for_parties :l3', 'gt :l3 p_parties_end', '!eq :l3 :l1', f'!is_between :l3 {tc[0]} {tc[1]}', 'party_is_active :l3', 'party_get_num_companion_stacks :l9 :l3', 'gt :l9 0', 'store_faction_of_party :l6 :l3', 'store_relation :l7 :l2 :l6', 'assign :l5 0', 'store_distance_to_party_from_party :l8 :l1 :l3', 'party_get_attached_to :l10 :l3',
-        'try_begin', f'eq omcs_od_cmd {C.CMD_ATTACK}', '!ge :l7 0', '!ge :l10 0', '!eq :l6 :l2', f'!gt :l8 {ATTACK_DIST}', 'assign :l5 1',
+        'try_begin', f'eq omcs_od_cmd {C.CMD_ATTACK}', '!ge :l7 0', '!ge :l10 0', '!eq :l6 :l2', f'!gt :l8 {ATTACK_DIST}', 'party_get_template_id :l11 :l3', *[f'!eq :l11 {k}' for k in OWN], 'assign :l5 1',
         ELSE, f'eq omcs_od_cmd {C.CMD_REGROUP}', 'eq :l6 :l2', 'try_begin', f'party_slot_eq :l3 0 {LORD_PARTY}', 'assign :l5 1', ELSE, 'party_get_template_id :l11 :l3', f'eq :l11 {C.PT}', 'assign :l5 1', 'end_try', 'end_try',
         'eq :l5 1', 'call_script omcs_od_add :l3 :l8', 'end_try', 'end_try', 'end_try', f'troop_get_slot reg0 {S3} {OD_N}']
     return B

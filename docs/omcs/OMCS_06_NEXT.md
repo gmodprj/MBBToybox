@@ -2,17 +2,17 @@
 
 Nov 30, 2026 · @claude
 
-P22~P26과 P28이 끝난 시점의 시작 상태와 다음 일을 모았다. 다음은 **P29 자율 작전 또는 P27 장비**이고(둘은 서로 기다리지 않는다), 사용자 지시 뒤에 시작한다.
+P22~P26과 P28·P29가 끝난 시점의 시작 상태와 다음 일을 모았다. 다음은 **P27 장비 또는 P30 공성**이고(둘은 서로 기다리지 않는다), 사용자 지시 뒤에 시작한다.
 
 ## 1. 시작 상태
 
 | 항목 | 값 |
 | --- | --- |
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete, 2026-11-30 |
-| 설치본 | `build\omcs_p28d`의 txt 34개 + `Resource\oso_ui.brf`·`module.ini`(A122에서 설치, 그 뒤 바뀌지 않음) |
-| 입력 | 15단계 `build\uisst_base_txt` → 16단계 `build\oso_p26a` → 17단계 `build\omcs_p28d` |
-| 백업 | `backup\omcs_p28_2026-11-30`(P28 설치 전 세이브·WSE·txt). 그 전: `omcs_p26_`, `omcs_p25_`, `omcs_p24_`, `omcs_p23_`, `omcs_p22_`, `oso_rows_`, `oso_ui_2026-11-30` |
-| 세이브 | P23 설치 뒤 저장한 세이브를 P23 이전 빌드로 여는 것은 지원하지 않는다. P24~P28에서 저장한 세이브를 그 앞 빌드로 여는 것은 시험하지 않았다 |
+| 설치본 | `build\omcs_p29d`의 txt 34개 + `Resource\oso_ui.brf`·`module.ini`(A122에서 설치, 그 뒤 바뀌지 않음) |
+| 입력 | 15단계 `build\uisst_base_txt` → 16단계 `build\oso_p26a` → 17단계 `build\omcs_p29d` |
+| 백업 | `backup\omcs_p29_2026-11-30`(P29 설치 전 세이브·WSE·txt). 그 전: `omcs_p28_`, `omcs_p26_`, `omcs_p25_`, `omcs_p24_`, `omcs_p23_`, `omcs_p22_`, `oso_rows_`, `oso_ui_2026-11-30` |
+| 세이브 | P23 설치 뒤 저장한 세이브를 P23 이전 빌드로 여는 것은 지원하지 않는다. P24~P29에서 저장한 세이브를 그 앞 빌드로 여는 것은 시험하지 않았다 |
 | git | 로컬 전용. `develop`에서 `feat/omcs-p<N>-<이름>`을 만들어 작업하고 `--no-ff`로 병합한다 |
 
 ## 2. 만들기와 시험
@@ -38,6 +38,7 @@ py -I -X utf8 tools/wbmerge/validate.py build\omcs_p27a
 | `test_omcs_core.py` | P24 기록·무결성·동결·본부 화면 + 변이 20종 | 약 1분 |
 | `test_omcs_army.py` | P26 군대·정산·화면 + 변이 40종 | 약 2분 |
 | `test_omcs_order.py` | P28 명령·깃발·화면 + 변이 35종 | 약 2분 |
+| `test_omcs_ai.py` | P29 자율 작전·화면 + 변이 46종 | 약 3분 |
 | `test_omcs_cmd.py` | P25 지휘관·화면 + 변이 24종 | 약 4분 |
 
 - `test_omcs*.py`의 기본 입력은 16단계 출력(`build\oso_p26a`), `test_oso.py`는 15단계 출력(`build\uisst_base_txt`)이다. 16단계를 다시 만들면 시험 파일의 기본 경로도 고친다.
@@ -56,11 +57,12 @@ py -I -X utf8 tools/wbmerge/validate.py build\omcs_p27a
 | `omcs_cmd.py`, `omcs_names.py` | 지휘관 모집·목록·퇴역·예산, 이름표 |
 | `omcs_army.py` | 편성·생성·보충·해산·교환·정산·만남 메뉴 |
 | `omcs_order.py`, `omcs_ui_order.py` | 직접 명령과 화면, 전투 참가 |
-| `omcs_banner.py` | 기사단 부대 깃발 |
+| `omcs_ai.py` | 자율 작전(적 표·목표·후퇴·분산)과 화면 |
+| `omcs_banner.py` | 기사단 부대 깃발, 기사단 순찰대 세력 |
 | `omcs_ui.py`, `omcs_ui_cmd.py`, `omcs_ui_army.py` | 본부·설정, 목록·모집·상세·예산, 군대 목록·상세·편성 화면 |
-| `omcs_probe.py`·`omcs_probe2.py`·`omcs_probe3.py`·`omcs_probe4.py`·`omcs_probe5.py`·`omcs_probe6.py` | 게임 내 판정(P22~P28). 정식 빌드에 넣지 않음 |
+| `omcs_probe.py`·`omcs_probe2.py`·`omcs_probe3.py`·`omcs_probe4.py`·`omcs_probe5.py`·`omcs_probe6.py`·`omcs_probe7.py` | 게임 내 판정(P22~P29). 정식 빌드에 넣지 않음 |
 
-화면 슬롯(`trp_oso_store_1`): 1000~ 본부, 1040 OSO 설정의 버튼, 1050~ 설정, 1100~ 목록, 1140~ 모집, 1180~ 상세, 1220~ 예산, 1260~ 군대 목록, 1300~ 군대 상세, 1340~1361 편성, 1400~1415 명령, 1430~1446 목표. 확인 패널 번호(`oso_confirm`): 20~28 사용. 기록 종류: 44까지 사용. `trp_omcs_store_3`: 10~ 요약, 100~ 그룹, 299~ 지휘관 목록, 460~ 교환 화면, 500~ 편성 초안, 600~ 계산 결과, 700~ 후보, 799~ 군대 목록, 899~1029 목표 목록.
+화면 슬롯(`trp_oso_store_1`): 1000~ 본부, 1040 OSO 설정의 버튼, 1050~ 설정, 1100~ 목록, 1140~ 모집, 1180~ 상세, 1220~ 예산, 1260~ 군대 목록, 1300~ 군대 상세, 1340~1361 편성, 1400~1415 명령, 1430~1446 목표, 1460~1466 자율 작전. 확인 패널 번호(`oso_confirm`): 20~28 사용. 기록 종류: 44까지 사용. `trp_omcs_store_3`: 10~ 요약, 100~ 그룹, 299~ 지휘관 목록, 460~ 교환 화면, 500~ 편성 초안, 600~ 계산 결과, 700~ 후보, 799~ 군대 목록, 899~1029 목표 목록, 1199~1919 적 표.
 
 ## 4. 다음 단계에서 쓸 것
 
@@ -70,7 +72,7 @@ py -I -X utf8 tools/wbmerge/validate.py build\omcs_p27a
 | K2 | 엔진은 플레이어가 만난 부대·들어간 거점의 부대에 전투 상대 0(플레이어)을 돌려준다. 전투 검사는 `gt 상대 0` |
 | K3 | `A_FLAG`는 1 유지비 부족 + 2 동결. 명령 검사는 `omcs_order_check` |
 | K4 | 1시간 처리는 `omcs_army_tick`(영주·전투·동결 제외)에 이어 붙인다 |
-| K5 | 자율 작전은 명령이 없을 때(`A_CMD` 0)만 움직인다. 공략·참여(P30)는 `omcs_order_check`의 사유 9를 풀고 `omcs_order_run`에 더한다. 충성도의 나머지 요소와 해산 -5, 몸값은 P33 |
+| K5 | 자율 작전은 명령이 없을 때(`A_CMD` 0)만 움직인다(`omcs_ai_step`, 목표 종류는 군대 칸 28). 수치 설정 공용 쪽은 14줄로 꽉 차서 새 값은 쪽을 나눠야 한다. 공략·참여(P30)는 `omcs_order_check`의 사유 9를 풀고 `omcs_order_run`에 더한다. 충성도의 나머지 요소와 해산 -5, 몸값은 P33 |
 | K6 | 장비(P27)는 군사 예산에서 내고 장부 `omcs_wk_out`에 더한다 |
 
 ## 5. 아직 확인하지 못한 것
@@ -87,6 +89,7 @@ py -I -X utf8 tools/wbmerge/validate.py build\omcs_p27a
 | 임명한 영주가 부대를 잃고 원본이 새 부대를 만들었을 때의 기록 연결 | P32에서 |
 | 퇴역한 자리를 다시 쓰면 보고서의 옛 기록에 새 이름이 보임 | 알려진 한계 |
 | 방어·합류·긴급 후퇴의 끝까지, 만남 메뉴의 추종·명령 버튼 | 자동 판정·해석기(`OMCS_08_ORDERS.md` 5절) |
+| 거점 안에서 기다리는 후퇴, 한계 거리에서 놓아주는 순간, 자율 작전의 자동 보충 | 해석기(`OMCS_09_AI.md` 6절) |
 | 만남 메뉴에서 `살펴본다`를 눌렀을 때 지도로 나온 일(한 번) | 세 번 다시 해도 나오지 않음 |
 
 ## 6. 게임 안 시험
@@ -99,8 +102,8 @@ py -I -X utf8 tools/wbmerge/validate.py build\omcs_p27a
 
 ## 7. 정리 후보 (지울지는 사용자가 정한다)
 
-`build\omcs_p22a~e·k`, `omcs_p23a_probe`, `omcs_p24a`, `omcs_p24b_probe`·`_probe2`, `omcs_p25a`·`omcs_p25a_probe`, `omcs_p25b`·`_probe`, `omcs_r1`, `oso_p24a`(약 210MB). `omcs_p26a~d`, `omcs_p26b_probe`·`_probe2`, `omcs_p26c_probe`도 같다. `omcs_p28a~c`와 `omcs_p28b_probe`·`_probe2`·`omcs_p28c_probe`·`omcs_p28d_probe`도 같다. 설치본 `omcs_p28d`, 그 입력 `oso_p26a`·`uisst_base_txt`, 되돌리기용 `omcs_p26e`·`omcs_p25c`·`oso_p25a`·`omcs_p23a`·`omcs_p24b`·`oso_ui5`·`oso_p24b`는 남긴다. 게임 문서 폴더의 `omcsprobe*.json` 6개도 시험 기록이라 없어도 된다.
+`build\omcs_p22a~e·k`, `omcs_p23a_probe`, `omcs_p24a`, `omcs_p24b_probe`·`_probe2`, `omcs_p25a`·`omcs_p25a_probe`, `omcs_p25b`·`_probe`, `omcs_r1`, `oso_p24a`(약 210MB). `omcs_p26a~d`, `omcs_p26b_probe`·`_probe2`, `omcs_p26c_probe`도 같다. `omcs_p28a~c`와 `omcs_p28b_probe`·`_probe2`·`omcs_p28c_probe`·`omcs_p28d_probe`도 같다. `omcs_p29a~c`와 `omcs_p29b_probe`·`omcs_p29c_probe`·`_probe2`·`omcs_p29d_probe`·`_probe2`도 같다. 설치본 `omcs_p29d`, 그 입력 `oso_p26a`·`uisst_base_txt`, 되돌리기용 `omcs_p28d`·`omcs_p26e`·`omcs_p25c`·`oso_p25a`·`omcs_p23a`·`omcs_p24b`·`oso_ui5`·`oso_p24b`는 남긴다. 게임 문서 폴더의 `omcsprobe*.json` 7개도 시험 기록이라 없어도 된다.
 
 ## 출처
 
-- `OMCS_PLAN.md`, `OMCS_03_RANGES.md`, `OMCS_04_BASE.md`, `OMCS_05_COMMANDERS.md`, `OMCS_07_ARMIES.md`, `OMCS_08_ORDERS.md`
+- `OMCS_PLAN.md`, `OMCS_03_RANGES.md`, `OMCS_04_BASE.md`, `OMCS_05_COMMANDERS.md`, `OMCS_07_ARMIES.md`, `OMCS_08_ORDERS.md`, `OMCS_09_AI.md`

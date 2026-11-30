@@ -103,6 +103,15 @@
   "omcs_od_kind",
   "omcs_od_page",
   "omcs_od_sel",
-  "omcs_od_rad"
+  "omcs_od_rad",
+  "omcs_c_ai_new",
+  "omcs_c_ai_r1",
+  "omcs_c_ai_r2",
+  "omcs_c_ai_r3",
+  "omcs_c_ai_d0",
+  "omcs_c_ai_d1",
+  "omcs_c_ai_d2",
+  "omcs_ai_cur",
+  "omcs_c_ai_leash"
  ]
 }

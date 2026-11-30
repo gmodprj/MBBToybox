@@ -138,7 +138,10 @@ def list_tests(vm):
             vm.parties.setdefault(i, dict(pt=-1, slots={}, pris={})); vm.pos[i] = (i * 37) % 101; vm.party_fac[i] = FOE if i % 3 == 0 else g.w.psf
         g.out(0); want = [i for i in range(p0, en) if k == 0 or k == (1 if i < ca else 2 if i < vi else 3)]; want = [i for i in want if c != 4 or vm.party_fac[i] == g.w.psf]; want = sorted(want, key=lambda i: (vm.pos[i], i))[:60]; vm.run('omcs_od_list', 0); n = vm.regs[0]; got = [g.d(D.OD_AT + j) for j in range(n)]
         check([vm.pos[i] for i in got] == [vm.pos[i] for i in want] and len(set(got)) == n and all(g.d(D.OD_KEY + j) == vm.pos[i] for j, i in enumerate(got)) and set(got) <= set(i for i in range(p0, en) if c != 4 or vm.party_fac[i] == g.w.psf), f'거점 목록 {c} {k}: {n}')
-    g = G(vm); g.out(10); near, far, town, own, lord = g.foe(30), g.foe(51), g.foe(12), g.foe(11, fac=g.w.psf), g.foe(90, fac=g.w.psf, typ=13); edge = g.foe(50); vm.parties[town]['att'] = g.t1; p2 = g.mk(1, 0); vm.s('omcs_od_cmd', 5); vm.run('omcs_od_list', 0); check([g.d(D.OD_AT + j) for j in range(vm.regs[0])] == [near, edge], f'적 목록 {vm.regs[0]}')
+    g = G(vm); g.out(10); near, far, town, own, lord = g.foe(30), g.foe(51), g.foe(12), g.foe(11, fac=g.w.psf), g.foe(90, fac=g.w.psf, typ=13); edge = g.foe(50)
+    for k in D.OWN:
+        vm.parties[g.foe(13)]['pt'] = vm.N['pt'].index(k)
+    vm.parties[town]['att'] = g.t1; p2 = g.mk(1, 0); vm.s('omcs_od_cmd', 5); vm.run('omcs_od_list', 0); check([g.d(D.OD_AT + j) for j in range(vm.regs[0])] == [near, edge], f'적 목록 {vm.regs[0]}')
     vm.s('omcs_od_cmd', 8); vm.run('omcs_od_list', 0); check([g.d(D.OD_AT + j) for j in range(vm.regs[0])] == [p2, lord], '아군 목록'); vm.parties[g.p]['active'] = False; vm.run('omcs_od_list', 0); check(vm.regs[0] == 0, '군대 없음')
     g = G(vm); g.out(0); L = [g.foe((i * 7) % 41) for i in range(80)]; vm.s('omcs_od_cmd', 5); vm.run('omcs_od_list', 0); check(vm.regs[0] == 60 and [g.d(D.OD_KEY + j) for j in range(60)] == sorted(vm.pos[i] for i in L)[:60], '60개까지 가까운 것만')
 
@@ -158,6 +161,9 @@ def banner_tests(base, out):
         vm.parties[x]['pt'] = k
     vm.run('omcs_banner_all'); check(all(vm.parties[x]['banner'] == 77 for x in [g.p, p1, *q]) and vm.parties[e]['banner'] == 5, '기사단 부대만 플레이어 깃발'); vm.parties[vm.mainp]['banner'] = 90; g.tick(); check(all(vm.parties[x]['banner'] == 90 for x in [g.p, p1, *q]), '깃발을 바꾸면 1시간 안에 따라감')
     vm.parties[vm.mainp]['banner'] = 91; vm.run('omcs_load'); check(vm.parties[g.p]['banner'] == 91, '로드 때')
+    # 기사단 순찰대의 세력: 국가 상태가 바뀌면 따라가고, 전투 중이거나 다른 부대면 그대로
+    for kind, bat, pk, want in ((O.OP_PT, -1, 0, None), (O.OP_PT, -1, ALLY, ALLY), (O.OP_PT, 4, 0, FOE), (O.OP_PT, 0, 0, None), (C.PT, -1, 0, FOE), ('pt_stronghold_patrol', -1, 0, FOE)):
+        g = G(vm); e = g.foe(); vm.parties[e].update(pt=vm.N['pt'].index(kind), battle=bat); vm.s('players_kingdom', pk); vm.run('omcs_banner_all'); check(vm.party_fac[e] == (g.w.psf if want is None else want), f'순찰대 세력 {kind} {bat} {pk}: {vm.party_fac[e]}')
     # 전투 문장: 더한 연산만 실행해 :l2(문장을 빌릴 인물)를 본다
     ops = vm.scripts[BN.MESH_SCRIPT]; b4 = TC.VM(base).scripts[BN.MESH_SCRIPT]; n = len(ops) - len(b4); i = next(i for i in range(len(b4) + 1) if ops[:i] == b4[:i] and ops[i + n:] == b4[i:] and TO.REV[ops[i][0] & 0x3FFFFFFF] == 'try_begin' and TO.REV[ops[i + n - 1][0] & 0x3FFFFFFF] == 'end_try'); check(n > 0, '문장 훅')
     P0 = vm.trp['trp_player']
@@ -191,7 +197,7 @@ def ui_tests(out):
     t = load(KO.ORDERS); check('현재 명령: 긴급 후퇴, 목표: -' in t and '상태: 후퇴' in t, '명령 표시'); click(KO.ORDERS, B[0]); check(g.rec()[0] == 0 and vm.opened == [KO.ORDERS], '취소'); load(KO.ORDERS); click(KO.ORDERS, B[0]); check(say(st) == '내린 명령이 없습니다.', '취소할 것 없음')
     for n, why in ((6, 8), (7, 9)):
         load(KO.ORDERS); click(KO.ORDERS, B[n]); check(say(st) == KO.WHY[why] and vm.opened == [], f'거부 문구 {n}')
-    click(KO.ORDERS, B[-1]); check(say(st) == KO.WHY[9], '자율 작전'); click(KO.ORDERS, B[-2]); check(vm.opened == [KA.ARMY], '뒤로'); vm.parties[g.p]['battle'] = 4; load(KO.ORDERS)
+    click(KO.ORDERS, B[-1]); check(vm.opened == ['prsnt_omcs_ai'], '자율 작전'); load(KO.ORDERS); click(KO.ORDERS, B[-2]); check(vm.opened == [KA.ARMY], '뒤로'); vm.parties[g.p]['battle'] = 4; load(KO.ORDERS)
     for n in (1, 2, 9, 10, 0):
         click(KO.ORDERS, B[n]); check(say(st) == KO.WHY[2] and vm.opened == [], f'전투 중 {n}')
     vm.parties[g.p]['active'] = False; load(KO.ORDERS); check(KA.ARMY in vm.opened, '군대 없음')
@@ -222,7 +228,7 @@ def main():
     parts = [order_tests, list_tests]
     print('[1] 명령'); order_tests(vmof(out)); print('[2] 목록'); list_tests(vmof(out)); print('[3] 전투 참가'); join_tests(base, out); banner_tests(base, out); print('[4] 화면'); ui_tests(out)
     print('[5] 변이'); quiet[0] = True; B = {**D.scripts(), **A.scripts(TC.SRC, N0), **C.scripts()}; n0 = len(bad)
-    muts = [('omcs_target_ok', '!eq :l14 :l13', 'eq 0 1', 0), ('omcs_target_ok', 'ge :l11 0', 'eq 0 1', 0), ('omcs_target_ok', '!ge :l11 0', 'eq 0 1', 0), ('omcs_target_ok', 'party_is_active :l3', 'eq 0 0', 0), ('omcs_order_set', 'eq :l2 :l8', 'eq 0 1', 0), ('omcs_order_set', 'assign :l4 7', 'assign :l4 0', 0), ('omcs_order_set', 'party_set_slot :l8 4 0', 'assign :l99 0', 0),
+    muts = [('omcs_od_list', f'!eq :l11 {O.OP_PT}', 'eq 0 0', 1), ('omcs_target_ok', '!eq :l14 :l13', 'eq 0 1', 0), ('omcs_target_ok', 'ge :l11 0', 'eq 0 1', 0), ('omcs_target_ok', '!ge :l11 0', 'eq 0 1', 0), ('omcs_target_ok', 'party_is_active :l3', 'eq 0 0', 0), ('omcs_order_set', 'eq :l2 :l8', 'eq 0 1', 0), ('omcs_order_set', 'assign :l4 7', 'assign :l4 0', 0), ('omcs_order_set', 'party_set_slot :l8 4 0', 'assign :l99 0', 0),
             ('omcs_order_set', 'call_script omcs_army_tick :l0 :l8', 'assign :l99 0', 0), ('omcs_order_check', f'ge :l4 {C.FLAG_FROZEN}', 'eq 0 1', 0), ('omcs_order_check', 'eq :l4 1', 'eq 0 1', 0), ('omcs_order_check', 'eq :l6 0', 'eq 0 0', 0), ('omcs_order_check', f'!eq :l5 {C.MODE_KING}', 'eq 0 1', 0), ('omcs_order_stop', 'party_set_ai_behavior :l1 0', 'assign :l99 0', 0),
             ('omcs_order_run', 'call_script omcs_release :l1', 'assign :l99 0', 0), ('omcs_order_run', 'call_script omcs_enter :l1 :l4', 'assign :l99 0', 0), ('omcs_order_run', 'eq :l9 :l4', 'eq 0 1', 0), ('omcs_order_run', f'ge :l4 {O.VILLAGE_FROM}', 'eq 0 1', 0), ('omcs_order_run', 'eq :l9 :l13', 'eq 0 1', 0), ('omcs_order_run', 'eq :l7 0', 'eq 0 1', 0), ('omcs_order_run', 'gt :l8 10', 'eq 0 1', 0),
             ('omcs_refuge', f'party_slot_eq :l6 {O.BESIEGED_SLOT} -1', 'eq 0 0', 0), ('omcs_refuge', 'gt :l9 0', 'ge :l9 0', 0), ('omcs_fac_sync', 'party_set_faction :l1 :l2', 'assign :l99 0', 0), ('omcs_army_tick', 'call_script omcs_order_run :l0 :l1', 'assign :l99 0', 0), ('omcs_army_tick', 'eq :l4 0', 'ge :l4 0', 0),
