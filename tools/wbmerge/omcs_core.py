@@ -147,7 +147,7 @@ def scripts():
         'call_script omcs_army_ok :l1', 'eq reg0 1', *addr(':l4', ':l1', CB, CW), *fget(':l5', S1, ':l4', C_LORD),
         'call_script omcs_sg_battle :l3', '!gt reg0 0', *fget(':l7', S2, ':l2', A_FLAG),
         # 영주: 명령이 있을 때만 OMCS가 움직이고(동결이면 명령을 거둔다), 없으면 원본 AI에 맡긴다
-        'try_begin', 'eq :l5 1', *fget(':l8', S2, ':l2', A_CMD), 'try_begin', 'gt :l8 0', 'try_begin', '!eq :l0 0', 'call_script omcs_order_clear :l1', ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try', 'end_try', ELSE, 'call_script omcs_fac_sync :l1 :l3',
+        'try_begin', 'eq :l5 1', *fget(':l8', S2, ':l2', A_CMD), 'call_script omcs_ld_lost', 'assign :l9 reg0', 'try_begin', 'eq :l9 1', 'call_script omcs_lord_release :l1', ELSE, 'gt :l8 0', 'try_begin', '!eq :l0 0', 'call_script omcs_order_clear :l1', ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try', 'end_try', ELSE, 'call_script omcs_fac_sync :l1 :l3',
         'try_begin', '!eq :l0 0', 'try_begin', f'!ge :l7 {FLAG_FROZEN}', f'val_add :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'end_try', 'call_script omcs_go_home :l3',
         ELSE, f'ge :l7 {FLAG_FROZEN}', f'val_sub :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'party_set_ai_behavior :l3 0', 'party_set_ai_initiative :l3 100',
         ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try', 'end_try',

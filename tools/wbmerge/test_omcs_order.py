@@ -126,7 +126,7 @@ def order_tests(vm):
     g = G(vm); g.out(); g.set(4, g.t2); vm.s('players_kingdom', ALLY); vm.s('player_has_homage', 1); vm.relation[(ALLY, g.w.psf)] = 5; g.tick(); check(vm.party_fac[g.p] == ALLY and g.w.c(0, M.C_FAC) == ALLY and g.rec()[0] == 4, '봉신: 세력 변경, 우호면 명령 유지')
     g = G(vm); g.out(); e = g.foe(fac=ALLY); vm.relation[(g.w.psf, ALLY)] = -5; check(g.set(5, e) == 0, '적 왕국 공격'); vm.s('players_kingdom', ALLY); vm.s('player_has_homage', 1); vm.relation[(ALLY, ALLY)] = 100; g.tick(); check(vm.party_fac[g.p] == ALLY and g.rec()[0] == 0 and g.ai()[0] == 0, '그 왕국의 봉신이 되면 공격 취소')
     g = G(vm); vm.parties[g.p]['battle'] = 4; vm.s('players_kingdom', ALLY); g.tick(); check(vm.party_fac[g.p] == g.w.psf, '전투 중에는 세력을 바꾸지 않음'); vm.parties[g.p]['battle'] = -1; g.tick(); check(vm.party_fac[g.p] == ALLY, '용병: 고용 왕국')
-    g = G(vm); g.w.lord(0); vm.s('players_kingdom', ALLY); g.tick(); check(vm.party_fac[g.p] == g.w.psf, '영주는 그대로')
+    g = G(vm); g.w.lord(0); vm.s('players_kingdom', ALLY); g.tick(); check(vm.party_fac[g.p] == ALLY and g.w.c(0, C.C_LORD) == 0, '왕국을 잃은 영주는 지휘관으로')
     # 무결성: 무효 목표면 이동까지 멈춘다
     g = G(vm); e = g.foe(); g.set(5, e); vm.parties[e]['active'] = False; check(g.w.val() == 1 and g.ai()[0] == 0 and g.rec()[0] == 0, '무결성'); check(g.w.val() == 0, '두 번째 0')
     # 귀환·해산 중에도 새 명령으로 바꿀 수 있다
