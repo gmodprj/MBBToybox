@@ -105,10 +105,12 @@ def order_tests(vm):
     g = G(vm); g.out(28); check(g.set(13) == 0 and g.rec()[0] == 13 and g.rec()[3] == 10 and g.ai() == (1, g.t2, 0, None), f'긴급 후퇴 이동 {g.ai()}'); vm.parties[g.t2]['slots'][O.BESIEGED_SLOT] = 5; g.tick(); check(g.ai()[1] == g.sh, '포위된 거점은 피함'); g.out(1); g.tick(); check(g.ai()[3] == g.sh and g.rec()[0] == 0 and any('물러났습니다' in m for m in vm.msgs), '후퇴 끝')
     g = G(vm); g.out(39); vm.party_fac[g.t1] = ALLY; vm.relation[(g.w.psf, ALLY)] = 5; vm.run('omcs_refuge', g.p); check(vm.regs[0] == g.t1, '우호 세력 도시로 후퇴'); vm.relation[(g.w.psf, ALLY)] = 0; vm.run('omcs_refuge', g.p); check(vm.regs[0] == g.t2, '중립은 제외')
     # ---- 거부
-    sets = [('없음', lambda: vm.parties[g.p].update(active=False), 1), ('전투', lambda: vm.parties[g.p].update(battle=3), 2), ('꺼짐', lambda: vm.s('omcs_off', 1), 3), ('영주', lambda: g.w.lord(0), 4), ('유지비', lambda: g.w.a(0, C.A_FLAG, 1), 5), ('동결', lambda: g.w.a(0, C.A_FLAG, 2), 6), ('동결과 유지비', lambda: g.w.a(0, C.A_FLAG, 3), 6)]
+    sets = [('없음', lambda: vm.parties[g.p].update(active=False), 1), ('전투', lambda: vm.parties[g.p].update(battle=3), 2), ('꺼짐', lambda: vm.s('omcs_off', 1), 3), ('유지비', lambda: g.w.a(0, C.A_FLAG, 1), 5), ('동결', lambda: g.w.a(0, C.A_FLAG, 2), 6), ('동결과 유지비', lambda: g.w.a(0, C.A_FLAG, 3), 6)]
     for nm, fn, why in sets:
         for c in (1, 2, 3, 10):
             g = G(vm); fn(); check(g.set(c, g.t2, 5) == why and g.rec()[0] == 0, f'거부 {nm} {c}: {vm.regs[0]}')
+    for c in (2, 3, 10):
+        g = G(vm); g.w.lord(0); check(g.set(c, g.t2, 5) == 0 and g.rec()[0] == c, f'영주도 명령을 받음 {c}')
     for c in (9, 11, 13):
         g = G(vm); g.out(); g.w.a(0, C.A_FLAG, 1); check(g.set(c) == 0, f'유지비 부족이어도 {c}')
     g = G(vm); vm.run('omcs_order_check', 0, 6); check(vm.regs[0] == 8, '공략: 국왕 아님'); vm.s('players_kingdom', g.w.psf); vm.fslots[(g.w.psf, 11)] = g.w.player; vm.fslots[(g.w.psf, 21)] = 0; vm.run('omcs_order_check', 0, 6); check(vm.regs[0] == 0, '공략: 국왕'); vm.run('omcs_order_check', 0, 7); check(vm.regs[0] == 0, '참여: 국왕')
@@ -124,7 +126,7 @@ def order_tests(vm):
     g = G(vm); g.out(); g.set(4, g.t2); vm.s('players_kingdom', ALLY); vm.s('player_has_homage', 1); vm.relation[(ALLY, g.w.psf)] = 5; g.tick(); check(vm.party_fac[g.p] == ALLY and g.w.c(0, M.C_FAC) == ALLY and g.rec()[0] == 4, '봉신: 세력 변경, 우호면 명령 유지')
     g = G(vm); g.out(); e = g.foe(fac=ALLY); vm.relation[(g.w.psf, ALLY)] = -5; check(g.set(5, e) == 0, '적 왕국 공격'); vm.s('players_kingdom', ALLY); vm.s('player_has_homage', 1); vm.relation[(ALLY, ALLY)] = 100; g.tick(); check(vm.party_fac[g.p] == ALLY and g.rec()[0] == 0 and g.ai()[0] == 0, '그 왕국의 봉신이 되면 공격 취소')
     g = G(vm); vm.parties[g.p]['battle'] = 4; vm.s('players_kingdom', ALLY); g.tick(); check(vm.party_fac[g.p] == g.w.psf, '전투 중에는 세력을 바꾸지 않음'); vm.parties[g.p]['battle'] = -1; g.tick(); check(vm.party_fac[g.p] == ALLY, '용병: 고용 왕국')
-    g = G(vm); g.w.lord(0); vm.s('players_kingdom', ALLY); g.tick(); check(vm.party_fac[g.p] == g.w.psf, '영주는 그대로')
+    g = G(vm); g.w.lord(0); vm.s('players_kingdom', ALLY); g.tick(); check(vm.party_fac[g.p] == ALLY and g.w.c(0, C.C_LORD) == 0, '왕국을 잃은 영주는 지휘관으로')
     # 무결성: 무효 목표면 이동까지 멈춘다
     g = G(vm); e = g.foe(); g.set(5, e); vm.parties[e]['active'] = False; check(g.w.val() == 1 and g.ai()[0] == 0 and g.rec()[0] == 0, '무결성'); check(g.w.val() == 0, '두 번째 0')
     # 귀환·해산 중에도 새 명령으로 바꿀 수 있다

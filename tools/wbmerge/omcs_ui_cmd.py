@@ -150,6 +150,8 @@ def presentations(mesh, place, text, keep, sk, hq):
                    ELSE, '!eq omcs_remote 0', 'overlay_set_text :l5 qstr_oso_omcs_nw_1', ELSE, f'call_script omcs_draft_load {i_}', 'start_presentation prsnt_omcs_compose', 'end_try']
         elif b == 'order':
             act = [f'call_script omcs_army_ok {i_}', 'try_begin', 'eq reg0 1', 'assign omcs_cp_back 0', 'start_presentation prsnt_omcs_orders', ELSE, 'overlay_set_text :l5 qstr_oso_omcs_ow_1', 'end_try']
+        elif b == 'lord':
+            act = ['!eq :l2 -1', 'assign omcs_ld_back 1', 'assign omcs_ld_sel -1', 'assign omcs_ld_page 0', 'assign oso_confirm 0', 'start_presentation prsnt_omcs_lord']
         elif b == 'equip':
             act = ['!eq :l2 -1', 'assign omcs_gr_src 0', f'call_script omcs_gear_sel {i_} 0', 'start_presentation prsnt_omcs_gear']
         else:

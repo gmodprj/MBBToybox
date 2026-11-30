@@ -361,7 +361,7 @@ def view_scripts():
     B['omcs_pending'] = ['assign :l0 0', f'try_for_range :l1 0 {C.N_CMD}', 'call_script omcs_army_ok :l1', 'eq reg0 1', 'assign :l2 reg1', *army_of(':l1', ':l3'), *fget(':l4', S2, ':l3', A_AUTO), 'eq :l4 1', *fget(':l5', S2, ':l3', A_TARGET_N), 'party_get_num_companions :l6 :l2', 'val_sub :l6 1', '!ge :l6 :l5',
                          'call_script omcs_at_home :l2', 'eq reg0 1', 'val_add :l0 1', 'end_try', 'assign reg0 :l0']
     # <지휘관> → s3 상태(동결·유지비 부족이 먼저), s5 위치
-    B['omcs_army_state'] = ['store_script_param_1 :l0', *army_of(':l0', ':l1'), *fget(':l2', S2, ':l1', C.A_STATE), 'str_store_string 3 qstr_omcs_as_0', *disp(':l2', len(STATES), lambda i: [f'str_store_string 3 qstr_omcs_as_{i}']), *fget(':l3', S2, ':l1', C.A_CMD), 'try_begin', f'eq :l3 {C.CMD_DISBAND}', 'str_store_string 3 qstr_omcs_as_dis', 'end_try',
+    B['omcs_army_state'] = ['store_script_param_1 :l0', *army_of(':l0', ':l1'), *fget(':l2', S2, ':l1', C.A_STATE), 'str_store_string 3 qstr_omcs_as_0', *disp(':l2', len(STATES), lambda i: [f'str_store_string 3 qstr_omcs_as_{i}']), 'try_begin', 'eq :l2 0', *cmd_of(':l0', ':l98'), *fget(':l99', S1, ':l98', C.C_LORD), 'eq :l99 1', 'str_store_string 3 qstr_omcs_as_free', 'end_try', *fget(':l3', S2, ':l1', C.A_CMD), 'try_begin', f'eq :l3 {C.CMD_DISBAND}', 'str_store_string 3 qstr_omcs_as_dis', 'end_try',
                             *fget(':l3', S2, ':l1', C.A_FLAG), 'try_begin', f'ge :l3 {C.FLAG_FROZEN}', 'str_store_string 3 qstr_omcs_as_frz', ELSE, 'eq :l3 1', 'str_store_string 3 qstr_omcs_as_unp', 'end_try',
                             'str_store_string 5 qstr_omcs_at_map', 'call_script omcs_army_ok :l0', 'try_begin', 'eq reg0 1', 'assign :l4 reg1', 'party_get_battle_opponent :l5 :l4', 'party_get_attached_to :l6 :l4', 'try_begin', 'gt :l5 0', 'str_store_string 5 qstr_omcs_at_fight', ELSE, 'ge :l6 0', 'str_store_party_name 5 :l6',
                             ELSE, f'store_distance_to_party_from_party :l7 :l4 {SH}', f'assign :l8 {SH}', f'try_for_range :l9 {C.CENTERS[0]} {C.CENTERS[1]}', 'store_distance_to_party_from_party :l10 :l4 :l9', '!ge :l10 :l7', 'assign :l7 :l10', 'assign :l8 :l9', 'end_try',
@@ -375,9 +375,9 @@ NAMES = ['omcs_units', 'omcs_class', 'omcs_row', 'omcs_rank_info', 'omcs_draft_r
 TEXTS = [('army_fmt', '{s1} 부대'), ('ar_new', '{s1}: 군대를 편성했습니다. (병력 {reg1}명, 군사 예산 -{reg2} 디나르)'), ('ar_gone', '{s1}: 군대를 해산했습니다. (병력 {reg1}명은 요새 주둔군으로)'), ('ar_home', '{s1}: 요새에 돌아왔습니다.'),
          ('ar_fill', '{s1}: 병력 {reg1}명을 보충했습니다. (군사 예산 -{reg2} 디나르)'), ('ar_free', '{s1}: 포로에서 풀려났습니다.'), ('st_paid', '군사 정산: 유지비 {reg1}, 주급 {reg2} 디나르를 군사 예산에서 냈습니다.'),
          ('st_up', '군사 예산 부족: 유지비를 내지 못한 군대 {reg1}개가 요새로 돌아와 기다립니다.'), ('st_wage', '군사 예산 부족: 지휘관 {reg1}명의 주급을 내지 못했습니다.'), ('xc_over', '최대 병력을 넘는 {reg1}명이 부대로 돌아왔습니다.'),
-         *[(f'as_{i}', s) for i, s in enumerate(STATES)], ('as_frz', '동결'), ('as_unp', '유지비 부족'), ('as_dis', '해산 귀환'), ('at_map', '지도'), ('at_fight', '전투 중'), ('at_near', '{s5} 근처'),
+         *[(f'as_{i}', s) for i, s in enumerate(STATES)], ('as_free', '스스로 활동'), ('as_frz', '동결'), ('as_unp', '유지비 부족'), ('as_dis', '해산 귀환'), ('at_map', '지도'), ('at_fight', '전투 중'), ('at_near', '{s5} 근처'),
          *[(f'cls_{i}', s) for i, s in enumerate(CLASSES)],
-         ('mt_title', '{s1}({s2})의 군대를 만났습니다.^^병력 {reg1}/{reg2}명'), ('mt_xc', '병력을 주고받는다.'), ('mt_info', '군대를 살펴본다.'), ('mt_follow', '나를 따라오게 한다.'), ('mt_order', '명령을 내린다.'), ('mt_leave', '떠난다.')]
+         ('mt_title', '{s1}({s2})의 군대를 만났습니다.^^병력 {reg1}/{reg2}명'), ('mt_xc', '병력을 주고받는다.'), ('mt_info', '군대를 살펴본다.'), ('mt_follow', '나를 따라오게 한다.'), ('mt_order', '명령을 내린다.'), ('mt_leave', '떠난다.'), ('mt_talk', '대화한다.')]
 
 
 def menu_lines(blk, txt):
@@ -388,5 +388,6 @@ def menu_lines(blk, txt):
          opt('info', ['call_script omcs_avail', 'eq reg0 0'], ['assign omcs_remote 1', 'assign oso_confirm 0', 'assign omcs_cp_back 1', 'start_presentation prsnt_omcs_army']),
          opt('follow', ['call_script omcs_order_check omcs_sel 1', 'eq reg0 0'], ['call_script omcs_order_set omcs_sel 1 0 0', f'store_add :l0 {C0} omcs_sel', 'str_store_troop_name 1 :l0', 'str_store_string 3 qstr_omcs_oc_1', f'display_message qstr_omcs_od_set {MG}', 'leave_encounter', 'change_screen_return']),
          opt('order', ['call_script omcs_avail', 'eq reg0 0'], ['assign omcs_remote 1', 'assign oso_confirm 0', 'assign omcs_cp_back 1', 'start_presentation prsnt_omcs_orders']),
+         opt('talk', [f'store_add :l0 {C0} omcs_sel', 'troop_slot_eq :l0 2 2'], ['call_script setup_party_meeting g_encountered_party']),
          opt('leave', [], ['leave_encounter', 'change_screen_return'])]
     return [f'{MENU} 0 {txt(q["mt_title"])} none {hd} {len(o)}', ' ' + ''.join(o)]

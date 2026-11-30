@@ -121,6 +121,10 @@
   "omcs_gr_mod",
   "omcs_c_sg_need",
   "omcs_c_sg_assault",
-  "omcs_c_sg_hours"
+  "omcs_c_sg_hours",
+  "omcs_ld_page",
+  "omcs_ld_sel",
+  "omcs_ld_back",
+  "omcs_ld_flt"
  ]
 }
