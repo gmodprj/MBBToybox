@@ -86,7 +86,7 @@ def scripts(src, N):
                        *fget(':l5', S1, ':l2', C.C_STATE), 'str_store_string 4 qstr_omcs_s_none',
                        'try_begin', f'eq :l5 {C.CS_PRISONER}', 'str_store_string 4 qstr_omcs_s_pris', ELSE, f'eq :l5 {C.CS_WOUNDED}', 'str_store_string 4 qstr_omcs_s_hurt', ELSE, f'eq :l5 {C.CS_RETIRE}', 'str_store_string 4 qstr_omcs_s_ret',
                        ELSE, f'eq :l5 {C.CS_ARMY}', *addr(':l6', ':l0', C.AB, C.AW), *fget(':l7', S2, ':l6', C.A_STATE), 'str_store_string 4 qstr_omcs_s_idle', 'try_begin', 'gt :l7 0', 'str_store_string 4 qstr_omcs_s_act', 'end_try', 'end_try',
-                       *fget(':l8', S1, ':l2', C.C_LORD), 'try_begin', 'eq :l8 1', 'str_store_string 4 qstr_omcs_s_lord', 'end_try']
+                       *fget(':l8', S1, ':l2', C.C_LORD), 'try_begin', 'eq :l8 1', 'try_begin', f'eq :l5 {C.CS_ARMY}', '!gt :l7 0', 'str_store_string 4 qstr_omcs_s_free', 'end_try', 'str_store_string 4 qstr_omcs_s_lord', 'end_try']
     # <지휘관 번호> → reg0 주급(숙소 할인)
     B['omcs_wage'] = ['store_script_param_1 :l0', *addr(':l1', ':l0', C.CB, C.CW), *fget(':l2', S1, ':l1', C.C_RANK), 'call_script omcs_rank_wage :l2']
     B['omcs_rank_wage'] = ['store_script_param_1 :l0', 'assign :l1 0', *disp(':l0', len(C.RANKS), lambda i: [f'assign :l1 omcs_c_r{i}_wage']), 'assign :l2 oso_lv_quarters',
@@ -223,6 +223,6 @@ def scripts(src, N):
 
 NAMES = ['omcs_order', 'omcs_given', 'omcs_names', 'omcs_wage', 'omcs_rank_wage', 'omcs_rc_find', 'omcs_rc_roll', 'omcs_rc_equip', 'omcs_rc_stats', 'omcs_rc_prep', 'omcs_rc_open', 'omcs_rc_check', 'omcs_recruit', 'omcs_rename', 'omcs_retire_check', 'omcs_items_back', 'omcs_retire', 'omcs_list', 'omcs_bg_plan', 'omcs_bg_move']
 NEEDS = ['trp_kingdom_1_lady_1', 'trp_knight_1_1', 'tab_troop_note_mesh']
-TEXTS = [('title_fmt', '{s3} {s4}'), ('name_fmt', '{s3} {s5}'), ('s_none', '군대 없음'), ('s_pris', '포로'), ('s_hurt', '부상'), ('s_ret', '퇴역 처리 중'), ('s_idle', '대기 중'), ('s_act', '작전 중'), ('s_lord', '{s4} (영주)'),
+TEXTS = [('title_fmt', '{s3} {s4}'), ('name_fmt', '{s3} {s5}'), ('s_none', '군대 없음'), ('s_pris', '포로'), ('s_hurt', '부상'), ('s_ret', '퇴역 처리 중'), ('s_idle', '대기 중'), ('s_act', '작전 중'), ('s_free', '스스로 활동 중'), ('s_lord', '{s4} (영주)'),
          ('rc_done', '{s1} ({s2}): 지휘관으로 모집했습니다. (군사 예산 -{reg1} 디나르)'), ('ret_done', '{s1}: 퇴역했습니다.'), ('bg_done1', '군사 예산에 {reg1} 디나르를 배정했습니다.'), ('bg_done2', '군사 예산에서 {reg1} 디나르를 회수했습니다.'),
          *[(f'o_{i}', n) for i, (n, _, _) in enumerate(NM.ORDERS)], *[(f'g_{i}', n) for i, n in NM.NAMES]]

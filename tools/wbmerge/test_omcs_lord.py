@@ -110,7 +110,7 @@ def dismiss_tests(vm):
     g = G(vm); g.appoint(); vm.parties[g.p]['active'] = False; check(g.dismiss() == 0 and g.w.c(0, C.C_LORD) == 0 and g.w.val() >= 0 and g.w.c(0, 0) == C.CS_WAIT, '부대 없는 영주 해임')
     # 왕국 상실: 자동 복귀
     for nm, fn, lost in [('봉신', lambda: g.mode('vassal'), 1), ('무소속', lambda: g.mode('free'), 1), ('왕을 잃음', lambda: vm.fslots.update({(g.w.psf, 11): 555}), 1), ('세력 비활성', lambda: vm.fslots.update({(g.w.psf, 21): 2}), 1), ('자유 용병', lambda: (g.mode('merc'), vm.s('freelancer_state', 1)), 0), ('유지', lambda: None, 0)]:
-        g = G(vm); g.appoint(); vm.s('freelancer_state', 0); fn(); vm.party_fac[g.sh] = g.w.kf; g.w.val(); check(g.w.c(0, C.C_LORD) == 1 - lost and (g.t(2) == 2) == (not lost), f'왕국 상실 {nm}'); check(g.w.val() == 0, f'왕국 상실 두 번째 {nm}')
+        g = G(vm); g.appoint(); vm.s('freelancer_state', 0); fn(); vm.party_fac[g.sh] = g.w.kf; vm.msgs = []; g.w.val(); check(any('물러나' in m for m in vm.msgs) == bool(lost), f'왕국 상실 알림 {nm}'); check(g.w.c(0, C.C_LORD) == 1 - lost and (g.t(2) == 2) == (not lost), f'왕국 상실 {nm}'); check(g.w.val() == 0, f'왕국 상실 두 번째 {nm}')
     # 원본이 만든 새 부대 잇기
     g = G(vm); g.appoint(); vm.parties[g.p]['active'] = False; g.w.val(); check(g.w.c(0, 0) == C.CS_WAIT and g.w.c(0, C.C_LORD) == 1, '부대를 잃음'); g.w.a(0, C.A_FLAG, 2); p = g.hero(); vm.run('omcs_ld_link', 0); check(vm.regs[0] == 1 and g.w.c(0, 0) == C.CS_ARMY, '잇기'); g.w.val(); check(g.w.a(0, 0) == p, '영주 부대는 옮기지 않음'); g = G(vm); g.appoint(); vm.parties[g.p]['active'] = False; g.w.val(); g.w.a(0, C.A_FLAG, 2); p = g.hero(); check(g.w.val() >= 1 and g.w.a(0, 0) == p and g.w.c(0, 0) == C.CS_ARMY and g.w.a(0, C.A_FLAG) == 0 and vm.parties[p]['slots'][C.BORN_SLOT] == g.w.a(0, C.A_BORN) == vm.hours and g.w.val() == 0, '새 부대 잇기')
     check(vm.g('omcs_budget') >= 0 and (vm.run('omcs_upkeep', 0), vm.regs[0])[1] == 0, '영주 유지비'); g.set(3, g.t2, 5); check(g.w.a(0, C.A_CMD) == 3, '새 부대에도 명령')
@@ -122,6 +122,7 @@ def dismiss_tests(vm):
 
 
 def order_tests(vm):
+    g = G(vm); g.appoint(); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); b = vm.strs[3]; g.set(3, g.t2, 5); vm.run('omcs_names', 0); c = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, b, c, vm.strs[3]) == ('스스로 활동 중 (영주)', '스스로 활동', '작전 중 (영주)', '순찰'), f'상태 문구 {(a, b, c, vm.strs[3])}'); g = G(vm); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, vm.strs[3]) == ('대기 중', '대기'), '영주 아님 문구')
     # 명령이 없으면 손대지 않음, 있으면 명령이 앞섬
     g = G(vm); g.appoint(); vm.parties[g.p].update(beh=77, obj=5); vm.parties[g.p]['slots'].update({4: 3, 5: 9}); g.w.a(0, C.A_FLAG, 0); b = vm.g('omcs_budget'); g.hours(5); check(vm.parties[g.p]['beh'] == 77 and (g.ps(4), g.ps(5)) == (3, 9), '원본 AI에 맡김'); g.set(3, g.t2, 5); g.move(30); g.hours(); check(g.ai()[:2] == (3, g.t2), '명령 실행'); vm.run('omcs_order_stop', 0); check((g.ps(4), g.ps(5)) == (-1, -1) and g.state()[0] == 0, '취소 뒤 원본 AI 상태를 비움'); vm.parties[g.p]['beh'] = 77; g.hours(); check(vm.parties[g.p]['beh'] == 77, '다시 맡김')
     g = G(vm); g.appoint(); g.move(1); vm.parties[g.p]['beh'] = 77; g.w.a(0, A.A_AUTO, 2); g.hours(); check('att' not in vm.parties[g.p] and vm.parties[g.p]['beh'] == 77, '요새 옆이라도 들이지 않음')
