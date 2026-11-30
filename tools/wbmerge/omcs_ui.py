@@ -13,9 +13,10 @@ import omcs_gear as G
 import omcs_siege as SG
 import omcs_lord as LD
 import omcs_group as GR
+import omcs_growth as GW
 
 HQ, SETTINGS, CONFIG = 'prsnt_omcs_hq', 'prsnt_omcs_settings', 'prsnt_omcs_config'
-NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT + KA.NEW_PRSNT + KO.NEW_PRSNT + [AI.SCREEN, G.SCREEN] + LD.NEW_PRSNT + GR.NEW_PRSNT
+NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT + KA.NEW_PRSNT + KO.NEW_PRSNT + [AI.SCREEN, G.SCREEN] + LD.NEW_PRSNT + GR.NEW_PRSNT + GW.NEW_PRSNT
 U = 1000                       # trp_oso_store_1 화면 슬롯: 1000~1019 본부, 1040 OSO 설정의 버튼, 1050~ 설정
 ENTRY_SLOT, SET_UI = 1040, 1050
 CF_CLEAN = 20                  # 확인 패널 번호(oso_confirm)
@@ -50,7 +51,7 @@ def conv(ops):
     """oso_patch의 설정 생성기 결과를 OMCS 이름으로."""
     m = {'qstr_oso_cfg_pg0': 'qstr_oso_rank_0', 'qstr_oso_cfg_title': 'qstr_omcs_cfg_title', 'qstr_oso_cfg_note': 'qstr_omcs_cfg_note', 'qstr_oso_cfg_file': 'qstr_omcs_cfg_file',
          'oso_cfg_save': 'omcs_cfg_save', 'oso_cfg_default': 'omcs_cfg_default', O.CONFIG: CONFIG, O.SETTINGS: SETTINGS,
-         **{f'qstr_oso_fn_{O.FACILITIES[i - 1]}': f'qstr_oso_rank_{i}' for i in range(1, len(C.RANKS))}, f'qstr_oso_fn_{O.FACILITIES[len(C.RANKS) - 1]}': 'qstr_omcs_cfg_common', f'qstr_oso_fn_{O.FACILITIES[len(C.RANKS)]}': 'qstr_omcs_cfg_siege'}
+         **{f'qstr_oso_fn_{O.FACILITIES[i - 1]}': f'qstr_oso_rank_{i}' for i in range(1, len(C.RANKS))}, f'qstr_oso_fn_{O.FACILITIES[len(C.RANKS) - 1]}': 'qstr_omcs_cfg_common', **{f'qstr_oso_fn_{O.FACILITIES[len(C.RANKS) + k]}': f'qstr_omcs_cfg_{q}' for k, q in enumerate(('siege', 'gw', 'rk1', 'rk2'))}}
 
     def word(w):
         if w in m:
@@ -64,7 +65,7 @@ def cfg_scripts(P):
 
 
 def all_texts(P):
-    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS + AI.TEXTS + AI.UTEXTS + G.TEXTS + G.UTEXTS + SG.TEXTS + LD.TEXTS + LD.UTEXTS + GR.TEXTS + GR.UTEXTS
+    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS + AI.TEXTS + AI.UTEXTS + G.TEXTS + G.UTEXTS + SG.TEXTS + LD.TEXTS + LD.UTEXTS + GR.TEXTS + GR.UTEXTS + GW.TEXTS + GW.UTEXTS
 
 
 def presentations(P, mesh, sk):
@@ -139,6 +140,7 @@ def presentations(P, mesh, sk):
     out.update(G.presentation(mesh, place, text, keep, K.DETAIL))
     out.update(LD.presentations(mesh, place, text, keep, HQ, K.DETAIL))
     out.update(GR.presentations(mesh, place, text, keep, HQ, KA.ARMIES, KA.ARMY))
+    out.update(GW.presentations(mesh, place, text, keep, K.DETAIL, K.LIST))
     # ---- OSO 설정 화면의 버튼
     entry_ld = gbutton('omcs_open_set', 500, 330, ENTRY_SLOT)
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])

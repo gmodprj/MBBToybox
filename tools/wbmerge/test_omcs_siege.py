@@ -280,7 +280,7 @@ def ui_tests(out):
     B = {n: KO.UO + k for k, (_, n) in enumerate(KO.BTN)}; st = KO.UO + len(KO.BTN); Y = KO.UT; g = G(vm); vm.s('omcs_sel', 0); load(KO.ORDERS); click(KO.ORDERS, B[CMD]); check(vm.opened == [KO.TARGET], '공략 → 목표'); t = load(KO.TARGET); check('목표 고르기: 영지 공략' in t and any('수비 10명, 거리 10' in x for x in t), f'목표 줄 {t}'); click(KO.TARGET, Y); t = load(KO.TARGET); vm.run('omcs_od_siege', 0, g.t1); check(f'전투력 {vm.regs[1]}, 포위에 필요 {vm.regs[2]}, 강습에 필요 {vm.regs[3]}' in t and any(x.startswith('목표: ') and 'p_town_1' in x for x in t), f'전투력 안내 {t[-6:]}'); click(KO.TARGET, Y + 14); check(g.state() == (CMD, 2) and vm.opened[-1:] == [KO.ORDERS], '명령'); t = load(KO.ORDERS); check(any('현재 명령: 영지 공략' in x for x in t), '명령 표시'); g.move(40); g.hours(); t = load(KO.ORDERS); check('상태: 공성' in t, f'상태 {t[:6]}'); click(KO.ORDERS, B[0]); check(g.state()[0] == 0 and vm.lifted == 1, '포위 중 취소'); load(KO.ORDERS); click(KO.ORDERS, B[JOIN]); t = load(KO.TARGET); check('고를 수 있는 목표가 없습니다.' in t, '참여할 곳 없음')
     for m, n, why in (('vassal', CMD, 8), ('free', JOIN, 9)):
         g = G(vm); g.mode(m); vm.s('omcs_sel', 0); load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.overlays[ov(st)][1] == KO.WHY[why] and vm.opened == [], f'거부 {m}')
-    g = G(vm); vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = 6; t = load(U.CONFIG); check('공성과 작전 그룹 (7/7쪽)' in t and all(p[4] in t for p in SG.PARAMS), f'설정 {t}')
+    g = G(vm); vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = 6; t = load(U.CONFIG); check('공성과 작전 그룹 (7/10쪽)' in t and all(p[4] in t for p in SG.PARAMS), f'설정 {t}')
 
 
 def main():
