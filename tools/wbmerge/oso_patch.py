@@ -104,7 +104,8 @@ LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_g
              'patrol_return': 14, 'patrol_disband': 15, 'op_form': 16, 'op_return': 17, 'op_disband': 18, 'op_lost': 19,
              'op_upkeep': 20, 'op_unpaid': 21, 'op_roster': 22, 'op_wait': 23, 'dismiss': 24, 'op_shelter': 25,
              'op_refuge': 26, 'auto_recruit': 27, 'shop': 28, 'sell': 29, 'op_xend': 30,
-             'cmd_recruit': 31, 'cmd_disband': 32, 'cmd_order': 33, 'cmd_settle': 34, 'cmd_rank': 35, 'cmd_lord': 36, 'cmd_loyal': 37, 'cmd_retire': 38, 'bg_in': 39, 'bg_out': 40}   # P24: OMCS(17단계)가 쓰는 종류
+             'cmd_recruit': 31, 'cmd_disband': 32, 'cmd_order': 33, 'cmd_settle': 34, 'cmd_rank': 35, 'cmd_lord': 36, 'cmd_loyal': 37, 'cmd_retire': 38, 'bg_in': 39, 'bg_out': 40,
+             'army_new': 41, 'army_fill': 42, 'army_unpaid': 43, 'cmd_escape': 44}   # P24: OMCS(17단계)가 쓰는 종류
 # P6 주간 정산: 게임 날짜가 7의 배수가 될 때마다(A38). 정지 중 교환 화면은 연 때 인원(+1, 0 = 기록 없음)을 슬롯에 두고 그만큼만 허용(A39)
 WEEK_DAYS = 7
 PRE_EXCHANGE_SLOT = 281
@@ -505,7 +506,9 @@ TEXTS_END = [('op_susp', '유지비 부족: 새로 편성하거나 자동 출동
              ('rp_31', '{reg1}일: {s1} 모집, {reg3} 디나르'), ('rp_32', '{reg1}일: {s1} 군대 해산, {reg2}명'), ('rp_33', '{reg1}일: {s1} 명령 변경'),
              ('rp_34', '{reg1}일: 지휘관과 군대 유지비 {reg3} 디나르 정산'), ('rp_35', '{reg1}일: {s1} 계급 변경, {reg3} 디나르'),
              ('rp_36', '{reg1}일: {s1} 영주 신분 변경'), ('rp_37', '{reg1}일: {s1} 충성도 {reg2}'),
-             ('rp_38', '{reg1}일: {s1} 퇴역'), ('rp_39', '{reg1}일: 군사 예산 배정 {reg3} 디나르'), ('rp_40', '{reg1}일: 군사 예산 회수 {reg3} 디나르')]      # P25
+             ('rp_38', '{reg1}일: {s1} 퇴역'), ('rp_39', '{reg1}일: 군사 예산 배정 {reg3} 디나르'), ('rp_40', '{reg1}일: 군사 예산 회수 {reg3} 디나르'),
+             ('rp_41', '{reg1}일: {s1} 군대 편성 {reg2}명, {reg3} 디나르'), ('rp_42', '{reg1}일: {s1} 군대 보충 {reg2}명, {reg3} 디나르'),
+             ('rp_43', '{reg1}일: {s1} 군대 유지비 부족, {reg3} 디나르'), ('rp_44', '{reg1}일: {s1} 포로에서 풀려남')]      # P25
 TEXT_OF = dict(TEXTS + TEXTS_END)
 
 

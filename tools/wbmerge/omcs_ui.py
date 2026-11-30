@@ -4,15 +4,17 @@ import oso_patch as O
 import omcs_core as C
 import omcs_cmd as M
 import omcs_ui_cmd as K
+import omcs_army as A
+import omcs_ui_army as KA
 
 HQ, SETTINGS, CONFIG = 'prsnt_omcs_hq', 'prsnt_omcs_settings', 'prsnt_omcs_config'
-NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT
+NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT + KA.NEW_PRSNT
 U = 1000                       # trp_oso_store_1 화면 슬롯: 1000~1019 본부, 1040 OSO 설정의 버튼, 1050~ 설정
 ENTRY_SLOT, SET_UI = 1040, 1050
 CF_CLEAN = 20                  # 확인 패널 번호(oso_confirm)
 ELSE = 'else_try_begin'
-BUTTONS = [('cmd', '지휘관 관리', 'any'), ('army', '군대 관리', 'sh'), ('order', '군사 명령', 'any'), ('group', '작전 관리', 'any'), ('lord', '영주 관리', 'king'), ('budget', '군사 예산', 'sh')]
-OPEN = {'cmd': K.LIST, 'budget': K.BUDGET}        # 화면이 있는 버튼
+BUTTONS = [('cmd', '지휘관 관리', 'any'), ('army', '군대 관리', 'any'), ('order', '군사 명령', 'any'), ('group', '작전 관리', 'any'), ('lord', '영주 관리', 'king'), ('budget', '군사 예산', 'sh')]
+OPEN = {'cmd': K.LIST, 'army': KA.ARMIES, 'budget': K.BUDGET}        # 화면이 있는 버튼
 MODES = ['독립 왕국', '봉신', '용병', '무소속']
 TEXTS = [
     ('title', '군사 지휘 본부'), ('head', '{s1} 기사단장'), ('mode', '국가 상태: {s1}'), ('lv', '군사 본부 {reg1}등급 (모집 계급: {s1}까지)'), ('quarters', '지휘관 숙소 {reg1}등급'),
@@ -27,7 +29,8 @@ TEXTS = [
     ('clean_note', '정리: 영주 해임, 군대 해산, 지휘관 퇴역을 차례로 하고 기능을 끕니다.'),
     ('cf_clean', '지휘관 {reg1}명과 군대 {reg2}개를 모두 정리합니다.^병력은 요새 주둔군으로 가고, 되돌릴 수 없습니다.'),
     ('clean_done', '군사 지휘를 모두 정리했습니다.'), ('clean_left', '전투 중인 지휘관 {reg1}명이 남았습니다. 전투가 끝난 뒤 다시 하세요.'),
-    ('cfg_title', '군사 지휘 수치 설정'), ('cfg_note', '바꾼 값은 바로 저장됩니다(모든 세이브 공용). 지휘관 모집 기능부터 쓰입니다.'), ('cfg_file', '{!}omcsconfig'),
+    ('cfg_common', '공용'), ('hq_pend', '보충 승인을 기다리는 군대 {reg1}개'),
+    ('cfg_title', '군사 지휘 수치 설정'), ('cfg_note', '바꾼 값은 바로 저장됩니다(모든 세이브 공용).'), ('cfg_file', '{!}omcsconfig'),
     *[(f'b_{k}', v) for k, v, _ in BUTTONS], *[(f'm_{i}', v) for i, v in enumerate(MODES)]]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in TEXTS})
 
@@ -40,7 +43,7 @@ def conv(ops):
     """oso_patch의 설정 생성기 결과를 OMCS 이름으로."""
     m = {'qstr_oso_cfg_pg0': 'qstr_oso_rank_0', 'qstr_oso_cfg_title': 'qstr_omcs_cfg_title', 'qstr_oso_cfg_note': 'qstr_omcs_cfg_note', 'qstr_oso_cfg_file': 'qstr_omcs_cfg_file',
          'oso_cfg_save': 'omcs_cfg_save', 'oso_cfg_default': 'omcs_cfg_default', O.CONFIG: CONFIG, O.SETTINGS: SETTINGS,
-         **{f'qstr_oso_fn_{O.FACILITIES[i - 1]}': f'qstr_oso_rank_{i}' for i in range(1, len(C.RANKS))}}
+         **{f'qstr_oso_fn_{O.FACILITIES[i - 1]}': f'qstr_oso_rank_{i}' for i in range(1, len(C.RANKS))}, f'qstr_oso_fn_{O.FACILITIES[len(C.RANKS) - 1]}': 'qstr_omcs_cfg_common'}
 
     def word(w):
         if w in m:
@@ -54,7 +57,7 @@ def cfg_scripts(P):
 
 
 def all_texts(P):
-    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS
+    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS
 
 
 def presentations(P, mesh, sk):
@@ -85,6 +88,7 @@ def presentations(P, mesh, sk):
           sm(0), f'assign reg2 {C.N_CMD}', *text('omcs_n_cmd', 60, 545), sm(1), *text('omcs_n_army', 60, 510), sm(2), *text('omcs_n_troop', 60, 475), sm(3), *text('omcs_n_elite', 60, 440),
           sm(4), *text('omcs_n_act', 560, 545), sm(5), *text('omcs_n_wait', 560, 510), 'assign reg1 omcs_budget', *text('omcs_budget', 560, 475), 'assign reg1 oso_funds', *text('omcs_funds', 560, 440),
           'try_begin', '!eq oso_suspended 0', *text('omcs_susp', 60, 400), red, 'end_try',
+          'call_script omcs_pending', 'try_begin', 'gt reg0 0', 'assign reg1 reg0', *text('omcs_hq_pend', 560, 400), red, 'end_try',
           *[x for i, (k, _, _) in enumerate(BUTTONS) for x in gbutton(f'omcs_b_{k}', 200 + 300 * (i % 3), 300 - 70 * (i // 3), U + i)],
           'try_begin', 'eq omcs_remote 0', *text('omcs_status', 500, 140, O.TF_CENTER), *keep(U + 6), *gbutton('omcs_back', 500, 24, U + 7),
           ELSE, *text('omcs_status_r', 500, 140, O.TF_CENTER), *keep(U + 6), *gbutton('omcs_back_r', 500, 24, U + 7), 'end_try']
@@ -97,7 +101,7 @@ def presentations(P, mesh, sk):
             act += ['try_begin', '!eq omcs_remote 0', 'str_store_string 0 qstr_omcs_at_sh', 'assign :l6 1', 'end_try']
         if where == 'king':
             act += ['try_begin', 'eq :l6 0', 'call_script omcs_mode', f'!eq reg0 {C.MODE_KING}', 'str_store_string 0 qstr_omcs_need_king', 'assign :l6 1', 'end_try']
-        ev += on(U + i, [*act, *(['try_begin', 'eq :l6 0', 'assign oso_confirm 0', *(['assign omcs_ls_page 0'] if k == 'cmd' else []), f'start_presentation {OPEN[k]}', ELSE, 'overlay_set_text :l5 0', 'end_try'] if k in OPEN else
+        ev += on(U + i, [*act, *(['try_begin', 'eq :l6 0', 'assign oso_confirm 0', *(['assign omcs_ls_page 0'] if k == 'cmd' else ['assign omcs_al_page 0', 'assign omcs_cp_back 0'] if k == 'army' else []), f'start_presentation {OPEN[k]}', ELSE, 'overlay_set_text :l5 0', 'end_try'] if k in OPEN else
                                 ['try_begin', 'eq :l6 0', 'str_store_string 0 qstr_omcs_soon', 'end_try', 'overlay_set_text :l5 0'])])
     ev += on(U + 7, leave)
     out = {HQ: (ld, rn, ev)}
@@ -122,6 +126,7 @@ def presentations(P, mesh, sk):
     out[SETTINGS] = (ld, rn, ev)
     out[CONFIG] = tuple(conv(x) for x in O.cfg_presentation(P, mesh, text, place, keep))
     out.update(K.presentations(mesh, place, text, keep, sk, HQ))
+    out.update(KA.presentations(mesh, place, text, keep, HQ))
     # ---- OSO 설정 화면의 버튼
     entry_ld = gbutton('omcs_open_set', 500, 330, ENTRY_SLOT)
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])

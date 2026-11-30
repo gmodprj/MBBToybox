@@ -58,6 +58,16 @@ def extra(vm, n, a, v, loc):
         vm.put(a[0], len(vm.strs.get(v(1), '')), loc)
     elif n == 'str_compare':
         x, y = vm.strs.get(v(1), ''), vm.strs.get(v(2), ''); vm.put(a[0], (x > y) - (x < y), loc)
+    elif n == 'party_attach_to_party':
+        vm.parties[ix(v(0))]['att'] = ix(v(1)); vm.pos[ix(v(0))] = vm.pos.get(ix(v(1)), 0)
+    elif n == 'party_detach':
+        vm.parties[ix(v(0))].pop('att', None)
+    elif n == 'party_get_attached_to':
+        vm.put(a[0], vm.parties.get(ix(v(1)), {}).get('att', -1), loc)
+    elif n == 'party_add_leader':
+        p, t = ix(v(0)), ix(v(1)); vm.members[p] = {t: 1, **vm.members.get(p, {})}; vm.companions[p] = vm.companions.get(p, 0) + 1
+    elif n in ('leave_encounter', 'change_screen_return'):
+        vm.jumped.append(n)
     elif n == 'str_store_string_reg':
         vm.strs[v(0)] = vm.strs.get(v(1), '')
     elif n == 'create_mesh_overlay_with_tableau_material':

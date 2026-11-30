@@ -230,10 +230,12 @@ def ui_tests(out):
             check(vm.opened == [K.LIST], '목록으로')
         elif b == 'retire':
             check(vm.g('oso_confirm') == K.CF_RETIRE, '퇴역 확인'); vm.s('oso_confirm', 0)
+        elif b == 'army':
+            check(vm.opened == ['prsnt_omcs_compose'], '군대 상세 → 편성')
         else:
             check(vm.overlays[ov(D + 11)][1] == f'{name}: 아직 열리지 않은 화면입니다.', f'상세 {name}')
     load(K.DETAIL); typed(K.DETAIL, D + 8, '바꾼 이름'); check(vm.tnames[w.c0 + 1] == '바꾼 이름', '상세 이름'); typed(K.DETAIL, D + 8, ' '); check(vm.overlays[ov(D + 11)][1] == '쓸 수 없는 이름입니다.' and vm.overlays[ov(D + 8)][1] == '바꾼 이름', '상세 빈 이름')
-    p = w.army(1); vm.tslots[(w.c0 + 1, 10)] = p; t = load(K.DETAIL); check('지휘 군대: 병력 66명' in t and '상태: 대기 중' in t, '상세 군대'); click(K.DETAIL, D + 6); check(vm.g('oso_confirm') == 0 and vm.overlays[ov(D + 11)][1] == K.RT_WHY[3], '퇴역 사유'); vm.parties[p]['active'] = False; vm.tslots[(w.c0 + 1, 8)] = w.t1; t = load(K.DETAIL); check('상태: 포로' in t and '포로로 잡힌 곳: p_town_1' in t, f'포로 {t}'); vm.tslots[(w.c0 + 1, 8)] = -1
+    p = w.army(1); vm.tslots[(w.c0 + 1, 10)] = p; t = load(K.DETAIL); check('지휘 군대: 병력 65명' in t and '상태: 대기 중' in t, '상세 군대'); click(K.DETAIL, D + 6); check(vm.g('oso_confirm') == 0 and vm.overlays[ov(D + 11)][1] == K.RT_WHY[3], '퇴역 사유'); vm.parties[p]['active'] = False; vm.tslots[(w.c0 + 1, 8)] = w.t1; t = load(K.DETAIL); check('상태: 포로' in t and '포로로 잡힌 곳: p_town_1' in t, f'포로 {t}'); vm.tslots[(w.c0 + 1, 8)] = -1
     vm.s('oso_confirm', K.CF_RETIRE); t = load(K.DETAIL); n = len([1 for k in vm.inv if k[0] == w.c0 + 1]); check(any(f'장비 {n}개는 창고로 가고, 자리가 없는 0개' in x for x in t), '퇴역 문구'); click(K.DETAIL, O.CONFIRM_SLOTS[1]); check(w.c(1, 0) == 1, '퇴역 취소'); vm.s('oso_confirm', K.CF_RETIRE); load(K.DETAIL); click(K.DETAIL, O.CONFIRM_SLOTS[0]); check(w.c(1, 0) == 0 and vm.opened[-1:] == [K.LIST], '퇴역 실행')
     load(K.DETAIL); check(K.LIST in vm.opened, '없는 지휘관이면 목록으로'); vm.s('omcs_sel', 0); vm.s('omcs_remote', 1); t = load(K.DETAIL); check(ov(D + 8) == -1 and vm.tnames[w.c0] in t, '야영: 이름은 글자로'); load(K.DETAIL); click(K.DETAIL, D + 6); check(vm.overlays[ov(D + 11)][1] == K.RT_WHY[1], '야영에서 퇴역')
     # ---- 예산

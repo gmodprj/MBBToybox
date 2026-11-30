@@ -84,6 +84,7 @@ def scripts():
                             'party_get_num_companion_stacks :l1 :l0', 'assign :l5 0',
                             'try_for_range :l2 0 :l1', 'store_sub :l3 :l1 :l2', 'val_sub :l3 1', 'party_stack_get_troop_id :l4 :l0 :l3',
                             f'!is_between :l4 {C0} {S1}', 'assign :l5 1', 'end_try',
+                            'party_get_attached_to :l6 :l0', 'try_begin', 'ge :l6 0', 'party_detach :l0', 'end_try',
                             'try_begin', 'eq :l5 0', 'party_clear :l0', 'remove_party :l0', 'end_try']          # 지휘관이 아닌 영웅이 있으면 파티를 남긴다
     # 무결성(4-5절) → reg0 고친 곳 수
     cs, ar, st, pa = ':l3', ':l4', ':l5', ':l6'
@@ -107,7 +108,7 @@ def scripts():
          'try_begin', 'eq :l10 1', 'call_script omcs_lord_release :l1', 'val_add :l0 1', 'end_try',
          'end_try',
          # 3 기록에 없는 군대 파티
-         'try_for_parties :l1', 'party_is_active :l1', 'party_get_template_id :l2 :l1', f'eq :l2 {PT}', 'party_get_battle_opponent :l3 :l1', '!ge :l3 0',
+         'try_for_parties :l1', 'party_is_active :l1', 'party_get_template_id :l2 :l1', f'eq :l2 {PT}', 'party_get_battle_opponent :l3 :l1', '!gt :l3 0',
          'assign :l4 -1', 'party_get_num_companion_stacks :l5 :l1',
          'try_begin', 'gt :l5 0', 'party_stack_get_troop_id :l6 :l1 0', f'is_between :l6 {C0} {S1}', f'store_sub :l4 :l6 {C0}', 'end_try',
          'assign :l7 0',
@@ -153,23 +154,26 @@ def scripts():
         'call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', '!eq omcs_off 0', 'assign :l0 1', 'end_try', 'assign omcs_frozen :l0',
         f'try_for_range :l1 0 {N_CMD}', *addr(':l2', ':l1', AB, AW), *fget(':l3', S2, ':l2', A_PARTY), 'gt :l3 0',
         'call_script omcs_army_ok :l1', 'eq reg0 1', *addr(':l4', ':l1', CB, CW), *fget(':l5', S1, ':l4', C_LORD), '!eq :l5 1',
-        'party_get_battle_opponent :l6 :l3', '!ge :l6 0', *fget(':l7', S2, ':l2', A_FLAG),
-        'try_begin', '!eq :l0 0', *fset(S2, ':l2', A_FLAG, str(FLAG_FROZEN)), 'call_script omcs_go_home :l3',
-        ELSE, f'eq :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, '0'), 'party_set_ai_behavior :l3 0', 'party_set_ai_initiative :l3 100', 'end_try',
+        'party_get_battle_opponent :l6 :l3', '!gt :l6 0', *fget(':l7', S2, ':l2', A_FLAG),
+        'try_begin', '!eq :l0 0', 'try_begin', f'!ge :l7 {FLAG_FROZEN}', f'val_add :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'end_try', 'call_script omcs_go_home :l3',
+        ELSE, f'ge :l7 {FLAG_FROZEN}', f'val_sub :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'party_set_ai_behavior :l3 0', 'party_set_ai_initiative :l3 100',
+        ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try',
         'end_try']
     B['omcs_go_home'] = [
         'store_script_param_1 :l0', 'store_faction_of_party :l1 :l0', f'store_faction_of_party :l2 {SH}', 'store_relation :l3 :l1 :l2', f'assign :l4 {SH}',
         'try_begin', '!eq :l1 :l2', '!ge :l3 0', 'assign :l5 9999999',
         f'try_for_range :l6 {CENTERS[0]} {O.VILLAGE_FROM}', 'store_faction_of_party :l7 :l6', 'store_relation :l8 :l1 :l7', 'try_begin', 'eq :l7 :l1', 'assign :l8 1', 'end_try', 'ge :l8 0',
         'store_distance_to_party_from_party :l9 :l0 :l6', '!ge :l9 :l5', 'assign :l5 :l9', 'assign :l4 :l6', 'end_try', 'end_try',
-        'store_distance_to_party_from_party :l9 :l0 :l4',
-        'try_begin', f'!ge :l9 {O.OP_ARRIVE}', 'party_set_ai_behavior :l0 0', ELSE, 'party_set_ai_behavior :l0 1', 'party_set_ai_object :l0 :l4', 'end_try', 'party_set_ai_initiative :l0 0']
-    B['omcs_daily'] = ['call_script omcs_validate']
-    B['omcs_load'] = ['call_script omcs_cfg_load', 'call_script omcs_init', 'call_script omcs_init2', 'call_script omcs_validate']
+        # 도착하면 거점 안으로(N5). 다른 거점 안에 있으면 나와서 간다
+        'store_distance_to_party_from_party :l9 :l0 :l4', 'party_get_attached_to :l10 :l0',
+        'try_begin', 'eq :l10 :l4', 'call_script omcs_enter :l0 :l4', ELSE, f'!ge :l9 {O.OP_ARRIVE}', 'call_script omcs_enter :l0 :l4',
+        ELSE, 'try_begin', 'ge :l10 0', 'party_detach :l0', 'end_try', 'party_set_ai_behavior :l0 1', 'party_set_ai_object :l0 :l4', 'party_set_ai_initiative :l0 0', 'end_try']
+    B['omcs_daily'] = ['call_script omcs_validate', 'call_script omcs_escape']
+    B['omcs_load'] = ['call_script omcs_cfg_load', 'call_script omcs_init', 'call_script omcs_init2', f'troop_set_slot {S3} 460 0', f'troop_set_slot {S3} 461 0', 'call_script omcs_validate']
     # 요약 → store_3 10~15
     B['omcs_summary'] = [
         *[f'assign :l{20 + k} 0' for k in range(6)], f'try_for_range :l0 0 {N_CMD}', *addr(':l1', ':l0', CB, CW), *fget(':l2', S1, ':l1', C_STATE), 'gt :l2 0', 'val_add :l20 1',
-        'call_script omcs_army_ok :l0', 'eq reg0 1', 'assign :l3 reg1', 'val_add :l21 1', 'party_get_num_companions :l4 :l3', 'val_add :l22 :l4',
+        'call_script omcs_army_ok :l0', 'eq reg0 1', 'assign :l3 reg1', 'val_add :l21 1', 'party_get_num_companions :l4 :l3', 'val_sub :l4 1', 'val_add :l22 :l4',
         'party_get_num_companion_stacks :l5 :l3', 'try_for_range :l6 0 :l5', 'party_stack_get_troop_id :l7 :l3 :l6', 'assign :l8 0',
         'try_begin', 'is_between :l7 trp_dragon_knight trp_player_knight', 'assign :l8 1', ELSE, 'store_sub :l10 :l7 trp_dragon_drake', 'is_between :l10 0 19', 'assign :l8 1', 'end_try',
         'eq :l8 1', 'party_stack_get_size :l9 :l3 :l6', 'val_add :l23 :l9', 'end_try',
@@ -180,7 +184,7 @@ def scripts():
         'call_script omcs_validate', 'assign :l0 0', f'try_for_range :l1 0 {N_CMD}', f'store_add :l2 {C0} :l1', *addr(':l3', ':l1', CB, CW), *fget(':l4', S1, ':l3', C_STATE), 'gt :l4 0',
         'call_script omcs_army_ok :l1', 'assign :l5 reg0', 'assign :l6 reg1', 'assign :l7 -1',
         'try_begin', 'eq :l5 1', 'party_get_battle_opponent :l7 :l6', 'end_try',
-        'try_begin', 'ge :l7 0', 'val_add :l0 1',
+        'try_begin', 'gt :l7 0', 'val_add :l0 1',
         ELSE, *fget(':l8', S1, ':l3', C_LORD), 'try_begin', 'eq :l8 1', 'call_script omcs_lord_release :l1', 'end_try',
         'try_begin', 'eq :l5 1', 'party_get_num_companions :l9 :l6', 'val_sub :l9 1', 'call_script omcs_party_home :l6', f'call_script oso_log {O.LOG_KINDS["cmd_disband"]} :l2 :l9 0', 'end_try',
         'try_begin', 'troop_get_slot :l10 :l2 8', 'gt :l10 0', 'party_is_active :l10', 'party_remove_prisoners :l10 :l2 1', 'end_try',
