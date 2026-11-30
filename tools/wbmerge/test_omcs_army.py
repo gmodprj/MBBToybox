@@ -309,7 +309,7 @@ def ui_tests(out):
     B = {b: KA.UM + k for k, (b, _) in enumerate(KA.BTN)}
     g = G(vm); p = g.mk(0, 4); vm.s('omcs_sel', 0); vm.s('omcs_cp_back', 0); t = load(KA.ARMY); check(any(x == '병력: 500/500명 (최대 1000명)' for x in t) and '상태: 대기' in t and any('정예: 285명 (기사 95, 하사관 190)' in x for x in t) and sum(1 for x in t if x.split(':')[0] in A.CLASSES) == 5, f'군대 상세 {t}')
     click(KA.ARMY, B['comp']); check(vm.opened == [KA.COMPOSE], '편성으로'); load(KA.ARMY); click(KA.ARMY, B['home']); check(say(KA.UM + 8) == '이미 요새에 있습니다.', '귀환'); click(KA.ARMY, B['fill']); check(say(KA.UM + 8) == '보충할 병력이 없습니다.', '보충 없음')
-    for b in ('order', 'group'):
+    for b in ('group',):
         click(KA.ARMY, B[b]); check('아직 열리지 않은' in say(KA.UM + 8), b)
     click(KA.ARMY, B['xc']); check(g.d(A.XC_REQ) == 1 and vm.closed and vm.jumped == [O.MENU], '병력 넘기기'); g.d(A.XC_REQ, 0); load(KA.ARMY); vm.s('omcs_remote', 1); click(KA.ARMY, B['xc']); check(say(KA.UM + 8) == '요새에 있거나 만난 군대만 할 수 있습니다.', '야영 교환'); click(KA.ARMY, B['comp']); check(say(KA.UM + 8) == '편성은 요새에서만 바꿀 수 있습니다.', '야영 편성'); click(KA.ARMY, B['fill']); check(say(KA.UM + 8) == '요새에서만 할 수 있습니다.', '야영 보충')
     vm.s('omcs_cp_back', 1); load(KA.ARMY); click(KA.ARMY, B['xc']); check(g.d(A.XC_REQ) == 1 and vm.jumped == [A.MENU], '만남 교환'); load(KA.ARMY); click(KA.ARMY, B['back']); check(vm.closed and vm.opened == [], '만남: 닫기'); vm.s('omcs_cp_back', 0); vm.s('omcs_remote', 0); load(KA.ARMY); click(KA.ARMY, B['back']); check(vm.opened == [KA.ARMIES], '목록으로')

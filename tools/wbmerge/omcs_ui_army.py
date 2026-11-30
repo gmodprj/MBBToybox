@@ -81,7 +81,7 @@ def presentations(mesh, place, text, keep, hq):
           'assign :l8 0', 'party_get_num_companion_stacks :l9 :l3', 'try_for_range :l10 0 :l9', 'party_stack_get_num_wounded :l11 :l3 :l10', 'val_add :l8 :l11', 'end_try', 'assign reg1 :l7', 'assign reg2 :l8', *text('omcs_am_gen', 60, 420),
           *[x for c in range(A.NC) for x in (f'str_store_string 1 qstr_omcs_cls_{c}', slot('reg1', A.H + 2 + c), *text('omcs_am_cls', 560, 645 - 35 * c))],
           f'call_script omcs_upkeep {i_}', 'assign reg1 reg0', 'store_div reg2 reg1 7', *text('omcs_am_up', 60, 370),
-          *cell(':l12', A.A_SRC), *names(':l12', 1, 'omcs_cp_s', 3), *cell(':l12', A.A_AUTO), *names(':l12', 2, 'omcs_cp_a', 3), *text('omcs_am_set', 60, 335), *cell(':l12', A.A_PRI), *names(':l12', 1, 'omcs_cp_p', 4), *text('omcs_am_pri', 60, 300), f'call_script omcs_names {i_}',
+          *cell(':l12', A.A_SRC), *names(':l12', 1, 'omcs_cp_s', 3), *cell(':l12', A.A_AUTO), *names(':l12', 2, 'omcs_cp_a', 3), *text('omcs_am_set', 60, 335), *cell(':l12', A.A_PRI), *names(':l12', 1, 'omcs_cp_p', 4), *text('omcs_am_pri', 60, 300), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 60, 265), f'call_script omcs_names {i_}',
           *[x for k, (b, _) in enumerate(BTN) for x in gbutton(f'omcs_mb_{b}', 140 + 240 * (k % 4), 190 - 60 * (k // 4), UM + k)], 'str_clear 1', 'create_text_overlay reg20 1 16', *place(500, 75), *keep(UM + 8),
           ELSE, f'eq oso_confirm {CF_DISBAND}', f'call_script omcs_army_ok {i_}', 'party_get_num_companions :l4 reg1', 'val_sub :l4 1', 'assign reg1 :l4', f'store_add :l2 {C.C0} {i_}', 'str_store_troop_name 1 :l2', *panel(ptext('omcs_am_cf')),
           ELSE, f'eq oso_confirm {CF_FILL}', f'call_script omcs_draft_load {i_}', f'call_script omcs_plan {i_} 0 omcs_budget', slot('reg1', A.SUM_G), slot('reg2', A.SUM_R), slot('reg3', A.SUM_C), f'store_add :l2 {C.C0} {i_}', 'str_store_troop_name 1 :l2', *panel(ptext('omcs_am_fcf')), 'end_try']
@@ -96,6 +96,7 @@ def presentations(mesh, place, text, keep, hq):
            # 엔진 화면은 화면 이벤트에서 열리지 않는다: 요청을 남기고 닫으면 메뉴 머리가 연다
            'xc': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *at_home, 'try_begin', '!eq :l6 0', *why, ELSE, 'eq omcs_cp_back 1', *xc_req, 'presentation_set_duration 0', f'jump_to_menu {A.MENU}',
                   ELSE, '!eq omcs_remote 0', *status(st, 'omcs_am_xcaway'), ELSE, 'eq :l8 0', *status(st, 'omcs_am_xcaway'), ELSE, *xc_req, 'presentation_set_duration 0', f'jump_to_menu {O.MENU}', 'end_try'],
+           'order': ['start_presentation prsnt_omcs_orders'],
            'home': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *at_home, 'try_begin', '!eq :l6 0', *why, ELSE, 'eq :l8 1', *status(st, 'omcs_am_athome'), ELSE, f'call_script omcs_cmd_home {i_} {C.CMD_RETURN}', f'display_message qstr_omcs_am_called {A.MG}', me, 'end_try'],
            'disband': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', 'try_begin', '!eq :l6 0', *why, ELSE, f'assign oso_confirm {CF_DISBAND}', me, 'end_try'], 'back': back}
     soon = lambda b: [f'str_store_string 0 qstr_oso_omcs_mb_{b}', 'str_store_string 0 qstr_oso_omcs_dt_soon', f'troop_get_slot :l5 {O.STORE} {st}', 'overlay_set_text :l5 0']  # noqa: E731

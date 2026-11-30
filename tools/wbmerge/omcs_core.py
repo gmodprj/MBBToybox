@@ -14,7 +14,7 @@ FLAG_FROZEN = 2
 # 그룹 칸: 있음, 이름 번호, 지도자, 임무, 목표 거점, 목표 파티, 집결지, 상태, 만든 날
 G_ON, G_LEADER = 0, 2
 # 명령 번호(7-2절 순서). 0 = 없음
-CMD_FOLLOW, CMD_MOVE, CMD_PATROL, CMD_DEFEND, CMD_ATTACK, CMD_SIEGE, CMD_JOIN, CMD_REGROUP, CMD_RETURN, CMD_IDLE, CMD_REINF, CMD_DISBAND = range(1, 13)
+CMD_FOLLOW, CMD_MOVE, CMD_PATROL, CMD_DEFEND, CMD_ATTACK, CMD_SIEGE, CMD_JOIN, CMD_REGROUP, CMD_RETURN, CMD_IDLE, CMD_REINF, CMD_DISBAND, CMD_RETREAT = range(1, 14)
 BORN_SLOT = 900                # 군대 파티 슬롯: 만든 시각(파티 번호 재사용 검사)
 SUM = 10                       # store_3 10~15 요약: 지휘관, 군대, 총 병력, 정예, 작전 중, 대기 중
 MODE_KING, MODE_VASSAL, MODE_MERC, MODE_FREE = range(4)
@@ -66,7 +66,8 @@ def scripts():
                          'try_begin', 'gt :l2 0', 'party_is_active :l2', 'party_get_template_id :l6 :l2', f'eq :l6 {PT}', f'party_slot_eq :l2 {BORN_SLOT} :l3',
                          'party_get_num_companion_stacks :l7 :l2', 'gt :l7 0', 'party_stack_get_troop_id :l8 :l2 0', 'eq :l8 :l4', 'assign :l5 1', 'end_try',
                          'assign reg0 :l5', 'assign reg1 :l2']
-    B['omcs_order_clear'] = ['store_script_param_1 :l0', *addr(':l1', ':l0', AB, AW), *[x for k in (A_CMD, A_TARGET, A_RADIUS, A_STATE) for x in fset(S2, ':l1', k, '0')]]
+    B['omcs_order_clear'] = ['store_script_param_1 :l0', *addr(':l1', ':l0', AB, AW), *[x for k in (A_CMD, A_TARGET, A_RADIUS, A_STATE, 27) for x in fset(S2, ':l1', k, '0')],
+                             'call_script omcs_army_ok :l0', 'try_begin', 'eq reg0 1', 'assign :l2 reg1', 'party_set_slot :l2 4 0', 'end_try']
     # 영주 신분 해제 <지휘관 번호>: 영지 회수, 슬롯·세력·파티(설계 9-5절)
     B['omcs_lord_release'] = [
         'store_script_param_1 :l0', f'store_add :l1 {C0} :l0', *addr(':l2', ':l0', CB, CW),
@@ -134,19 +135,7 @@ def scripts():
          'try_begin', 'eq :l7 -1', *fset(S3, ':l2', G_ON, '0'), f'try_for_range :l10 0 {N_CMD}', *addr(ar, ':l10', AB, AW), *fget(':l11', S2, ar, A_GROUP), 'eq :l11 :l1', *fset(S2, ar, A_GROUP, '-1'), 'end_try', 'end_try',
          'end_try',
          # 7 명령 목표
-         f'try_for_range :l1 0 {N_CMD}', *addr(ar, ':l1', AB, AW), *fget(':l2', S2, ar, A_CMD), '!eq :l2 0', *fget(':l3', S2, ar, A_TARGET), 'call_script omcs_army_ok :l1', 'assign :l7 reg0', 'assign :l8 reg1', 'assign :l5 0',
-         'try_begin', 'eq :l7 1',
-         'try_begin', f'is_between :l2 {CMD_MOVE} {CMD_DEFEND + 1}', f'is_between :l3 {CENTERS[0]} {CENTERS[1]}', 'assign :l5 1',
-         ELSE, f'is_between :l2 {CMD_SIEGE} {CMD_JOIN + 1}', f'is_between :l3 {CENTERS[0]} {CENTERS[1]}', 'assign :l5 2',
-         ELSE, f'eq :l2 {CMD_ATTACK}', 'gt :l3 0', 'party_is_active :l3', 'assign :l5 2',
-         ELSE, f'eq :l2 {CMD_REGROUP}', 'gt :l3 0', 'party_is_active :l3', 'assign :l5 1',
-         ELSE, f'is_between :l2 {CMD_FOLLOW} {CMD_DISBAND + 1}', f'!is_between :l2 {CMD_MOVE} {CMD_REGROUP + 1}', 'assign :l5 1', 'end_try',
-         # 2 = 적대 세력이어야, 방어는 적대면 안 됨
-         'store_faction_of_party :l9 :l8',
-         'try_begin', 'eq :l5 2', 'store_faction_of_party :l10 :l3', 'store_relation :l11 :l9 :l10', 'ge :l11 0', 'assign :l5 0',
-         ELSE, f'eq :l2 {CMD_DEFEND}', 'eq :l5 1', 'store_faction_of_party :l10 :l3', 'store_relation :l11 :l9 :l10', '!ge :l11 0', 'assign :l5 0', 'end_try',
-         'end_try',
-         'eq :l5 0', 'call_script omcs_order_clear :l1', 'val_add :l0 1', f'store_add :l2 {C0} :l1', f'call_script oso_log {O.LOG_KINDS["cmd_order"]} :l2 0 0', 'end_try',
+         f'try_for_range :l1 0 {N_CMD}', *addr(ar, ':l1', AB, AW), *fget(':l2', S2, ar, A_CMD), '!eq :l2 0', 'call_script omcs_target_ok :l1', 'eq reg0 0', 'call_script omcs_order_stop :l1', 'val_add :l0 1', f'store_add :l2 {C0} :l1', f'call_script oso_log {O.LOG_KINDS["cmd_order"]} :l2 0 0', 'end_try',
          'assign reg0 :l0']
     B['omcs_validate'] = V
     # 동결(7-5절): 꺼짐·기사단장 상실·재건이면 영주가 아닌 군대를 요새(적대면 가장 가까운 우호 거점)로. 풀리면 대기
@@ -154,7 +143,7 @@ def scripts():
         'call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', '!eq omcs_off 0', 'assign :l0 1', 'end_try', 'assign omcs_frozen :l0',
         f'try_for_range :l1 0 {N_CMD}', *addr(':l2', ':l1', AB, AW), *fget(':l3', S2, ':l2', A_PARTY), 'gt :l3 0',
         'call_script omcs_army_ok :l1', 'eq reg0 1', *addr(':l4', ':l1', CB, CW), *fget(':l5', S1, ':l4', C_LORD), '!eq :l5 1',
-        'party_get_battle_opponent :l6 :l3', '!gt :l6 0', *fget(':l7', S2, ':l2', A_FLAG),
+        'party_get_battle_opponent :l6 :l3', '!gt :l6 0', *fget(':l7', S2, ':l2', A_FLAG), 'call_script omcs_fac_sync :l1 :l3',
         'try_begin', '!eq :l0 0', 'try_begin', f'!ge :l7 {FLAG_FROZEN}', f'val_add :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'end_try', 'call_script omcs_go_home :l3',
         ELSE, f'ge :l7 {FLAG_FROZEN}', f'val_sub :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'party_set_ai_behavior :l3 0', 'party_set_ai_initiative :l3 100',
         ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try',

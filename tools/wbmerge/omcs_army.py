@@ -287,7 +287,8 @@ def life_scripts():
         ELSE, f'eq :l3 {FLAG_UNPAID}', 'call_script omcs_go_home :l1',
         ELSE, 'eq :l8 1', 'call_script omcs_go_home :l1', 'try_begin', 'eq :l5 1', 'call_script omcs_order_clear :l0', 'str_store_troop_name 1 :l6', f'display_message qstr_omcs_ar_home {MG}',
         'try_begin', f'eq :l4 {C.CMD_REINF}', 'call_script omcs_fill_auto :l0 0', 'end_try', 'end_try',
-        ELSE, 'eq :l4 0', 'eq :l5 1', 'call_script omcs_go_home :l1', *fget(':l7', S2, ':l2', A_AUTO), 'eq :l7 2', 'call_script omcs_fill_auto :l0 omcs_c_reserve', 'end_try']
+        ELSE, 'eq :l4 0', 'eq :l5 1', 'call_script omcs_go_home :l1', *fget(':l7', S2, ':l2', A_AUTO), 'eq :l7 2', 'call_script omcs_fill_auto :l0 omcs_c_reserve',
+        ELSE, 'gt :l4 0', 'call_script omcs_order_run :l0 :l1', 'end_try']
     # 설정대로 보충 <지휘관> <남길 예산> → reg0 늘어난 인원, reg1 비용
     B['omcs_fill_auto'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'call_script omcs_draft_load :l0', 'store_sub :l2 omcs_budget :l1', 'val_max :l2 0', 'call_script omcs_fill :l0 0 :l2', 'assign :l3 reg1', 'assign :l4 reg2',
                            'try_begin', 'gt :l3 0', f'store_add :l5 {C0} :l0', log('army_fill', ':l5', ':l3', ':l4'), 'str_store_troop_name 1 :l5', 'assign reg1 :l3', 'assign reg2 :l4', f'display_message qstr_omcs_ar_fill {MG}', 'end_try', 'assign reg0 :l3', 'assign reg1 :l4']
@@ -374,7 +375,7 @@ TEXTS = [('army_fmt', '{s1} 부대'), ('ar_new', '{s1}: 군대를 편성했습�
          ('st_up', '군사 예산 부족: 유지비를 내지 못한 군대 {reg1}개가 요새로 돌아와 기다립니다.'), ('st_wage', '군사 예산 부족: 지휘관 {reg1}명의 주급을 내지 못했습니다.'), ('xc_over', '최대 병력을 넘는 {reg1}명이 부대로 돌아왔습니다.'),
          *[(f'as_{i}', s) for i, s in enumerate(STATES)], ('as_frz', '동결'), ('as_unp', '유지비 부족'), ('as_dis', '해산 귀환'), ('at_map', '지도'), ('at_fight', '전투 중'), ('at_near', '{s5} 근처'),
          *[(f'cls_{i}', s) for i, s in enumerate(CLASSES)],
-         ('mt_title', '{s1}({s2})의 군대를 만났습니다.^^병력 {reg1}/{reg2}명'), ('mt_xc', '병력을 주고받는다.'), ('mt_info', '군대를 살펴본다.'), ('mt_leave', '떠난다.')]
+         ('mt_title', '{s1}({s2})의 군대를 만났습니다.^^병력 {reg1}/{reg2}명'), ('mt_xc', '병력을 주고받는다.'), ('mt_info', '군대를 살펴본다.'), ('mt_follow', '나를 따라오게 한다.'), ('mt_order', '명령을 내린다.'), ('mt_leave', '떠난다.')]
 
 
 def menu_lines(blk, txt):
@@ -383,5 +384,7 @@ def menu_lines(blk, txt):
     opt = lambda n, c, s: f'mno_omcs_mt_{n} {blk(c, n) if c else 0} {txt(q["mt_" + n])} {blk(s, n)} . '  # noqa: E731
     o = [opt('xc', ['call_script omcs_cmd_check omcs_sel', 'eq reg0 0'], ['store_add :l0 omcs_sel 1', f'troop_set_slot {S3} {XC_REQ} :l0', f'jump_to_menu {MENU}']),
          opt('info', ['call_script omcs_avail', 'eq reg0 0'], ['assign omcs_remote 1', 'assign oso_confirm 0', 'assign omcs_cp_back 1', 'start_presentation prsnt_omcs_army']),
+         opt('follow', ['call_script omcs_order_check omcs_sel 1', 'eq reg0 0'], ['call_script omcs_order_set omcs_sel 1 0 0', f'store_add :l0 {C0} omcs_sel', 'str_store_troop_name 1 :l0', 'str_store_string 3 qstr_omcs_oc_1', f'display_message qstr_omcs_od_set {MG}', 'leave_encounter', 'change_screen_return']),
+         opt('order', ['call_script omcs_avail', 'eq reg0 0'], ['assign omcs_remote 1', 'assign oso_confirm 0', 'assign omcs_cp_back 1', 'start_presentation prsnt_omcs_orders']),
          opt('leave', [], ['leave_encounter', 'change_screen_return'])]
     return [f'{MENU} 0 {txt(q["mt_title"])} none {hd} {len(o)}', ' ' + ''.join(o)]

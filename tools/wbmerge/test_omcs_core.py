@@ -177,7 +177,7 @@ def core_tests(out):
     # 7 명령 목표
     foe, ally = 25, 19
     for cmd, tgt, rel, ok in [(1, 0, 0, 1), (2, 't', -5, 1), (2, 0, 0, 0), (3, 't', 0, 1), (4, 't', 1, 1), (4, 't', -1, 0), (5, 'p', -1, 1), (5, 'p', 0, 0), (5, 9999, -1, 0), (6, 't', -1, 1), (6, 't', 0, 0), (7, 't', -1, 1), (7, 't', 3, 0), (7, 0, 0, 0),
-                              (8, 'p', 1, 1), (8, 9999, 1, 0), (9, 0, 0, 1), (10, 0, 0, 1), (11, 0, 0, 1), (12, 0, 0, 1), (13, 0, 0, 0), (-1, 0, 0, 0)]:
+                              (8, 'p', 1, 1), (8, 9999, 1, 0), (9, 0, 0, 1), (10, 0, 0, 1), (11, 0, 0, 1), (12, 0, 0, 1), (14, 0, 0, 0), (-1, 0, 0, 0)]:
         w.new(1); e = w.party(3); vm.parties[e]['pt'] = 1; vm.party_fac[e] = foe; vm.party_fac[w.t2] = foe; vm.relation[(w.psf, foe)] = rel; vm.relation[foe] = rel
         w.a(0, C.A_CMD, cmd); w.a(0, C.A_TARGET, {'t': w.t2, 'p': e}.get(tgt, tgt)); w.a(0, C.A_RADIUS, 4); w.a(0, C.A_STATE, 5); n = w.val()
         check((n == 0 and w.a(0, C.A_CMD) == cmd and w.a(0, C.A_STATE) == 5) if ok else (n == 1 and w.a(0, C.A_CMD) == w.a(0, C.A_TARGET) == w.a(0, C.A_RADIUS) == w.a(0, C.A_STATE) == 0), f'7 명령 {cmd} 목표 {tgt} 관계 {rel}: {n}')
@@ -277,14 +277,14 @@ def ui_tests(out):
 
 def identity_tests(base, out):
     A, B = (TO.blocks(x) for x in (base, out))
-    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_settle', 'game_event_party_encounter')} | {('menus', O.MENU, 1)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
+    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle')} | {('menus', O.MENU, 1)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
     ch = {k for k in A if A[k] != B.get(k)}; tick = [k for k in ch if k[0] == 'simple_triggers']; check(len(tick) == 1 and ch - set(tick) == hooks, f'바뀐 블록 {sorted(ch ^ hooks)}')
-    for k in ch - {('scripts', 'oso_open_omcs', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1)}:
+    for k in ch - {('scripts', 'oso_open_omcs', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1), ('scripts', 'let_nearby_parties_join_current_battle', 1)}:
         check(B[k][:len(A[k])] == A[k], f'{k}: 기존 연산이 앞에 그대로')
     for n in ('game_start', 'wse_savegame_loaded'):
         check(B[('scripts', n, 1)][:-1] == A[('scripts', n, 1)][:-1] and len(B[('scripts', n, 1)]) == len(A[('scripts', n, 1)]), f'{n}: 끝 호출만')
     new = {(f, n) for f, n, _ in B if (f, n, 1) not in A}
-    check(new == {('scripts', n) for n in P.SCRIPTS[1:]} | {('presentations', n) for n in U.NEW_PRSNT} | {('menus', f'{P.CAMP_MENU}.{P.CAMP_OPT}')} | {('menus', OA.MENU)} | {('menus', f'{OA.MENU}.mno_omcs_mt_{k}') for k in ('xc', 'info', 'leave')}, f'새 블록 {sorted(new)[:5]}')
+    check(new == {('scripts', n) for n in P.SCRIPTS[1:]} | {('presentations', n) for n in U.NEW_PRSNT} | {('menus', f'{P.CAMP_MENU}.{P.CAMP_OPT}')} | {('menus', OA.MENU)} | {('menus', f'{OA.MENU}.mno_omcs_mt_{k}') for k in ('xc', 'info', 'follow', 'order', 'leave')}, f'새 블록 {sorted(new)[:5]}')
     Na, Nb = load_names(base), load_names(out)
     for k in Na:
         check(Nb[k][:len(Na[k])] == Na[k], f'이름표 {k}')
@@ -311,7 +311,7 @@ def main():
             ('omcs_validate', 'call_script omcs_order_clear :l1', 'assign :l99 0'), ('omcs_validate', 'party_get_battle_opponent :l3 :l1', 'assign :l3 -1'), ('omcs_validate', 'troop_slot_ge :l2 8 0', 'eq 0 1'),
             ('omcs_validate', 'troop_is_wounded :l2', 'eq 0 1'), ('omcs_validate', 'gt :l12 :l8', 'ge 0 :l12'), ('omcs_army_ok', f'party_slot_eq :l2 {C.BORN_SLOT} :l3', 'eq 0 0'), ('omcs_army_ok', 'eq :l8 :l4', 'eq 0 0'),
             ('omcs_army_ok', f'eq :l6 {C.PT}', 'eq 0 0'), ('omcs_tick', '!eq :l5 1', 'eq 0 0'), ('omcs_tick', '!gt :l6 0', 'eq 0 0'), ('omcs_go_home', '!ge :l9 :l5', 'eq 0 0'), ('omcs_party_home', f'call_script oso_xfer_all :l0 {C.SH}', 'assign :l99 0'),
-            ('omcs_party_home', 'eq :l5 0', 'eq 0 0'), ('omcs_lord_release', 'troop_set_slot :l1 2 0', 'assign :l99 0'), ('omcs_cleanup', 'gt :l7 0', 'eq 0 1'), ('omcs_mode', 'eq player_has_homage 1', 'eq 0 1'), ('omcs_validate', '!ge :l11 0', 'eq 0 1')]
+            ('omcs_party_home', 'eq :l5 0', 'eq 0 0'), ('omcs_lord_release', 'troop_set_slot :l1 2 0', 'assign :l99 0'), ('omcs_cleanup', 'gt :l7 0', 'eq 0 1'), ('omcs_mode', 'eq player_has_homage 1', 'eq 0 1')]
     for k, a, b in muts:
         for q, v in keep.items():
             P.BODIES[q] = list(v)

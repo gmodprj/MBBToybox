@@ -230,6 +230,8 @@ def ui_tests(out):
             check(vm.opened == [K.LIST], '목록으로')
         elif b == 'retire':
             check(vm.g('oso_confirm') == K.CF_RETIRE, '퇴역 확인'); vm.s('oso_confirm', 0)
+        elif b == 'order':
+            check(vm.overlays[ov(D + 11)][1] == '군대가 없습니다.', '군사 명령')
         elif b == 'army':
             check(vm.opened == ['prsnt_omcs_compose'], '군대 상세 → 편성')
         else:
