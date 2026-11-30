@@ -74,6 +74,16 @@ def extra(vm, n, a, v, loc):
         p, t = ix(v(0)), ix(v(1)); vm.members[p] = {t: 1, **vm.members.get(p, {})}; vm.companions[p] = vm.companions.get(p, 0) + 1
     elif n in ('leave_encounter', 'change_screen_return'):
         vm.jumped.append(n)
+    elif n == 'item_get_difficulty':
+        vm.put(a[0], getattr(vm, 'diff', {}).get(ix(v(1)), 0), loc)
+    elif n == 'str_store_item_name':
+        vm.strs[v(0)] = f'item{ix(v(1))}'
+    elif n in ('close_item_details', 'overlay_get_position'):
+        pass
+    elif n == 'show_item_details_with_modifier':
+        vm.shown = (ix(v(0)), v(1))
+    elif n == 'create_mesh_overlay_with_item_id':
+        ov = vm.next_ov; vm.next_ov += 1; vm.put(a[0], ov, loc); vm.overlays[ov] = [n, None, ix(v(1))]; vm.ovflag[ov] = 0
     elif n == 'str_store_string_reg':
         vm.strs[v(0)] = vm.strs.get(v(1), '')
     elif n == 'create_mesh_overlay_with_tableau_material':
@@ -86,6 +96,8 @@ def extra(vm, n, a, v, loc):
 def extra_cond(vm, n, a, v):
     if n == 'game_in_multiplayer_mode':
         return getattr(vm, 'multi', False)
+    if n == 'item_has_modifier':
+        return bool(getattr(vm, 'mask', {}).get(vm.ix(v(0)), 0) >> v(1) & 1)
     if n == 'str_is_empty':
         return vm.strs.get(v(0), '') == ''
     if n == 'str_contains':

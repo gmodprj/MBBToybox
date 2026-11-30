@@ -112,26 +112,28 @@ def scripts(src, N):
         ELSE, f'store_random_in_range :l14 1 {hm + 1}', 'face_keys_set_hair 6 :l14', f'store_random_in_range :l14 0 {nb + 1}', 'face_keys_set_beard 6 :l14', 'store_random_in_range :l14 8 44', 'face_keys_set_age 6 :l14', 'end_try',
         'store_random_in_range :l14 0 64', 'face_keys_set_hair_color 6 :l14', 'try_for_range :l15 0 8', 'store_random_in_range :l14 2 6', 'face_keys_set_morph_key 6 :l15 :l14', 'end_try',
         'troop_set_face_keys :l1 6', 'end_try', 'end_try']
-    # 장비 <지휘관 번호> <계급>: 종류마다 값 상한 안에서 가장 비싼 것(없으면 가장 싼 것)
-    put = lambda slot, t: [f'troop_get_slot :l9 {KTRP} {100 + t}', f'troop_set_inventory_slot :l1 {slot} :l9']  # noqa: E731
-    wpn = lambda t: ['try_begin', '!ge :l10 4', f'troop_get_slot :l9 {KTRP} {100 + t}', 'ge :l9 0', 'troop_set_inventory_slot :l1 :l10 :l9', 'val_add :l10 1', 'end_try']  # noqa: E731
+    # 기사단 장비 고르기 <기사 병종> <계급> → tmp_1 120~128(칸마다 아이템, -1 없음): 종류마다 값 상한 안에서 가장 비싼 것(없으면 가장 싼 것)
+    put = lambda slot, t: [f'troop_get_slot :l9 {KTRP} {100 + t}', f'troop_set_slot {KTRP} {120 + slot} :l9']  # noqa: E731
+    wpn = lambda t: ['try_begin', '!ge :l10 4', f'troop_get_slot :l9 {KTRP} {100 + t}', 'ge :l9 0', 'store_add :l16 :l10 120', f'troop_set_slot {KTRP} :l16 :l9', 'val_add :l10 1', 'end_try']  # noqa: E731
     has = lambda t: f'troop_slot_ge {KTRP} {100 + t} 0'  # noqa: E731
-    B['omcs_rc_equip'] = [
-        'store_script_param :l0 1', 'store_script_param :l20 2', *cmdof(':l0', ':l1', ':l21'), 'call_script oso_validate 0', 'call_script omcs_order reg1', 'assign :l2 reg0',
+    B['omcs_kit'] = [
+        'store_script_param :l0 1', 'store_script_param :l20 2', 'call_script omcs_order :l0', 'assign :l2 reg0',
         'assign :l3 0', *disp(':l20', len(C.RANKS), lambda i: [f'assign :l3 omcs_c_r{i}_equip']),
         *disp(':l2', N_ORD, lambda i: [f'troop_set_slot {KTRP} 0 {len(kits[i])}', *[f'troop_set_slot {KTRP} {k} {N["itm"][v]}' for k, v in enumerate(kits[i], 1)]]),
-        'try_for_range :l4 100 120', f'troop_set_slot {KTRP} :l4 -1', 'end_try',
+        'try_for_range :l4 100 129', f'troop_set_slot {KTRP} :l4 -1', 'end_try',
         f'troop_get_slot :l5 {KTRP} 0', 'val_add :l5 1', 'try_for_range :l4 1 :l5', f'troop_get_slot :l6 {KTRP} :l4', 'item_get_type :l7 :l6', 'val_add :l7 100', f'troop_get_slot :l8 {KTRP} :l7', 'store_item_value :l11 :l6',
         'try_begin', '!ge :l8 0', f'troop_set_slot {KTRP} :l7 :l6', ELSE, 'store_item_value :l12 :l8',
         # 지금 것이 상한을 넘으면 더 싼 쪽, 아니면 상한 안의 더 비싼 쪽(0 = 제한 없음)
         'assign :l13 0', 'try_begin', 'gt :l3 0', 'gt :l12 :l3', '!ge :l11 :l12', 'assign :l13 1', ELSE, 'gt :l11 :l12', 'assign :l14 1', 'try_begin', 'gt :l3 0', 'gt :l11 :l3', 'assign :l14 0', 'end_try', 'eq :l14 1', 'assign :l13 1', 'end_try',
         'eq :l13 1', f'troop_set_slot {KTRP} :l7 :l6', 'end_try', 'end_try',
-        'troop_clear_inventory :l1', f'try_for_range :l4 0 {O.EQUIP_SLOTS}', 'troop_set_inventory_slot :l1 :l4 -1', 'end_try', 'troop_set_auto_equip :l1 0',
         *[x for t, s in WEAR.items() for x in ('try_begin', has(t), *put(s, t), 'end_try')],
         'assign :l10 0', 'assign :l15 0', 'try_begin', has(2), *wpn(2), 'assign :l15 1', ELSE, has(3), *wpn(3), ELSE, *wpn(4), 'assign :l15 2', 'end_try',
         'try_begin', has(8), has(5), *wpn(8), *wpn(5), ELSE, has(9), has(6), *wpn(9), *wpn(6), 'end_try',
         'try_begin', 'eq :l15 1', has(7), *wpn(7), 'end_try',
         'try_begin', '!eq :l15 2', has(4), *wpn(4), 'end_try', 'try_begin', 'eq :l15 1', has(3), *wpn(3), 'end_try', 'try_begin', has(10), *wpn(10), 'end_try']
+    # 장비 <지휘관 번호> <계급>: 고른 기사단 장비를 칸에 바로 넣는다
+    B['omcs_rc_equip'] = ['store_script_param :l0 1', 'store_script_param :l20 2', *cmdof(':l0', ':l1', ':l21'), 'call_script oso_validate 0', 'call_script omcs_kit reg1 :l20', 'troop_clear_inventory :l1', f'try_for_range :l4 0 {O.EQUIP_SLOTS}', 'troop_set_inventory_slot :l1 :l4 -1', 'end_try', 'troop_set_auto_equip :l1 0',
+                          'try_for_range :l4 0 9', 'store_add :l5 :l4 120', f'troop_get_slot :l6 {KTRP} :l5', 'gt :l6 0', 'troop_set_inventory_slot :l1 :l4 :l6', 'end_try']
     # 능력치 <지휘관 번호> <계급>: 레벨은 시작 레벨까지 올리기만, 나머지는 값으로 정한다
     B['omcs_rc_stats'] = [
         'store_script_param :l0 1', 'store_script_param :l1 2', f'store_add :l2 {C0} :l0', 'assign :l3 1', *disp(':l1', len(C.RANKS), lambda i: [f'assign :l3 omcs_c_r{i}_level']),

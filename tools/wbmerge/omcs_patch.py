@@ -25,6 +25,7 @@ import omcs_army as OA  # noqa: E402
 import omcs_order as OD  # noqa: E402
 import omcs_banner as OB  # noqa: E402
 import omcs_ai as OI  # noqa: E402
+import omcs_gear as OG  # noqa: E402
 import omcs_ui as OU  # noqa: E402
 import oso_patch as OSO  # noqa: E402
 
@@ -38,10 +39,10 @@ TMPS = ['trp_omcs_tmp_1', 'trp_omcs_tmp_2']
 PT = 'pt_omcs_army'
 P_ = OC.params(OSO.load_json(DEF_CONFIG))
 PX_ = OA.params()      # P26 설정(번호는 P25 변수 뒤)
-VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS + [f'omcs_c_{k}' for k, *_ in OI.params() if f'omcs_c_{k}' not in OI.VARS] + OI.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
+VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS + [f'omcs_c_{k}' for k, *_ in OI.params() if f'omcs_c_{k}' not in OI.VARS] + OI.VARS + OG.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
 P_ = P_ + PX_ + OI.params()
 BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
-SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
+SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES + OG.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
 CAMP_MENU, CAMP_BEFORE, CAMP_OPT = 'menu_camp_action', 'mno_action_retire', 'mno_omcs_camp'
 # 원본 game_start가 영주 구간에 넣는 초깃값(슬롯 → -1). 생성기가 원본과 같은지 확인한다
 INIT_SLOTS = [31, 32, 33, 30, 34, 8, 38, 154]
@@ -128,7 +129,7 @@ def build(src, out, layout=None, update_ranges=False, features=True):
         sb[i + 1] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_load' if features else 'call_script omcs_init'], n))) + ' '
     sb += ['omcs_init -1', ' ' + ' '.join(block_tokens(asm(init_ops(), 'omcs_init'))) + ' ']
     if features:
-        bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N), **OD.scripts(), **OB.scripts(), **OI.scripts(OM.skill_ids(src, ['skl_tactics'])['skl_tactics'])}
+        bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N), **OD.scripts(), **OB.scripts(), **OI.scripts(OM.skill_ids(src, ['skl_tactics'])['skl_tactics']), **OG.scripts(src, amod.N)}
         at = lambda n: next(k for k, x in enumerate(sb) if x.split() == [n, '-1']) + 1  # noqa: E731
         i = at('oso_daily'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_daily'], 'oso_daily'))) + ' '
         i = at('oso_settle'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_settle'], 'oso_settle'))) + ' '
@@ -138,7 +139,7 @@ def build(src, out, layout=None, update_ranges=False, features=True):
         i = at('game_event_party_encounter'); o, _ = parse_block(sb[i].split(), 0)
         meet = ['try_begin', '!ge g_encountered_party_2 0', f'eq g_encountered_party_template {PT}', 'ge g_encountered_party_relation 0', f'jump_to_menu {OA.MENU}', 'end_try']
         sb[i] = ' ' + ' '.join(block_tokens(o + asm(meet, 'encounter'))) + ' '
-        for n, body in bodies.items():
+        for n, body in sorted(bodies.items(), key=lambda x: amod.N['script'].index(x[0])):      # 이름표 순서 = 번호
             ln = ' ' + ' '.join(block_tokens(asm(body, n))) + ' '
             if n in N['script']:
                 sb[at(n)] = ln
@@ -204,7 +205,7 @@ def add_features(src, out, N, asm, texts):
                 raise PortError(f'{OSO.SETTINGS} 트리거 구조')
             L[k] = f'{iv}  ' + ' '.join(block_tokens(ops + asm(add, 'oso settings'))) + ' '
         for n in OU.NEW_PRSNT:
-            L += ['', f'{n} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, n)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr[n])]]
+            L += ['', f'{n} 0 {mesh["mesh_load_window"]} {len(scr[n])}', *[f'{iv}  {blk(o, n)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000', '-63.000000'), scr[n])]]
         return L
     edit('quick_strings.txt', qs); edit('simple_triggers.txt', trig); edit('menus.txt', menus); edit('presentations.txt', pres)
 

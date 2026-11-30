@@ -112,6 +112,12 @@
   "omcs_c_ai_d1",
   "omcs_c_ai_d2",
   "omcs_ai_cur",
-  "omcs_c_ai_leash"
+  "omcs_c_ai_leash",
+  "omcs_gr_slot",
+  "omcs_gr_kind",
+  "omcs_gr_src",
+  "omcs_gr_page",
+  "omcs_gr_pick",
+  "omcs_gr_mod"
  ]
 }

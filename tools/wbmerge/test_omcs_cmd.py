@@ -232,6 +232,8 @@ def ui_tests(out):
             check(vm.g('oso_confirm') == K.CF_RETIRE, '퇴역 확인'); vm.s('oso_confirm', 0)
         elif b == 'order':
             check(vm.overlays[ov(D + 11)][1] == '군대가 없습니다.', '군사 명령')
+        elif b == 'equip':
+            check(vm.opened == ['prsnt_omcs_gear'], '장비 관리')
         elif b == 'army':
             check(vm.opened == ['prsnt_omcs_compose'], '군대 상세 → 편성')
         else:
@@ -258,7 +260,7 @@ def main():
     print('[2] 화면'); ui_tests(out)
     print('[3] 변이'); quiet[0] = True; n0 = len(bad); B = M.scripts(TC.SRC, TO.load_names(TC.SRC)); keep = dict(P.BODIES)
     muts = [('omcs_recruit', 'val_sub omcs_budget :l0', 'assign :l99 0'), ('omcs_rc_check', '!ge omcs_budget :l1', 'eq 0 1'), ('omcs_rc_check', '!gt oso_lv_warhq omcs_rc_rank', 'eq 0 1'), ('omcs_rc_check', '!eq oso_suspended 0', 'eq 0 1'), ('omcs_rc_check', 'eq :l5 0', 'eq 0 1'),
-            ('omcs_rc_find', '!troop_slot_ge :l6 8 0', 'eq 0 0'), ('omcs_rc_find', 'ge :l1 :l9', 'eq 0 0'), ('omcs_rc_roll', 'eq :l3 0', 'eq 0 0'), ('omcs_rc_roll', 'assign :l9 1', 'assign :l99 0'), ('omcs_rc_equip', 'gt :l11 :l12', 'eq 0 1'), ('omcs_rc_equip', 'assign :l14 0', 'assign :l99 0'),
+            ('omcs_rc_find', '!troop_slot_ge :l6 8 0', 'eq 0 0'), ('omcs_rc_find', 'ge :l1 :l9', 'eq 0 0'), ('omcs_rc_roll', 'eq :l3 0', 'eq 0 0'), ('omcs_rc_roll', 'assign :l9 1', 'assign :l99 0'), ('omcs_kit', 'gt :l11 :l12', 'eq 0 1'), ('omcs_kit', 'assign :l14 0', 'assign :l99 0'),
             ('omcs_rc_equip', 'troop_clear_inventory :l1', 'assign :l99 0'), ('omcs_rename', '!str_is_empty 1', 'eq 0 0'), ('omcs_retire_check', 'troop_slot_ge :l1 8 0', 'eq 0 1'), ('omcs_retire_check', 'eq :l5 1', 'eq 0 1'), ('omcs_retire_check', 'eq :l7 1', 'eq 0 1'), ('omcs_items_back', 'eq :l29 0', 'eq 0 0'),
             ('omcs_items_back', 'gt :l23 0', 'eq 0 0'), ('omcs_list', 'ge :l10 :l4', 'gt :l10 :l4'), ('omcs_list', '!str_contains 8 7 1', 'eq 0 1'), ('omcs_list', '!ge :l8 0', 'ge :l8 0'), ('omcs_bg_plan', 'val_min :l1 :l4', 'assign :l99 0'), ('omcs_bg_move', 'eq omcs_remote 0', 'eq 0 0'), ('omcs_rank_wage', 'val_max :l3 0', 'assign :l3 100')]
     for k, a, b in muts:
