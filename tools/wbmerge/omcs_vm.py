@@ -84,6 +84,16 @@ def extra(vm, n, a, v, loc):
         vm.shown = (ix(v(0)), v(1))
     elif n == 'create_mesh_overlay_with_item_id':
         ov = vm.next_ov; vm.next_ov += 1; vm.put(a[0], ov, loc); vm.overlays[ov] = [n, None, ix(v(1))]; vm.ovflag[ov] = 0
+    elif n == 'party_set_flags':
+        vm.parties[ix(v(0))]['flag'] = v(2)
+    elif n == 'party_collect_attachments_to_party':
+        c, d = ix(v(0)), ix(v(1)); vm.members[d] = {}; vm.wounded = {k: x for k, x in vm.wounded.items() if k[0] != d}
+        for q in [c] + [k for k, x in vm.parties.items() if x.get('att') == c and x.get('active', True)]:
+            for t, m in vm.members.get(q, {}).items():
+                vm.members[d][t] = vm.members[d].get(t, 0) + m; w_ = vm.wounded.get((q, t), 0)
+                if w_:
+                    vm.wounded[(d, t)] = vm.wounded.get((d, t), 0) + w_
+        vm.companions[d] = sum(vm.members[d].values())
     elif n == 'str_store_string_reg':
         vm.strs[v(0)] = vm.strs.get(v(1), '')
     elif n == 'create_mesh_overlay_with_tableau_material':

@@ -37,6 +37,10 @@ def check(c, m):
 
 class VM(TO.VM):
     def run(self, name, *args):
+        if name == 'lift_siege':
+            self.parties[self.ix(args[0])]['slots'][O.BESIEGED_SLOT] = -1; self.lifted = getattr(self, 'lifted', 0) + 1; return
+        if name == 'village_set_state':
+            self.parties[self.ix(args[0])]['slots'][35] = args[1]; return
         if name == 'give_center_to_lord':
             self.given.append((self.ix(args[0]), self.ix(args[1]))); self.parties[self.ix(args[0])]['slots'][7] = self.ix(args[1]); return
         super().run(name, *args)
@@ -266,7 +270,7 @@ def ui_tests(out):
     # 수치 설정
     w.new(); vm.files = {}; vm.tslots[(vm.trp[O.STORE], O.CFG_PAGE_SLOT)] = 0
     for pg in range(5):
-        t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/6쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
+        t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/7쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
         vm.ops(S[U.CONFIG][2], ov(O.CFG_UI), 33); check(vm.g(f'omcs_c_r{pg}_base') == 33 and vm.files['omcsconfig'][f'r{pg} base'] == 33, '설정 값 저장')
         if pg < 4:
             vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 21))
@@ -310,7 +314,7 @@ def main():
     muts = [('omcs_validate', 'assign :l10 1', 'assign :l10 0'), ('omcs_validate', 'call_script omcs_center_back :l1', 'assign :l99 0'), ('omcs_validate', 'call_script omcs_party_home :l1', 'assign :l99 0'),
             ('omcs_validate', 'call_script omcs_order_clear :l1', 'assign :l99 0'), ('omcs_validate', 'party_get_battle_opponent :l3 :l1', 'assign :l3 -1'), ('omcs_validate', 'troop_slot_ge :l2 8 0', 'eq 0 1'),
             ('omcs_validate', 'troop_is_wounded :l2', 'eq 0 1'), ('omcs_validate', 'gt :l12 :l8', 'ge 0 :l12'), ('omcs_army_ok', f'party_slot_eq :l2 {C.BORN_SLOT} :l3', 'eq 0 0'), ('omcs_army_ok', 'eq :l8 :l4', 'eq 0 0'),
-            ('omcs_army_ok', f'eq :l6 {C.PT}', 'eq 0 0'), ('omcs_tick', '!eq :l5 1', 'eq 0 0'), ('omcs_tick', '!gt :l6 0', 'eq 0 0'), ('omcs_go_home', '!ge :l9 :l5', 'eq 0 0'), ('omcs_party_home', f'call_script oso_xfer_all :l0 {C.SH}', 'assign :l99 0'),
+            ('omcs_army_ok', f'eq :l6 {C.PT}', 'eq 0 0'), ('omcs_tick', '!eq :l5 1', 'eq 0 0'), ('omcs_tick', '!gt reg0 0', 'eq 0 0'), ('omcs_go_home', '!ge :l9 :l5', 'eq 0 0'), ('omcs_party_home', f'call_script oso_xfer_all :l0 {C.SH}', 'assign :l99 0'),
             ('omcs_party_home', 'eq :l5 0', 'eq 0 0'), ('omcs_lord_release', 'troop_set_slot :l1 2 0', 'assign :l99 0'), ('omcs_cleanup', 'gt :l7 0', 'eq 0 1'), ('omcs_mode', 'eq player_has_homage 1', 'eq 0 1')]
     for k, a, b in muts:
         for q, v in keep.items():

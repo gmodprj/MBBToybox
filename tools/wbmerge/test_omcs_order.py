@@ -111,7 +111,7 @@ def order_tests(vm):
             g = G(vm); fn(); check(g.set(c, g.t2, 5) == why and g.rec()[0] == 0, f'거부 {nm} {c}: {vm.regs[0]}')
     for c in (9, 11, 13):
         g = G(vm); g.out(); g.w.a(0, C.A_FLAG, 1); check(g.set(c) == 0, f'유지비 부족이어도 {c}')
-    g = G(vm); vm.run('omcs_order_check', 0, 6); check(vm.regs[0] == 8, '공략: 국왕 아님'); vm.s('players_kingdom', g.w.psf); vm.fslots[(g.w.psf, 11)] = g.w.player; vm.fslots[(g.w.psf, 21)] = 0; vm.run('omcs_order_check', 0, 6); check(vm.regs[0] == 9, '공략: 아직 없음'); vm.run('omcs_order_check', 0, 7); check(vm.regs[0] == 9, '참여: 아직 없음')
+    g = G(vm); vm.run('omcs_order_check', 0, 6); check(vm.regs[0] == 8, '공략: 국왕 아님'); vm.s('players_kingdom', g.w.psf); vm.fslots[(g.w.psf, 11)] = g.w.player; vm.fslots[(g.w.psf, 21)] = 0; vm.run('omcs_order_check', 0, 6); check(vm.regs[0] == 0, '공략: 국왕'); vm.run('omcs_order_check', 0, 7); check(vm.regs[0] == 0, '참여: 국왕')
     for c in (2, 3, 4):
         g = G(vm); check(g.set(c, 0) == 7 and g.set(c, 9999) == 7 and g.rec()[0] == 0, f'없는 거점 {c}')
     # ---- 직접 명령은 자동 처리보다 앞선다: 요새 옆에서도 안으로 들이지 않고 자동 보충하지 않음
@@ -205,7 +205,7 @@ def ui_tests(out):
     X = KO.UT; g = G(vm); vm.s('omcs_sel', 0); p = vm.N['p']; p0, en = p.index('p_town_1'), p.index('p_salt_mine')
     for i in range(p0, en):
         vm.parties.setdefault(i, dict(pt=-1, slots={}, pris={})); vm.pos[i] = i; vm.party_fac[i] = g.w.psf
-    g.out(0)
+    g.out(0); vm.s('players_kingdom', g.w.psf); vm.fslots[(g.w.psf, 11)] = g.w.player; vm.fslots[(g.w.psf, 21)] = 0
     for n in KO.TARGETED:
         load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.TARGET] and vm.g('omcs_od_cmd') == n and vm.g('omcs_od_sel') == -1, f'목표 화면 {n}'); t = load(KO.TARGET); check(f'목표 고르기: {D.NAMES_CMD[n]}' in t and ov(X + 14) == -1, f'목표 제목 {n}'); check((ov(X + 11) != -1) == (n == 3) and (ov(X + 10) != -1) == (n in (2, 3, 4)), f'목표 버튼 {n}')
     vm.s('omcs_od_cmd', 3); t = load(KO.TARGET); check('60개 (1/6쪽), 가까운 순서' in t and f'순찰 반경: {D.RADII[vm.g("omcs_od_rad")]}' in t, f'목표 쪽 {t[:6]}'); click(KO.TARGET, X + 13); check(vm.g('omcs_od_page') == 1, '다음 쪽'); load(KO.TARGET); click(KO.TARGET, X + 2); check(vm.g('omcs_od_sel') == p0 + 12 and vm.opened == [KO.TARGET], '줄 고르기'); t = load(KO.TARGET); check(f'목표: {p[p0 + 12]}' in t and ov(X + 14) != -1, '고른 목표')

@@ -99,15 +99,18 @@ def scripts(tactics):
         'try_begin', 'ge :l17 :l18', *fset(S2, ':l2', A_SKIP, ':l8'), f'store_add :l20 :l17 {SKIP}', *fset(S2, ':l2', A_SKIPT, ':l20'), 'assign :l19 1', ELSE, 'party_is_active :l8', 'call_script omcs_party_key :l8', 'assign :l21 reg0', *fget(':l22', S2, ':l2', A_GKEY), 'eq :l21 :l22', ELSE, 'assign :l19 1', 'end_try',
         'eq :l19 1', *goal('0'), *st('0'), 'assign :l7 0', 'end_try',
         'assign :l23 0', 'try_begin', 'eq :l4 1', 'assign :l23 3', ELSE, 'eq :l5 1', 'eq :l6 0', 'assign :l23 2', ELSE, '!ge :l9 :l14', 'assign :l23 2', ELSE, f'eq :l7 {G_HOME}', 'eq :l6 0', '!ge :l9 :l14', 'assign :l23 2', 'end_try', 'assign :l24 -1',
-        'try_begin', 'eq :l23 0', 'call_script omcs_ai_pick :l0 :l1 :l3', 'assign :l24 reg0', 'try_begin', '!ge :l24 0', 'assign :l23 2', 'end_try', 'end_try',
-        'try_begin', 'eq :l23 3', 'call_script omcs_ai_flee :l0 :l1',
+        'try_begin', 'eq :l23 0', 'call_script omcs_ai_pick :l0 :l1 :l3', 'assign :l24 reg0', 'try_begin', '!ge :l24 0', 'assign :l23 2', 'call_script omcs_sg_auto :l0 :l1 :l3', 'eq reg0 1', 'assign :l23 9', 'end_try', 'end_try',
+        'try_begin', 'eq :l23 9', ELSE, 'eq :l23 3', 'call_script omcs_ai_flee :l0 :l1',
         ELSE, 'eq :l23 2', 'try_begin', 'eq :l6 1', *goal('0'), *st('0'), ELSE, *goal(str(G_HOME)), *st(str(A.ST_RETURN)), 'end_try', 'call_script omcs_go_home :l1',
         ELSE, *at(':l25', T_P, ':l24'), *at(':l26', T_C, ':l24'), 'assign :l27 5', 'try_begin', 'eq :l26 0', 'assign :l27 4', ELSE, 'eq :l26 2', 'assign :l27 4', ELSE, 'eq :l26 4', 'assign :l27 4', 'end_try',
         'assign :l28 0', 'try_begin', f'eq :l7 {G_FIGHT}', 'eq :l8 :l25', 'assign :l28 1', 'end_try',
         'try_begin', 'eq :l28 0', 'call_script omcs_party_key :l25', 'assign :l29 reg0', *goal(str(G_FIGHT), ':l25', ':l29', ':l17'), 'end_try', *st(':l27'), 'call_script omcs_release :l1', 'party_set_ai_behavior :l1 4', 'party_set_ai_object :l1 :l25', 'party_set_ai_initiative :l1 10', 'end_try']
     # 직접 명령 중의 긴급 후퇴(B19): 감당 못 할 적이 가깝고 손실도 허용을 넘었을 때만. 명령은 남고 위험이 지나면 이어 간다 → reg0 1 후퇴 중
     B['omcs_ai_guard'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign :l3 0', *army_of(':l0', ':l2'), *fget(':l4', S2, ':l2', C.A_CMD),
-                          'try_begin', f'is_between :l4 {C.CMD_MOVE} {C.CMD_REGROUP + 1}', 'call_script omcs_ai_power :l0 :l1', 'assign :l5 reg0', 'call_script omcs_ai_danger :l0 :l1 :l5', 'eq reg0 1', 'eq reg1 1', 'call_script omcs_ai_flee :l0 :l1', 'assign :l3 1', 'end_try',
+                          'try_begin', f'is_between :l4 {C.CMD_MOVE} {C.CMD_REGROUP + 1}', 'call_script omcs_ai_power :l0 :l1', 'assign :l5 reg0', 'call_script omcs_ai_danger :l0 :l1 :l5', 'assign :l8 reg0', 'assign :l9 reg1', *fget(':l10', S2, ':l2', 33),
+                          # 자율로 나선 공성은 하나만 넘어도 그만둔다
+                          'try_begin', 'eq :l10 1', 'try_begin', 'eq :l8 1', 'call_script omcs_order_stop :l0', 'call_script omcs_ai_flee :l0 :l1', 'assign :l3 1', ELSE, 'eq :l9 1', 'call_script omcs_order_stop :l0', 'assign :l3 1', 'end_try',
+                          ELSE, 'eq :l8 1', 'eq :l9 1', 'call_script omcs_ai_flee :l0 :l1', 'assign :l3 1', 'end_try', 'end_try',
                           'try_begin', 'eq :l3 0', *fget(':l6', S2, ':l2', A_GOAL), 'gt :l6 0', *goal('0'), 'assign :l7 0', *[x for c, s in D.STATE_OF.items() for x in ('try_begin', f'eq :l4 {c}', f'assign :l7 {s}', 'end_try')], *st(':l7'), 'end_try', 'assign reg0 :l3']
     # 1시간마다: 성향이 켜져 있고 명령이 없는 군대를 최대 15개씩 돌아가며(B18)
     B['omcs_ai_tick'] = [
@@ -115,7 +118,7 @@ def scripts(tactics):
         'call_script omcs_army_ok :l2', 'eq reg0 1', 'assign :l7 reg1', *cmd_of(':l2', ':l8'), *fget(':l9', S1, ':l8', C.C_LORD), '!eq :l9 1', 'party_get_battle_opponent :l11 :l7', '!gt :l11 0',
         'val_add :l0 1', f'store_add omcs_ai_cur :l2 1', f'val_mod omcs_ai_cur {C.N_CMD}', 'call_script omcs_ai_step :l2 :l7', 'end_try', 'end_try']
     # 성향을 끄면 하던 일을 멈춘다 <지휘관>
-    B['omcs_ai_off'] = ['store_script_param_1 :l0', *army_of(':l0', ':l1'), *fset(S2, ':l1', A_STANCE, '0'), *fget(':l2', S2, ':l1', A_GOAL), *fget(':l3', S2, ':l1', C.A_CMD), 'try_begin', 'gt :l2 0', 'eq :l3 0', 'call_script omcs_order_stop :l0', 'end_try']
+    B['omcs_ai_off'] = ['store_script_param_1 :l0', *army_of(':l0', ':l1'), *fset(S2, ':l1', A_STANCE, '0'), *fget(':l2', S2, ':l1', A_GOAL), *fget(':l3', S2, ':l1', C.A_CMD), 'try_begin', 'gt :l2 0', 'eq :l3 0', 'call_script omcs_order_stop :l0', ELSE, *fget(':l4', S2, ':l1', 33), 'eq :l4 1', 'call_script omcs_order_stop :l0', 'end_try']
     return B
 
 
