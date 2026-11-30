@@ -96,7 +96,7 @@ def presentations(mesh, place, text, keep, hq):
            # 엔진 화면은 화면 이벤트에서 열리지 않는다: 요청을 남기고 닫으면 메뉴 머리가 연다
            'xc': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *at_home, 'try_begin', '!eq :l6 0', *why, ELSE, 'eq omcs_cp_back 1', *xc_req, 'presentation_set_duration 0', f'jump_to_menu {A.MENU}',
                   ELSE, '!eq omcs_remote 0', *status(st, 'omcs_am_xcaway'), ELSE, 'eq :l8 0', *status(st, 'omcs_am_xcaway'), ELSE, *xc_req, 'presentation_set_duration 0', f'jump_to_menu {O.MENU}', 'end_try'],
-           'home': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *at_home, 'try_begin', '!eq :l6 0', *why, ELSE, 'eq :l8 1', *status(st, 'omcs_am_athome'), ELSE, f'call_script omcs_cmd_home {i_} {C.CMD_RETURN}', *status(st, 'omcs_am_called'), 'end_try'],
+           'home': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *at_home, 'try_begin', '!eq :l6 0', *why, ELSE, 'eq :l8 1', *status(st, 'omcs_am_athome'), ELSE, f'call_script omcs_cmd_home {i_} {C.CMD_RETURN}', f'display_message qstr_omcs_am_called {A.MG}', me, 'end_try'],
            'disband': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', 'try_begin', '!eq :l6 0', *why, ELSE, f'assign oso_confirm {CF_DISBAND}', me, 'end_try'], 'back': back}
     soon = lambda b: [f'str_store_string 0 qstr_oso_omcs_mb_{b}', 'str_store_string 0 qstr_oso_omcs_dt_soon', f'troop_get_slot :l5 {O.STORE} {st}', 'overlay_set_text :l5 0']  # noqa: E731
     ev = ['store_trigger_param_1 :l0', 'try_begin', 'eq oso_confirm 0', *[x for k, (b, _) in enumerate(BTN) for x in on(UM + k, ['!eq :l2 -1', *(act.get(b) or soon(b))])],
@@ -121,9 +121,9 @@ def presentations(mesh, place, text, keep, hq):
     for j, (k, q, p, n) in enumerate(cyc):
         ld += [slot(':l7', k), *names(':l7', 1, f'omcs_cp_{p}', n), *text(f'omcs_cp_{q}', 60, 300 - 40 * j), *tbutton('omcs_ls_next', 350, 300 - 40 * j, UC + 7 + j)]
     ld += ['try_begin', f'troop_slot_eq {S3} {A.D_PRI} 2', slot(':l7', A.D_ROW), *A.at(':l8', A.TR, ':l7'), 'str_store_string 1 qstr_omcs_s_none', 'try_begin', 'gt :l8 0', 'str_store_troop_name 1 :l8', 'end_try', *text('omcs_cp_row', 60, 180), *SMALL, *tbutton('omcs_ls_next', 350, 180, UC + 10), 'end_try']
+    ld += ['assign :l40 606']
     for u in range(A.NU):
-        y = 606 - 48 * u
-        ld += ['try_begin', slot(':l7', A.TR + u), 'gt :l7 0', 'str_store_troop_name 1 :l7', slot('reg1', A.H + u), slot('reg2', A.W + u), slot('reg3', A.G + u), slot('reg4', A.R + u), slot('reg5', A.X + u), *text('omcs_cp_line', 520, y), *text('omcs_cp_line2', 540, y - 22), *SMALL, 'end_try']
+        ld += ['try_begin', slot(':l7', A.TR + u), 'gt :l7 0', 'str_store_troop_name 1 :l7', slot('reg1', A.H + u), slot('reg2', A.W + u), slot('reg3', A.G + u), slot('reg4', A.R + u), slot('reg5', A.X + u), *text('omcs_cp_line', 520, ':l40'), 'store_sub :l41 :l40 22', *text('omcs_cp_line2', 540, ':l41'), *SMALL, 'val_sub :l40 48', 'end_try']
     ld += ['assign reg2 0', *[x for u in range(A.NU) for x in (slot(':l7', A.W + u), 'val_add reg2 :l7')], slot('reg1', A.SIZE), *text('omcs_cp_tot', 520, 262), slot('reg1', A.SUM_G), slot('reg2', A.SUM_R), slot('reg3', A.SUM_X), *text('omcs_cp_tot2', 520, 230), slot('reg1', A.SUM_C), *text('omcs_cp_cost', 520, 198),
            'call_script omcs_plan_upkeep', 'assign reg1 reg0', *text('omcs_cp_up', 520, 166), 'str_store_string 1 qstr_oso_omcs_cp_ready', 'try_begin', '!ge :l31 0', 'str_store_string 1 qstr_oso_omcs_cp_rc', 'end_try', 'create_text_overlay reg20 1 16', *place(500, 100), *keep(UC + 15),
            *gbutton('omcs_cp_apply', 140, 24, UC + 11), *gbutton('omcs_cp_reset', 380, 24, UC + 12), *gbutton('omcs_cp_view', 620, 24, UC + 13), *gbutton('omcs_cp_cancel', 860, 24, UC + 14)]

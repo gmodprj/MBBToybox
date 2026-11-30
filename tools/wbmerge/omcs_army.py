@@ -222,7 +222,7 @@ def move_scripts():
     B['omcs_fill'] = [
         'store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', *[f'assign :l{k} 0' for k in range(3, 8)], 'val_min :l2 omcs_budget',
         'call_script omcs_army_ok :l0', 'assign :l8 reg0', 'assign :l9 reg1',
-        'try_begin', 'eq :l8 1', 'party_get_battle_opponent :l10 :l9', '!ge :l10 0', 'call_script omcs_at_home :l9', 'eq reg0 1',
+        'try_begin', 'eq :l8 1', 'party_get_battle_opponent :l10 :l9', '!gt :l10 0', 'call_script omcs_at_home :l9', 'eq reg0 1',
         'call_script omcs_plan :l0 :l1 :l2', *sg(':l11', SUM_C), '!gt :l11 :l2', 'assign :l3 1',
         # 1 넘는 병력을 요새로(레벨 낮은 병종부터). 보충에서는 X가 0
         f'try_for_range :l12 0 {NU}', *at(':l13', X, ':l12'), 'gt :l13 0',
@@ -271,7 +271,7 @@ def life_scripts():
                              'try_begin', f'troop_slot_eq {S3} {D_WITH} 1', 'call_script omcs_army_create omcs_sel', ELSE, 'call_script omcs_draft_save omcs_sel', 'end_try', 'end_try', 'assign reg0 :l0']
     # 명령할 수 있나 <지휘관> → reg0 0 가능, 1 군대 없음, 2 전투·공성 중, 3 사용 불가, 4 영주
     B['omcs_cmd_check'] = ['store_script_param_1 :l0', 'assign :l1 0', 'call_script omcs_avail', 'assign :l2 reg0', *cmd_of(':l0', ':l5'), *fget(':l6', S1, ':l5', C.C_LORD), 'call_script omcs_army_ok :l0', 'assign :l3 reg1',
-                           'try_begin', 'eq reg0 0', 'assign :l1 1', ELSE, '!eq :l2 0', 'assign :l1 3', ELSE, 'eq :l6 1', 'assign :l1 4', ELSE, 'party_get_battle_opponent :l4 :l3', 'ge :l4 0', 'assign :l1 2', ELSE, *army_of(':l0', ':l7'), *fget(':l8', S2, ':l7', C.A_STATE), 'is_between :l8 6 8', 'assign :l1 2', 'end_try', 'assign reg0 :l1']
+                           'try_begin', 'eq reg0 0', 'assign :l1 1', ELSE, '!eq :l2 0', 'assign :l1 3', ELSE, 'eq :l6 1', 'assign :l1 4', ELSE, 'party_get_battle_opponent :l4 :l3', 'gt :l4 0', 'assign :l1 2', ELSE, *army_of(':l0', ':l7'), *fget(':l8', S2, ':l7', C.A_STATE), 'is_between :l8 6 8', 'assign :l1 2', 'end_try', 'assign reg0 :l1']
     # 요새로 부르는 명령 <지휘관> <귀환·보충·해산>
     B['omcs_cmd_home'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'call_script omcs_cmd_check :l0', 'assign :l2 reg0', 'try_begin', 'eq :l2 0', 'call_script omcs_order_clear :l0', *army_of(':l0', ':l3'), *fset(S2, ':l3', C.A_CMD, ':l1'),
                           f'assign :l4 {ST_RETURN}', 'try_begin', f'eq :l1 {C.CMD_REINF}', f'assign :l4 {ST_REINF}', 'end_try', *fset(S2, ':l3', C.A_STATE, ':l4'), f'store_add :l5 {C0} :l0', log('cmd_order', ':l5', 0, 0), *fget(':l6', S2, ':l3', C.A_PARTY), 'call_script omcs_army_tick :l0 :l6', 'end_try', 'assign reg0 :l2']
@@ -337,7 +337,7 @@ def money_scripts():
         'try_begin', 'eq :l21 0', 'eq :l26 1', 'call_script omcs_upkeep :l4', 'assign :l10 reg0', *army_of(':l4', ':l11'), *fget(':l12', S2, ':l11', C.A_FLAG), 'store_mod :l13 :l12 2',
         'try_begin', 'ge omcs_budget :l10', 'val_sub omcs_budget :l10', 'val_add omcs_wk_up :l10', 'val_add :l0 :l10', 'try_begin', 'eq :l13 1', 'val_sub :l12 1', *fset(S2, ':l11', C.A_FLAG, ':l12'), 'end_try',
         ELSE, 'val_add :l22 1', 'try_begin', 'eq :l13 0', 'val_add :l12 1', *fset(S2, ':l11', C.A_FLAG, ':l12'), f'store_add :l14 {C0} :l4', log('army_unpaid', ':l14', 0, ':l10'), 'end_try',
-        *fget(':l25', S2, ':l11', C.A_CMD), 'try_begin', f'!eq :l25 {C.CMD_DISBAND}', 'call_script omcs_order_clear :l4', 'end_try', *loyal(-LOY), 'party_get_battle_opponent :l15 :l9', 'try_begin', '!ge :l15 0', 'call_script omcs_go_home :l9', 'end_try', 'end_try',
+        *fget(':l25', S2, ':l11', C.A_CMD), 'try_begin', f'!eq :l25 {C.CMD_DISBAND}', 'call_script omcs_order_clear :l4', 'end_try', *loyal(-LOY), 'party_get_battle_opponent :l15 :l9', 'try_begin', '!gt :l15 0', 'call_script omcs_go_home :l9', 'end_try', 'end_try',
         ELSE, 'eq :l21 1', 'call_script omcs_wage :l4', 'assign :l10 reg0',
         'try_begin', 'ge omcs_budget :l10', 'val_sub omcs_budget :l10', 'val_add omcs_wk_pay :l10', 'val_add :l1 :l10', *fset(S1, ':l5', M.C_UNPAID, '0'), *loyal(1),
         ELSE, 'val_add :l2 1', *fget(':l16', S1, ':l5', M.C_UNPAID), 'val_add :l16 1', *fset(S1, ':l5', M.C_UNPAID, ':l16'), *loyal(-LOY), 'end_try', 'end_try', 'end_try', 'end_try', 'end_try',
@@ -360,7 +360,7 @@ def view_scripts():
     # <지휘관> → s3 상태(동결·유지비 부족이 먼저), s5 위치
     B['omcs_army_state'] = ['store_script_param_1 :l0', *army_of(':l0', ':l1'), *fget(':l2', S2, ':l1', C.A_STATE), 'str_store_string 3 qstr_omcs_as_0', *disp(':l2', len(STATES), lambda i: [f'str_store_string 3 qstr_omcs_as_{i}']), *fget(':l3', S2, ':l1', C.A_CMD), 'try_begin', f'eq :l3 {C.CMD_DISBAND}', 'str_store_string 3 qstr_omcs_as_dis', 'end_try',
                             *fget(':l3', S2, ':l1', C.A_FLAG), 'try_begin', f'ge :l3 {C.FLAG_FROZEN}', 'str_store_string 3 qstr_omcs_as_frz', ELSE, 'eq :l3 1', 'str_store_string 3 qstr_omcs_as_unp', 'end_try',
-                            'str_store_string 5 qstr_omcs_at_map', 'call_script omcs_army_ok :l0', 'try_begin', 'eq reg0 1', 'assign :l4 reg1', 'party_get_battle_opponent :l5 :l4', 'party_get_attached_to :l6 :l4', 'try_begin', 'ge :l5 0', 'str_store_string 5 qstr_omcs_at_fight', ELSE, 'ge :l6 0', 'str_store_party_name 5 :l6',
+                            'str_store_string 5 qstr_omcs_at_map', 'call_script omcs_army_ok :l0', 'try_begin', 'eq reg0 1', 'assign :l4 reg1', 'party_get_battle_opponent :l5 :l4', 'party_get_attached_to :l6 :l4', 'try_begin', 'gt :l5 0', 'str_store_string 5 qstr_omcs_at_fight', ELSE, 'ge :l6 0', 'str_store_party_name 5 :l6',
                             ELSE, f'store_distance_to_party_from_party :l7 :l4 {SH}', f'assign :l8 {SH}', f'try_for_range :l9 {C.CENTERS[0]} {C.CENTERS[1]}', 'store_distance_to_party_from_party :l10 :l4 :l9', '!ge :l10 :l7', 'assign :l7 :l10', 'assign :l8 :l9', 'end_try',
                             'str_store_party_name 5 :l8', 'str_store_string 5 qstr_omcs_at_near', 'end_try', 'end_try']
     return B

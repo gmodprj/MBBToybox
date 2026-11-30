@@ -64,7 +64,7 @@ def rec(**kv):
 
 auto = ['assign :l100 0', 'assign :l101 0', *[x for i, (s, c) in enumerate(T) for x in (*s, 'try_begin', *c, 'val_add :l100 1', ELSE, f'val_add :l101 {1 << i}', 'end_try')], *rec(passed=':l100', failbits=':l101', total=str(len(T))), f'display_message {q("OMCS판정 끝")}']
 auto = [re.sub(r'\{Q(.*?)\}', lambda m: q(m.group(1)), x) for x in auto]
-foe = [f'spawn_around_party {SH} pt_looters', 'assign :l0 reg0', 'party_add_members :l0 trp_dragon_knight 2000', 'party_set_ai_behavior :l0 4', *party(0, ':l1'), 'party_set_ai_object :l0 :l1', f'party_relocate_near_party :l0 {SH} 2', f'troop_set_slot {S3} 990 :l0', f'display_message {q("OMCS판정 적")}']
+foe = [f'spawn_around_party {SH} pt_looters', 'assign :l0 reg0', 'party_add_members :l0 trp_dragon_knight 2000', 'party_ignore_player :l0 200', 'party_set_ai_behavior :l0 4', *party(0, ':l1'), 'party_set_ai_object :l0 :l1', f'party_relocate_near_party :l0 {SH} 2', f'troop_set_slot {S3} 990 :l0', f'display_message {q("OMCS판정 적")}']
 meet = [*party(1, ':l1'), 'party_detach :l1', 'party_relocate_near_party :l1 p_main_party 1', 'party_set_ai_behavior :l1 0', f'display_message {q("OMCS판정 만남")}']
 far = [*party(2, ':l1'), 'party_detach :l1', 'party_relocate_near_party :l1 p_town_1 2', f'call_script omcs_cmd_home 2 {C.CMD_RETURN}', f'display_message {q("OMCS판정 귀환")}']
 fr = [x for i in range(3) for x in (*size(i, f':l{10 + i}'), f'party_get_attached_to :l{20 + i} :l60', f'store_distance_to_party_from_party :l{30 + i} :l60 {SH}')]

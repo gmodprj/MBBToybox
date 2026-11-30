@@ -30,7 +30,7 @@ TEXTS = [
     ('cf_clean', '지휘관 {reg1}명과 군대 {reg2}개를 모두 정리합니다.^병력은 요새 주둔군으로 가고, 되돌릴 수 없습니다.'),
     ('clean_done', '군사 지휘를 모두 정리했습니다.'), ('clean_left', '전투 중인 지휘관 {reg1}명이 남았습니다. 전투가 끝난 뒤 다시 하세요.'),
     ('cfg_common', '공용'), ('hq_pend', '보충 승인을 기다리는 군대 {reg1}개'),
-    ('cfg_title', '군사 지휘 수치 설정'), ('cfg_note', '바꾼 값은 바로 저장됩니다(모든 세이브 공용). 지휘관 모집 기능부터 쓰입니다.'), ('cfg_file', '{!}omcsconfig'),
+    ('cfg_title', '군사 지휘 수치 설정'), ('cfg_note', '바꾼 값은 바로 저장됩니다(모든 세이브 공용).'), ('cfg_file', '{!}omcsconfig'),
     *[(f'b_{k}', v) for k, v, _ in BUTTONS], *[(f'm_{i}', v) for i, v in enumerate(MODES)]]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in TEXTS})
 
