@@ -2,6 +2,7 @@
 
 사용: py -I -X utf8 omcs_patch.py <입력 모듈> <출력 폴더> [--update-ranges] [--update-layout]
 
+P24: 기록 구조·무결성·국가 상태·동결(omcs_core.py), 본부·설정 화면(omcs_ui.py), 야영 선택지, 16단계 oso_open_omcs 교체.
 P23: 지휘관 병종 60 + 보관 3 + 임시 2(목록 끝 3124~3188), 파티 틀 pt_omcs_army, 변수 base 2400, 영주 구간 확장(omcs_ranges.py), 초기화 omcs_init.
 새 단순 트리거는 더하지 않는다(P22 D8: 트리거 수가 달라지면 이전 빌드에서 세이브가 열리지 않는다).
 병종 번호는 세이브에 들어가므로 P23부터 앞 단계가 병종을 더하면 멈춘다."""
@@ -18,16 +19,23 @@ from port_items import split_tail, PortError, KINDS  # noqa: E402
 from pf_settings import txt, font_ok  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 import omcs_ranges as RG  # noqa: E402
+import omcs_core as OC  # noqa: E402
+import omcs_ui as OU  # noqa: E402
+import oso_patch as OSO  # noqa: E402
 
 DEF_LAYOUT = os.path.join(HERE, 'omcs_layout.json')
+DEF_CONFIG = os.path.join(HERE, 'omcs.json')
 BASE, VERSION = 2400, 1
 N_CMD, C0 = RG.N_CMD, 3124
 CMDS = [f'trp_omcs_cmd_{i:02d}' for i in range(1, N_CMD + 1)]
 STORES = [f'trp_omcs_store_{i}' for i in (1, 2, 3)]
 TMPS = ['trp_omcs_tmp_1', 'trp_omcs_tmp_2']
 PT = 'pt_omcs_army'
-VARS = ['omcs_version']                  # 변수 순서 = 세이브 번호. 뒤에만 더한다
-SCRIPTS = ['omcs_init']
+P_ = OC.params(OSO.load_json(DEF_CONFIG))
+VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_]      # 변수 순서 = 세이브 번호. 뒤에만 더한다
+BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
+SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')]   # oso_open_omcs는 16단계 스크립트를 바꾼다
+CAMP_MENU, CAMP_BEFORE, CAMP_OPT = 'menu_camp_action', 'mno_action_retire', 'mno_omcs_camp'
 # 원본 game_start가 영주 구간에 넣는 초깃값(슬롯 → -1). 생성기가 원본과 같은지 확인한다
 INIT_SLOTS = [31, 32, 33, 30, 34, 8, 38, 154]
 INIT_EXTRA = [10, 13]                    # 부대 없음, 깃발 없음
@@ -40,7 +48,8 @@ def init_ops():
             f'assign omcs_version {VERSION}', 'end_try']
 
 
-def build(src, out, layout=None, update_ranges=False):
+def build(src, out, layout=None, update_ranges=False, features=True):
+    """features=False: 구간 변환·병종·변수·omcs_init만(시험이 변환만 따로 원본과 비교할 때)."""
     so, oo = os.path.normcase(os.path.abspath(src)), os.path.normcase(os.path.abspath(out))
     if oo == so or oo.startswith(so + os.sep) or os.sep + 'modules' + os.sep in oo + os.sep:
         raise PortError(f'출력 폴더가 입력 안이거나 게임 Modules 아래다: {out}')
@@ -51,7 +60,7 @@ def build(src, out, layout=None, update_ranges=False):
     N = load_names(src)
     if CMDS[0] in N['trp'] or any(v.startswith('omcs_') for v in N['var']):
         raise PortError('이미 OMCS가 적용된 입력이다')
-    if 'oso_validate' not in N['script']:
+    if 'oso_open_omcs' not in N['script']:
         raise PortError('OSO(16단계)가 없는 입력이다')
     if len(N['trp']) != C0:
         raise PortError(f'입력 병종 {len(N["trp"])}개(기대 {C0}). 앞 단계가 병종을 더하면 지휘관 번호가 밀려 세이브가 깨진다')
@@ -83,14 +92,16 @@ def build(src, out, layout=None, update_ranges=False):
 
     # ---- 변수(배치 고정)
     lay = layout or dict(base=BASE, vars=[])
+    nvars = VARS if features else VARS[:1]
     if len(N['var']) > lay['base'] or lay['vars'] != VARS[:len(lay['vars'])]:
         raise PortError('변수 배치가 생성기와 다르다(세이브 호환)')
     pads = [f'omcs_pad_{i}' for i in range(lay['base'] - len(N['var']))]
-    L = read_lines(os.path.join(out, 'variables.txt')); vb, vt = split_tail(L); write_lines(os.path.join(out, 'variables.txt'), vb + pads + VARS + [''] * max(vt, 1))
+    L = read_lines(os.path.join(out, 'variables.txt')); vb, vt = split_tail(L); write_lines(os.path.join(out, 'variables.txt'), vb + pads + nvars + [''] * max(vt, 1))
 
     # ---- 스크립트: omcs_init, game_start·wse_savegame_loaded 끝에서 부른다
     amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
-    amod.N['trp'] += CMDS + STORES + TMPS; amod.N['pt'] = list(N['pt']) + [PT]; amod.N['var'] = list(N['var']) + pads + VARS; amod.N['script'] = list(N['script']) + SCRIPTS
+    amod.N['trp'] += CMDS + STORES + TMPS; amod.N['pt'] = list(N['pt']) + [PT]; amod.N['var'] = list(N['var']) + pads + nvars; amod.N['script'] = list(N['script']) + (SCRIPTS if features else SCRIPTS[:1])
+    texts = OU.all_texts(P_); amod.N['qstr'] = list(N['qstr']) + [f'qstr_omcs_{k}' for k, _ in texts]; amod.N['prsnt'] = list(N['prsnt']) + OU.NEW_PRSNT
     asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
     L = read_lines(os.path.join(out, 'scripts.txt')); sb, stl = split_tail(L)
     if int(sb[1]) != len(N['script']):
@@ -101,12 +112,75 @@ def build(src, out, layout=None, update_ranges=False):
         raise PortError(f'game_start의 영주 초깃값이 바뀌었다: {[a[1] for a in sets]}')
     for n in ('game_start', 'wse_savegame_loaded'):
         i = next(k for k, x in enumerate(sb) if x.split() == [n, '-1']); o, _ = parse_block(sb[i + 1].split(), 0)
-        sb[i + 1] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_init'], n))) + ' '
+        sb[i + 1] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_load' if features else 'call_script omcs_init'], n))) + ' '
     sb += ['omcs_init -1', ' ' + ' '.join(block_tokens(asm(init_ops(), 'omcs_init'))) + ' ']
-    sb[1] = sb[1].replace(sb[1].strip(), str(len(N['script']) + len(SCRIPTS))); write_lines(os.path.join(out, 'scripts.txt'), sb + [''] * max(stl, 1))
+    if features:
+        at = lambda n: next(k for k, x in enumerate(sb) if x.split() == [n, '-1']) + 1  # noqa: E731
+        i = at('oso_daily'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_daily'], 'oso_daily'))) + ' '
+        for n, body in BODIES.items():
+            ln = ' ' + ' '.join(block_tokens(asm(body, n))) + ' '
+            if n in N['script']:
+                sb[at(n)] = ln
+            else:
+                sb += [f'{n} -1', ln]
+        add_features(src, out, N, asm, texts)
+    sb[1] = sb[1].replace(sb[1].strip(), str(len(N['script']) + (len(SCRIPTS) if features else 1))); write_lines(os.path.join(out, 'scripts.txt'), sb + [''] * max(stl, 1))
     if not font_ok('기사단 지휘관'):
         raise PortError('글꼴')
-    return dict(rows=rows, changed=changed, troops=total, layout=dict(base=lay['base'], vars=VARS), first=ix(RG.NPC))
+    return dict(rows=rows, changed=changed, troops=total, layout=dict(base=lay['base'], vars=nvars), first=ix(RG.NPC))
+
+
+def add_features(src, out, N, asm, texts):
+    """문구, 화면 3개, 야영 선택지, OSO 설정 화면의 버튼, 1시간 트리거(새 트리거 없이 OSO 것에 이어 붙임)."""
+    bad = [t for _, t in texts if not font_ok(t)]
+    if bad:
+        raise PortError(f'글꼴에 없는 문자: {bad}')
+
+    def blk(L, w):
+        return ' '.join(block_tokens(asm(L, w)))
+
+    def edit(f, fn):
+        L, n = split_tail(read_lines(os.path.join(out, f))); L = fn(L); write_lines(os.path.join(out, f), L + [''] * max(n, 1))
+
+    def qs(L):
+        if int(L[0]) != len(N['qstr']):
+            raise PortError('quick_strings.txt 개수')
+        L[0] = L[0].replace(L[0].strip(), str(len(N['qstr']) + len(texts)))
+        return L + [f'qstr_omcs_{k} {txt(v)}' for k, v in texts]
+
+    def trig(L):
+        want = asm(['call_script oso_op_tick'], 'tick'); hit = [i for i in range(2, len(L)) if L[i].strip() and parse_block(L[i].split(), 1)[0] == want]
+        if len(hit) != 1 or float(L[hit[0]].split()[0]) != OSO.OP_TICK_HOURS:
+            raise PortError(f'OSO 1시간 트리거 {len(hit)}개')
+        L[hit[0]] = L[hit[0]].split()[0] + '  ' + blk(['call_script oso_op_tick', 'call_script omcs_tick'], 'tick') + ' '
+        return L
+
+    def menus(L):
+        i = next(k for k, x in enumerate(L) if x.split()[:1] == [CAMP_MENU]); n = L[i].split()[-1]; s = ' ' + L[i + 1] + ' '
+        if s.count(f' {CAMP_BEFORE} ') != 1:
+            raise PortError(f'{CAMP_MENU}에 {CAMP_BEFORE}가 하나가 아니다')
+        L[i] = L[i][:L[i].rindex(n)] + str(int(n) + 1)
+        cond = blk(['call_script omcs_avail', 'eq reg0 0'], 'camp'); cons = blk(['assign omcs_remote 1', 'assign oso_confirm 0', f'start_presentation {OU.HQ}'], 'camp')
+        p = s.index(f' {CAMP_BEFORE} ') + 1
+        L[i + 1] = (s[:p] + f'{CAMP_OPT} {cond} {txt(dict(texts)["camp"])} {cons} . ' + s[p:])[1:-1]
+        return L
+
+    def pres(L):
+        if int(L[1]) != len(N['prsnt']):
+            raise PortError('presentations.txt 개수')
+        mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(os.path.join(src, 'meshes.txt')) if x.startswith('mesh_'))}
+        scr, e_ld, e_ev = OU.presentations(P_, mesh)
+        L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(OU.NEW_PRSNT)))
+        i = next(k for k, x in enumerate(L) if x.split()[:1] == [OSO.SETTINGS])
+        for k, iv, add in ((i + 1, '-60.000000', e_ld), (i + 3, '-62.000000', e_ev)):
+            t = L[k].split(); ops, end = parse_block(t, 1)
+            if t[0] != iv or end != len(t):
+                raise PortError(f'{OSO.SETTINGS} 트리거 구조')
+            L[k] = f'{iv}  ' + ' '.join(block_tokens(ops + asm(add, 'oso settings'))) + ' '
+        for n in OU.NEW_PRSNT:
+            L += ['', f'{n} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, n)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr[n])]]
+        return L
+    edit('quick_strings.txt', qs); edit('simple_triggers.txt', trig); edit('menus.txt', menus); edit('presentations.txt', pres)
 
 
 def main():
