@@ -43,7 +43,7 @@ PX_ = OA.params()      # P26 설정(번호는 P25 변수 뒤)
 VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS + [f'omcs_c_{k}' for k, *_ in OI.params() if f'omcs_c_{k}' not in OI.VARS] + OI.VARS + OG.VARS + OS.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
 P_ = P_ + PX_ + OI.params() + OS.params()
 BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
-SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES + OG.NAMES + OS.NAMES + ['omcs_od_siege']   # oso_open_omcs는 16단계 스크립트를 바꾼다
+SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES + OG.NAMES + OS.NAMES[:-1] + ['omcs_od_siege'] + OS.NAMES[-1:]   # oso_open_omcs는 16단계 스크립트를 바꾼다
 CAMP_MENU, CAMP_BEFORE, CAMP_OPT = 'menu_camp_action', 'mno_action_retire', 'mno_omcs_camp'
 # 원본 game_start가 영주 구간에 넣는 초깃값(슬롯 → -1). 생성기가 원본과 같은지 확인한다
 INIT_SLOTS = [31, 32, 33, 30, 34, 8, 38, 154]

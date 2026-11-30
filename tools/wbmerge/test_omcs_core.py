@@ -314,7 +314,7 @@ def main():
     muts = [('omcs_validate', 'assign :l10 1', 'assign :l10 0'), ('omcs_validate', 'call_script omcs_center_back :l1', 'assign :l99 0'), ('omcs_validate', 'call_script omcs_party_home :l1', 'assign :l99 0'),
             ('omcs_validate', 'call_script omcs_order_clear :l1', 'assign :l99 0'), ('omcs_validate', 'party_get_battle_opponent :l3 :l1', 'assign :l3 -1'), ('omcs_validate', 'troop_slot_ge :l2 8 0', 'eq 0 1'),
             ('omcs_validate', 'troop_is_wounded :l2', 'eq 0 1'), ('omcs_validate', 'gt :l12 :l8', 'ge 0 :l12'), ('omcs_army_ok', f'party_slot_eq :l2 {C.BORN_SLOT} :l3', 'eq 0 0'), ('omcs_army_ok', 'eq :l8 :l4', 'eq 0 0'),
-            ('omcs_army_ok', f'eq :l6 {C.PT}', 'eq 0 0'), ('omcs_tick', '!eq :l5 1', 'eq 0 0'), ('omcs_tick', '!gt :l6 0', 'eq 0 0'), ('omcs_go_home', '!ge :l9 :l5', 'eq 0 0'), ('omcs_party_home', f'call_script oso_xfer_all :l0 {C.SH}', 'assign :l99 0'),
+            ('omcs_army_ok', f'eq :l6 {C.PT}', 'eq 0 0'), ('omcs_tick', '!eq :l5 1', 'eq 0 0'), ('omcs_tick', '!gt reg0 0', 'eq 0 0'), ('omcs_go_home', '!ge :l9 :l5', 'eq 0 0'), ('omcs_party_home', f'call_script oso_xfer_all :l0 {C.SH}', 'assign :l99 0'),
             ('omcs_party_home', 'eq :l5 0', 'eq 0 0'), ('omcs_lord_release', 'troop_set_slot :l1 2 0', 'assign :l99 0'), ('omcs_cleanup', 'gt :l7 0', 'eq 0 1'), ('omcs_mode', 'eq player_has_homage 1', 'eq 0 1')]
     for k, a, b in muts:
         for q, v in keep.items():

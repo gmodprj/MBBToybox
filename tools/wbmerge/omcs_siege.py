@@ -91,10 +91,12 @@ def scripts():
                          'try_begin', 'eq :l12 1', f'!gt :l13 {JOIN_REACH}', 'assign :l14 1', ELSE, 'eq :l12 0', 'eq :l7 1', 'ge :l2 :l11', 'assign :l14 1', 'end_try', 'eq :l14 1', '!ge :l13 :l4', 'assign :l4 :l13', 'assign :l3 :l10', 'assign :l5 :l12', 'end_try', 'end_try',
                          'assign :l15 0', 'try_begin', 'gt :l3 0', f'assign :l16 {C.CMD_SIEGE}', 'try_begin', 'eq :l5 1', f'assign :l16 {C.CMD_JOIN}', 'end_try', 'call_script omcs_order_set :l0 :l16 :l3 0', 'try_begin', 'eq reg0 0', *fset(S2, ':l6', A_SELF, '1'), f'store_add :l17 {C0} :l0', 'str_store_troop_name 1 :l17', 'str_store_party_name 2 :l3', f'display_message qstr_omcs_sg_auto {A.MG}', 'assign :l15 1', 'end_try', 'end_try', 'assign reg0 :l15']
     # 명령을 바꾸거나 거둘 때의 검사: 공성 중이라도 강습(전투) 전이면 된다 <지휘관> → reg0 omcs_cmd_check와 같음
-    B['omcs_sg_check'] = ['store_script_param_1 :l0', 'call_script omcs_cmd_check :l0', 'assign :l1 reg0', 'try_begin', 'eq :l1 2', 'call_script omcs_army_ok :l0', 'assign :l2 reg1', 'eq reg0 1', 'party_get_battle_opponent :l3 :l2', '!gt :l3 0', 'assign :l1 0', 'end_try', 'assign reg0 :l1']
+    B['omcs_sg_check'] = ['store_script_param_1 :l0', 'call_script omcs_cmd_check :l0', 'assign :l1 reg0', 'try_begin', 'eq :l1 2', 'call_script omcs_army_ok :l0', 'assign :l2 reg1', 'eq reg0 1', 'call_script omcs_sg_battle :l2', '!gt reg0 0', 'assign :l1 0', 'end_try', 'assign reg0 :l1']
+    # <파티> → reg0 전투 상대(없으면 0 이하). 함락·평화로 적이 아니게 된 거점은 전투로 치지 않는다: 공격 행동이 남은 동안 엔진이 그 거점을 상대로 계속 돌려준다(게임 내)
+    B['omcs_sg_battle'] = ['store_script_param_1 :l0', 'party_get_battle_opponent :l1 :l0', 'try_begin', f'is_between :l1 {tc[0]} {tc[1]}', 'store_faction_of_party :l2 :l0', 'store_faction_of_party :l3 :l1', 'assign :l4 0', 'try_begin', 'eq :l2 :l3', 'assign :l4 1', ELSE, 'store_relation :l5 :l2 :l3', 'ge :l5 0', 'assign :l4 1', 'end_try', 'eq :l4 1', 'assign :l1 -1', 'end_try', 'assign reg0 :l1']
     return B
 
 
-NAMES = ['omcs_sg_def', 'omcs_sg_att', 'omcs_sg_who', 'omcs_sg_ok', 'omcs_sg_off', 'omcs_sg_run', 'omcs_sg_scan', 'omcs_sg_auto', 'omcs_sg_check']
+NAMES = ['omcs_sg_def', 'omcs_sg_att', 'omcs_sg_who', 'omcs_sg_ok', 'omcs_sg_off', 'omcs_sg_run', 'omcs_sg_scan', 'omcs_sg_auto', 'omcs_sg_check', 'omcs_sg_battle']
 TEXTS = [('sg_won', '{s1}: {s2} 함락에 공을 세웠습니다.'), ('sg_begin', '{s1}: {s2}의 포위를 시작했습니다.'), ('sg_wait', '{s1}: {s2} 앞에서 기다립니다. (전투력 {reg1}, 포위에 필요 {reg2})'), ('sg_go', '{s1}: {s2}에 강습을 시작합니다.'), ('sg_lift', '{s1}: 승산이 없어 {s2}의 포위를 풉니다.'), ('sg_end', '{s1}: {s2}의 공성전이 끝났습니다.'), ('sg_auto', '{s1}: {s2} 공성에 나섭니다.'),
          ('cfg_siege', '공성')]

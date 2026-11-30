@@ -143,7 +143,7 @@ def scripts():
         'call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', '!eq omcs_off 0', 'assign :l0 1', 'end_try', 'assign omcs_frozen :l0', 'call_script omcs_banner_all', 'call_script omcs_ai_scan', 'call_script omcs_sg_scan',
         f'try_for_range :l1 0 {N_CMD}', *addr(':l2', ':l1', AB, AW), *fget(':l3', S2, ':l2', A_PARTY), 'gt :l3 0',
         'call_script omcs_army_ok :l1', 'eq reg0 1', *addr(':l4', ':l1', CB, CW), *fget(':l5', S1, ':l4', C_LORD), '!eq :l5 1',
-        'party_get_battle_opponent :l6 :l3', '!gt :l6 0', *fget(':l7', S2, ':l2', A_FLAG), 'call_script omcs_fac_sync :l1 :l3',
+        'call_script omcs_sg_battle :l3', '!gt reg0 0', *fget(':l7', S2, ':l2', A_FLAG), 'call_script omcs_fac_sync :l1 :l3',
         'try_begin', '!eq :l0 0', 'try_begin', f'!ge :l7 {FLAG_FROZEN}', f'val_add :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'end_try', 'call_script omcs_go_home :l3',
         ELSE, f'ge :l7 {FLAG_FROZEN}', f'val_sub :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'party_set_ai_behavior :l3 0', 'party_set_ai_initiative :l3 100',
         ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try',

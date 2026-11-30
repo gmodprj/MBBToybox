@@ -5,7 +5,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from wbfmt import load_names, read_lines, write_lines, block_tokens  # noqa: E402
+from wbfmt import load_names, read_lines, write_lines, block_tokens, parse_block  # noqa: E402
 from port_items import split_tail, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
@@ -66,13 +66,14 @@ auto = ['assign :l100 0', 'assign :l101 0', *[x for i, (s, c) in enumerate(T) fo
         *rec(passed=':l100', failbits=':l101', total=str(len(T)), target=':l50', nsiege=':l61', njoin=':l62', sdef=':l64', sn=':l65', mine=':l66', need=':l67', val0=':l84'), say('끝')]
 setup = lambda n, tr, pct: [*setc, f'assign omcs_c_sg_assault {pct}', TG, *garrison(':l50', n, tr), 'call_script omcs_order_stop 0', 'call_script omcs_order_stop 1', 'call_script omcs_order_set 0 6 :l50 0', 'call_script omcs_order_set 1 6 :l50 0', *near(0), *near(1)]  # noqa: E731
 win = [*setup(40, 'trp_looter', 200), say('공략(약한 수비)')]
-lose = [*find(1100, [1100]), *setup(60, 'trp_dragon_knight', 1), 'assign omcs_c_sg_need 1', say('공략(강한 수비)')]
+lose = [*find(1100, [1100]), *setup(1500, 'trp_dragon_knight', 1), 'assign omcs_c_sg_need 1', *run(0), *run(1), say('공략(강한 수비)')]
 peace = [TG, 'store_faction_of_party :l5 :l50', 'call_script omcs_mode', 'call_script diplomacy_start_peace_between_kingdoms reg1 :l5 0', say('평화')]
-selfs = [*find(1100, [1100]), TG, *garrison(':l50', 20, 'trp_looter'), *setc, 'assign omcs_c_ai_leash 300', 'call_script omcs_order_stop 0', 'call_script omcs_order_stop 1', 'call_script omcs_order_stop 2', f'troop_set_slot {S2} {ab(0) + 20} 1', f'troop_set_slot {S2} {ab(1) + 20} 2', say('자율 공성')]
+selfs = [TG, *garrison(':l50', 20, 'trp_looter'), *setc, 'assign omcs_c_ai_leash 300', 'call_script omcs_order_stop 0', 'call_script omcs_order_stop 1', 'call_script omcs_order_stop 2', f'troop_set_slot {S2} {ab(0) + 20} 1', f'troop_set_slot {S2} {ab(1) + 20} 2', *near(0), 'call_script omcs_sg_scan', f'troop_get_slot :l51 {S2} {ab(0)}', 'call_script omcs_ai_power 0 :l51', 'call_script omcs_sg_auto 0 :l51 reg0', 'assign :l53 reg0', *rec(selfauto=':l53'), say('자율 공성')]
 stat = [TG, 'party_get_slot :l1 :l50 54', 'party_get_slot :l2 :l50 35', 'store_faction_of_party :l3 :l50', 'party_get_num_companions :l4 :l50', 'party_get_slot :l5 :l50 7', 'party_get_slot :l6 :l50 64', 'store_current_hours :l7', 'call_script omcs_sg_def :l50', 'assign :l8 reg0', 'assign :l9 reg1', *rec(target=':l50', s54=':l1', s35=':l2', fac=':l3', garr=':l4', owner=':l5', s64=':l6', hour=':l7', sdef=':l8', sn=':l9'),
         *[x for i in range(3) for x in (f'troop_get_slot :l10 {S2} {ab(i)}', *[f'assign :l{k} -9' for k in range(11, 20)], f'troop_get_slot :l11 {S2} {ab(i) + C.A_CMD}', f'troop_get_slot :l12 {S2} {ab(i) + C.A_STATE}', f'troop_get_slot :l13 {S2} {ab(i) + C.A_TARGET}', f'troop_get_slot :l14 {S2} {ab(i) + 33}', f'troop_get_slot :l20 {S1} {C.CB + C.CW * i + 12}',
                                         'try_begin', 'gt :l10 0', 'party_is_active :l10', 'get_party_ai_behavior :l15 :l10', 'store_distance_to_party_from_party :l16 :l10 :l50', 'party_get_num_companions :l17 :l10', 'party_get_battle_opponent :l18 :l10', 'party_get_slot :l19 :l10 8', 'end_try',
-                                        *rec(**{f'{k}{i}': f':l{v}' for k, v in (('p', 10), ('cmd', 11), ('state', 12), ('tgt', 13), ('self', 14), ('beh', 15), ('dist', 16), ('n', 17), ('opp', 18), ('asl', 19), ('won', 20))}))], f'troop_get_slot :l21 {S3} {SG.CT_N}', 'call_script omcs_validate', 'assign :l22 reg0', *rec(table=':l21', val=':l22'), say('기록')]
+                                        *rec(**{f'{k}{i}': f':l{v}' for k, v in (('p', 10), ('cmd', 11), ('state', 12), ('tgt', 13), ('self', 14), ('beh', 15), ('dist', 16), ('n', 17), ('opp', 18), ('asl', 19), ('won', 20))}))], f'troop_get_slot :l21 {S3} {SG.CT_N}', 'call_script omcs_validate', 'assign :l22 reg0', f'troop_get_slot :l23 {S3} 1110', f'troop_get_slot :l24 {S3} 1111', f'troop_get_slot :l25 {S3} 1112', *rec(table=':l21', val=':l22', tickopp=':l23', tickhour=':l24', tickown=':l25'), say('기록')]
+ADD = [f'troop_get_slot :l150 {S2} {ab(0)}', 'assign :l151 -9', 'store_current_hours :l152', 'try_begin', 'gt :l150 0', 'party_is_active :l150', 'party_get_battle_opponent :l151 :l150', 'end_try', 'try_begin', 'gt :l151 0', f'troop_set_slot {S3} 1110 :l151', f'troop_get_slot :l153 {S3} 1100', 'store_faction_of_party :l154 :l153', 'store_faction_of_party :l155 :l150', 'eq :l154 :l155', f'troop_get_slot :l156 {S3} 1112', 'val_add :l156 1', f'troop_set_slot {S3} 1112 :l156', 'end_try', f'troop_set_slot {S3} 1111 :l152']
 OPTS = [('auto', '1. 자동', auto), ('win', '2. 공략 약한 수비', win), ('lose', '3. 공략 강한 수비', lose), ('stat', '4. 기록', stat), ('peace', '5. 평화', peace), ('self', '6. 자율 공성', selfs)]
 src, out = sys.argv[1], sys.argv[2]
 assert os.sep + 'modules' + os.sep not in os.path.abspath(out).lower() + os.sep
@@ -95,9 +96,14 @@ def menus(L):
     L[i] = L[i][:L[i].rfind(h[-1])] + str(int(h[-1]) + 1); L[i + 1] = ' ' + o('go', '메뉴', ['jump_to_menu menu_omcsq']) + L[i + 1].lstrip(); return L
 
 
+def scripts(L):      # omcs_tick 앞에
+    i = next(k for k, x in enumerate(L) if x.split() == ['omcs_tick', '-1']) + 1; ops, _ = parse_block(L[i].split(), 0)
+    L[i] = ' ' + ' '.join(block_tokens(assemble(ADD, amod, 'tick') + ops)) + ' '; return L
+
+
 def strings(L):
     L[0] = L[0].replace(L[0].strip(), str(int(L[0]) + len(Q))); return L + [f'qstr_omcsq_{i} {txt(s)}' for i, s in enumerate(Q)]
 
 
-edit('menus.txt', menus); edit('quick_strings.txt', strings)
+edit('scripts.txt', scripts); edit('menus.txt', menus); edit('quick_strings.txt', strings)
 print('자동 판정', len(T), '선택지', len(OPTS))
