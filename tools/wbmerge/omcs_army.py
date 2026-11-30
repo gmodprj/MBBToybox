@@ -377,7 +377,7 @@ TEXTS = [('army_fmt', '{s1} 부대'), ('ar_new', '{s1}: 군대를 편성했습�
          ('st_up', '군사 예산 부족: 유지비를 내지 못한 군대 {reg1}개가 요새로 돌아와 기다립니다.'), ('st_wage', '군사 예산 부족: 지휘관 {reg1}명의 주급을 내지 못했습니다.'), ('xc_over', '최대 병력을 넘는 {reg1}명이 부대로 돌아왔습니다.'),
          *[(f'as_{i}', s) for i, s in enumerate(STATES)], ('as_frz', '동결'), ('as_unp', '유지비 부족'), ('as_dis', '해산 귀환'), ('at_map', '지도'), ('at_fight', '전투 중'), ('at_near', '{s5} 근처'),
          *[(f'cls_{i}', s) for i, s in enumerate(CLASSES)],
-         ('mt_title', '{s1}({s2})의 군대를 만났습니다.^^병력 {reg1}/{reg2}명'), ('mt_xc', '병력을 주고받는다.'), ('mt_info', '군대를 살펴본다.'), ('mt_follow', '나를 따라오게 한다.'), ('mt_order', '명령을 내린다.'), ('mt_leave', '떠난다.')]
+         ('mt_title', '{s1}({s2})의 군대를 만났습니다.^^병력 {reg1}/{reg2}명'), ('mt_xc', '병력을 주고받는다.'), ('mt_info', '군대를 살펴본다.'), ('mt_follow', '나를 따라오게 한다.'), ('mt_order', '명령을 내린다.'), ('mt_leave', '떠난다.'), ('mt_talk', '대화한다.')]
 
 
 def menu_lines(blk, txt):
@@ -388,5 +388,6 @@ def menu_lines(blk, txt):
          opt('info', ['call_script omcs_avail', 'eq reg0 0'], ['assign omcs_remote 1', 'assign oso_confirm 0', 'assign omcs_cp_back 1', 'start_presentation prsnt_omcs_army']),
          opt('follow', ['call_script omcs_order_check omcs_sel 1', 'eq reg0 0'], ['call_script omcs_order_set omcs_sel 1 0 0', f'store_add :l0 {C0} omcs_sel', 'str_store_troop_name 1 :l0', 'str_store_string 3 qstr_omcs_oc_1', f'display_message qstr_omcs_od_set {MG}', 'leave_encounter', 'change_screen_return']),
          opt('order', ['call_script omcs_avail', 'eq reg0 0'], ['assign omcs_remote 1', 'assign oso_confirm 0', 'assign omcs_cp_back 1', 'start_presentation prsnt_omcs_orders']),
+         opt('talk', [f'store_add :l0 {C0} omcs_sel', 'troop_slot_eq :l0 2 2'], ['call_script setup_party_meeting g_encountered_party']),
          opt('leave', [], ['leave_encounter', 'change_screen_return'])]
     return [f'{MENU} 0 {txt(q["mt_title"])} none {hd} {len(o)}', ' ' + ''.join(o)]

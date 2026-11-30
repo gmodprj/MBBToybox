@@ -19,6 +19,7 @@ import omcs_patch as P  # noqa: E402
 import omcs_core as C  # noqa: E402
 import omcs_ui as U  # noqa: E402
 import omcs_army as OA  # noqa: E402
+import omcs_lord as OL  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 from wbfmt import read_lines, load_names  # noqa: E402
 from port_items import PortError  # noqa: E402
@@ -43,6 +44,8 @@ class VM(TO.VM):
             self.parties[self.ix(args[0])]['slots'][35] = args[1]; return
         if name == 'give_center_to_lord':
             self.given.append((self.ix(args[0]), self.ix(args[1]))); self.parties[self.ix(args[0])]['slots'][7] = self.ix(args[1]); return
+        if name in ('troop_set_title_according_to_faction', 'update_troop_notes', 'calculate_troop_ai', 'setup_party_meeting'):
+            self.asked = getattr(self, 'asked', []) + [(name, *map(self.ix, args))]; return
         super().run(name, *args)
 
     def extra(self, n, a, v, loc):
@@ -236,7 +239,7 @@ def ui_tests(out):
             elif where == 'king' and mode:
                 want = f'{name}: 독립 왕국의 국왕일 때만 할 수 있습니다.'
             vm.ops(S[U.HQ][2], ov(U.U + i))
-            if k in OPEN and not (rem and where != 'any'):
+            if k in OPEN and not (rem and where != 'any') and not (where == 'king' and mode):
                 check(vm.opened == [OPEN[k]], f'{name} 화면 열기 {vm.opened}'); vm.opened = []; continue
             check(vm.overlays[ov(U.U + 6)][1] == want and not vm.opened and not vm.closed, f'{name}({rem}, {mode}): {vm.overlays[ov(U.U + 6)][1]}')
             check(TO.text_width(want) < 900, '상태 줄 폭')
@@ -281,14 +284,16 @@ def ui_tests(out):
 
 def identity_tests(base, out):
     A, B = (TO.blocks(x) for x in (base, out))
-    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle', 'agent_troop_get_banner_mesh')} | {('menus', O.MENU, 1)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
+    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle', 'agent_troop_get_banner_mesh', *OL.HOOKS)} | {('menus', O.MENU, 1)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
     ch = {k for k in A if A[k] != B.get(k)}; tick = [k for k in ch if k[0] == 'simple_triggers']; check(len(tick) == 1 and ch - set(tick) == hooks, f'바뀐 블록 {sorted(ch ^ hooks)}')
-    for k in ch - {('scripts', 'oso_open_omcs', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1), ('scripts', 'let_nearby_parties_join_current_battle', 1), ('scripts', 'agent_troop_get_banner_mesh', 1)}:
+    for h in OL.HOOKS:
+        a, b = A[('scripts', h, 1)], B[('scripts', h, 1)]; i = next(k for k in range(len(b)) if b[k:k + len(a)] == a); check(i > 4 and len(b) == i + len(a) + 1 and XT.OPC['try_end'] == b[-1][0] if 'try_end' in XT.OPC else i > 4 and len(b) == i + len(a) + 1, f'{h}: 원본을 그대로 감쌈')
+    for k in ch - {('scripts', h, 1) for h in OL.HOOKS} - {('scripts', 'oso_open_omcs', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1), ('scripts', 'let_nearby_parties_join_current_battle', 1), ('scripts', 'agent_troop_get_banner_mesh', 1)}:
         check(B[k][:len(A[k])] == A[k], f'{k}: 기존 연산이 앞에 그대로')
     for n in ('game_start', 'wse_savegame_loaded'):
         check(B[('scripts', n, 1)][:-1] == A[('scripts', n, 1)][:-1] and len(B[('scripts', n, 1)]) == len(A[('scripts', n, 1)]), f'{n}: 끝 호출만')
     new = {(f, n) for f, n, _ in B if (f, n, 1) not in A}
-    check(new == {('scripts', n) for n in P.SCRIPTS[1:]} | {('presentations', n) for n in U.NEW_PRSNT} | {('menus', f'{P.CAMP_MENU}.{P.CAMP_OPT}')} | {('menus', OA.MENU)} | {('menus', f'{OA.MENU}.mno_omcs_mt_{k}') for k in ('xc', 'info', 'follow', 'order', 'leave')}, f'새 블록 {sorted(new)[:5]}')
+    check(new == {('scripts', n) for n in P.SCRIPTS[1:]} | {('presentations', n) for n in U.NEW_PRSNT} | {('menus', f'{P.CAMP_MENU}.{P.CAMP_OPT}')} | {('menus', OA.MENU)} | {('menus', f'{OA.MENU}.mno_omcs_mt_{k}') for k in ('xc', 'info', 'follow', 'order', 'talk', 'leave')}, f'새 블록 {sorted(new)[:5]}')
     Na, Nb = load_names(base), load_names(out)
     for k in Na:
         check(Nb[k][:len(Na[k])] == Na[k], f'이름표 {k}')
@@ -314,7 +319,7 @@ def main():
     muts = [('omcs_validate', 'assign :l10 1', 'assign :l10 0'), ('omcs_validate', 'call_script omcs_center_back :l1', 'assign :l99 0'), ('omcs_validate', 'call_script omcs_party_home :l1', 'assign :l99 0'),
             ('omcs_validate', 'call_script omcs_order_clear :l1', 'assign :l99 0'), ('omcs_validate', 'party_get_battle_opponent :l3 :l1', 'assign :l3 -1'), ('omcs_validate', 'troop_slot_ge :l2 8 0', 'eq 0 1'),
             ('omcs_validate', 'troop_is_wounded :l2', 'eq 0 1'), ('omcs_validate', 'gt :l12 :l8', 'ge 0 :l12'), ('omcs_army_ok', f'party_slot_eq :l2 {C.BORN_SLOT} :l3', 'eq 0 0'), ('omcs_army_ok', 'eq :l8 :l4', 'eq 0 0'),
-            ('omcs_army_ok', f'eq :l6 {C.PT}', 'eq 0 0'), ('omcs_tick', '!eq :l5 1', 'eq 0 0'), ('omcs_tick', '!gt reg0 0', 'eq 0 0'), ('omcs_go_home', '!ge :l9 :l5', 'eq 0 0'), ('omcs_party_home', f'call_script oso_xfer_all :l0 {C.SH}', 'assign :l99 0'),
+            ('omcs_army_ok', f'eq :l6 {C.PT}', 'eq 0 0'), ('omcs_tick', 'eq :l5 1', 'eq 0 1'), ('omcs_tick', '!gt reg0 0', 'eq 0 0'), ('omcs_go_home', '!ge :l9 :l5', 'eq 0 0'), ('omcs_party_home', f'call_script oso_xfer_all :l0 {C.SH}', 'assign :l99 0'),
             ('omcs_party_home', 'eq :l5 0', 'eq 0 0'), ('omcs_lord_release', 'troop_set_slot :l1 2 0', 'assign :l99 0'), ('omcs_cleanup', 'gt :l7 0', 'eq 0 1'), ('omcs_mode', 'eq player_has_homage 1', 'eq 0 1')]
     for k, a, b in muts:
         for q, v in keep.items():

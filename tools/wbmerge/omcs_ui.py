@@ -11,15 +11,16 @@ import omcs_ui_order as KO
 import omcs_ai as AI
 import omcs_gear as G
 import omcs_siege as SG
+import omcs_lord as LD
 
 HQ, SETTINGS, CONFIG = 'prsnt_omcs_hq', 'prsnt_omcs_settings', 'prsnt_omcs_config'
-NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT + KA.NEW_PRSNT + KO.NEW_PRSNT + [AI.SCREEN, G.SCREEN]
+NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT + KA.NEW_PRSNT + KO.NEW_PRSNT + [AI.SCREEN, G.SCREEN] + LD.NEW_PRSNT
 U = 1000                       # trp_oso_store_1 화면 슬롯: 1000~1019 본부, 1040 OSO 설정의 버튼, 1050~ 설정
 ENTRY_SLOT, SET_UI = 1040, 1050
 CF_CLEAN = 20                  # 확인 패널 번호(oso_confirm)
 ELSE = 'else_try_begin'
 BUTTONS = [('cmd', '지휘관 관리', 'any'), ('army', '군대 관리', 'any'), ('order', '군사 명령', 'any'), ('group', '작전 관리', 'any'), ('lord', '영주 관리', 'king'), ('budget', '군사 예산', 'sh')]
-OPEN = {'cmd': K.LIST, 'army': KA.ARMIES, 'order': KA.ARMIES, 'budget': K.BUDGET}        # 화면이 있는 버튼
+OPEN = {'cmd': K.LIST, 'army': KA.ARMIES, 'order': KA.ARMIES, 'lord': LD.LORDS, 'budget': K.BUDGET}        # 화면이 있는 버튼
 MODES = ['독립 왕국', '봉신', '용병', '무소속']
 TEXTS = [
     ('title', '군사 지휘 본부'), ('head', '{s1} 기사단장'), ('mode', '국가 상태: {s1}'), ('lv', '군사 본부 {reg1}등급 (모집 계급: {s1}까지)'), ('quarters', '지휘관 숙소 {reg1}등급'),
@@ -62,7 +63,7 @@ def cfg_scripts(P):
 
 
 def all_texts(P):
-    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS + AI.TEXTS + AI.UTEXTS + G.TEXTS + G.UTEXTS + SG.TEXTS
+    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS + AI.TEXTS + AI.UTEXTS + G.TEXTS + G.UTEXTS + SG.TEXTS + LD.TEXTS + LD.UTEXTS
 
 
 def presentations(P, mesh, sk):
@@ -106,7 +107,7 @@ def presentations(P, mesh, sk):
             act += ['try_begin', '!eq omcs_remote 0', 'str_store_string 0 qstr_omcs_at_sh', 'assign :l6 1', 'end_try']
         if where == 'king':
             act += ['try_begin', 'eq :l6 0', 'call_script omcs_mode', f'!eq reg0 {C.MODE_KING}', 'str_store_string 0 qstr_omcs_need_king', 'assign :l6 1', 'end_try']
-        ev += on(U + i, [*act, *(['try_begin', 'eq :l6 0', 'assign oso_confirm 0', *(['assign omcs_ls_page 0'] if k == 'cmd' else ['assign omcs_al_page 0', 'assign omcs_cp_back 0'] if k in ('army', 'order') else []), f'start_presentation {OPEN[k]}', ELSE, 'overlay_set_text :l5 0', 'end_try'] if k in OPEN else
+        ev += on(U + i, [*act, *(['try_begin', 'eq :l6 0', 'assign oso_confirm 0', *(['assign omcs_ls_page 0'] if k == 'cmd' else ['assign omcs_al_page 0', 'assign omcs_cp_back 0'] if k in ('army', 'order') else ['assign omcs_ld_page 0'] if k == 'lord' else []), f'start_presentation {OPEN[k]}', ELSE, 'overlay_set_text :l5 0', 'end_try'] if k in OPEN else
                                 ['try_begin', 'eq :l6 0', 'str_store_string 0 qstr_omcs_soon', 'end_try', 'overlay_set_text :l5 0'])])
     ev += on(U + 7, leave)
     out = {HQ: (ld, rn, ev)}
@@ -135,6 +136,7 @@ def presentations(P, mesh, sk):
     out.update(KO.presentations(mesh, place, text, keep, KA.ARMY))
     out.update(AI.presentation(mesh, place, text, keep, KO.ORDERS))
     out.update(G.presentation(mesh, place, text, keep, K.DETAIL))
+    out.update(LD.presentations(mesh, place, text, keep, HQ, K.DETAIL))
     # ---- OSO 설정 화면의 버튼
     entry_ld = gbutton('omcs_open_set', 500, 330, ENTRY_SLOT)
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])

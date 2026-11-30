@@ -234,6 +234,8 @@ def ui_tests(out):
             check(vm.overlays[ov(D + 11)][1] == '군대가 없습니다.', '군사 명령')
         elif b == 'equip':
             check(vm.opened == ['prsnt_omcs_gear'], '장비 관리')
+        elif b == 'lord':
+            check(vm.opened == ['prsnt_omcs_lord'] and vm.g('omcs_ld_back') == 1, '영주 관리')
         elif b == 'army':
             check(vm.opened == ['prsnt_omcs_compose'], '군대 상세 → 편성')
         else:
