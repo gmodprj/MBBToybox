@@ -126,7 +126,7 @@ def scripts(tactics, leader):
 
 
 NAMES = ['omcs_gr_name', 'omcs_gr_on', 'omcs_gr_info', 'omcs_gr_text', 'omcs_gr_power', 'omcs_gr_bonus', 'omcs_gr_fix', 'omcs_gr_check', 'omcs_gr_add', 'omcs_gr_make', 'omcs_gr_used', 'omcs_gr_rename', 'omcs_gr_free', 'omcs_gr_del', 'omcs_gr_lead', 'omcs_gr_stop', 'omcs_gr_off', 'omcs_gr_order', 'omcs_gr_rally', 'omcs_gr_run', 'omcs_gr_tick', 'omcs_gr_list', 'omcs_council']
-TEXTS = [('gx_lost', '{s1}: 공격하던 적이 사라져 임무를 마칩니다.'), ('gx_go', '{s1}: 집결을 마치고 임무를 시작합니다.'), ('gx_end', '{s1}: 임무를 마쳤습니다.'), ('gx_rest', '대기'), ('gx_s0', '대기'), ('gx_s1', '집결 중'), ('gx_s2', '임무 중'), ('gx_mine', '{s3} (그룹 임무)'), ('gx_own', '{s3} (개별 임무)'), *[(f'gn_{i}', s) for i, s in enumerate(GNAMES)]]
+TEXTS = [('gx_lost', '{s1}: 공격하던 적이 사라져 임무를 마칩니다.'), ('gx_go', '{s1}: 집결을 마치고 임무를 시작합니다.'), ('gx_end', '{s1}: 임무를 마쳤습니다.'), ('gx_rest', '임무 없음'), ('gx_s0', '대기'), ('gx_s1', '집결 중'), ('gx_s2', '임무 중'), ('gx_mine', '{s3} (그룹 임무)'), ('gx_own', '{s3} (개별 임무)'), *[(f'gn_{i}', s) for i, s in enumerate(GNAMES)]]
 
 
 # ---- 화면
@@ -139,8 +139,8 @@ CF_OFF = 35
 BTN = [('add', '군대 추가'), ('del', '군대 제외'), ('lead', '지도자로'), ('order', '그룹 명령'), ('rally', '집결지'), ('stop', '임무 취소'), ('off', '그룹 해산'), ('back', '뒤로')]
 OBTN = [*MISSIONS, 0]
 OLABEL = {0: '뒤로', **{k: D.NAMES_CMD[k] for k in MISSIONS}, 1: '플레이어 추종', 2: '장소 이동', 10: '대기'}
-UTEXTS = [('gl_title', '작전 관리'), ('gl_n', '작전 그룹 {reg1}/{reg2}개 ({reg3}/{reg4}쪽)'), ('gl_row', '{s1} (지도자 {s2}), 군대 {reg1}개, 병력 {reg2}명, {s3}, {s7}'), ('gl_none', '작전 그룹이 없습니다.'), ('gl_hint', '그룹을 누르면 구성원과 임무를 다룹니다.'), ('gl_new', '그룹 생성'), ('gl_co', '군사 회의'), ('gl_back', '지휘 본부로'),
-          ('gd_title', '작전 그룹: {s1}'), ('gd_lead', '지도자: {s1} ({s2})'), ('gd_size', '군대 {reg1}개, 그룹 병력 {reg2}명'), ('gd_own', '지도자의 군대 {reg1}명, 총사령관 효과 +{reg2}%'), ('gd_mis', '임무: {s3}, 목표: {s5}'), ('gd_state', '상태: {s7}, 집결지: {s6}'), ('gd_row', '{s1} ({s2}), 병력 {reg1}, {s3}'), ('gd_name', '이름 바꾸기'), ('gd_hint', '군대를 고르면 제외하거나 지도자로 정할 수 있습니다.'), ('gd_norally', '집결지를 없앴습니다.'),
+UTEXTS = [('gl_title', '작전 관리'), ('gl_n', '작전 그룹 {reg1}/{reg2}개 ({reg3}/{reg4}쪽)'), ('gl_row', '{s1} (지도자 {s2}), 군대 {reg1}개, 병력 {reg2}명, {s3}'), ('gl_none', '작전 그룹이 없습니다.'), ('gl_hint', '그룹을 누르면 구성원과 임무를 다룹니다.'), ('gl_new', '그룹 생성'), ('gl_co', '군사 회의'), ('gl_back', '지휘 본부로'),
+          ('gd_title', '작전 그룹: {s1}'), ('gd_lead', '지도자: {s1} ({s2})'), ('gd_size', '군대 {reg1}개, 그룹 병력 {reg2}명'), ('gd_own', '지도자의 군대 {reg1}명, 총사령관 효과 +{reg2}%'), ('gd_mis', '{s3}, 목표: {s5}'), ('gd_state', '상태: {s7}, 집결지: {s6}'), ('gd_row', '{s1} ({s2}), 병력 {reg1}, {s3}'), ('gd_name', '이름 바꾸기'), ('gd_hint', '군대를 고르면 제외하거나 지도자로 정할 수 있습니다.'), ('gd_norally', '집결지를 없앴습니다.'),
           ('gd_cf', '{s1}을(를) 해산합니다.^군대 {reg1}개는 그룹 임무를 거두고 각자 움직입니다.'), ('gd_set', '{s1}: {s3} 임무를 내렸습니다.'), ('gd_rset', '{s1}: 집결지를 정했습니다.'), ('gd_stopped', '{s1}: 임무를 거두었습니다.'),
           ('gp_title', '그룹에 넣을 군대'), ('gp_n', '그룹이 없는 군대 {reg1}개 ({reg2}/{reg3}쪽)'), ('gp_row', '{s1} ({s2}), 병력 {reg1}, {s3}'), ('gp_none', '넣을 수 있는 군대가 없습니다.'), ('gp_hint', '군대를 누르면 그룹에 들어갑니다. 첫 군대의 지휘관이 지도자가 됩니다.'), ('gp_back', '뒤로'),
           ('ge_title', '그룹 명령: {s1}'), ('ge_hint', '각 군대에 명령을 전달합니다. 직접 명령이 있는 군대는 그 일이 끝나면 따릅니다.'), ('ge_rally', '집결지가 있으면 모두 모인 뒤 움직입니다.'), *[(f'ge_{n}', OLABEL[n]) for n in OBTN],
@@ -175,11 +175,11 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     gone = ['call_script omcs_gr_on omcs_gr_sel', 'assign :l30 reg0', 'try_begin', 'eq :l30 0', 'assign omcs_gp_page 0', me[GROUPS], 'end_try']
     st = UD + MROWS + 11
     ld = [*head, *reset([UD + k for k in range(MROWS + 12)] + [ok_s, cancel_s]), *gone, 'try_begin', 'eq :l30 1', 'eq oso_confirm 0', 'call_script omcs_gr_name omcs_gr_sel', *text('omcs_gd_title', 500, 700, O.TF_CENTER | O.TF_OUTLINE), *lead(':l10'), 'call_script omcs_names :l10', *text('omcs_gd_lead', 60, 650), 'call_script omcs_gr_info omcs_gr_sel', 'assign :l11 reg2', 'assign reg2 reg1', 'assign reg1 reg0', *text('omcs_gd_size', 560, 650),
-          'call_script omcs_gr_bonus :l10', 'store_sub reg2 reg0 100', 'assign reg1 :l11', *text('omcs_gd_own', 560, 615), 'call_script omcs_gr_text omcs_gr_sel', *text('omcs_gd_mis', 60, 615), *text('omcs_gd_state', 60, 580), *tbutton('omcs_gd_name', 860, 575, UD + MROWS + 2), 'call_script omcs_gr_list 1', 'assign :l0 reg0', *pages(':l0', MROWS)]
+          'call_script omcs_gr_bonus :l10', 'store_sub reg2 reg0 100', 'assign reg1 :l11', *text('omcs_gd_own', 560, 615), 'call_script omcs_gr_text omcs_gr_sel', *text('omcs_gd_mis', 60, 615), *text('omcs_gd_state', 60, 580), *tbutton('omcs_gd_name', 830, 700, UD + MROWS + 2), 'call_script omcs_gr_list 1', 'assign :l0 reg0', *pages(':l0', MROWS)]
     mrow = lambda q, y, u, sel: ['call_script omcs_names :l5', 'call_script omcs_order_name :l5', 'str_store_string_reg 6 3', 'call_script omcs_army_state :l5', 'str_store_string_reg 3 6', 'call_script omcs_army_ok :l5', 'party_get_num_companions reg1 reg1', 'val_sub reg1 1', *row(q, 'l', y, u, [sel])]  # noqa: E731
     for r in range(MROWS):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', GM, ':l4'), *mrow('omcs_gd_row', 530 - O.ROW_P * r, UD + r, 'eq :l5 omcs_gr_mem'), 'end_try']
-    ld += [*nav(275, UD + MROWS), *text('omcs_gd_hint', 500, 225, O.TF_CENTER), *keep(st), *[x for k, (b, _) in enumerate(BTN) for x in gbutton(f'omcs_gb_{b}', 140 + 240 * (k % 4), 160 - 70 * (k // 4), UD + MROWS + 3 + k)], ELSE, 'eq :l30 1', 'call_script omcs_gr_info omcs_gr_sel', 'assign :l6 reg0', 'call_script omcs_gr_name omcs_gr_sel', 'assign reg1 :l6', *panel(ptext('omcs_gd_cf')), 'end_try']
+    ld += [*nav(275, UD + MROWS), *text('omcs_gd_hint', 500, 225, O.TF_CENTER), *keep(st), *[x for k, (b, _) in enumerate(BTN) for x in gbutton(f'omcs_gb_{b}', 360 + 180 * (k % 4), 160 - 70 * (k // 4), UD + MROWS + 3 + k)], ELSE, 'eq :l30 1', 'call_script omcs_gr_info omcs_gr_sel', 'assign :l6 reg0', 'call_script omcs_gr_name omcs_gr_sel', 'assign reg1 :l6', *panel(ptext('omcs_gd_cf')), 'end_try']
     need = ['assign :l6 15', 'try_begin', f'is_between omcs_gr_mem 0 {C.N_CMD}', *C.addr(':l7', 'omcs_gr_mem', C.AB, C.AW), *fget(':l8', S2, ':l7', C.A_GROUP), 'eq :l8 omcs_gr_sel', 'assign :l6 0', 'end_try']
     name1 = 'call_script omcs_gr_name omcs_gr_sel'
     act = {'add': ['call_script omcs_gr_info omcs_gr_sel', 'assign :l9 reg0', *lead(':l10'), 'val_clamp :l10 0 %d' % C.N_CMD, *C.addr(':l11', ':l10', C.CB, C.CW), *fget(':l12', S1, ':l11', C.C_RANK), 'try_begin', f'ge :l9 {NORM_MAX}', f'!ge :l12 {GENERAL}', *bad(13, st), ELSE, 'assign omcs_gr_new 0', 'assign omcs_gp_page 0', me[GPICK], 'end_try'],
