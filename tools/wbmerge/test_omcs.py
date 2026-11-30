@@ -16,7 +16,7 @@ import omcs_ranges as R  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK  # noqa: E402
 from port_items import OPC, PortError, op_name  # noqa: E402
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'oso_p24b')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'oso_p25a')
 C0, NC = P.C0, P.N_CMD
 bad = []
 

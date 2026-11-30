@@ -2,20 +2,23 @@
 import re
 import oso_patch as O
 import omcs_core as C
+import omcs_cmd as M
+import omcs_ui_cmd as K
 
 HQ, SETTINGS, CONFIG = 'prsnt_omcs_hq', 'prsnt_omcs_settings', 'prsnt_omcs_config'
-NEW_PRSNT = [HQ, SETTINGS, CONFIG]
+NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT
 U = 1000                       # trp_oso_store_1 화면 슬롯: 1000~1019 본부, 1040 OSO 설정의 버튼, 1050~ 설정
 ENTRY_SLOT, SET_UI = 1040, 1050
 CF_CLEAN = 20                  # 확인 패널 번호(oso_confirm)
 ELSE = 'else_try_begin'
-BUTTONS = [('cmd', '지휘관 관리', 'sh'), ('army', '군대 관리', 'sh'), ('order', '군사 명령', 'any'), ('group', '작전 관리', 'any'), ('lord', '영주 관리', 'king'), ('budget', '군사 예산', 'sh')]
+BUTTONS = [('cmd', '지휘관 관리', 'any'), ('army', '군대 관리', 'sh'), ('order', '군사 명령', 'any'), ('group', '작전 관리', 'any'), ('lord', '영주 관리', 'king'), ('budget', '군사 예산', 'sh')]
+OPEN = {'cmd': K.LIST, 'budget': K.BUDGET}        # 화면이 있는 버튼
 MODES = ['독립 왕국', '봉신', '용병', '무소속']
 TEXTS = [
     ('title', '군사 지휘 본부'), ('head', '{s1} 기사단장'), ('mode', '국가 상태: {s1}'), ('lv', '군사 본부 {reg1}등급 (모집 계급: {s1}까지)'), ('quarters', '지휘관 숙소 {reg1}등급'),
     ('n_cmd', '지휘관 {reg1}/{reg2}명'), ('n_army', '군대 {reg1}개'), ('n_troop', '총 병력 {reg1}명'), ('n_elite', '정예 병력 {reg1}명'), ('n_act', '작전 중 {reg1}개'), ('n_wait', '대기 중 {reg1}개'),
     ('budget', '군사 예산 {reg1} 디나르'), ('funds', '기사단 자금 {reg1} 디나르'), ('susp', '유지비 부족: 새 모집과 승급을 할 수 없습니다'),
-    ('status', '버튼을 누르면 해당 화면으로 갑니다.'), ('status_r', '야영지에서는 명령과 작전만 내릴 수 있습니다.'),
+    ('status', '버튼을 누르면 해당 화면으로 갑니다.'), ('status_r', '야영지에서는 조회와 명령만 할 수 있습니다.'),
     ('soon', '{s0}: 아직 열리지 않은 화면입니다.'), ('at_sh', '{s0}: 요새에서만 할 수 있습니다.'), ('need_king', '{s0}: 독립 왕국의 국왕일 때만 할 수 있습니다.'),
     ('back', '기사단 본부로'), ('back_r', '야영지로'), ('camp', '기사단 군대 지휘'),
     ('no_off', '군사 지휘 기능이 꺼져 있습니다 (설정에서 켭니다).'), ('no_hq', '군사 본부가 없습니다 (시설에서 1등급 이상 건설).'), ('no_use', '지금은 군사 지휘 본부를 열 수 없습니다.'),
@@ -51,10 +54,10 @@ def cfg_scripts(P):
 
 
 def all_texts(P):
-    return TEXTS + O.cfg_texts(P)
+    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS
 
 
-def presentations(P, mesh):
+def presentations(P, mesh, sk):
     def place(x, y, ov='reg20'):
         return [f'position_set_x 1 {x}', f'position_set_y 1 {y}', f'overlay_set_position {ov} 1']
 
@@ -94,7 +97,8 @@ def presentations(P, mesh):
             act += ['try_begin', '!eq omcs_remote 0', 'str_store_string 0 qstr_omcs_at_sh', 'assign :l6 1', 'end_try']
         if where == 'king':
             act += ['try_begin', 'eq :l6 0', 'call_script omcs_mode', f'!eq reg0 {C.MODE_KING}', 'str_store_string 0 qstr_omcs_need_king', 'assign :l6 1', 'end_try']
-        ev += on(U + i, [*act, 'try_begin', 'eq :l6 0', 'str_store_string 0 qstr_omcs_soon', 'end_try', 'overlay_set_text :l5 0'])
+        ev += on(U + i, [*act, *(['try_begin', 'eq :l6 0', 'assign oso_confirm 0', *(['assign omcs_ls_page 0'] if k == 'cmd' else []), f'start_presentation {OPEN[k]}', ELSE, 'overlay_set_text :l5 0', 'end_try'] if k in OPEN else
+                                ['try_begin', 'eq :l6 0', 'str_store_string 0 qstr_omcs_soon', 'end_try', 'overlay_set_text :l5 0'])])
     ev += on(U + 7, leave)
     out = {HQ: (ld, rn, ev)}
     # ---- 설정
@@ -117,6 +121,7 @@ def presentations(P, mesh):
                            ELSE, 'display_message qstr_omcs_clean_left 16732240', 'end_try', me]), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     out[SETTINGS] = (ld, rn, ev)
     out[CONFIG] = tuple(conv(x) for x in O.cfg_presentation(P, mesh, text, place, keep))
+    out.update(K.presentations(mesh, place, text, keep, sk, HQ))
     # ---- OSO 설정 화면의 버튼
     entry_ld = gbutton('omcs_open_set', 500, 330, ENTRY_SLOT)
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])

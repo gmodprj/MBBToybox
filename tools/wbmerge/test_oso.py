@@ -151,6 +151,12 @@ class VM:
         else:
             raise AssertionError(f'쓸 수 없는 대상 {a}')
 
+    def extra(self, n, a, v, loc):        # 다른 시험(test_omcs_cmd)이 연산을 더하는 자리
+        return False
+
+    def extra_cond(self, n, a, v):
+        return None
+
     def ix(self, x):
         return x & IDX_MASK if x > 0 and x >> TAG_SHIFT else x
 
@@ -258,6 +264,8 @@ class VM:
                 c = self.tslots.get((self.ix(v(0)), v(1)), 0) >= v(2)
             elif n == 'troop_is_hero':
                 c = bool(self.flags.get(self.ix(v(0)), 0) & 16)
+            else:
+                c = self.extra_cond(n, a, v)
             if c is not None:
                 ok = c != neg
                 if code & 0x40000000:
@@ -290,8 +298,6 @@ class VM:
                 self.fslots[(self.ix(v(0)), v(1))] = v(2)
             elif n == 'store_faction_of_troop':
                 self.put(a[0], self.fac_of.get(self.ix(v(1)), 0), loc)
-            elif n == 'store_random_in_range':
-                self.put(a[0], v(1), loc)
             elif n == 'troop_set_faction':
                 self.fac_of[self.ix(v(0))] = self.ix(v(1))
             elif n == 'party_get_battle_opponent':
@@ -465,7 +471,7 @@ class VM:
             elif n == 'str_store_string':
                 self.strs[v(0)] = self.text(a[1] if (a[1] >> TAG_SHIFT) == 22 else v(1))
             elif n == 'str_store_troop_name':
-                self.strs[v(0)] = self.N['trp'][self.ix(v(1))]
+                self.strs[v(0)] = getattr(self, 'tnames', {}).get(self.ix(v(1)), self.N['trp'][self.ix(v(1))])
             elif n == 'str_store_faction_name':
                 self.strs[v(0)] = self.N['fac'][self.ix(v(1))]
             elif n == 'call_script':
@@ -494,6 +500,8 @@ class VM:
                     self.overlays[ov] = [n, self.text(a[1]), None]
                 else:
                     self.overlays[ov] = [n, None, None]
+                    if n.endswith('_tableau_material'):
+                        self.portrait = self.ix(v(3))
             elif n == 'str_to_num':
                 self.put(a[0], int(self.strs.get(v(1), '')), loc)
             elif n == 'overlay_set_val':
@@ -512,6 +520,8 @@ class VM:
                 self.ovsize[v(0)] = (self.posreg[(v(1), 'x')], self.posreg[(v(1), 'y')])
             elif n in ('set_fixed_point_multiplier',
                        'set_background_mesh', 'store_encountered_party', 'check_quest_active', 'overlay_set_alpha'):
+                pass
+            elif self.extra(n, a, v, loc):
                 pass
             else:
                 raise AssertionError(f'해석기에 없는 연산 {n}')
@@ -3003,7 +3013,7 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-24:-16] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
+    Q = list(oso_strings(out)); check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-27:-19] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
     check(O.NEW_SCRIPTS[-4:] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'], 'P19 새 스크립트는 목록 끝에만')
 
     # ---- R20 재고 넣기: 옮길 것이 없으면 알림
@@ -3216,13 +3226,13 @@ def vm_p9_tests(out, cfg):
     vm.ops(P[2], ov(1)); tx = load(); check(f'최근 {n}건 (2/2쪽)' in tx and '1일: trp_phoenix_knight 3명 모집, 400 디나르' in tx and '2일: 입금 400 디나르' in tx and ov(1) == -1, f'2쪽 {tx}')
     check('5일: trp_phoenix_knight 400명 변환에 보석 3개 사용' in tx, '보석 문구'); vm.ops(P[2], ov(0)); check(f'최근 {n}건 (1/2쪽)' in load() and '24일: 주둔군 trp_phoenix_knight 3명 해산' in load(), '이전 쪽')
     ov2 = ov(2)
-    for k in range(31, 38):      # P24 OMCS 기록
+    for k in range(31, 41):      # P24 OMCS 기록
         vm.day = k; vm.run('oso_log', k, pk, 3, 400)
     vm.tslots[(T[O.STORE], O.REP_PAGE)] = 0; tx = load()
     for w in ('31일: trp_phoenix_knight 모집, 400 디나르', '32일: trp_phoenix_knight 군대 해산, 3명', '33일: trp_phoenix_knight 명령 변경', '34일: 지휘관과 군대 유지비 400 디나르 정산',
-              '35일: trp_phoenix_knight 계급 변경, 400 디나르', '36일: trp_phoenix_knight 영주 신분 변경', '37일: trp_phoenix_knight 충성도 3'):
+              '35일: trp_phoenix_knight 계급 변경, 400 디나르', '36일: trp_phoenix_knight 영주 신분 변경', '37일: trp_phoenix_knight 충성도 3', '38일: trp_phoenix_knight 퇴역', '39일: 군사 예산 배정 400 디나르', '40일: 군사 예산 회수 400 디나르'):
         check(w in tx, f'OMCS 기록 {w}')
-    check(sorted(O.LOG_KINDS.values()) == list(range(1, 38)), '기록 종류 번호')
+    check(sorted(O.LOG_KINDS.values()) == list(range(1, 41)), '기록 종류 번호')
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
     tx = load(); check('최근 30건 (1/2쪽)' in tx and '139일: 입금 139 디나르' in tx and '125일: 입금 125 디나르' in tx and '124일: 입금 124 디나르' not in tx, f'30건 순환 {tx[:4]}')

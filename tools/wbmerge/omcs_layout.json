@@ -46,6 +46,17 @@
   "omcs_c_r4_cost",
   "omcs_c_r4_wage",
   "omcs_c_r4_equip",
-  "omcs_c_r4_level"
+  "omcs_c_r4_level",
+  "omcs_rc_rank",
+  "omcs_rc_slot",
+  "omcs_rc_sex",
+  "omcs_rc_name",
+  "omcs_ls_rank",
+  "omcs_ls_state",
+  "omcs_ls_sort",
+  "omcs_ls_page",
+  "omcs_ls_q",
+  "omcs_sel",
+  "omcs_amt"
  ]
 }

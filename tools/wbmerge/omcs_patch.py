@@ -20,6 +20,7 @@ from pf_settings import txt, font_ok  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 import omcs_ranges as RG  # noqa: E402
 import omcs_core as OC  # noqa: E402
+import omcs_cmd as OM  # noqa: E402
 import omcs_ui as OU  # noqa: E402
 import oso_patch as OSO  # noqa: E402
 
@@ -32,9 +33,9 @@ STORES = [f'trp_omcs_store_{i}' for i in (1, 2, 3)]
 TMPS = ['trp_omcs_tmp_1', 'trp_omcs_tmp_2']
 PT = 'pt_omcs_army'
 P_ = OC.params(OSO.load_json(DEF_CONFIG))
-VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_]      # 변수 순서 = 세이브 번호. 뒤에만 더한다
+VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
 BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
-SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')]   # oso_open_omcs는 16단계 스크립트를 바꾼다
+SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
 CAMP_MENU, CAMP_BEFORE, CAMP_OPT = 'menu_camp_action', 'mno_action_retire', 'mno_omcs_camp'
 # 원본 game_start가 영주 구간에 넣는 초깃값(슬롯 → -1). 생성기가 원본과 같은지 확인한다
 INIT_SLOTS = [31, 32, 33, 30, 34, 8, 38, 154]
@@ -65,6 +66,12 @@ def build(src, out, layout=None, update_ranges=False, features=True):
     if len(N['trp']) != C0:
         raise PortError(f'입력 병종 {len(N["trp"])}개(기대 {C0}). 앞 단계가 병종을 더하면 지휘관 번호가 밀려 세이브가 깨진다')
     ix = N['trp'].index
+    for k in OM.NEEDS:
+        if k not in N['trp'] + N['tab']:
+            raise PortError(f'입력에 {k}이 없다')
+    for k in range(1, 6):      # 얼굴을 빌리는 영주·귀족 여성이 왕국마다 20명씩 이어져 있다
+        if ix(f'trp_knight_{k}_1') != ix('trp_knight_1_1') + 20 * (k - 1) or ix(f'trp_kingdom_{k}_lady_1') != ix('trp_kingdom_1_lady_1') + 20 * (k - 1):
+            raise PortError('영주·귀족 여성 배열')
 
     # ---- 구간 확장(파일에 병종을 더하기 전 입력의 연산을 바꾼다)
     rows, changed = RG.convert(src, out, C0, update_ranges)
@@ -115,9 +122,10 @@ def build(src, out, layout=None, update_ranges=False, features=True):
         sb[i + 1] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_load' if features else 'call_script omcs_init'], n))) + ' '
     sb += ['omcs_init -1', ' ' + ' '.join(block_tokens(asm(init_ops(), 'omcs_init'))) + ' ']
     if features:
+        bodies = {**BODIES, **OM.scripts(src, amod.N)}
         at = lambda n: next(k for k, x in enumerate(sb) if x.split() == [n, '-1']) + 1  # noqa: E731
         i = at('oso_daily'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_daily'], 'oso_daily'))) + ' '
-        for n, body in BODIES.items():
+        for n, body in bodies.items():
             ln = ' ' + ' '.join(block_tokens(asm(body, n))) + ' '
             if n in N['script']:
                 sb[at(n)] = ln
@@ -169,7 +177,7 @@ def add_features(src, out, N, asm, texts):
         if int(L[1]) != len(N['prsnt']):
             raise PortError('presentations.txt 개수')
         mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(os.path.join(src, 'meshes.txt')) if x.startswith('mesh_'))}
-        scr, e_ld, e_ev = OU.presentations(P_, mesh)
+        scr, e_ld, e_ev = OU.presentations(P_, mesh, OM.skill_ids(src, [s for s, _, _ in OM.SKILLS]))
         L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(OU.NEW_PRSNT)))
         i = next(k for k, x in enumerate(L) if x.split()[:1] == [OSO.SETTINGS])
         for k, iv, add in ((i + 1, '-60.000000', e_ld), (i + 3, '-62.000000', e_ev)):

@@ -10,7 +10,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'oso_p24b')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'oso_p25a')
 sys.argv = sys.argv[:1]
 import json  # noqa: E402
 import test_oso as TO  # noqa: E402
@@ -21,6 +21,7 @@ import omcs_ui as U  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 from wbfmt import read_lines, load_names  # noqa: E402
 from port_items import PortError  # noqa: E402
+import omcs_vm as XT  # noqa: E402
 
 bad = []
 quiet = [False]
@@ -39,8 +40,14 @@ class VM(TO.VM):
             self.given.append((self.ix(args[0]), self.ix(args[1]))); self.parties[self.ix(args[0])]['slots'][7] = self.ix(args[1]); return
         super().run(name, *args)
 
+    def extra(self, n, a, v, loc):
+        return XT.extra(self, n, a, v, loc)
+
+    def extra_cond(self, n, a, v):
+        return XT.extra_cond(self, n, a, v)
+
     def reset(self):
-        super().reset(); self.given = []; self.hurt = set()
+        XT.reset(self); super().reset(); self.given = []; self.hurt = set()
         if 'omcs_cfg_default' in getattr(self, 'scripts', {}):
             super().run('omcs_cfg_default')
         self.calls = []
@@ -207,6 +214,7 @@ def ui_tests(out):
         for b in TO.boxes(vm):
             check(n == O.SETTINGS or b[1] >= 0 and b[2] <= 1000 and b[3] >= 0 and b[4] <= 750, f'{n} 화면 밖 {b}')
         return [o[1] for o in vm.overlays.values() if o[1]]
+    OPEN = U.OPEN
     for rem, mode, lv in ((0, 0, 1), (0, 3, 5), (1, 0, 3), (1, 1, 2)):
         w.new(2); vm.s('oso_lv_warhq', lv); vm.s('omcs_remote', rem); vm.s('omcs_budget', 1000000000); vm.s('oso_funds', 1000000000); vm.s('oso_suspended', 1)
         if mode == 0:
@@ -222,7 +230,10 @@ def ui_tests(out):
                 want = f'{name}: 요새에서만 할 수 있습니다.'
             elif where == 'king' and mode:
                 want = f'{name}: 독립 왕국의 국왕일 때만 할 수 있습니다.'
-            vm.ops(S[U.HQ][2], ov(U.U + i)); check(vm.overlays[ov(U.U + 6)][1] == want and not vm.opened and not vm.closed, f'{name}({rem}, {mode}): {vm.overlays[ov(U.U + 6)][1]}')
+            vm.ops(S[U.HQ][2], ov(U.U + i))
+            if k in OPEN and not (rem and where != 'any'):
+                check(vm.opened == [OPEN[k]], f'{name} 화면 열기 {vm.opened}'); vm.opened = []; continue
+            check(vm.overlays[ov(U.U + 6)][1] == want and not vm.opened and not vm.closed, f'{name}({rem}, {mode}): {vm.overlays[ov(U.U + 6)][1]}')
             check(TO.text_width(want) < 900, '상태 줄 폭')
         for how in ('버튼', 'Esc'):
             vm.opened = []; vm.closed = False
