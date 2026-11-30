@@ -24,7 +24,11 @@
   "command": {"start": 0, "max": 3, "cost": {"1": 30000, "2": 60000, "3": 120000}, "days": {"1": 10, "2": 15, "3": 20},
               "upkeep_per_level": 500, "patrols_per_level": 1, "_note": "P11 지휘부(A53): 등급당 기사단 순찰대 수(최대 3개)"},
   "armory": {"start": 0, "max": 3, "cost": {"1": 20000, "2": 40000, "3": 80000}, "days": {"1": 7, "2": 14, "3": 21},
-             "upkeep_per_level": 400, "cap_l1": 2000, "cap_l2": 8000, "_note": "P17 무기고(A86): 등급별 값 상한, 3등급 전부"}
+             "upkeep_per_level": 400, "cap_l1": 2000, "cap_l2": 8000, "_note": "P17 무기고(A86): 등급별 값 상한, 3등급 전부"},
+  "warhq": {"start": 0, "max": 5, "cost": {"1": 20000, "2": 50000, "3": 100000, "4": 180000, "5": 300000},
+            "days": {"1": 7, "2": 10, "3": 14, "4": 20, "5": 30}, "upkeep_per_level": 800, "_note": "P24 군사 본부(A116): 등급 = 모집할 수 있는 지휘관 계급"},
+  "quarters": {"start": 0, "max": 3, "cost": {"1": 30000, "2": 60000, "3": 120000}, "days": {"1": 10, "2": 15, "3": 20}, "upkeep_per_level": 400,
+               "wage_pct": 10, "loyalty": 1, "xp_pct": 10, "_note": "P24 지휘관 숙소(A116), 효과는 등급당"}
  },
  "cancel_refund_pct": 50,
  "auto_promote": {"default_on": 0, "per_day": 20, "cost_cap": 5000},

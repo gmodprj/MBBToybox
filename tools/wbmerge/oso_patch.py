@@ -45,7 +45,8 @@ DEF_CONFIG = os.path.join(HERE, 'oso.json')
 DEF_LAYOUT = os.path.join(HERE, 'oso_layout.json')
 BASE_DEFAULT = 2000
 VERSION = 3                    # 2 = P7 자동 승급 기본값, 3 = P15 자동 보충 기본값(oso_init 분기)
-FACILITIES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin', 'infirmary', 'command', 'armory']   # 의무실 A33, 지휘부 A53(P11), 무기고 A86(P17)
+FACILITIES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin', 'infirmary', 'command', 'armory',
+              'warhq', 'quarters']   # 의무실 A33, 지휘부 A53(P11), 무기고 A86(P17), 군사 본부·지휘관 숙소 A116(P24)
 # 변수 순서 = 세이브 번호(oso_layout.json). 새 변수는 끝에만 더한다
 VARS = (['oso_version', 'oso_off', 'oso_funds', 'oso_last_day', 'oso_suspended']
         + [f'oso_lv_{f}' for f in FACILITIES[:7]] + ['oso_ui_open']                                     # P1
@@ -89,7 +90,7 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_op_refuge', 'oso_squire_plan', 'oso_squire_do', 'oso_auto_recruit',                         # P15
                'oso_trainer', 'oso_op_weight',
                'oso_stock_class', 'oso_stock_price', 'oso_stock_count', 'oso_stock_sell', 'oso_stock_put', 'oso_op_xover', 'oso_op_xset',                          # P17
-               'oso_op_lose', 'oso_fin_plan', 'oso_pm_plan']                                                                                  # P19
+               'oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs']                                                                                  # P19
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
          'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
@@ -102,7 +103,8 @@ LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_g
              'build_start': 8, 'build_done': 9, 'build_cancel': 10, 'settle': 11, 'suspend': 12, 'auto_promote': 13,
              'patrol_return': 14, 'patrol_disband': 15, 'op_form': 16, 'op_return': 17, 'op_disband': 18, 'op_lost': 19,
              'op_upkeep': 20, 'op_unpaid': 21, 'op_roster': 22, 'op_wait': 23, 'dismiss': 24, 'op_shelter': 25,
-             'op_refuge': 26, 'auto_recruit': 27, 'shop': 28, 'sell': 29, 'op_xend': 30}
+             'op_refuge': 26, 'auto_recruit': 27, 'shop': 28, 'sell': 29, 'op_xend': 30,
+             'cmd_recruit': 31, 'cmd_disband': 32, 'cmd_order': 33, 'cmd_settle': 34, 'cmd_rank': 35, 'cmd_lord': 36, 'cmd_loyal': 37}   # P24: OMCS(17단계)가 쓰는 종류
 # P6 주간 정산: 게임 날짜가 7의 배수가 될 때마다(A38). 정지 중 교환 화면은 연 때 인원(+1, 0 = 기록 없음)을 슬롯에 두고 그만큼만 허용(A39)
 WEEK_DAYS = 7
 PRE_EXCHANGE_SLOT = 281
@@ -163,6 +165,7 @@ GEM, POUCH = 'itm_qualis', 'itm_qualis_pouch'
 F_XDAYS, F_XEND, F_XC = 14, 15, 16
 CATS = [('force', '병력', ('recruit', 'promote', 'garrison', 'training')), ('build', '시설', ('facility',)), ('money', '재정', ('finance', 'report')),
         ('supplies', '군수', ('storage', 'stable', 'supply', 'armory')), ('scout', '순찰', ('patrol', 'opatrol'))]
+WAR_UI = HQ_CAT_UI + len(CATS)     # P24 여섯째 대분류 '군사 지휘'(슬롯 27): oso_open_omcs를 부른다. 17단계가 이 스크립트를 바꾼다
 REP_UI, REP_PAGE, REP_ROWS = 860, 467, 15     # P9 보고서: 오버레이 860~862, 쪽 번호
 OP_UI, OP_SEL_SLOT = 560, 468      # 화면 오버레이 560~580, 고른 순찰대 번호
 OP_TICK_HOURS = 1                  # 임무 판단 단순 트리거(목록 끝, 매일 처리 뒤)
@@ -178,8 +181,10 @@ RAIDER_FACS = ['fac_outlaws', 'fac_deserters', 'fac_mountain_bandits', 'fac_fore
                'fac_undeads', 'fac_slavers', 'fac_peasant_rebels']
 # P5 시설: 화면 이름(시설 번호 1~8 = FACILITIES 순서), 등급 명칭(명세 12절), 매일 처리 단순 트리거
 FAC_NAMES = {'barracks': '병영', 'training': '훈련장', 'school': '기사단 학교', 'storage': '창고', 'stable': '마구간', 'supply': '보급창고',
-             'admin': '행정청', 'infirmary': '의무실', 'command': '지휘부', 'armory': '무기고'}
+             'admin': '행정청', 'infirmary': '의무실', 'command': '지휘부', 'armory': '무기고',
+             'warhq': '군사 본부', 'quarters': '지휘관 숙소'}
 GRADE_NAMES = ['미건설', '기본', '확장', '발전', '전문화', '최고급']
+CMD_RANKS = ['평기사', '기사대장', '고위기사', '군단장', '총사령관']      # OMCS 지휘관 계급(군사 본부 등급 1~5)
 DAILY_HOURS = 24
 DAILY_CATCHUP = 30             # 한 번에 따라잡는 최대 일수
 FC_UI = 380                    # 시설 화면 오버레이 슬롯 380~399
@@ -493,7 +498,13 @@ TEXTS_END = [('op_susp', '유지비 부족: 새로 편성하거나 자동 출동
              ('stk_none', '소지품에 창고로 옮길 물건이 없습니다. (분류: {s1})'),
              ('op_held', '기사단 순찰대 {reg1}: 효과 정지나 재건, 지휘부 등급 때문에 재편성을 기다립니다. 병력은 주둔군에 있습니다.'),
              ('set_note2', '나가 있는 기사단 순찰대는 그대로 남고, 다시 켤 때까지 복귀와 보충, 정산을 하지 않습니다.'),
-             ('num', '{reg19}')]
+             ('num', '{reg19}'),
+             # P24
+             ('cat_war', '군사 지휘'), ('no_omcs', '이 빌드에는 군사 지휘 본부가 없습니다.'),
+             ('fx_warhq', '지휘관 모집: {s5}까지'), *[(f'rank_{i}', r) for i, r in enumerate(CMD_RANKS)], ('fx_quarters', '급여 -{reg1}%, 충성도 +{reg2}, 경험 +{reg3}%'),
+             ('rp_31', '{reg1}일: {s1} 모집, {reg3} 디나르'), ('rp_32', '{reg1}일: {s1} 군대 해산, {reg2}명'), ('rp_33', '{reg1}일: {s1} 명령 변경'),
+             ('rp_34', '{reg1}일: 지휘관과 군대 유지비 {reg3} 디나르 정산'), ('rp_35', '{reg1}일: {s1} 계급 변경, {reg3} 디나르'),
+             ('rp_36', '{reg1}일: {s1} 영주 신분 변경'), ('rp_37', '{reg1}일: {s1} 충성도 {reg2}')]
 TEXT_OF = dict(TEXTS + TEXTS_END)
 
 
@@ -569,6 +580,9 @@ def make_params(cfg):
                                       ('cap_l2', 'cap2', 0, 1000000, '2등급 값 상한 (0 = 제한 없음)'),
                                       ('sell_pct', 'sell', 0, 100, '재고 판매가 (아이템 값의 %)'),
                                       ('horse_cap_l1', 'cap', 0, 1000000, '1등급 말 값 상한 (0 = 제한 없음)'),
+                                      ('wage_pct', 'wage', 0, 33, '등급당 지휘관 급여 할인 (%)'),
+                                      ('loyalty', 'loyal', 0, 20, '등급당 주간 충성도 증가'),
+                                      ('xp_pct', 'xpp', 0, 100, '등급당 지휘관 경험 증가 (%)'),
                                       ('npc_pct', 'npc', 0, 100, '담당자 훈련 스킬 1당 경험치 +%')):
             if k in d:
                 put(d, k, f'{f}_{key}', lo, hi, label, pg)
@@ -1046,7 +1060,13 @@ def p5_scripts(cfg, lim):
             'try_begin', f'eq :l0 {idx["infirmary"]}', 'gt :l1 0', f'store_mul reg1 :l1 {fac["infirmary"]["heal_pct_per_level"]}',
             'str_store_string 4 qstr_oso_fx_infirmary', 'end_try',
             'try_begin', f'eq :l0 {idx["command"]}', 'gt :l1 0', f'store_mul reg1 :l1 {fac["command"]["patrols_per_level"]}', f'val_min reg1 {OP_MAX}',
-            'str_store_string 4 qstr_oso_fx_command', 'end_try']
+            'str_store_string 4 qstr_oso_fx_command', 'end_try',
+            'try_begin', f'eq :l0 {idx["warhq"]}', 'gt :l1 0',
+            *[x for i in range(len(CMD_RANKS)) for x in ('try_begin', f'eq :l1 {i + 1}', f'str_store_string 5 qstr_oso_rank_{i}', 'end_try')],
+            'str_store_string 4 qstr_oso_fx_warhq', 'end_try',
+            'try_begin', f'eq :l0 {idx["quarters"]}', 'gt :l1 0',
+            *[x for j, k in enumerate(('wage_pct', 'loyalty', 'xp_pct'), 1) for x in (f'store_mul reg{j} :l1 {fac["quarters"][k]}',)],
+            'str_store_string 4 qstr_oso_fx_quarters', 'end_try']
     names = lambda reg_from, s_to: [x for f in FACILITIES for x in ('try_begin', f'eq {reg_from} {idx[f]}', f'str_store_string {s_to} qstr_oso_fn_{f}', 'end_try')]  # noqa: E731
     # 건설 시작 <시설> → reg0 1 성공
     start = ['store_script_param_1 :l0', 'assign :l9 0', 'call_script oso_validate 0',
@@ -2405,13 +2425,15 @@ def build(src, out, cfg, layout=None):
     late15 = ['ar_target', 'ar_day', 'ar_min', 'op_threat']      # P15
     late16 = ['stable_cap', 'training_npc', 'op_cav', 'op_arc']  # P16
     late17 = [k for k, *_ in P if k.startswith('armory_')] + ['storage_sell', 'op_xdays']  # P17
-    late = [k for k, *_ in P if k.startswith(('command_', 'op_')) and k not in late14 + late15 + late16 + late17]
+    late24 = [k for k, *_ in P if k.startswith(('warhq_', 'quarters_'))]      # P24
+    late = [k for k, *_ in P if k.startswith(('command_', 'op_')) and k not in late14 + late15 + late16 + late17 + late24]
     late13 = ['training_fee']              # P13
-    allv = (VARS + [f'oso_c_{k}' for k, *_ in P if k not in late + late13 + late14 + late15 + late16 + late17] + ['oso_lv_command'] + [f'oso_c_{k}' for k in late]
+    allv = (VARS + [f'oso_c_{k}' for k, *_ in P if k not in late + late13 + late14 + late15 + late16 + late17 + late24] + ['oso_lv_command'] + [f'oso_c_{k}' for k in late]
             + ['oso_train_minlv'] + [f'oso_c_{k}' for k in late13 + late14]
             + ['oso_ar_on', 'oso_ar_target', 'oso_ar_day', 'oso_ar_min'] + [f'oso_c_{k}' for k in late15]
             + ['oso_tr_npc'] + [f'oso_c_{k}' for k in late16]
-            + ['oso_lv_armory'] + [f'oso_c_{k}' for k in late17])
+            + ['oso_lv_armory'] + [f'oso_c_{k}' for k in late17]
+            + ['oso_lv_warhq', 'oso_lv_quarters'] + [f'oso_c_{k}' for k in late24])
     sk = [x.split()[0] for x in read_lines(os.path.join(src, 'skills.txt')) if x.startswith('skl_')]
     if sk.count(TRAINER_SKILL) != 1:
         raise PortError(f'skills.txt에 {TRAINER_SKILL}가 하나가 아니다')
@@ -2532,6 +2554,7 @@ def build(src, out, cfg, layout=None):
     bodies.update(cfg_scripts(P))
     bodies.update(p11_scripts(cfg))
     bodies.update(p17_scripts(cfg))
+    bodies['oso_open_omcs'] = ['str_store_string 0 qstr_oso_no_omcs', 'assign reg0 1']      # reg0 0 열림, 1 못 엶(사유 s0)
     # 상점 열기: UIS 진입 인자(분류 고정·할인)를 넣고 상점 화면. UIS가 없으면 이 분기가 실패해 reg0 = 3(상점 없음)
     sh_ = bodies['oso_open_shop']; k_ = sh_.index('@UIS_OPEN')
     U_T, U_S = UIS.T, UIS.SLOT
@@ -2672,8 +2695,11 @@ def build(src, out, cfg, layout=None):
         raise PortError('본부 대분류가 기능 목록과 다르다')
     hq += [f'troop_set_slot {STORE} {UI_SLOT + n} -1' for n in range(len(FEATURES))]
     hq += [f'troop_get_slot :l4 {STORE} {HQ_CAT_SLOT}', f'val_clamp :l4 0 {len(CATS)}']
+    hqb = lambda q_, c_, s_: [f'create_game_button_overlay reg20 qstr_oso_{q_}', 'position_set_x 1 148', 'position_set_y 1 40', 'overlay_set_size reg20 1',  # noqa: E731
+                              *place(95 + 162 * c_, 350), *keep(s_)]
+    hq += hqb('cat_war', len(CATS), WAR_UI)
     for c, (ck, _, ks) in enumerate(CATS):
-        hq += [f'create_game_button_overlay reg20 qstr_oso_cat_{ck}', *place(120 + 190 * c, 350), *keep(HQ_CAT_UI + c),
+        hq += [*hqb(f'cat_{ck}', c, HQ_CAT_UI + c),
                'try_begin', f'eq :l4 {c}', 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
                'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 60, 300)]
         for j, key in enumerate(ks):
@@ -2691,6 +2717,7 @@ def build(src, out, cfg, layout=None):
                  *(go(ks[0]) if len(ks) == 1 else [f'troop_set_slot {STORE} {HQ_CAT_SLOT} {c}', f'start_presentation {HQ}']), 'end_try')],
              f'troop_get_slot :l1 {STORE} {UI_SLOT + 21}', f'troop_get_slot :l2 {STORE} {UI_SLOT + 20}',
              'try_begin', 'eq :l0 :l1', 'presentation_set_duration 0', 'end_try',
+             f'troop_get_slot :l5 {STORE} {UI_SLOT + WAR_UI}', 'try_begin', 'eq :l0 :l5', 'call_script oso_open_omcs', 'gt reg0 0', 'overlay_set_text :l2 0', 'end_try',
              # 버튼마다 분기(빠른 문자열 번호를 계산해 쓰지 않는다: 계산값의 종류 표시 처리가 실측되지 않음)
              *[x for n, (key, _) in enumerate(FEATURES) for x in (
                  f'troop_get_slot :l5 {STORE} {UI_SLOT + n}', 'try_begin', 'eq :l0 :l5',

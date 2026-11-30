@@ -252,6 +252,10 @@ class VM:
                 c = bool(self.flags.get(self.ix(v(0)), 0) & 0x400)
             elif n == 'item_has_property':
                 c = bool(self.items[self.ix(v(0))][2] & v(1))
+            elif n == 'troop_is_wounded':
+                c = self.ix(v(0)) in getattr(self, 'hurt', ())
+            elif n == 'troop_slot_ge':
+                c = self.tslots.get((self.ix(v(0)), v(1)), 0) >= v(2)
             elif n == 'troop_is_hero':
                 c = bool(self.flags.get(self.ix(v(0)), 0) & 16)
             if c is not None:
@@ -286,6 +290,12 @@ class VM:
                 self.fslots[(self.ix(v(0)), v(1))] = v(2)
             elif n == 'store_faction_of_troop':
                 self.put(a[0], self.fac_of.get(self.ix(v(1)), 0), loc)
+            elif n == 'store_random_in_range':
+                self.put(a[0], v(1), loc)
+            elif n == 'troop_set_faction':
+                self.fac_of[self.ix(v(0))] = self.ix(v(1))
+            elif n == 'party_get_battle_opponent':
+                self.put(a[0], self.parties.get(self.ix(v(1)), {}).get('battle', -1), loc)
             elif n == 'store_faction_of_party':
                 self.put(a[0], self.party_fac.get(self.ix(v(1)), 0), loc)
             elif n == 'party_get_num_companions':
@@ -681,9 +691,11 @@ def vm_tests(out):
             check(vm.opened == [O.FACILITY], '시설 분류는 시설 화면을 바로 연다'); continue
         check(vm.opened == [O.HQ] and vm.tslots[(T[O.STORE], O.HQ_CAT_SLOT)] == c, f'분류 {nm} 고르기')
         vm.overlays.clear(); vm.next_ov = 100; vm.ops(P[O.HQ][0]); bt = [o[1] for o in vm.overlays.values() if o[0] == 'create_game_button_overlay']
-        check(sorted(bt) == sorted([n_ for n_, _ in table] + items + ['요새 메뉴로']) and f'분류: {nm}' in [o[1] for o in vm.overlays.values()], f'분류 {nm} 버튼 {bt}')
+        check(sorted(bt) == sorted([n_ for n_, _ in table] + items + ['요새 메뉴로', '군사 지휘']) and f'분류: {nm}' in [o[1] for o in vm.overlays.values()], f'분류 {nm} 버튼 {bt}')
         shown = [k for k, (_, v) in enumerate(O.FEATURES) if v in items]
         check([k for k in range(13) if ov(k) != -1] == shown and [vm.overlays[ov(k)][1] for k in shown] == [O.FEATURES[k][1] for k in shown], f'분류 {nm} 슬롯')
+    vm.opened = []; st_ = ov(20); vm.ops(P[O.HQ][2], ov(O.WAR_UI)); check(vm.opened == [] and not vm.closed and vm.overlays[st_][1] == '이 빌드에는 군사 지휘 본부가 없습니다.', '군사 지휘(17단계 없음)')      # P24
+    vm.ovpos.clear(); vm.ovsize.clear(); vm.overlays.clear(); vm.ops(P[O.HQ][0]); check(not overlaps(vm), f'본부 겹침 {overlaps(vm)}')
     vm.tslots[(T[O.STORE], O.HQ_CAT_SLOT)] = 99; vm.overlays.clear(); vm.ops(P[O.HQ][0]); check('분류: 순찰' in [o[1] for o in vm.overlays.values()], '분류 번호 자름')
     hq_cat(vm, 10); vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[O.HQ][0]); vm.opened = []
     vm.tslots[(T[O.STORE], O.REP_PAGE)] = 1; vm.ops(P[O.HQ][2], ov(10)); check(vm.tslots[(T[O.STORE], O.REP_PAGE)] == 0, '보고서는 첫 쪽부터')
@@ -1264,7 +1276,7 @@ def vm_p5_tests(out, cfg):
     setup(); vm.ops(P[O.HQ][0]); vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + 23)]); check(vm.opened[-1:] == [O.FACILITY], '본부 시설 버튼')
     setup(); vm.s('oso_fc_sel', idx['training']); vm.s('oso_confirm', 0); txts = load()
     rows = [t for t in txts if '등급' in t and '(최대' in t]
-    check(len(rows) == 10 and '무기고: 0등급 미건설 (최대 3)' in rows and '병영: 1등급 기본 (최대 5)' in rows and '훈련장: 0등급 미건설 (최대 5)' in rows, f'시설 줄 {rows}')
+    check(len(rows) == 12 and '무기고: 0등급 미건설 (최대 3)' in rows and '군사 본부: 0등급 미건설 (최대 5)' in rows and '지휘관 숙소: 0등급 미건설 (최대 3)' in rows and '병영: 1등급 기본 (최대 5)' in rows and '훈련장: 0등급 미건설 (최대 5)' in rows, f'시설 줄 {rows}')
     check('훈련장 - 0등급 미건설' in txts and '현재: 효과 없음' in txts and any(t.startswith('다음: 매일 주둔군 훈련 경험치 300') for t in txts)
           and '다음 등급 비용 15000 디나르, 기간 7일' in txts and '주간 유지비 +400 디나르' in txts and '진행 중인 공사 없음 (한 번에 하나만 건설)' in txts, f'상세 {txts}')
     check(ov(fs(10)) != -1 and ov(fs(11)) == -1, '건설 버튼만')
@@ -1717,14 +1729,14 @@ def vm_p10_tests(out, cfg):
     check(vm.opened[-1:] == [O.CONFIG] and vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == 0, '설정 → 수치 설정 화면')
     pages = sorted({pg for *_, pg in P_ if pg >= 0})
     txts = load(); n0 = len([x for x in P_ if x[5] == 0])
-    check(n0 == 14 and '자동 보충 기본 남겨 둘 자금' in txts and '일반 (모집, 변환, 환불, 자동 승급) (1/12쪽)' in txts and '기사 모집가 (주급 x 배수)' in txts and
+    check(n0 == 14 and '자동 보충 기본 남겨 둘 자금' in txts and '일반 (모집, 변환, 환불, 자동 승급) (1/14쪽)' in txts and '기사 모집가 (주급 x 배수)' in txts and
           f'현재 40 (기본 {cfg["recruit"]["wage_mul_knight"]}, 1~1000)' in txts and ov(cs(n0 - 1)) != -1 and ov(cs(n0)) == -1 and ov(cs(20)) == -1,
           f'1쪽 {txts[:6]}')
-    check(len(pages) == 12, f'쪽 수 {len(pages)}')
+    check(len(pages) == 14, f'쪽 수 {len(pages)}')
     vm.ops(P[O.CONFIG][2], ov(cs(0)), 50); check(vm.g('oso_c_rc_knight') == 50 and vm.files['osoconfig']['rc knight'] == 50, '숫자 상자 → 값·파일')
     vm.ops(P[O.CONFIG][2], ov(cs(0)), 5000); check(vm.g('oso_c_rc_knight') == 1000 and vm.overlays[vm.tslots[(T[O.STORE], O.CFG_RANGE)]][1] == '현재 1000 (기본 40, 1~1000)', '범위 밖은 최대로, 현재 값 글자 갱신')
     vm.ops(P[O.CONFIG][2], ov(cs(21))); check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == 1, '다음 쪽')
-    txts = load(); check('병영 (2/12쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
+    txts = load(); check('병영 (2/14쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
     rows1 = [x for x in P_ if x[5] == 1]; j = [x[0] for x in rows1].index('barracks_limit3')
     vm.ops(P[O.CONFIG][2], ov(cs(j)), 1234); check(vm.g('oso_c_barracks_limit3') == 1234, '병영 한도 입력')
     load(); vm.ops(P[O.CONFIG][2], ov(cs(22))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_c_barracks_limit3') == cfg['facilities']['barracks']['limit']['3'] and vm.g('oso_c_rc_knight') == 1000,
@@ -2991,8 +3003,8 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); check((Q[0], Q[389], len(O.TEXTS)) == ('opt_hq', 'qty_50', 390) and Q[-8:] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
-    check(O.NEW_SCRIPTS[-3:] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan'], 'P19 새 스크립트는 목록 끝에만')
+    Q = list(oso_strings(out)); check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-24:-16] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
+    check(O.NEW_SCRIPTS[-4:] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'], 'P19 새 스크립트는 목록 끝에만')
 
     # ---- R20 재고 넣기: 옮길 것이 없으면 알림
     items = {c: 101 + c for c in range(5)}; vm.items = {101: (2, 100, 0, 0), 102: (7, 100, 0, 0), 103: (1, 100, 0, 0), 104: (11, 100, O.UIS.ITP_FOOD, 5), 105: (14 + 100, 100, 0, 0), 106: (2, 0, 0, 0)}
@@ -3191,10 +3203,10 @@ def vm_p9_tests(out, cfg):
         vm.overlays.clear(); vm.next_ov = 0; vm.opened = []; vm.ops(P[0])
         return [o[1] for o in vm.overlays.values() if o[1]]
     world(vm, pk); tx = load(); check('기록이 없습니다.' in tx and '최근 0건 (1/1쪽)' in tx and ov(0) == ov(1) == -1, f'기록 없음 {tx}')
-    for k in sorted(O.LOG_KINDS.values()):
+    for k in range(1, 31):
         vm.day = k; a = 2 if 8 <= k <= 10 else pk if k in (1, 4, 5, 6, 7, 13, 24, 27) else 0
         vm.run('oso_log', k, a, 3, 400)
-    n = len(O.LOG_KINDS); tx = load()
+    n = 30; tx = load()
     check(f'최근 {n}건 (1/2쪽)' in tx and tx.index('23일: 기사단 순찰대 재편성 대기') < tx.index('22일: 기사단 순찰대 기본 인원 3명으로 변경') and ov(0) == -1 and ov(1) != -1, f'최근 순서 {tx}')
     check('29일: 창고 물건 3개를 팔아 400 디나르' in tx and '30일: 기사단 순찰대 원정 종료, 병력 3명' in tx, 'P17 문구')
     check('28일: 상점에서 기사단 자금 400 디나르 사용' in tx, '상점 문구')
@@ -3203,6 +3215,14 @@ def vm_p9_tests(out, cfg):
     check('12일: 유지비 400 디나르 부족, 시설 효과 정지' in tx and '13일: trp_phoenix_knight 3명으로 자동 승급, 400 디나르' in tx and '11일: 시설 유지비 400 디나르 정산' in tx, f'문구 {tx}')
     vm.ops(P[2], ov(1)); tx = load(); check(f'최근 {n}건 (2/2쪽)' in tx and '1일: trp_phoenix_knight 3명 모집, 400 디나르' in tx and '2일: 입금 400 디나르' in tx and ov(1) == -1, f'2쪽 {tx}')
     check('5일: trp_phoenix_knight 400명 변환에 보석 3개 사용' in tx, '보석 문구'); vm.ops(P[2], ov(0)); check(f'최근 {n}건 (1/2쪽)' in load() and '24일: 주둔군 trp_phoenix_knight 3명 해산' in load(), '이전 쪽')
+    ov2 = ov(2)
+    for k in range(31, 38):      # P24 OMCS 기록
+        vm.day = k; vm.run('oso_log', k, pk, 3, 400)
+    vm.tslots[(T[O.STORE], O.REP_PAGE)] = 0; tx = load()
+    for w in ('31일: trp_phoenix_knight 모집, 400 디나르', '32일: trp_phoenix_knight 군대 해산, 3명', '33일: trp_phoenix_knight 명령 변경', '34일: 지휘관과 군대 유지비 400 디나르 정산',
+              '35일: trp_phoenix_knight 계급 변경, 400 디나르', '36일: trp_phoenix_knight 영주 신분 변경', '37일: trp_phoenix_knight 충성도 3'):
+        check(w in tx, f'OMCS 기록 {w}')
+    check(sorted(O.LOG_KINDS.values()) == list(range(1, 38)), '기록 종류 번호')
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
     tx = load(); check('최근 30건 (1/2쪽)' in tx and '139일: 입금 139 디나르' in tx and '125일: 입금 125 디나르' in tx and '124일: 입금 124 디나르' not in tx, f'30건 순환 {tx[:4]}')

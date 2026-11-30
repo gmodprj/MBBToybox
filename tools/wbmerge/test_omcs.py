@@ -16,7 +16,7 @@ import omcs_ranges as R  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK  # noqa: E402
 from port_items import OPC, PortError, op_name  # noqa: E402
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'oso_ui5')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'oso_p24b')
 C0, NC = P.C0, P.N_CMD
 bad = []
 
@@ -209,7 +209,7 @@ def compare(src, out, quiet=False):
 def main():
     tmp = tempfile.mkdtemp(); out = os.path.join(tmp, 'o')
     lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')) if os.path.exists(P.DEF_LAYOUT) else None
-    print('[1] 생성·항등'); r = P.build(SRC, out, lay)
+    print('[1] 생성·항등'); lay = lay and dict(base=lay['base'], vars=lay['vars'][:1]); r = P.build(SRC, out, lay, features=False)
     allowed = {f + '.txt' for f in r['changed']} | {'troops.txt', 'party_templates.txt', 'variables.txt', 'scripts.txt'}
     for f in os.listdir(SRC):
         if f.endswith('.txt') and f not in allowed:
@@ -263,13 +263,13 @@ def main():
     for why, fn in (('병종 수', lambda d: shutil.copyfile(os.path.join(out, 'troops.txt'), os.path.join(d, 'troops.txt'))), ('이미 적용', lambda d: [shutil.copyfile(os.path.join(out, f), os.path.join(d, f)) for f in os.listdir(out)])):
         d = os.path.join(tmp, why); shutil.copytree(SRC, d, ignore=shutil.ignore_patterns('*.wav', 'Resource')); fn(d)
         try:
-            P.build(d, os.path.join(tmp, why + '_o'), lay); check(False, f'{why}: 멈추지 않음')
+            P.build(d, os.path.join(tmp, why + '_o'), lay, features=False); check(False, f'{why}: 멈추지 않음')
         except (PortError, ValueError):
             pass
     d = os.path.join(tmp, 'gone'); shutil.copytree(SRC, d); p = os.path.join(d, 'simple_triggers.txt'); t = open(p, 'rb').read(); v = str(R.TRP | 505).encode(); u = t.index(b' 6 3 ' + t[t.index(b' ' + v + b' ') - 19:t.index(b' ' + v + b' ')]) if False else t.index(b' ' + v + b' ')
     open(p, 'wb').write(t[:u] + b' ' + str(R.TRP | 506).encode() + b' ' + t[u + len(v) + 2:])
     try:
-        P.build(d, os.path.join(tmp, 'gone_o'), lay); check(False, '사용처가 바뀌어도 멈추지 않음')
+        P.build(d, os.path.join(tmp, 'gone_o'), lay, features=False); check(False, '사용처가 바뀌어도 멈추지 않음')
     except PortError:
         pass
     print('[8] 변이')
@@ -278,7 +278,7 @@ def main():
     def mut(name, patch):
         patch(); o2 = os.path.join(tmp, 'm' + str(len(os.listdir(tmp)))); caught = False
         try:
-            P.build(SRC, o2, lay)
+            P.build(SRC, o2, lay, features=False)
         except Exception:
             caught = True
         finally:
