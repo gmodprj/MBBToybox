@@ -7,7 +7,7 @@ from wbfmt import read_lines
 
 ELSE = C.ELSE
 VARS = ['omcs_rc_rank', 'omcs_rc_slot', 'omcs_rc_sex', 'omcs_rc_name', 'omcs_ls_rank', 'omcs_ls_state', 'omcs_ls_sort', 'omcs_ls_page', 'omcs_ls_q', 'omcs_sel', 'omcs_amt']
-C_NAME, C_SEX, C_LOYAL, C_EXP, C_WIN, C_SIEGE, C_DAY, C_COST, C_FAC = 4, 5, 8, 10, 11, 12, 13, 17, 16
+C_NAME, C_SEX, C_LOYAL, C_EXP, C_WIN, C_SIEGE, C_DAY, C_COST, C_FAC, C_UNPAID = 4, 5, 8, 10, 11, 12, 13, 17, 16, 15
 LOYAL0 = 60
 LS_N, LS_AT, LS_KEY = 299, 300, 380       # store_3: 목록 수, 지휘관 번호, 정렬 값
 QTRP = 'trp_omcs_tmp_2'                    # 검색어를 복수형 이름에 둔다(글자 레지스터는 화면 사이에 남지 않음)
@@ -146,7 +146,7 @@ def scripts(src, N):
                          'try_begin', '!eq :l0 omcs_rc_slot', 'assign omcs_rc_slot :l0', 'ge :l0 0', 'call_script omcs_rc_roll 3', 'end_try',
                          'try_begin', 'ge omcs_rc_slot 0', 'call_script omcs_rc_equip omcs_rc_slot omcs_rc_rank', 'end_try']
     B['omcs_rc_open'] = ['assign omcs_rc_slot -1', 'call_script oso_validate 0', 'try_begin', 'gt reg1 0', 'troop_get_type omcs_rc_sex reg1', 'val_clamp omcs_rc_sex 0 2', 'end_try',
-                         'try_begin', 'store_sub :l0 oso_lv_warhq 1', 'gt omcs_rc_rank :l0', 'assign omcs_rc_rank :l0', 'end_try', 'call_script omcs_rc_prep']
+                         'try_begin', 'store_sub :l0 oso_lv_warhq 1', 'gt omcs_rc_rank :l0', 'assign omcs_rc_rank :l0', 'end_try', 'call_script omcs_rc_prep', 'call_script omcs_draft_new -1 omcs_rc_rank', f'troop_set_slot {S3} 511 0']
     # 모집 가능 → reg0 0 가능, 1 사용 불가, 2 효과 정지, 3 본부 등급, 4 빈 자리 없음, 5 예산, 6 요새가 아님. reg1 비용
     B['omcs_rc_check'] = ['assign :l0 0', 'assign :l1 0', *disp('omcs_rc_rank', len(C.RANKS), lambda i: [f'assign :l1 omcs_c_r{i}_cost']), 'call_script omcs_avail', 'assign :l2 reg0', 'assign :l5 0',
                           'try_begin', f'is_between omcs_rc_slot 0 {C.N_CMD}', *cmdof('omcs_rc_slot', ':l3', ':l4'), *fget(':l6', S1, ':l4', C.C_STATE), 'eq :l6 0', 'assign :l5 1', 'end_try',
@@ -166,7 +166,7 @@ def scripts(src, N):
         'assign reg0 :l9']
     # 이름 바꾸기 <지휘관 번호>, 새 이름 = s0 → reg0 1 성공
     B['omcs_rename'] = ['store_script_param_1 :l0', 'assign :l1 0', 'str_store_trim 1 0', 'try_begin', '!str_is_empty 1', 'str_length :l2 1', f'!gt :l2 {NAME_MAX}', *cmdof(':l0', ':l3', ':l4'),
-                        'troop_set_name :l3 1', 'troop_set_plural_name :l3 1', *fset(S1, ':l4', C_NAME, '-1'), 'assign :l1 1', 'end_try', 'assign reg0 :l1']
+                        'troop_set_name :l3 1', 'troop_set_plural_name :l3 1', *fset(S1, ':l4', C_NAME, '-1'), 'assign :l1 1', 'call_script omcs_army_name :l0', 'end_try', 'assign reg0 :l1']
     # 퇴역 검사 <지휘관 번호> → reg0 0 가능, 1 사용 불가·요새 아님, 2 포로, 3 군대 있음, 4 영주, 5 빈 자리. reg1 장비 수, reg2 창고에 못 들어가는 수
     free = ['call_script oso_storage_pages', f'store_add :l20 {O.STORE} reg0', 'assign :l21 0', f'try_for_range :l22 {O.STORE} :l20', 'store_free_inventory_capacity :l23 :l22', 'val_add :l21 :l23', 'end_try']
     n_items = ['assign :l24 0', 'troop_get_inventory_capacity :l25 :l1', 'try_for_range :l26 0 :l25', 'troop_get_inventory_slot :l27 :l1 :l26', 'gt :l27 0', 'val_add :l24 1', 'end_try']

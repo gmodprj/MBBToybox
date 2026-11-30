@@ -3013,7 +3013,7 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-27:-19] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
+    Q = list(oso_strings(out)); check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-31:-23] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
     check(O.NEW_SCRIPTS[-4:] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'], 'P19 새 스크립트는 목록 끝에만')
 
     # ---- R20 재고 넣기: 옮길 것이 없으면 알림
@@ -3232,7 +3232,7 @@ def vm_p9_tests(out, cfg):
     for w in ('31일: trp_phoenix_knight 모집, 400 디나르', '32일: trp_phoenix_knight 군대 해산, 3명', '33일: trp_phoenix_knight 명령 변경', '34일: 지휘관과 군대 유지비 400 디나르 정산',
               '35일: trp_phoenix_knight 계급 변경, 400 디나르', '36일: trp_phoenix_knight 영주 신분 변경', '37일: trp_phoenix_knight 충성도 3', '38일: trp_phoenix_knight 퇴역', '39일: 군사 예산 배정 400 디나르', '40일: 군사 예산 회수 400 디나르'):
         check(w in tx, f'OMCS 기록 {w}')
-    check(sorted(O.LOG_KINDS.values()) == list(range(1, 41)), '기록 종류 번호')
+    check(sorted(O.LOG_KINDS.values()) == list(range(1, 45)), '기록 종류 번호')
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
     tx = load(); check('최근 30건 (1/2쪽)' in tx and '139일: 입금 139 디나르' in tx and '125일: 입금 125 디나르' in tx and '124일: 입금 124 디나르' not in tx, f'30건 순환 {tx[:4]}')

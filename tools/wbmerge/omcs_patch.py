@@ -21,6 +21,7 @@ from pf_hooks import assemble  # noqa: E402
 import omcs_ranges as RG  # noqa: E402
 import omcs_core as OC  # noqa: E402
 import omcs_cmd as OM  # noqa: E402
+import omcs_army as OA  # noqa: E402
 import omcs_ui as OU  # noqa: E402
 import oso_patch as OSO  # noqa: E402
 
@@ -33,9 +34,11 @@ STORES = [f'trp_omcs_store_{i}' for i in (1, 2, 3)]
 TMPS = ['trp_omcs_tmp_1', 'trp_omcs_tmp_2']
 PT = 'pt_omcs_army'
 P_ = OC.params(OSO.load_json(DEF_CONFIG))
-VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
+PX_ = OA.params()      # P26 설정(번호는 P25 변수 뒤)
+VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
+P_ = P_ + PX_
 BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
-SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
+SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
 CAMP_MENU, CAMP_BEFORE, CAMP_OPT = 'menu_camp_action', 'mno_action_retire', 'mno_omcs_camp'
 # 원본 game_start가 영주 구간에 넣는 초깃값(슬롯 → -1). 생성기가 원본과 같은지 확인한다
 INIT_SLOTS = [31, 32, 33, 30, 34, 8, 38, 154]
@@ -108,7 +111,7 @@ def build(src, out, layout=None, update_ranges=False, features=True):
     # ---- 스크립트: omcs_init, game_start·wse_savegame_loaded 끝에서 부른다
     amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
     amod.N['trp'] += CMDS + STORES + TMPS; amod.N['pt'] = list(N['pt']) + [PT]; amod.N['var'] = list(N['var']) + pads + nvars; amod.N['script'] = list(N['script']) + (SCRIPTS if features else SCRIPTS[:1])
-    texts = OU.all_texts(P_); amod.N['qstr'] = list(N['qstr']) + [f'qstr_omcs_{k}' for k, _ in texts]; amod.N['prsnt'] = list(N['prsnt']) + OU.NEW_PRSNT
+    texts = OU.all_texts(P_); amod.N['qstr'] = list(N['qstr']) + [f'qstr_omcs_{k}' for k, _ in texts]; amod.N['prsnt'] = list(N['prsnt']) + OU.NEW_PRSNT; amod.N['menu'] = list(N['menu']) + [OA.MENU]
     asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
     L = read_lines(os.path.join(out, 'scripts.txt')); sb, stl = split_tail(L)
     if int(sb[1]) != len(N['script']):
@@ -122,9 +125,14 @@ def build(src, out, layout=None, update_ranges=False, features=True):
         sb[i + 1] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_load' if features else 'call_script omcs_init'], n))) + ' '
     sb += ['omcs_init -1', ' ' + ' '.join(block_tokens(asm(init_ops(), 'omcs_init'))) + ' ']
     if features:
-        bodies = {**BODIES, **OM.scripts(src, amod.N)}
+        bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N)}
         at = lambda n: next(k for k, x in enumerate(sb) if x.split() == [n, '-1']) + 1  # noqa: E731
         i = at('oso_daily'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_daily'], 'oso_daily'))) + ' '
+        i = at('oso_settle'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_settle'], 'oso_settle'))) + ' '
+        # 우리 군대를 만나면(전투 중이 아니고 적대가 아니면) 만남 메뉴로
+        i = at('game_event_party_encounter'); o, _ = parse_block(sb[i].split(), 0)
+        meet = ['try_begin', '!ge g_encountered_party_2 0', f'eq g_encountered_party_template {PT}', 'ge g_encountered_party_relation 0', f'jump_to_menu {OA.MENU}', 'end_try']
+        sb[i] = ' ' + ' '.join(block_tokens(o + asm(meet, 'encounter'))) + ' '
         for n, body in bodies.items():
             ln = ' ' + ' '.join(block_tokens(asm(body, n))) + ' '
             if n in N['script']:
@@ -171,7 +179,12 @@ def add_features(src, out, N, asm, texts):
         cond = blk(['call_script omcs_avail', 'eq reg0 0'], 'camp'); cons = blk(['assign omcs_remote 1', 'assign oso_confirm 0', f'start_presentation {OU.HQ}'], 'camp')
         p = s.index(f' {CAMP_BEFORE} ') + 1
         L[i + 1] = (s[:p] + f'{CAMP_OPT} {cond} {txt(dict(texts)["camp"])} {cons} . ' + s[p:])[1:-1]
-        return L
+        i = next(k for k, x in enumerate(L) if x.split()[:1] == [OSO.MENU]); t = L[i].split(); head, j = parse_block(t, 4)
+        if j != len(t) - 1 or int(L[1]) != len(N['menu']):
+            raise PortError('menus.txt 구조')
+        L[i] = ' '.join(t[:4] + block_tokens(head + asm(['call_script omcs_sh_head'], 'stronghold head')) + [t[-1]])
+        L[1] = L[1].replace(L[1].strip(), str(len(N['menu']) + 1))
+        return L + OA.menu_lines(blk, txt)
 
     def pres(L):
         if int(L[1]) != len(N['prsnt']):

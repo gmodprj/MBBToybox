@@ -10,7 +10,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'oso_p25a')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'oso_p26a')
 sys.argv = sys.argv[:1]
 import json  # noqa: E402
 import test_oso as TO  # noqa: E402
@@ -18,6 +18,7 @@ import oso_patch as O  # noqa: E402
 import omcs_patch as P  # noqa: E402
 import omcs_core as C  # noqa: E402
 import omcs_ui as U  # noqa: E402
+import omcs_army as OA  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 from wbfmt import read_lines, load_names  # noqa: E402
 from port_items import PortError  # noqa: E402
@@ -188,10 +189,10 @@ def core_tests(out):
         check('beh' not in vm.parties[p[1]] and 'beh' not in vm.parties[p[2]], '동결: 전투 중·영주는 그대로')
         vm.pos[p[0]] = 1; vm.run('omcs_tick'); check(vm.parties[p[0]]['beh'] == 0 and vm.parties[p[0]]['ini'] == 0, '요새 도착 = 대기')
         [vm.s(k, 0) for k in kw]; vm.run('omcs_tick'); check(vm.g('omcs_frozen') == 0 and w.a(0, C.A_FLAG) == 0 and vm.parties[p[0]]['beh'] == 0 and vm.parties[p[0]]['ini'] == 100, '동결 해제')
-        vm.parties[p[0]]['beh'] = 3; vm.run('omcs_tick'); check(vm.parties[p[0]]['beh'] == 3, '평상시에는 손대지 않음')
+        vm.parties[p[0]].pop('att', None); vm.pos[p[0]] = 30; vm.parties[p[0]]['beh'] = 3; vm.run('omcs_tick'); check(vm.parties[p[0]]['beh'] == 3, '평상시에는 손대지 않음')
     w.new(1); vm.s('omcs_off', 1); vm.party_fac[w.sh] = w.kf; vm.relation[(w.psf, w.kf)] = -10; vm.run('omcs_tick'); check(vm.parties[w.a(0, 0)]['obj'] == w.t2, f'적대 요새: 가장 가까운 우호 거점 {vm.parties[w.a(0, 0)]["obj"]}')
     # ---- 요약
-    w.new(3); w.c(9, 0, C.CS_WAIT); w.a(1, C.A_STATE, 3); vm.run('omcs_summary'); got = [vm.tslots[(w.s3, C.SUM + k)] for k in range(6)]; check(got == [4, 3, 198, 45, 1, 2], f'요약 {got}')
+    w.new(3); w.c(9, 0, C.CS_WAIT); w.a(1, C.A_STATE, 3); vm.run('omcs_summary'); got = [vm.tslots[(w.s3, C.SUM + k)] for k in range(6)]; check(got == [4, 3, 195, 45, 1, 2], f'요약 {got}')
     # ---- 정리
     w.new(3); w.lord(1); vm.parties[w.t1]['slots'][7] = w.c0 + 1; vm.party_fac[w.t1] = w.psf; w.c(8, 0, C.CS_PRISONER); vm.tslots[(w.c0 + 8, 8)] = w.t2; vm.parties[w.t2]['pris'] = {w.c0 + 8: 1}; w.g(0, 0, 1); w.a(0, C.A_GROUP, 0); w.g(0, C.G_LEADER, 0)
     vm.s('omcs_budget', 500); vm.s('oso_funds', 100); p = [w.a(i, 0) for i in range(3)]; vm.run('omcs_cleanup')
@@ -222,7 +223,7 @@ def ui_tests(out):
         elif mode == 1:
             vm.s('players_kingdom', 19); vm.s('player_has_homage', 1)
         t = load(U.HQ); nm = ['독립 왕국', '봉신', '용병', '무소속'][mode]
-        for s in ('군사 지휘 본부', f'국가 상태: {nm}', f'군사 본부 {lv}등급 (모집 계급: {O.CMD_RANKS[lv - 1]}까지)', '지휘관 숙소 0등급', '지휘관 2/60명', '군대 2개', '총 병력 132명', '정예 병력 30명', '작전 중 0개', '대기 중 2개', '군사 예산 1000000000 디나르', '유지비 부족: 새 모집과 승급을 할 수 없습니다'):
+        for s in ('군사 지휘 본부', f'국가 상태: {nm}', f'군사 본부 {lv}등급 (모집 계급: {O.CMD_RANKS[lv - 1]}까지)', '지휘관 숙소 0등급', '지휘관 2/60명', '군대 2개', '총 병력 130명', '정예 병력 30명', '작전 중 0개', '대기 중 2개', '군사 예산 1000000000 디나르', '유지비 부족: 새 모집과 승급을 할 수 없습니다'):
             check(s in t, f'본부 문구 {s}')
         for i, (k, name, where) in enumerate(U.BUTTONS):
             want = f'{name}: 아직 열리지 않은 화면입니다.'
@@ -265,7 +266,7 @@ def ui_tests(out):
     # 수치 설정
     w.new(); vm.files = {}; vm.tslots[(vm.trp[O.STORE], O.CFG_PAGE_SLOT)] = 0
     for pg in range(5):
-        t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/5쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
+        t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/6쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
         vm.ops(S[U.CONFIG][2], ov(O.CFG_UI), 33); check(vm.g(f'omcs_c_r{pg}_base') == 33 and vm.files['omcsconfig'][f'r{pg} base'] == 33, '설정 값 저장')
         if pg < 4:
             vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 21))
@@ -276,14 +277,14 @@ def ui_tests(out):
 
 def identity_tests(base, out):
     A, B = (TO.blocks(x) for x in (base, out))
-    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs')} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
+    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_settle', 'game_event_party_encounter')} | {('menus', O.MENU, 1)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
     ch = {k for k in A if A[k] != B.get(k)}; tick = [k for k in ch if k[0] == 'simple_triggers']; check(len(tick) == 1 and ch - set(tick) == hooks, f'바뀐 블록 {sorted(ch ^ hooks)}')
     for k in ch - {('scripts', 'oso_open_omcs', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1)}:
         check(B[k][:len(A[k])] == A[k], f'{k}: 기존 연산이 앞에 그대로')
     for n in ('game_start', 'wse_savegame_loaded'):
         check(B[('scripts', n, 1)][:-1] == A[('scripts', n, 1)][:-1] and len(B[('scripts', n, 1)]) == len(A[('scripts', n, 1)]), f'{n}: 끝 호출만')
     new = {(f, n) for f, n, _ in B if (f, n, 1) not in A}
-    check(new == {('scripts', n) for n in P.SCRIPTS[1:]} | {('presentations', n) for n in U.NEW_PRSNT} | {('menus', f'{P.CAMP_MENU}.{P.CAMP_OPT}')}, f'새 블록 {sorted(new)[:5]}')
+    check(new == {('scripts', n) for n in P.SCRIPTS[1:]} | {('presentations', n) for n in U.NEW_PRSNT} | {('menus', f'{P.CAMP_MENU}.{P.CAMP_OPT}')} | {('menus', OA.MENU)} | {('menus', f'{OA.MENU}.mno_omcs_mt_{k}') for k in ('xc', 'info', 'leave')}, f'새 블록 {sorted(new)[:5]}')
     Na, Nb = load_names(base), load_names(out)
     for k in Na:
         check(Nb[k][:len(Na[k])] == Na[k], f'이름표 {k}')
