@@ -150,7 +150,7 @@ def list_tests(vm):
 
 def join_tests(base, out):
     """원본과 바뀐 판정을 비교: 우리 군대 틀에서만 :l16이 1."""
-    vm = TC.VM(out); ops = vm.scripts[D.JOIN_SCRIPT]; b4 = TC.VM(base).scripts[D.JOIN_SCRIPT]; k = next(i for i in range(len(b4)) if ops[i] != b4[i]); k -= ops[k][0] != 4 and 1; n = len(ops) - len(b4); check(n == 5 and ops[:k] + ops[k + n:] == b4, '전투 참가 훅은 다섯 연산만 더함')
+    vm = TC.VM(out); ops = vm.scripts[D.JOIN_SCRIPT]; q = next(i for i, (c, x) in enumerate(ops) if TO.REV[c & 0x3FFFFFFF] == 'party_set_slot' and x[1] == 901); ops = ops[:q - 2] + ops[q + 1:]; b4 = TC.VM(base).scripts[D.JOIN_SCRIPT]; k = next(i for i in range(len(b4)) if ops[i] != b4[i]); k -= ops[k][0] != 4 and 1; n = len(ops) - len(b4); check(n == 5 and ops[:k] + ops[k + n:] == b4, '전투 참가 훅은 다섯 연산만 더함')
     for pt, want in ((vm.N['pt'].index(C.PT), 1), (1, 0)):
         g = G(vm); e = g.foe(); vm.parties[e]['pt'] = pt; loc = {2: e, 16: 0}; vm.block(ops, k, k + n, loc, []); check(loc[16] == want, f'전투 참가 {pt}')
 

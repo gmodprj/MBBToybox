@@ -57,7 +57,7 @@ def scripts():
                            'call_script omcs_target_ok :l0', 'assign :l7 reg0',
                            'try_begin', f'eq :l1 {C.CMD_REGROUP}', *fget(':l8', S2, ':l5', C.A_PARTY), 'eq :l2 :l8', 'assign :l7 0', 'end_try', 'try_begin', f'is_between :l1 {C.CMD_SIEGE} {C.CMD_JOIN + 1}', *fget(':l8', S2, ':l5', C.A_PARTY), 'call_script omcs_sg_ok :l8 :l1 :l2', 'assign :l7 reg0', 'end_try',
                            'try_begin', 'eq :l7 0', *[x for j, k in enumerate((C.A_CMD, C.A_TARGET, C.A_RADIUS, A_KEY)) for x in fset(S2, ':l5', k, f':l{20 + j}')], 'assign :l4 7',
-                           ELSE, 'assign :l9 0', *[x for c, s in STATE_OF.items() for x in ('try_begin', f'eq :l1 {c}', f'assign :l9 {s}', 'end_try')], *fset(S2, ':l5', C.A_STATE, ':l9'), f'store_add :l10 {C0} :l0', A.log('cmd_order', ':l10', 0, 0),
+                           ELSE, 'assign :l9 0', *[x for c, s in STATE_OF.items() for x in ('try_begin', f'eq :l1 {c}', f'assign :l9 {s}', 'end_try')], *fset(S2, ':l5', C.A_STATE, ':l9'), f'store_add :l10 {C0} :l0', A.log('cmd_order', ':l10', 0, 0), 'call_script omcs_gw_act :l0',
                            *fget(':l8', S2, ':l5', C.A_PARTY), 'assign :l12 0', 'try_begin', f'is_between :l1 {C.CMD_SIEGE} {C.CMD_JOIN + 1}', 'eq :l21 :l2', 'assign :l12 1', 'end_try', 'try_begin', 'eq :l12 0', 'call_script omcs_sg_off :l8 :l20 :l21', 'end_try', *fset(S2, ':l5', 33, '0'), *fset(S2, ':l5', 34, '0'), *fset(S2, ':l5', 35, '0'), *fset(S2, ':l5', 37, '0'),
                            'party_set_slot :l8 4 0', 'call_script omcs_army_tick :l0 :l8', 'end_try', 'end_try', 'assign reg0 :l4']
     B['omcs_release'] = ['store_script_param_1 :l0', 'party_get_attached_to :l1 :l0', 'try_begin', 'ge :l1 0', 'party_detach :l0', 'end_try']

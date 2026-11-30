@@ -84,6 +84,8 @@ def extra(vm, n, a, v, loc):
         vm.shown = (ix(v(0)), v(1))
     elif n == 'create_mesh_overlay_with_item_id':
         ov = vm.next_ov; vm.next_ov += 1; vm.put(a[0], ov, loc); vm.overlays[ov] = [n, None, ix(v(1))]; vm.ovflag[ov] = 0
+    elif n == 'store_proficiency_level':
+        vm.put(a[0], vm.prof.get((ix(v(1)), v(2)), 0), loc)
     elif n == 'set_spawn_radius':
         pass
     elif n == 'party_set_marshall':

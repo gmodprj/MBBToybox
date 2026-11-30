@@ -55,7 +55,7 @@ def scripts():
         'store_script_param :l0 1', 'store_script_param :l1 2', *army_of(':l0', ':l2'), *fget(':l3', S2, ':l2', C.A_CMD), *fget(':l4', S2, ':l2', C.A_TARGET), *fget(':l5', S2, ':l2', A_SELF), f'store_add :l6 {C0} :l0', 'store_faction_of_party :l7 :l1', 'store_faction_of_party :l8 :l4', *fget(':l9', S2, ':l2', C.A_STATE), 'store_current_hours :l20',
         'call_script omcs_mode', 'assign :l10 reg0', 'assign :l11 1', 'try_begin', f'eq :l3 {C.CMD_SIEGE}', f'!eq :l10 {C.MODE_KING}', 'assign :l11 0', ELSE, f'gt :l10 {C.MODE_VASSAL}', 'assign :l11 0', 'end_try',
         # 함락: 포위나 강습에 붙어 있었으면 공로
-        'try_begin', 'eq :l7 :l8', 'try_begin', 'is_between :l9 6 8', *cmd_of(':l0', ':l12'), *fget(':l13', S1, ':l12', M.C_SIEGE), 'val_add :l13 1', *fset(S1, ':l12', M.C_SIEGE, ':l13'), *say('sg_won', A.MG), 'end_try', 'call_script omcs_order_stop :l0',
+        'try_begin', 'eq :l7 :l8', 'try_begin', 'is_between :l9 6 8', *cmd_of(':l0', ':l12'), *fget(':l13', S1, ':l12', M.C_SIEGE), 'val_add :l13 1', *fset(S1, ':l12', M.C_SIEGE, ':l13'), 'call_script omcs_loyal :l0 1', *say('sg_won', A.MG), 'end_try', 'call_script omcs_order_stop :l0',
         ELSE, 'eq :l11 0', 'call_script omcs_order_stop :l0', 'str_store_troop_name 1 :l6', f'display_message qstr_omcs_od_lost {A.RD}',
         ELSE, 'call_script omcs_release :l1', 'store_distance_to_party_from_party :l14 :l1 :l4', 'call_script omcs_sg_who :l4 :l7', 'assign :l15 reg0', 'assign :l16 reg1',
         # 포위가 풀렸거나 남의 포위가 됐으면 참여는 끝
@@ -76,7 +76,7 @@ def scripts():
         # 강습이 붙지 않았거나 물리쳐졌으면 처음부터
         'try_begin', f'party_slot_eq :l1 {ST} 1', f'party_set_slot :l1 {ST} 0', 'party_set_flags :l1 65536 0', *hold, 'try_begin', 'eq :l16 :l1', f'party_set_slot :l4 {AT} :l20', 'end_try', 'end_try',
         'try_begin', 'eq :l16 :l1', f'party_get_slot :l26 :l4 {AT}', 'val_add :l26 omcs_c_sg_hours', 'store_mul :l27 :l18 omcs_c_sg_assault', 'store_mul :l28 :l21 2',
-        'try_begin', '!ge :l28 :l22', *say('sg_lift', A.RD), 'call_script omcs_order_stop :l0',
+        'try_begin', '!ge :l28 :l22', *say('sg_lift', A.RD), 'call_script omcs_loyal :l0 9', 'call_script omcs_order_stop :l0',
         ELSE, 'ge :l20 :l26', 'ge :l21 :l27', *strike, *say('sg_go', A.MG), ELSE, *hold, 'end_try',
         # 다른 부대가 이끄는 포위: 그 부대가 강습하면 함께(플레이어의 강습은 전투 참가가 부른다)
         ELSE, 'assign :l29 0', 'try_begin', '!eq :l16 p_main_party', 'party_get_battle_opponent :l30 :l16', 'try_begin', f'party_slot_eq :l16 {ST} 1', 'assign :l29 1', ELSE, 'eq :l30 :l4', 'assign :l29 1', 'end_try', 'end_try',
