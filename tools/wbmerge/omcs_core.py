@@ -66,7 +66,7 @@ def scripts():
                          'try_begin', 'gt :l2 0', 'party_is_active :l2', 'party_get_template_id :l6 :l2', 'assign :l9 0', 'try_begin', f'eq :l6 {PT}', 'assign :l9 1', ELSE, 'eq :l6 pt_kingdom_hero_party', 'assign :l9 1', 'end_try', 'eq :l9 1', f'party_slot_eq :l2 {BORN_SLOT} :l3',
                          'party_get_num_companion_stacks :l7 :l2', 'gt :l7 0', 'party_stack_get_troop_id :l8 :l2 0', 'eq :l8 :l4', 'assign :l5 1', 'end_try',
                          'assign reg0 :l5', 'assign reg1 :l2']
-    B['omcs_order_clear'] = ['store_script_param_1 :l0', *addr(':l1', ':l0', AB, AW), *fget(':l5', S2, ':l1', A_PARTY), *fget(':l6', S2, ':l1', A_CMD), *fget(':l7', S2, ':l1', A_TARGET), *[x for k in (A_CMD, A_TARGET, A_RADIUS, A_STATE, 27, 14, 28, 29, 30, 33, 34) for x in fset(S2, ':l1', k, '0')],
+    B['omcs_order_clear'] = ['store_script_param_1 :l0', *addr(':l1', ':l0', AB, AW), *fget(':l5', S2, ':l1', A_PARTY), *fget(':l6', S2, ':l1', A_CMD), *fget(':l7', S2, ':l1', A_TARGET), *fget(':l10', S2, ':l1', 35), 'try_begin', 'eq :l10 1', *fget(':l11', S2, ':l1', 37), *fset(S2, ':l1', 36, ':l11'), 'end_try', *[x for k in (A_CMD, A_TARGET, A_RADIUS, A_STATE, 27, 14, 28, 29, 30, 33, 34, 35, 37) for x in fset(S2, ':l1', k, '0')],
                              'call_script omcs_army_ok :l0', 'try_begin', 'eq reg0 1', 'assign :l2 reg1', 'party_set_slot :l2 4 0', 'end_try', 'call_script omcs_sg_off :l5 :l6 :l7',
                              # 영주는 원본 AI가 다시 정하게 상태를 비운다
                              'try_begin', 'call_script omcs_army_ok :l0', 'eq reg0 1', 'assign :l2 reg1', *addr(':l8', ':l0', CB, CW), *fget(':l9', S1, ':l8', C_LORD), 'eq :l9 1', 'party_set_slot :l2 4 -1', 'party_set_slot :l2 5 -1', 'end_try']
@@ -147,11 +147,11 @@ def scripts():
         'call_script omcs_army_ok :l1', 'eq reg0 1', *addr(':l4', ':l1', CB, CW), *fget(':l5', S1, ':l4', C_LORD),
         'call_script omcs_sg_battle :l3', '!gt reg0 0', *fget(':l7', S2, ':l2', A_FLAG),
         # 영주: 명령이 있을 때만 OMCS가 움직이고(동결이면 명령을 거둔다), 없으면 원본 AI에 맡긴다
-        'try_begin', 'eq :l5 1', *fget(':l8', S2, ':l2', A_CMD), 'call_script omcs_ld_lost', 'assign :l9 reg0', 'try_begin', 'eq :l9 1', 'call_script omcs_lord_release :l1', ELSE, 'gt :l8 0', 'try_begin', '!eq :l0 0', 'call_script omcs_order_clear :l1', ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try', 'end_try', ELSE, 'call_script omcs_fac_sync :l1 :l3',
+        'try_begin', 'eq :l5 1', *fget(':l8', S2, ':l2', A_CMD), 'call_script omcs_ld_lost', 'assign :l9 reg0', 'try_begin', 'eq :l9 1', 'call_script omcs_lord_release :l1', ELSE, 'gt :l8 0', 'try_begin', '!eq :l0 0', *fset(S2, ':l2', 35, '0'), 'call_script omcs_order_clear :l1', ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try', 'end_try', ELSE, 'call_script omcs_fac_sync :l1 :l3',
         'try_begin', '!eq :l0 0', 'try_begin', f'!ge :l7 {FLAG_FROZEN}', f'val_add :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'end_try', 'call_script omcs_go_home :l3',
         ELSE, f'ge :l7 {FLAG_FROZEN}', f'val_sub :l7 {FLAG_FROZEN}', *fset(S2, ':l2', A_FLAG, ':l7'), 'party_set_ai_behavior :l3 0', 'party_set_ai_initiative :l3 100',
         ELSE, 'call_script omcs_army_tick :l1 :l3', 'end_try', 'end_try',
-        'end_try', 'call_script omcs_ai_tick']
+        'end_try', 'try_begin', 'eq omcs_frozen 0', 'call_script omcs_gr_tick', 'end_try', 'call_script omcs_ai_tick']
     B['omcs_go_home'] = [
         'store_script_param_1 :l0', 'store_faction_of_party :l1 :l0', f'store_faction_of_party :l2 {SH}', 'store_relation :l3 :l1 :l2', f'assign :l4 {SH}',
         'try_begin', '!eq :l1 :l2', '!ge :l3 0', 'assign :l5 9999999',

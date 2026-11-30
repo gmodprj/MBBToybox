@@ -2,7 +2,7 @@
 
 Nov 29, 2026 · @claude
 
-`OMCS_01_DESIGN.md`를 구현하는 순서다. 단계 번호는 OSO(P0~P21)에 이어진다. **상태: 2026-11-30 설계·B1~B22 승인("UI 수정 후 P22 진행"). P22 완료(`OMCS_02_SPIKE.md`), P23 완료(`OMCS_03_RANGES.md`), P24 완료(`OMCS_04_BASE.md`), P25 완료(`OMCS_05_COMMANDERS.md`), P26 완료(`OMCS_07_ARMIES.md`), P28 완료(`OMCS_08_ORDERS.md`), P29 완료(`OMCS_09_AI.md`), P27 완료(`OMCS_10_GEAR.md`), P30 완료(`OMCS_11_SIEGE.md`), P32 완료(`OMCS_12_LORDS.md`), 다음은 P31 또는 P33.** 화면은 A120~A122(글자 버튼 금지, 글자 상자, 원본 팝업, 파티 화면식 목록 줄)을 따른다.
+`OMCS_01_DESIGN.md`를 구현하는 순서다. 단계 번호는 OSO(P0~P21)에 이어진다. **상태: 2026-11-30 설계·B1~B22 승인("UI 수정 후 P22 진행"). P22 완료(`OMCS_02_SPIKE.md`), P23 완료(`OMCS_03_RANGES.md`), P24 완료(`OMCS_04_BASE.md`), P25 완료(`OMCS_05_COMMANDERS.md`), P26 완료(`OMCS_07_ARMIES.md`), P28 완료(`OMCS_08_ORDERS.md`), P29 완료(`OMCS_09_AI.md`), P27 완료(`OMCS_10_GEAR.md`), P30 완료(`OMCS_11_SIEGE.md`), P32 완료(`OMCS_12_LORDS.md`), P31 완료(`OMCS_13_GROUPS.md`), 다음은 P33.** 화면은 A120~A122(글자 버튼 금지, 글자 상자, 원본 팝업, 파티 화면식 목록 줄)을 따른다.
 
 ## 1. 공통 규칙
 

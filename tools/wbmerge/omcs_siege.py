@@ -102,4 +102,4 @@ def scripts():
 
 NAMES = ['omcs_sg_def', 'omcs_sg_att', 'omcs_sg_who', 'omcs_sg_ok', 'omcs_sg_off', 'omcs_sg_run', 'omcs_sg_scan', 'omcs_sg_auto', 'omcs_sg_check', 'omcs_sg_battle']
 TEXTS = [('sg_won', '{s1}: {s2} 함락에 공을 세웠습니다.'), ('sg_begin', '{s1}: {s2}의 포위를 시작했습니다.'), ('sg_wait', '{s1}: {s2} 앞에서 기다립니다. (전투력 {reg1}, 포위에 필요 {reg2})'), ('sg_go', '{s1}: {s2}에 강습을 시작합니다.'), ('sg_lift', '{s1}: 승산이 없어 {s2}의 포위를 풉니다.'), ('sg_end', '{s1}: {s2}의 공성전이 끝났습니다.'), ('sg_auto', '{s1}: {s2} 공성에 나섭니다.'),
-         ('cfg_siege', '공성')]
+         ('cfg_siege', '공성과 작전 그룹')]

@@ -430,7 +430,7 @@ class VM:
             elif n == 'store_character_level':
                 self.put(a[0], self.level.get(self.ix(v(1)), 0), loc)
             elif n == 'store_skill_level':
-                self.put(a[0], self.skill.get(v(1), 0), loc)
+                self.put(a[0], getattr(self, "skill_of", {}).get((self.ix(v(2)), v(1)), self.skill.get(v(1), 0)), loc)
             elif n == 'store_troop_gold':
                 self.put(a[0], self.gold, loc)
             elif n == 'troop_remove_gold':

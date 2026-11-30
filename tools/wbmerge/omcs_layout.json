@@ -125,6 +125,17 @@
   "omcs_ld_page",
   "omcs_ld_sel",
   "omcs_ld_back",
-  "omcs_ld_flt"
+  "omcs_ld_flt",
+  "omcs_c_gr_skill",
+  "omcs_c_gr_wait",
+  "omcs_gr_sel",
+  "omcs_gp_page",
+  "omcs_gr_mem",
+  "omcs_gr_mode",
+  "omcs_gr_new",
+  "omcs_gr_back",
+  "omcs_co_sel",
+  "omcs_co_grp",
+  "omcs_co_scan"
  ]
 }
