@@ -64,3 +64,6 @@ SCREENS = [SCREEN]
 
 def presentations(mesh):
     return [presentation(mesh)]
+
+
+ICONS = ['crown', 'crisis', 'hourglass', 'ruin', 'prisoner', 'castle', 'swords', 'peace', 'skull', 'target', 'calendar', 'map', 'prev', 'next', 'knight', 'scales']

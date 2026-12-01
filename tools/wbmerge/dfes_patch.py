@@ -20,6 +20,7 @@ import dfes_data as D  # noqa: E402
 import dfes_scripts as DS  # noqa: E402
 import dfes_ui as DU  # noqa: E402
 import dfes_sites as DP  # noqa: E402
+import ui_icons  # noqa: E402
 
 BASE, CAMP_MENU, CAMP_BEFORE = 2700, 'menu_camp_action', 'mno_omcs_camp'
 TROOPS = D.VASSALS + [D.S]
@@ -47,6 +48,7 @@ def build(src, out, update=False):
     for f in os.listdir(src):
         if f.endswith('.txt'):
             shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
+    ui_icons.write(src, out, DU.ICONS, 'ic_dfes', ('sheet5.jpg',), 4, 4)      # meshes.txt 끝, Resource/ic_dfes.brf, Textures/ic_dfes.dds, module.ini
     DP.check_kin(read_lines(os.path.join(src, 'factions.txt')), N)
     rows, changed = DR.convert(src, out, update)
     path = lambda f: os.path.join(out, f)  # noqa: E731
@@ -138,7 +140,7 @@ def build(src, out, update=False):
     def pres(L):
         if int(L[1]) != len(N['prsnt']):
             raise PortError('presentations.txt 개수')
-        mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(os.path.join(src, 'meshes.txt')) if x.startswith('mesh_'))}
+        mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
         L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(DU.SCREENS)))
         for nm, scr in zip(DU.SCREENS, DU.presentations(mesh), strict=True):
             L = L + ['', f'{nm} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
