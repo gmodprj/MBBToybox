@@ -46,6 +46,12 @@ def extra(vm, n, a, v, loc):
         vm.tskill[(ix(v(0)), a[1] & 0xFFFFFF)] = v(2)
     elif n in ('troop_set_attribute_points', 'troop_set_skill_points', 'troop_set_proficiency_points'):
         vm.points[(ix(v(0)), n)] = v(1)
+    elif n == 'store_troop_health':
+        t = ix(v(1)); vm.put(a[0], getattr(vm, 'health', {}).get(t, 0 if t in vm.hurt else 100), loc)
+    elif n == 'troop_set_health' and ix(v(0)) in getattr(vm, 'hurt', ()):      # 15% 미만이면 부상
+        vm.health[ix(v(0))] = v(1)
+        if v(1) >= 15:
+            vm.hurt.discard(ix(v(0)))
     elif n == 'troop_set_health' or n == 'troop_set_auto_equip':
         vm.auto[ix(v(0))] = v(1)
     elif n == 'troop_get_xp':
