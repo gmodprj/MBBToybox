@@ -170,11 +170,13 @@ def scripts(banner0):
                          'str_store_faction_name_link 1 :l4', news('n_extinct', D.COLOR_BAD), 'call_script dfes_sweep :l0']
     # ---- 하루 정리 <k>: 쇠퇴 35%, 멸망 전부
     B['dfes_sweep'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', FAC), *get(':l5', ':l3', STATE),
-                       *iff(f'ge :l5 {DECLINE}', 'try_for_parties :l6', 'gt :l6 p_spawn_points_end', 'party_is_active :l6', 'store_faction_of_party :l7 :l6', 'eq :l7 :l4', 'party_get_template_id :l8 :l6', 'is_between :l8 pt_sea_raider_army pt_refugees', '!is_between :l8 pt_player_merc_mettenheim pt_ren_knights',
+                       *iff(f'ge :l5 {DECLINE}', 'try_for_parties :l6', 'gt :l6 p_spawn_points_end', 'party_is_active :l6', 'store_faction_of_party :l7 :l6', 'eq :l7 :l4', 'party_get_template_id :l8 :l6', 'or:is_between :l8 pt_sea_raider_army pt_refugees', f'eq :l8 {HERO_PT}', '!is_between :l8 pt_player_merc_mettenheim pt_ren_knights',
                             'party_get_attached_to :l9 :l6', '!ge :l9 0', 'party_get_battle_opponent :l10 :l6', '!ge :l10 0', 'store_distance_to_party_from_party :l11 :l6 p_main_party', 'ge :l11 8', 'store_random_in_range :l12 0 100', f'or:eq :l5 {EXTINCT}', '!ge :l12 35', 'remove_party :l6', 'end_try')]
     # ---- 국가 유지 <k>: 국왕, 영웅 신분, 주인 없는 거점
     B['dfes_keep'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', FAC), *get(':l5', ':l3', NH), *get(':l6', ':l3', FIELD), *get(':l7', ':l3', V), f'store_add :l8 :l7 {N_VAS}',
                       *loop(':l9', 0, ':l5', *arr(':l10', ':l3', H, ':l9'), *arr(':l11', ':l3', PT, ':l9'), 'eq :l6 0', 'party_template_slot_eq :l11 6 0', '!troop_slot_eq :l10 2 2', 'call_script dfes_hero_party :l0 :l9', 'assign :l12 reg0', 'call_script dfes_appoint :l10 :l0 :l12'),
+                      # 플레이어가 풀어 준 영웅(원본 보석·장비 대화는 포로 칸을 지우지 않는다)
+                      *loop(':l9', 0, ':l5', *arr(':l10', ':l3', H, ':l9'), 'eq :l6 0', 'troop_slot_eq :l10 2 2', 'troop_slot_eq :l10 8 p_main_party', 'party_count_prisoners_of_type :l12 p_main_party :l10', '!gt :l12 0', 'troop_set_slot :l10 8 -1', 'troop_set_slot :l10 10 -1'),
                       'faction_get_slot :l13 :l4 11', 'assign :l14 1', *iff('gt :l13 0', 'troop_slot_eq :l13 2 2', 'store_faction_of_troop :l15 :l13', 'eq :l15 :l4', 'assign :l14 0'), *iff('eq :l14 1', 'call_script dfes_king :l0 -1'),
                       *loop(':l16', P0, P1, 'store_faction_of_party :l17 :l16', 'eq :l17 :l4', '!party_slot_eq :l16 7 trp_player', 'party_get_slot :l18 :l16 7', '!gt :l18 0',
                             # 거점이 가장 적은 영웅·가신에게

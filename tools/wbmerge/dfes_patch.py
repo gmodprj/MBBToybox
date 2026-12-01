@@ -124,7 +124,7 @@ def build(src, out, update=False):
             hook(n, tail('call_script dfes_load'))
         hook('unique_hero_can_spawn', tail('call_script dfes_spawn_ok :l0'))
         hook('signature_repression_for_death_and_defeat', tail('call_script dfes_dead :l0'))
-        hook('omcs_tick', lambda ops: ops + asm(['call_script dfes_tick'], 'tick'))
+        hook('omcs_tick', lambda ops: asm(['call_script dfes_tick'], 'tick') + ops)
 
         def sim(ops):
             sf = DR.OPC['store_faction_of_party']

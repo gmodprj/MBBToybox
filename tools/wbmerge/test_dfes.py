@@ -432,6 +432,12 @@ def game(vm):
     vm.parties[y]['battle'] = 5
     g.tick(24)
     check(vm.parties[x].get('active', True) and vm.parties[y].get('active', True), '정리 제외')
+    g = G(vm)
+    g.put(A, D.STATE, D.EXTINCT)
+    x = g.party(A, 0)
+    vm.parties[x]['pt'] = vm.N['pt'].index('pt_kingdom_hero_party')
+    g.tick(24)
+    check(not vm.parties[x].get('active', True), '멸망: 영주 틀 부대도 정리')
     # 이단: 아이그림·세 예언자는 플레이어가 무찌르면 사망
     g = G(vm)
     ps = [g.party(E, 0), g.party(E, 1)]
@@ -457,6 +463,15 @@ def game(vm):
     g.lose(g.t0)
     g.tick()
     check(vm.parties[g.main]['pris'].get(g.hero(J, 1)) == 1 and g.get(J, D.STATE) == 0, '재중립화해도 플레이어의 포로는 그대로')
+    g = G(vm)
+    ps = [g.party(J, 0)]
+    vm.parties[g.main]['pris'] = {g.hero(J, 1): 1}
+    g.take(J, ps[0], g.t0)
+    g.tick()
+    check(vm.tslots[(g.hero(J, 1), 8)] == g.main, '잡혀 있는 동안')
+    vm.parties[g.main]['pris'] = {}
+    g.tick()
+    check(vm.tslots[(g.hero(J, 1), 8)] == -1 and vm.tslots[(g.hero(J, 1), 10)] == -1, '플레이어가 풀어 준 영웅')
     # 플레이어 왕국에서 빼앗음
     for own, kk in ((14, 14), (16, 16)):
         g = G(vm)
@@ -549,6 +564,89 @@ def game(vm):
     vm.s('dfes_day', 7)
     vm.run('dfes_load')
     check(g.get(J, D.STATE) == 1 and vm.g('dfes_day') == 7 and vm.tslots[(g.vas(J), 2)] == 2, '다시 열기')
+    # 되돌리기의 세부: 더러운 초깃값에서 시작해 남는 것이 없는지
+    g = G(vm)
+    F = g.F(J)
+    for q in (8, 4, 5, 64):
+        vm.fslots[(F, q)] = 77
+    for kk in range(14, 20):
+        vm.fslots[(kk, 120 + F - 14 + 2400)] = vm.fslots[(F, 106 + kk)] = 9
+    vm.tslots.update({(g.vas(J), 55): 5})
+    ps = [g.party(J, 0), g.party(J, 1)]
+    vm.party_fac[ps[1]] = 2
+    for i in range(3):
+        g.put(J, D.TGT + i, 55)
+    vm.roll = 33
+    g.take(J, ps[0], g.t0)
+    check([vm.fslots[(F, q)] for q in (8, 4, 5, 64)] == [-1, 0, -1, -1] and vm.fslots[(15, 120 + F - 14 + 2400)] == 0 and vm.fslots[(F, 121)] == 0 and vm.tslots[(g.vas(J), 55)] == 0, '건국: 값 초기화')
+    check([g.get(J, D.TGT + i) for i in range(3)] == [0, 0, 0] and g.get(J, D.ROB) == 15 and vm.party_fac[ps[1]] == F and vm.tslots[(g.vas(J), 48)] == 33 == vm.tslots[(g.vas(J), 49)], '건국: 기록')
+    check([vm.tslots[(g.vas(J, i), 10)] > 0 for i in range(4)] == [True, True, False, False], '건국: 가신 둘만 부대')
+    vp = vm.tslots[(g.vas(J), 10)]
+    vm.tslots[(g.vas(J, 3), 8)] = g.c0
+    vm.parties[g.c0]['pris'] = {g.vas(J, 3): 1}
+    for kk in range(15, 20):
+        for b in (120, 130):
+            vm.fslots[(F, b + kk - 14)] = 9
+        for b in (2520, 2730, 2940):
+            vm.fslots[(kk, b + F - 14)] = 9
+    vm.parties[ps[0]]['att'] = g.t0
+    vm.parties[ps[0]]['slots'][4] = vm.parties[ps[0]]['slots'][5] = 3
+    vm.day = 150
+    g.lose(g.t0)
+    g.tick()
+    check([vm.fslots[(F, q)] for q in (8, 4, 11, 21)] == [-1, 0, 0, 0] and g.get(J, D.LDAY) == 150, '재중립: 세력 값')
+    check(not any(vm.fslots[(F, b + kk - 14)] for kk in range(15, 20) for b in (120, 130)) and not any(vm.fslots[(kk, b + F - 14)] for kk in range(15, 20) for b in (2520, 2730, 2940)), '재중립: 외교 배열')
+    check(not vm.parties[vp].get('active', True) and vm.tslots[(g.vas(J), 10)] == -1 and vm.tslots[(g.vas(J, 3), 8)] == -1 and not vm.parties[g.c0]['pris'] and vm.tslots[(g.hero(J), 28)] == 0, '재중립: 가신 부대·포로')
+    check('att' not in vm.parties[ps[0]] and [vm.parties[ps[0]]['slots'][q] for q in (4, 5)] == [0, -1], '재중립: 영웅 부대')
+    # 가신이 포로로 플레이어에게 있으면 놓인다, 전투 중인 가신 부대는 없애지 않는다
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    vp = vm.tslots[(g.vas(J), 10)]
+    vm.parties[vp]['battle'] = 5
+    vm.parties[g.main]['pris'] = {g.vas(J, 2): 1}
+    vm.tslots[(g.vas(J, 2), 8)] = g.main
+    g.lose(g.t0)
+    g.tick()
+    check(vm.parties[vp].get('active', True) and vm.parties[vp]['slots'][0] == 0 and not vm.parties[g.main]['pris'] and vm.tslots[(g.vas(J, 2), 8)] == -1, '가신: 전투 중·플레이어의 포로')
+    # 거점 나누기
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    for i in range(6):
+        vm.party_fac[g.t0 + i] = g.F(J)
+    g.tick()
+    own = [vm.parties[g.t0 + i]['slots'][7] for i in range(6)]
+    check(len(set(own)) == 6 and all(o > 0 for o in own), f'거점을 고르게 나눔 {own}')
+    # 문화권 기록은 되돌린 뒤 지워진다(다른 문화권이 되어도 옛 값으로 돌아가지 않음)
+    g = G(vm)
+    g.vill = {g.t0: [g.v0]}
+    g.take(J, g.party(J, 0), g.t0)
+    g.tick()
+    g.lose(g.t0)
+    g.tick()
+    vm.parties[g.v0]['slots'].update({61: 16, 19: 8})
+    g.tick()
+    check([vm.parties[g.v0]['slots'][q] for q in (61, 19)] == [16, 8], '문화권 기록 지움')
+    # 플레이어 거점 포위 알림
+    for own, fac, want in ((0, 15, 1), (-1, 14, 1), (-1, 15, 0)):
+        g, p = aim()
+        vm.relation[(g.F(J), fac)] = -20
+        vm.party_fac[g.t0] = fac
+        vm.parties[g.t0]['slots'][7] = own
+        vm.pos[p] = vm.pos[g.t0] + 2
+        g.tick()
+        check(sum(a[0] == 'add_notification_menu' for a in vm.asked) == want, f'포위 알림 {own} {fac}')
+    g, p = aim()
+    vm.parties[p]['beh'] = 1
+    vm.parties[g.t0]['slots'][54] = 77
+    vm.roll = 99
+    g.tick()
+    check(vm.parties[p]['beh'] == 2, '포기하면 순찰')
+    g, p = aim()
+    vm.pos[p] = vm.pos[g.t0] + 2
+    vm.strength[p] = 100
+    vm.roll = 99
+    g.tick()
+    check(vm.parties[p]['beh'] == 2, '약하면 순찰')
     # 설정 기본값
     vm.run('dfes_reset')
     check(vm.g('dfes_day') == 60 and vm.g('dfes_on') == 1, '기본값 버튼')
