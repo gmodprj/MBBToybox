@@ -63,7 +63,7 @@ def patch(d):
             'party_stack_get_num_wounded party_stack_get_num_upgradeable party_stack_set_num_upgradeable '
             'party_remove_members store_troop_gold troop_remove_gold set_trigger_result store_script_param_1 '
             'troop_set_attribute troop_set_proficiency troop_set_skill store_attribute_level store_proficiency_level '
-            'store_skill_level party_get_free_companions_capacity store_party_size str_contains val_min').split()
+            'store_skill_level party_get_free_companions_capacity store_party_size party_get_num_companions str_contains val_min').split()
     missing = [n for n in need if n not in o]
     if missing:
         raise SystemExit(f'연산 번호 없음: {missing}')

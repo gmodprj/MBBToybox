@@ -1440,7 +1440,7 @@ def build_recruit(o, c, recruit_id, main_id):
         op('store_mul', L(7), L(0), R_STRIDE), op('val_add', L(7), R_BASE), op('troop_get_slot', L(8), D, L(7)),
         op('party_get_free_companions_capacity', L(9), party),
         op('store_troop_gold', L(10), c['player']),
-        op('store_party_size', L(11), party),
+        op('party_get_num_companions', L(11), party),
         *k.frame(),
         op('try_begin'), op('eq', L(2), 0),
         *k.rule(310, 92, 2, 578), *k.card(334, 496, 620, 156),

@@ -28,7 +28,7 @@ def with_status(o, c, load, event):
     show = [(o['str_store_troop_name'], 15, holder),
             (o['try_begin'],), (NEG | o['str_is_empty'], 15),
             (o['create_text_overlay'], local(70), q['status_line'], 0),
-            (o['position_set_x'], 1, 15), (o['position_set_y'], 1, 708), (o['overlay_set_position'], local(70), 1),
+            (o['position_set_x'], 1, 40), (o['position_set_y'], 1, 706), (o['overlay_set_position'], local(70), 1),
             (o['position_set_x'], 1, 800), (o['position_set_y'], 1, 800), (o['overlay_set_size'], local(70), 1),
             (o['str_store_string'], 15, q['blank']), (o['troop_set_name'], holder, 15),
             (o['try_end'],)]

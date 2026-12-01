@@ -317,7 +317,7 @@ class VM:
                 self.stats[(v(0), 's', v(1))] = v(2)
             elif n == 'party_get_free_companions_capacity':
                 self.put(a[0], self.capacity, loc)
-            elif n == 'store_party_size':
+            elif n == 'party_get_num_companions':      # 포로는 세지 않는다(store_party_size는 포로까지 세서 모집 확인창이 틀렸다, 2026-12-01)
                 self.put(a[0], sum(st[1] for st in self.stacks), loc)
             elif n == 'store_troop_gold':
                 self.put(a[0], self.gold, loc)
