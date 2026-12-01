@@ -1,7 +1,6 @@
 """OMCS P28 게임 내 판정(17단계 출력에 임시 메뉴, 정식 빌드에 넣지 않음). 사용: py -I -X utf8 omcs_probe6.py <17단계 출력> <새 폴더>
 야영 메뉴에 'OMCS 판정'. 세이브 p23(지휘관 4명). 결과는 omcsprobe6.json."""
 import os
-import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,6 +9,7 @@ from port_items import split_tail, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 import omcs_core as C  # noqa: E402
+from omcs_probe_kit import Q, q, Out  # noqa: E402,F401
 import omcs_army as A  # noqa: E402
 import omcs_order as D  # noqa: E402
 
@@ -39,13 +39,7 @@ t(['assign omcs_od_cmd 5', 'call_script omcs_od_list 2', 'assign :l51 reg0', f't
 t(['call_script omcs_validate', 'assign :l51 reg0', 'call_script omcs_order_set 2 13 0 0', 'assign :l52 reg0', *st(2), 'assign :l70 :l51', 'assign :l71 :l52', 'assign :l72 :l61', 'assign :l73 :l62', 'assign :l74 :l63', 'assign :l75 :l64', f'store_distance_to_party_from_party :l76 :l60 {SH}', 'call_script omcs_refuge :l60', 'assign :l77 reg0', 'store_distance_to_party_from_party :l78 :l60 :l77'], ['eq :l51 0', 'eq :l52 0', 'assign :l79 0', 'try_begin', 'ge :l76 2', 'eq :l72 1', 'eq :l73 :l77', 'eq :l74 -1', 'eq :l75 13', 'assign :l79 1', ELSE, '!ge :l76 2', 'eq :l74 :l77', 'eq :l75 0', 'assign :l79 1', 'end_try', 'eq :l79 1'])      # 10 긴급 후퇴(요새 앞이라 바로 안으로)
 t(['call_script omcs_order_stop 1', *st(1)], ['eq :l61 0', 'eq :l64 0', 'party_slot_eq :l60 4 0'])                                                             # 11 취소
 t([*party(1, ':l1'), 'assign omcs_od_cmd 8', 'call_script omcs_od_list 2', 'assign :l51 reg0', 'call_script omcs_order_set 2 8 :l1 0', 'assign :l52 reg0', *st(2)], ['ge :l51 2', 'eq :l52 0'])      # 12 합류
-N = load_names(sys.argv[1]); Q = []
-
-
-def q(s):
-    if s not in Q:
-        Q.append(s)
-    return f'qstr_omcsq_{Q.index(s)}'
+N = load_names(sys.argv[1])
 
 
 def rec(**kv):
@@ -65,16 +59,7 @@ kill = [f'troop_get_slot :l0 {S3} 1100', 'try_begin', 'gt :l0 0', 'party_is_acti
 OPTS = [('auto', '1. 자동', auto), ('follow', '2. 추종', follow), ('foe', '3. 나를 쫓는 적', foe), ('hunt', '4. 사냥', hunt), ('move', '5. 성으로 이동', move), ('stat', '6. 상태 기록', stat), ('kill', '7. 적 치우기', kill)]
 src, out = sys.argv[1], sys.argv[2]
 assert os.sep + 'modules' + os.sep not in os.path.abspath(out).lower() + os.sep
-os.makedirs(out)
-for f in os.listdir(src):
-    if f.endswith('.txt'):
-        shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
-amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}; amod.N['menu'] += ['menu_omcsq']; amod.N['qstr'] += [f'qstr_omcsq_{i}' for i in range(len(Q))]
-blk = lambda L, w: ' '.join(block_tokens(assemble(L, amod, w)))  # noqa: E731
-
-
-def edit(f, fn):
-    L, n = split_tail(read_lines(os.path.join(out, f))); write_lines(os.path.join(out, f), fn(L) + [''] * max(n, 1))
+O_ = Out(src, out, N); amod, blk, edit, strings = O_.amod, O_.blk, O_.edit, O_.strings
 
 
 def menus(L):
@@ -82,10 +67,6 @@ def menus(L):
     o = lambda a, b, c: f'mno_omcsq_{a} 0 {txt("{!}OMCS판정 " + b)} {blk(c, a)} . '  # noqa: E731
     L += [f'menu_omcsq {h[1]} {txt("{!}OMCS 판정")} {h[3]} 0 {len(OPTS) + 1}', ' ' + ''.join(o(*x) for x in OPTS) + o('out', '지도로', ['change_screen_map'])]
     L[i] = L[i][:L[i].rfind(h[-1])] + str(int(h[-1]) + 1); L[i + 1] = ' ' + o('go', '메뉴', ['jump_to_menu menu_omcsq']) + L[i + 1].lstrip(); return L
-
-
-def strings(L):
-    L[0] = L[0].replace(L[0].strip(), str(int(L[0]) + len(Q))); return L + [f'qstr_omcsq_{i} {txt(s)}' for i, s in enumerate(Q)]
 
 
 edit('menus.txt', menus); edit('quick_strings.txt', strings)

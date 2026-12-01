@@ -32,7 +32,7 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'uisst_base_txt')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'rv11', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
 CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt'}
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
@@ -688,8 +688,8 @@ def vm_tests(out):
     texts = [o[1] for o in vm.overlays.values() if o[0] == 'create_text_overlay']
     buttons = [o[1] for o in vm.overlays.values() if o[0] == 'create_game_button_overlay']
     check(vm.duration == 999999, '본부 화면 지속 시간')
-    want = [f'{vm.N["fac"][kf]} 기사단장', '기사단 자금 12345 디나르', '주둔군 410/600명', '기사 trp_lion_knight, 하사관 trp_lion_squire',
-            '변환 원본: 기사 <- trp_sarleon_knight, 하사관 <- trp_sarleon_manatarms', '관리인 순찰대 2/3개', '시설 상태: 정상']
+    want = [f'{vm.N["fac"][kf]} 기사단장', '기사단 자금 12345 디나르', '주둔군 410/600명', '기사: trp_lion_knight / 하사관: trp_lion_squire',
+            '변환 원본: 기사 <- trp_sarleon_knight, 하사관 <- trp_sarleon_manatarms', '관리인 순찰대: 2/3개', '시설 상태: 정상']
     for w in want:
         check(w in texts, f'본부 문구 없음: {w}')
     ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
@@ -1285,8 +1285,8 @@ def vm_p5_tests(out, cfg):
         return [o[1] for o in vm.overlays.values() if o[1]]
     setup(); vm.ops(P[O.HQ][0]); vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + 23)]); check(vm.opened[-1:] == [O.FACILITY], '본부 시설 버튼')
     setup(); vm.s('oso_fc_sel', idx['training']); vm.s('oso_confirm', 0); txts = load()
-    rows = [t for t in txts if '등급' in t and '(최대' in t]
-    check(len(rows) == 12 and '무기고: 0등급 미건설 (최대 3)' in rows and '군사 본부: 0등급 미건설 (최대 5)' in rows and '지휘관 숙소: 0등급 미건설 (최대 3)' in rows and '병영: 1등급 기본 (최대 5)' in rows and '훈련장: 0등급 미건설 (최대 5)' in rows, f'시설 줄 {rows}')
+    rows = [t for t in txts if re.search(r'등급 \(', t) and '/' in t]
+    check(len(rows) == 12 and '무기고: 0/3등급 (미건설)' in rows and '군사 본부: 0/5등급 (미건설)' in rows and '지휘관 숙소: 0/3등급 (미건설)' in rows and '병영: 1/5등급 (기본)' in rows and '훈련장: 0/5등급 (미건설)' in rows, f'시설 줄 {rows}')
     check('훈련장 - 0등급 미건설' in txts and '현재: 효과 없음' in txts and any(t.startswith('다음: 매일 주둔군 훈련 경험치 300') for t in txts)
           and '다음 등급 비용 15000 디나르, 기간 7일' in txts and '주간 유지비 +400 디나르' in txts and '진행 중인 공사 없음 (한 번에 하나만 건설)' in txts, f'상세 {txts}')
     check(ov(fs(10)) != -1 and ov(fs(11)) == -1, '건설 버튼만')
@@ -2718,10 +2718,10 @@ def vm_p19_tests(src, out, cfg):
               and all(r_ in tx for r_ in rows), f'R9 {lv}등급 x {per} 정지 {susp}: {tx[:7]}')
         check((note in tx) == bool(susp), f'R9 정지 안내 {lv} {susp}'); clean(f'R9 기사단 순찰대 {lv}등급 정지 {susp}')
         if susp and note in tx:
-            ys = [605, at(note)[0][1], *[at(r_)[0][1] for r_ in rows], 432]
-            check(col(note) == [RED] and at(note)[0][0] == 60 and min(x - y for x, y in zip(ys, ys[1:])) >= 28, f'R9 붉은 글씨·간격 {ys} {col(note)}')
+            ys = [at(note)[0][1], 608, *[at(r_)[0][1] for r_ in rows], 432]
+            check(col(note) == [RED] and at(note)[0] == (460, 640) and min(x - y for x, y in zip(ys, ys[1:])) >= 28, f'R9 붉은 글씨·간격 {ys} {col(note)}')
         elif not susp:
-            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (562, 520, 478)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
+            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (568, 529, 490)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
         # 편성 조건은 그대로: 정지가 아니고 허용 수 안일 때만 편성 버튼
         vm.run('oso_op_allowed'); check(vm.regs[0] == (0 if susp else n_), f'R9 허용 수 {vm.regs[0]}')
         for k in range(3):
@@ -2769,7 +2769,7 @@ def vm_p19_tests(src, out, cfg):
 
     # R13 하루 비용 상한의 현재 값
     setup(training=1, school=3); vm.s('oso_ap_cap', 5000); tx = load(O.TRAINING); cap = ov(O.TR_UI + 13)
-    check(cap in vm.overlays and vm.overlays[cap][1] == '현재 5000 디나르' and vm.ovpos[cap] == (560, 320), f'R13 현재 값 {cap} {tx}'); clean('R13')
+    check(cap in vm.overlays and vm.overlays[cap][1] == '현재 5000 디나르' and vm.ovpos[cap] == (560, 254), f'R13 현재 값 {cap} {tx}'); clean('R13')
     others = snap(cap)
     for x, want in ((12000, 12000), (0, 0), (5 * 10 ** 6, 10 ** 6)):
         vm.opened = []; vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 6), x)
@@ -2830,7 +2830,7 @@ def vm_p19_tests(src, out, cfg):
     setup(); vm.s('oso_rc_qty', 1); load(O.RECRUIT); vm.opened = []; vm.ops(P[O.RECRUIT][2], ov(44), 7)
     check(vm.g('oso_rc_qty') == 7 and vm.opened == [] and vm.overlays[ov(44)][1] == '7' and vm.overlays[ov(58)][1].startswith('합계 '), 'A120 모집 수량: 화면을 다시 열지 않음')
     setup(); hq_cat(vm, 9); tx = load(O.HQ); clean('R15 본부')
-    check('관리인 순찰대 0/3개' in tx and {'관리인 순찰대', '기사단 순찰대'} <= set(tx) and not bare(tx), f'R15 본부 {tx}')
+    check('관리인 순찰대: 0/3개' in tx and {'관리인 순찰대', '기사단 순찰대'} <= set(tx) and not bare(tx), f'R15 본부 {tx}')
     for n_ in (0, 3):
         setup(); t1 = N['p'].index('p_town_1')
         for k in range(n_):
