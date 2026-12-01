@@ -14,7 +14,7 @@ sys.path.insert(0, HERE)
 from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens, TAG_SHIFT  # noqa: E402
 from port_items import split_tail, PortError, KINDS  # noqa: E402
 from pf_settings import txt, font_ok  # noqa: E402
-from pf_hooks import assemble  # noqa: E402
+from pf_hooks import assemble, sym  # noqa: E402
 import dfes_ranges as DR  # noqa: E402
 import dfes_data as D  # noqa: E402
 import dfes_scripts as DS  # noqa: E402
@@ -101,6 +101,7 @@ def build(src, out, update=False):
     amod.N['script'] += DS.NAMES
     amod.N['qstr'] += [f'qstr_dfes_{k}' for k, _ in TEXTS]
     amod.N['prsnt'] += [DU.SCREEN]
+    sym_ = lambda o: sym(o, amod.N, amod.kinds)  # noqa: E731
     asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
     blk = lambda L_, w: ' '.join(block_tokens(asm(L_, w)))  # noqa: E731
     banner0 = f'{(15 << TAG_SHIFT) | (N["spr"].index("spr_banner_a") + 150)}'
@@ -133,6 +134,21 @@ def build(src, out, update=False):
         hook('add_notification_menu', notice)
         # 관계를 '맞추는' 원본 스크립트에는 Pendor Tweaks의 변화 배율을 곱하지 않는다(목표값을 넘는다)
         hook('set_player_relation_with_faction', lambda ops: asm(['assign :l90 ptw_relation_pct', 'assign ptw_relation_pct 0'], 'rel') + ops + asm(['assign ptw_relation_pct :l90'], 'rel'))
+        # 국가의 힘: 세력 AI 결정, 공격 대상 거르기, 강화 금지, 부대 크기
+        def put_after(*anchor):
+            def fn(ops, new):
+                hit = [i for i in range(len(ops) - len(anchor) + 1) if [sym_(o) for o in ops[i:i + len(anchor)]] == list(anchor)]
+                if len(hit) != 1:
+                    raise PortError(f'{anchor} 자리 {len(hit)}개')
+                i = hit[0] + len(anchor)
+                return ops[:i] + asm(new, 'power') + ops[i:]
+            return fn
+        hook('decide_faction_ai', lambda ops: put_after('call_script npc_decision_checklist_faction_ai_alt :l43', 'assign :l44 reg0', 'assign :l45 reg1')(ops, ['call_script dfes_order :l0 :l44 :l45', 'assign :l44 reg0', 'assign :l45 reg1']))
+        hook('npc_decision_checklist_evaluate_enemy_center_for_attack', tail('assign :l90 reg0', 'assign :l91 reg1', 'assign :l92 reg2', 'call_script dfes_safe :l1', 'try_begin', 'eq reg0 1', 'assign :l90 -1', 'end_try', 'assign reg0 :l90', 'assign reg1 :l91', 'assign reg2 :l92'))
+        hold = 'str_s12s15_feels_that_reg4shehe_must_pursue_the_war_against_s16_for_a_little_while_longer_for_the_sake_of_honor'
+        hook('npc_decision_checklist_peace_or_war', tail('assign :l90 reg0', 'assign :l91 reg1', 'call_script dfes_nopeace :l0 :l1', 'try_begin', 'eq reg0 1', 'gt :l90 -1', 'assign :l90 -1', f'assign :l91 {hold}', f'str_store_string 14 {hold}', 'end_try', 'assign reg0 :l90', 'assign reg1 :l91'))
+        hook('party_get_ideal_size', tail('call_script dfes_size_of :l0 reg0'))
+        hook('hire_men_to_kingdom_hero_party', lambda ops: put_after('store_mul :l5 :l4 3', 'val_div :l5 2')(ops, ['call_script dfes_keep_men :l0 :l5', 'assign :l5 reg0']))
         hook('omcs_tick', lambda ops: asm(['call_script dfes_tick'], 'tick') + ops)
 
         def sim(ops):
@@ -195,6 +211,23 @@ def build(src, out, update=False):
         if n_pt < 20 or n_fac < 5:
             raise PortError(f'조우 대사 {n_pt}·{n_fac}줄')
         return L
+    def siege(L):
+        # 포위군의 돌격·철수: DFES 국가가 '국가 공격 전력'에 크게 못 미치지 않으면 물러나지 않고 하루 뒤부터 돌격한다
+        n = 0
+        for k in range(2, len(L)):
+            t = L[k].split()
+            if not t:
+                continue
+            ops, i = parse_block(t, 1)
+            hit = [j for j in range(len(ops) - 1) if sym_(ops[j]) == 'store_sub :l20 175 :l17' and sym_(ops[j + 1]) == 'val_max :l20 0']
+            if len(hit) == 1:
+                n += 1
+                ops = ops[:hit[0] + 2] + asm(['call_script dfes_assault :l3 :l17 :l1', 'try_begin', 'eq reg0 1', 'val_max :l18 35', 'assign :l20 0', 'end_try'], 'siege') + ops[hit[0] + 2:]
+                L[k] = ' '.join([t[0], *block_tokens(ops), *t[i:]]) + (' ' if L[k].endswith(' ') else '')
+        if n != 1:
+            raise PortError(f'돌격 판정 자리 {n}개')
+        return L
+    edit('simple_triggers.txt', siege)
     edit('conversation.txt', talk)
     edit('quick_strings.txt', qs)
     edit('scripts.txt', scripts)

@@ -11,3 +11,4 @@ Dec 01, 2026 · @claude
 | `DFES_01_DESIGN.md` | 상태·규칙·데이터·스크립트·화면 설계 |
 | `DFES_02_PLAN.md` | 작업 단계와 시험 |
 | `DFES_03_LOG.md` | 구현·설치·게임 확인 기록, 남은 것 |
+| `DFES_04_POWER_REVIEW.md` | 건국 뒤 유지력·확장력 검토(원인 10개, 개선안) |

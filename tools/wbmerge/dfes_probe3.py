@@ -64,6 +64,7 @@ def stat():
     for i in range(0, 6):
         f = 'fac_player_supporters_faction' if i == 0 else f'fac_kingdom_{i}'
         L += ['assign :l20 0', 'try_for_range :l1 p_town_1 p_village_1', 'store_faction_of_party :l2 :l1', f'eq :l2 {f}', 'val_add :l20 1', 'end_try', put(f'K{i}', ':l20'), f'faction_get_slot :l20 {f} 21', put(f'K{i}s', ':l20')]
+    L += [x for key, f in (('attack', 90), ('defend', 91), ('declare', 92), ('assault', 94)) for x in (f'troop_get_slot :l20 {S} {f}', put(key, ':l20'))]
     return L + [f'dict_save_json :l120 {q("dfesq{reg40}")}', 'dict_free :l120', say('기록 {reg40}')]
 
 
@@ -135,7 +136,24 @@ def hush(L):
     return L
 
 
+def count(L):      # 횟수 세기와 10일마다 저절로 기록
+    from wbfmt import parse_block, block_tokens
+    from pf_hooks import assemble
+    add = lambda f: [f'troop_get_slot :l99 {S} {f}', 'val_add :l99 1', f'troop_set_slot {S} {f} :l99']  # noqa: E731
+
+    def tail(n, lines):
+        i = next(k for k, x in enumerate(L) if x.split() == [n, '-1']) + 1
+        ops, _ = parse_block(L[i].split(), 0)
+        L[i] = ' ' + ' '.join(block_tokens(ops + assemble(lines, O_.amod, n))) + ' '
+    tail('dfes_order', ['try_begin', 'ge :l3 0', 'eq :l1 2', *add(90), 'else_try_begin', 'ge :l3 0', 'eq :l1 5', *add(91), 'end_try'])
+    tail('dfes_assault', ['try_begin', 'eq :l3 1', *add(94), 'end_try'])
+    tail('diplomacy_start_war_between_kingdoms', ['try_begin', 'is_between :l0 fac_rebel_peasants fac_dragon_knights', *add(92), 'end_try'])
+    tail('dfes_tick', ['store_mod :l1 dfes_cnt 240', 'eq :l1 0', 'eq dfes_on 1', *stat()])
+    return L
+
+
 if len(sys.argv) > 3:
+    O_.edit('scripts.txt', count)
     O_.edit('simple_triggers.txt', quiet)
     O_.edit('scripts.txt', hush)
     O_.edit('scripts.txt', safe)
