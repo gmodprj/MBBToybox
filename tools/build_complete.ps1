@@ -156,6 +156,13 @@ function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [swit
   Need ($n -gt 0) "$name 패치가 아무 파일도 바꾸지 않음"
   Invoke-PyTool @("$toolDir\validate.py", $Dst)
 }
+if (-not $NoOverlay) {
+  # 2026-12-01 화면 아이콘(PCTF·OSO·OMCS): meshes.txt 끝에 32개, Resource\ic_ui.brf, Textures\ic_ui.dds, module.ini 한 줄. 9단계보다 먼저
+  Step '8b. 화면 아이콘 (tools\wbmerge\ui_icons.py)'
+  $iout = Join-Path $buildRoot 'ui_icons_build'
+  Invoke-PyTool @("$toolDir\ui_icons.py", $Dst, $iout)
+  foreach ($f in 'meshes.txt', 'module.ini', 'Resource\ic_ui.brf', 'Textures\ic_ui.dds') { Copy-Item (Join-Path $iout $f) (Join-Path $Dst $f) -Force }
+}
 if ($NoOverlay -or $NoPctf) {
   Step '9. PCTF(커스텀 병종 트리): 건너뜀'
 } else {

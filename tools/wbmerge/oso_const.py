@@ -183,7 +183,7 @@ PM_UI = 310                    # 승급소 오버레이 슬롯 310~340
 # A35 어두운 갈색 + 밝은 글씨. 2026-11-28 게임 내: 판 색은 지정값보다 밝게 보여(0x3A2816 → 중간 갈색) 더 어둡게 잡는다
 POPUP = (140, 165, 720, 400)   # 확인 팝업(A121) 왼쪽 아래 x·y, 너비, 높이
 POPUP_BTN, POPUP_OK_Y, POPUP_CANCEL_Y, POPUP_TEXT_Y = (460, 46), 262, 202, 430
-TB_H = 34                      # 작은 버튼 높이
+TB_H = 36                      # 작은 버튼 높이
 ROW_P = 42                     # 목록 줄 간격(줄 높이 34, oso_meshes.py)
 ROW_DY = 15 - 34 // 2          # 글자 y에서 줄 아래쪽까지(글자를 줄 가운데에 맞춘 실측)
 ROW_SEL = 0xFFF0C8             # 고른 줄(눌린 모양, 어두운 바탕)의 글자색
@@ -502,8 +502,8 @@ def check_config(cfg):
         raise PortError(f'oso.json 병영 한도가 등급 1~{b["max"]}에 맞지 않거나 줄어든다: {lim}')
     # P19(R7) 슬롯 구간: 기록 101 + 5 x log_size는 LINE_SLOT(260) 앞까지, 관리인 순찰대 목록 300~302 다음은 해산 대상 303
     for k, hi in (('log_size', 31), ('patrol_max', 3)):
-        if cfg[k] > hi:
-            raise PortError(f'oso.json {k} = {cfg[k]}: 슬롯이 겹친다(최대 {hi})')
+        if not 1 <= cfg[k] <= hi:      # log_size 0은 기록 번호를 0으로 나눈다
+            raise PortError(f'oso.json {k} = {cfg[k]}: 1~{hi}여야 한다(넘으면 슬롯이 겹친다)')
     return lim
 
 

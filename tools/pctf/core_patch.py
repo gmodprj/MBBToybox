@@ -298,6 +298,7 @@ def patch(d):
     meshes = [x.split()[0] for x in read_lines(os.path.join(d, 'meshes.txt')) if x.startswith('mesh_')]
     ctx['mesh_slot'] = tagged('mesh', meshes.index('mesh_inv_slot'))
     ctx['mesh_plane'] = tagged('mesh', meshes.index('mesh_white_plane'))
+    ctx['icons'] = {m[8:]: tagged('mesh', i) for i, m in enumerate(meshes) if m.startswith('mesh_ic_')}      # 화면 아이콘(wbmerge/ui_icons.py)
     ws_load, ws_event = with_status(o, ctx, *build_workshop(o, ctx, pbase))
     # 플래그 2(수동 종료): 같은 컨트롤 조합의 custom_battle_designer·admin_panel과 동일. 0이면 클릭에 닫혔다.
     P = P[:-1] + [f'prsnt_pctf_workshop 2 {mesh} 2', '-60.000000  ' + block(ws_load) + ' ',

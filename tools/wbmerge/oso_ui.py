@@ -4,6 +4,53 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oso_const import *  # noqa: E402,F401,F403
+import re  # noqa: E402
+
+# A123 화면 장식(2026-12-01): 판·구분선·하단 바·아이콘. mesh_white_plane은 크기 1000 = 20단위. 장식 메시는 글자·버튼보다 먼저 만든다
+INK, INK_LINE, INK_CARD, INK_BAR = 0x2A1A0E, (0x5A4630, 0x90), (0x2B1D12, 0x1C), (0x2C2418, 0x70)      # 아이콘 색, (색, 불투명도)
+RED, MUTED, GREEN = 0xAA2200, 0x4E3D2C, 0x1D6A2E      # 고른 것·경고, 안내, 충족
+FOOT = (36, 14, 928, 60)       # 하단 바: 왼쪽 아래 x·y, 너비, 높이. 하단 버튼 줄(y 24)이 이 위에 놓인다
+
+
+def color(c, ov='reg20'):
+    return [f'overlay_set_color {ov} {c}']
+
+
+def size(s, ov='reg20'):
+    """글자 크기(1000이 기본, 800보다 작게 쓰지 않는다)."""
+    return [f'position_set_x 1 {s}', f'position_set_y 1 {s}', f'overlay_set_size {ov} 1']
+
+
+def plate(mesh, place, x, y, w, h, ink=INK_CARD):
+    return [f'create_mesh_overlay reg20 {mesh["mesh_white_plane"]}', f'overlay_set_color reg20 {ink[0]}', f'overlay_set_alpha reg20 {ink[1]}',
+            f'position_set_x 1 {w * 50}', f'position_set_y 1 {h * 50}', 'overlay_set_size reg20 1', *place(x, y)]
+
+
+def rule(mesh, place, x, y, w, h=2):
+    """구분선. 세로선은 w=2로."""
+    return plate(mesh, place, x, y, w, h, INK_LINE)
+
+
+def card(mesh, place, x, y, w, h):
+    """옅은 판과 위아래 선. 관련된 글자·버튼을 한 묶음으로 보이게 한다. (x, y)는 왼쪽 아래."""
+    return [*plate(mesh, place, x, y, w, h), *rule(mesh, place, x, y, w), *rule(mesh, place, x, y + h - 2, w)]
+
+
+def frame(mesh, place, bar=True):
+    """화면 틀: 제목 아래 선과 하단 바."""
+    return [*rule(mesh, place, 50, 678, 900), *(plate(mesh, place, *FOOT, INK_BAR) if bar else [])]
+
+
+def icon(mesh, place, name, x, y, h=40, c=INK):
+    """아이콘(ui_icons.py의 NAMES): 왼쪽 아래 (x, y), 높이 h(너비는 h x 0.7). 아이콘 메시가 없는 빌드에서는 그리지 않는다."""
+    m = mesh.get(f'mesh_ic_{name}')
+    return [] if m is None else [f'create_mesh_overlay reg20 {m}', f'overlay_set_color reg20 {c}', *size(h * 10), *place(x, y)]
+
+
+def tb_width(q):
+    """작은 버튼 너비: 좁으면 글자가 함께 줄어든다(게임 내 실측). 치환 토큰은 세 글자로 본다."""
+    t = re.sub(r'[{][^}]*[}]', '000', TEXT_OF[q])
+    return max(56 if t.isdigit() else 92, sum(16 if ord(c) > 127 else 9 for c in t) + 46)
 
 
 def ui_kit(mesh, text, place, keep):
@@ -18,15 +65,15 @@ def ui_kit(mesh, text, place, keep):
         return ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
                 'call_script oso_validate 1', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
                 'assign :l20 reg4', 'assign :l21 reg5', 'assign :l22 reg1', 'assign :l23 reg2',
-                *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
+                *frame(mesh, place), *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
 
     def tbutton(q, x, y, slot, w=None):  # 작은 버튼: 게임 버튼을 글자 길이에 맞춰 줄인 것(x = 왼쪽 끝, y = 같은 줄 글자의 y). 글자만 있는 버튼은 쓰지 않는다(A120)
-        w = w or max(56, 12 * len(TEXT_OF[q]) + 36)
+        w = w or tb_width(q)
         return [f'create_game_button_overlay reg20 qstr_oso_{q}', f'position_set_x 1 {w}', f'position_set_y 1 {TB_H}', 'overlay_set_size reg20 1',
                 *place(x + w // 2, y + 13 - TB_H // 2), *keep(slot)]
 
-    def gbutton(q, x, y, slot):
-        return [f'create_game_button_overlay reg20 qstr_oso_{q}', *place(x, y), *keep(slot)]
+    def gbutton(q, x, y, slot, w=None, h=42):      # x = 가운데, y = 아래. w를 주면 크기를 정한다(글자가 줄지 않게 넓히는 용도)
+        return [f'create_game_button_overlay reg20 qstr_oso_{q}', *([f'position_set_x 1 {w}', f'position_set_y 1 {h}', 'overlay_set_size reg20 1'] if w else []), *place(x, y), *keep(slot)]
 
     def panel(body):
         # A121: 원본 예/아니오 팝업과 같은 판(message_window)·긴 버튼(longer_button). 글자·버튼이 판 위에 그려지도록 본문은 만들지 않는다
@@ -70,7 +117,7 @@ def ui_ext(mesh, text, place, keep):
     def num(lo, hi, x, y, slot, val, w=100):
         if isinstance(hi, int) and hi <= 10000:
             return [f'create_number_box_overlay reg20 {lo} {hi}', *place(x, y), *keep(slot), f'overlay_set_val reg20 {val}']
-        return ['create_simple_text_box_overlay reg20', f'position_set_x 1 {w}', 'position_set_y 1 900', 'overlay_set_size reg20 1', *place(x, y + 3), *keep(slot),
+        return ['create_simple_text_box_overlay reg20', f'position_set_x 1 {w}', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(x, y + 1), *keep(slot),
                 f'assign reg19 {val}', 'overlay_set_text reg20 qstr_oso_num']
 
     def on_num(slot, lo, hi, val, acts):

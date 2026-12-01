@@ -34,3 +34,38 @@ def with_status(o, c, load, event):
             (o['try_end'],)]
     k = 1 if load and load[0][0] == o['set_fixed_point_multiplier'] else 0
     return load[:k] + show + load[k:], out
+
+
+INK, RED, MUTED, GREEN, DANGER = 0x2A1A0E, 0xAA2200, 0x4E3D2C, 0x1D6A2E, 0xA01818
+
+
+class Kit:
+    """화면 장식·크기 도구(2026-12-01). 겹침 번호는 l9, 위치 레지스터는 2(크기)·1(자리)를 쓴다.
+    장식(plate·rule·card·icon)은 글자·버튼보다 먼저 만든다."""
+    def __init__(self, o, c):
+        self.op, self.place = ui_ops(o); self.L = local(9); self.plane = c.get('mesh_plane', 0); self.icons = c.get('icons', {})
+
+    def size(self, w, h=None):
+        """방금 만든 겹침(l9)의 크기. 글자는 size(900)처럼, 게임 버튼과 글자 상자는 화면 단위 size(185, 38)."""
+        return [self.op('position_set_x', 2, w), self.op('position_set_y', 2, w if h is None else h), self.op('overlay_set_size', self.L, 2)]
+
+    def color(self, c):
+        return [self.op('overlay_set_color', self.L, c)]
+
+    def plate(self, x, y, w, h, c=0x2B1D12, a=0x1C):
+        return [self.op('create_mesh_overlay', self.L, self.plane), *self.color(c), self.op('overlay_set_alpha', self.L, a), *self.place(self.L, x, y), *self.size(w * 50, h * 50)]
+
+    def rule(self, x, y, w, h=2):
+        return self.plate(x, y, w, h, 0x5A4630, 0x90)
+
+    def card(self, x, y, w, h):
+        return [*self.plate(x, y, w, h), *self.rule(x, y, w), *self.rule(x, y + h - 2, w)]
+
+    def frame(self):
+        """제목 아래 선과 하단 바(버튼 줄 y 24 안팎)."""
+        return [*self.rule(50, 678, 900), *self.plate(36, 14, 928, 60, 0x2C2418, 0x70)]
+
+    def icon(self, name, x, y, h=40, c=INK):
+        """아이콘(wbmerge/ui_icons.py NAMES). 왼쪽 아래 (x, y), 높이 h, 너비 h x 0.7. 메시가 없으면 그리지 않는다."""
+        m = self.icons.get(name)
+        return [] if m is None else [self.op('create_mesh_overlay', self.L, m), *self.color(c), *self.place(self.L, x, y), *self.size(h * 10)]

@@ -13,7 +13,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 GAME = r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete'
-STEPS = [('09_pctf', 'pctf/core_patch.py'), ('10_features', 'wbmerge/port_features.py'), ('10b_hair', 'wbmerge/port_skin_hair.py'), ('11_tweaks', 'wbmerge/ptw_tweaks.py'),
+STEPS = [('08_icons', 'wbmerge/ui_icons.py'), ('09_pctf', 'pctf/core_patch.py'), ('10_features', 'wbmerge/port_features.py'), ('10b_hair', 'wbmerge/port_skin_hair.py'), ('11_tweaks', 'wbmerge/ptw_tweaks.py'),
          ('12_uis', 'wbmerge/uis_patch.py'), ('14_latefix', None), ('15_qualis', 'wbmerge/qualis_stack.py'), ('16_oso', 'wbmerge/oso_patch.py'), ('17_omcs', 'wbmerge/omcs_patch.py')]
 
 
@@ -59,6 +59,8 @@ def main():
                 py('wbmerge/latefix.py', M)
             else:
                 py(script, M, o); overlay_files(o, M)
+            if name[:2] in ('15', '16'):      # 단계 시험의 입력
+                b = os.path.join(a.out, 'base' + name[:2]); os.makedirs(b); overlay_files(M, b)
             print(' ', name, flush=True)
     finally:
         for d in ('Data', 'Resource', 'Textures'):
