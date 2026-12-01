@@ -3,7 +3,7 @@ S = 'trp_dfes_store'
 BASE, W = 100, 64                     # 세력 k의 첫 슬롯 = BASE + W x k
 N_VAS = 4
 # 세력 칸
-FAC, NH, H, PT, V, STATE, HIST, FDAY, LDAY, ALIVE, TERR, ROB, KILL, FIELD, TGT, TIME, REL = 0, 1, 2, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 23, 30
+FAC, NH, H, PT, V, STATE, HIST, FDAY, LDAY, ALIVE, TERR, ROB, KILL, FIELD, TGT, TIME, REL, CALM, HEAL = 0, 1, 2, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 23, 30, 40, 41
 NEUTRAL, NATION, CRISIS, DECLINE, EXTINCT = range(5)
 FAC_ON = 300                          # 세력 슬롯: 1 = DFES 국가
 V61, V19 = 790, 791                   # 거점 슬롯: 원래 61·19 + 1
@@ -55,7 +55,21 @@ REINF = [f'pt_dfes_{n["key"]}_{x}' for n in NATIONS for x in 'abc']
 # 설정: 키, 기본, 최소, 최대, 이름
 CONF = [('day', 60, 0, 1000, '활동 시작일 (일)'), ('ratio', 120, 50, 500, '필요 전력 (수비의 %)'),
         ('chance', 15, 0, 100, '6시간마다 공격 확률 (%)'), ('garr', 100, 0, 500, '건국 주둔군 (%)')]
-VARS = ['dfes_ver', 'dfes_on'] + [f'dfes_{k}' for k, *_ in CONF] + ['dfes_cnt', 'dfes_mute'] + [f'dfes_pad_v{i}' for i in range(8)]
+APPEAR = ('appear', 7, 0, 100, '영웅 출현 간격 (일, 0 = 원본)')
+POWER = [('push', 120, 0, 500, '국가 공격 전력 (%, 0 = 원본)'), ('size', 150, 50, 500, '국가 부대 크기 (%)'), ('peace', 60, 0, 1000, '건국 뒤 강화 금지 (일)'),
+         ('war', 15, 0, 1000, '전쟁 없으면 선전포고 (일)'), ('grace', 20, 0, 1000, '건국 유예 (일)'), ('heal', 1, 0, 20, '모든 세력 보충 (0 = 원본)')]
+FULL_TOWN, FULL_CASTLE, ESCAPE = 450, 300, 15     # 하루 보충으로 채우는 주둔군, 사로잡힌 영주가 하루에 탈출할 확률(%)
+SPARE = 3                             # 거점이 이만큼 남은 왕국에는 국가 공격·선전포고를 하지 않는다
+MAXC = 10                             # 거점이 이만큼이면 국가 공격·선전포고를 원본에 맡긴다
+OPTS = CONF + [APPEAR] + POWER        # 화면·기본값에 쓰는 설정 전부
+# 출현 자리(원본 생성 스크립트와 같은 곳): 틀 → (거점, 이어진 개수). 원본이 무작위 도시에 내는 틀은 도시 18곳
+SPOTS = dict(pt_burilgi_the_usurper=('p_ringer_1_spawn_point', 1), pt_oswald=('p_looter_spawn_point', 1), pt_griffonsword=('p_village_50', 1), pt_ironsword=('p_castle_32', 1), pt_syla_uzas=('p_town_3', 1),
+             pt_shalavan=('p_castle_30', 1), pt_boristheraven=('p_town_8', 1), pt_brouhaha=('p_alpha_spawn_point', 1), pt_wolfbode=('p_mystmountain_spawn_point', 3), pt_dread_legion=('p_snake_cult1_spawn_point', 2),
+             pt_jatu_k_juda=('p_jatu_nomads_spawn_point', 2), pt_jatu_zulkar=('p_jatu_nomads_spawn_point', 2), pt_mett_obrist=('p_town_1', 18), pt_vecc_verante=('p_town_1', 18), pt_barclay_rufio=('p_town_1', 18),
+             pt_melitine_kaspax=('p_town_1', 18), pt_inquisitor=('p_inquisition1_spawn_point', 4), pt_eyegrim=('p_heretic_spawn_point', 4), pt_three_seers=('p_village_74', 1))
+VARS = ['dfes_ver', 'dfes_on'] + [f'dfes_{k}' for k, *_ in CONF] + ['dfes_cnt', 'dfes_mute'] + ['dfes_appear'] + [f'dfes_{k}' for k, *_ in POWER] + [f'dfes_pad_v{i}' for i in range(7, 8)]      # dfes_appear는 예비 칸을 쓴다(세이브 번호 유지)
+# 영웅 파티 틀의 평균 인원(점령군을 줄이지 않는 기준)
+MEN = dict(pt_burilgi_the_usurper=600, pt_oswald=220, pt_griffonsword=280, pt_ironsword=200, pt_syla_uzas=430, pt_shalavan=380, pt_boristheraven=430, pt_brouhaha=700, pt_wolfbode=810, pt_dread_legion=900, pt_jatu_k_juda=460, pt_jatu_zulkar=390, pt_mett_obrist=590, pt_vecc_verante=410, pt_barclay_rufio=510, pt_melitine_kaspax=510, pt_inquisitor=830)
 COLOR_NEWS, COLOR_BAD = 0x66CCFF, 0xFF6655
 
 
