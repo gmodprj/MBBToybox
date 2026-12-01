@@ -351,7 +351,7 @@ def game(vm):
     check(g.hero(J, 1) not in vm.parties[g.c0]['pris'] and vm.tslots[(g.hero(J, 1), 8)] == -1, '재중립화: 포로 해방')
     check(all(vm.tslots[(g.vas(J, i), 2)] == 0 for i in range(4)) and all(not x.get('active', True) for q, x in vm.parties.items() if q > 1000 and any(t in vm.members.get(q, {}) for t in [g.vas(J, i) for i in range(4)])), '재중립화: 가신')
     check(all(vm.relation[(F, kk)] == -20 for kk in range(15, 20)) and vm.fslots[(16, 120 + F - 14 + 2400)] == 0 and vm.fslots[(F, 122)] == 0, '재중립화: 관계')
-    check(('player_leave_faction', 0) in vm.asked and vm.g('players_kingdom') == 0 and not vm.parties[1900].get('active', True), '재중립화: 플레이어·상인')
+    check(vm.relation[(F, 13)] == 0 and vm.relation[(F, 14)] == 0 and ('player_leave_faction', 0) in vm.asked and vm.g('players_kingdom') == 0 and not vm.parties[1900].get('active', True), '재중립화: 플레이어·상인')
     check(vm.parties[g.v0]['slots'][61] == 15 and vm.parties[g.v0]['slots'][19] == g.fac('culture_1'), '재중립화: 문화권 복원')
     vm.regs[34] = 1
     vm.run('dfes_spawn_ok', g.hero(J, 1))
@@ -478,7 +478,7 @@ def game(vm):
         vm.s('players_kingdom', kk)
         vm.party_fac[g.t0] = own
         g.take(J, g.party(J, 0), g.t0)
-        check(any(a[0] == 'set_player_relation_with_faction' and a[1] == g.F(J) for a in vm.asked), f'플레이어 왕국 {own}과 전쟁')
+        check(all(vm.relation[(g.F(J), f)] == -40 for f in (13, 14, 63)), f'플레이어 왕국 {own}과 전쟁')
     # DFES 국가끼리
     g = G(vm)
     g.vill = {g.t0: [g.v0]}
@@ -734,6 +734,11 @@ def files(src, out):
         check(N1[k][:len(N0[k])] == N0[k], f'{k}: 기존 순서')
     for k, n in dict(trp=53, pt=39, prsnt=1).items():
         check(len(N1[k]) == len(N0[k]) + n, f'{k} 개수')
+    for k in ('menu_total_victory', 'menu_captivity_start_wilderness_defeat'):
+        b = next(x.split() for x in read_lines(os.path.join(out, 'menus.txt')) if x.split()[:1] == [k])
+        ops = parse_block(b, 4)[0]
+        w = [i for i, o in enumerate(ops) if o[0] in (OPC['get_achievement_stat'], OPC['set_achievement_stat'])]
+        check(w and all(ops[i - 1][0] == OPC['is_between'] and ops[i - 1][1][1:] == [0, 130] for i in w), f'{k} 업적 자리')
     L0, L1 = (read_lines(os.path.join(d, 'conversation.txt')) for d in (src, out))
     ch = [(a.split(), b.split()) for a, b in zip(L0, L1) if a != b and a.startswith('dlga_start:')]
     cond = [str(OPC['troop_slot_eq'] | R.NEG), '3', str((2 << TAG_SHIFT) | N0['var'].index('g_talk_troop')), '2', '2']

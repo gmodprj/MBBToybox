@@ -131,6 +131,8 @@ def build(src, out, update=False):
             p = [asm([f'store_script_param :l{90 + i} {i + 1}'], 'notice')[0] for i in range(3)]
             return p + asm(['call_script dfes_notice :l90 :l91 :l92'], 'notice') + ops[:2] + asm(['eq dfes_mute 0'], 'notice') + ops[2:]
         hook('add_notification_menu', notice)
+        # 관계를 '맞추는' 원본 스크립트에는 Pendor Tweaks의 변화 배율을 곱하지 않는다(목표값을 넘는다)
+        hook('set_player_relation_with_faction', lambda ops: asm(['assign :l90 ptw_relation_pct', 'assign ptw_relation_pct 0'], 'rel') + ops + asm(['assign ptw_relation_pct :l90'], 'rel'))
         hook('omcs_tick', lambda ops: asm(['call_script dfes_tick'], 'tick') + ops)
 
         def sim(ops):
@@ -196,7 +198,31 @@ def build(src, out, update=False):
     edit('conversation.txt', talk)
     edit('quick_strings.txt', qs)
     edit('scripts.txt', scripts)
+    def fix_menus(L):
+        # 업적 칸 번호 = 병종 - 505: 구간 밖(중립 영웅·가신·지휘관)은 배열을 벗어나므로 건너뛴다. 구출한 국가 영웅은 풀려난다
+        n = m = 0
+        for k, x in enumerate(L):
+            if not x.startswith('menu_'):
+                continue
+            t = x.split()
+            ops, j = parse_block(t, 4)
+            new = []
+            for i, o in enumerate(ops):
+                if x.startswith('menu_total_victory ') and o == [DR.OPC['is_between'] | DR.NEG, [loc(22), DR.TRP | DR.H0, DR.TRP | DR.H1]]:
+                    new += [[o[0] | DR.OR, o[1]], DR.op('troop_slot_eq', loc(22), 2, 2)]
+                    m += 1
+                    continue
+                new.append(o)
+                if o[0] == DR.OPC['store_sub'] and o[1][2] == DR.TRP | 505 and i + 1 < len(ops) and ops[i + 1][0] in (DR.OPC['get_achievement_stat'], DR.OPC['set_achievement_stat']):
+                    new.append(DR.op('is_between', o[1][0], 0, 130))
+                    n += 1
+            if len(new) != len(ops):
+                L[k] = ' '.join(t[:4] + block_tokens(new) + t[j:]) + (' ' if x.endswith(' ') else '')
+        if (n, m) != (2, 1):
+            raise PortError(f'업적·구출 자리 {n}·{m}')
+        return L
     edit('menus.txt', menus)
+    edit('menus.txt', fix_menus)
     edit('presentations.txt', pres)
     return rows, changed
 

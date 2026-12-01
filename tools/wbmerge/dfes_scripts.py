@@ -138,7 +138,7 @@ def scripts(banner0):
                        *loop(':l11', 'fac_rebel_peasants', 'fac_dragon_knights', '!eq :l11 :l4', f'faction_slot_eq :l11 {FAC_ON} 1',
                              *tri(['eq :l11 :l5', 'set_relation :l4 :l11 -40'],
                                   ['store_relation :l12 :l4 :l11', 'val_max :l12 0', 'set_relation :l4 :l11 :l12', f'store_sub :l13 :l11 {PSF}', 'val_add :l13 2520', 'faction_set_slot :l4 :l13 30', f'store_sub :l14 :l4 {PSF}', 'val_add :l14 2520', 'faction_set_slot :l11 :l14 30'])),
-                       *iff('or:eq :l5 players_kingdom', f'eq :l5 {PSF}', 'call_script set_player_relation_with_faction :l4 -40'),
+                       *iff('or:eq :l5 players_kingdom', f'eq :l5 {PSF}', *[f'set_relation :l4 {f} -40' for f in (PF, PSF, 'fac_player_knights')]),
                        'faction_set_note_available :l4 1',
                        # 영웅
                        'assign :l16 -1', *iff('party_get_num_companion_stacks :l17 :l1', 'gt :l17 0', 'party_stack_get_troop_id :l16 :l1 0'),
@@ -157,7 +157,8 @@ def scripts(banner0):
                        'assign g_recalculate_ais 1']
     # ---- 재중립화 <k> <1 알림 없이>
     B['dfes_fall'] = ['store_script_param :l0 1', 'store_script_param :l1 2', *base(':l0', ':l3'), *get(':l4', ':l3', FAC),
-                      *iff('eq players_kingdom :l4', 'call_script player_leave_faction 0'),
+                      # 나라가 무너진 것이라 탈주 벌점(관계·국왕)은 붙이지 않는다
+                      *iff('eq players_kingdom :l4', f'store_relation :l21 {PF} :l4', 'val_max :l21 0', 'assign player_has_homage 0', f'faction_set_slot :l4 {FAC_ON} 0', 'call_script player_leave_faction 0', *[f'set_relation :l4 {f} :l21' for f in (PF, PSF, 'fac_player_knights')]),
                       f'faction_set_slot :l4 {FAC_ON} 0', 'faction_set_slot :l4 21 0', 'faction_set_slot :l4 11 0', 'faction_set_slot :l4 8 -1', 'faction_set_slot :l4 4 0', 'faction_set_note_available :l4 0',
                       *loop(':l5', 'fac_kingdom_1', 'fac_kingdoms_end', f'store_sub :l6 :l5 {PSF}', *arr(':l7', ':l3', REL, ':l6'), 'set_relation :l4 :l5 :l7', 'store_add :l8 :l6 120', 'faction_set_slot :l4 :l8 0', 'store_add :l8 :l6 130', 'faction_set_slot :l4 :l8 0',
                             f'store_sub :l9 :l4 {PSF}', 'store_add :l8 :l9 2520', 'faction_set_slot :l5 :l8 0', 'store_add :l8 :l9 2730', 'faction_set_slot :l5 :l8 0', 'store_add :l8 :l9 2940', 'faction_set_slot :l5 :l8 0'),
