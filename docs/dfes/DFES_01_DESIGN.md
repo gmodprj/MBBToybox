@@ -36,6 +36,8 @@ Dec 01, 2026 · @claude
 | `dfes_found`·`dfes_fall`·`dfes_extinct` | 건국, 재중립화, 멸망 |
 | `dfes_appoint`·`dfes_dismiss` | 영웅·가신의 영주 신분 |
 | `dfes_dead` | 처형·은퇴(원본 스크립트 끝) |
+| `dfes_marshal` | 국가의 원수 지정(원본 정치 선출은 영주가 적은 새 나라에서 열리지 않는다) |
+| `dfes_notice` | DFES 국가끼리의 외교 팝업 생략(`add_notification_menu` 앞) |
 | `dfes_spawn_ok` | 재생성 막기(원본 `unique_hero_can_spawn` 끝) |
 
 ## 5. 설정·화면

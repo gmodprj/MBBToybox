@@ -55,7 +55,7 @@ REINF = [f'pt_dfes_{n["key"]}_{x}' for n in NATIONS for x in 'abc']
 # 설정: 키, 기본, 최소, 최대, 이름
 CONF = [('day', 60, 0, 1000, '활동 시작일 (일)'), ('ratio', 120, 50, 500, '필요 전력 (수비의 %)'),
         ('chance', 15, 0, 100, '6시간마다 공격 확률 (%)'), ('garr', 100, 0, 500, '건국 주둔군 (%)')]
-VARS = ['dfes_ver', 'dfes_on'] + [f'dfes_{k}' for k, *_ in CONF] + ['dfes_cnt', 'dfes_page'] + [f'dfes_pad_v{i}' for i in range(8)]
+VARS = ['dfes_ver', 'dfes_on'] + [f'dfes_{k}' for k, *_ in CONF] + ['dfes_cnt', 'dfes_mute'] + [f'dfes_pad_v{i}' for i in range(8)]
 COLOR_NEWS, COLOR_BAD = 0x66CCFF, 0xFF6655
 
 

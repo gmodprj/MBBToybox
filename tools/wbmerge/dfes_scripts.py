@@ -126,7 +126,7 @@ def scripts(banner0):
     B['dfes_found'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', *base(':l0', ':l3'), *get(':l4', ':l3', FAC), 'store_faction_of_party :l5 :l2',
                        *put(':l3', STATE, NATION), *get(':l6', ':l3', HIST), 'val_add :l6 1', *put(':l3', HIST, ':l6'), 'store_current_day :l7', *put(':l3', FDAY, ':l7'), *put(':l3', ROB, ':l5'),
                        *[x for i in range(3) for x in put(':l3', TGT + i, 0)],
-                       f'faction_set_slot :l4 {FAC_ON} 1', 'faction_set_slot :l4 21 0', 'faction_set_slot :l4 10 :l4', 'faction_set_slot :l4 4 0', 'faction_set_slot :l4 5 -1', 'faction_set_slot :l4 8 -1', 'faction_set_slot :l4 99 500', 'faction_set_slot :l4 64 -1',
+                       f'faction_set_slot :l4 {FAC_ON} 1', 'faction_set_slot :l4 21 0', 'faction_set_slot :l4 10 :l4', 'faction_set_slot :l4 4 0', 'faction_set_slot :l4 5 -1', 'faction_set_slot :l4 8 -1', 'faction_set_slot :l4 99 500', 'faction_set_slot :l4 64 0',
                        'store_current_hours :l8', *[f'faction_set_slot :l4 {s} :l8' for s in range(94, 99)], *tiers,
                        # 주민·악사는 빼앗긴 왕국의 것
                        'faction_get_slot :l9 :l5 10', *iff('!gt :l9 0', 'assign :l9 fac_culture_6'), *[x for s in (53, 54, 55, 56, 57, 58, 151, 152) for x in (f'faction_get_slot :l10 :l9 {s}', f'faction_set_slot :l4 {s} :l10')],
@@ -184,6 +184,16 @@ def scripts(banner0):
                             *loop(':l22', 0, ':l21', *tri(['!ge :l22 :l5', *arr(':l23', ':l3', H, ':l22')], ['store_sub :l24 :l22 :l5', 'store_add :l23 :l7 :l24']), 'troop_slot_eq :l23 2 2', 'store_faction_of_troop :l15 :l23', 'eq :l15 :l4',
                                   'assign :l25 0', *loop(':l26', P0, P1, 'party_slot_eq :l26 7 :l23', 'val_add :l25 1'), '!ge :l25 :l20', 'assign :l20 :l25', 'assign :l19 :l23'),
                             'gt :l19 0', 'call_script give_center_to_lord :l16 :l19 0')]
+    # 원수 <k>: 국가면 국왕(활동 중), 아니면 활동 중인 영웅·가신. 원본은 정치 쟁점으로 뽑는데 영주가 적은 새 나라에서는 열리지 않는다. 위기에는 두지 않는다
+    ok = lambda t: [f'gt {t} 0', f'troop_slot_eq {t} 2 2', f'!troop_slot_ge {t} 8 0', f'troop_get_slot :l20 {t} 10', *alive_party(':l20'), f'store_faction_of_troop :l21 {t}', 'eq :l21 :l4']  # noqa: E731
+    B['dfes_marshal'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', FAC), *get(':l5', ':l3', STATE), 'faction_get_slot :l6 :l4 8',
+                         *tri([f'!eq :l5 {NATION}', *iff('!eq :l6 -1', *iff('gt :l6 0', 'troop_get_slot :l20 :l6 10', *alive_party(':l20'), 'party_set_marshall :l20 0'), 'faction_set_slot :l4 8 -1')],
+                              ['assign :l7 0', *iff('eq :l6 trp_player', 'eq players_kingdom :l4', 'assign :l7 1'), *iff(*ok(':l6'), 'assign :l7 1'),
+                               *iff('eq :l7 0', 'assign :l8 -1', 'faction_get_slot :l9 :l4 11', *iff(*ok(':l9'), 'assign :l8 :l9'),
+                                    *get(':l10', ':l3', NH), *loop(':l11', 0, ':l10', 'eq :l8 -1', *arr(':l12', ':l3', H, ':l11'), *ok(':l12'), 'assign :l8 :l12'),
+                                    *get(':l10', ':l3', V), f'store_add :l11 :l10 {N_VAS}', *loop(':l12', ':l10', ':l11', 'eq :l8 -1', *ok(':l12'), 'assign :l8 :l12'),
+                                    *iff('gt :l6 0', 'troop_get_slot :l20 :l6 10', *alive_party(':l20'), 'party_set_marshall :l20 0'), 'faction_set_slot :l4 8 :l8',
+                                    *iff('gt :l8 0', 'troop_get_slot :l20 :l8 10', 'party_set_marshall :l20 1', 'faction_set_slot :l4 64 0'))])]
     # ---- 상태 판정 <k>
     ext = 'call_script dfes_extinct :l0'
     B['dfes_step'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', STATE), *get(':l5', ':l3', FAC),
@@ -192,7 +202,7 @@ def scripts(banner0):
                                 *tri(['!gt :l7 0', *tri(['gt :l6 0', 'call_script dfes_fall :l0 0'], [ext]), *put(':l3', TERR, 0)],
                                      ['!gt :l6 0', f'eq :l4 {NATION}', *put(':l3', STATE, CRISIS), 'str_store_faction_name_link 1 :l5', news('n_crisis', D.COLOR_BAD), 'call_script dfes_keep :l0'],
                                      ['call_script dfes_keep :l0']),
-                                *get(':l4', ':l3', STATE), *iff(f'eq :l4 {CRISIS}', 'faction_set_slot :l5 4 0', 'faction_set_slot :l5 5 -1')),
+                                *get(':l4', ':l3', STATE), *iff(f'eq :l4 {CRISIS}', 'faction_set_slot :l5 4 0', 'faction_set_slot :l5 5 -1'), *iff(f'is_between :l4 {NATION} {DECLINE}', 'call_script dfes_marshal :l0')),
                            *iff(f'eq :l4 {NEUTRAL}', '!gt :l6 0', *get(':l8', ':l3', HIST), *tri(['gt :l8 0', ext], ['eq dfes_on 1', *put(':l3', STATE, DECLINE), 'str_store_faction_name_link 1 :l5', news('n_decline', D.COLOR_BAD)])))]
     # ---- 마을 문화권
     B['dfes_villages'] = loop(':l0', V0_, V1_, 'store_faction_of_party :l1 :l0', 'assign :l2 0', *iff('is_between :l1 fac_rebel_peasants fac_dragon_knights', f'faction_slot_eq :l1 {FAC_ON} 1', 'assign :l2 1'),
@@ -232,12 +242,16 @@ def scripts(banner0):
                                ['troop_get_slot :l7 :l0 10', *alive_party(':l7'), 'party_get_num_companion_stacks :l8 :l7', 'gt :l8 0', 'party_stack_get_troop_id :l9 :l7 0', 'eq :l9 :l0', 'assign :l1 0'])), 'assign reg0 :l2', 'assign reg1 :l3', 'assign reg34 :l1']
     # 처형·은퇴 <병종>
     B['dfes_dead'] = ['store_script_param_1 :l0', 'call_script dfes_of_hero :l0', 'assign :l1 reg0', *iff('ge :l1 0', 'ge dfes_ver 1', *iff('troop_slot_eq :l0 2 2', 'call_script dfes_dismiss :l0 0'), 'troop_set_slot :l0 10 -1', 'call_script dfes_step :l1')]
+    # 알림 팝업을 띄울지 <메뉴> <세력> <세력>: DFES 국가가 낀 휴전 만료·명분 만료·전쟁·평화는 플레이어 왕국의 일일 때만. 결과 dfes_mute(레지스터를 건드리지 않는다)
+    B['dfes_notice'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', 'assign dfes_mute 0',
+                        *iff(*[f'or:eq :l0 menu_notification_{m}' for m in ('truce_expired', 'casus_belli_expired', 'war_declared')], 'eq :l0 menu_notification_peace_declared', '!eq :l1 players_kingdom', '!eq :l2 players_kingdom',
+                             'assign :l3 0', *[x for v in (':l1', ':l2') for x in iff(f'is_between {v} fac_rebel_peasants fac_dragon_knights', f'faction_slot_eq {v} {FAC_ON} 1', 'assign :l3 1')], 'eq :l3 1', 'assign dfes_mute 1')]
     B['dfes_reset'] = [f'assign dfes_{k} {d}' for k, d, *_ in CONF]
     return B
 
 
 NAMES = ['dfes_load', 'dfes_alive', 'dfes_terr', 'dfes_of_hero', 'dfes_of_party', 'dfes_hero_party', 'dfes_appoint', 'dfes_dismiss', 'dfes_king', 'dfes_found', 'dfes_fall', 'dfes_extinct', 'dfes_sweep', 'dfes_keep', 'dfes_step',
-         'dfes_villages', 'dfes_strong', 'dfes_aim', 'dfes_drive', 'dfes_tick', 'dfes_capture', 'dfes_spawn_ok', 'dfes_dead', 'dfes_reset']
+         'dfes_villages', 'dfes_strong', 'dfes_aim', 'dfes_drive', 'dfes_tick', 'dfes_capture', 'dfes_spawn_ok', 'dfes_dead', 'dfes_reset', 'dfes_notice', 'dfes_marshal']
 TEXTS = [('n_found', '{s3}이(가) {s2}을(를) 점령하고 {s1}의 건국을 선포했습니다!'), ('n_fall', '{s1}은(는) 영토를 모두 잃고 다시 중립 세력이 되었습니다.'), ('n_crisis', '{s1}은(는) 영웅을 모두 잃어 국가 위기에 빠졌습니다.'),
          ('n_decline', '{s1}은(는) 영웅을 모두 잃고 쇠퇴합니다.'), ('n_extinct', '{s1}은(는) 멸망했습니다.'), ('n_siege', '{s1}이(가) {s2}을(를) 포위합니다!')]
 

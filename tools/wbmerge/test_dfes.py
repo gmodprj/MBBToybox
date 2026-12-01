@@ -296,7 +296,7 @@ def game(vm):
             check(all(vm.tslots.get((g.hero(k, h), 2), 0) == 0 and vm.party_fac[ps[h]] == F for h in range(len(ps))), f'{n["key"]} 야전 영웅')
         check(vm.fslots[(F, 10)] == F and vm.fslots[(F, 41)] == vm.trp['trp_' + n['tiers'][0]] and vm.fslots[(F, 45)] == vm.trp['trp_' + n['tiers'][4]] and vm.fslots[(F, 77)] == vm.N['pt'].index(f'pt_dfes_{n["key"]}_a') and vm.fslots[(F, 55)] == 9055, f'{n["key"]} 문화권')
         T_ = [vm.trp['trp_' + t] for t in n['tiers']]
-        want = {**{41 + i: T_[i] for i in range(5)}, 48: T_[0], 49: T_[3], 51: T_[2], 52: T_[2], 21: 0, 4: 0, 5: -1, 8: -1, 99: 500, 64: -1, **{77 + i: vm.N['pt'].index(f'pt_dfes_{n["key"]}_{x}') for i, x in enumerate('abc')},
+        want = {**{41 + i: T_[i] for i in range(5)}, 48: T_[0], 49: T_[3], 51: T_[2], 52: T_[2], 21: 0, 4: 0, 5: -1, 8: -1, 99: 500, 64: 0, **{77 + i: vm.N['pt'].index(f'pt_dfes_{n["key"]}_{x}') for i, x in enumerate('abc')},
                 **{q: 2400 for q in range(94, 99)}, **{q: 9000 + q for q in (53, 54, 55, 56, 57, 58, 151, 152)}}
         check(all(vm.fslots.get((F, q)) == x for q, x in want.items()), f'{n["key"]} 세력 슬롯 {[q for q, x in want.items() if vm.fslots.get((F, q)) != x]}')
         want = {**{q: -1 for q in (8, 12, 30, 31, 32, 33, 34, 38, 154)}, 2: 2, 14: F, 55: 0, 11: 20000, 18: 30, 19: 30, 48: 0, 49: 0, 52: 1, 13: vm.N['spr'].index('spr_banner_a') + 150 + k}
@@ -578,7 +578,7 @@ def game(vm):
         g.put(J, D.TGT + i, 55)
     vm.roll = 33
     g.take(J, ps[0], g.t0)
-    check([vm.fslots[(F, q)] for q in (8, 4, 5, 64)] == [-1, 0, -1, -1] and vm.fslots[(15, 120 + F - 14 + 2400)] == 0 and vm.fslots[(F, 121)] == 0 and vm.tslots[(g.vas(J), 55)] == 0, '건국: 값 초기화')
+    check([vm.fslots[(F, q)] for q in (8, 4, 5, 64)] == [-1, 0, -1, 0] and vm.fslots[(15, 120 + F - 14 + 2400)] == 0 and vm.fslots[(F, 121)] == 0 and vm.tslots[(g.vas(J), 55)] == 0, '건국: 값 초기화')
     check([g.get(J, D.TGT + i) for i in range(3)] == [0, 0, 0] and g.get(J, D.ROB) == 15 and vm.party_fac[ps[1]] == F and vm.tslots[(g.vas(J), 48)] == 33 == vm.tslots[(g.vas(J), 49)], '건국: 기록')
     check([vm.tslots[(g.vas(J, i), 10)] > 0 for i in range(4)] == [True, True, False, False], '건국: 가신 둘만 부대')
     vp = vm.tslots[(g.vas(J), 10)]
@@ -647,6 +647,58 @@ def game(vm):
     vm.roll = 99
     g.tick()
     check(vm.parties[p]['beh'] == 2, '약하면 순찰')
+    # 알림 거름: 종류 4개 x DFES 국가 여부 x 플레이어 왕국
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    M = vm.N['menu'].index
+    for m in ('truce_expired', 'casus_belli_expired', 'war_declared', 'peace_declared', 'center_lost'):
+        for a, b in ((g.F(J), 16), (16, g.F(J)), (16, 17), (g.F(A), 16)):
+            for pk in (0, 16, g.F(J)):
+                vm.s('players_kingdom', pk)
+                vm.tslots.pop((vm.trp['trp_notification_menu_types'], 0), None)
+                vm.s('g_infinite_camping', 0)
+                TO.VM.run(vm, 'add_notification_menu', M('menu_notification_' + m), a, b)
+                want = not (m != 'center_lost' and g.F(J) in (a, b) and pk not in (a, b))
+                check((vm.tslots.get((vm.trp['trp_notification_menu_types'], 0), 0) > 0) == want, f'알림 {m} {a} {b} {pk}')
+    # 원수: 국왕 → 잡히면 다른 영웅 → 가신 → 없음. 위기에는 없음, 플레이어 원수는 그대로
+    g = G(vm)
+    F = g.F(J)
+    ps = [g.party(J, 0), g.party(J, 1)]
+    g.take(J, ps[0], g.t0)
+    g.tick()
+    check(vm.fslots[(F, 8)] == g.hero(J, 0) and vm.marshall == (ps[0], 1), '원수 = 국왕')
+    vm.tslots[(g.hero(J, 0), 8)] = g.c0
+    vm.parties[ps[0]]['active'] = False
+    g.tick()
+    check(vm.fslots[(F, 8)] == g.hero(J, 1) and vm.marshall == (ps[1], 1), '원수 = 다른 영웅')
+    vm.tslots[(g.hero(J, 0), 8)] = -1
+    vm.parties[ps[0]]['active'] = True
+    g.tick()
+    check(vm.fslots[(F, 8)] == g.hero(J, 1), '원수는 멀쩡하면 바꾸지 않음')
+    for x in ps:
+        vm.parties[x]['active'] = False
+    g.tick()
+    check(vm.fslots[(F, 8)] == g.vas(J), '원수 = 가신')
+    vm.fslots[(F, 64)] = 1
+    vm.parties[vm.tslots[(g.vas(J), 10)]]['active'] = False
+    g.tick()
+    check(vm.fslots[(F, 8)] == g.vas(J, 1) and vm.fslots[(F, 64)] == 0, '원수 = 다음 가신')
+    vm.tslots[(g.vas(J, 1), 2)] = 0
+    g.tick()
+    check(vm.fslots[(F, 8)] == -1, '원수 없음')
+    vm.fslots[(F, 8)] = 0
+    vm.s('players_kingdom', F)
+    for x in ps:
+        vm.parties[x]['active'] = True
+    g.tick()
+    check(vm.fslots[(F, 8)] == 0, '플레이어 원수는 그대로')
+    vm.s('players_kingdom', 0)
+    g.tick()
+    check(vm.fslots[(F, 8)] == g.hero(J, 0), '떠난 플레이어 원수는 바꿈')
+    for h in (0, 1):
+        vm.tslot6[(vm.N['pt'].index(D.NATIONS[J]['heroes'][h][1]), 6)] = 1
+    g.tick()
+    check(g.get(J, D.STATE) == D.CRISIS and vm.fslots[(F, 8)] == -1 and vm.marshall[1] == 0, '위기에는 원수 없음')
     # 설정 기본값
     vm.run('dfes_reset')
     check(vm.g('dfes_day') == 60 and vm.g('dfes_on') == 1, '기본값 버튼')
@@ -682,6 +734,11 @@ def files(src, out):
         check(N1[k][:len(N0[k])] == N0[k], f'{k}: 기존 순서')
     for k, n in dict(trp=53, pt=39, prsnt=1).items():
         check(len(N1[k]) == len(N0[k]) + n, f'{k} 개수')
+    L0, L1 = (read_lines(os.path.join(d, 'conversation.txt')) for d in (src, out))
+    ch = [(a.split(), b.split()) for a, b in zip(L0, L1) if a != b and a.startswith('dlga_start:')]
+    cond = [str(OPC['troop_slot_eq'] | R.NEG), '3', str((2 << TAG_SHIFT) | N0['var'].index('g_talk_troop')), '2', '2']
+    hit = [a for a, b in ch if b[4:9] == cond]
+    check(len(hit) >= 60 and all(b[3] == str(int(a[3]) + 1) and b[9:] == a[4:] for a, b in ch if b[4:9] == cond), f'조우 대사 {len(hit)}줄')
     check(N1['trp'].index(D.VASSALS[0]) == R.V0 and len(D.VASSALS) == R.N_V and N1['var'].index('dfes_ver') == P.BASE, '세이브 번호')
     for f in ('simple_triggers.txt', 'triggers.txt', 'factions.txt', 'parties.txt', 'item_kinds1.txt', 'quests.txt', 'strings.txt'):
         a, b = (read_lines(os.path.join(d, f)) for d in (src, out))

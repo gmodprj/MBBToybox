@@ -124,6 +124,13 @@ def build(src, out, update=False):
             hook(n, tail('call_script dfes_load'))
         hook('unique_hero_can_spawn', tail('call_script dfes_spawn_ok :l0'))
         hook('signature_repression_for_death_and_defeat', tail('call_script dfes_dead :l0'))
+        # 알림: 첫 조건(무한 야영) 바로 뒤에 거름을 둔다
+        def notice(ops):
+            if ops[0][0] != DR.OPC['try_begin'] or ops[1][0] != DR.OPC['eq']:
+                raise PortError('add_notification_menu 머리')
+            p = [asm([f'store_script_param :l{90 + i} {i + 1}'], 'notice')[0] for i in range(3)]
+            return p + asm(['call_script dfes_notice :l90 :l91 :l92'], 'notice') + ops[:2] + asm(['eq dfes_mute 0'], 'notice') + ops[2:]
+        hook('add_notification_menu', notice)
         hook('omcs_tick', lambda ops: asm(['call_script dfes_tick'], 'tick') + ops)
 
         def sim(ops):
@@ -165,6 +172,28 @@ def build(src, out, update=False):
         L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + 1))
         scr = DU.presentation(mesh)
         return L + ['', f'{DU.SCREEN} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, DU.SCREEN)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
+    def talk(L):
+        # 영주가 된 중립 영웅·가신은 파티 틀·세력에 묶인 원본 조우 대사(start 상태) 대신 영주 대화로 간다
+        states = [x for x in read_lines(os.path.join(src, 'dialog_states.txt')) if x.strip()]
+        st, gen = states.index('start'), states.index('generic_response_1')
+        fac = {N['fac'].index(n['fac']) for n in D.NATIONS}
+        add = asm(['!troop_slot_eq g_talk_troop 2 2'], 'talk')
+        enc = (2 << TAG_SHIFT) | N['var'].index('g_encountered_party_faction')
+        n_pt = n_fac = 0
+        for k in range(2, len(L)):
+            t = L[k].split()
+            if not t or int(t[2]) != st:
+                continue
+            ops, i = parse_block(t, 3)
+            is_pt = bool(int(t[1]) & 0x20000)
+            is_fac = int(t[i + 1]) == gen and any(o[0] & 0x3FFFFFFF == DR.OPC['eq'] and o[1][0] == enc and (o[1][1] & 0xFFFFFFFF) in fac for o in ops)
+            if is_pt or is_fac:
+                n_pt, n_fac = n_pt + is_pt, n_fac + (is_fac and not is_pt)
+                L[k] = ' '.join(t[:3] + block_tokens(add + ops) + t[i:]) + (' ' if L[k].endswith(' ') else '')
+        if n_pt < 20 or n_fac < 5:
+            raise PortError(f'조우 대사 {n_pt}·{n_fac}줄')
+        return L
+    edit('conversation.txt', talk)
     edit('quick_strings.txt', qs)
     edit('scripts.txt', scripts)
     edit('menus.txt', menus)
