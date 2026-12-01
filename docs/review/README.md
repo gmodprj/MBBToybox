@@ -61,7 +61,7 @@ Antigravity CLI(`agy`)에 전 화면 리뷰, 재배치, 아이콘 그림을 맡�
 | 항목 | 결과 |
 | --- | --- |
 | 시작 기준 | 40/40 |
-| 최종(`build\rv9`, `runall.sh`) | 진행 중(@@TEST@@) |
+| 최종(`build\rv9`, `runall.sh`) | **통과 40/40** |
 | `test_ui_icons.py` | 통과(화면 51, 그림 64/64) |
 | `validate.py` | 오류 0, 경고 0 |
 | 전체 빌드 1~17단계(`build\full_iso2`, 처음부터) | exit 0, txt 34개가 `rv9`와 모두 일치 |
