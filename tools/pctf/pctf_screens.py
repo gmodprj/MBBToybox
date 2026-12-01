@@ -179,10 +179,10 @@ def build_workshop(o, c, prsnt):
         op('else_try'), op('str_store_troop_name', 7, L(3)), op('try_end'),
         op('overlay_set_text', L(9), 7),
         *label('ws_type_lbl', 44, 282),
-        *button(OV_APPLY, 'ws_apply', 146, 214, 184, 38),
+        *k.icon('save', 48, 217, 32), *button(OV_APPLY, 'ws_apply', 162, 214, 164, 38),
         op('try_begin'), op('gt', L(40), 0),
         op('create_text_overlay', L(9), q['ws_dirty'], 16), *place(L(9), 254, 174), *size(L(9), 800), *k.color(0x8A4B08),
-        *wbutton(WK_REVERT, 'ws_revert', 348, 214, 184, 38),
+        *k.icon('reset', 256, 217, 32), *wbutton(WK_REVERT, 'ws_revert', 366, 214, 150, 38),
         op('try_end'),
         op('create_combo_label_overlay', L(9)), keep(OV_TYPE, L(9)), *place(L(9), 276, 276),
     ]
@@ -216,7 +216,7 @@ def build_workshop(o, c, prsnt):
         op('assign', reg(1), L(48)), *label('ws_level', NX_LABEL, 194, 860),
         op('create_number_box_overlay', L(9), 1, LV_MAX + 1), op('troop_set_slot', D, WS_OV + WK_LV, L(9)),
         *place(L(9), NX_BOX, 188), op('overlay_set_val', L(9), L(49)),
-        *wbutton(WK_LV_UP, 'ws_lv_up', 816, 186, 156, 38),
+        *k.icon('promote', 706, 189, 32), *wbutton(WK_LV_UP, 'ws_lv_up', 816, 186, 156, 38),
         # 아래: 병종 동작(편집 화면 3개 | 하단 바 복제·초기화·닫기)
         *k.icon('equip', 368, 102, 34), *button(OV_EQUIP, 'ws_equip', 475, 100, 150, 38),
         *k.icon('stats', 569, 102, 34),
@@ -225,9 +225,9 @@ def build_workshop(o, c, prsnt):
         *k.icon('preview', 784, 102, 34),
         op('create_game_button_overlay', L(9), q['ws_preview']), op('troop_set_slot', D, UI_WS_PREVIEW_OV, L(9)),
         *k.size(144, 38), *place(L(9), 888, 100),
-        *button(OV_SRC, 'ws_src', 142, 24, 190, 38),
-        *button(OV_PASTE, 'ws_paste', 352, 24, 200, 38),
-        *button(OV_RESET, 'ws_reset', 592, 24, 190, 38, DANGER),
+        *k.icon('copy', 44, 27, 32), *button(OV_SRC, 'ws_src', 162, 24, 176, 38),
+        *k.icon('load', 264, 27, 32), *button(OV_PASTE, 'ws_paste', 383, 24, 178, 38),
+        *k.icon('reset', 490, 27, 32), *button(OV_RESET, 'ws_reset', 611, 24, 184, 38, DANGER),
         op('try_end'),      # 목록이 비면 상세와 병종 동작 버튼을 만들지 않는다.
         *button(OV_CLOSE, 'ws_close', 885, 24, 135, 38),
         op('try_end'),      # 확인창이 아닐 때
@@ -410,7 +410,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         *k.icon('promote', 217, 359, 36), *k.icon('recruit', 527, 359, 36),
         *k.icon('check', 217, 291, 36), *k.icon('checklist', 527, 291, 36),
         *k.icon('preset', 217, 223, 36), *k.icon('settings', 527, 223, 36),
-        *k.icon('help', 56, 26, 34, 0xF0E4C8),
+        *k.icon('help', 56, 26, 34),
         *text('s01_title', 500, 692, 1200),
         op('troop_get_slot', reg(2), D, S_TREES), op('assign', reg(1), reg(2)),
         op('troop_get_slot', reg(4), D, S_POOL),
@@ -583,7 +583,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         *text('s10_rename_prompt', 500, 560, 980),
         op('create_simple_text_box_overlay', L(9)), op('troop_set_slot', D, UI_SCREEN_OV + S10_BOX, L(9)),
         *place(L(9), 330, 420), *k.text_box(340), op('overlay_set_text', L(9), 5),
-        *button(S10_OK, 's10_rename_ok', 380, 310, 185, 40), *button(S10_CANCEL, 's10_cancel', 620, 310, 185, 40),
+        *k.icon('save', 255, 313, 34), *button(S10_OK, 's10_rename_ok', 380, 310, 185, 40), *k.icon('cancel', 504, 313, 34), *button(S10_CANCEL, 's10_cancel', 630, 310, 185, 40),
         op('else_try'), op('eq', L(0), D_CLEAR),
         *count_nodes(reg(2), L(6)),
         *text('s10_clear_confirm', 500, 440, 950),
@@ -613,7 +613,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         *k.icon('edit', 428, 417, 34), *k.icon('workshop', 708, 417, 34),
         *k.icon('rename', 428, 361, 34), *k.icon('active', 708, 361, 34),
         *k.icon('copy', 428, 305, 34),
-        *k.icon('reset', 428, 213, 34, DANGER), *k.icon('clear', 708, 213, 34, DANGER),
+        *k.icon('reset', 428, 213, 34), *k.icon('clear', 708, 213, 34),
         *text('s10_detail', 690, 511, 920),
         *button(S10_EDIT, 's10_edit', 566, 414, 212, 40), *button(S10_OPEN, 's10_open', 846, 414, 212, 40),
         *button(S10_RENAME, 's10_rename', 566, 358, 212, 40), *button(S10_ACTIVE, 's10_active', 846, 358, 212, 40),
@@ -764,7 +764,7 @@ def build_editor(o, c, editor_id, trees_id, workshop_id, check_id=0):
         *k.rule(40, 616, 920), *k.rule(306, 92, 2, 518), *k.rule(742, 92, 2, 518),
         *k.card(754, 468, 206, 142), *k.rule(760, 190, 194),
         *k.icon('add', 754, 392, 32), *k.icon('link', 754, 348, 32), *k.icon('unlink', 754, 304, 32),
-        *k.icon('root', 754, 260, 32), *k.icon('edit', 754, 216, 32), *k.icon('remove', 754, 132, 32, DANGER),
+        *k.icon('root', 754, 260, 32), *k.icon('edit', 754, 216, 32), *k.icon('remove', 754, 132, 32),
         op('try_begin'), op('gt', L(1), 0), *k.card(378, 376, 292, 74), op('try_end'),
         op('else_try'), (lt, L(2), E_REMOVE),
         *k.rule(306, 92, 2, 578),
@@ -926,7 +926,8 @@ def build_editor(o, c, editor_id, trees_id, workshop_id, check_id=0):
     load += [op('try_begin'), op('eq', L(2), E_NORMAL)]
     spots = [(872, 390, 176, 36, None), (872, 346, 176, 36, None), (872, 302, 176, 36, None),
              (872, 130, 176, 36, DANGER), (872, 258, 176, 36, None), (872, 214, 176, 36, None),
-             (470, 24, 155, 38, None), (650, 24, 155, 38, None), (878, 24, 145, 38, None)]
+             (470, 24, 155, 38, None), (674, 24, 155, 38, None), (878, 24, 145, 38, None)]
+    load += [*k.icon('check', 360, 27, 32), *k.icon('save', 564, 27, 32)]
     for (label, key), (x, y, w, h, col) in zip(labels, spots):
         load += action(key, label, x, y, w, h, col)
     load += [
@@ -1363,7 +1364,7 @@ def build_stats(o, c, stats_id, workshop_id):
             ]
         load.append(op('try_end'))
     load += [
-        *action(K_S_APPLY, 's_apply', 165, 24, 175, 38), *action(K_S_REVERT, 's_revert', 365, 24, 175, 38),
+        *k.icon('save', 46, 27, 32), *action(K_S_APPLY, 's_apply', 165, 24, 175, 38), *k.icon('reset', 270, 27, 32), *action(K_S_REVERT, 's_revert', 389, 24, 175, 38),
         *action(K_S_BACK, 's_back', 865, 24, 175, 38),
         op('try_end'),
         op('presentation_set_duration', 999999),
@@ -1508,7 +1509,7 @@ def build_recruit(o, c, recruit_id, main_id):
         op('try_begin'), op('eq', L(8), 1), op('str_store_string', 2, q['r_on']),
         op('else_try'), op('str_store_string', 2, q['r_off']), op('try_end'),
         *text('r_info', 556, 535, 920),
-        *action(K_R_TOGGLE, 'r_toggle', 846, 555, 155, 38),
+        *k.icon('active', 738, 558, 32), *action(K_R_TOGGLE, 'r_toggle', 846, 555, 155, 38),
         op('assign', reg(1), L(6)), *text('r_cost', 644, 434, 950),
         *action(K_R_COST_DOWN100, 'r_cost_down100', 416, 382, 140, 38), *action(K_R_COST_DOWN, 'r_cost_down', 568, 382, 140, 38),
         *action(K_R_COST_UP, 'r_cost_up', 720, 382, 140, 38), *action(K_R_COST_UP100, 'r_cost_up100', 872, 382, 140, 38),
@@ -1670,13 +1671,13 @@ def build_check(o, c, check_id, main_id, editor_id):
             op('else_try'), op('gt', reg(2), 0), op('eq', L(2), 0), *k.color(DANGER),
             op('else_try'), op('gt', reg(3), 0), *k.color(0x8A4B08),
             op('else_try'), op('eq', reg(2), 0), *k.color(MUTED), op('try_end'),
-            *action(j, 'c_edit', 892, y, 116, 36),
+            *k.icon('edit', 802, y + 2, 32), *action(j, 'c_edit', 892, y, 116, 36),
             op('try_end'),
         ]
     load += tree_page_button([*action(K_C_PAGE, 't_next', 350, 24, 145, 38)], L(30), L(31), L(32),
                              [*action(K_C_PREV, 't_prev', 114, 24, 145, 38)], [*text('t_pages', 232, 33, 850, INK)])
     load += [
-        *action(K_C_RECHECK, 'c_recheck', 630, 24, 165, 38), *action(K_C_BACK, 'e_back', 878, 24, 145, 38),
+        *k.icon('check', 516, 27, 32), *action(K_C_RECHECK, 'c_recheck', 630, 24, 165, 38), *action(K_C_BACK, 'e_back', 878, 24, 145, 38),
         op('presentation_set_duration', 999999),
     ]
 
@@ -1758,7 +1759,7 @@ def build_presets(o, c, preset_id, main_id):
         op('try_begin'), op('eq', L(2), 0),
         *k.rule(310, 92, 2, 578), *k.rule(604, 92, 2, 578),
         *k.card(626, 488, 330, 128), *k.rule(642, 316, 298),
-        *k.icon('save', 630, 415, 36), *k.icon('load', 630, 355, 36), *k.icon('cancel', 630, 249, 36, DANGER),
+        *k.icon('save', 630, 415, 36), *k.icon('load', 630, 355, 36), *k.icon('cancel', 630, 249, 36),
         op('try_end'),
         *text('p_title', 500, 692, 1200),
         op('try_begin'), op('eq', L(2), 1), *text('p_confirm_over', 500, 440, 950),
@@ -1931,7 +1932,7 @@ def build_settings(o, c, settings_id, main_id):
         op('else_try'), op('str_store_string', 1, q['set_off']), op('try_end'),
         *effective(reg(1)), op('troop_get_slot', reg(2), D, S_TREES),
         *text('set_info', 500, 582, 900),
-        *action(K_SET_TOGGLE, 'set_toggle', 162, 494, 196, 38),
+        *k.icon('active', 36, 498, 30), *action(K_SET_TOGGLE, 'set_toggle', 162, 494, 196, 38),
         *action(K_SET_TREE_DOWN, 'set_tree_down', 612, 494, 196, 38), *action(K_SET_TREE_UP, 'set_tree_up', 838, 494, 196, 38),
         *action(K_SET_DOWN100, 'set_down100', 162, 444, 196, 38), *action(K_SET_DOWN, 'set_down', 388, 444, 196, 38),
         *action(K_SET_UP, 'set_up', 612, 444, 196, 38), *action(K_SET_UP100, 'set_up100', 838, 444, 196, 38),
@@ -1972,7 +1973,7 @@ def build_settings(o, c, settings_id, main_id):
         op('assign', reg(1), L(32)), op('assign', reg(2), X_FILES), *text('x_count', 670, 300, 900),
         *k.icon('save', 36, 232, 30), *action(K_SET_X_SAVE, 'x_save', 159, 228, 190, 38),
         *k.icon('load', 268, 232, 30), *action(K_SET_X_LOAD, 'x_load', 403, 228, 214, 38),
-        *k.icon('cancel', 768, 232, 30, DANGER), *action(K_SET_X_DEL, 'x_del', 880, 228, 168, 38, DANGER),
+        *k.icon('cancel', 768, 232, 30), *action(K_SET_X_DEL, 'x_del', 880, 228, 168, 38, DANGER),
         op('else_try'), *text('x_nofiles', 500, 300, 900, 16, MUTED),
         op('try_end'),
         op('try_begin'), op('eq', L(37), 0), *k.icon('link', 524, 232, 30), *action(K_SET_X_TOGGLE, 'x_sync_btn_off', 647, 228, 190, 38),
@@ -1983,8 +1984,8 @@ def build_settings(o, c, settings_id, main_id):
         op('create_simple_text_box_overlay', L(16)), op('troop_set_slot', D, SET_OV + K_SET_X_NAME, L(16)),
         *place(L(16), 216, 143), *k.text_box(290),
         op('str_store_troop_name', 1, c.get('x_name_buf', 0)), op('overlay_set_text', L(16), 1),
-        *action(K_SET_X_NEW, 'x_new', 634, 142, 216, 38),
-        *action(K_SET_RESET, 'set_reset', 172, 24, 248, 38, DANGER),
+        *k.icon('save', 514, 146, 30), *action(K_SET_X_NEW, 'x_new', 652, 142, 216, 38),
+        *k.icon('clear', 42, 27, 32), *action(K_SET_RESET, 'set_reset', 198, 24, 248, 38, DANGER),
         *action(K_SET_BACK, 'e_back', 878, 24, 145, 38),
         op('try_end'),
         op('presentation_set_duration', 999999),
@@ -2192,9 +2193,9 @@ def build_equip_editor(o, c, eq_id, workshop_id):
             *k.frame('equip', 28), *k.rule(210, 82, 2, 588), *k.rule(650, 82, 2, 588), *k.rule(668, 304, 290),
             op('call_script', sid['pctf_selected']), op('assign', L(0), reg(0)), op('store_add', L(1), L(0), c['pool']),
             op('str_store_troop_name', 1, L(1)), *text('x_title', 62, 692, flags=0, sz=1050),
-            *button('x_default', XK_DEFAULT, 122, 24, 165, 38, DANGER),
-            *button('x_cancel', XK_CANCEL, 670, 688, 130, 36),
-            *button('x_apply', XK_APPLY, 856, 688, 210, 36),
+            *k.icon('reset', 40, 27, 32), *button('x_default', XK_DEFAULT, 146, 24, 150, 38, DANGER),
+            *k.icon('cancel', 562, 690, 32), *button('x_cancel', XK_CANCEL, 655, 688, 126, 36),
+            *k.icon('save', 726, 690, 32), *button('x_apply', XK_APPLY, 860, 688, 206, 36),
             op('troop_get_slot', L(2), D, X_SLOT)]
     for ek, (x, y) in enumerate(SLOT_POS):
         load += [op('create_image_button_overlay', L(19), cell, cell), *size(L(19), 800), *place(L(19), x, y),

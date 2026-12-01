@@ -39,8 +39,8 @@ def cfg_presentation(P, mesh, text, place, keep):
         ld += ['end_try']
     ld += ['try_begin', 'gt :l0 0', *gbutton('cfg_prev', 142, 92, sl(20), 160, 38), 'end_try',
            'try_begin', f'!ge :l0 {n - 1}', *gbutton('cfg_next', 314, 92, sl(21), 160, 38), 'end_try',
-           *gbutton('cfg_def_page', 640, 92, sl(22), 180, 38),
-           *gbutton('cfg_def_all', 864, 92, sl(23), 170, 38), *color(0xA01818),
+           *icon(mesh, place, 'reset', 514, 95, 32), *gbutton('cfg_def_page', 632, 92, sl(22), 178, 38),
+           *icon(mesh, place, 'clear', 744, 95, 32), *gbutton('cfg_def_all', 862, 92, sl(23), 170, 38), *color(0xA01818),
            *text('cfg_note', 500, 158, TF_CENTER), *size(920), *color(MUTED),
            *gbutton('set_done', 500, 24, sl(24), 190, 42),
            # P19(R18) 기본값 확인 패널: 14 이 쪽, 15 모두. 떠 있는 동안 본문(숫자 상자 포함)을 만들지 않는다

@@ -9,13 +9,13 @@ from wbfmt import read_lines, parse_block  # noqa: E402
 from port_items import OPC  # noqa: E402
 import ui_icons  # noqa: E402
 
-M = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'rv9', 'module')
+M = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'rv11', 'module')
 # 화면 → 제목 말고 있어야 하는 기능 아이콘(빠지면 실패)
 NEED = {
     'prsnt_pctf_main': 'tree workshop promote recruit check checklist preset settings help', 'prsnt_pctf_trees': 'edit workshop rename active copy reset clear',
-    'prsnt_pctf_editor': 'add link unlink root edit remove', 'prsnt_pctf_workshop': 'equip stats preview', 'prsnt_pctf_upgrade': 'promote', 'prsnt_pctf_recruit': 'recruit',
-    'prsnt_pctf_presets': 'save load cancel', 'prsnt_pctf_settings': 'save load link cancel', 'prsnt_pctf_equip': 'remove',
-    'prsnt_oso_hq': 'force workshop finance storage patrol cmd recruit promote army training report stable supply armory command', 'prsnt_oso_settings': 'settings cmd',
+    'prsnt_pctf_editor': 'add link unlink root edit remove check save', 'prsnt_pctf_workshop': 'equip stats preview save reset promote copy load', 'prsnt_pctf_upgrade': 'promote', 'prsnt_pctf_recruit': 'recruit active', 'prsnt_pctf_check': 'edit check', 'prsnt_pctf_stats': 'save reset',
+    'prsnt_pctf_presets': 'save load cancel', 'prsnt_pctf_settings': 'save load link cancel active clear', 'prsnt_pctf_equip': 'remove reset cancel save',
+    'prsnt_oso_config': 'reset clear', 'prsnt_omcs_config': 'reset clear', 'prsnt_oso_hq': 'force workshop finance storage patrol cmd recruit promote army training report stable supply armory command', 'prsnt_oso_settings': 'settings cmd',
     'prsnt_oso_facility': 'barracks training school storage stable supply admin infirmary command armory warhq quarters workshop cancel', 'prsnt_oso_recruit': 'recruit',
     'prsnt_oso_promote': 'promote checklist', 'prsnt_oso_garrison': 'force remove', 'prsnt_oso_finance': 'save load', 'prsnt_oso_storage': 'storage checklist',
     'prsnt_oso_stock': 'armory equip stable supply storage', 'prsnt_oso_patrol': 'home remove', 'prsnt_oso_orderpatrol': 'force compass attack defend follow move add home remove',
@@ -23,7 +23,7 @@ NEED = {
     'prsnt_omcs_recruit': 'recruit rename reset', 'prsnt_omcs_budget': 'save load army', 'prsnt_omcs_armies': 'cmd', 'prsnt_omcs_army': 'force reinforce join order group home remove',
     'prsnt_omcs_compose': 'active reset budget', 'prsnt_omcs_orders': 'follow move compass defend attack siege ladder join home idle reinforce retreat auto cancel',
     'prsnt_omcs_target': 'order', 'prsnt_omcs_ai': 'attack command infirmary reinforce retreat', 'prsnt_omcs_gear': 'remove equip budget', 'prsnt_omcs_lord': 'lord remove warhq',
-    'prsnt_omcs_groups': 'add command', 'prsnt_omcs_group': 'add remove leader order rally cancel clear', 'prsnt_omcs_council': 'order', 'prsnt_omcs_rank': 'promote remove',
+    'prsnt_omcs_groups': 'add command', 'prsnt_omcs_group': 'add remove leader order rally cancel clear rename', 'prsnt_omcs_council': 'order', 'prsnt_omcs_rank': 'promote remove',
 }
 mesh = [x.split()[0] for x in read_lines(os.path.join(M, 'meshes.txt')) if x.startswith('mesh_')]
 L = read_lines(os.path.join(M, 'presentations.txt')); bad, used, n = [], set(), 0

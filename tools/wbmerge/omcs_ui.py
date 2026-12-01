@@ -152,6 +152,6 @@ def presentations(P, mesh, sk):
     out.update(GR.presentations(mesh, place, text, keep, HQ, KA.ARMIES, KA.ARMY))
     out.update(GW.presentations(mesh, place, text, keep, K.DETAIL, K.LIST))
     # ---- OSO 설정 화면의 버튼
-    entry_ld = [*O.icon(mesh, place, 'cmd', 367, 333, 36), *gbutton('omcs_open_set', 500, 330, ENTRY_SLOT, 200, 42)]
+    entry_ld = [*O.icon(mesh, place, 'cmd', 357, 333, 36), *gbutton('omcs_open_set', 500, 330, ENTRY_SLOT, 220, 42)]
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])
     return {k: tuple(fix(x) for x in v) for k, v in out.items()}, fix(entry_ld), fix(entry_ev)
