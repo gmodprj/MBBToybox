@@ -24,8 +24,8 @@ NAMES_ = ['중립', '국가', '국가 위기', '쇠퇴', '멸망']
 ST_COLORS = {NEUTRAL: None, NATION: O.GREEN, CRISIS: O.RED, DECLINE: AMBER, EXTINCT: O.MUTED}
 ST_ICONS = {NEUTRAL: 'map', NATION: 'crown', CRISIS: 'crisis', DECLINE: 'hourglass', EXTINCT: 'ruin'}
 
-LEFT_COLS = (70, 202, 276, 324, 370, 434)
-RIGHT_COLS = (530, 662, 736, 784, 830, 894)
+LEFT_COLS = (92, 196, 280, 324, 366, 426)
+RIGHT_COLS = (552, 656, 740, 784, 826, 886)
 
 # 설정 화면 3그룹 배치: (키, y, 라벨 문구, 범위 문구)
 SET_G1 = [
@@ -248,8 +248,8 @@ def _build_main(K):
            *O.card(mesh, place, 380, 90, 570, 142),
            *O.rule(mesh, place, 390, 196, 550),
            *ic('settings', 394, 202, 22, O.INK),
-           *ic('settings', 44, 29, 28, O.INK),
-           *ic('cancel', 734, 29, 28, O.INK)]
+           *ic('settings', 47, 31, 24, O.INK),
+           *ic('cancel', 737, 31, 24, O.INK)]
 
     # 2. 헤더·요약 글자
     ld += [*dyn('title', 500, 690, 1000, O.TF_CENTER | O.TF_OUTLINE),
@@ -268,7 +268,7 @@ def _build_main(K):
            *dyn('sum_hint', 636, 602, 850), *O.color(O.MUTED)]
 
     # 3. 좌·우 세력 목록 헤더와 13개 세력 줄 버튼(메시 row_s를 1194배 확대해 폭 424)
-    ld += [*dyn('list_l', 88, 563, 900), *dyn('list_r', 548, 563, 900)]
+    ld += [*dyn('list_l', 88, 564, 900), *dyn('list_r', 548, 564, 900)]
     h_keys = ['h_name', 'h_state', 'h_hero', 'h_terr', 'h_day', 'h_heal']
     for cols in (LEFT_COLS, RIGHT_COLS):
         for qk, x in zip(h_keys, cols):
@@ -281,8 +281,8 @@ def _build_main(K):
                  *DS.base(':l0', ':l3'),
                  *DS.tri(['!ge :l0 7', 'assign :l18 :l0', 'assign :l19 0'],
                          ['store_sub :l18 :l0 7', 'assign :l19 460']),
-                 'store_mul :l1 :l18 42', 'store_sub :l2 502 :l1',
-                 'store_sub :l20 :l2 2', 'store_add :l21 58 :l19',
+                 'store_mul :l1 :l18 42', 'store_sub :l2 506 :l1',
+                 'store_sub :l20 :l2 6', 'store_add :l21 58 :l19',
                  f'create_image_button_overlay reg20 {row_btn} {row_dn}',
                  'position_set_x 1 1194', 'position_set_y 1 1000', 'overlay_set_size reg20 1',
                  *place(':l21', ':l20'), f'store_add :l26 :l0 {UI}', f'troop_set_slot {D.S} :l26 reg20',
@@ -313,7 +313,7 @@ def _build_main(K):
     for qk, x, y, v1, v2 in rules:
         ld += [f'assign reg1 {v1}', f'assign reg2 {v2}', *dyn(qk, x, y, 800), *O.color(O.MUTED)]
     ld += ['assign reg1 dfes_appear', *dyn('rule_6', 676, 110, 800), *O.color(O.MUTED),
-           *gbutton('btn_set', 160, 22, 13, 180, 42),
+           *gbutton('btn_set', 140, 22, 13, 140, 42),
            *dyn('esc_close', 500, 34, 850, O.TF_CENTER), *O.color(O.MUTED),
            *gbutton('done', 840, 22, 14, 160, 42)]
 
@@ -372,7 +372,7 @@ def _detail_icons(K):
         *ic('reinforce', 396, 156, 22, O.INK),
         *ic('prev', 47, 31, 24, O.INK),
         *ic('next', 227, 31, 24, O.INK),
-        *ic('map', 525, 31, 24, O.INK),
+        *ic('map', 509, 31, 24, O.INK),
         *ic('cancel', 767, 31, 24, O.INK),
     ]
     return out
@@ -415,8 +415,9 @@ def _detail_gov_dip(K):
         *DS.iff('gt :l6 0', 'assign reg1 :l7', 'assign reg2 :l6', *dyn('d_prev_d', 68, 569, 850), *O.color(O.MUTED),
                 *DS.iff('gt :l8 0', 'str_store_faction_name 1 :l8', *dyn('d_rob', 68, 546, 850), *O.color(O.MUTED))),
         *DS.iff(f'eq :l3 {NEUTRAL}', 'call_script dfes_goal :l0', 'assign :l13 reg0',
-                *DS.tri(['gt :l13 0', 'str_store_party_name 1 :l13', *dyn('d_goal', 68, 523, 850)],
-                        [*dyn('d_goal0', 68, 523, 850), *O.color(O.MUTED)])),
+                *DS.tri(['gt :l6 0', 'assign :l24 523'], ['assign :l24 569']),
+                *DS.tri(['gt :l13 0', 'str_store_party_name 1 :l13', *dyn('d_goal', 68, ':l24', 850)],
+                        [*dyn('d_goal0', 68, ':l24', 850), *O.color(O.MUTED)])),
     ]
     dip_nation = [
         'call_script dfes_wars :l0', 'assign :l12 reg0', 'assign reg1 :l12',
@@ -518,12 +519,12 @@ def _build_detail(K):
           *dyn('d_heal_hd', 424, 158, 900),
           *dyn('d_heal_sub', 396, 114, 800), *O.color(O.MUTED),
           *gbutton('btn_m1', 740, 150, 0, 56, 36),
-          f'create_number_box_overlay reg20 0 {HEAL_MAX + 1}', *place(780, 154), *keep(1),
+          f'create_number_box_overlay reg20 0 {HEAL_MAX + 1}', *place(778, 154), *keep(1),
           'overlay_set_val reg20 :l9',
           *gbutton('btn_p1', 880, 150, 2, 56, 36),
           *gbutton('btn_prev', 140, 22, 3, 140, 42),
           *gbutton('btn_next', 320, 22, 4, 140, 42),
-          *gbutton('btn_list', 640, 22, 5, 184, 42),
+          *gbutton('btn_list', 632, 22, 5, 200, 42),
           *gbutton('done', 860, 22, 6, 140, 42)]
 
     rn = DS.iff('key_clicked 1', f'start_presentation {SCREEN}')
@@ -568,13 +569,13 @@ def _build_settings(K):
         f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}',
         f'position_set_x 1 {pw * 1000 // 693}', f'position_set_y 1 {ph * 1000 // 436}',
         'overlay_set_size reg20 1', *place(px, py),
-        *DS.tri(['eq :l0 1', *ic('reset', 482, 476, 36, O.RED)],
-                [*ic('reinforce', 482, 476, 36, AMBER)]),
-        *ic('check', 244, O.POPUP_OK_Y + 9, 28, O.GREEN),
+        *DS.tri(['eq :l0 1', *ic('reset', 482, 484, 36, O.RED)],
+                [*ic('reinforce', 482, 484, 36, AMBER)]),
+        *ic('active', 244, O.POPUP_OK_Y + 9, 28, O.GREEN),
         *ic('cancel', 244, O.POPUP_CANCEL_Y + 9, 28, O.RED),
-        *DS.tri(['eq :l0 1', *dyn('pop_reset', 500, O.POPUP_TEXT_Y, 950, O.TF_CENTER), *O.color(O.RED)],
+        *DS.tri(['eq :l0 1', *dyn('pop_reset', 500, O.POPUP_TEXT_Y - 12, 950, O.TF_CENTER), *O.color(O.RED)],
                 [f'troop_get_slot reg1 {D.S} {HEAL_TMP_SLOT}',
-                 *dyn('pop_heal', 500, O.POPUP_TEXT_Y, 950, O.TF_CENTER), *O.color(AMBER)]),
+                 *dyn('pop_heal', 500, O.POPUP_TEXT_Y - 12, 950, O.TF_CENTER), *O.color(AMBER)]),
         *pbutton('ok', O.POPUP_OK_Y, 30),
         *pbutton('cancel', O.POPUP_CANCEL_Y, 31),
     ]
@@ -589,9 +590,9 @@ def _build_settings(K):
         *ic('scales', 526, 548, 24, O.INK),
         *O.card(mesh, place, 510, 90, 440, 174), *O.rule(mesh, place, 520, 228, 420),
         *ic('reinforce', 526, 234, 24, O.INK),
-        *ic('check', 826, 134, 20, O.INK),
-        *ic('reset', 53, 31, 24, O.RED),
-        *ic('map', 527, 31, 24, O.INK),
+        *ic('active', 823, 134, 20, O.INK),
+        *ic('reset', 47, 31, 24, O.RED),
+        *ic('map', 509, 31, 24, O.INK),
         *ic('cancel', 767, 31, 24, O.INK),
     ]
 
@@ -604,7 +605,7 @@ def _build_settings(K):
     body_controls = [
         *dyn('s_title', 500, 690, 1000, O.TF_CENTER | O.TF_OUTLINE),
         f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}',
-        *place(72, 628), *keep(0), 'overlay_set_val reg20 dfes_on',
+        *place(72, 623), *keep(0), 'overlay_set_val reg20 dfes_on',
         *dyn('on', 106, 622, 950), *dyn('note', 360, 624, 850), *O.color(O.MUTED),
         *dyn('s_g1', 96, 550, 950),
         *[x for k, y, _, _ in SET_G1 for x in num_row(k, 68, y, 382, f'dfes_{k}')],
@@ -617,9 +618,9 @@ def _build_settings(K):
         f'create_number_box_overlay reg20 0 {HEAL_MAX + 1}', *place(734, 130),
         *keep(1 + opt_idx['heal']), 'overlay_set_val reg20 :l1',
         *gbutton('btn_apply', 890, 126, 12, 88, 36),
-        *gbutton('btn_reset', 176, 22, 13, 200, 42), *O.color(O.RED),
-        *dyn('esc_back', 402, 34, 800, O.TF_CENTER), *O.color(O.MUTED),
-        *gbutton('btn_back', 640, 22, 14, 180, 42),
+        *gbutton('btn_reset', 190, 22, 13, 240, 42), *O.color(O.RED),
+        *dyn('esc_back', 410, 34, 800, O.TF_CENTER), *O.color(O.MUTED),
+        *gbutton('btn_back', 632, 22, 14, 200, 42),
         *gbutton('done', 860, 22, 15, 140, 42),
     ]
 
