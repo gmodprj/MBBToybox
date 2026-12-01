@@ -9,7 +9,7 @@ Nov 30, 2026 · @claude
 | 항목 | 값 |
 | --- | --- |
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete, 2026-11-30 |
-| 빌드 | 16단계 `build\oso_p26a`(그대로) → 17단계 `build\omcs_p27e`(설치본, txt 34개 다름 0) |
+| 빌드 | 16단계 `build\oso_p26a`(그대로) → 17단계 `build\omcs_p27e`(당시 설치본, txt 34개 다름 0) |
 | 세이브 번호 | OMCS 변수 끝에 6개(`omcs_gr_*`, 화면 상태만). 병종·단순 트리거 수는 그대로, 새 설정값 없음 |
 | 백업 | `backup\omcs_p27_2026-11-30`(설치 전 txt·세이브·WSE) |
 
