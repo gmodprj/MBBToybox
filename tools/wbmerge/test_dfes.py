@@ -998,6 +998,57 @@ def review(vm, J, A, E):
     for k, want in ((J, g.c0), (A, -1), (3, -1)):
         vm.run('dfes_goal', k)
         check(vm.regs[0] == want, f'목표 {k}')
+    # 전쟁 상대: DFES 국가는 세고 중립 세력은 세지 않는다. 이름은 처음 세 나라만
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    F, FA = g.F(J), g.F(A)
+    for kk in range(14, 20):
+        vm.relation[(F, kk)] = 0
+    vm.relation[(F, FA)] = -40
+    vm.run('dfes_wars', J)
+    n0 = vm.regs[0]
+    vm.run('dfes_census')
+    c0 = vm.regs[6]
+    vm.fslots.update({(FA, D.FAC_ON): 1, (FA, 21): 0})
+    vm.run('dfes_wars', J)
+    n1, nm = vm.regs[0], vm.strs[10]
+    vm.run('dfes_census')
+    check((n0, c0, n1, vm.regs[6], nm) == (0, 0, 1, 1, 'fac_adventurers'), f'신생국과의 전쟁 {(n0, c0, n1, vm.regs[6], nm)}')
+    for kk in (15, 16, 17):
+        vm.relation[(F, kk)] = -40
+    vm.run('dfes_wars', J)
+    check(vm.regs[0] == 4 and [vm.strs[i] for i in (10, 11, 12)] == [f'fac_kingdom_{i}' for i in (1, 2, 3)], '전쟁 이름 셋')
+    g.put(J, D.STATE, 0)
+    vm.run('dfes_wars', J)
+    check(vm.regs[0] == 0, '중립은 전쟁 없음')
+    # 포로가 갇힌 곳의 이름
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    vm.tslots[(g.vas(J, 0), 8)] = g.c0
+    vm.strs[2] = ''
+    vm.run('dfes_fate', J, 2)
+    check(vm.strs[2] == 'p_castle_1', '갇힌 곳')
+    vm.strs[2] = 'x'
+    vm.run('dfes_fate', J, 3)
+    check(vm.strs[2] == 'x', '포로가 아니면 갇힌 곳을 쓰지 않음')
+    # AI 왕국의 성에 갇힌 영주와, 부대에 잡힌 영주는 탈출한다(부대의 칸 7은 거점 주인이 아니다)
+    for where in ('castle', 'party'):
+        g = G(vm)
+        g.take(J, g.party(J, 0), g.t0)
+        x = g.c0 if where == 'castle' else g.party(A, 0)
+        vm.parties[x]['slots'][7] = -1 if where == 'castle' else 0
+        vm.tslots[(g.vas(J, 0), 8)] = x
+        vm.parties[x]['pris'] = {g.vas(J, 0): 1}
+        vm.roll = 0
+        vm.run('dfes_mend', J)
+        check(vm.tslots[(g.vas(J, 0), 8)] == -1, f'탈출 {where}')
+    # 빈 거점의 기다림은 주인이 생기면 처음부터 다시 센다
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    vm.s('players_kingdom', g.F(J))
+    g.tick(72)
+    check(vm.parties[g.t0]['slots'][7] > 0 and vm.parties[g.t0]['slots'].get(D.EMPTY, 0) == 0, '기다림 초기화')
+    g = G(vm)
     g.put(3, D.TGT, g.t0)
     vm.run('dfes_goal', 3)
     check(vm.regs[0] == g.t0, '목표: 중립')
@@ -1544,7 +1595,7 @@ def screen(vm, d):
         for b in P_[nm]:
             for o in b:
                 if o[0] == OPC['troop_set_slot'] and o[1][0] & 0xFFFFFFFF == vm.trp[D.S] and o[1][1] >> TAG_SHIFT == 0:
-                    check(40 <= o[1][1] < 95, f'{nm} 저장 칸 {o[1][1]}')
+                    check(40 <= o[1][1] < 90, f'{nm} 저장 칸 {o[1][1]}')
     # 글자·버튼 뒤에 만든 판이 없다
     for nm in U.SCREENS:
         seen = False

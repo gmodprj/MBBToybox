@@ -10,11 +10,11 @@ SETTINGS = 'prsnt_dfes_settings'
 SCREENS = [SCREEN, DETAIL, SETTINGS]
 CAMP_OPT = 'mno_dfes_camp'
 
-UI = 40                                # trp_dfes_store 40~89: 화면 요소 번호(화면마다 비우고 다시 씀)
-SEL_SLOT = 90                          # 고른 세력 번호 0~12
-POP_SLOT = 91                          # 확인 팝업 (0 닫힘, 1 설정 기본값, 2 모든 세력 보충 적용)
-HEAL_TMP_SLOT = 92                     # 일괄 보충 입력값 임시
-HEAL_INIT_SLOT = 93                    # 일괄 보충 임시칸 초기화 표식 (0 미초기화, 1 초기화됨)
+UI = 40                                # trp_dfes_store 40~84: 화면 요소 번호(화면마다 비우고 다시 씀)
+SEL_SLOT = 85                          # 고른 세력 번호 0~12
+POP_SLOT = 86                          # 확인 팝업 (0 닫힘, 1 설정 기본값, 2 모든 세력 보충 적용)
+HEAL_TMP_SLOT = 87                     # 일괄 보충 입력값 임시
+HEAL_INIT_SLOT = 88                    # 일괄 보충 임시칸 초기화 표식 (0 미초기화, 1 초기화됨)
 
 HEAL_MAX = next(hi for k, _, _, hi, _ in OPTS if k == 'heal')
 AMBER = 0x9A4800
@@ -196,7 +196,7 @@ def _make_kit(mesh):
         return [*O.rule(mesh, place, 50, 678, 900), *O.plate(mesh, place, *O.FOOT, O.INK_BAR)]
 
     def clear_ui():
-        return DS.loop(':l0', UI, UI + 50, f'troop_set_slot {D.S} :l0 -1')
+        return DS.loop(':l0', UI, SEL_SLOT, f'troop_set_slot {D.S} :l0 -1')
 
     def gbutton(q, cx, by, slot, w, h=42):
         return [f'create_game_button_overlay reg20 qstr_dfes_{q}',
