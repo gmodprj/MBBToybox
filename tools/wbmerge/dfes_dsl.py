@@ -51,6 +51,16 @@ def alive_party(p):
     return [f'gt {p} 0', f'party_is_active {p}']
 
 
+def any_party(p):
+    """alive_party와 달리 플레이어 부대(번호 0)도 친다: 포위군처럼 '누구든 있는가'를 볼 때."""
+    return [f'ge {p} 0', f'party_is_active {p}']
+
+
+def players_cell(p, r):
+    """r = 1: p가 플레이어의 성·도시 감옥."""
+    return [f'assign {r} 0', *iff(f'is_between {p} {P0} {P1}', f'party_slot_eq {p} 7 trp_player', f'assign {r} 1')]
+
+
 def news(key, color=D.COLOR_NEWS):
     return f'display_log_message qstr_dfes_{key} {color}'
 

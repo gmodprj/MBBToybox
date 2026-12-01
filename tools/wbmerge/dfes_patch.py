@@ -2,7 +2,7 @@
 
 사용: py -I -X utf8 dfes_patch.py <입력 모듈> <출력 폴더> [--update-ranges]
 
-목록 끝에만 더한다: 병종 53(가신 52, 보관 1), 파티 틀 39(증원), 스크립트, 문구, 화면 1, 변수(base 2700). 단순 트리거는 더하지 않는다.
+목록 끝에만 더한다: 병종 53(가신 52, 보관 1), 파티 틀 39(증원), 스크립트, 문구, 화면 3, 변수(base 2700). 단순 트리거는 더하지 않는다.
 구간 확장은 dfes_ranges.py(사용처 목록 dfes_ranges.json)."""
 import argparse
 import os
@@ -100,7 +100,7 @@ def build(src, out, update=False):
     amod.N['var'] += pads + D.VARS
     amod.N['script'] += DS.NAMES
     amod.N['qstr'] += [f'qstr_dfes_{k}' for k, _ in TEXTS]
-    amod.N['prsnt'] += [DU.SCREEN]
+    amod.N['prsnt'] += DU.SCREENS
     sym_ = lambda o: sym(o, amod.N, amod.kinds)  # noqa: E731
     asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
     blk = lambda L_, w: ' '.join(block_tokens(asm(L_, w)))  # noqa: E731
@@ -139,9 +139,10 @@ def build(src, out, update=False):
         if int(L[1]) != len(N['prsnt']):
             raise PortError('presentations.txt 개수')
         mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(os.path.join(src, 'meshes.txt')) if x.startswith('mesh_'))}
-        L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + 1))
-        scr = DU.presentation(mesh)
-        return L + ['', f'{DU.SCREEN} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, DU.SCREEN)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
+        L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(DU.SCREENS)))
+        for nm, scr in zip(DU.SCREENS, DU.presentations(mesh), strict=True):
+            L = L + ['', f'{nm} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
+        return L
 
     edit('simple_triggers.txt', lambda L: DP.siege_assault(L, asm, sym_))
     edit('simple_triggers.txt', lambda L: DP.relation_caps(L, N, asm))

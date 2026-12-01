@@ -22,17 +22,17 @@ W, H = 70, 100
 TEX, MAT, INK = 'ic_ui', 'ic_ui', (42, 26, 14)
 
 
-def atlas():
+def atlas(sheets=('sheet1.jpg', 'sheet2.jpg', 'sheet3.jpg', 'sheet4.jpg'), cols=COLS, rows=ROWS):
     """RGBA 아틀라스: 어두운 곳이 불투명, 색은 먹갈색 하나(흰색을 넣으면 overlay_set_color가 먹으므로 흰색으로 두고 화면에서 칠한다)."""
     from PIL import Image
-    out = Image.new('RGBA', (CELL * COLS, CELL * ROWS), (255, 255, 255, 0))
-    for s in (1, 2, 3, 4):
-        im = Image.open(os.path.join(HERE, 'icons', f'sheet{s}.jpg')).convert('L'); w, h = im.size
+    out = Image.new('RGBA', (CELL * cols, CELL * rows), (255, 255, 255, 0))
+    for s, fn in enumerate(sheets):
+        im = Image.open(os.path.join(HERE, 'icons', fn)).convert('L'); w, h = im.size
         for k in range(16):
             a = im.crop((w * (k % 4) // 4, h * (k // 4) // 4, w * (k % 4 + 1) // 4, h * (k // 4 + 1) // 4)).point(lambda v: 255 - v).point(lambda v: 0 if v < 24 else v)
             box = a.getbbox(); a = a.crop(box); r = (CELL - 12) / max(a.size); a = a.resize((max(1, round(a.width * r)), max(1, round(a.height * r))), Image.LANCZOS)
-            n = k + 16 * (s - 1); cell = Image.new('L', (CELL, CELL), 0); cell.paste(a, ((CELL - a.width) // 2, (CELL - a.height) // 2))
-            out.paste(Image.merge('RGBA', [Image.new('L', (CELL, CELL), 255)] * 3 + [cell]), (CELL * (n % COLS), CELL * (n // COLS)))
+            n = k + 16 * s; cell = Image.new('L', (CELL, CELL), 0); cell.paste(a, ((CELL - a.width) // 2, (CELL - a.height) // 2))
+            out.paste(Image.merge('RGBA', [Image.new('L', (CELL, CELL), 255)] * 3 + [cell]), (CELL * (n % cols), CELL * (n // cols)))
     return out
 
 
@@ -50,45 +50,49 @@ def dds(im):
     return hd + b''.join(lv)
 
 
-def mesh(n, name):
-    x, y = n % COLS, n // COLS; u0, u1, v1, v0 = x / COLS, (x + 1) / COLS, y / ROWS, (y + 1) / ROWS      # v는 아래가 큰 쪽
+def mesh(n, name, mat=MAT, cols=COLS, rows=ROWS):
+    x, y = n % cols, n // cols; u0, u1, v1, v0 = x / cols, (x + 1) / cols, y / rows, (y + 1) / rows      # v는 아래가 큰 쪽
     pos = [(0, H / 1000, 0), (0, 0, 0), (W / 1000, H / 1000, 0), (W / 1000, 0, 0)]; uv = [(u0, 1 - v1), (u0, 1 - v0), (u1, 1 - v1), (u1, 1 - v0)]
     norm = b'\xff\xff\xff\xff' + struct.pack('<3f', 0, 0, 1) + struct.pack('<3f', 1, 0, 0) + b'\x01'
-    o = wlp(name) + struct.pack('<I', 196608) + wlp(MAT) + struct.pack('<I', 4) + b''.join(struct.pack('<3f', *p) for p in pos)
+    o = wlp(name) + struct.pack('<I', 196608) + wlp(mat) + struct.pack('<I', 4) + b''.join(struct.pack('<3f', *p) for p in pos)
     o += struct.pack('<3I', 0, 0, 4) + b''.join(struct.pack('<I', i) + norm + struct.pack('<2f', *uv[i]) for i in range(4))
     return o + struct.pack('<I', 2) + struct.pack('<6I', 0, 1, 2, 3, 2, 1)
 
 
-def brf():
-    b = wlp('rfver ') + struct.pack('<I', 1) + wlp('texture') + struct.pack('<I', 1) + wlp(TEX + '.dds') + struct.pack('<I', 0)
-    b += wlp('material') + struct.pack('<I', 1) + wlp(MAT) + struct.pack('<I', 0x2001101) + wlp('simple_shader') + wlp(TEX) + wlp('none') * 4 + struct.pack('<4f', 1, 0, 0, 0)
-    return b + wlp('mesh') + struct.pack('<I', len(NAMES)) + b''.join(mesh(i, f'ic_{n}') for i, n in enumerate(NAMES)) + wlp('end')
+def brf(names=NAMES, tex=TEX, cols=COLS, rows=ROWS):
+    b = wlp('rfver ') + struct.pack('<I', 1) + wlp('texture') + struct.pack('<I', 1) + wlp(tex + '.dds') + struct.pack('<I', 0)
+    b += wlp('material') + struct.pack('<I', 1) + wlp(tex) + struct.pack('<I', 0x2001101) + wlp('simple_shader') + wlp(tex) + wlp('none') * 4 + struct.pack('<4f', 1, 0, 0, 0)
+    return b + wlp('mesh') + struct.pack('<I', len(names)) + b''.join(mesh(i, f'ic_{n}', tex, cols, rows) for i, n in enumerate(names)) + wlp('end')
 
 
-def add_meshes(L):
+def add_meshes(L, names=NAMES):
     """meshes.txt 줄 목록에 아이콘을 끝에 더한다."""
     b, t = split_tail(L)
-    if any(x.startswith('mesh_ic_barracks ') for x in b):
+    if any(x.startswith(f'mesh_ic_{names[0]} ') for x in b):
         return L
-    b += [f'mesh_ic_{n} 0 ic_{n} 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 1.000000 1.000000 1.000000' for n in NAMES]; b[0] = str(len(b) - 1)
+    b += [f'mesh_ic_{n} 0 ic_{n} 0.000000 0.000000 0.000000 0.000000 0.000000 0.000000 1.000000 1.000000 1.000000' for n in names]; b[0] = str(len(b) - 1)
     return b + [''] * max(t, 1)
 
 
-def main(mod, out):
+def write(mod, out, names=NAMES, tex=TEX, sheets=('sheet1.jpg', 'sheet2.jpg', 'sheet3.jpg', 'sheet4.jpg'), cols=COLS, rows=ROWS):
     for s in ('Resource', 'Textures'):
         os.makedirs(os.path.join(out, s), exist_ok=True)
-    write_lines(os.path.join(out, 'meshes.txt'), add_meshes(read_lines(os.path.join(mod, 'meshes.txt'))))
-    with open(os.path.join(out, 'Resource', 'ic_ui.brf'), 'wb') as f:
-        f.write(brf())
-    with open(os.path.join(out, 'Textures', 'ic_ui.dds'), 'wb') as f:
-        f.write(dds(atlas()))
+    write_lines(os.path.join(out, 'meshes.txt'), add_meshes(read_lines(os.path.join(mod, 'meshes.txt')), names))
+    with open(os.path.join(out, 'Resource', tex + '.brf'), 'wb') as f:
+        f.write(brf(names, tex, cols, rows))
+    with open(os.path.join(out, 'Textures', tex + '.dds'), 'wb') as f:
+        f.write(dds(atlas(sheets, cols, rows)))
     with open(os.path.join(mod, 'module.ini'), 'rb') as f:
         L = f.read().split(b'\r\n')
-    line = b'load_mod_resource = ic_ui'
+    line = b'load_mod_resource = ' + tex.encode()
     if line not in L:
         L.insert(max(i for i, x in enumerate(L) if x.split(b'#')[0].strip().startswith(b'load_mod_resource')) + 1, line)
     with open(os.path.join(out, 'module.ini'), 'wb') as f:
         f.write(b'\r\n'.join(L))
+
+
+def main(mod, out):
+    write(mod, out)
     print(f'  화면 아이콘 {len(NAMES)}개 -> Resource/ic_ui.brf, Textures/ic_ui.dds')
 
 

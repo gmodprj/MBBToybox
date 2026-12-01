@@ -7,6 +7,7 @@ FAC, NH, H, PT, V, STATE, HIST, FDAY, LDAY, ALIVE, TERR, ROB, KILL, FIELD, TGT, 
 NEUTRAL, NATION, CRISIS, DECLINE, EXTINCT = range(5)
 FAC_ON = 300                          # 세력 슬롯: 1 = DFES 국가
 V61, V19 = 790, 791                   # 거점 슬롯: 원래 61·19 + 1
+EMPTY, WAIT_GRANT = 792, 72           # 거점 슬롯: 주인 없이 지난 시간. 플레이어가 봉신인 나라는 이만큼 기다렸다가 AI 영주에게 준다
 # 키, 세력, 영웅 [(병종, 파티 틀)], 문화권 병종 5단계, 정예(가신 장비), 가신 이름. field=True는 영웅 병종이 없는 세력(X7)
 NATIONS = [
     dict(key='singal', fac='fac_singalians', heroes=[('trp_hero_burilgi', 'pt_burilgi_the_usurper')],

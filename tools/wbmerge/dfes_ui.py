@@ -57,3 +57,10 @@ def presentation(mesh):
     ev += on(1 + [k for k, *_ in OPTS].index('heal'), 'call_script dfes_heal_all', f'try_for_range :l3 0 {D.N}', f'store_add :l4 :l3 {UI + 22}', f'troop_get_slot :l5 {D.S} :l4', 'overlay_set_val :l5 :l1', 'end_try')
     rn = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
     return ld, rn, ev
+
+
+SCREENS = [SCREEN]
+
+
+def presentations(mesh):
+    return [presentation(mesh)]

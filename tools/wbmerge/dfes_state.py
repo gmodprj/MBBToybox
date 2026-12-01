@@ -45,25 +45,30 @@ def scripts(banner0):
                          'troop_get_slot :l5 :l0 7', 'val_max :l5 800', 'troop_set_slot :l0 7 :l5', 'troop_set_slot :l0 11 40000', f'store_add :l6 {banner0} :l1', 'troop_set_slot :l0 13 :l6',
                          *iff('!troop_slot_ge :l0 52 1', 'store_random_in_range :l7 1 7', 'troop_set_slot :l0 52 :l7', 'store_random_in_range :l7 0 10000', 'troop_set_slot :l0 48 :l7', 'troop_set_slot :l0 49 :l7', 'store_random_in_range :l7 30 55', 'troop_set_slot :l0 18 :l7', 'troop_set_slot :l0 19 :l7'), *bold(':l0'),
                          'troop_set_slot :l0 28 0', 'troop_set_note_available :l0 1',
-                         *tri(['party_count_prisoners_of_type :l8 p_main_party :l0', 'gt :l8 0', 'troop_set_slot :l0 8 p_main_party'],
+                         'call_script dfes_cell :l0', 'assign :l8 reg0',
+                         *tri(['ge :l8 0', 'troop_set_slot :l0 8 :l8'],
                               [*alive_party(':l2'), 'troop_set_slot :l0 10 :l2', 'troop_set_slot :l0 28 1', 'party_set_faction :l2 :l4', 'party_set_slot :l2 0 13', 'store_current_hours :l9', *[f'party_set_slot :l2 {s} :l9' for s in range(68, 72)],
                                'party_set_slot :l2 30 -1', 'party_set_slot :l2 4 -1', 'party_set_slot :l2 5 -1', 'party_set_slot :l2 8 0', 'party_set_ai_initiative :l2 100']),
                          'call_script update_troop_notes :l0']
     # 영주 신분을 거둔다 <병종> <1이면 부대를 없앤다(가신)>
     B['dfes_dismiss'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'troop_set_slot :l0 2 0', 'troop_set_slot :l0 28 0',
-                         *tri(['party_count_prisoners_of_type :l2 p_main_party :l0', 'gt :l2 0', *iff('eq :l1 1', 'party_remove_prisoners p_main_party :l0 1'), 'troop_set_slot :l0 8 -1'], release(':l0')),
+                         *tri(['party_count_prisoners_of_type :l2 p_main_party :l0', 'gt :l2 0', *iff('eq :l1 1', 'party_remove_prisoners p_main_party :l0 1'), 'troop_set_slot :l0 8 -1'],
+                              ['eq :l1 0', 'troop_get_slot :l7 :l0 8', *players_cell(':l7', ':l8'), 'eq :l8 1', 'troop_set_slot :l0 8 -1'], release(':l0')),
                          *loop(':l3', P0, V1_, 'party_slot_eq :l3 7 :l0', 'party_set_slot :l3 7 -1'),
                          'troop_get_slot :l4 :l0 10',
-                         *iff(*alive_party(':l4'), 'party_get_battle_opponent :l5 :l4', 'party_get_attached_to :l6 :l4', *iff('ge :l6 0', 'party_detach :l4'),
-                              *tri(['eq :l1 1', '!gt :l5 0', 'party_clear :l4', 'remove_party :l4', 'troop_set_slot :l0 10 -1'],
+                         *iff(*alive_party(':l4'), 'party_get_battle_opponent :l5 :l4', 'party_get_attached_to :l6 :l4', *iff('!ge :l5 0', 'ge :l6 0', 'party_detach :l4'),
+                              *tri(['eq :l1 1', '!ge :l5 0', 'party_clear :l4', 'remove_party :l4', 'troop_set_slot :l0 10 -1'],
                                    ['party_set_slot :l4 0 0', 'party_set_slot :l4 4 0', 'party_set_slot :l4 5 -1', 'party_set_marshall :l4 0', 'party_set_ai_behavior :l4 2', 'party_set_ai_initiative :l4 100', 'party_set_flags :l4 65536 0'])),
                          'troop_set_note_available :l0 0']
+    # 플레이어의 부대나 성·도시 감옥에 갇힌 곳 <병종> → reg0(-1 없음)
+    B['dfes_cell'] = ['store_script_param_1 :l0', 'assign :l1 -1', *loop(':l2', P0, P1, 'party_count_prisoners_of_type :l3 :l2 :l0', 'gt :l3 0', 'assign :l1 :l2'),
+                      *iff('party_count_prisoners_of_type :l3 p_main_party :l0', 'gt :l3 0', 'assign :l1 p_main_party'), 'assign reg0 :l1']
     # 국왕 고르기 <k> <먼저 볼 병종(-1)>
     B['dfes_king'] = ['store_script_param :l0 1', 'store_script_param :l1 2', *base(':l0', ':l2'), *get(':l3', ':l2', FAC), *get(':l4', ':l2', NH), *get(':l5', ':l2', V), 'assign :l6 -1',
                       *iff('gt :l1 0', 'troop_slot_eq :l1 2 2', 'assign :l6 :l1'),
                       *loop(':l7', 0, ':l4', *arr(':l8', ':l2', H, ':l7'), 'eq :l6 -1', 'troop_slot_eq :l8 2 2', 'assign :l6 :l8'),
                       f'store_add :l9 :l5 {N_VAS}', *loop(':l7', ':l5', ':l9', 'eq :l6 -1', 'troop_slot_eq :l7 2 2', 'assign :l6 :l7'),
-                      *iff('gt :l6 0', 'faction_set_slot :l3 11 :l6', 'faction_set_slot :l3 8 -1', 'troop_set_slot :l6 7 1200', 'troop_get_slot :l10 :l6 13', 'val_sub :l10 spr_banner_a', 'val_add :l10 411', 'faction_set_slot :l3 15 :l10')]
+                      *iff('gt :l6 0', 'faction_set_slot :l3 11 :l6', 'troop_get_slot :l11 :l6 7', 'val_max :l11 1200', 'troop_set_slot :l6 7 :l11', 'troop_get_slot :l10 :l6 13', 'val_sub :l10 spr_banner_a', 'val_add :l10 411', 'faction_set_slot :l3 15 :l10')]
     # ---- 건국 <k> <부대> <거점>. 거점을 세력에 주는 것은 원본이 이어서 한다
     tiers = []
     for k, n in enumerate(NATIONS):
@@ -83,7 +88,8 @@ def scripts(banner0):
                                   [f'eq :l11 {PSF}'],
                                   ['val_max :l12 0', 'set_relation :l4 :l11 :l12', 'faction_set_slot :l11 :l14 30', 'faction_set_slot :l4 :l15 30'])),
                        *loop(':l11', 'fac_rebel_peasants', 'fac_dragon_knights', '!eq :l11 :l4', f'faction_slot_eq :l11 {FAC_ON} 1',
-                             *tri(['eq :l11 :l5', 'set_relation :l4 :l11 -40'],
+                             *tri(['eq :l11 :l5', 'store_relation :l12 :l4 :l11', 'val_min :l12 -40', 'set_relation :l4 :l11 :l12',
+                                   f'store_sub :l13 :l11 {PSF}', 'val_add :l13 2520', 'faction_set_slot :l4 :l13 0', f'store_sub :l14 :l4 {PSF}', 'val_add :l14 2520', 'faction_set_slot :l11 :l14 0'],
                                   ['store_relation :l12 :l4 :l11', 'val_max :l12 0', 'set_relation :l4 :l11 :l12', f'store_sub :l13 :l11 {PSF}', 'val_add :l13 2520', 'faction_set_slot :l4 :l13 30', f'store_sub :l14 :l4 {PSF}', 'val_add :l14 2520', 'faction_set_slot :l11 :l14 30'])),
                        *iff('or:eq :l5 players_kingdom', f'eq :l5 {PSF}', *[f'set_relation :l4 {f} -40' for f in (PF, PSF, 'fac_player_knights')]),
                        'faction_set_note_available :l4 1',
@@ -94,8 +100,8 @@ def scripts(banner0):
                              *tri(['eq :l19 1', 'call_script dfes_hero_party :l0 :l20', 'assign :l23 reg0', *iff(*alive_party(':l23'), 'party_set_faction :l23 :l4')],
                                   ['party_template_slot_eq :l21 6 0', 'call_script dfes_hero_party :l0 :l20', 'assign :l23 reg0', 'call_script dfes_appoint :l22 :l0 :l23'])),
                        # 가신 4명
-                       *get(':l24', ':l3', V), f'store_add :l25 :l24 {N_VAS}', *loop(':l26', ':l24', ':l25', 'call_script dfes_appoint :l26 :l0 -1',
-                                                                                    *iff('!troop_slot_ge :l26 8 0', 'call_script create_kingdom_hero_party :l26 :l2', *iff('gt pout_party 0', 'call_script party_set_ai_state pout_party 7 :l2'))), *put(':l3', D.CALM, 0),
+                       *get(':l24', ':l3', V), f'store_add :l25 :l24 {N_VAS}', *loop(':l26', ':l24', ':l25', 'assign :l34 -1', 'troop_get_slot :l35 :l26 10', *iff(*alive_party(':l35'), 'assign :l34 :l35'), 'call_script dfes_appoint :l26 :l0 :l34',
+                                                                                    *iff('!troop_slot_ge :l26 8 0', 'eq :l34 -1', 'call_script create_kingdom_hero_party :l26 :l2', *iff('gt pout_party 0', 'call_script party_set_ai_state pout_party 7 :l2'))), *put(':l3', D.CALM, 0),
                        'call_script dfes_king :l0 :l16',
                        # 건국 주둔군
                        'assign :l28 6', *iff(f'is_between :l2 {P0} p_castle_1', 'assign :l28 12'), 'val_mul :l28 dfes_garr', 'val_div :l28 100', 'faction_get_slot :l29 :l4 77', 'faction_get_slot :l30 :l4 78',
@@ -107,14 +113,14 @@ def scripts(banner0):
                       # 나라가 무너진 것이라 탈주 벌점(관계·국왕)은 붙이지 않는다
                       *iff('eq players_kingdom :l4', f'store_relation :l21 {PF} :l4', 'val_max :l21 0', 'assign player_has_homage 0', f'faction_set_slot :l4 {FAC_ON} 0', 'call_script player_leave_faction 0', *[f'set_relation :l4 {f} :l21' for f in (PF, PSF, 'fac_player_knights')]),
                       f'faction_set_slot :l4 {FAC_ON} 0', 'faction_set_slot :l4 21 0', 'faction_set_slot :l4 11 0', 'faction_set_slot :l4 8 -1', 'faction_set_slot :l4 4 0', 'faction_set_note_available :l4 0',
-                      *loop(':l5', 'fac_kingdom_1', 'fac_kingdoms_end', f'store_sub :l6 :l5 {PSF}', *arr(':l7', ':l3', REL, ':l6'), 'set_relation :l4 :l5 :l7', 'store_add :l8 :l6 120', 'faction_set_slot :l4 :l8 0', 'store_add :l8 :l6 130', 'faction_set_slot :l4 :l8 0',
+                      *loop(':l5', PSF, 'fac_kingdoms_end', f'store_sub :l6 :l5 {PSF}', *iff(f'!eq :l5 {PSF}', *arr(':l7', ':l3', REL, ':l6'), 'set_relation :l4 :l5 :l7'), 'store_add :l8 :l6 140', 'faction_set_slot :l4 :l8 0', 'store_add :l8 :l6 120', 'faction_set_slot :l4 :l8 0', 'store_add :l8 :l6 130', 'faction_set_slot :l4 :l8 0',
                             f'store_sub :l9 :l4 {PSF}', 'store_add :l8 :l9 2520', 'faction_set_slot :l5 :l8 0', 'store_add :l8 :l9 2730', 'faction_set_slot :l5 :l8 0', 'store_add :l8 :l9 2940', 'faction_set_slot :l5 :l8 0'),
                       # 다른 중립 세력·신생국: 처음 관계로, 휴전·명분 칸은 양쪽 다 비운다
                       *loop(':l5', 0, D.N, '!eq :l5 :l0', *base(':l5', ':l6'), *get(':l7', ':l6', FAC), *arr(':l8', ':l3', D.KIN_AT, ':l5'), 'set_relation :l4 :l7 :l8',
                             *[x for a, b in ((':l4', ':l7'), (':l7', ':l4')) for q in (2520, 2730, 2940) for x in (f'store_sub :l9 {b} {PSF}', f'val_add :l9 {q}', f'faction_set_slot {a} :l9 0')]),
                       *get(':l10', ':l3', NH), *get(':l11', ':l3', FIELD), *loop(':l12', 0, ':l10', *arr(':l13', ':l3', H, ':l12'), 'eq :l11 0', 'troop_slot_eq :l13 2 2', 'call_script dfes_dismiss :l13 0'),
                       *get(':l14', ':l3', V), f'store_add :l15 :l14 {N_VAS}', *loop(':l12', ':l14', ':l15', 'call_script dfes_dismiss :l12 1'),
-                      'try_for_parties :l16', 'gt :l16 p_spawn_points_end', 'party_is_active :l16', 'store_faction_of_party :l17 :l16', 'eq :l17 :l4', 'party_get_template_id :l18 :l16', f'eq :l18 {CARAVAN}', 'party_get_battle_opponent :l19 :l16', '!gt :l19 0', 'remove_party :l16', 'end_try',
+                      'try_for_parties :l16', 'gt :l16 p_spawn_points_end', 'party_is_active :l16', 'store_faction_of_party :l17 :l16', 'eq :l17 :l4', 'party_get_template_id :l18 :l16', f'eq :l18 {CARAVAN}', 'party_get_battle_opponent :l19 :l16', '!ge :l19 0', 'remove_party :l16', 'end_try',
                       *put(':l3', STATE, NEUTRAL), 'store_current_day :l20', *put(':l3', LDAY, ':l20'),
                       *iff('eq :l1 0', 'str_store_faction_name_link 1 :l4', news('n_fall')), 'call_script update_all_notes', 'assign g_recalculate_ais 1']
     B['dfes_extinct'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', FAC), *iff(f'faction_slot_eq :l4 {FAC_ON} 1', 'call_script dfes_fall :l0 1'), *put(':l3', STATE, EXTINCT),
@@ -127,9 +133,10 @@ def scripts(banner0):
     B['dfes_keep'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', FAC), *get(':l5', ':l3', NH), *get(':l6', ':l3', FIELD), *get(':l7', ':l3', V), f'store_add :l8 :l7 {N_VAS}',
                       *loop(':l9', 0, ':l5', *arr(':l10', ':l3', H, ':l9'), *arr(':l11', ':l3', PT, ':l9'), 'eq :l6 0', 'party_template_slot_eq :l11 6 0', '!troop_slot_eq :l10 2 2', 'call_script dfes_hero_party :l0 :l9', 'assign :l12 reg0', 'call_script dfes_appoint :l10 :l0 :l12'),
                       # 플레이어가 풀어 준 영웅(원본 보석·장비 대화는 포로 칸을 지우지 않는다)
-                      *loop(':l9', 0, ':l5', *arr(':l10', ':l3', H, ':l9'), 'eq :l6 0', 'troop_slot_eq :l10 2 2', 'troop_slot_eq :l10 8 p_main_party', 'party_count_prisoners_of_type :l12 p_main_party :l10', '!gt :l12 0', 'troop_set_slot :l10 8 -1', 'troop_set_slot :l10 10 -1'),
+                      *loop(':l9', 0, ':l5', *arr(':l10', ':l3', H, ':l9'), 'eq :l6 0', 'troop_slot_eq :l10 2 2', 'troop_slot_eq :l10 8 p_main_party', 'party_count_prisoners_of_type :l12 p_main_party :l10', '!gt :l12 0', 'call_script dfes_cell :l10', *tri(['ge reg0 0', 'troop_set_slot :l10 8 reg0'], ['troop_set_slot :l10 8 -1', 'troop_set_slot :l10 10 -1'])),
                       'faction_get_slot :l13 :l4 11', 'assign :l14 1', *iff('gt :l13 0', 'troop_slot_eq :l13 2 2', 'store_faction_of_troop :l15 :l13', 'eq :l15 :l4', 'assign :l14 0'), *iff('eq :l14 1', 'call_script dfes_king :l0 -1'),
                       *loop(':l16', P0, P1, 'store_faction_of_party :l17 :l16', 'eq :l17 :l4', '!party_slot_eq :l16 7 trp_player', 'party_get_slot :l18 :l16 7', '!gt :l18 0',
+                            'assign :l27 1', *iff('eq players_kingdom :l4', f'party_get_slot :l28 :l16 {D.EMPTY}', 'val_add :l28 1', f'party_set_slot :l16 {D.EMPTY} :l28', f'!ge :l28 {D.WAIT_GRANT}', 'assign :l27 0'), 'eq :l27 1', f'party_set_slot :l16 {D.EMPTY} 0',
                             # 거점이 가장 적은 영웅·가신에게
                             'assign :l19 -1', 'assign :l20 1000', f'store_add :l21 :l5 {N_VAS}',
                             *loop(':l22', 0, ':l21', *tri(['!ge :l22 :l5', *arr(':l23', ':l3', H, ':l22')], ['store_sub :l24 :l22 :l5', 'store_add :l23 :l7 :l24']), 'troop_slot_eq :l23 2 2', 'store_faction_of_troop :l15 :l23', 'eq :l15 :l4',
@@ -148,6 +155,13 @@ def scripts(banner0):
     # ---- 상태 판정 <k>
     ext = 'call_script dfes_extinct :l0'
     B['dfes_step'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', STATE), *get(':l5', ':l3', FAC),
+                      # 이단: 꺼 둔 동안 무찌른 것은 세지 않는다
+                      *iff('eq dfes_on 0', f'eq :l4 {NEUTRAL}', *get(':l9', ':l3', FIELD), 'eq :l9 1', *get(':l9', ':l3', HIST), 'eq :l9 0', *get(':l9', ':l3', NH),
+                           *loop(':l10', 0, ':l9', *arr(':l11', ':l3', PT, ':l10'), 'store_num_parties_destroyed_by_player :l12 :l11', *arrput(':l3', KILL, ':l10', ':l12'))),
+                      # 재중립화 때 전투 중이라 남은 가신 부대
+                      *iff(f'!is_between :l4 {NATION} {DECLINE}', *get(':l9', ':l3', V), f'store_add :l10 :l9 {N_VAS}',
+                           *loop(':l11', ':l9', ':l10', 'troop_get_slot :l12 :l11 10', *alive_party(':l12'), 'party_stack_get_troop_id :l13 :l12 0', 'eq :l13 :l11', 'party_get_battle_opponent :l13 :l12', '!ge :l13 0',
+                                 'party_clear :l12', 'remove_party :l12', 'troop_set_slot :l11 10 -1')),
                       *iff(f'!ge :l4 {EXTINCT}', 'call_script dfes_alive :l0', 'assign :l6 reg0', *put(':l3', ALIVE, ':l6'),
                            *iff(f'is_between :l4 {NATION} {DECLINE}', 'call_script dfes_terr :l0', 'assign :l7 reg0', *put(':l3', TERR, ':l7'),
                                 *tri(['!gt :l7 0', *tri(['gt :l6 0', 'call_script dfes_fall :l0 0'], [ext]), *put(':l3', TERR, 0)],
