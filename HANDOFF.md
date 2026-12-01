@@ -1,6 +1,6 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-01 · @claude (**PCTF·OSO·OMCS 전체 재검수: 리팩토링, 화면 51개 재배치, 아이콘 64개(빌드 8b단계), 결함 수정, 배너로드 이식 문서. 설치본 `build\rv11`. 새 세션은 `docs/review/README.md`부터.** 그 전: **기사단 군사 지휘(OMCS) P22~P34 완료, 설치본 `build\omcs_p34a`. 계획한 단계는 모두 끝났고 문서·브랜치 정리까지 마침, 새 세션은 5-7절과 `docs/omcs/OMCS_06_NEXT.md`부터.** P23 이후 저장한 세이브는 P23 이전 빌드로 되돌릴 수 없다. 2026-11-30 OSO 화면 교체(A120~A122). 그 전: Pendor Tweaks 설정 4개(영지 건설 시간·요새 재건 기간) 설치, OSO P19 전체 재검증·P20 결정 구현(A92~A99)·P21 못 본 항목 확인, 문서·브랜치 정리. 다음 작업은 `docs/oso/OSO_16_NEXT.md`(정해진 구현 없음). 그 전: OSO P18 게임 내 확인 마무리·결함 2건 수정(A90·A91), P15~P17 설치·게임 내 확인, 계획서 누락 항목 모두 정리, 문서·브랜치 정리. 그 전: OSO P9·P12~P14. 그 전: OSO P10·P11. 그 전: 기사단 요새 통합 운영 OSO P8 순찰대 관리 설치·게임 내 확인. 그 전: OSO P7 훈련·자동 승급·창고·마구간·보급창고(UIS 진입 인자) 설치·게임 내 확인. 그 전: OSO P6 주간 정산. 그 전: OSO P1~P5 설치·게임 내 확인과 문서 정리 — 5-6절, `docs/oso/README.md`; 쿠알리스 보석 주머니 설치. 그 전: 가문 지원 병종 11개도 pandol 병종 독립 이식; pandol 남은 NPC 전부 이관: 술집 용병 영웅 체계·그리폰/발리노르 용병단·쿠로·린, pandol 병종 독립 이식, 부대 틀·지도 트리거·새 빠른 문자열 이식, 변수 배치 이전 FIX-4, 5-2-1절). 같은 날 앞서 경유 인물 이관·T0~T5·FIX-3. 이전: 2026-11-27 PCTF 트리 명세 도구
+마지막 갱신: 2026-12-01 · @claude (**PCTF·OSO·OMCS 전체 재검수: 리팩토링, 화면 51개 재배치, 아이콘 64개(빌드 8b단계), 결함 수정, 배너로드 이식 문서. 설치본 `build\rv11`. 시험 40/40, 시설 단계별 건설 230판정 통과. 배너로드 이식은 별도 저장소 `E:\Toybox's\MB2B Toybox`로 넘김. 작업 브랜치는 모두 병합하고 정리함. 새 세션은 5-8절과 `docs/review/README.md`부터.** 그 전: **기사단 군사 지휘(OMCS) P22~P34 완료, 설치본 `build\omcs_p34a`. 계획한 단계는 모두 끝났고 문서·브랜치 정리까지 마침, 새 세션은 5-7절과 `docs/omcs/OMCS_06_NEXT.md`부터.** P23 이후 저장한 세이브는 P23 이전 빌드로 되돌릴 수 없다. 2026-11-30 OSO 화면 교체(A120~A122). 그 전: Pendor Tweaks 설정 4개(영지 건설 시간·요새 재건 기간) 설치, OSO P19 전체 재검증·P20 결정 구현(A92~A99)·P21 못 본 항목 확인, 문서·브랜치 정리. 다음 작업은 `docs/oso/OSO_16_NEXT.md`(정해진 구현 없음). 그 전: OSO P18 게임 내 확인 마무리·결함 2건 수정(A90·A91), P15~P17 설치·게임 내 확인, 계획서 누락 항목 모두 정리, 문서·브랜치 정리. 그 전: OSO P9·P12~P14. 그 전: OSO P10·P11. 그 전: 기사단 요새 통합 운영 OSO P8 순찰대 관리 설치·게임 내 확인. 그 전: OSO P7 훈련·자동 승급·창고·마구간·보급창고(UIS 진입 인자) 설치·게임 내 확인. 그 전: OSO P6 주간 정산. 그 전: OSO P1~P5 설치·게임 내 확인과 문서 정리 — 5-6절, `docs/oso/README.md`; 쿠알리스 보석 주머니 설치. 그 전: 가문 지원 병종 11개도 pandol 병종 독립 이식; pandol 남은 NPC 전부 이관: 술집 용병 영웅 체계·그리폰/발리노르 용병단·쿠로·린, pandol 병종 독립 이식, 부대 틀·지도 트리거·새 빠른 문자열 이식, 변수 배치 이전 FIX-4, 5-2-1절). 같은 날 앞서 경유 인물 이관·T0~T5·FIX-3. 이전: 2026-11-27 PCTF 트리 명세 도구
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 한글화·이관의 단계별 기록은 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 
@@ -43,7 +43,8 @@
 | 경로 | 내용 |
 | --- | --- |
 | `docs/review/README.md` | **2026-12 전체 재검수의 진행·완료 상태, 판정, 시험·게임 확인, 남은 한계** |
-| `docs/bannerlord/README.md` | 배너로드 이식 설계(문서만, 검수 확정) |
+| `docs/bannerlord/README.md` | 배너로드 이식 설계의 원본(1.4.8 문서 기준). **지금 기준은 `E:\Toybox's\MB2B Toybox`**(1.5.7 정정 78건 포함, 시작점 `docs\HANDOFF.md`) |
+| `tools/wbmerge/oso_build_probe.py` | 시설 단계별 건설 시험용 임시 선택지(정식 빌드에 넣지 않음) |
 | `tools/wbmerge/chain.py`, `runall.sh`, `ui_icons.py`, `test_ui_icons.py` | 8b~17단계 재생성, 전체 시험 40건, 아이콘 생성과 누락 검사 |
 | `tools/pctf/pctf_*.py`, `tools/wbmerge/oso_*.py` | 나눈 생성기(상수·화면 도구·스크립트·화면). 조립은 `core_patch.py`·`oso_patch.py` |
 | `tools/build_complete.ps1` | 전체 빌드(1~7단계), 오버레이(8), PCTF 생성기(9), pandol 기능 이식(10), Pendor Tweaks(11, `-NoTweaks`로 생략), UIS(12, `-NoUis`), 한국어 폴더(13), 후기 고정 수정(14, `latefix.py`). 생성기가 쓴 txt·`languages`·`module.ini`만 복사 |
@@ -338,7 +339,7 @@ UIS 작업 시 주의:
 | 진입 | 요새 메뉴 `기사단 본부`(기사단장·재건 끝), `주둔군 관리 (현재/한도)`(재건 중에도). 요새 회관의 부단장 대화(P16). 모드 옵션 오른쪽 위 `기사단 요새`로 켜고 끔(기본 켬) |
 | 동작하는 화면 | 본부 요약, 모집소(P2), 재정(P2 입출금·장부, P6 다음 정산 일수·시설 상태), 승급소(P3 변환·원본 계열 승급), 주둔군(P4), 시설(P5), 훈련(P7 대상·자동 승급), 창고(P7 쪽별 전리품 화면), 마구간·보급(P7 UIS 말·식량 고정), 순찰대(P8 조회·귀환·해산), 기사단 순찰대(P11, P12 인원 선택 = 엔진 교환 화면·계속 보충·재편성 대기), 보고서(P9 최근 30건), 모드 옵션의 수치 설정(P10). 본부 기능 13개 모두 동작(P15부터 5개 대분류로 묶음). P15: 승급소 하사관 → 기사, 모집소 자동 보충. P16: 상점 지불 바꾸기, 훈련 담당자, 회관 관리인(부단장) 대화의 본부 열기. P17: 무기고, 창고 재고, 순찰대 원정 |
 | 매일 처리 | 24시간 단순 트리거(목록 끝): 공사 완공, 게임 날짜 7의 배수 날 주간 정산(P6), 훈련장 경험치(`party_upgrade_with_xp`, P7 훈련 대상만), 의무실 추가 회복, 자동 승급(P7), 주둔군 자동 보충(P15, 기본 꺼짐)(정지 중이면 모두 없음), 귀환 순찰대 도착 해산(P8). 사용할 수 없을 때는 날짜만 넘김. 1시간 단순 트리거: 기사단 순찰대 판단(P11, P14에서 3시간 → 1시간) |
-| 세이브 | 변수 base 2000 + 174개(`oso_layout.json`), 병종 `trp_oso_store_1~10`·파티 틀 1개·단순 트리거 2개는 목록 끝. 수치 설정은 세이브 밖 `WSE\Prophesy of Pendor Complete\osoconfig.json`(지금 전부 기본값). OSO 이전 세이브(Velkaressia `sg02`) 로드 정상. 배치는 끝에만 더할 것 |
+| 세이브 | 변수 base 2000 + 174개(`oso_layout.json`), 병종 `trp_oso_store_1~10`·파티 틀 1개·단순 트리거 2개는 목록 끝. 수치 설정은 세이브 밖 `WSE\Prophesy of Pendor Complete\osoconfig.json`(2026-12-01 사용자가 바꾼 값 16개, 목록은 `docs/bannerlord/README.md` 9절. 되돌리거나 덮지 말 것). OSO 이전 세이브(Velkaressia `sg02`) 로드 정상. 배치는 끝에만 더할 것 |
 | 원본과의 관계 | 기사단장 퀘스트·요새 메뉴 기존 선택지·작전실 변환·관리인 순찰대·영주 부대 증원·예산은 그대로. 예산은 요새 주둔군이 추대 직후 구성(330명)이면 임금 무료, 바뀌면 전체 x 3/4 + 500을 받는다(A36: 규칙 유지, 화면에 안내) |
 | 시험 | 단위 `py -I -X utf8 tools/wbmerge/test_oso.py`(기본 입력 `build\ptw42_base_txt`), UIS `test_uis.py`. 게임 내는 `docs/oso/README.md` 4절 절차. 시험 세이브는 `p23`(sg04) 하나(`oso12` 등은 2026-11-30에 지움, 5-7절). 자동 판정 `oso_probe.py` t9a 13·t9b 17·t13 8·t15 9·t17 10·t16 9·t18 22·t20 10·t19 14(마지막에). `sg02`는 사용자 진행분이라 덮어쓰기·되돌리기 금지 |
 | 백업 | `backup\oso_p1_2026-11-28`(OSO 설치 전 6개·`sg02` 사본) ~ `backup\oso_p20_2026-11-29`·`backup\oso_p21_2026-11-29`·`backup\ptwbuild_2026-11-29`(단계마다 설치 전 파일, P11부터 세이브 사본, P13부터 `osoconfig.json` 사본. P15의 `vanilla_folder_sg00.sav`는 일반 Warband 폴더의 sg00) |
@@ -361,6 +362,21 @@ UIS 작업 시 주의:
 | 주의 | P23부터 앞 단계(1~16)의 병종 추가 금지, 새 단순 트리거 금지. 변수는 배치 파일 끝에만. 설치와 세이브 저장은 매번 사용자 확인 |
 | 전체 빌드 | 2026-12-01 `build_complete.ps1` 1~17단계를 격리된 사본에서 처음부터 실행, txt 34개가 당시 설치본(p33c)과 일치 |
 | 미확인 | 용병·무소속·반란의 본부 표시, 한글 직접 입력, 불사조 외 기사단의 외형, 수백 일 플레이. 전체 목록은 `OMCS_06_NEXT.md` 5절 |
+
+## 5-8. 2026-12-01 마무리 상태 (새 세션 시작점)
+
+| 항목 | 내용 |
+| --- | --- |
+| 설치본 | `build\rv11\module`의 txt 34개와 일치, 시험 선택지 0. 아이콘 파일은 `build\rv9\res`(`ic_ui.brf`·`ic_ui.dds`) |
+| 다시 만들기 | `chain.py <새 폴더> --compare build\rv11\module`(8b~17단계, 약 1분). 전체는 `build_complete.ps1`(1~17단계를 빈 사본에서 돌려 txt 34개 일치, `build\full_iso3`) |
+| 시험 | `bash tools/wbmerge/runall.sh <로그> build\rv11` 40/40, `test_ui_icons.py` 통과. 기본 입력은 `build\rv11\base15`·`base16`. 도는 동안 소스를 고치지 않는다 |
+| 게임 확인 | 화면 51개(못 본 것은 `docs/review/README.md` 7절), 시설 12종 단계별 건설. 스크립트 오류 0, 세이브·WSE 28개 파일 그대로 |
+| 세이브 | 시험은 `p23`(sg04)만, 저장하지 않음. sg00~02는 사용자 것 |
+| 백업 | `backup\review_2026-12-01`(재검수 전 txt·module.ini·세이브·WSE, `rv7_inst`, `rv11_inst`) |
+| git | 로컬 전용. `feat/review-2026-12`와 `docs/bannerlord-update`를 `develop`에 병합하고 지움. 남은 브랜치 `main`·`develop`. `main`은 이번에 바꾸지 않음 |
+| 다음 | 정해진 작업 없음. 배너로드 구현은 `E:\Toybox's\MB2B Toybox`에서 별도 세션으로 |
+| 미확인 | 자동 승급으로 실제 승급되는 장면, 영지 배정 버튼, 일부 확인 팝업, rv10 설치 직후 게임이 한 번 시작되지 않은 원인 |
+| 정리 후보 | 지울지는 사용자가 정한다. `build\rv0_*`~`rv10`, `rv11_bp*`, `rv_old`, `rv_probe`, `full_iso`·`full_iso2`·`full_iso3`, `ui_work*`. **남길 것**: `rv11`(설치본·시험 입력), `rv9`의 `res`, `ui_review`(화면 전후 그림), `pandol_overlay`·`wiki`. `full_iso*` 안에는 `download`·`pandol_overlay`·`wiki`를 가리키는 **연결(junction)** 이 있어 그냥 재귀 삭제하면 원본이 지워질 수 있다. 연결부터 푼다 |
 
 ## 6. 주의
 
