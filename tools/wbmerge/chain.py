@@ -1,8 +1,8 @@
-"""9~17단계만 다시 만든다(전체 빌드 없이 txt만, 약 1분). 리팩토링·화면 수정의 바이트 비교용.
+"""9~18단계만 다시 만든다(전체 빌드 없이 txt만, 약 1분). 리팩토링·화면 수정의 바이트 비교용.
 
 사용: py -I -X utf8 tools/wbmerge/chain.py <새 출력 폴더> [--keep] [--compare <모듈 txt 폴더>]
 입력: build/txt(4b단계 txt), build/pandol_overlay(8단계 오버레이), 설치된 모듈의 module.ini·languages·Data·Resource(읽기만).
-단계: 8 오버레이 → 9 PCTF → 10 pandol 기능 → 10b 머리 → 11 Tweaks → 12 UIS → 14 latefix → 15 쿠알리스 → 16 OSO → 17 OMCS.
+단계: 8 오버레이 → 9 PCTF → 10 pandol 기능 → 10b 머리 → 11 Tweaks → 12 UIS → 14 latefix → 15 쿠알리스 → 16 OSO → 17 OMCS → 18 DFES.
 배치 파일(*_layout.json)은 바꾸지 않는다(--update-layout을 주지 않음). 설치는 하지 않는다."""
 import argparse
 import os
@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 GAME = r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete'
 STEPS = [('08_icons', 'wbmerge/ui_icons.py'), ('09_pctf', 'pctf/core_patch.py'), ('10_features', 'wbmerge/port_features.py'), ('10b_hair', 'wbmerge/port_skin_hair.py'), ('11_tweaks', 'wbmerge/ptw_tweaks.py'),
-         ('12_uis', 'wbmerge/uis_patch.py'), ('14_latefix', None), ('15_qualis', 'wbmerge/qualis_stack.py'), ('16_oso', 'wbmerge/oso_patch.py'), ('17_omcs', 'wbmerge/omcs_patch.py')]
+         ('12_uis', 'wbmerge/uis_patch.py'), ('14_latefix', None), ('15_qualis', 'wbmerge/qualis_stack.py'), ('16_oso', 'wbmerge/oso_patch.py'), ('17_omcs', 'wbmerge/omcs_patch.py'), ('18_dfes', 'wbmerge/dfes_patch.py')]
 
 
 def py(script, *args):
@@ -59,7 +59,7 @@ def main():
                 py('wbmerge/latefix.py', M)
             else:
                 py(script, M, o); overlay_files(o, M)
-            if name[:2] in ('15', '16'):      # 단계 시험의 입력
+            if name[:2] in ('15', '16', '17'):      # 단계 시험의 입력
                 b = os.path.join(a.out, 'base' + name[:2]); os.makedirs(b); overlay_files(M, b)
             print(' ', name, flush=True)
     finally:
