@@ -32,7 +32,7 @@ def check(c, m):
 
 
 class VM(TO.VM):
-    STUB = {'update_troop_notes', 'update_all_notes', 'add_notification_menu', 'set_player_relation_with_faction', 'village_set_state', 'party_set_ai_state', 'diplomacy_start_war_between_kingdoms'}
+    STUB = {'update_troop_notes', 'update_all_notes', 'add_notification_menu', 'set_player_relation_with_faction', 'village_set_state', 'lift_siege', 'party_set_ai_state', 'diplomacy_start_war_between_kingdoms'}
 
     def reset(self):
         XT.reset(self)
@@ -517,6 +517,23 @@ def game(vm):
     g.take(J, g.party(J, 0), g.t0)
     g.take(A, g.party(A, 0), g.t0)
     check(vm.relation[(g.F(A), g.F(J))] == -40, '신생국에게서 빼앗으면 전쟁')
+    # 신생국이 무너지면 다른 중립 세력·신생국과의 관계와 외교 칸도 원래대로
+    g = G(vm)
+    ps = {k: g.party(k, 0) for k in (J, A)}
+    g.take(J, ps[J], g.t0)
+    vm.party_fac[g.c0] = g.F(J)
+    g.take(A, ps[A], g.c0)
+    FJ, FA, FE = g.F(J), g.F(A), g.F(E)
+    g.tick()
+    for a, b in ((FJ, FA), (FA, FJ)):
+        for x in (2520, 2730, 2940):
+            vm.fslots[(a, x + b - 14)] = 7
+    vm.relation[(FA, FE)] = vm.relation[(FE, FA)] = 33
+    check(vm.relation[(FA, FJ)] == -40 and g.get(J, D.STATE) == 1, '신생국의 전쟁')
+    g.lose(g.c0)
+    g.tick()
+    check(g.get(A, D.STATE) == 0 and vm.relation[(FA, FJ)] == vm.relation[(FJ, FA)] == D.KIN[A][J] == -20 and vm.relation[(FA, FE)] == D.KIN[A][E] == -50, '재중립: 세력끼리의 관계')
+    check(not any(vm.fslots[(a, x + b - 14)] for a, b in ((FJ, FA), (FA, FJ)) for x in (2520, 2730, 2940)), '재중립: 세력끼리의 외교 칸')
     # 공격: 시작일, 확률, 거리, 전력, 포위된 곳, 관계
     def aim(**kw):
         g = G(vm)
@@ -814,10 +831,227 @@ def game(vm):
     vm.s('dfes_appear', 0)
     vm.run('dfes_load')
     check(vm.g('dfes_appear') == 0, '2판은 건드리지 않음')
+    review(vm, J, A, E)
     power(vm, J, A, E)
     # 설정 기본값
     vm.run('dfes_reset')
     check(vm.g('dfes_day') == 60 and vm.g('dfes_on') == 1, '기본값 버튼')
+
+
+def review(vm, J, A, E):
+    """2026-12-02 재검수에서 찾은 결함과 화면 조회."""
+    M = vm.N['p'].index('p_main_party')
+    # 플레이어(번호 0)와 전투 중인 가신 부대·상단은 없애지 않고, 전투가 끝나면 없앤다
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    vp = vm.tslots[(g.vas(J), 10)]
+    vm.parties[vp]['battle'] = M
+    vm.parties[1900] = dict(pt=vm.N['pt'].index('pt_kingdom_caravan_party'), slots={}, pris={}, battle=M)
+    vm.party_fac[1900] = g.F(J)
+    g.lose(g.t0)
+    g.tick()
+    check(vm.parties[vp].get('active', True) and vm.parties[1900].get('active', True), '플레이어와 전투 중인 부대')
+    vm.parties[vp].pop('battle')
+    g.tick()
+    check(not vm.parties[vp].get('active', True) and vm.tslots[(g.vas(J), 10)] == -1, '전투가 끝난 가신 부대')
+    # 남은 가신 부대는 다시 건국할 때 그대로 쓴다(복제하지 않는다)
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    vp = vm.tslots[(g.vas(J), 10)]
+    vm.parties[vp]['battle'] = 5
+    g.lose(g.t0)
+    g.tick()
+    g.take(J, g.party(J, 1), g.t0)
+    n = sum(g.vas(J) in vm.members.get(q, {}) and x.get('active', True) for q, x in vm.parties.items())
+    check(vm.tslots[(g.vas(J), 10)] == vp and n == 1, f'가신 부대 복제 {n}')
+    # 감옥에 든 영웅: 건국, 이송, 재중립화, 탈출
+    g = G(vm)
+    vm.parties[g.c0]['pris'] = {g.hero(J, 1): 1}
+    vm.parties[g.c0]['slots'][7] = 0
+    vm.party_fac[g.c0] = 14
+    g.take(J, g.party(J, 0), g.t0)
+    check(vm.tslots[(g.hero(J, 1), 8)] == g.c0 and vm.tslots[(g.hero(J, 1), 10)] == -1, '건국: 감옥의 영웅')
+    vm.roll = 0
+    vm.run('dfes_mend', J)
+    check(vm.parties[g.c0]['pris'].get(g.hero(J, 1)) == 1 and vm.tslots[(g.hero(J, 1), 8)] == g.c0, '플레이어의 감옥에서는 탈출하지 않음')
+    g.lose(g.t0)
+    g.tick()
+    check(vm.parties[g.c0]['pris'].get(g.hero(J, 1)) == 1 and g.get(J, D.STATE) == 0, '재중립화: 플레이어의 감옥은 그대로')
+    g = G(vm)
+    vm.parties[M]['pris'] = {g.hero(J, 1): 1}
+    g.take(J, g.party(J, 0), g.t0)
+    vm.parties[M]['pris'] = {}
+    vm.parties[g.c0]['pris'] = {g.hero(J, 1): 1}
+    g.tick()
+    check(vm.tslots[(g.hero(J, 1), 8)] == g.c0, '부대에서 감옥으로 옮긴 영웅')
+    # 국왕이 바뀌어도 원수(플레이어 포함)는 그대로, 명성은 깎이지 않는다
+    g = G(vm)
+    ps = [g.party(J, 0), g.party(J, 1)]
+    g.take(J, ps[0], g.t0)
+    vm.s('players_kingdom', g.F(J))
+    vm.fslots[(g.F(J), 8)] = 0
+    vm.tslots[(g.hero(J, 1), 7)] = 3000
+    g.kill(J, 0)
+    check(vm.fslots[(g.F(J), 11)] == g.hero(J, 1) and vm.tslots[(g.hero(J, 1), 7)] == 3000 and vm.fslots[(g.F(J), 8)] == 0, '국왕 교체')
+    # 신생국에게서 빼앗으면 휴전 칸을 비우고 더 나쁜 관계는 낫게 하지 않는다
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    FJ, FA = g.F(J), g.F(A)
+    vm.relation[(FA, FJ)] = vm.relation[(FJ, FA)] = -70
+    vm.fslots[(FA, 2520 + FJ - 14)] = vm.fslots[(FJ, 2520 + FA - 14)] = 20
+    g.take(A, g.party(A, 0), g.t0)
+    check(vm.relation[(FA, FJ)] == -70 and vm.fslots[(FA, 2520 + FJ - 14)] == 0 == vm.fslots[(FJ, 2520 + FA - 14)], '신생국에게서 빼앗음')
+    # 재중립화: 플레이어 왕국과의 외교 칸과 전쟁 피해 칸. 플레이어 왕국과의 관계는 그대로
+    g = G(vm)
+    F = g.F(J)
+    g.take(J, g.party(J, 0), g.t0)
+    for kk in range(14, 20):
+        for x in (120, 130, 140):
+            vm.fslots[(F, x + kk - 14)] = 9
+        for x in (2520, 2730, 2940):
+            vm.fslots[(kk, x + F - 14)] = 9
+    vm.relation[(F, 14)] = -33
+    g.lose(g.t0)
+    g.tick()
+    left = [(x, kk) for kk in range(14, 20) for x in (120, 130, 140) if vm.fslots[(F, x + kk - 14)]] + [(x, kk) for kk in range(14, 20) for x in (2520, 2730, 2940) if vm.fslots[(kk, x + F - 14)]]
+    check(not left and vm.relation[(F, 14)] == -33, f'재중립화: 외교 칸 전부 {left}')
+    # 봉신의 나라에서 빈 거점은 72시간 뒤에 AI 영주에게
+    for pk, n, want in ((1, 71, False), (1, 72, True), (0, 1, True)):
+        g = G(vm)
+        g.take(J, g.party(J, 0), g.t0)
+        vm.s('players_kingdom', g.F(J) if pk else 0)
+        g.tick(n)
+        check((vm.parties[g.t0]['slots'][7] > 0) == want, f'빈 거점 {pk} {n}')
+    # 이단: 꺼 둔 동안 무찌른 것은 세지 않는다. 건국한 적이 있거나 켜져 있으면 센다
+    for on, hist, want in ((0, 0, 2), (0, 1, 0), (1, 0, 0)):
+        g = G(vm)
+        vm.s('dfes_on', on)
+        g.put(E, D.HIST, hist)
+        g.kill(E, 0)
+        g.kill(E, 1)
+        g.tick()
+        vm.run('dfes_alive', E)
+        check(vm.regs[0] == want, f'이단 기준선 {on} {hist}')
+    # 중립 영웅: 유예 중인 나라는 노리지 않고, 이미 다른 곳을 포위했으면 새 목표를 고르지 않는다. 포기하면 포위를 푼다
+    for why, want in (('ok', True), ('safe', False), ('siege', False)):
+        g = G(vm)
+        g.take(A, g.party(A, 0), g.t0)
+        vm.s('dfes_grace', 20 if why == 'safe' else 0)
+        p = g.party(J, 0)
+        for x in range(g.t0 + 1, g.v0):
+            vm.pos[x] = 100000
+        vm.relation[(g.F(J), g.F(A))] = vm.relation[(g.F(A), g.F(J))] = -20
+        if why == 'siege':
+            vm.parties[g.c0]['slots'][54] = p
+        vm.strength[vm.N['p'].index('p_garrison_plus_lords')] = 1000
+        vm.run('dfes_aim', J)
+        check((g.get(J, D.TGT) == g.t0) == want, f'중립 영웅의 목표 {why}')
+    g = G(vm)
+    p = g.party(J, 0)
+    g.put(J, D.TGT, g.t0)
+    vm.parties[g.t0]['slots'][54] = p
+    vm.s('dfes_on', 0)
+    vm.run('dfes_drive', J)
+    check(('lift_siege', g.t0, 1) in vm.asked, '포기하면 포위를 푼다')
+    # 화면 조회
+    g = G(vm)
+    ps = [g.party(J, 0)]
+    g.take(J, ps[0], g.t0)
+    g.take(A, g.party(A, 0), g.c0)
+    vm.run('dfes_census')
+    got = [vm.regs[i] for i in range(1, 8)]
+    check(got == [2, 0, 0, 0, 11, 2, 0], f'집계 {got}')
+    g.put(E, D.STATE, 2)
+    g.put(0, D.STATE, 3)
+    g.put(2, D.STATE, 4)
+    vm.s('dfes_appear', 7)
+    vm.s('dfes_cnt', 25)
+    vm.run('dfes_census')
+    got = [vm.regs[i] for i in range(1, 8)]
+    check(got[:5] == [2, 1, 1, 1, 8] and got[6] == 6, f'집계 2 {got}')
+    vm.s('dfes_on', 0)
+    vm.run('dfes_census')
+    check(vm.regs[7] == -1, '집계: 꺼짐')
+
+    def fate(k, i):
+        vm.run('dfes_fate', k, i)
+        return vm.regs[0], vm.regs[1]
+    check(fate(J, 0) == (2, g.hero(J, 0)) and fate(J, 1) == (4, g.hero(J, 1)) and fate(J, 2) == (2, g.vas(J, 0)), f'처지 {fate(J, 0)} {fate(J, 1)} {fate(J, 2)}')
+    vm.tslots[(g.vas(J, 0), 8)] = g.c0
+    check(fate(J, 2)[0] == 3, '처지: 가신 포로')
+    vm.tslots[(g.hero(J, 0), 8)] = g.c0
+    check(fate(J, 0)[0] == 3, '처지: 영웅 포로')
+    vm.parties[M]['pris'] = {g.hero(J, 1): 1}
+    check(fate(J, 1)[0] == 3, '처지: 플레이어의 포로')
+    g.kill(J, 1)
+    vm.parties[M]['pris'] = {}
+    check(fate(J, 1)[0] == 0 and fate(E, 0)[0] == 1 and fate(E, 2)[0] == 5, '처지: 사망·대기·미임명')
+    g.kill(E, 0)
+    check(fate(E, 0)[0] == 0, '처지: 이단 사망')
+    vm.parties[g.t0 + 5]['slots'][7] = g.vas(J, 1)
+    vm.run('dfes_fate', J, 3)
+    check(vm.regs[2] == 1, '처지: 거점 수')
+    vm.relation[(g.F(J), 14)] = 0
+    vm.run('dfes_wars', J)
+    check(vm.regs[0] == 1 and vm.strs[10] == 'fac_kingdom_1', f'전쟁 {vm.regs[0]}')
+    vm.fslots.update({(g.F(J), 4): 2, (g.F(J), 5): g.c0})
+    for k, want in ((J, g.c0), (A, -1), (3, -1)):
+        vm.run('dfes_goal', k)
+        check(vm.regs[0] == want, f'목표 {k}')
+    # 전쟁 상대: DFES 국가는 세고 중립 세력은 세지 않는다. 이름은 처음 세 나라만
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    F, FA = g.F(J), g.F(A)
+    for kk in range(14, 20):
+        vm.relation[(F, kk)] = 0
+    vm.relation[(F, FA)] = -40
+    vm.run('dfes_wars', J)
+    n0 = vm.regs[0]
+    vm.run('dfes_census')
+    c0 = vm.regs[6]
+    vm.fslots.update({(FA, D.FAC_ON): 1, (FA, 21): 0})
+    vm.run('dfes_wars', J)
+    n1, nm = vm.regs[0], vm.strs[10]
+    vm.run('dfes_census')
+    check((n0, c0, n1, vm.regs[6], nm) == (0, 0, 1, 1, 'fac_adventurers'), f'신생국과의 전쟁 {(n0, c0, n1, vm.regs[6], nm)}')
+    for kk in (15, 16, 17):
+        vm.relation[(F, kk)] = -40
+    vm.run('dfes_wars', J)
+    check(vm.regs[0] == 4 and [vm.strs[i] for i in (10, 11, 12)] == [f'fac_kingdom_{i}' for i in (1, 2, 3)], '전쟁 이름 셋')
+    g.put(J, D.STATE, 0)
+    vm.run('dfes_wars', J)
+    check(vm.regs[0] == 0, '중립은 전쟁 없음')
+    # 포로가 갇힌 곳의 이름
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    vm.tslots[(g.vas(J, 0), 8)] = g.c0
+    vm.strs[2] = ''
+    vm.run('dfes_fate', J, 2)
+    check(vm.strs[2] == 'p_castle_1', '갇힌 곳')
+    vm.strs[2] = 'x'
+    vm.run('dfes_fate', J, 3)
+    check(vm.strs[2] == 'x', '포로가 아니면 갇힌 곳을 쓰지 않음')
+    # AI 왕국의 성에 갇힌 영주와, 부대에 잡힌 영주는 탈출한다(부대의 칸 7은 거점 주인이 아니다)
+    for where in ('castle', 'party'):
+        g = G(vm)
+        g.take(J, g.party(J, 0), g.t0)
+        x = g.c0 if where == 'castle' else g.party(A, 0)
+        vm.parties[x]['slots'][7] = -1 if where == 'castle' else 0
+        vm.tslots[(g.vas(J, 0), 8)] = x
+        vm.parties[x]['pris'] = {g.vas(J, 0): 1}
+        vm.roll = 0
+        vm.run('dfes_mend', J)
+        check(vm.tslots[(g.vas(J, 0), 8)] == -1, f'탈출 {where}')
+    # 빈 거점의 기다림은 주인이 생기면 처음부터 다시 센다
+    g = G(vm)
+    g.take(J, g.party(J, 0), g.t0)
+    vm.s('players_kingdom', g.F(J))
+    g.tick(72)
+    check(vm.parties[g.t0]['slots'][7] > 0 and vm.parties[g.t0]['slots'].get(D.EMPTY, 0) == 0, '기다림 초기화')
+    g = G(vm)
+    g.put(3, D.TGT, g.t0)
+    vm.run('dfes_goal', 3)
+    check(vm.regs[0] == g.t0, '목표: 중립')
 
 
 def power(vm, J, A, E):
@@ -951,6 +1185,15 @@ def power(vm, J, A, E):
         if n == 2:
             vm.party_fac[g.t0 + 1] = F
         check(order(F, 1) == ((5, g.t0) if want == 5 else (2, g.c0)), f'수도 방어 {n} {act}')
+    g, p, F = nation()
+    vm.parties[g.t0]['slots'][54] = 0
+    check(order(F, 1) == (5, g.t0), '플레이어의 포위에도 수도 방어')
+    g, p, F = nation()
+    vm.fslots[(F, 4)], vm.fslots[(F, 5)] = 2, g.c0
+    vm.strength[p] = 45000
+    vm.parties[g.c0]['slots'][54] = 0
+    vm.party_fac[0] = 14
+    check(order(F, 1)[0] == 1, '플레이어가 포위한 곳은 잇지 않음')
     # 건국 유예
     for day, n, gr, c, want in ((119, 1, 20, 0, 1), (120, 1, 20, 0, 0), (119, 2, 20, 0, 0), (119, 1, 0, 0, 0), (119, 1, 20, 1, 0)):
         g, p, F = nation(day)
@@ -1182,46 +1425,192 @@ def power(vm, J, A, E):
     check(vm.tslots[(g.hero(J), 52)] == 5 and vm.g('dfes_push') == 0, '3판은 건드리지 않음')
 
 
+def width(s, size=1000):
+    """글자 폭 어림(게임에서 잰 값): 한글 18, 빈칸 8, 나머지 9."""
+    return max(sum(18 if ord(c) > 127 else 8 if c == ' ' else 9 for c in x) for x in s.split('^')) * size // 1000
+
+
+def layout(vm, nm):
+    """화면 범위, 조작 요소 겹침, 알림 자리, 버튼 글자 폭, 글자 크기. 문구가 화면 밖으로 나가는지도 본다."""
+    boxes = []
+    for ov, (kind, s, _) in vm.overlays.items():
+        x, y = vm.ovpos[ov]
+        sx, sy = vm.ovsize.get(ov, (1000, 1000))
+        if kind == 'create_game_button_overlay':
+            boxes.append((x - sx // 2, y, x + sx // 2, y + sy, s))
+            check(width(s) <= sx * 0.78, f'{nm} 버튼 글자 폭 {s} {width(s)}/{sx}')
+        elif kind == 'create_image_button_overlay':
+            row = sx == 1194
+            boxes.append((x, y, x + (424 if row else sx * 700 // 1000), y + (34 if row else sy * 75 // 1000), kind))
+        elif kind == 'create_number_box_overlay':
+            boxes.append((x, y, x + 62, y + 30, f'상자 {y}'))
+        elif kind == 'create_check_box_overlay':
+            boxes.append((x, y, x + 20, y + 20, '체크'))
+        elif kind == 'create_text_overlay':
+            fl = vm.ovflag.get(ov) or 0
+            w = width(s, sx)
+            x0 = x - w // 2 if fl & 16 else x
+            check(sx >= 800 and x0 >= 40 and x0 + w <= 960 and 14 <= y <= 700, f'{nm} 글자 {s} {x0}~{x0 + w} {y} {sx}')
+    for i, a in enumerate(boxes):
+        check(a[0] >= 40 and a[2] <= 960 and a[1] >= 14 and a[3] <= 720, f'{nm} 범위 {a}')
+        check(not (a[0] < 360 and a[2] > 20 and a[1] < 190 and a[3] > 85), f'{nm} 알림 자리 {a}')
+        for b in boxes[i + 1:]:
+            check(a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], f'{nm} 겹침 {a} {b}')
+
+
 def screen(vm, d):
     L = read_lines(os.path.join(d, 'presentations.txt'))
-    i = next(k for k, x in enumerate(L) if x.startswith(U.SCREEN + ' '))
-    ld, rn, ev = (parse_block(L[i + 1 + k].split(), 1)[0] for k in range(3))
+    P_ = {}
+    for nm in U.SCREENS:
+        i = next(k for k, x in enumerate(L) if x.startswith(nm + ' '))
+        P_[nm] = [parse_block(L[i + 1 + k].split(), 1)[0] for k in range(3)]
+    MAIN, DET, SET = U.SCREENS
+    names = {vm.trp[t]: '신성재판관 라스무스스 데바티카' for n in D.NATIONS for t, _ in n['heroes']}
+    names.update({vm.trp[v]: '니케포로' for v in D.VASSALS})
+    vm.tnames = names
+
+    def show(nm):
+        vm.overlays.clear()
+        vm.ovpos.clear()
+        vm.ovsize.clear()
+        vm.ops(P_[nm][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    slot = lambda i: vm.tslots[(g.S, U.UI + i)]  # noqa: E731
+
+    def press(nm, i, v=0):
+        vm.opened = []
+        vm.closed = False
+        ov = slot(i)
+        check(ov != -1, f'{nm} 요소 {i}')
+        vm.ops(P_[nm][2], ov, v)
+        return vm.opened
+    # 현황
     g = G(vm)
     g.take(0, g.party(0, 0), g.t0)
-    vm.ops(ld)
-    t = [o[1] for o in vm.overlays.values() if o[1]]
-    check('중립' in t and '국가' in t and t.count('중립') == 12 and '1/1' in t and '100일째' in t, f'화면 문구 {t[:12]}')
-    ys = [y for k, (x, y) in vm.ovpos.items() if k in vm.overlays]
-    check(min(ys) >= 14 and max(ys) <= 700, f'화면 범위 {min(ys)}~{max(ys)}')
-    b = vm.tslots[(g.S, U.UI)]
-    vm.ops(ev, b, 0)
+    t = show(MAIN)
+    check('국가 1' in t and '중립 12' in t and '위기 0' in t and '건국 국가: 1/13' in t and t.count('중립') == 12 and t.count('국가') == 1 and '100일' in t and '1/1' in t and '사용 중' in t, f'현황 문구 {t[:20]}')
+    check(sum(o[0] == 'create_image_button_overlay' for o in vm.overlays.values()) == D.N, '세력 줄 13개')
+    layout(vm, '현황')
+    for k in range(D.N):
+        show(MAIN)
+        check(press(MAIN, k) == [DET] and vm.tslots[(g.S, U.SEL_SLOT)] == k, f'세력 줄 {k}')
+    show(MAIN)
+    check(press(MAIN, 13) == [SET] and vm.tslots[(g.S, U.POP_SLOT)] == 0, '설정으로')
+    show(MAIN)
+    press(MAIN, 14)
+    check(vm.closed, '닫기')
+    vm.s('dfes_on', 0)
+    t = show(MAIN)
+    check('사용 정지' in t and '다음 영웅 출현: 꺼짐' in t, '현황: 꺼짐')
+    # 상세: 13개 세력 x 다섯 상태
+    for k, n in enumerate(D.NATIONS):
+        for st in range(5):
+            g = G(vm)
+            vm.tslots[(g.S, U.SEL_SLOT)] = k
+            if st in (1, 2):
+                g.take(k, g.party(k, 0), g.t0)
+                g.tick()
+            g.put(k, D.STATE, st)
+            t = show(DET)
+            check(U.NAMES_[st] in t and any(x.endswith('- 세력 상세') for x in t) and ('원수: 없음' in t or any('원수: ' in x for x in t)) == (st in (1, 2)), f'상세 {k} {st} {t[:8]}')
+            check(sum(x.startswith('미임명') for x in t) == (0 if st in (1, 2) else 4), f'상세 가신 {k} {st}')
+            check(any('야전 영웅' in x for x in t) == bool(n.get('field')), f'상세 야전 {k} {st}')
+            layout(vm, f'상세 {k} {st}')
+    g = G(vm)
+    vm.tslots[(g.S, U.SEL_SLOT)] = 0
+    for i, (a, b) in {3: (0, 12), 4: (12, 0)}.items():
+        vm.tslots[(g.S, U.SEL_SLOT)] = a
+        show(DET)
+        check(press(DET, i) == [DET] and vm.tslots[(g.S, U.SEL_SLOT)] == b, f'이전·다음 {i}')
+    show(DET)
+    check(press(DET, 5) == [MAIN], '목록으로')
+    show(DET)
+    press(DET, 6)
+    check(vm.closed, '상세 닫기')
+    vm.tslots[(g.S, U.SEL_SLOT)] = 4
+    for i, v, old, want in ((1, 7, 1, 7), (1, 99, 1, U.HEAL_MAX), (0, 0, 1, 0), (0, 0, 0, 0), (2, 0, 1, 2), (2, 0, U.HEAL_MAX, U.HEAL_MAX)):
+        g.put(4, D.HEAL, old)
+        show(DET)
+        press(DET, i, v)
+        check(g.get(4, D.HEAL) == want and [g.get(k, D.HEAL) for k in range(D.N) if k != 4] == [1] * 12, f'세력별 보충 {i} {old} {g.get(4, D.HEAL)}')
+        check(i == 1 or vm.overlays[slot(1)][2] == want, '보충 상자 값')
+    # 설정
+    g = G(vm)
+    vm.tslots[(g.S, U.POP_SLOT)] = 0
+    t = show(SET)
+    layout(vm, '설정')
+    check(sum(o[0] == 'create_number_box_overlay' for o in vm.overlays.values()) == len(D.OPTS), '숫자 상자 11개')
+    press(SET, 0, 0)
     check(vm.g('dfes_on') == 0, '체크박스')
-    for k, (key, *_rest) in enumerate(D.OPTS):
-        vm.ops(ev, vm.tslots[(g.S, U.UI + 1 + k)], 77)
-        check(vm.g(f'dfes_{key}') == 77, f'설정 {key}')
-    vm.ops(ev, vm.tslots[(g.S, U.UI + 20)], 0)
-    check(vm.g('dfes_day') == 60 and vm.opened == [U.SCREEN], '기본값')
-    vm.ops(ev, vm.tslots[(g.S, U.UI + 22 + 4)], 7)
-    check([g.get(k, D.HEAL) for k in range(D.N)] == [1] * 4 + [7] + [1] * (D.N - 5), '세력별 보충')
-    b = vm.tslots[(g.S, U.UI + 1 + [k for k, *_ in D.OPTS].index('heal'))]
-    vm.ops(ev, b, 3)
-    check([g.get(k, D.HEAL) for k in range(D.N)] == [3] * D.N and vm.g('dfes_heal') == 3, '보충 모두 적용')
+    for i, (key, df, lo, hi, _) in enumerate(D.OPTS):
+        if key == 'heal':
+            continue
+        check(f'기본 {df}' in dict(U.TEXTS)[f'r_{key}'] and f'{lo}~{hi}' in dict(U.TEXTS)[f'r_{key}'], f'범위 문구 {key}')
+        for v, want in ((lo, lo), (hi, hi), (hi + 9, hi), (lo - 9, lo), (df, df)):
+            show(SET)
+            check(press(SET, 1 + i, v) == [] and vm.g(f'dfes_{key}') == want, f'설정 {key} {v}')
+    h = 1 + [k for k, *_ in D.OPTS].index('heal')
+    g.put(4, D.HEAL, 5)
+    show(SET)
+    press(SET, h, 3)
+    check(vm.g('dfes_heal') == 1 and g.get(4, D.HEAL) == 5, '일괄 보충: 적용 전에는 그대로')
+    check(press(SET, 12) == [SET] and vm.tslots[(g.S, U.POP_SLOT)] == 2, '적용 → 확인 팝업')
+    t = show(SET)
+    check(any('3회' in x for x in t) and sum(o[0] == 'create_image_button_overlay' for o in vm.overlays.values()) == 2 and not any(o[0] == 'create_number_box_overlay' for o in vm.overlays.values()), f'확인 팝업 {t}')
+    layout(vm, '팝업')
+    check(slot(12) == -1 and slot(h) == -1, '팝업에서는 본문 칸을 비운다')
+    press(SET, 31)
+    check(vm.tslots[(g.S, U.POP_SLOT)] == 0 and g.get(4, D.HEAL) == 5 and vm.opened == [SET], '취소')
+    vm.tslots[(g.S, U.POP_SLOT)] = 2
+    show(SET)
+    press(SET, 30)
+    check([g.get(k, D.HEAL) for k in range(D.N)] == [3] * D.N and vm.g('dfes_heal') == 3 and vm.tslots[(g.S, U.POP_SLOT)] == 0, '일괄 보충 적용')
     vm.run('dfes_load')
     g.put(2, D.HEAL, 9)
     vm.run('dfes_load')
     check(g.get(2, D.HEAL) == 9, '다시 열어도 세력별 보충 유지')
-    vm.run('dfes_reset')
-    check([g.get(k, D.HEAL) for k in range(D.N)] == [1] * D.N, '기본값: 세력별 보충')
-    vm.closed = False
-    vm.ops(ev, vm.tslots[(g.S, U.UI + 21)], 0)
-    check(vm.closed, '닫기')
+    vm.s('dfes_day', 5)
+    show(SET)
+    check(press(SET, 13) == [SET] and vm.g('dfes_day') == 5, '기본값은 바로 바꾸지 않는다')
+    show(SET)
+    press(SET, 30)
+    check(vm.g('dfes_day') == 60 and [g.get(k, D.HEAL) for k in range(D.N)] == [1] * D.N and vm.tslots[(g.S, U.POP_SLOT)] == 0, '기본값 적용')
+    show(SET)
+    check(vm.overlays[slot(h)][2] == 1, '기본값 뒤의 일괄 보충 상자')
+    check(press(SET, 14) == [MAIN], '현황으로')
+    show(SET)
+    press(SET, 15)
+    check(vm.closed, '설정 닫기')
+    # Esc
+    for nm, pop, want in ((DET, 0, [MAIN]), (SET, 0, [MAIN]), (SET, 1, [SET])):
+        vm.tslots[(g.S, U.POP_SLOT)] = pop
+        vm.opened = []
+        vm.key = 1
+        vm.ops(P_[nm][1])
+        vm.key = None
+        check(vm.opened == want and vm.tslots[(g.S, U.POP_SLOT)] == 0, f'Esc {nm} {pop} {vm.opened}')
+    vm.tnames = {}
+    # 화면마다 쓰는 저장 칸은 세력 자료(100~)와 판정 도구(95~)를 건드리지 않는다
+    for nm in U.SCREENS:
+        for b in P_[nm]:
+            for o in b:
+                if o[0] == OPC['troop_set_slot'] and o[1][0] & 0xFFFFFFFF == vm.trp[D.S] and o[1][1] >> TAG_SHIFT == 0:
+                    check(40 <= o[1][1] < 90, f'{nm} 저장 칸 {o[1][1]}')
+    # 글자·버튼 뒤에 만든 판이 없다
+    for nm in U.SCREENS:
+        seen = False
+        for o in P_[nm][0]:
+            n = TO.REV[o[0] & 0x3FFFFFFF]
+            if n in ('create_game_button_overlay', 'create_number_box_overlay'):
+                seen = True
+            check(not (seen and n == 'create_mesh_overlay') or nm == SET, f'{nm} 글자 뒤의 판')
 
 
 def files(src, out):
     N0, N1 = load_names(src), load_names(out)
     for k in N0:
         check(N1[k][:len(N0[k])] == N0[k], f'{k}: 기존 순서')
-    for k, n in dict(trp=53, pt=39, prsnt=1).items():
+    for k, n in dict(trp=53, pt=39, prsnt=3).items():
         check(len(N1[k]) == len(N0[k]) + n, f'{k} 개수')
     for k in ('menu_total_victory', 'menu_captivity_start_wilderness_defeat'):
         b = next(x.split() for x in read_lines(os.path.join(out, 'menus.txt')) if x.split()[:1] == [k])
@@ -1233,6 +1622,17 @@ def files(src, out):
     cond = [str(OPC['troop_slot_eq'] | R.NEG), '3', str((2 << TAG_SHIFT) | N0['var'].index('g_talk_troop')), '2', '2']
     hit = [a for a, b in ch if b[4:9] == cond]
     check(len(hit) >= 60 and all(b[3] == str(int(a[3]) + 1) and b[9:] == a[4:] for a, b in ch if b[4:9] == cond), f'조우 대사 {len(hit)}줄')
+    # 원본의 주간 관계 상한은 국가인 세력에 걸지 않는다(봉신이 자기 나라와 적대가 된다)
+    A0, A1 = (read_lines(os.path.join(d, 'simple_triggers.txt')) for d in (src, out))
+    fs = {N0['fac'].index(n['fac']) for n in D.NATIONS}
+    n_cap = 0
+    for x in A1[2:]:
+        ops = parse_block(x.split(), 1)[0] if x.split() else []
+        for i, o in enumerate(ops):
+            if o[0] == OPC['set_relation'] and o[1][0] & 0xFFFFFFFF == N0['fac'].index('fac_player_faction') and o[1][1] >> TAG_SHIFT == 6 and o[1][1] & 0xFFFFFFFF in fs:
+                n_cap += 1
+                check(ops[i - 1] == [OPC['faction_slot_eq'] | R.NEG, [o[1][1], D.FAC_ON, 1]] and ops[i - 2][0] == OPC['gt'], '주간 관계 상한')
+    check(n_cap == 7, f'주간 관계 상한 {n_cap}곳')
     check(N1['trp'].index(D.VASSALS[0]) == R.V0 and len(D.VASSALS) == R.N_V and N1['var'].index('dfes_ver') == P.BASE, '세이브 번호')
     for f in ('simple_triggers.txt', 'triggers.txt', 'factions.txt', 'parties.txt', 'item_kinds1.txt', 'quests.txt', 'strings.txt'):
         a, b = (read_lines(os.path.join(d, f)) for d in (src, out))
@@ -1245,12 +1645,14 @@ def files(src, out):
     check(int(T1[i].split()[4]) & 0x10, '가신은 영웅')
 
 
-MUT = ['dfes_alive', 'dfes_terr', 'dfes_of_party', 'dfes_hero_party', 'dfes_appoint', 'dfes_dismiss', 'dfes_king', 'dfes_found', 'dfes_fall', 'dfes_extinct', 'dfes_sweep', 'dfes_keep', 'dfes_step', 'dfes_villages', 'dfes_strong', 'dfes_aim', 'dfes_drive', 'dfes_capture', 'dfes_spawn_ok', 'dfes_dead', 'dfes_marshal', 'dfes_appear_one', 'dfes_notice', 'dfes_of_fac', 'dfes_safe', 'dfes_spare', 'dfes_army', 'dfes_odds', 'dfes_order', 'dfes_assault', 'dfes_nopeace', 'dfes_declare', 'dfes_mend', 'dfes_heal_all', 'dfes_size_of', 'dfes_keep_men']
+MUT = ['dfes_alive', 'dfes_terr', 'dfes_of_party', 'dfes_hero_party', 'dfes_appoint', 'dfes_dismiss', 'dfes_king', 'dfes_found', 'dfes_fall', 'dfes_extinct', 'dfes_sweep', 'dfes_keep', 'dfes_step', 'dfes_villages', 'dfes_strong', 'dfes_aim', 'dfes_drive', 'dfes_capture', 'dfes_spawn_ok', 'dfes_dead', 'dfes_marshal', 'dfes_appear_one', 'dfes_notice', 'dfes_of_fac', 'dfes_safe', 'dfes_spare', 'dfes_army', 'dfes_odds', 'dfes_order', 'dfes_assault', 'dfes_nopeace', 'dfes_declare', 'dfes_mend', 'dfes_heal_all', 'dfes_size_of', 'dfes_keep_men',
+       'dfes_cell', 'dfes_census', 'dfes_fate', 'dfes_wars', 'dfes_goal']
 
 
 def mutate(vm, full):
     """조건 하나를 뒤집거나 대입 하나를 빼서 3이 잡는지 본다."""
-    n = live = 0
+    n = live = seen = 0
+    part = [int(x) for x in os.environ.get('PART', '1,0').split(',')]      # 나눠 돌리기: 조각 수,순번
     alive = []
     flip = {OPC[x] for x in ('eq', 'ge', 'gt', 'is_between', 'troop_slot_eq', 'faction_slot_eq', 'party_slot_eq', 'party_template_slot_eq', 'party_slot_ge')}
     drop = {OPC[x] for x in ('faction_set_slot', 'party_set_slot', 'set_relation', 'party_set_faction', 'party_set_ai_behavior', 'remove_party', 'troop_set_slot')}
@@ -1259,6 +1661,9 @@ def mutate(vm, full):
         ops = vm.scripts[s]
         idx = [i for i, o in enumerate(ops) if o[0] & 0x3FFFFFFF in flip | drop]
         for i in idx if full else idx[::7]:
+            seen += 1
+            if seen % part[0] != part[1]:
+                continue
             o = ops[i]
             c = o[0] & 0x3FFFFFFF
             vm.scripts[s] = ops[:i] + ([[o[0] ^ R.NEG, o[1]]] if c in flip else []) + ops[i + 1:]
@@ -1295,7 +1700,7 @@ def main():
                 pass
         r = len(bad)
         print('기능 시험', '통과' if not r else f'실패 {r}건')
-        if not r:
+        if not r and not os.environ.get("NOMUT"):
             n, live, alive = mutate(vm, bool(os.environ.get('FULL')))
             print(f'변이 {n}개 중 못 잡은 것 {live}개')
             for a in alive:

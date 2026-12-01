@@ -265,6 +265,7 @@ if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes) {
   # 새 병종은 목록 끝 3189~3241, 변수 base 2700(세이브 호환). 구간 사용처는 dfes_ranges.json과 같아야 한다
   Step '18. 중립 세력 국가화 (tools\wbmerge\dfes_patch.py)'
   Invoke-TxtPatch 'DFES' "$toolDir\dfes_patch.py" 'dfes_build'
+  foreach ($f in 'Resource\ic_dfes.brf', 'Textures\ic_dfes.dds') { Copy-Item (Join-Path $buildRoot "dfes_build\$f") (Join-Path $Dst $f) -Force }
 }
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
