@@ -94,7 +94,7 @@ KnightOrder.sln
 - 진입: 마을·성 메뉴에 `기사단 본부`(`AddGameMenuOption`), 지도에서는 단축키 또는 캠프 메뉴. 병종 공방은 클랜 화면의 버튼(UIExtenderEx) 또는 단축키.
 - 화면은 `ScreenBase` + `GauntletLayer` + ViewModel. Warband의 1000x750 좌표는 옮기지 않는다. 같은 묶음(머리 → 본문 카드 → 하단 바)으로 다시 배치한다. 기준 그림은 `docs/review/`의 새 화면.
 - Warband에서 막혔던 것이 풀린다: 스크롤 목록, 툴팁, 드롭다운, 폭이 바뀌는 입력칸, 겹침 창. 쪽 넘김·숫자 네 자리 제한·확인 화면 다시 열기 같은 우회는 옮기지 않는다.
-- 아이콘 32개(`tools/wbmerge/icons`)는 이 저장소에서 새로 만든 그림이라 그대로 쓸 수 있다. `GUI/SpriteParts/ui_knightorder`로.
+- 아이콘 64개(`tools/wbmerge/icons`)는 이 저장소에서 새로 만든 그림이라 그대로 쓸 수 있다. `GUI/SpriteParts/ui_knightorder`로.
 - 한글은 `ModuleData/Languages/KO`와 `TextObject`. 글꼴은 게임 기본 한글 글꼴을 쓴다. 누락 글자는 실측한다.
 
 ## 5. 도구 버전 (2026-12-01)

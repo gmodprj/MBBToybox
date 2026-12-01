@@ -138,12 +138,15 @@ O.TEXT_OF.update({f'omcs_{k}': v for k, v in UTEXTS})
 def presentation(mesh, place, text, keep, back):
     reset, _, tbutton, gbutton, panel, on, ptext = O.ui_kit(mesh, text, place, keep)
     me = f'start_presentation {SCREEN}'; i_ = 'omcs_sel'; arm = C.addr(':l4', i_, C.AB, C.AW)
+    ai_icons = ('attack', 'command', 'infirmary', 'reinforce', 'retreat')
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'call_script omcs_avail', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try', 'call_script omcs_validate', *reset([UI + k for k in range(len(LINES) + 2)]), f'val_clamp {i_} 0 {C.N_CMD}', f'call_script omcs_army_ok {i_}', 'assign :l30 reg0', 'try_begin', 'eq :l30 0', f'start_presentation {back}', 'end_try',
           *O.frame(mesh, place, 'auto'), *O.card(mesh, place, 50, 540, 900, 128), *O.card(mesh, place, 50, 232, 460, 294), *O.card(mesh, place, 525, 232, 425, 294),
-          *text('omcs_au_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1', f'call_script omcs_names {i_}', *text('omcs_am_name', 66, 632), *text('omcs_am_cmd', 66, 594), f'call_script omcs_army_state {i_}', *text('omcs_am_state', 520, 632), *text('omcs_am_where', 520, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556), *arm]
+          *text('omcs_au_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1',
+          *[x for j, ic in enumerate(ai_icons) for x in O.icon(mesh, place, ic, 64, 477 - 54 * j, 30)],
+          f'call_script omcs_names {i_}', *text('omcs_am_name', 66, 632), *text('omcs_am_cmd', 66, 594), f'call_script omcs_army_state {i_}', *text('omcs_am_state', 520, 632), *text('omcs_am_where', 520, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556), *arm]
     for j, (k, slot, n) in enumerate(LINES):
         y = 480 - 54 * j
-        ld += [*fget(':l5', S2, ':l4', slot), f'val_clamp :l5 0 {n}', *[x for v in range(n) for x in ('try_begin', f'eq :l5 {v}', f'str_store_string 1 qstr_oso_omcs_au_{k}{v}', 'end_try')], *text(f'omcs_au_{k}', 66, y), *tbutton('omcs_ls_next', 398, y, UI + j, 96)]
+        ld += [*fget(':l5', S2, ':l4', slot), f'val_clamp :l5 0 {n}', *[x for v in range(n) for x in ('try_begin', f'eq :l5 {v}', f'str_store_string 1 qstr_oso_omcs_au_{k}{v}', 'end_try')], *text(f'omcs_au_{k}', 93, y), *tbutton('omcs_ls_next', 398, y, UI + j, 96)]
     ld += [*fget(':l5', S2, ':l4', A_STANCE), *[x for v in range(4) for x in ('try_begin', f'eq :l5 {v}', *text(f'omcs_au_d{v}', 738, 360 if v == 1 else 370, O.TF_CENTER), *O.color(O.MUTED), 'end_try')], *text('omcs_au_note', 500, 130, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(UI + len(LINES)), *gbutton('omcs_ot_back', 500, 24, UI + len(LINES) + 1, 170, 42), 'end_try']
     ev = ['store_trigger_param_1 :l0', *arm]
     for j, (k, slot, n) in enumerate(LINES):

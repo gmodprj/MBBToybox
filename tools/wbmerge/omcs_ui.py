@@ -130,7 +130,7 @@ def presentations(P, mesh, sk):
           'try_begin', f'eq oso_confirm {CF_CLEAN}', 'call_script omcs_summary', f'troop_get_slot reg2 {C.S3} {C.SUM + 1}', sm(0), *panel(ptext('omcs_cf_clean')),
           ELSE,
           *O.card(mesh, place, 120, 446, 760, 174), *O.card(mesh, place, 120, 210, 760, 216),
-          *O.icon(mesh, place, 'settings', 340, 344, 36),
+          *O.icon(mesh, place, 'settings', 357, 344, 36), *O.icon(mesh, place, 'clear', 357, 244, 36),
           f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(160, 574), *keep(s),
           'store_sub :l0 1 omcs_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
           *text('omcs_set_on', 200, 568), *text('omcs_set_note', 160, 514), *small, *O.color(O.MUTED), *text('omcs_clean_note', 160, 474), *small, *O.color(O.MUTED),
@@ -152,6 +152,6 @@ def presentations(P, mesh, sk):
     out.update(GR.presentations(mesh, place, text, keep, HQ, KA.ARMIES, KA.ARMY))
     out.update(GW.presentations(mesh, place, text, keep, K.DETAIL, K.LIST))
     # ---- OSO 설정 화면의 버튼
-    entry_ld = gbutton('omcs_open_set', 500, 330, ENTRY_SLOT, 200, 42)
+    entry_ld = [*O.icon(mesh, place, 'cmd', 367, 333, 36), *gbutton('omcs_open_set', 500, 330, ENTRY_SLOT, 200, 42)]
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])
     return {k: tuple(fix(x) for x in v) for k, v in out.items()}, fix(entry_ld), fix(entry_ev)

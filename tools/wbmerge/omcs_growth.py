@@ -154,6 +154,7 @@ def presentations(mesh, place, text, keep, detail, lst):
     ld = [*head, *reset([UK + k for k in range(5)] + [ok_s, cancel_s]), *O.frame(mesh, place, 'promote'), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 452, 430, 216), *O.rule(mesh, place, 66, 548, 398),
           *O.card(mesh, place, 50, 240, 430, 198), *O.card(mesh, place, 495, 240, 455, 428),
+          *O.icon(mesh, place, 'remove', 57, 27, 36), *O.icon(mesh, place, 'promote', 372, 27, 36),
           *text('omcs_rk_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_names {i_}', *text('omcs_am_cmd', 66, 628), f'call_script omcs_names {i_}', *text('omcs_rk_now', 66, 580), f'call_script omcs_rk_check {i_} 0', 'assign :l13 reg0', 'assign :l14 reg1',
           'try_begin', f'ge :l11 {NR - 1}', *text('omcs_rk_top', 66, 496), ELSE, 'store_add :l15 :l11 1', *rname(':l15', 1), 'assign reg1 :l14', *text('omcs_rk_next', 66, 496)]
     for j in range(len(CONDS)):
@@ -161,7 +162,7 @@ def presentations(mesh, place, text, keep, detail, lst):
     ld += ['store_add :l18 :l11 2', *yes('ge oso_lv_warhq :l18'), 'assign reg1 :l18', 'assign reg2 oso_lv_warhq', *text('omcs_rk_hq', 515, 356), *lack, *yes('ge omcs_budget :l14'), 'assign reg1 omcs_budget', *text('omcs_rk_bud', 515, 304), *lack, 'end_try',
            *fget(':l19', S1, ':l7', C_AUTO), 'val_clamp :l19 0 3', *[x for i in range(3) for x in ('try_begin', f'eq :l19 {i}', f'str_store_string 1 qstr_oso_omcs_rk_a{i}', 'end_try')], *text('omcs_rk_auto', 66, 388), *tbutton('omcs_ls_next', 280, 388, UK + 3, 96), *text('omcs_rk_anote', 66, 320), *O.size(850), *O.color(O.MUTED),
            'str_store_string 1 qstr_oso_omcs_rk_fit', *[x for k in UP_WHY for x in ('try_begin', f'eq :l13 {k}', f'str_store_string 1 qstr_oso_omcs_rkw_{k}', 'end_try')], 'create_text_overlay reg20 1 16', *place(500, 140), *O.size(900), *keep(st),
-           *gbutton('omcs_rk_dn', 155, 24, UK + 1, 170, 42), *O.color(0xA01818), *gbutton('omcs_rk_up', 500, 24, UK, 190, 42), *gbutton('omcs_rk_back', 845, 24, UK + 2, 170, 42),
+           *gbutton('omcs_rk_dn', 175, 24, UK + 1, 170, 42), *O.color(0xA01818), *gbutton('omcs_rk_up', 500, 24, UK, 190, 42), *gbutton('omcs_rk_back', 845, 24, UK + 2, 170, 42),
            ELSE, 'gt :l9 0', 'try_begin', f'eq oso_confirm {CF_UP}', f'call_script omcs_rk_check {i_} 0', 'assign :l14 reg1', 'str_store_troop_name 1 :l12', 'store_add :l15 :l11 1', *rname(':l15', 2), 'assign reg1 omcs_budget', 'store_sub reg2 omcs_budget :l14', *panel(ptext('omcs_rk_cf1')), ELSE, f'call_script omcs_dn_check {i_}', 'assign :l14 reg1', 'assign :l16 reg2', 'str_store_troop_name 1 :l12', 'store_sub :l15 :l11 1', *rname(':l15', 2), 'assign reg1 :l14', 'assign reg2 :l16', 'assign reg3 omcs_c_lo_down', *panel(ptext('omcs_rk_cf2')), 'end_try', 'end_try']
     ask = lambda scr, c: ['!eq :l2 -1', *scr, 'assign :l6 reg0', 'try_begin', 'eq :l6 0', f'assign oso_confirm {c}', me, ELSE, *why(':l6'), 'end_try']  # noqa: E731
     ev = ['store_trigger_param_1 :l0', 'try_begin', 'eq oso_confirm 0', *on(UK, ask([f'call_script omcs_rk_check {i_} 0'], CF_UP)), *on(UK + 1, ask([f'call_script omcs_dn_check {i_}'], CF_DOWN)), *on(UK + 2, back), *on(UK + 3, ['!eq :l2 -1', *C.addr(':l7', i_, C.CB, C.CW), *fget(':l8', S1, ':l7', C_AUTO), 'val_add :l8 1', 'val_mod :l8 3', *fset(S1, ':l7', C_AUTO, ':l8'), me]),

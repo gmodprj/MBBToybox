@@ -378,6 +378,7 @@ def build(src, out, cfg, layout=None):
                *card(mesh, place, 60, 300, 880, 320),
                *rule(mesh, place, 90, 462, 820),
                *icon(mesh, place, 'settings', 100, 558, 36),
+               *icon(mesh, place, 'settings', 357, 403, 36),
                *text('set_title', 500, 690, TF_CENTER | TF_OUTLINE),
                f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(144, 566), *keep(30),
                'store_sub :l0 1 oso_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
