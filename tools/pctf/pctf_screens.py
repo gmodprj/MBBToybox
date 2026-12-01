@@ -693,7 +693,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         *ws_focus(o, c, L(3), L(4)),
         op('start_presentation', tagged('prsnt', workshop_id)),
         op('else_try'), op('eq', L(0), L(10 + S10_EDIT)),
-        op('call_script', sid['pctf_e_open'], L(2)), op('start_presentation', tagged('prsnt', editor_id)),
+        op('troop_set_slot', D, E_FROM, 0), op('call_script', sid['pctf_e_open'], L(2)), op('start_presentation', tagged('prsnt', editor_id)),
         op('else_try'), op('eq', L(0), L(10 + S10_RESET)),
         op('troop_set_slot', D, UI_DIALOG, D_RESET), open_trees,
         op('else_try'), op('eq', L(0), L(10 + S10_RENAME)),
@@ -710,7 +710,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
     return main_load, main_event, trees_load, trees_event
 
 
-def build_editor(o, c, editor_id, trees_id, workshop_id):
+def build_editor(o, c, editor_id, trees_id, workshop_id, check_id=0):
     """S11 트리 편집기의 (load, event) 연산을 만든다. 왼쪽 목록, 가운데 부모·선택·대상, 오른쪽 상세와 동작."""
     D, q, sid = c['data'], c['q'], c['sid']
     L = local
@@ -991,6 +991,7 @@ def build_editor(o, c, editor_id, trees_id, workshop_id):
         op('try_end'),
         op('store_add', L(9), L(4), 1), *ws_focus(o, c, L(2), L(9)),
         op('start_presentation', tagged('prsnt', workshop_id)),
+        op('else_try'), op('troop_slot_eq', D, E_FROM, 1), op('start_presentation', tagged('prsnt', check_id)),
         op('else_try'), op('start_presentation', tagged('prsnt', trees_id)),
         op('try_end'),
     ]
@@ -1687,7 +1688,7 @@ def build_check(o, c, check_id, main_id, editor_id):
     event = [op('store_trigger_param_1', L(0)), op('try_begin'), op('eq', 0, 1)]
     for j in range(TREE_ROWS):
         event += [op('else_try'), *ov(j), op('troop_get_slot', L(5), D, UI_T_PAGE), op('val_mul', L(5), TREE_ROWS), op('val_add', L(5), j),
-                  op('call_script', sid['pctf_e_open'], L(5)), op('start_presentation', tagged('prsnt', editor_id))]
+                  op('troop_set_slot', D, E_FROM, 1), op('call_script', sid['pctf_e_open'], L(5)), op('start_presentation', tagged('prsnt', editor_id))]
     event += [op('else_try'), *ov(K_C_PAGE), *tree_page_next(L(5), L(6)), op('start_presentation', tagged('prsnt', check_id)),
               op('else_try'), *ov(K_C_PREV), *tree_page_prev(L(5)), op('start_presentation', tagged('prsnt', check_id))]
     event += [

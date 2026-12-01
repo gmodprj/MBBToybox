@@ -302,8 +302,8 @@ def patch(d):
     ctx['icons'] = {m[8:]: tagged('mesh', i) for i, m in enumerate(meshes) if m.startswith('mesh_ic_')}      # 화면 아이콘(wbmerge/ui_icons.py)
     ws_load, ws_event = with_status(o, ctx, *build_workshop(o, ctx, pbase))
     # 플래그 2(수동 종료): 같은 컨트롤 조합의 custom_battle_designer·admin_panel과 동일. 0이면 클릭에 닫혔다.
-    P = P[:-1] + [f'prsnt_pctf_workshop 2 {mesh} 2', '-60.000000  ' + block(ws_load) + ' ',
-                  '-62.000000  ' + block(ws_event) + ' ', '']
+    P = P[:-1] + [f'prsnt_pctf_workshop 2 {mesh} 3', '-60.000000  ' + block(ws_load) + ' ',
+                  '-62.000000  ' + block(ws_event) + ' ', '-61.000000  ' + block(esc_run(o, ctx, ws_event, ESC_SLOTS['workshop'])) + ' ', '']
     camp_action = tagged('menu', names['menu'].index('menu_camp_action'))
     main_load, main_event, trees_load, trees_event = build_core_screens(o, ctx, pbase + 1, pbase + 2, pbase, camp_action,
                                                                         pbase + 3, pbase + 4, pbase + 6, pbase + 7,
@@ -316,7 +316,7 @@ def patch(d):
     recruit_load, recruit_event = build_recruit(o, ctx, pbase + 6, pbase + 1)
     check_load, check_event = build_check(o, ctx, pbase + 7, pbase + 1, pbase + 3)
     upgrade_load, upgrade_event = build_upgrade(o, ctx, pbase + 4, pbase + 1)
-    editor_load, editor_event = build_editor(o, ctx, pbase + 3, pbase + 2, pbase)
+    editor_load, editor_event = build_editor(o, ctx, pbase + 3, pbase + 2, pbase, pbase + 7)
     for pname, load_ops, event_ops in (('prsnt_pctf_main', main_load, main_event),
                                        ('prsnt_pctf_trees', trees_load, trees_event),
                                        ('prsnt_pctf_editor', editor_load, editor_event),
@@ -329,8 +329,8 @@ def patch(d):
                                        ('prsnt_pctf_settings', settings_load, settings_event),
                                        ('prsnt_pctf_preview', preview_load, preview_event)):
         load_ops, event_ops = with_status(o, ctx, load_ops, event_ops)
-        P = P[:-1] + [f'{pname} 2 {mesh} 2', '-60.000000  ' + block(load_ops) + ' ',
-                      '-62.000000  ' + block(event_ops) + ' ', '']
+        P = P[:-1] + [f'{pname} 2 {mesh} 3', '-60.000000  ' + block(load_ops) + ' ',
+                      '-62.000000  ' + block(event_ops) + ' ', '-61.000000  ' + block(esc_run(o, ctx, event_ops, ESC_SLOTS[pname[11:]])) + ' ', '']
     eqx_load, eqx_run, eqx_event, eqx_hover = build_equip_editor(o, ctx, pbase + 12, pbase)
     eqx_load, eqx_event = with_status(o, ctx, eqx_load, eqx_event)
     P = P[:-1] + ['prsnt_pctf_equip 2 ' + mesh + ' 4', '-60.000000  ' + block(eqx_load) + ' ',

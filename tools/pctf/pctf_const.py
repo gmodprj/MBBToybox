@@ -66,6 +66,7 @@ UXP_BASE = LV_BASE + POOL
 UXP_MAX = 1000000
 # 병과(파티 화면·전투 분대, 2026-11-27). Pool 병종은 원거리 보장 플래그 때문에 엔진 기본 병과가 모두 궁수였다.
 # Pool마다 1칸: 0이면 PCTF 유형을 따르고(TYPE_CLASS), 1~9면 파티 화면에서 직접 고른 병과 + 1.
+E_FROM = UXP_BASE + 2 * POOL             # 편집기를 연 곳: 0 트리 관리, 1 검증 센터(화면 상태, 공용 파일에 넣지 않음)
 CLS_BASE = UXP_BASE + POOL
 TYPE_CLASS = (0, 0, 0, 0, 1, 1, 2, 2, 3, 0)     # 유형 -> 병과(0 Infantry, 1 Archers, 2 Cavalry, 3 Cav. Archers: PoP 병과 이름)
 CLS_MAX = 9
@@ -619,7 +620,7 @@ def check_slot_ranges():
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
               ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_MAP + X_FILES),
               ('equip_editor', EQX, X_END), ('leaf', LEAF_VIEW, LEAF_BUSY + 1), ('up_wage', UW_BASE, UW_BASE + POOL * UW_STRIDE),
-              ('level', LV_BASE, LV_BASE + POOL), ('upgrade_xp', UXP_BASE, UXP_BASE + POOL), ('class', CLS_BASE, CLS_BASE + POOL), ('ws_lv', WS_LV_BUF, WS_LV_POOL + 1)]
+              ('level', LV_BASE, LV_BASE + POOL), ('upgrade_xp', UXP_BASE, UXP_BASE + POOL), ('class', CLS_BASE, CLS_BASE + POOL), ('e_from', E_FROM, E_FROM + 1), ('ws_lv', WS_LV_BUF, WS_LV_POOL + 1)]
     ranges.sort(key=lambda r: r[1])
     for (n1, a1, b1), (n2, a2, b2) in zip(ranges, ranges[1:]):
         if a2 < b1:
@@ -649,3 +650,8 @@ def ui_ops(o):
     def place(ov, x, y):
         return [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]
     return op, place
+
+# Esc가 누르는 버튼(앞의 것부터): 취소·남기 → 뒤로
+ESC_SLOTS = dict(workshop=(WS_OV + WK_CANCEL, UI_OVERLAY + OV_CLOSE), main=(UI_SCREEN_OV + S01_CAMP,), trees=(UI_SCREEN_OV + S10_CANCEL, UI_SCREEN_OV + S10_BACK),
+                 editor=(E_OV + K_CANCEL, E_OV + K_BACK), upgrade=(U_OV + K_U_BACK,), stats=(S_OV + K_S_STAY, S_OV + K_S_BACK), recruit=(R_OV + K_R_CANCEL, R_OV + K_R_BACK),
+                 check=(C_OV + K_C_BACK,), help=(UI_SCREEN_OV + 21,), presets=(P_OV + K_P_CANCEL, P_OV + K_P_BACK), settings=(SET_OV + K_SET_CANCEL, SET_OV + K_SET_BACK), preview=(V_OV,))

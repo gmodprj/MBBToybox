@@ -36,6 +36,19 @@ def with_status(o, c, load, event):
     return load[:k] + show + load[k:], out
 
 
+def esc_run(o, c, event, slots):
+    """Esc = 화면에 있는 취소(남기) 또는 뒤로 버튼. slots는 그 버튼들의 겹침 번호가 든 슬롯(앞의 것부터, 없으면 -1).
+    이벤트 연산을 그대로 쓰되 누른 겹침 번호(트리거 인수 1)를 그 버튼으로, 인수 2를 0으로 바꾼다."""
+    esc, tmp, D = local(90), local(91), c['data']
+    out = [(o['key_clicked'], 1), (o['assign'], esc, -1)]
+    for s in slots:
+        out += [(o['try_begin'],), (o['eq'], esc, -1), (o['troop_get_slot'], tmp, D, s), (o['assign'], esc, tmp), (o['try_end'],)]
+    out.append((o['ge'], esc, 0))
+    for x in event:
+        out.append((o['assign'], x[1], esc) if x[0] == o['store_trigger_param_1'] else (o['assign'], x[1], 0) if x[0] == o['store_trigger_param_2'] else x)
+    return out
+
+
 INK, RED, MUTED, GREEN, DANGER = 0x2A1A0E, 0xAA2200, 0x4E3D2C, 0x1D6A2E, 0xA01818
 
 

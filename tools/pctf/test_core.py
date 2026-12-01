@@ -84,7 +84,7 @@ class VM:
         self.gmod, self.added = {}, []     # 칸 접두사, troop_add_item 기록(병종, 아이템, 접두사)
         self.upg = {}
         self.trigger, self.opened, self.closed, self.menu = 0, [], False, None
-        self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}
+        self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}; self.made = {}
         self.kinds, self.details, self.colors = {}, [], {}     # 겹침 종류(장비 편집기), 정보창 기록, 색
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
         self.stacks, self.gold, self.levels, self.xp = [], 0, {}, {}
@@ -384,7 +384,7 @@ class VM:
                     raise Fail
             elif n in ('create_text_overlay', 'create_button_overlay', 'create_game_button_overlay',
                        'create_simple_text_box_overlay'):
-                self.put(a[0], self.next_ov, loc)
+                self.put(a[0], self.next_ov, loc); self.sizes.pop(self.next_ov, None); self.made[self.next_ov] = n
                 if n == 'create_text_overlay':
                     self.kinds[self.next_ov] = ('text', self.qname.get(a[1], a[1]))
                 self.next_ov += 1
@@ -395,7 +395,7 @@ class VM:
             elif n == 'overlay_set_position':
                 self.pos[v(0)] = (self.px, self.py)
             elif n == 'overlay_set_size':
-                self.sizes[v(0)] = self.px
+                self.sizes[v(0)] = (self.px, self.py)
             elif n == 'set_fixed_point_multiplier':
                 pass
             elif n == 'store_character_level':
@@ -530,16 +530,37 @@ def main():
 
 
 def check_sizes(vm, load):
-    """글자 버튼은 쓰지 않고, 크기 조정은 글자·구분선에만 한다(게임 버튼·입력 상자 크기는 바꾸지 않는다)."""
-    assert not any(x[0] == vm.o['create_button_overlay'] for x in load), '글자 버튼 금지'
-    made = None
+    """글자 버튼은 쓰지 않는다. 크기 단위는 종류마다 다르다(2026-12-01): 게임 버튼 = 화면 단위, 글자·콤보 = 배율,
+    글자 상자 = 너비는 화면 단위·높이는 배율, 숫자 상자 = 바꿀 수 없음. 단위를 섞으면 글자가 사라지거나 화면을 덮는다."""
+    o = vm.o; assert not any(x[0] == o['create_button_overlay'] for x in load), '글자 버튼 금지'
+    kinds = {o[f'create_{n}_overlay']: n for n in ('text', 'mesh', 'game_button', 'combo_label', 'simple_text_box', 'number_box', 'image_button', 'combo_button')}
+    made, pos = None, {}
     for x in load:
-        if x[0] in (vm.o['create_text_overlay'], vm.o['create_mesh_overlay'], vm.o['create_game_button_overlay'],
-                    vm.o['create_combo_label_overlay'], vm.o['create_simple_text_box_overlay'],
-                    vm.o['create_number_box_overlay']):
-            made = x[0]
-        elif x[0] == vm.o['overlay_set_size']:
-            assert made in (vm.o['create_text_overlay'], vm.o['create_mesh_overlay']), '버튼·상자 크기 변경 금지'
+        if x[0] in kinds:
+            made = kinds[x[0]]
+        elif x[0] in (o['position_set_x'], o['position_set_y']):
+            pos[(x[1], x[0] == o['position_set_x'])] = x[2]
+        elif x[0] == o['overlay_set_size']:
+            w, h = pos[(x[2], True)], pos[(x[2], False)]
+            if made == 'game_button':
+                assert 50 <= w <= 300 and 30 <= h <= 48, ('게임 버튼 크기', w, h)
+            elif made == 'simple_text_box':
+                assert 80 <= w <= 400 and 900 <= h <= 1200, ('글자 상자 크기', w, h)
+            elif made in ('text', 'combo_label'):
+                assert w == h and 780 <= w <= 1250, (made, w, h)
+            else:
+                assert made == 'mesh', f'{made} 크기 변경 금지'
+
+
+def check_overlap(vm, ovs):
+    """게임 버튼끼리 겹치지 않고 화면 안에 있다. 크기를 정한 버튼은 [x-w/2, x+w/2] x [y, y+h], 아니면 폭 140·높이 40."""
+    b = []
+    for ov in [x for x in ovs if x >= 0]:
+        (x, y), (w, h) = vm.pos[ov], vm.sizes.get(ov, (140, 40)); b.append((ov, x - w / 2, x + w / 2, y, y + h))
+        assert b[-1][1] >= 20 and b[-1][2] <= 980 and y >= 14 and y + h <= 740, ('화면 밖', b[-1])
+    for i, p in enumerate(b):
+        for q in b[i + 1:]:
+            assert p[1] >= q[2] or q[1] >= p[2] or p[3] >= q[4] or q[3] >= p[4], ('버튼 겹침', p, q)
 
 
 def field(vm, p, f):
@@ -706,27 +727,23 @@ def editor_tests():
 
     # 모든 조작 버튼은 게임 기본 버튼이고 부모·대상은 가운데 정렬되며 겹치지 않는다
     assert not any(x[0] == vm.o['create_button_overlay'] for x in load), '글자 버튼 금지'
-    assert not any(x[0] == vm.o['overlay_set_size'] for x in load), '기본 버튼 크기를 바꾸지 않는다'
-    spots = [vm.pos[vm.slot(C.E_OV + k)] for k in list(range(C.E_ROWS)) + list(range(C.K_ADD, C.K_BACK + 1))
-             if vm.slot(C.E_OV + k) >= 0] + child_spots(vm)
-    for i, (x1, y1) in enumerate(spots):
-        for x2, y2 in spots[i + 1:]:
-            assert abs(x1 - x2) >= 175 or abs(y1 - y2) >= 66, ((x1, y1), (x2, y2))
-    assert vm.pos[vm.slot(C.E_OV + C.K_PARENT)][0] == 500
+    check_sizes(vm, load)
+    check_overlap(vm, [vm.slot(C.E_OV + k) for k in list(range(C.E_ROWS)) + list(range(C.K_ADD, C.K_BACK + 1)) + list(range(C.K_CHILD, C.K_CHILD + C.E_CHILDREN))])
+    assert vm.pos[vm.slot(C.E_OV + C.K_PARENT)][0] == 510
     def child_pos():
         return [vm.pos[vm.slot(C.E_OV + C.K_CHILD + j)] for j in range(C.E_CHILDREN) if vm.slot(C.E_OV + C.K_CHILD + j) >= 0]
-    assert child_pos() == [(410, 295), (590, 295)]
+    assert child_pos() == [(400, 264), (620, 264)]
     base = C.G_NODE_BASE + (vm.slot(C.UI_E_NODE) - 1) * C.G_NODE_STRIDE + C.N_CHILD
     saved_children = [vm.slot(base + j) for j in range(4)]
     vm.slots[base + 1], vm.slots[base + 2], vm.slots[base + 3] = 0, 0, 0
     draw()
-    assert child_pos() == [(500, 295)]
+    assert child_pos() == [(510, 264)]
     vm.slots[base + 1], vm.slots[base + 2] = saved_children[1], C.WIRED + 1
     draw()
-    assert child_pos() == [(410, 295), (590, 295), (500, 229)]
+    assert child_pos() == [(400, 264), (620, 264), (510, 212)]
     vm.slots[base + 3] = C.WIRED + 2
     draw()
-    assert child_pos() == [(410, 295), (590, 295), (410, 229), (590, 229)]
+    assert child_pos() == [(400, 264), (620, 264), (400, 212), (620, 212)]
     for j in range(4):
         vm.slots[base + j] = saved_children[j]
     draw()
@@ -1361,7 +1378,7 @@ def upgrade_tests():
     # Pool 병종만 목록에 나온다
     assert [vm.slot(C.U_VAL + k) for k in range(C.U_ROWS) if vm.slot(C.U_OV + k) >= 0] == [src, b]
     assert vm.slot(C.U_OV + C.K_U_DO) == -1
-    assert not any(x[0] == vm.o['overlay_set_size'] or x[0] == vm.o['create_button_overlay'] for x in load)
+    check_sizes(vm, load)
     press(vm.slot(C.U_OV))
     assert vm.slot(C.UI_U_TROOP) == src + 1 and vm.slot(C.UI_U_TARGET) == a + 1, '첫 대상 자동 선택'
     assert [vm.slot(C.U_VAL + C.K_U_TARGET + j) for j in range(2)] == [a, b]
@@ -2145,8 +2162,12 @@ def build_tests():
         assert S[k + 1].split()[1:4] == [str(load_opcodes()['store_script_param_1']), '1', str(C.local(0))], '인수 읽기가 맨 앞'
         k = next(i for i, l in enumerate(S) if l.startswith('game_get_total_wage '))
         assert S[k + 1].split().count(str(C.LEAF_BUSY)) >= 4, '합계 계산 동안 BUSY 표시'
+        o_ = load_opcodes(); esc = [str(o_['key_clicked']), '1', '1']
         for k in names:
-            load_line, event_line = lines[k + 1], lines[k + 2]
+            load_line, event_line, run_line = lines[k + 1], lines[k + 2], lines[k + 3]
+            assert run_line.startswith('-61.') and esc in [run_line.split()[j:j + 3] for j in (2, 4)], (lines[k], 'Esc')
+            if 'equip' not in lines[k]:      # Esc는 이벤트와 같은 연산(인수만 바꿈)이고, 버튼이 없으면 아무 일도 하지 않는다
+                assert str(o_['store_trigger_param_1']) not in run_line.split() and int(run_line.split()[1]) == int(event_line.split()[1]) + 3 + 5 * len(C.ESC_SLOTS[lines[k].split()[0][11:]]), lines[k]
             assert holder in load_line.split() and holder in event_line.split(), (lines[k].split()[0], '최근 결과 줄 누락')
 
 
