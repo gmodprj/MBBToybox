@@ -1374,46 +1374,192 @@ def power(vm, J, A, E):
     check(vm.tslots[(g.hero(J), 52)] == 5 and vm.g('dfes_push') == 0, '3판은 건드리지 않음')
 
 
+def width(s, size=1000):
+    """글자 폭 어림(게임에서 잰 값): 한글 18, 빈칸 8, 나머지 9."""
+    return max(sum(18 if ord(c) > 127 else 8 if c == ' ' else 9 for c in x) for x in s.split('^')) * size // 1000
+
+
+def layout(vm, nm):
+    """화면 범위, 조작 요소 겹침, 알림 자리, 버튼 글자 폭, 글자 크기. 문구가 화면 밖으로 나가는지도 본다."""
+    boxes = []
+    for ov, (kind, s, _) in vm.overlays.items():
+        x, y = vm.ovpos[ov]
+        sx, sy = vm.ovsize.get(ov, (1000, 1000))
+        if kind == 'create_game_button_overlay':
+            boxes.append((x - sx // 2, y, x + sx // 2, y + sy, s))
+            check(width(s) <= sx * 0.78, f'{nm} 버튼 글자 폭 {s} {width(s)}/{sx}')
+        elif kind == 'create_image_button_overlay':
+            row = sx == 1194
+            boxes.append((x, y, x + (424 if row else sx * 700 // 1000), y + (34 if row else sy * 75 // 1000), kind))
+        elif kind == 'create_number_box_overlay':
+            boxes.append((x, y, x + 62, y + 30, f'상자 {y}'))
+        elif kind == 'create_check_box_overlay':
+            boxes.append((x, y, x + 20, y + 20, '체크'))
+        elif kind == 'create_text_overlay':
+            fl = vm.ovflag.get(ov) or 0
+            w = width(s, sx)
+            x0 = x - w // 2 if fl & 16 else x
+            check(sx >= 800 and x0 >= 40 and x0 + w <= 960 and 14 <= y <= 700, f'{nm} 글자 {s} {x0}~{x0 + w} {y} {sx}')
+    for i, a in enumerate(boxes):
+        check(a[0] >= 40 and a[2] <= 960 and a[1] >= 14 and a[3] <= 720, f'{nm} 범위 {a}')
+        check(not (a[0] < 360 and a[2] > 20 and a[1] < 190 and a[3] > 85), f'{nm} 알림 자리 {a}')
+        for b in boxes[i + 1:]:
+            check(a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1], f'{nm} 겹침 {a} {b}')
+
+
 def screen(vm, d):
     L = read_lines(os.path.join(d, 'presentations.txt'))
-    i = next(k for k, x in enumerate(L) if x.startswith(U.SCREEN + ' '))
-    ld, rn, ev = (parse_block(L[i + 1 + k].split(), 1)[0] for k in range(3))
+    P_ = {}
+    for nm in U.SCREENS:
+        i = next(k for k, x in enumerate(L) if x.startswith(nm + ' '))
+        P_[nm] = [parse_block(L[i + 1 + k].split(), 1)[0] for k in range(3)]
+    MAIN, DET, SET = U.SCREENS
+    names = {vm.trp[t]: '신성재판관 라스무스스 데바티카' for n in D.NATIONS for t, _ in n['heroes']}
+    names.update({vm.trp[v]: '니케포로' for v in D.VASSALS})
+    vm.tnames = names
+
+    def show(nm):
+        vm.overlays.clear()
+        vm.ovpos.clear()
+        vm.ovsize.clear()
+        vm.ops(P_[nm][0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    slot = lambda i: vm.tslots[(g.S, U.UI + i)]  # noqa: E731
+
+    def press(nm, i, v=0):
+        vm.opened = []
+        vm.closed = False
+        ov = slot(i)
+        check(ov != -1, f'{nm} 요소 {i}')
+        vm.ops(P_[nm][2], ov, v)
+        return vm.opened
+    # 현황
     g = G(vm)
     g.take(0, g.party(0, 0), g.t0)
-    vm.ops(ld)
-    t = [o[1] for o in vm.overlays.values() if o[1]]
-    check('중립' in t and '국가' in t and t.count('중립') == 12 and '1/1' in t and '100일째' in t, f'화면 문구 {t[:12]}')
-    ys = [y for k, (x, y) in vm.ovpos.items() if k in vm.overlays]
-    check(min(ys) >= 14 and max(ys) <= 700, f'화면 범위 {min(ys)}~{max(ys)}')
-    b = vm.tslots[(g.S, U.UI)]
-    vm.ops(ev, b, 0)
+    t = show(MAIN)
+    check('국가 1' in t and '중립 12' in t and '위기 0' in t and '건국 국가: 1/13' in t and t.count('중립') == 12 and t.count('국가') == 1 and '100일' in t and '1/1' in t and '사용 중' in t, f'현황 문구 {t[:20]}')
+    check(sum(o[0] == 'create_image_button_overlay' for o in vm.overlays.values()) == D.N, '세력 줄 13개')
+    layout(vm, '현황')
+    for k in range(D.N):
+        show(MAIN)
+        check(press(MAIN, k) == [DET] and vm.tslots[(g.S, U.SEL_SLOT)] == k, f'세력 줄 {k}')
+    show(MAIN)
+    check(press(MAIN, 13) == [SET] and vm.tslots[(g.S, U.POP_SLOT)] == 0, '설정으로')
+    show(MAIN)
+    press(MAIN, 14)
+    check(vm.closed, '닫기')
+    vm.s('dfes_on', 0)
+    t = show(MAIN)
+    check('사용 정지' in t and '다음 영웅 출현: 꺼짐' in t, '현황: 꺼짐')
+    # 상세: 13개 세력 x 다섯 상태
+    for k, n in enumerate(D.NATIONS):
+        for st in range(5):
+            g = G(vm)
+            vm.tslots[(g.S, U.SEL_SLOT)] = k
+            if st in (1, 2):
+                g.take(k, g.party(k, 0), g.t0)
+                g.tick()
+            g.put(k, D.STATE, st)
+            t = show(DET)
+            check(U.NAMES_[st] in t and any(x.endswith('- 세력 상세') for x in t) and ('원수: 없음' in t or any('원수: ' in x for x in t)) == (st in (1, 2)), f'상세 {k} {st} {t[:8]}')
+            check(sum(x.startswith('미임명') for x in t) == (0 if st in (1, 2) else 4), f'상세 가신 {k} {st}')
+            check(any('야전 영웅' in x for x in t) == bool(n.get('field')), f'상세 야전 {k} {st}')
+            layout(vm, f'상세 {k} {st}')
+    g = G(vm)
+    vm.tslots[(g.S, U.SEL_SLOT)] = 0
+    for i, (a, b) in {3: (0, 12), 4: (12, 0)}.items():
+        vm.tslots[(g.S, U.SEL_SLOT)] = a
+        show(DET)
+        check(press(DET, i) == [DET] and vm.tslots[(g.S, U.SEL_SLOT)] == b, f'이전·다음 {i}')
+    show(DET)
+    check(press(DET, 5) == [MAIN], '목록으로')
+    show(DET)
+    press(DET, 6)
+    check(vm.closed, '상세 닫기')
+    vm.tslots[(g.S, U.SEL_SLOT)] = 4
+    for i, v, old, want in ((1, 7, 1, 7), (1, 99, 1, U.HEAL_MAX), (0, 0, 1, 0), (0, 0, 0, 0), (2, 0, 1, 2), (2, 0, U.HEAL_MAX, U.HEAL_MAX)):
+        g.put(4, D.HEAL, old)
+        show(DET)
+        press(DET, i, v)
+        check(g.get(4, D.HEAL) == want and [g.get(k, D.HEAL) for k in range(D.N) if k != 4] == [1] * 12, f'세력별 보충 {i} {old} {g.get(4, D.HEAL)}')
+        check(i == 1 or vm.overlays[slot(1)][2] == want, '보충 상자 값')
+    # 설정
+    g = G(vm)
+    vm.tslots[(g.S, U.POP_SLOT)] = 0
+    t = show(SET)
+    layout(vm, '설정')
+    check(sum(o[0] == 'create_number_box_overlay' for o in vm.overlays.values()) == len(D.OPTS), '숫자 상자 11개')
+    press(SET, 0, 0)
     check(vm.g('dfes_on') == 0, '체크박스')
-    for k, (key, *_rest) in enumerate(D.OPTS):
-        vm.ops(ev, vm.tslots[(g.S, U.UI + 1 + k)], 77)
-        check(vm.g(f'dfes_{key}') == 77, f'설정 {key}')
-    vm.ops(ev, vm.tslots[(g.S, U.UI + 20)], 0)
-    check(vm.g('dfes_day') == 60 and vm.opened == [U.SCREEN], '기본값')
-    vm.ops(ev, vm.tslots[(g.S, U.UI + 22 + 4)], 7)
-    check([g.get(k, D.HEAL) for k in range(D.N)] == [1] * 4 + [7] + [1] * (D.N - 5), '세력별 보충')
-    b = vm.tslots[(g.S, U.UI + 1 + [k for k, *_ in D.OPTS].index('heal'))]
-    vm.ops(ev, b, 3)
-    check([g.get(k, D.HEAL) for k in range(D.N)] == [3] * D.N and vm.g('dfes_heal') == 3, '보충 모두 적용')
+    for i, (key, df, lo, hi, _) in enumerate(D.OPTS):
+        if key == 'heal':
+            continue
+        check(f'기본 {df}' in dict(U.TEXTS)[f'r_{key}'] and f'{lo}~{hi}' in dict(U.TEXTS)[f'r_{key}'], f'범위 문구 {key}')
+        for v, want in ((lo, lo), (hi, hi), (hi + 9, hi), (lo - 9, lo), (df, df)):
+            show(SET)
+            check(press(SET, 1 + i, v) == [] and vm.g(f'dfes_{key}') == want, f'설정 {key} {v}')
+    h = 1 + [k for k, *_ in D.OPTS].index('heal')
+    g.put(4, D.HEAL, 5)
+    show(SET)
+    press(SET, h, 3)
+    check(vm.g('dfes_heal') == 1 and g.get(4, D.HEAL) == 5, '일괄 보충: 적용 전에는 그대로')
+    check(press(SET, 12) == [SET] and vm.tslots[(g.S, U.POP_SLOT)] == 2, '적용 → 확인 팝업')
+    t = show(SET)
+    check(any('3회' in x for x in t) and sum(o[0] == 'create_image_button_overlay' for o in vm.overlays.values()) == 2 and not any(o[0] == 'create_number_box_overlay' for o in vm.overlays.values()), f'확인 팝업 {t}')
+    layout(vm, '팝업')
+    check(slot(12) == -1 and slot(h) == -1, '팝업에서는 본문 칸을 비운다')
+    press(SET, 31)
+    check(vm.tslots[(g.S, U.POP_SLOT)] == 0 and g.get(4, D.HEAL) == 5 and vm.opened == [SET], '취소')
+    vm.tslots[(g.S, U.POP_SLOT)] = 2
+    show(SET)
+    press(SET, 30)
+    check([g.get(k, D.HEAL) for k in range(D.N)] == [3] * D.N and vm.g('dfes_heal') == 3 and vm.tslots[(g.S, U.POP_SLOT)] == 0, '일괄 보충 적용')
     vm.run('dfes_load')
     g.put(2, D.HEAL, 9)
     vm.run('dfes_load')
     check(g.get(2, D.HEAL) == 9, '다시 열어도 세력별 보충 유지')
-    vm.run('dfes_reset')
-    check([g.get(k, D.HEAL) for k in range(D.N)] == [1] * D.N, '기본값: 세력별 보충')
-    vm.closed = False
-    vm.ops(ev, vm.tslots[(g.S, U.UI + 21)], 0)
-    check(vm.closed, '닫기')
+    vm.s('dfes_day', 5)
+    show(SET)
+    check(press(SET, 13) == [SET] and vm.g('dfes_day') == 5, '기본값은 바로 바꾸지 않는다')
+    show(SET)
+    press(SET, 30)
+    check(vm.g('dfes_day') == 60 and [g.get(k, D.HEAL) for k in range(D.N)] == [1] * D.N and vm.tslots[(g.S, U.POP_SLOT)] == 0, '기본값 적용')
+    show(SET)
+    check(vm.overlays[slot(h)][2] == 1, '기본값 뒤의 일괄 보충 상자')
+    check(press(SET, 14) == [MAIN], '현황으로')
+    show(SET)
+    press(SET, 15)
+    check(vm.closed, '설정 닫기')
+    # Esc
+    for nm, pop, want in ((DET, 0, [MAIN]), (SET, 0, [MAIN]), (SET, 1, [SET])):
+        vm.tslots[(g.S, U.POP_SLOT)] = pop
+        vm.opened = []
+        vm.key = 1
+        vm.ops(P_[nm][1])
+        vm.key = None
+        check(vm.opened == want and vm.tslots[(g.S, U.POP_SLOT)] == 0, f'Esc {nm} {pop} {vm.opened}')
+    vm.tnames = {}
+    # 화면마다 쓰는 저장 칸은 세력 자료(100~)와 판정 도구(95~)를 건드리지 않는다
+    for nm in U.SCREENS:
+        for b in P_[nm]:
+            for o in b:
+                if o[0] == OPC['troop_set_slot'] and o[1][0] & 0xFFFFFFFF == vm.trp[D.S] and o[1][1] >> TAG_SHIFT == 0:
+                    check(40 <= o[1][1] < 95, f'{nm} 저장 칸 {o[1][1]}')
+    # 글자·버튼 뒤에 만든 판이 없다
+    for nm in U.SCREENS:
+        seen = False
+        for o in P_[nm][0]:
+            n = TO.REV[o[0] & 0x3FFFFFFF]
+            if n in ('create_game_button_overlay', 'create_number_box_overlay'):
+                seen = True
+            check(not (seen and n == 'create_mesh_overlay') or nm == SET, f'{nm} 글자 뒤의 판')
 
 
 def files(src, out):
     N0, N1 = load_names(src), load_names(out)
     for k in N0:
         check(N1[k][:len(N0[k])] == N0[k], f'{k}: 기존 순서')
-    for k, n in dict(trp=53, pt=39, prsnt=1).items():
+    for k, n in dict(trp=53, pt=39, prsnt=3).items():
         check(len(N1[k]) == len(N0[k]) + n, f'{k} 개수')
     for k in ('menu_total_victory', 'menu_captivity_start_wilderness_defeat'):
         b = next(x.split() for x in read_lines(os.path.join(out, 'menus.txt')) if x.split()[:1] == [k])
@@ -1448,12 +1594,14 @@ def files(src, out):
     check(int(T1[i].split()[4]) & 0x10, '가신은 영웅')
 
 
-MUT = ['dfes_alive', 'dfes_terr', 'dfes_of_party', 'dfes_hero_party', 'dfes_appoint', 'dfes_dismiss', 'dfes_king', 'dfes_found', 'dfes_fall', 'dfes_extinct', 'dfes_sweep', 'dfes_keep', 'dfes_step', 'dfes_villages', 'dfes_strong', 'dfes_aim', 'dfes_drive', 'dfes_capture', 'dfes_spawn_ok', 'dfes_dead', 'dfes_marshal', 'dfes_appear_one', 'dfes_notice', 'dfes_of_fac', 'dfes_safe', 'dfes_spare', 'dfes_army', 'dfes_odds', 'dfes_order', 'dfes_assault', 'dfes_nopeace', 'dfes_declare', 'dfes_mend', 'dfes_heal_all', 'dfes_size_of', 'dfes_keep_men']
+MUT = ['dfes_alive', 'dfes_terr', 'dfes_of_party', 'dfes_hero_party', 'dfes_appoint', 'dfes_dismiss', 'dfes_king', 'dfes_found', 'dfes_fall', 'dfes_extinct', 'dfes_sweep', 'dfes_keep', 'dfes_step', 'dfes_villages', 'dfes_strong', 'dfes_aim', 'dfes_drive', 'dfes_capture', 'dfes_spawn_ok', 'dfes_dead', 'dfes_marshal', 'dfes_appear_one', 'dfes_notice', 'dfes_of_fac', 'dfes_safe', 'dfes_spare', 'dfes_army', 'dfes_odds', 'dfes_order', 'dfes_assault', 'dfes_nopeace', 'dfes_declare', 'dfes_mend', 'dfes_heal_all', 'dfes_size_of', 'dfes_keep_men',
+       'dfes_cell', 'dfes_census', 'dfes_fate', 'dfes_wars', 'dfes_goal']
 
 
 def mutate(vm, full):
     """조건 하나를 뒤집거나 대입 하나를 빼서 3이 잡는지 본다."""
-    n = live = 0
+    n = live = seen = 0
+    part = [int(x) for x in os.environ.get('PART', '1,0').split(',')]      # 나눠 돌리기: 조각 수,순번
     alive = []
     flip = {OPC[x] for x in ('eq', 'ge', 'gt', 'is_between', 'troop_slot_eq', 'faction_slot_eq', 'party_slot_eq', 'party_template_slot_eq', 'party_slot_ge')}
     drop = {OPC[x] for x in ('faction_set_slot', 'party_set_slot', 'set_relation', 'party_set_faction', 'party_set_ai_behavior', 'remove_party', 'troop_set_slot')}
@@ -1462,6 +1610,9 @@ def mutate(vm, full):
         ops = vm.scripts[s]
         idx = [i for i, o in enumerate(ops) if o[0] & 0x3FFFFFFF in flip | drop]
         for i in idx if full else idx[::7]:
+            seen += 1
+            if seen % part[0] != part[1]:
+                continue
             o = ops[i]
             c = o[0] & 0x3FFFFFFF
             vm.scripts[s] = ops[:i] + ([[o[0] ^ R.NEG, o[1]]] if c in flip else []) + ops[i + 1:]

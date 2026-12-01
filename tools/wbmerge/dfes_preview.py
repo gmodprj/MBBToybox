@@ -52,7 +52,8 @@ def draw(vm, path):
             f = ImageFont.truetype('malgunbd.ttf', 20)
             d.text((X(x), (Y(y) + Y(y + h)) / 2), s or '', font=f, fill=rgb, anchor='mm')
         elif kind == 'create_image_button_overlay':
-            d.rectangle([X(x), Y(y + sy * .075), X(x + sx * .7), Y(y)], fill=(205, 180, 125), outline=(70, 50, 25), width=3)
+            w, h = (424, 34) if sx == 1194 else (sx * .7, sy * .075)
+            d.rectangle([X(x), Y(y + h), X(x + w), Y(y)], fill=(205, 180, 125), outline=(70, 50, 25), width=3)
         elif kind == 'create_number_box_overlay':
             box(46, 28, fill=(0, 0, 0))
             d.rectangle([X(x + 47), Y(y + 28), X(x + 58), Y(y)], fill=(150, 130, 90))
