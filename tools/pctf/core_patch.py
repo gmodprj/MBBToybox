@@ -268,6 +268,7 @@ def patch(d):
     # 그 결과가 남을 수 있으므로(실측: 승급 경험치 1 -> 1번 화면인 깃발 선택이 열림) 끝에 -1로 정해 원래 창을 연다.
     win_ops = [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party),
                (o['call_script'], sid['pctf_up_hide'], main_party),
+               (o['call_script'], sid['pctf_leaf_off'], main_party),     # 부대 창에서 다른 창으로 바로 넘어가면 지도 프레임이 없다: 쌍둥이와 병과를 먼저 되돌린다
                (o['troop_set_slot'], ctx['data'], LEAF_VIEW, 0), (o['troop_set_slot'], ctx['data'], LEAF_BUSY, 0),
                (o['try_begin'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, PWM_VIEW),
                (o['call_script'], sid['pctf_leaf_on'], main_party), (o['troop_set_slot'], ctx['data'], LEAF_VIEW, 1),
