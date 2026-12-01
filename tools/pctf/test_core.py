@@ -2138,6 +2138,9 @@ def build_tests():
             toks = S[k + 1].split()
             assert str(C.LEAF_VIEW) in toks and str(tagged('script', sc.index('pctf_up_convert'))) in toks, cb
             assert toks[-3:] == [str(load_opcodes()['set_trigger_result']), '1', str(tagged('reg', 0))], cb
+        k = next(i for i, l in enumerate(S) if l.startswith('wse_window_opened '))      # 부대 창에서 다른 창으로 바로 넘어갈 때: 쌍둥이·병과를 되돌린 다음 표시를 지운다
+        toks = S[k + 1].split(); off = str(tagged('script', sc.index('pctf_leaf_off')))
+        assert off in toks and toks.index(off) < toks.index(str(C.LEAF_VIEW)), '표시를 지우기 전에 pctf_leaf_off'
         k = next(i for i, l in enumerate(S) if l.startswith('game_get_troop_wage '))
         assert S[k + 1].split()[1:4] == [str(load_opcodes()['store_script_param_1']), '1', str(C.local(0))], '인수 읽기가 맨 앞'
         k = next(i for i, l in enumerate(S) if l.startswith('game_get_total_wage '))
