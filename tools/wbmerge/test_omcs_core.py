@@ -56,7 +56,7 @@ class VM(TO.VM):
         return XT.extra_cond(self, n, a, v)
 
     def reset(self):
-        XT.reset(self); super().reset(); self.given = []; self.hurt = set()
+        XT.reset(self); super().reset(); self.given = []; self.hurt = set(); self.health = {}
         if 'omcs_cfg_default' in getattr(self, 'scripts', {}):
             super().run('omcs_cfg_default')
         self.calls = []

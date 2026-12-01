@@ -246,6 +246,27 @@ def rank_tests(vm):
     g = G(vm); g.ready(); g.w.c(0, W.C_AUTO, 1); vm.run('omcs_gw_daily'); vm.run('omcs_rk_up', 0, 0); g.ready(); vm.msgs = []; vm.run('omcs_gw_daily'); check(any('조건을 채웠습니다' in m for m in vm.msgs), '다음 계급은 다시 알림'); g = G(vm); g.ready(); g.w.c(0, W.C_AUTO, 2); vm.s('omcs_budget', 0); vm.run('omcs_gw_daily'); check(g.w.c(0, C.C_RANK) == 0, '예산이 없으면 안 함'); g = G(vm); g.ready(); g.w.c(0, W.C_AUTO, 1); g.w.c(0, M.C_WIN, 0); vm.run('omcs_gw_daily'); check(not vm.msgs, '조건이 모자라면 알리지 않음')
 
 
+def up_msg_tests(vm):
+    """능력 상승 알림: 하나만 10 미만이면 그 능력이 오르고 이름과 값이 나온다."""
+    for (sk, _, _), name in zip(M.SKILLS, ['통솔', '전술', '훈련', '길찾기', '공성']):
+        g = G(vm, 1); w = g.w
+        for x, _, _ in M.SKILLS:
+            vm.tskill[(w.c0, SK[x])] = 4 if x == sk else 10
+        w.c(0, M.C_EXP, 0); w.c(0, W.C_UPS, 0); vm.msgs = []; vm.run('omcs_exp', 0, vm.g('omcs_c_gw_step')); check(vm.tskill[(w.c0, SK[sk])] == 5 and len(vm.msgs) == 1 and f'{name} 능력이 5' in vm.msgs[0], f'{name} 상승 알림 {vm.msgs}')
+
+
+def heal_tests(vm):
+    """부상: 하루 10%씩, 15%에서 회복해 대기로(같은 날). 다른 상태는 손대지 않는다."""
+    g = G(vm, 3); w = g.w
+    for i in (0, 1):
+        vm.parties[w.a(i, 0)]['active'] = False
+    vm.hurt = {w.c0, w.c0 + 1}; vm.health = {w.c0: 0, w.c0 + 1: 40}; vm.tslots[(w.c0 + 1, 8)] = g.sh if hasattr(g, 'sh') else w.sh; w.val(); check(w.c(0, 0) == C.CS_WOUNDED and w.c(1, 0) == C.CS_PRISONER and w.c(2, 0) == C.CS_ARMY, '부상과 포로')
+    vm.msgs = []; vm.auto = {}; vm.run('omcs_heal'); check(vm.health[w.c0] == 10 and w.c0 in vm.hurt and not vm.msgs, f'하루 10% {vm.health}'); check(vm.health[w.c0 + 1] == 40 and not vm.auto, '포로와 군대는 그대로')
+    vm.run('omcs_daily'); check(vm.health[w.c0] == 20 and w.c(0, 0) == C.CS_WAIT, f'같은 날 대기로 {w.c(0, 0)}'); check(sum('부상에서 회복' in m for m in vm.msgs) == 1, f'알림 {vm.msgs}')
+    vm.msgs = []; vm.run('omcs_daily'); check(vm.health[w.c0] == 20 and not any('회복' in m for m in vm.msgs), '한 번만')
+    vm.run('omcs_draft_new', 0, 0); vm.s('omcs_budget', 10 ** 7); vm.members[w.sh] = {w.sol: 500}; vm.companions[w.sh] = 500; vm.run('omcs_army_create', 0); check(vm.regs[0] == 1 and w.a(0, 0) > 0, '다시 편성')
+
+
 def ui_tests(out):
     vm = VM(out); TM.load_items(out, vm); S = {}; T = vm.trp
     for f, name, ops in pa.walk(out):
@@ -281,17 +302,17 @@ def main():
 
     def vmof(d):
         vm = VM(d); TM.load_items(d, vm); return vm
-    parts = [loyal_tests, battle_tests, player_tests, rank_tests]
-    for k, (n, f) in enumerate(zip(('충성도', '자동 전투', '플레이어 전투와 경험', '승급과 강등'), parts), 1):
+    parts = [loyal_tests, battle_tests, player_tests, rank_tests, heal_tests, up_msg_tests]
+    for k, (n, f) in enumerate(zip(('충성도', '자동 전투', '플레이어 전투와 경험', '승급과 강등', '부상 회복', '능력 상승 알림'), parts), 1):
         print(f'[{k}] {n}'); f(vmof(out))
-    print('[5] 화면'); ui_tests(out); print('[6] 변이'); quiet[0] = True; n0 = len(bad); full = W.scripts(TC.SRC, ids); n = 0; jobs = []
-    where = {'omcs_loyal': 0, 'omcs_gw_act': 0, 'omcs_gw_gear': 0, 'omcs_bt_see': 1, 'omcs_bt_round': 1, 'omcs_bt_settle': 1, 'omcs_bt_end': 1, 'omcs_gw_siege': 1, 'omcs_bt_tick': 1, 'omcs_pb_start': 2, 'omcs_pb_end': 2, 'omcs_exp': 2, 'omcs_rk_cond': 3, 'omcs_rk_check': 3, 'omcs_rk_stats': 3, 'omcs_rk_up': 3, 'omcs_dn_check': 3, 'omcs_rk_down': 3, 'omcs_gw_daily': 3}
+    print('[7] 화면'); ui_tests(out); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = W.scripts(TC.SRC, ids); n = 0; jobs = []
+    where = {'omcs_loyal': 0, 'omcs_gw_act': 0, 'omcs_gw_gear': 0, 'omcs_bt_see': 1, 'omcs_bt_round': 1, 'omcs_bt_settle': 1, 'omcs_bt_end': 1, 'omcs_gw_siege': 1, 'omcs_bt_tick': 1, 'omcs_pb_start': 2, 'omcs_pb_end': 2, 'omcs_exp': 2, 'omcs_rk_cond': 3, 'omcs_rk_check': 3, 'omcs_rk_stats': 3, 'omcs_rk_up': 3, 'omcs_dn_check': 3, 'omcs_rk_down': 3, 'omcs_gw_daily': 3, 'omcs_heal': 4}
     for k, part in where.items():
         for i, op in enumerate(full[k]):
             h = op.split()[0].lstrip('!'); alts = []
-            if h in ('eq', 'ge', 'gt', 'is_between', 'party_is_active'):
+            if h in ('eq', 'ge', 'gt', 'is_between', 'party_is_active', 'troop_is_wounded'):
                 alts = ['eq 0 0', 'eq 0 1']
-            elif h in ('troop_set_slot', 'party_set_slot', 'val_max', 'val_min', 'val_clamp', 'troop_set_skill', 'troop_set_attribute', 'troop_set_proficiency') or (h == 'val_add' and op.split()[2] not in ('100', '116')) or (h == 'val_sub') or (h == 'assign' and op.split()[1].startswith('omcs_')) or op.startswith(('call_script omcs_loyal', 'call_script omcs_bt_settle', 'call_script omcs_exp', 'call_script omcs_gw_', 'call_script omcs_rk_', 'call_script omcs_move')):
+            elif h in ('troop_set_health', 'display_message', 'troop_set_slot', 'party_set_slot', 'val_max', 'val_min', 'val_clamp', 'troop_set_skill', 'troop_set_attribute', 'troop_set_proficiency') or (h == 'val_add' and op.split()[2] not in ('100', '116')) or (h == 'val_sub') or (h == 'assign' and op.split()[1].startswith('omcs_')) or op.startswith(('call_script omcs_loyal', 'call_script omcs_bt_settle', 'call_script omcs_exp', 'call_script omcs_gw_', 'call_script omcs_rk_', 'call_script omcs_move')):
                 alts = ['assign :l99 0']
             jobs += [(k, full[k][:i] + [b] + full[k][i + 1:], f'{k} {i} [{full[k][i - 1]}] {op} → {b}', part) for b in alts if not ((k, i) in EQ and (b != 'eq 0 1' or (k, i) == ('omcs_rk_stats', 5)))]
     step, off = (int(x) for x in os.environ.get('MUT_STEP', '1,0').split(',')); name = os.environ.get('MUT_NAME', ''); jobs = [x for x in jobs if name in x[2]]
