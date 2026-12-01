@@ -47,6 +47,7 @@ def build(src, out, update=False):
     for f in os.listdir(src):
         if f.endswith('.txt'):
             shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
+    DP.check_kin(read_lines(os.path.join(src, 'factions.txt')), N)
     rows, changed = DR.convert(src, out, update)
     path = lambda f: os.path.join(out, f)  # noqa: E731
 
@@ -143,6 +144,7 @@ def build(src, out, update=False):
         return L + ['', f'{DU.SCREEN} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, DU.SCREEN)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
 
     edit('simple_triggers.txt', lambda L: DP.siege_assault(L, asm, sym_))
+    edit('simple_triggers.txt', lambda L: DP.relation_caps(L, N, asm))
     edit('conversation.txt', lambda L: DP.encounter_talk(L, N, asm, src))
     edit('quick_strings.txt', qs)
     edit('scripts.txt', scripts)

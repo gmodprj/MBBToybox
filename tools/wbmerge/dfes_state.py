@@ -10,6 +10,7 @@ def scripts(banner0):
     for k, n in enumerate(NATIONS):
         b = D.BASE + W * k
         ld += [f'troop_set_slot {S} {b + FAC} {n["fac"]}', f'troop_set_slot {S} {b + NH} {len(n["heroes"])}', f'troop_set_slot {S} {b + V} {VASSALS[k * N_VAS]}', f'troop_set_slot {S} {b + FIELD} {int(bool(n.get("field")))}']
+        ld += [f'troop_set_slot {S} {b + D.KIN_AT + j} {x}' for j, x in enumerate(D.KIN[k])]
         for i, (t, p) in enumerate(n['heroes']):
             ld += [f'troop_set_slot {S} {b + H + i} {t}', f'troop_set_slot {S} {b + PT + i} {p}']
     first = []
@@ -108,6 +109,9 @@ def scripts(banner0):
                       f'faction_set_slot :l4 {FAC_ON} 0', 'faction_set_slot :l4 21 0', 'faction_set_slot :l4 11 0', 'faction_set_slot :l4 8 -1', 'faction_set_slot :l4 4 0', 'faction_set_note_available :l4 0',
                       *loop(':l5', 'fac_kingdom_1', 'fac_kingdoms_end', f'store_sub :l6 :l5 {PSF}', *arr(':l7', ':l3', REL, ':l6'), 'set_relation :l4 :l5 :l7', 'store_add :l8 :l6 120', 'faction_set_slot :l4 :l8 0', 'store_add :l8 :l6 130', 'faction_set_slot :l4 :l8 0',
                             f'store_sub :l9 :l4 {PSF}', 'store_add :l8 :l9 2520', 'faction_set_slot :l5 :l8 0', 'store_add :l8 :l9 2730', 'faction_set_slot :l5 :l8 0', 'store_add :l8 :l9 2940', 'faction_set_slot :l5 :l8 0'),
+                      # 다른 중립 세력·신생국: 처음 관계로, 휴전·명분 칸은 양쪽 다 비운다
+                      *loop(':l5', 0, D.N, '!eq :l5 :l0', *base(':l5', ':l6'), *get(':l7', ':l6', FAC), *arr(':l8', ':l3', D.KIN_AT, ':l5'), 'set_relation :l4 :l7 :l8',
+                            *[x for a, b in ((':l4', ':l7'), (':l7', ':l4')) for q in (2520, 2730, 2940) for x in (f'store_sub :l9 {b} {PSF}', f'val_add :l9 {q}', f'faction_set_slot {a} :l9 0')]),
                       *get(':l10', ':l3', NH), *get(':l11', ':l3', FIELD), *loop(':l12', 0, ':l10', *arr(':l13', ':l3', H, ':l12'), 'eq :l11 0', 'troop_slot_eq :l13 2 2', 'call_script dfes_dismiss :l13 0'),
                       *get(':l14', ':l3', V), f'store_add :l15 :l14 {N_VAS}', *loop(':l12', ':l14', ':l15', 'call_script dfes_dismiss :l12 1'),
                       'try_for_parties :l16', 'gt :l16 p_spawn_points_end', 'party_is_active :l16', 'store_faction_of_party :l17 :l16', 'eq :l17 :l4', 'party_get_template_id :l18 :l16', f'eq :l18 {CARAVAN}', 'party_get_battle_opponent :l19 :l16', '!gt :l19 0', 'remove_party :l16', 'end_try',

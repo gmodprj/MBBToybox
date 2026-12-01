@@ -517,6 +517,23 @@ def game(vm):
     g.take(J, g.party(J, 0), g.t0)
     g.take(A, g.party(A, 0), g.t0)
     check(vm.relation[(g.F(A), g.F(J))] == -40, '신생국에게서 빼앗으면 전쟁')
+    # 신생국이 무너지면 다른 중립 세력·신생국과의 관계와 외교 칸도 원래대로
+    g = G(vm)
+    ps = {k: g.party(k, 0) for k in (J, A)}
+    g.take(J, ps[J], g.t0)
+    vm.party_fac[g.c0] = g.F(J)
+    g.take(A, ps[A], g.c0)
+    FJ, FA, FE = g.F(J), g.F(A), g.F(E)
+    g.tick()
+    for a, b in ((FJ, FA), (FA, FJ)):
+        for x in (2520, 2730, 2940):
+            vm.fslots[(a, x + b - 14)] = 7
+    vm.relation[(FA, FE)] = vm.relation[(FE, FA)] = 33
+    check(vm.relation[(FA, FJ)] == -40 and g.get(J, D.STATE) == 1, '신생국의 전쟁')
+    g.lose(g.c0)
+    g.tick()
+    check(g.get(A, D.STATE) == 0 and vm.relation[(FA, FJ)] == vm.relation[(FJ, FA)] == D.KIN[A][J] == -20 and vm.relation[(FA, FE)] == D.KIN[A][E] == -50, '재중립: 세력끼리의 관계')
+    check(not any(vm.fslots[(a, x + b - 14)] for a, b in ((FJ, FA), (FA, FJ)) for x in (2520, 2730, 2940)), '재중립: 세력끼리의 외교 칸')
     # 공격: 시작일, 확률, 거리, 전력, 포위된 곳, 관계
     def aim(**kw):
         g = G(vm)
@@ -1233,6 +1250,17 @@ def files(src, out):
     cond = [str(OPC['troop_slot_eq'] | R.NEG), '3', str((2 << TAG_SHIFT) | N0['var'].index('g_talk_troop')), '2', '2']
     hit = [a for a, b in ch if b[4:9] == cond]
     check(len(hit) >= 60 and all(b[3] == str(int(a[3]) + 1) and b[9:] == a[4:] for a, b in ch if b[4:9] == cond), f'조우 대사 {len(hit)}줄')
+    # 원본의 주간 관계 상한은 국가인 세력에 걸지 않는다(봉신이 자기 나라와 적대가 된다)
+    A0, A1 = (read_lines(os.path.join(d, 'simple_triggers.txt')) for d in (src, out))
+    fs = {N0['fac'].index(n['fac']) for n in D.NATIONS}
+    n_cap = 0
+    for x in A1[2:]:
+        ops = parse_block(x.split(), 1)[0] if x.split() else []
+        for i, o in enumerate(ops):
+            if o[0] == OPC['set_relation'] and o[1][0] & 0xFFFFFFFF == N0['fac'].index('fac_player_faction') and o[1][1] >> TAG_SHIFT == 6 and o[1][1] & 0xFFFFFFFF in fs:
+                n_cap += 1
+                check(ops[i - 1] == [OPC['faction_slot_eq'] | R.NEG, [o[1][1], D.FAC_ON, 1]] and ops[i - 2][0] == OPC['gt'], '주간 관계 상한')
+    check(n_cap == 7, f'주간 관계 상한 {n_cap}곳')
     check(N1['trp'].index(D.VASSALS[0]) == R.V0 and len(D.VASSALS) == R.N_V and N1['var'].index('dfes_ver') == P.BASE, '세이브 번호')
     for f in ('simple_triggers.txt', 'triggers.txt', 'factions.txt', 'parties.txt', 'item_kinds1.txt', 'quests.txt', 'strings.txt'):
         a, b = (read_lines(os.path.join(d, f)) for d in (src, out))
@@ -1295,7 +1323,7 @@ def main():
                 pass
         r = len(bad)
         print('기능 시험', '통과' if not r else f'실패 {r}건')
-        if not r:
+        if not r and not os.environ.get("NOMUT"):
             n, live, alive = mutate(vm, bool(os.environ.get('FULL')))
             print(f'변이 {n}개 중 못 잡은 것 {live}개')
             for a in alive:

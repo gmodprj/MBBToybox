@@ -85,6 +85,41 @@ def encounter_talk(L, N, asm, src):
     return L
 
 
+def relation_caps(L, N, asm):
+    """원본의 주간 관계 상한(이단 -15, 뱀 교단 -5, 자투 2, 나머지 10)은 국가인 세력에 걸지 않는다: 봉신이 매주 자기 나라와 적대가 된다."""
+    own, fs, n = N['fac'].index('fac_player_faction'), {N['fac'].index(x['fac']) for x in D.NATIONS}, 0
+    for k in range(2, len(L)):
+        t = L[k].split()
+        if not t:
+            continue
+        ops, i = parse_block(t, 1)
+        new = []
+        for q, o in enumerate(ops):
+            if o[0] == DR.OPC['set_relation'] and o[1][0] == DR.FAC | own and o[1][1] >> TAG_SHIFT == 6 and o[1][1] & 0xFFFFFFFF in fs and ops[q - 1][0] == DR.OPC['gt']:
+                new.append([DR.OPC['faction_slot_eq'] | DR.NEG, [o[1][1], D.FAC_ON, 1]])
+                n += 1
+            new.append(o)
+        if len(new) != len(ops):
+            L[k] = ' '.join([t[0], *block_tokens(new), *t[i:]]) + (' ' if L[k].endswith(' ') else '')
+    if n != 7:
+        raise PortError(f'주간 관계 상한 {n}곳')
+    return L
+
+
+def check_kin(L, N):
+    """세력끼리의 처음 관계(D.KIN)가 factions.txt와 같은지."""
+    ids = [N['fac'].index(x['fac']) for x in D.NATIONS]
+    rel = {}
+    for i, x in enumerate(L):
+        for w in x.split()[:2]:
+            if w in N['fac']:
+                rel[N['fac'].index(w)] = i + 1
+    for a, row in zip(ids, D.KIN):
+        got = [round(float(v) * 100) for v in L[rel[a]].split()[:len(N['fac'])]]
+        if [got[b] for b in ids] != row:
+            raise PortError(f'{N["fac"][a]}의 처음 관계가 dfes_data.KIN과 다르다')
+
+
 def siege_assault(L, asm, sym_):
     # 포위군의 돌격·철수: DFES 국가가 '국가 공격 전력'에 크게 못 미치지 않으면 물러나지 않고 하루 뒤부터 돌격한다
     n = 0
