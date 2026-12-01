@@ -1,7 +1,6 @@
 """OMCS P27 게임 내 판정(17단계 출력에 임시 메뉴, 정식 빌드에 넣지 않음). 사용: py -I -X utf8 omcs_probe8.py <17단계 출력> <새 폴더>
 야영 메뉴에 'OMCS 판정'. 세이브 p23(지휘관 4명). 결과는 omcsprobe8.json."""
 import os
-import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,6 +9,7 @@ from port_items import split_tail, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 import omcs_core as C  # noqa: E402
+from omcs_probe_kit import Q, q, Out  # noqa: E402,F401
 import oso_patch as O  # noqa: E402
 import omcs_gear as G  # noqa: E402
 
@@ -41,13 +41,7 @@ t(['call_script omcs_gear_auto 0 0', 'assign :l93 reg0', 'assign :l94 reg1', 'as
 t(['call_script omcs_gear_rate 0', 'assign :l99 reg0', 'assign :l102 reg1'], ['ge :l99 5000', 'ge :l102 1'])      # 10 평가
 t(['assign omcs_remote 1', 'call_script omcs_gear_try 0', 'assign :l103 reg0', 'assign omcs_remote 0'], ['eq :l103 1'])      # 11 야영 거부
 t(['call_script omcs_validate', 'assign :l104 reg0'], ['eq :l104 0'])      # 12 무결성
-N = load_names(sys.argv[1]); Q = []
-
-
-def q(s):
-    if s not in Q:
-        Q.append(s)
-    return f'qstr_omcsq_{Q.index(s)}'
+N = load_names(sys.argv[1])
 
 
 def rec(**kv):
@@ -68,16 +62,7 @@ ADD = ['try_begin', 'store_script_param :l150 1', 'store_script_param :l151 2', 
 OPTS = [('auto', '1. 자동', auto), ('stat', '2. 기록', stat), ('solo', '3. 지휘관과 둘이 전투', solo), ('equip', '4. 지휘관 소지품 창', equip), ('open', '5. 장비 화면 첫째', show(0, 0)), ('top', '6. 장비 화면 넷째', show(3, 5))]
 src, out = sys.argv[1], sys.argv[2]
 assert os.sep + 'modules' + os.sep not in os.path.abspath(out).lower() + os.sep
-os.makedirs(out)
-for f in os.listdir(src):
-    if f.endswith('.txt'):
-        shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
-amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}; amod.N['menu'] += ['menu_omcsq']; amod.N['qstr'] += [f'qstr_omcsq_{i}' for i in range(len(Q))]
-blk = lambda L, w: ' '.join(block_tokens(assemble(L, amod, w)))  # noqa: E731
-
-
-def edit(f, fn):
-    L, n = split_tail(read_lines(os.path.join(out, f))); write_lines(os.path.join(out, f), fn(L) + [''] * max(n, 1))
+O_ = Out(src, out, N); amod, blk, edit, strings = O_.amod, O_.blk, O_.edit, O_.strings
 
 
 def menus(L):
@@ -85,10 +70,6 @@ def menus(L):
     o = lambda a, b, c: f'mno_omcsq_{a} 0 {txt("{!}OMCS판정 " + b)} {blk(c, a)} . '  # noqa: E731
     L += [f'menu_omcsq {h[1]} {txt("{!}OMCS 판정")} {h[3]} 0 {len(OPTS) + 1}', ' ' + ''.join(o(*x) for x in OPTS) + o('out', '지도로', ['change_screen_map'])]
     L[i] = L[i][:L[i].rfind(h[-1])] + str(int(h[-1]) + 1); L[i + 1] = ' ' + o('go', '메뉴', ['jump_to_menu menu_omcsq']) + L[i + 1].lstrip(); return L
-
-
-def strings(L):
-    L[0] = L[0].replace(L[0].strip(), str(int(L[0]) + len(Q))); return L + [f'qstr_omcsq_{i} {txt(s)}' for i, s in enumerate(Q)]
 
 
 def scripts(L):      # 병사가 나타날 때 부르는 문장 스크립트 앞에: 첫째 지휘관의 장비 칸(0~7)과 말

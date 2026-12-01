@@ -2,7 +2,6 @@
 야영 메뉴에 'OMCS 판정'. 세이브 p23(지휘관 4명). 결과는 omcsprobe5.json(통과 수, 실패 비트 = 1 << (번호 - 1))."""
 import os
 import re
-import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,6 +10,7 @@ from port_items import split_tail, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 import omcs_core as C  # noqa: E402
+from omcs_probe_kit import Q, q, Out  # noqa: E402,F401
 import omcs_army as A  # noqa: E402
 
 ELSE, SH, S1, S2, S3, C0 = 'else_try_begin', C.SH, C.S1, C.S2, C.S3, C.C0
@@ -49,13 +49,7 @@ t(['str_store_string 0 {Q시험}', 'call_script omcs_rename 1', *party(1, ':l41'
 # 12 포로 탈출
 t([f'store_add :l40 {C0} 3', 'party_force_add_prisoners p_town_1 :l40 1', 'troop_set_slot :l40 8 p_town_1', 'call_script omcs_validate', f'troop_get_slot :l41 {S1} {cb(3)}', 'assign :l49 omcs_c_escape', 'assign omcs_c_escape 1000', 'call_script omcs_escape', 'assign omcs_c_escape :l49', 'party_count_prisoners_of_type :l42 p_town_1 :l40', 'call_script omcs_validate'],
   ['eq :l41 3', 'eq :l42 0', f'troop_slot_eq {S1} {cb(3)} 1', 'troop_slot_eq :l40 8 -1'])
-N = load_names(sys.argv[1]); Q = []
-
-
-def q(s):
-    if s not in Q:
-        Q.append(s)
-    return f'qstr_omcsq_{Q.index(s)}'
+N = load_names(sys.argv[1])
 
 
 def rec(**kv):
@@ -75,16 +69,7 @@ money = ['assign oso_funds 5000000', 'assign omcs_budget 1000000', f'display_mes
 OPTS = [('auto', '1. 자동', auto), ('foe', '2. 요새 앞의 적', foe), ('meet', '3. 군대를 옆으로', meet), ('far', '4. 먼 군대 귀환', far), ('stat', '5. 상태 기록', stat), ('kill', '6. 적 치우기', kill), ('money', '7. 자금', money), ('home', '8. 요새로 순간 이동', [f'party_relocate_near_party p_main_party {SH} 1'])]
 src, out = sys.argv[1], sys.argv[2]
 assert os.sep + 'modules' + os.sep not in os.path.abspath(out).lower() + os.sep
-os.makedirs(out)
-for f in os.listdir(src):
-    if f.endswith('.txt'):
-        shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
-amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}; amod.N['menu'] += ['menu_omcsq']; amod.N['qstr'] += [f'qstr_omcsq_{i}' for i in range(len(Q))]
-blk = lambda L, w: ' '.join(block_tokens(assemble(L, amod, w)))  # noqa: E731
-
-
-def edit(f, fn):
-    L, n = split_tail(read_lines(os.path.join(out, f))); write_lines(os.path.join(out, f), fn(L) + [''] * max(n, 1))
+O_ = Out(src, out, N); amod, blk, edit, strings = O_.amod, O_.blk, O_.edit, O_.strings
 
 
 def menus(L):
@@ -92,10 +77,6 @@ def menus(L):
     o = lambda a, b, c: f'mno_omcsq_{a} 0 {txt("{!}OMCS판정 " + b)} {blk(c, a)} . '  # noqa: E731
     L += [f'menu_omcsq {h[1]} {txt("{!}OMCS 판정")} {h[3]} 0 {len(OPTS) + 1}', ' ' + ''.join(o(*x) for x in OPTS) + o('out', '지도로', ['change_screen_map'])]
     L[i] = L[i][:L[i].rfind(h[-1])] + str(int(h[-1]) + 1); L[i + 1] = ' ' + o('go', '메뉴', ['jump_to_menu menu_omcsq']) + L[i + 1].lstrip(); return L
-
-
-def strings(L):
-    L[0] = L[0].replace(L[0].strip(), str(int(L[0]) + len(Q))); return L + [f'qstr_omcsq_{i} {txt(s)}' for i, s in enumerate(Q)]
 
 
 edit('menus.txt', menus); edit('quick_strings.txt', strings)

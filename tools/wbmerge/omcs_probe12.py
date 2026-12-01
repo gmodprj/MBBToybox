@@ -1,7 +1,6 @@
 """OMCS P33 게임 내 판정(17단계 출력에 임시 메뉴, 정식 빌드에 넣지 않음). 사용: py -I -X utf8 omcs_probe12.py <17단계 출력> <새 폴더>
 야영 메뉴에 'OMCS 판정'. 세이브 p23(지휘관 4명). 결과는 omcsprobe12.json."""
 import os
-import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,6 +9,7 @@ from port_items import split_tail, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 import omcs_core as C  # noqa: E402
+from omcs_probe_kit import Q, q, Out  # noqa: E402,F401
 import oso_patch as O  # noqa: E402
 import omcs_army as A  # noqa: E402
 import omcs_growth as GW  # noqa: E402
@@ -52,13 +52,7 @@ t([*cs(0, 10, 0), *cs(0, 11, 0), f'troop_set_slot {S2} {ab(0) + GW.A_OPEN} 1', f
 t([*cs(1, 8, 50), 'assign oso_lv_quarters 2', *cs(1, 15, 0), call('settle'), *c_(1, 8, ':l88'), 'assign oso_lv_quarters 0'], ['eq :l88 53'])      # 9 주급과 숙소
 t([*cs(2, 8, 50), call('disband', 2), *c_(2, 8, ':l89')], ['eq :l89 45'])      # 10 해산
 t(['call_script omcs_validate', 'assign :l84 reg0'], ['eq :l84 0'])      # 11 무결성
-N = load_names(sys.argv[1]); Q = []
-
-
-def q(s):
-    if s not in Q:
-        Q.append(s)
-    return f'qstr_omcsq_{Q.index(s)}'
+N = load_names(sys.argv[1])
 
 
 def rec(**kv):
@@ -85,16 +79,7 @@ wipe += [f'troop_set_slot {S3} 3200 0']
 OPTS = [('auto', '1. 자동', auto), ('win', '2. 이길 전투', win), ('lose', '3. 질 전투', lose), ('mine', '4. 함께 싸울 전투', mine), ('stat', '5. 기록', stat), ('prep', '6. 승급 준비', prep)]
 src, out = sys.argv[1], sys.argv[2]
 assert os.sep + 'modules' + os.sep not in os.path.abspath(out).lower() + os.sep
-os.makedirs(out)
-for f in os.listdir(src):
-    if f.endswith('.txt'):
-        shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
-amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}; amod.N['menu'] += ['menu_omcsq']; amod.N['qstr'] += [f'qstr_omcsq_{i}' for i in range(len(Q))]
-blk = lambda L, w: ' '.join(block_tokens(assemble(L, amod, w)))  # noqa: E731
-
-
-def edit(f, fn):
-    L, n = split_tail(read_lines(os.path.join(out, f))); write_lines(os.path.join(out, f), fn(L) + [''] * max(n, 1))
+O_ = Out(src, out, N); amod, blk, edit, strings = O_.amod, O_.blk, O_.edit, O_.strings
 
 
 def menus(L):
@@ -108,10 +93,6 @@ def scripts(L):      # omcs_tick 앞에
     i = next(k for k, x in enumerate(L) if x.split() == ['omcs_tick', '-1']) + 1; ops, _ = parse_block(L[i].split(), 0)
     L[i] = ' ' + ' '.join(block_tokens(assemble(ADD, amod, 'tick') + ops)) + ' '
     i = next(k for k, x in enumerate(L) if x.split() == ['omcs_bt_settle', '-1']) + 1; ops, _ = parse_block(L[i].split(), 0); L[i] = ' ' + ' '.join(block_tokens(assemble(LOGB, amod, 'settle') + ops)) + ' '; return L
-
-
-def strings(L):
-    L[0] = L[0].replace(L[0].strip(), str(int(L[0]) + len(Q))); return L + [f'qstr_omcsq_{i} {txt(s)}' for i, s in enumerate(Q)]
 
 
 edit('scripts.txt', scripts); edit('menus.txt', menus); edit('quick_strings.txt', strings)

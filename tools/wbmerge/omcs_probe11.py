@@ -1,7 +1,6 @@
 """OMCS P31 게임 내 판정(17단계 출력에 임시 메뉴, 정식 빌드에 넣지 않음). 사용: py -I -X utf8 omcs_probe11.py <17단계 출력> <새 폴더>
 야영 메뉴에 'OMCS 판정'. 세이브 p23(지휘관 4명). 결과는 omcsprobe11.json."""
 import os
-import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,6 +9,7 @@ from port_items import split_tail, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 import omcs_core as C  # noqa: E402
+from omcs_probe_kit import Q, q, Out  # noqa: E402,F401
 import oso_patch as O  # noqa: E402
 import omcs_army as A  # noqa: E402
 import omcs_group as GR  # noqa: E402
@@ -52,13 +52,7 @@ t([call('gr_off', 0), f'troop_set_slot {S1} {cb(3) + C.C_RANK} 4', call('gr_make
 t([call('gr_bonus', 0), 'assign :l85 reg0', call('gr_bonus', 3), 'assign :l86 reg0'], ['gt :l85 100', 'eq :l85 :l86'])      # 10 효과
 t([call('council'), 'assign :l87 reg0', 'assign :l88 reg1', f'troop_get_slot :l89 {S3} {GR.CP}', f'troop_get_slot :l90 {S3} {GR.CP + 1}', f'troop_get_slot :l91 {S3} {GR.CP + 3}'], ['gt :l88 0', 'eq :l91 3'])      # 11 회의
 t([call('disband', 2), call('gr_tick'), call('gr_info', 0), 'assign :l92 reg0', 'call_script omcs_validate', 'assign :l84 reg0', call('gr_info', 0), 'assign :l93 reg0'], ['eq :l92 3', 'eq :l93 3', 'eq :l84 0'])      # 12 해산과 무결성
-N = load_names(sys.argv[1]); Q = []
-
-
-def q(s):
-    if s not in Q:
-        Q.append(s)
-    return f'qstr_omcsq_{Q.index(s)}'
+N = load_names(sys.argv[1])
 
 
 def rec(**kv):
@@ -81,16 +75,7 @@ ADD = []
 OPTS = [('auto', '1. 자동', auto), ('rally', '2. 집결', rallyo), ('siege', '3. 그룹 공략', siege), ('solo', '4. 개별 임무', solo), ('stat', '5. 기록', stat), ('lost', '6. 지도자 상실', lost)]
 src, out = sys.argv[1], sys.argv[2]
 assert os.sep + 'modules' + os.sep not in os.path.abspath(out).lower() + os.sep
-os.makedirs(out)
-for f in os.listdir(src):
-    if f.endswith('.txt'):
-        shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
-amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}; amod.N['menu'] += ['menu_omcsq']; amod.N['qstr'] += [f'qstr_omcsq_{i}' for i in range(len(Q))]
-blk = lambda L, w: ' '.join(block_tokens(assemble(L, amod, w)))  # noqa: E731
-
-
-def edit(f, fn):
-    L, n = split_tail(read_lines(os.path.join(out, f))); write_lines(os.path.join(out, f), fn(L) + [''] * max(n, 1))
+O_ = Out(src, out, N); amod, blk, edit, strings = O_.amod, O_.blk, O_.edit, O_.strings
 
 
 def menus(L):
@@ -103,10 +88,6 @@ def menus(L):
 def scripts(L):      # omcs_tick 앞에
     i = next(k for k, x in enumerate(L) if x.split() == ['omcs_tick', '-1']) + 1; ops, _ = parse_block(L[i].split(), 0)
     L[i] = ' ' + ' '.join(block_tokens(assemble(ADD, amod, 'tick') + ops)) + ' '; return L
-
-
-def strings(L):
-    L[0] = L[0].replace(L[0].strip(), str(int(L[0]) + len(Q))); return L + [f'qstr_omcsq_{i} {txt(s)}' for i, s in enumerate(Q)]
 
 
 edit('scripts.txt', scripts); edit('menus.txt', menus); edit('quick_strings.txt', strings)

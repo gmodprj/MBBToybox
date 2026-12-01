@@ -1,7 +1,6 @@
 """OMCS P32 게임 내 판정(17단계 출력에 임시 메뉴, 정식 빌드에 넣지 않음). 사용: py -I -X utf8 omcs_probe10.py <17단계 출력> <새 폴더>
 야영 메뉴에 'OMCS 판정'. 세이브 p23(지휘관 4명). 결과는 omcsprobe10.json."""
 import os
-import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -10,6 +9,7 @@ from port_items import split_tail, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
 import omcs_core as C  # noqa: E402
+from omcs_probe_kit import Q, q, Out  # noqa: E402,F401
 import oso_patch as O  # noqa: E402
 import omcs_army as A  # noqa: E402
 
@@ -43,13 +43,7 @@ t(['call_script omcs_ld_appoint 1', 'assign :l78 reg0', *party(1, ':l79'), 'part
 t(['party_get_num_companions :l82 :l80', 'call_script omcs_ld_dismiss 1', 'assign :l83 reg0', *party(1, ':l85'), 'party_get_num_companions :l86 :l85', 'party_get_template_id :l87 :l85', 'party_stack_get_troop_id :l88 :l85 0', 'assign :l89 0', 'try_for_parties :l1', 'party_get_num_companion_stacks :l2 :l1', 'gt :l2 0', 'party_stack_get_troop_id :l3 :l1 0', f'eq :l3 {c0(1)}', 'val_add :l89 1', 'end_try'], ['eq :l83 0', 'eq :l82 :l86', f'eq :l87 {C.PT}', f'eq :l88 {c0(1)}', 'eq :l89 1', f'troop_slot_eq {c0(1)} 2 0'])      # 10 해임: 부대 하나
 t(['assign :l91 players_kingdom', 'assign players_kingdom fac_kingdom_1', 'assign player_has_homage 1', 'call_script omcs_validate', *lord(0, ':l92'), *party(0, ':l93'), 'party_get_template_id :l94 :l93', f'store_faction_of_troop :l97 {c0(0)}', f'store_faction_of_party :l98 {SH}', 'assign players_kingdom :l91', 'assign player_has_homage 0', 'call_script omcs_fac_sync 0 :l93', 'call_script omcs_fac_sync 1 :l85'], ['eq :l92 0', f'eq :l94 {C.PT}', 'eq :l97 :l98'])      # 11 왕국을 잃으면 자동 복귀
 t(['call_script omcs_validate', 'assign :l84 reg0', 'call_script omcs_mode', 'assign :l99 reg0'], ['eq :l84 0', 'eq :l99 0'])      # 12 무결성
-N = load_names(sys.argv[1]); Q = []
-
-
-def q(s):
-    if s not in Q:
-        Q.append(s)
-    return f'qstr_omcsq_{Q.index(s)}'
+N = load_names(sys.argv[1])
 
 
 def rec(**kv):
@@ -86,16 +80,7 @@ ADD = [x for i in range(2) for x in (*lord(i, ':l150'), 'try_begin', 'eq :l150 1
 OPTS = [('auto', '1. 자동', auto), ('ap', '2. 영주 2명', [*appoint, *war]), ('cap', '3. 포로', cap), ('esc', '4. 탈출', esc), ('stat', '5. 기록', stat), ('lost', '6. 왕국 상실', lost)]
 src, out = sys.argv[1], sys.argv[2]
 assert os.sep + 'modules' + os.sep not in os.path.abspath(out).lower() + os.sep
-os.makedirs(out)
-for f in os.listdir(src):
-    if f.endswith('.txt'):
-        shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
-amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}; amod.N['menu'] += ['menu_omcsq']; amod.N['qstr'] += [f'qstr_omcsq_{i}' for i in range(len(Q))]
-blk = lambda L, w: ' '.join(block_tokens(assemble(L, amod, w)))  # noqa: E731
-
-
-def edit(f, fn):
-    L, n = split_tail(read_lines(os.path.join(out, f))); write_lines(os.path.join(out, f), fn(L) + [''] * max(n, 1))
+O_ = Out(src, out, N); amod, blk, edit, strings = O_.amod, O_.blk, O_.edit, O_.strings
 
 
 def menus(L):
@@ -108,10 +93,6 @@ def menus(L):
 def scripts(L):      # omcs_tick 앞에
     i = next(k for k, x in enumerate(L) if x.split() == ['omcs_tick', '-1']) + 1; ops, _ = parse_block(L[i].split(), 0)
     L[i] = ' ' + ' '.join(block_tokens(assemble(ADD, amod, 'tick') + ops)) + ' '; return L
-
-
-def strings(L):
-    L[0] = L[0].replace(L[0].strip(), str(int(L[0]) + len(Q))); return L + [f'qstr_omcsq_{i} {txt(s)}' for i, s in enumerate(Q)]
 
 
 edit('scripts.txt', scripts); edit('menus.txt', menus); edit('quick_strings.txt', strings)
