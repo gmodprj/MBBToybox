@@ -9,7 +9,7 @@ Warband PoP에서 만든 커스텀 병종 트리(PCTF), 기사단 요새 운영(
 | 항목 | 값 |
 | --- | --- |
 | 이식 대상 | Bannerlord v1.5.7 (War Sails DLC는 v1.3.7, 선택). 2026-11-12 패치 노트 [A] |
-| 원본 | Warband 1.174 + WSE2 x64 + PoP 3.9.5 Complete, 이 저장소의 16·17단계와 `tools/pctf` |
+| 원본 | Warband 1.174 + WSE2 x64 + PoP 3.9.5 Complete, 설치본 `build\rv11`(2026-12-01 재검수, `docs/review/README.md`). 규칙의 출처 파일은 10절 |
 | 기준일 | 2026-12-01 |
 | API 서명의 근거 | 공식 API 문서 1.4.8(핵심 이름 11개를 2026-12-01에 다시 확인, `BL_06`). 이 묶음의 모든 API 이름은 S10 실측 전까지 가정이다. **1.5.7과 같은지 확인하지 못했다**(1.5.7 문서는 404) |
 | 컴파일 참조 | `Bannerlord.ReferenceAssemblies.Core` 1.5.7.125802 (NuGet에서 확인) |
@@ -94,7 +94,9 @@ KnightOrder.sln
 - 진입: 마을·성 메뉴에 `기사단 본부`(`AddGameMenuOption`), 지도에서는 단축키 또는 캠프 메뉴. 병종 공방은 클랜 화면의 버튼(UIExtenderEx) 또는 단축키.
 - 화면은 `ScreenBase` + `GauntletLayer` + ViewModel. Warband의 1000x750 좌표는 옮기지 않는다. 같은 묶음(머리 → 본문 카드 → 하단 바)으로 다시 배치한다. 기준 그림은 `build/ui_review/after`의 새 화면.
 - Warband에서 막혔던 것이 풀린다: 스크롤 목록, 툴팁, 드롭다운, 폭이 바뀌는 입력칸, 겹침 창. 쪽 넘김·숫자 네 자리 제한·확인 화면 다시 열기 같은 우회는 옮기지 않는다.
-- 아이콘 64개(`tools/wbmerge/icons`)는 이 저장소에서 새로 만든 그림이라 그대로 쓸 수 있다. `GUI/SpriteParts/ui_knightorder`로.
+- 아이콘 64개(`tools/wbmerge/icons/sheet1~4.jpg`, 이름 순서는 `ui_icons.py`의 `NAMES`)는 이 저장소에서 새로 만든 그림이라 그대로 쓸 수 있다. `GUI/SpriteParts/ui_knightorder`로 잘라 넣는다.
+- **아이콘 규칙(A124)**: 모든 화면의 제목과 기능 버튼에 아이콘을 넣는다. '뒤로' 같은 이동 버튼과 `바꾸기`·수량 버튼에는 넣지 않는다. 조건부 버튼은 아이콘도 함께 숨긴다(버튼 위젯의 자식으로 두면 저절로 된다). 같은 뜻에는 같은 그림을 쓴다. 화면과 그림의 짝은 `tools/wbmerge/test_ui_icons.py`의 `NEED` 표를 그대로 쓴다.
+- 위험한 버튼(해산·초기화·삭제·강등·전액)은 **글자만** 붉게 하고 떼어 놓는다. 아이콘은 먹색으로 둔다(붉게 칠하면 분홍으로 떠 보였다).
 - 한글은 `ModuleData/Languages/KO`와 `TextObject`. 글꼴은 게임 기본 한글 글꼴을 쓴다. 누락 글자는 실측한다.
 
 ## 5. 도구 버전 (2026-12-01)
@@ -151,8 +153,35 @@ BL3과 BL4는 Core가 끝나면 서로 독립이다. BL5는 BL4의 자금·주�
 | Q4 | 지휘관 사망 | 끔(R5) |
 | Q5 | 장비 공개 배포 | 하지 않음(개인용). 공개하면 `BL_04` 5절의 자산만 담은 별도 모듈 |
 | Q6 | War Sails | 필요 없음. 있으면 육상 이동만 사용 |
+| Q7 | 설정 초깃값 | `oso.json` 기본값. 화면에 `사용자 값 불러오기` 버튼 하나(9절 표) |
 
-## 9. 온라인
+## 9. 설정 초깃값
+
+Core의 기본값은 `oso.json`·`omcs.json`이다. 사용자가 Warband에서 실제로 쓰는 값은 기본값과 다르므로 **첫 실행의 초깃값 후보**로 함께 둔다(2026-12-01 `osoconfig.json`의 123개를 생성기의 기본값과 모두 대조한 차이 16개 전부. 설정은 144개이고 파일에 없는 21개는 기본값이다. 배너로드는 그 파일을 읽지 않는다).
+
+| 항목 | 기본값 | 사용자 값 |
+| --- | --- | --- |
+| 병영 주둔 한도 1~5등급 | 400 / 600 / 800 / 1000 / 1500 | 500 / 700 / 900 / 1500 / 3000 |
+| 병영 공사 기간 2~5등급(일) | 10 / 15 / 20 / 30 | 5 / 10 / 15 / 20 |
+| 학교 주간 유지비(등급당) | 1000 | 300 |
+| 훈련 경험치(등급당) / 담당자 보너스 % | 300 / 5 | 500 / 10 |
+| 기사 모집가(주급 배수) | 40 | 50 |
+| 순찰대 최소 인원 | 10 | 50 |
+| 순찰대 상성(기병 / 궁병 %) | 130 / 110 | 150 / 120 |
+
+병영 한도는 `BL_02` 2절처럼 배너로드에서 새 값(`barracks.bl_add`)을 쓰므로 사용자 값도 그대로 옮기지 않고 **비율**만 참고한다. 나머지는 그대로 옮길 수 있다. 어느 쪽을 초깃값으로 할지는 Q7.
+
+## 10. 규칙의 출처 파일 (2026-12-01 리팩토링 뒤)
+
+| 기능 | 파일 | Core의 자리 |
+| --- | --- | --- |
+| PCTF 상수·스크립트·화면 | `tools/pctf/pctf_const.py`, `pctf_scripts.py`, `pctf_screens.py`(조립 `core_patch.py`) | `Troops/` |
+| OSO 상수 / 규칙 / 화면 | `tools/wbmerge/oso_const.py` / `oso_scripts.py` / `oso_screens.py`, `oso_patch.py`(본부·설정) | `Order/` |
+| OMCS 기록·지휘관·군대 | `omcs_core.py`, `omcs_cmd.py`, `omcs_army.py` | `Command/` |
+| OMCS 명령·자율·그룹·공성·영주·장비·성장 | `omcs_order.py`, `omcs_ai.py`, `omcs_group.py`, `omcs_siege.py`, `omcs_lord.py`, `omcs_gear.py`, `omcs_growth.py` | `Command/` |
+| 화면 공통(카드·제목 선·아이콘) | `oso_ui.py`, `pctf_ui.py` | UI의 공용 Prefab·Brush |
+
+## 11. 온라인
 
 싱글 캠페인 전용이다. 멀티플레이 모듈에는 등록하지 않는다(`SubModule.xml`의 `SingleplayerModule`만 참).
 
