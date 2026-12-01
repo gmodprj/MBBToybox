@@ -375,7 +375,7 @@ def build(src, out, cfg, layout=None):
     # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
     st_load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
                *frame(mesh, place),
-               *card(mesh, place, 60, 260, 880, 360),
+               *card(mesh, place, 60, 368, 880, 252),
                *rule(mesh, place, 90, 462, 820),
                *icon(mesh, place, 'settings', 100, 558, 36),
                *text('set_title', 500, 690, TF_CENTER | TF_OUTLINE),

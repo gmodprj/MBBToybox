@@ -49,7 +49,7 @@ def esc_run(o, c, event, slots):
     return out
 
 
-INK, RED, MUTED, GREEN, DANGER = 0x2A1A0E, 0xAA2200, 0x4E3D2C, 0x1D6A2E, 0xA01818
+INK, RED, MUTED, GREEN, DANGER = 0x0A0502, 0xAA2200, 0x4E3D2C, 0x1D6A2E, 0xA01818
 
 
 class Kit:

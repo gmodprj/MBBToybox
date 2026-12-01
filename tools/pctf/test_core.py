@@ -729,21 +729,21 @@ def editor_tests():
     assert not any(x[0] == vm.o['create_button_overlay'] for x in load), '글자 버튼 금지'
     check_sizes(vm, load)
     check_overlap(vm, [vm.slot(C.E_OV + k) for k in list(range(C.E_ROWS)) + list(range(C.K_ADD, C.K_BACK + 1)) + list(range(C.K_CHILD, C.K_CHILD + C.E_CHILDREN))])
-    assert vm.pos[vm.slot(C.E_OV + C.K_PARENT)][0] == 510
+    assert vm.pos[vm.slot(C.E_OV + C.K_PARENT)][0] == 524
     def child_pos():
         return [vm.pos[vm.slot(C.E_OV + C.K_CHILD + j)] for j in range(C.E_CHILDREN) if vm.slot(C.E_OV + C.K_CHILD + j) >= 0]
-    assert child_pos() == [(400, 264), (620, 264)]
+    assert child_pos() == [(524, 268), (524, 224)]
     base = C.G_NODE_BASE + (vm.slot(C.UI_E_NODE) - 1) * C.G_NODE_STRIDE + C.N_CHILD
     saved_children = [vm.slot(base + j) for j in range(4)]
     vm.slots[base + 1], vm.slots[base + 2], vm.slots[base + 3] = 0, 0, 0
     draw()
-    assert child_pos() == [(510, 264)]
+    assert child_pos() == [(524, 268)]
     vm.slots[base + 1], vm.slots[base + 2] = saved_children[1], C.WIRED + 1
     draw()
-    assert child_pos() == [(400, 264), (620, 264), (510, 212)]
+    assert child_pos() == [(524, 268), (524, 224), (524, 180)]
     vm.slots[base + 3] = C.WIRED + 2
     draw()
-    assert child_pos() == [(400, 264), (620, 264), (400, 212), (620, 212)]
+    assert child_pos() == [(524, 268), (524, 224), (524, 180), (524, 136)]
     for j in range(4):
         vm.slots[base + j] = saved_children[j]
     draw()

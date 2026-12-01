@@ -88,7 +88,7 @@ def presentations(mesh, place, text, keep, hq):
           slot('reg2', A.H), slot('reg3', A.H + 1), 'store_add reg1 reg2 reg3', 'store_sub :l7 :l4 reg1', *text('omcs_am_elite', 66, 446),
           'assign :l8 0', 'party_get_num_companion_stacks :l9 :l3', 'try_for_range :l10 0 :l9', 'party_stack_get_num_wounded :l11 :l3 :l10', 'val_add :l8 :l11', 'end_try', 'assign reg1 :l7', 'assign reg2 :l8', *text('omcs_am_gen', 66, 412),
           *[x for c in range(A.NC) for x in (f'str_store_string 1 qstr_omcs_cls_{c}', slot('reg1', A.H + 2 + c), *text('omcs_am_cls', 541, 634 - 33 * c), 'try_begin', 'eq reg1 0', *O.color(O.MUTED), 'end_try')],
-          f'call_script omcs_upkeep {i_}', 'assign reg1 reg0', 'store_div reg2 reg1 7', *text('omcs_am_up', 541, 446), *O.size(920),
+          f'call_script omcs_upkeep {i_}', 'assign reg1 reg0', 'store_div reg2 reg1 7', *text('omcs_am_up', 541, 446),
           *cell(':l12', A.A_PRI), *names(':l12', 1, 'omcs_cp_p', 4), *text('omcs_am_pri', 541, 414),
           *cell(':l12', A.A_SRC), *names(':l12', 1, 'omcs_cp_s', 3), *cell(':l12', A.A_AUTO), *names(':l12', 2, 'omcs_cp_a', 3), *text('omcs_am_set', 66, 358), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 322), f'call_script omcs_names {i_}',
           *[x for idx, (k, b, _) in enumerate(am_grid) for x in gbutton(f'omcs_mb_{b}', 216 + 300 * (idx % 3), 246 - 50 * (idx // 3), UM + k, 188, 40)],

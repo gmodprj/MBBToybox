@@ -130,7 +130,7 @@ SCREEN, UI, CF = 'prsnt_omcs_ai', 1460, 0
 LINES = [('st', A_STANCE, 4), ('pr', A_PRIO, 5), ('lo', A_LOSS, 3), ('au', A.A_AUTO, 3), ('re', A_NORET, 2)]
 UTEXTS = [('au_title', '자율 작전'), ('au_st', '작전 성향: {s1}'), ('au_pr', '작전 우선순위: {s1}'), ('au_lo', '병력 손실 허용: {s1}'), ('au_au', '자동 보충: {s1}'), ('au_re', '자동 후퇴: {s1}'), *[(f'au_st{i}', s) for i, s in enumerate(STANCES)], *[(f'au_pr{i}', s) for i, s in enumerate(PRIOS)],
           *[(f'au_lo{i}', s) for i, s in enumerate(LOSSES)], *[(f'au_au{i}', s) for i, s in enumerate(['끔', '승인 후', '자동'])], *[(f'au_re{i}', s) for i, s in enumerate(['사용', '미사용'])],
-          ('au_note', '명령이 없을 때만 스스로 움직입니다. 바꾼 값은 바로 적용됩니다.'), ('au_d0', '스스로 움직이지 않습니다.'), ('au_d1', '먼 적도 찾아 공격하고, 조금 강한 적도 상대합니다.'), ('au_d2', '상대할 만한 적을 막고 공격합니다.'), ('au_d3', '영지와 아군, 요새를 먼저 지킵니다.'),
+          ('au_note', '명령이 없을 때만 스스로 움직입니다. 바꾼 값은 바로 적용됩니다.'), ('au_d0', '스스로 움직이지 않습니다.'), ('au_d1', '먼 적도 찾아 공격하고,^조금 강한 적도 상대합니다.'), ('au_d2', '상대할 만한 적을 막고 공격합니다.'), ('au_d3', '영지와 아군, 요새를 먼저 지킵니다.'),
           ('au_bad', '이 군대에는 바꿀 수 없습니다.')]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in UTEXTS})
 
@@ -139,12 +139,12 @@ def presentation(mesh, place, text, keep, back):
     reset, _, tbutton, gbutton, panel, on, ptext = O.ui_kit(mesh, text, place, keep)
     me = f'start_presentation {SCREEN}'; i_ = 'omcs_sel'; arm = C.addr(':l4', i_, C.AB, C.AW)
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'call_script omcs_avail', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try', 'call_script omcs_validate', *reset([UI + k for k in range(len(LINES) + 2)]), f'val_clamp {i_} 0 {C.N_CMD}', f'call_script omcs_army_ok {i_}', 'assign :l30 reg0', 'try_begin', 'eq :l30 0', f'start_presentation {back}', 'end_try',
-          *O.frame(mesh, place), *O.card(mesh, place, 50, 540, 900, 128), *O.card(mesh, place, 50, 200, 900, 326), *O.rule(mesh, place, 66, 258, 868),
+          *O.frame(mesh, place), *O.card(mesh, place, 50, 540, 900, 128), *O.card(mesh, place, 50, 232, 460, 294), *O.card(mesh, place, 525, 232, 425, 294),
           *text('omcs_au_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1', f'call_script omcs_names {i_}', *text('omcs_am_name', 66, 632), *text('omcs_am_cmd', 66, 594), f'call_script omcs_army_state {i_}', *text('omcs_am_state', 520, 632), *text('omcs_am_where', 520, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556), *arm]
     for j, (k, slot, n) in enumerate(LINES):
-        y = 480 - 50 * j
-        ld += [*fget(':l5', S2, ':l4', slot), f'val_clamp :l5 0 {n}', *[x for v in range(n) for x in ('try_begin', f'eq :l5 {v}', f'str_store_string 1 qstr_oso_omcs_au_{k}{v}', 'end_try')], *text(f'omcs_au_{k}', 66, y), *tbutton('omcs_ls_next', 420, y, UI + j, 96)]
-    ld += [*fget(':l5', S2, ':l4', A_STANCE), *[x for v in range(4) for x in ('try_begin', f'eq :l5 {v}', *text(f'omcs_au_d{v}', 66, 218), *O.color(O.MUTED), 'end_try')], *text('omcs_au_note', 500, 130, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(UI + len(LINES)), *gbutton('omcs_ot_back', 500, 24, UI + len(LINES) + 1, 170, 42), 'end_try']
+        y = 480 - 54 * j
+        ld += [*fget(':l5', S2, ':l4', slot), f'val_clamp :l5 0 {n}', *[x for v in range(n) for x in ('try_begin', f'eq :l5 {v}', f'str_store_string 1 qstr_oso_omcs_au_{k}{v}', 'end_try')], *text(f'omcs_au_{k}', 66, y), *tbutton('omcs_ls_next', 398, y, UI + j, 96)]
+    ld += [*fget(':l5', S2, ':l4', A_STANCE), *[x for v in range(4) for x in ('try_begin', f'eq :l5 {v}', *text(f'omcs_au_d{v}', 738, 360 if v == 1 else 370, O.TF_CENTER), *O.color(O.MUTED), 'end_try')], *text('omcs_au_note', 500, 130, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(UI + len(LINES)), *gbutton('omcs_ot_back', 500, 24, UI + len(LINES) + 1, 170, 42), 'end_try']
     ev = ['store_trigger_param_1 :l0', *arm]
     for j, (k, slot, n) in enumerate(LINES):
         body = [*fget(':l5', S2, ':l4', slot), 'val_add :l5 1', f'val_mod :l5 {n}', *fset(S2, ':l4', slot, ':l5')]

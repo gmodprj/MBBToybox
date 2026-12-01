@@ -16,7 +16,7 @@ LABEL.update({2: '장소 이동', 10: '대기'})
 WHY = {1: '군대가 없습니다.', 2: '전투나 공성 중인 군대에는 할 수 없습니다.', 3: '지금은 할 수 없습니다.', 4: '영주의 군대에는 할 수 없습니다.', 5: '유지비를 내지 못한 군대는 요새에서 기다립니다.', 6: '동결된 군대에는 명령할 수 없습니다.', 7: '그 목표에는 명령할 수 없습니다.',
        8: '독립 왕국의 국왕일 때만 할 수 있습니다.', 9: '봉신이거나 독립 왕국일 때만 할 수 있습니다.'}
 TARGETED = (2, 3, 4, 5, 6, 7, 8)
-TEXTS = [('od_title', '군사 명령'), ('od_now', '현재 명령: {s3}, 목표: {s5}'), ('od_size', '병력 {reg1}/{reg2}명'), ('od_set', '{s1}: {s3} 명령을 내렸습니다.'), ('od_stop', '{s1}: 명령을 취소했습니다.'), ('od_nocmd', '내린 명령이 없습니다.'),
+TEXTS = [('od_title', '군사 명령'), ('od_now', '현재 명령: {s3}, 목표: {s5}'), ('od_size', '병력: {reg1}/{reg2}명'), ('od_set', '{s1}: {s3} 명령을 내렸습니다.'), ('od_stop', '{s1}: 명령을 취소했습니다.'), ('od_nocmd', '내린 명령이 없습니다.'),
          ('od_hint', '직접 명령은 자율 작전보다 우선합니다.'), *[(f'ob_{k}', LABEL[n]) for k, n in BTN], *[(f'ow_{k}', v) for k, v in WHY.items()],
          ('ot_title', '목표 고르기: {s3}'), ('ot_kind', '보기: {s1}'), ('ot_rad', '순찰 반경: {reg1}'), ('ot_n', '{reg1}개 ({reg2}/{reg3}쪽), 가까운 순서'), ('ot_row', '{s1} ({s2}), 거리 {reg1}'), ('ot_rowp', '{s1} ({s2}), 병력 {reg2}명, 거리 {reg1}'),
          ('ot_rows', '{s1} ({s2}), 수비 {reg2}명, 거리 {reg1}'), ('ot_pow', '전투력 {reg1}, 포위에 필요 {reg2}, 강습에 필요 {reg3}'), ('ot_none', '고를 수 있는 목표가 없습니다.'), ('ot_pick', '목표를 고르고 명령을 누릅니다.'), ('ot_go', '명령'), ('ot_back', '뒤로'), ('ot_sel', '목표: {s1}'), *[(f'ok_{i}', s) for i, s in enumerate(D.KINDS_)]]
@@ -42,8 +42,8 @@ def presentations(mesh, place, text, keep, army):
           *O.card(mesh, place, 50, 456, 900, 72), *O.card(mesh, place, 50, 372, 900, 72), *O.card(mesh, place, 50, 288, 900, 72), *O.card(mesh, place, 50, 194, 900, 76),
           *O.icon(mesh, place, 'settings', 204, 214, 36),
           *text('omcs_od_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1', f'call_script omcs_names {i_}', *text('omcs_am_name', 66, 632), *text('omcs_am_cmd', 66, 594),
-          f'call_script omcs_army_state {i_}', *text('omcs_am_state', 520, 632), *text('omcs_am_where', 520, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556),
-          *C.addr(':l4', i_, C.AB, C.AW), 'party_get_num_companions :l5 :l3', 'store_sub reg1 :l5 1', *C.fget('reg2', C.S2, ':l4', A.A_TARGET_N), *text('omcs_od_size', 740, 632),
+          f'call_script omcs_army_state {i_}', *text('omcs_am_state', 600, 632), *text('omcs_am_where', 600, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556),
+          *C.addr(':l4', i_, C.AB, C.AW), 'party_get_num_companions :l5 :l3', 'store_sub reg1 :l5 1', *C.fget('reg2', C.S2, ':l4', A.A_TARGET_N), *text('omcs_od_size', 600, 556),
           *[x for k, (b, _) in enumerate(BTN[:12]) for x in (*gbutton(f'omcs_ob_{b}', bx[k % 4], 470 - 84 * (k // 4), UO + k, 190, 44), *(O.color(0xA01818) if b == 'retreat' else []))],
           *gbutton('omcs_ob_ai', 340, 210, UO + 12, 200, 44), *gbutton('omcs_ob_cancel', 660, 210, UO + 13, 190, 44), *O.color(0xA01818),
           *text('omcs_od_hint', 500, 126, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(st),

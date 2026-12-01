@@ -7,7 +7,7 @@ from oso_const import *  # noqa: E402,F401,F403
 import re  # noqa: E402
 
 # A123 화면 장식(2026-12-01): 판·구분선·하단 바·아이콘. mesh_white_plane은 크기 1000 = 20단위. 장식 메시는 글자·버튼보다 먼저 만든다
-INK, INK_LINE, INK_CARD, INK_BAR = 0x2A1A0E, (0x5A4630, 0x90), (0x2B1D12, 0x1C), (0x2C2418, 0x70)      # 아이콘 색, (색, 불투명도)
+INK, INK_LINE, INK_CARD, INK_BAR = 0x0A0502, (0x5A4630, 0x90), (0x2B1D12, 0x1C), (0x2C2418, 0x70)      # 아이콘 색, (색, 불투명도)
 RED, MUTED, GREEN = 0xAA2200, 0x4E3D2C, 0x1D6A2E      # 고른 것·경고, 안내, 충족
 FOOT = (36, 14, 928, 60)       # 하단 바: 왼쪽 아래 x·y, 너비, 높이. 하단 버튼 줄(y 24)이 이 위에 놓인다
 
@@ -43,6 +43,7 @@ def frame(mesh, place, bar=True):
 
 def icon(mesh, place, name, x, y, h=40, c=INK):
     """아이콘(ui_icons.py의 NAMES): 왼쪽 아래 (x, y), 높이 h(너비는 h x 0.7). 아이콘 메시가 없는 빌드에서는 그리지 않는다."""
+    c = 0x600000 if c == RED else c            # 메시는 지정값보다 밝게 나온다(게임 내)
     m = mesh.get(f'mesh_ic_{name}')
     return [] if m is None else [f'create_mesh_overlay reg20 {m}', f'overlay_set_color reg20 {c}', *size(h * 10), *place(x, y)]
 

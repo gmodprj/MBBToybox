@@ -32,7 +32,7 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'uisst_base_txt')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'rv6', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
 CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt'}
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
@@ -2721,7 +2721,7 @@ def vm_p19_tests(src, out, cfg):
             ys = [at(note)[0][1], 608, *[at(r_)[0][1] for r_ in rows], 432]
             check(col(note) == [RED] and at(note)[0] == (460, 640) and min(x - y for x, y in zip(ys, ys[1:])) >= 28, f'R9 붉은 글씨·간격 {ys} {col(note)}')
         elif not susp:
-            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (564, 522, 480)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
+            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (568, 529, 490)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
         # 편성 조건은 그대로: 정지가 아니고 허용 수 안일 때만 편성 버튼
         vm.run('oso_op_allowed'); check(vm.regs[0] == (0 if susp else n_), f'R9 허용 수 {vm.regs[0]}')
         for k in range(3):
@@ -2769,7 +2769,7 @@ def vm_p19_tests(src, out, cfg):
 
     # R13 하루 비용 상한의 현재 값
     setup(training=1, school=3); vm.s('oso_ap_cap', 5000); tx = load(O.TRAINING); cap = ov(O.TR_UI + 13)
-    check(cap in vm.overlays and vm.overlays[cap][1] == '현재 5000 디나르' and vm.ovpos[cap] == (560, 320), f'R13 현재 값 {cap} {tx}'); clean('R13')
+    check(cap in vm.overlays and vm.overlays[cap][1] == '현재 5000 디나르' and vm.ovpos[cap] == (560, 254), f'R13 현재 값 {cap} {tx}'); clean('R13')
     others = snap(cap)
     for x, want in ((12000, 12000), (0, 0), (5 * 10 ** 6, 10 ** 6)):
         vm.opened = []; vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 6), x)
