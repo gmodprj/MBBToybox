@@ -1,6 +1,6 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-01 · @claude (**기사단 군사 지휘(OMCS) P22~P34 완료, 설치본 `build\omcs_p34a`. 계획한 단계는 모두 끝났고 문서·브랜치 정리까지 마침, 새 세션은 5-7절과 `docs/omcs/OMCS_06_NEXT.md`부터.** P23 이후 저장한 세이브는 P23 이전 빌드로 되돌릴 수 없다. 2026-11-30 OSO 화면 교체(A120~A122). 그 전: Pendor Tweaks 설정 4개(영지 건설 시간·요새 재건 기간) 설치, OSO P19 전체 재검증·P20 결정 구현(A92~A99)·P21 못 본 항목 확인, 문서·브랜치 정리. 다음 작업은 `docs/oso/OSO_16_NEXT.md`(정해진 구현 없음). 그 전: OSO P18 게임 내 확인 마무리·결함 2건 수정(A90·A91), P15~P17 설치·게임 내 확인, 계획서 누락 항목 모두 정리, 문서·브랜치 정리. 그 전: OSO P9·P12~P14. 그 전: OSO P10·P11. 그 전: 기사단 요새 통합 운영 OSO P8 순찰대 관리 설치·게임 내 확인. 그 전: OSO P7 훈련·자동 승급·창고·마구간·보급창고(UIS 진입 인자) 설치·게임 내 확인. 그 전: OSO P6 주간 정산. 그 전: OSO P1~P5 설치·게임 내 확인과 문서 정리 — 5-6절, `docs/oso/README.md`; 쿠알리스 보석 주머니 설치. 그 전: 가문 지원 병종 11개도 pandol 병종 독립 이식; pandol 남은 NPC 전부 이관: 술집 용병 영웅 체계·그리폰/발리노르 용병단·쿠로·린, pandol 병종 독립 이식, 부대 틀·지도 트리거·새 빠른 문자열 이식, 변수 배치 이전 FIX-4, 5-2-1절). 같은 날 앞서 경유 인물 이관·T0~T5·FIX-3. 이전: 2026-11-27 PCTF 트리 명세 도구
+마지막 갱신: 2026-12-01 · @claude (**PCTF·OSO·OMCS 전체 재검수: 리팩토링, 화면 51개 재배치, 아이콘 64개(빌드 8b단계), 결함 수정, 배너로드 이식 문서. 설치본 `build\rv9`. 새 세션은 `docs/review/README.md`부터.** 그 전: **기사단 군사 지휘(OMCS) P22~P34 완료, 설치본 `build\omcs_p34a`. 계획한 단계는 모두 끝났고 문서·브랜치 정리까지 마침, 새 세션은 5-7절과 `docs/omcs/OMCS_06_NEXT.md`부터.** P23 이후 저장한 세이브는 P23 이전 빌드로 되돌릴 수 없다. 2026-11-30 OSO 화면 교체(A120~A122). 그 전: Pendor Tweaks 설정 4개(영지 건설 시간·요새 재건 기간) 설치, OSO P19 전체 재검증·P20 결정 구현(A92~A99)·P21 못 본 항목 확인, 문서·브랜치 정리. 다음 작업은 `docs/oso/OSO_16_NEXT.md`(정해진 구현 없음). 그 전: OSO P18 게임 내 확인 마무리·결함 2건 수정(A90·A91), P15~P17 설치·게임 내 확인, 계획서 누락 항목 모두 정리, 문서·브랜치 정리. 그 전: OSO P9·P12~P14. 그 전: OSO P10·P11. 그 전: 기사단 요새 통합 운영 OSO P8 순찰대 관리 설치·게임 내 확인. 그 전: OSO P7 훈련·자동 승급·창고·마구간·보급창고(UIS 진입 인자) 설치·게임 내 확인. 그 전: OSO P6 주간 정산. 그 전: OSO P1~P5 설치·게임 내 확인과 문서 정리 — 5-6절, `docs/oso/README.md`; 쿠알리스 보석 주머니 설치. 그 전: 가문 지원 병종 11개도 pandol 병종 독립 이식; pandol 남은 NPC 전부 이관: 술집 용병 영웅 체계·그리폰/발리노르 용병단·쿠로·린, pandol 병종 독립 이식, 부대 틀·지도 트리거·새 빠른 문자열 이식, 변수 배치 이전 FIX-4, 5-2-1절). 같은 날 앞서 경유 인물 이관·T0~T5·FIX-3. 이전: 2026-11-27 PCTF 트리 명세 도구
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 한글화·이관의 단계별 기록은 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 
@@ -42,6 +42,10 @@
 
 | 경로 | 내용 |
 | --- | --- |
+| `docs/review/README.md` | **2026-12 전체 재검수의 진행·완료 상태, 판정, 시험·게임 확인, 남은 한계** |
+| `docs/bannerlord/README.md` | 배너로드 이식 설계(문서만, 검수 확정) |
+| `tools/wbmerge/chain.py`, `runall.sh`, `ui_icons.py`, `test_ui_icons.py` | 8b~17단계 재생성, 전체 시험 40건, 아이콘 생성과 누락 검사 |
+| `tools/pctf/pctf_*.py`, `tools/wbmerge/oso_*.py` | 나눈 생성기(상수·화면 도구·스크립트·화면). 조립은 `core_patch.py`·`oso_patch.py` |
 | `tools/build_complete.ps1` | 전체 빌드(1~7단계), 오버레이(8), PCTF 생성기(9), pandol 기능 이식(10), Pendor Tweaks(11, `-NoTweaks`로 생략), UIS(12, `-NoUis`), 한국어 폴더(13), 후기 고정 수정(14, `latefix.py`). 생성기가 쓴 txt·`languages`·`module.ini`만 복사 |
 | `tools/wbmerge/latefix.py` | 빌드 14단계(모든 단계 뒤) 고정 수정. FIX-3: 참수 머리 소품 `spr_ip_head`를 물리 없는 소품으로, `ip_decap_effects`는 머리를 지면 높이에 생성(2026-11-28). 오버레이가 `scripts.txt`를 통째로 바꾸므로 4b 후처리에 둘 수 없다 FIX-4(2026-11-28): Tweaks base를 올려 밀린 전역 변수 값을 기존 세이브에서 새 위치로 옮김(`var_baseline.txt` 기준, 세이브 불러오기 때 한 번, 표식 `pf_var_layout_v2`) |
 | `tools/port.ps1`, `tools/wikicode.ps1` | 위키 트윅 11개 이식(위키 원문은 git 제외 `build\wiki\sec`) |
@@ -345,7 +349,7 @@ UIS 작업 시 주의:
 
 | 항목 | 내용 |
 | --- | --- |
-| 설치본 | `build\omcs_p34a`(입력 `build\oso_p26a` ← `build\uisst_base_txt`) |
+| 설치본 | 2026-12-01 재검수부터 `build\rv9\module`(`chain.py`). P34 완료 시점은 `build\omcs_p34a` |
 | 끝난 단계 | P22 실측, P23 지휘관 60명·영주 구간 769건 변환, P24 시설·기록·무결성·동결·본부 화면, P25 지휘관·군사 예산, P26 군대 편성·보충·해산·병력 교환·주간 정산, P28 직접 명령·기사단 깃발, P29 자율 작전, P27 지휘관 장비, P30 공성, P32 영주, P31 작전 그룹, P33 성장, P34 통합·마무리(`docs/omcs/OMCS_15_FINAL.md`) |
 | 다음 | 계획한 단계 없음. 사용자 요청이나 플레이에서 찾은 문제 |
 | 되돌리기 | `backup\omcs_p34_2026-12-01\txt`의 txt(P33 설치본 `omcs_p33c`). 변수·병종·트리거 수가 같다. P23 이전으로는 세이브를 열 수 없다 |
