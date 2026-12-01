@@ -164,7 +164,7 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     # ---- 그룹 목록
     go_hq = [f'start_presentation {hq}']
     ld = [*head, *reset([UG + k for k in range(ROWS + 6)]), 'call_script omcs_gr_list 0', 'assign :l0 reg0', *pages(':l0', ROWS),
-          *O.frame(mesh, place), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
+          *O.frame(mesh, place, 'group'), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
           *text('omcs_gl_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 :l0', f'assign reg2 {C.N_GRP}', 'store_add reg3 omcs_gp_page 1', 'assign reg4 :l1', *text('omcs_gl_n', 670, 632), 'try_begin', 'eq :l0 0', *text('omcs_gl_none', 500, 390, O.TF_CENTER), *O.color(O.MUTED), 'end_try']
     for r in range(ROWS):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', GL, ':l4'), 'call_script omcs_gr_info :l5', 'assign :l6 reg0', 'assign :l7 reg1', 'call_script omcs_gr_text :l5', 'call_script omcs_gr_name :l5', *C.addr(':l9', ':l5', C.GB, C.GW), *fget(':l10', S3, ':l9', C.G_LEADER), 'val_clamp :l10 0 %d' % C.N_CMD, f'store_add :l11 {C0} :l10', 'str_store_troop_name 2 :l11', 'assign reg1 :l6', 'assign reg2 :l7', *row('omcs_gl_row', 'l', 570 - O.ROW_P * r, UG + r, [':l5' and 'eq 0 1']), 'end_try']
@@ -176,7 +176,7 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     leave = ['assign omcs_gp_page 0', 'try_begin', 'eq omcs_gr_back 1', f'start_presentation {army}', ELSE, me[GROUPS], 'end_try']
     gone = ['call_script omcs_gr_on omcs_gr_sel', 'assign :l30 reg0', 'try_begin', 'eq :l30 0', 'assign omcs_gp_page 0', me[GROUPS], 'end_try']
     st = UD + MROWS + 11
-    ld = [*head, *reset([UD + k for k in range(MROWS + 12)] + [ok_s, cancel_s]), *gone, *O.frame(mesh, place), 'try_begin', 'eq :l30 1', 'eq oso_confirm 0',
+    ld = [*head, *reset([UD + k for k in range(MROWS + 12)] + [ok_s, cancel_s]), *gone, *O.frame(mesh, place, 'group'), 'try_begin', 'eq :l30 1', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 584, 900, 88), *O.card(mesh, place, 50, 328, 900, 252),
           'call_script omcs_gr_name omcs_gr_sel', *text('omcs_gd_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), *lead(':l10'), 'call_script omcs_names :l10', *text('omcs_gd_lead', 66, 644), 'call_script omcs_gr_info omcs_gr_sel', 'assign :l11 reg2', 'assign reg2 reg1', 'assign reg1 reg0', *text('omcs_gd_size', 520, 616),
           'call_script omcs_gr_bonus :l10', 'store_sub reg2 reg0 100', 'assign reg1 :l11', *text('omcs_gd_own', 520, 588), 'call_script omcs_gr_text omcs_gr_sel', *text('omcs_gd_mis', 66, 616), *text('omcs_gd_state', 66, 588), *tbutton('omcs_gd_name', 800, 639, UD + MROWS + 2, 136), 'call_script omcs_gr_list 1', 'assign :l0 reg0', *pages(':l0', MROWS)]
@@ -203,7 +203,7 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     # ---- 군대 고르기
     back = ['assign omcs_gp_page 0', 'try_begin', 'eq omcs_gr_new 1', me[GROUPS], ELSE, me[GROUP], 'end_try']; st = UP + PROWS + 3
     ld = [*head, *reset([UP + k for k in range(PROWS + 4)]), 'call_script omcs_gr_list 2', 'assign :l0 reg0', *pages(':l0', PROWS),
-          *O.frame(mesh, place), *O.card(mesh, place, 50, 632, 900, 38), *O.card(mesh, place, 50, 166, 900, 458),
+          *O.frame(mesh, place, 'add'), *O.card(mesh, place, 50, 632, 900, 38), *O.card(mesh, place, 50, 166, 900, 458),
           *text('omcs_gp_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 :l0', 'store_add reg2 omcs_gp_page 1', 'assign reg3 :l1', *text('omcs_gp_n', 66, 638), 'try_begin', 'eq :l0 0', *text('omcs_gp_none', 500, 390, O.TF_CENTER), *O.color(O.MUTED), 'end_try']
     for r in range(PROWS):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', GM, ':l4'), *mrow('omcs_gp_row', 588 - O.ROW_P * r, UP + r, 'eq 0 1'), 'end_try']
@@ -213,7 +213,7 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     out[GPICK] = (ld, esc(back), ev)
     # ---- 그룹 명령
     st = UE + len(OBTN); say = lambda n: [name1, f'str_store_string 3 qstr_omcs_oc_{n}', f'display_message qstr_oso_omcs_gd_set {A.MG}', me[GROUP]]  # noqa: E731
-    ld = [*head, *reset([UE + k for k in range(len(OBTN) + 1)]), *gone, *O.frame(mesh, place), 'try_begin', 'eq :l30 1',
+    ld = [*head, *reset([UE + k for k in range(len(OBTN) + 1)]), *gone, *O.frame(mesh, place, 'order'), 'try_begin', 'eq :l30 1',
           *O.card(mesh, place, 50, 566, 900, 102), *O.card(mesh, place, 50, 294, 900, 256),
           name1, *text('omcs_ge_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'call_script omcs_gr_text omcs_gr_sel', *text('omcs_gd_mis', 66, 628), *text('omcs_gd_state', 66, 586),
           *[x for k, n in enumerate(OBTN[:-1]) for x in gbutton(f'omcs_ge_{n}', 200 + 300 * (k % 3), 480 - 76 * (k // 3), UE + k, 195, 44)],
@@ -232,7 +232,7 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     # ---- 군사 회의
     st = UC + 7; go = ['assign omcs_gp_page 0', me[GROUPS]]
     ld = [*head, *reset([UC + k for k in range(8)]),
-          *O.frame(mesh, place), *O.card(mesh, place, 50, 548, 900, 120), *O.card(mesh, place, 50, 344, 900, 192), *O.card(mesh, place, 50, 244, 900, 86),
+          *O.frame(mesh, place, 'command'), *O.card(mesh, place, 50, 548, 900, 120), *O.card(mesh, place, 50, 344, 900, 192), *O.card(mesh, place, 50, 244, 900, 86),
           *text('omcs_co_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'call_script omcs_summary', f'troop_get_slot reg1 {S3} {C.SUM + 1}', f'troop_get_slot reg2 {S3} {C.SUM + 2}', f'troop_get_slot reg3 {S3} {C.SUM + 5}', *text('omcs_co_sum', 66, 632), 'call_script omcs_gr_list 2', 'assign :l0 reg0', 'call_script omcs_gr_list 0', 'assign :l1 reg0', 'assign reg1 :l1', 'assign reg2 :l0', *text('omcs_co_grp', 66, 596), 'call_script omcs_council', 'assign :l2 reg0', 'assign :l3 reg1', 'assign reg1 :l3', *text('omcs_co_op', 66, 560),
           'try_begin', 'eq :l3 0', *text('omcs_co_none', 500, 430, O.TF_CENTER), *O.color(O.MUTED), ELSE, 'eq :l2 0', *text('omcs_co_no', 500, 430, O.TF_CENTER), *O.color(O.MUTED), 'end_try']
     for r in range(3):

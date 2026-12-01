@@ -37,7 +37,7 @@ def presentations(mesh, place, text, keep, army):
     me = f'start_presentation {ORDERS}'; st = UO + len(BTN)
     bx = (160, 386, 614, 840)
     ld = [*head, *reset([UO + k for k in range(len(BTN) + 1)]), *gone,
-          *O.frame(mesh, place),
+          *O.frame(mesh, place, 'order'),
           *O.card(mesh, place, 50, 540, 900, 128),
           *O.card(mesh, place, 50, 456, 900, 72), *O.card(mesh, place, 50, 372, 900, 72), *O.card(mesh, place, 50, 288, 900, 72), *O.card(mesh, place, 50, 194, 900, 76),
           *O.icon(mesh, place, 'settings', 204, 214, 36),
@@ -69,7 +69,7 @@ def presentations(mesh, place, text, keep, army):
     back = ['try_begin', 'gt omcs_gr_mode 0', 'try_begin', 'eq omcs_gr_mode 1', 'start_presentation prsnt_omcs_gorder', ELSE, 'start_presentation prsnt_omcs_group', 'end_try', 'assign omcs_gr_mode 0', ELSE, f'start_presentation {ORDERS}', 'end_try']
     town = [f'is_between omcs_od_cmd {C.CMD_MOVE} {C.CMD_DEFEND + 1}']; siege = [f'is_between omcs_od_cmd {C.CMD_SIEGE} {C.CMD_JOIN + 1}']
     ld = [*head, *reset([UT + k for k in range(ROWS + 7)]), *gone, f'call_script omcs_od_list {i_}', 'assign :l0 reg0', f'store_add :l1 :l0 {ROWS - 1}', f'val_div :l1 {ROWS}', 'val_max :l1 1', 'val_clamp omcs_od_page 0 :l1',
-          *O.frame(mesh, place), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
+          *O.frame(mesh, place, 'move'), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
           'str_store_string 3 qstr_omcs_oc_0', *A.disp('omcs_od_cmd', len(D.NAMES_CMD), lambda n: [f'str_store_string 3 qstr_omcs_oc_{n}']), 'try_begin', 'eq omcs_gr_mode 2', *text('omcs_rally_t', 500, 690, O.TF_CENTER | O.TF_OUTLINE), ELSE, *text('omcs_ot_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'end_try',
           'try_begin', *town, *names('omcs_od_kind', 1, 'omcs_ok_', len(D.KINDS_)), *text('omcs_ot_kind', 64, 632), *tbutton('omcs_ls_next', 206, 632, UT + ROWS, 92), 'end_try',
           'try_begin', f'eq omcs_od_cmd {C.CMD_PATROL}', f'val_clamp omcs_od_rad 0 {len(D.RADII)}', *A.disp('omcs_od_rad', len(D.RADII), lambda k: [f'assign reg1 {D.RADII[k]}']), *text('omcs_ot_rad', 316, 632), *tbutton('omcs_ls_next', 456, 632, UT + ROWS + 1, 92), 'end_try',

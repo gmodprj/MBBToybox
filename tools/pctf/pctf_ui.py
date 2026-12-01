@@ -28,7 +28,7 @@ def with_status(o, c, load, event):
     show = [(o['str_store_troop_name'], 15, holder),
             (o['try_begin'],), (NEG | o['str_is_empty'], 15),
             (o['create_text_overlay'], local(70), q['status_line'], 0),
-            (o['position_set_x'], 1, 40), (o['position_set_y'], 1, 706), (o['overlay_set_position'], local(70), 1),
+            (o['position_set_x'], 1, 92), (o['position_set_y'], 1, 706), (o['overlay_set_position'], local(70), 1),
             (o['position_set_x'], 1, 800), (o['position_set_y'], 1, 800), (o['overlay_set_size'], local(70), 1),
             (o['str_store_string'], 15, q['blank']), (o['troop_set_name'], holder, 15),
             (o['try_end'],)]
@@ -78,11 +78,13 @@ class Kit:
     def card(self, x, y, w, h):
         return [*self.plate(x, y, w, h), *self.rule(x, y, w), *self.rule(x, y + h - 2, w)]
 
-    def frame(self):
-        """제목 아래 선과 하단 바(버튼 줄 y 24 안팎)."""
-        return [*self.rule(50, 678, 900), *self.plate(36, 14, 928, 60, 0x2C2418, 0x70)]
+    def frame(self, ic, x=54):
+        """제목 아래 선, 하단 바(버튼 줄 y 24 안팎), 왼쪽 위 제목 아이콘."""
+        return [*self.rule(50, 678, 900), *self.plate(36, 14, 928, 60, 0x2C2418, 0x70), *self.icon(ic, x, 682, 38)]
 
     def icon(self, name, x, y, h=40, c=INK):
         """아이콘(wbmerge/ui_icons.py NAMES). 왼쪽 아래 (x, y), 높이 h, 너비 h x 0.7. 메시가 없으면 그리지 않는다."""
         m = self.icons.get(name)
+        if m is None and self.icons:
+            raise KeyError(f'없는 아이콘: {name}')
         return [] if m is None else [self.op('create_mesh_overlay', self.L, m), *self.color(c), *self.place(self.L, x, y), *self.size(h * 10)]

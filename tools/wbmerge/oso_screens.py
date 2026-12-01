@@ -24,7 +24,7 @@ def cfg_presentation(P, mesh, text, place, keep):
                         else f'str_store_string 1 qstr_oso_fn_{FACILITIES[pg - 1]}')
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([sl(k) for k in range(0, 30)] + [ok_s, cancel_s]),
           f'troop_get_slot :l0 {STORE} {CFG_PAGE_SLOT}', f'val_clamp :l0 0 {n}',
-          *frame(mesh, place), *text('cfg_title', 500, 692, TF_CENTER | TF_OUTLINE), 'try_begin', 'eq oso_confirm 0',
+          *frame(mesh, place, 'settings'), *text('cfg_title', 500, 692, TF_CENTER | TF_OUTLINE), 'try_begin', 'eq oso_confirm 0',
           *rule(mesh, place, 50, 638, 900)]
     for pg in pages:
         ld += ['try_begin', f'eq :l0 {pg}']

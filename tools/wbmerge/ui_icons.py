@@ -1,7 +1,7 @@
-"""PCTF·OSO·OMCS 화면 아이콘(2026-12-01, A124). 그림 2장(icons/sheet1·2.jpg, 4x4, Antigravity CLI로 새로 그린 것)을 아틀라스로 만든다.
+"""PCTF·OSO·OMCS 화면 아이콘(2026-12-01, A124). 그림 4장(icons/sheet1~4.jpg, 4x4, Antigravity CLI로 새로 그린 것)을 아틀라스로 만든다.
 
 사용: py -I -X utf8 ui_icons.py <모듈 폴더> <출력 폴더>
-출력: meshes.txt(끝에 mesh_ic_* 32개, 이미 있으면 그대로), Resource/ic_ui.brf, Textures/ic_ui.dds, module.ini(load_mod_resource 한 줄).
+출력: meshes.txt(끝에 mesh_ic_* 64개, 이미 있으면 그대로), Resource/ic_ui.brf, Textures/ic_ui.dds, module.ini(load_mod_resource 한 줄).
 메시 한 장 = 높이 100, 너비 70 단위(16:9에서 정사각으로 보임)를 크기 1000으로. 왼쪽 아래가 기준점. 먹갈색 한 색이고 overlay_set_color로 바꾼다."""
 import os
 import struct
@@ -14,8 +14,10 @@ from wbfmt import read_lines, write_lines  # noqa: E402
 from port_items import split_tail  # noqa: E402
 
 NAMES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin', 'infirmary', 'command', 'armory', 'warhq', 'quarters', 'finance', 'report', 'patrol', 'force',
-         'cmd', 'army', 'order', 'group', 'lord', 'budget', 'tree', 'workshop', 'promote', 'recruit', 'check', 'settings', 'preset', 'help', 'equip', 'siege']
-CELL, COLS, ROWS = 128, 8, 4
+         'cmd', 'army', 'order', 'group', 'lord', 'budget', 'tree', 'workshop', 'promote', 'recruit', 'check', 'settings', 'preset', 'help', 'equip', 'siege',
+         'follow', 'move', 'compass', 'defend', 'attack', 'ladder', 'join', 'home', 'idle', 'reinforce', 'retreat', 'auto', 'cancel', 'add', 'remove', 'leader',
+         'rally', 'edit', 'rename', 'active', 'copy', 'reset', 'clear', 'link', 'unlink', 'root', 'stats', 'preview', 'checklist', 'save', 'load', 'loyal']
+CELL, COLS, ROWS = 128, 8, 8
 W, H = 70, 100
 TEX, MAT, INK = 'ic_ui', 'ic_ui', (42, 26, 14)
 
@@ -24,7 +26,7 @@ def atlas():
     """RGBA 아틀라스: 어두운 곳이 불투명, 색은 먹갈색 하나(흰색을 넣으면 overlay_set_color가 먹으므로 흰색으로 두고 화면에서 칠한다)."""
     from PIL import Image
     out = Image.new('RGBA', (CELL * COLS, CELL * ROWS), (255, 255, 255, 0))
-    for s in (1, 2):
+    for s in (1, 2, 3, 4):
         im = Image.open(os.path.join(HERE, 'icons', f'sheet{s}.jpg')).convert('L'); w, h = im.size
         for k in range(16):
             a = im.crop((w * (k % 4) // 4, h * (k // 4) // 4, w * (k % 4 + 1) // 4, h * (k // 4 + 1) // 4)).point(lambda v: 255 - v).point(lambda v: 0 if v < 24 else v)

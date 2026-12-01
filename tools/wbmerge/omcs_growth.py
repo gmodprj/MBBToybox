@@ -151,7 +151,7 @@ def presentations(mesh, place, text, keep, detail, lst):
     yes = lambda cond: ['assign :l25 0', 'str_store_string 1 qstr_oso_omcs_rk_no', 'try_begin', cond, 'assign :l25 1', 'str_store_string 1 qstr_oso_omcs_rk_ok', 'end_try']  # noqa: E731
     st = UK + 4
     why = lambda reg: [x for k in UP_WHY for x in ('try_begin', f'eq {reg} {k}', f'troop_get_slot :l5 {O.STORE} {st}', f'overlay_set_text :l5 qstr_oso_omcs_rkw_{k}', 'end_try')]  # noqa: E731
-    ld = [*head, *reset([UK + k for k in range(5)] + [ok_s, cancel_s]), *O.frame(mesh, place), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
+    ld = [*head, *reset([UK + k for k in range(5)] + [ok_s, cancel_s]), *O.frame(mesh, place, 'promote'), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 452, 430, 216), *O.rule(mesh, place, 66, 548, 398),
           *O.card(mesh, place, 50, 240, 430, 198), *O.card(mesh, place, 495, 240, 455, 428),
           *text('omcs_rk_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_names {i_}', *text('omcs_am_cmd', 66, 628), f'call_script omcs_names {i_}', *text('omcs_rk_now', 66, 580), f'call_script omcs_rk_check {i_} 0', 'assign :l13 reg0', 'assign :l14 reg1',
@@ -169,7 +169,7 @@ def presentations(mesh, place, text, keep, detail, lst):
     out[RANK] = (ld, ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, *back, 'end_try', 'end_try'], ev)
     lcol = ['try_begin', 'gt reg1 0', *O.color(O.GREEN), ELSE, '!ge reg1 0', *O.color(0xA01818), ELSE, *O.color(O.MUTED), 'end_try']
     pos_c, neg_c = (0, 1, 2, 4, 5, 6, 11), (3, 7, 8, 9, 10)
-    ld = [*head, *reset([UL]), *O.frame(mesh, place), 'try_begin', 'gt :l9 0',
+    ld = [*head, *reset([UL]), *O.frame(mesh, place, 'loyal'), 'try_begin', 'gt :l9 0',
           *O.card(mesh, place, 50, 558, 435, 110), *O.card(mesh, place, 515, 558, 435, 110),
           *O.card(mesh, place, 50, 188, 435, 312), *O.card(mesh, place, 515, 188, 435, 312),
           *text('omcs_ly_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_names {i_}', *text('omcs_am_cmd', 66, 626), *fget('reg1', S1, ':l7', M.C_LOYAL), 'assign :l4 0', *[x for k, v in ((1, 30), (2, 50), (3, 75), (4, 90)) for x in ('try_begin', f'ge reg1 {v}', f'assign :l4 {k}', 'end_try')], *[x for i in range(5) for x in ('try_begin', f'eq :l4 {i}', f'str_store_string 1 qstr_oso_omcs_lo_{i}', 'end_try')], *text('omcs_ly_now', 66, 582),

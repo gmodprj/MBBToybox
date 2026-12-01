@@ -57,7 +57,7 @@ def presentations(mesh, place, text, keep, hq):
     # ---- 군대 목록
     me = f'start_presentation {ARMIES}'
     ld = [*head, *reset([UA + k for k in range(ROWS + 6)]), 'call_script omcs_army_list', 'assign :l0 reg0', f'store_add :l1 :l0 {ROWS - 1}', f'val_div :l1 {ROWS}', 'val_max :l1 1', 'val_clamp omcs_al_page 0 :l1',
-          *O.frame(mesh, place), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
+          *O.frame(mesh, place, 'army'), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
           *text('omcs_al_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           *names('omcs_al_flt', 1, 'omcs_al_f', len(A.A_FILTERS)), *text('omcs_al_flt', 66, 632), *tbutton('omcs_ls_next', 236, 632, UA + ROWS, 96), 'assign reg1 :l0', 'store_add reg2 omcs_al_page 1', 'assign reg3 :l1', *text('omcs_al_n', 720, 632),
           'try_begin', 'eq :l0 0', *text('omcs_al_none', 500, 390, O.TF_CENTER), *O.color(O.MUTED), 'end_try', f'store_mul :l3 omcs_al_page {ROWS}']
@@ -77,7 +77,7 @@ def presentations(mesh, place, text, keep, hq):
     arm = C.addr(':l1', i_, C.AB, C.AW); cell = lambda reg, k: C.fget(reg, C.S2, ':l1', k)  # noqa: E731
     am_grid = [(0, 'comp', 'force'), (1, 'fill', 'recruit'), (2, 'xc', 'barracks'), (4, 'order', 'order'), (5, 'group', 'group'), (6, 'home', 'warhq')]
     ld = [*head, *reset([UM + k for k in range(12)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', f'call_script omcs_army_ok {i_}', 'assign :l3 reg1', 'try_begin', 'eq reg0 0', *back, 'end_try',
-          *O.frame(mesh, place), *text('omcs_am_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
+          *O.frame(mesh, place, 'army'), *text('omcs_am_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', 'eq oso_confirm 0', f'call_script omcs_army_ok {i_}', 'eq reg0 1', *arm, f'store_add :l2 {C.C0} {i_}', f'call_script omcs_draft_load {i_}', f'call_script omcs_plan {i_} 0 0',
           *O.card(mesh, place, 50, 524, 465, 144), *O.card(mesh, place, 50, 404, 465, 110),
           *O.card(mesh, place, 525, 488, 425, 180), *O.card(mesh, place, 525, 404, 425, 74),
@@ -124,7 +124,7 @@ def presentations(mesh, place, text, keep, hq):
     ready = ['assign :l30 0', slot(':l31', A.D_CMD), 'try_begin', 'ge :l31 0', 'call_script omcs_army_ok :l31', 'eq reg0 1', 'assign :l30 1', 'end_try']      # :l30 1 = 군대가 있다
     total = ['assign :l32 0', *[x for c in range(A.NC) for x in (slot(':l33', A.D_R + c), 'val_add :l32 :l33')]]
     ld = [*head, *reset([UC + k for k in range(22)] + [ok_s, cancel_s]), 'call_script omcs_draft_clamp', *ready, 'call_script omcs_plan :l31 1 0',
-          *O.frame(mesh, place), *text('omcs_cp_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign :l34 :l31',
+          *O.frame(mesh, place, 'force'), *text('omcs_cp_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign :l34 :l31',
           'try_begin', '!ge :l34 0', 'assign :l34 omcs_rc_slot', 'end_try', f'store_add :l2 {C.C0} :l34', 'str_store_troop_name 1 :l2', 'assign reg1 omcs_budget',
           'try_begin', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 148, 434, 488), *O.rule(mesh, place, 64, 548, 406), *O.rule(mesh, place, 64, 332, 406),

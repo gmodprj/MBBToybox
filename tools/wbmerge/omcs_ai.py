@@ -139,7 +139,7 @@ def presentation(mesh, place, text, keep, back):
     reset, _, tbutton, gbutton, panel, on, ptext = O.ui_kit(mesh, text, place, keep)
     me = f'start_presentation {SCREEN}'; i_ = 'omcs_sel'; arm = C.addr(':l4', i_, C.AB, C.AW)
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'call_script omcs_avail', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try', 'call_script omcs_validate', *reset([UI + k for k in range(len(LINES) + 2)]), f'val_clamp {i_} 0 {C.N_CMD}', f'call_script omcs_army_ok {i_}', 'assign :l30 reg0', 'try_begin', 'eq :l30 0', f'start_presentation {back}', 'end_try',
-          *O.frame(mesh, place), *O.card(mesh, place, 50, 540, 900, 128), *O.card(mesh, place, 50, 232, 460, 294), *O.card(mesh, place, 525, 232, 425, 294),
+          *O.frame(mesh, place, 'auto'), *O.card(mesh, place, 50, 540, 900, 128), *O.card(mesh, place, 50, 232, 460, 294), *O.card(mesh, place, 525, 232, 425, 294),
           *text('omcs_au_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1', f'call_script omcs_names {i_}', *text('omcs_am_name', 66, 632), *text('omcs_am_cmd', 66, 594), f'call_script omcs_army_state {i_}', *text('omcs_am_state', 520, 632), *text('omcs_am_where', 520, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556), *arm]
     for j, (k, slot, n) in enumerate(LINES):
         y = 480 - 54 * j

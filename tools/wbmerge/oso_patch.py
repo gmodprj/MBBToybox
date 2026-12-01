@@ -312,7 +312,7 @@ def build(src, out, cfg, layout=None):
           *[f'troop_set_slot {STORE} {UI_SLOT + n} -1' for n in range(len(FEATURES))],
           f'troop_get_slot :l4 {STORE} {HQ_CAT_SLOT}', f'val_clamp :l4 0 {len(CATS)}',
           # 장식 메시·아이콘(글자·버튼보다 먼저)
-          *frame(mesh, place),
+          *frame(mesh, place, 'barracks'),
           *card(mesh, place, 50, 594, 900, 74),
           *card(mesh, place, 50, 476, 900, 108),
           *card(mesh, place, 50, 178, 900, 186),
@@ -374,7 +374,7 @@ def build(src, out, cfg, layout=None):
                  'end_try')]]
     # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
     st_load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
-               *frame(mesh, place),
+               *frame(mesh, place, 'settings'),
                *card(mesh, place, 60, 300, 880, 320),
                *rule(mesh, place, 90, 462, 820),
                *icon(mesh, place, 'settings', 100, 558, 36),

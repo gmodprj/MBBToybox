@@ -36,15 +36,22 @@ def card(mesh, place, x, y, w, h):
     return [*plate(mesh, place, x, y, w, h), *rule(mesh, place, x, y, w), *rule(mesh, place, x, y + h - 2, w)]
 
 
-def frame(mesh, place, bar=True):
-    """화면 틀: 제목 아래 선과 하단 바."""
-    return [*rule(mesh, place, 50, 678, 900), *(plate(mesh, place, *FOOT, INK_BAR) if bar else [])]
+# 화면 제목의 아이콘(A124): 모든 화면에 하나. 제목 문구 키 → 이름
+TITLE_ICON = dict(gs_title='force', tr_title='training', sto_title='storage', stk_title='load', pt_title='patrol', op_title='command', rp_title='report', fc_title='warhq',
+                  pm_title='promote', rc_title='recruit', fn_title='finance')
+
+
+def frame(mesh, place, ic):
+    """화면 틀: 제목 아래 선, 하단 바, 왼쪽 위 제목 아이콘."""
+    return [*rule(mesh, place, 50, 678, 900), *plate(mesh, place, *FOOT, INK_BAR), *icon(mesh, place, ic, 54, 682, 38)]
 
 
 def icon(mesh, place, name, x, y, h=40, c=INK):
     """아이콘(ui_icons.py의 NAMES): 왼쪽 아래 (x, y), 높이 h(너비는 h x 0.7). 아이콘 메시가 없는 빌드에서는 그리지 않는다."""
     c = 0x600000 if c == RED else c            # 메시는 지정값보다 밝게 나온다(게임 내)
     m = mesh.get(f'mesh_ic_{name}')
+    if m is None and 'mesh_ic_barracks' in mesh:
+        raise KeyError(f'없는 아이콘: {name}')
     return [] if m is None else [f'create_mesh_overlay reg20 {m}', f'overlay_set_color reg20 {c}', *size(h * 10), *place(x, y)]
 
 
@@ -66,7 +73,7 @@ def ui_kit(mesh, text, place, keep):
         return ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
                 'call_script oso_validate 1', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
                 'assign :l20 reg4', 'assign :l21 reg5', 'assign :l22 reg1', 'assign :l23 reg2',
-                *frame(mesh, place), *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
+                *frame(mesh, place, TITLE_ICON[title]), *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
 
     def tbutton(q, x, y, slot, w=None):  # 작은 버튼: 게임 버튼을 글자 길이에 맞춰 줄인 것(x = 왼쪽 끝, y = 같은 줄 글자의 y). 글자만 있는 버튼은 쓰지 않는다(A120)
         w = w or tb_width(q)

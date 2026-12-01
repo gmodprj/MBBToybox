@@ -116,7 +116,7 @@ def presentations(mesh, place, text, keep, hq, detail):
     owner = lambda reg, s: [f'party_get_slot :l21 {reg} {O.LORD_SLOT}', f'str_store_string {s} qstr_oso_omcs_fd_no', 'try_begin', 'ge :l21 0', f'str_store_troop_name {s} :l21', 'end_try']  # noqa: E731
     # ---- 영주 관리(본부)
     ld = [*head, *reset([UL + k for k in range(ROWS + 6)]), 'val_clamp omcs_ld_flt 0 3', 'call_script omcs_ld_rows', 'assign :l0 reg0', *pages(':l0'),
-          *O.frame(mesh, place), *O.card(mesh, place, 50, 594, 900, 76), *O.card(mesh, place, 50, 166, 900, 420),
+          *O.frame(mesh, place, 'lord'), *O.card(mesh, place, 50, 594, 900, 76), *O.card(mesh, place, 50, 166, 900, 420),
           *text('omcs_ld_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'str_store_faction_name 1 {PSF}', *text('omcs_ld_nation', 66, 636), 'call_script omcs_ld_rows', *text('omcs_ld_n', 66, 602),
           *names('omcs_ld_flt', 1, 'ldf_', 3), *text('omcs_ld_flt', 600, 636), *tbutton('omcs_ls_next', 840, 636, UL + ROWS, 96),
           'store_add reg1 omcs_ld_page 1', 'assign reg2 :l1', *text('omcs_ld_page', 888, 602, O.TF_CENTER),
@@ -130,7 +130,7 @@ def presentations(mesh, place, text, keep, hq, detail):
     # ---- 지휘관 한 명
     leave = ['try_begin', 'eq omcs_ld_back 0', 'assign omcs_ld_page 0', me[LORDS], ELSE, f'start_presentation {detail}', 'end_try']
     st = UO + ROWS + 6; gone = [f'val_clamp {i_} 0 {C.N_CMD}', *C.addr(':l7', i_, C.CB, C.CW), *fget(':l9', S1, ':l7', C.C_STATE), *fget(':l11', S1, ':l7', C.C_LORD), 'try_begin', 'eq :l9 0', *leave, 'end_try', f'store_add :l12 {C0} {i_}']
-    ld = [*head, *reset([UO + k for k in range(ROWS + 7)] + [ok_s, cancel_s]), *gone, *O.frame(mesh, place), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
+    ld = [*head, *reset([UO + k for k in range(ROWS + 7)] + [ok_s, cancel_s]), *gone, *O.frame(mesh, place, 'lord'), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 588, 900, 80), *O.card(mesh, place, 50, 194, 900, 384),
           *text('omcs_lo_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_names {i_}', *text('omcs_lo_head', 66, 634), *text('omcs_lo_state', 66, 600), f'call_script omcs_army_ok {i_}', 'assign :l6 0', 'try_begin', 'eq reg0 1', 'party_get_num_companions :l6 reg1', 'val_sub :l6 1', 'end_try', *fget('reg1', S1, ':l7', M.C_LOYAL), 'assign reg2 :l6', *text('omcs_lo_loyal', 490, 634),
           'try_begin', 'eq :l11 1', f'str_store_faction_name 1 {PSF}', *text('omcs_lo_is', 490, 600), ELSE, *text('omcs_lo_not', 490, 600), 'end_try', f'call_script omcs_ld_list {i_} 1', 'assign :l0 reg0', *pages(':l0', 8), 'assign reg1 :l0', *text('omcs_lo_fiefs', 66, 548), 'try_begin', 'eq :l0 0', *text('omcs_lo_nof', 500, 370, O.TF_CENTER), *O.color(O.MUTED), 'end_try']
@@ -150,7 +150,7 @@ def presentations(mesh, place, text, keep, hq, detail):
     out[LORD] = (ld, ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me[LORD], ELSE, *leave, 'end_try', 'end_try'], ev)
     # ---- 영지 배정
     st = UF + ROWS + 6
-    ld = [*head, *reset([UF + k for k in range(ROWS + 7)] + [ok_s, cancel_s]), *gone, *O.frame(mesh, place), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
+    ld = [*head, *reset([UF + k for k in range(ROWS + 7)] + [ok_s, cancel_s]), *gone, *O.frame(mesh, place, 'warhq'), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
           'str_store_troop_name 1 :l12', *text('omcs_fd_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_ld_list {i_} 0', 'assign :l0 reg0', *pages(':l0'), 'assign reg1 :l0', 'store_add reg2 omcs_ld_page 1', 'assign reg3 :l1', *text('omcs_fd_n', 66, 632), 'try_begin', 'eq :l0 0', *text('omcs_fd_none', 500, 390, O.TF_CENTER), *O.color(O.MUTED), 'end_try']
     for r in range(ROWS):
