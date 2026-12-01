@@ -1050,6 +1050,18 @@ def power(vm, J, A, E):
         new = [a for a in vm.asked[n0:] if a[0] == 'diplomacy_start_war_between_kingdoms']
         check(new == ([('diplomacy_start_war_between_kingdoms', F, FA if why == 'dfes' else 17, 1)] if why in ('ok', 'dfes') else []), f'선전포고 {why} {new}')
         check(g.get(J, D.CALM) == dict(ok=0, dfes=0, war=0, zero=14, state=14, soon=14, off=14).get(why, 15), f'선전포고 {why} 날수 {g.get(J, D.CALM)}')
+    for on, want in ((1, 0), (0, 6)):      # DFES 국가와 싸우면 전쟁, 중립 세력과의 적대는 전쟁이 아니다
+        g, p, F = nation(200)
+        for kk in range(14, 20):
+            vm.relation[(F, kk)] = 0
+        vm.relation[(F, g.F(A))], vm.fslots[(g.F(A), 300)], vm.fslots[(g.F(A), 21)] = -40, on, 0
+        g.put(J, D.CALM, 5)
+        vm.run('dfes_declare', J)
+        check(g.get(J, D.CALM) == want, f'신생국과의 전쟁 {on}')
+    g = G(vm)
+    g.put(J, D.CALM, 9)
+    g.take(J, g.party(J, 0), g.t0)
+    check(g.get(J, D.CALM) == 0, '건국: 평화 날수')
     g, p, F = nation(200)      # 하루에 한 번 부른다
     for kk in range(14, 20):
         vm.relation[(F, kk)] = 0
@@ -1126,15 +1138,15 @@ def power(vm, J, A, E):
     n0 = len(vm.asked)
     vm.run('dfes_mend', J)
     check(sum(a == ('cf_reinforce_party', g.c0) for a in vm.asked[n0:]) == 3, '보충 묶음 수')
-    for roll, where, st, want in ((D.ESCAPE - 1, 'c', 1, -1), (D.ESCAPE, 'c', 1, 1), (0, 'm', 1, 0), (0, 'c', 2, 1)):
+    for roll, where, st, want, va in [(*c, va) for c in ((D.ESCAPE - 1, 'c', 1, -1), (D.ESCAPE, 'c', 1, 1), (0, 'm', 1, 0), (0, 'c', 2, 1)) for va in (0, 1)]:
         g, p, F = nation()
-        t, x = g.hero(J), g.c0 if where == 'c' else g.main
+        t, x = g.vas(J) if va else g.hero(J), g.c0 if where == 'c' else g.main
         vm.tslots[(t, 8)] = x
         vm.parties[x]['pris'] = {t: 1}
         g.put(J, D.STATE, st)
         vm.roll = roll
         vm.run('dfes_mend', J)
-        check((vm.tslots[(t, 8)] == -1) == (want == -1) and bool(vm.parties[x]['pris'].get(t)) == (want != -1), f'탈출 {roll} {where} {st}')
+        check((vm.tslots[(t, 8)] == -1) == (want == -1) and bool(vm.parties[x]['pris'].get(t)) == (want != -1), f'탈출 {roll} {where} {st} {va}')
     # 부대 크기와 점령군
     g, p, F = nation()
     for sz, fac, kind, want in ((150, F, 13, 300), (100, F, 13, 200), (0, F, 13, 200), (150, 15, 13, 200), (150, g.F(A), 13, 200), (150, F, 3, 200)):
