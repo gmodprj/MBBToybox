@@ -2179,7 +2179,7 @@ def equip_editor_tests():
     # 처음: 무기1 칸, 한손 무기 후보(102 튜토리얼 제외, 103은 말)
     assert draw() == [100, 101, 104, 1190]
     assert sum(k == 'cell' for k, _ in vm.kinds.values()) == 9 + 4, '착용 칸 9 + 후보 4'
-    assert sum(k == 'plane' for k, _ in vm.kinds.values()) == 5, '선택 칸 테두리'
+    assert sum(v == ('plane', None) and 0xFFE0B040 in vm.colors.get(ov, []) for ov, v in vm.kinds.items()) == 5, '선택 칸 테두리'
     assert ('icon', 1392) in vm.kinds.values() and ('icon', 737) in vm.kinds.values(), '입은 장비 아이콘'
     # 머리 칸 → 머리 후보
     click(vm.slot(C.X_SOV + 4))

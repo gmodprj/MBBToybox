@@ -46,8 +46,12 @@ class Kit:
         self.op, self.place = ui_ops(o); self.L = local(9); self.plane = c.get('mesh_plane', 0); self.icons = c.get('icons', {})
 
     def size(self, w, h=None):
-        """방금 만든 겹침(l9)의 크기. 글자는 size(900)처럼, 게임 버튼과 글자 상자는 화면 단위 size(185, 38)."""
+        """방금 만든 겹침(l9)의 크기. 글자는 size(900)처럼, 게임 버튼은 화면 단위 size(185, 38)."""
         return [self.op('position_set_x', 2, w), self.op('position_set_y', 2, w if h is None else h), self.op('overlay_set_size', self.L, 2)]
+
+    def text_box(self, w):
+        """글자 상자: 너비는 화면 단위, 높이는 배율(1000 = 약 25단위)이라 게임 버튼과 다르다."""
+        return self.size(w, 1150)
 
     def color(self, c):
         return [self.op('overlay_set_color', self.L, c)]

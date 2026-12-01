@@ -25,7 +25,7 @@ BUTTONS = [('cmd', '지휘관 관리', 'any'), ('army', '군대 관리', 'any'),
 OPEN = {'cmd': K.LIST, 'army': KA.ARMIES, 'order': KA.ARMIES, 'group': GR.GROUPS, 'lord': LD.LORDS, 'budget': K.BUDGET}        # 화면이 있는 버튼
 MODES = ['독립 왕국', '봉신', '용병', '무소속']
 TEXTS = [
-    ('title', '군사 지휘 본부'), ('head', '{s1} 기사단장'), ('mode', '국가 상태: {s1}'), ('lv', '군사 본부 {reg1}등급 (모집 계급: {s1}까지)'), ('quarters', '지휘관 숙소 {reg1}등급'),
+    ('title', '군사 지휘 본부'), ('head', '기사단장: {s1}'), ('mode', '국가 상태: {s1}'), ('lv', '군사 본부 {reg1}등급 (모집 계급: {s1}까지)'), ('quarters', '지휘관 숙소 {reg1}등급'),
     ('n_cmd', '지휘관 {reg1}/{reg2}명'), ('n_army', '군대 {reg1}개'), ('n_troop', '총 병력 {reg1}명'), ('n_elite', '정예 병력 {reg1}명'), ('n_act', '작전 중 {reg1}개'), ('n_wait', '대기 중 {reg1}개'),
     ('budget', '군사 예산 {reg1} 디나르'), ('funds', '기사단 자금 {reg1} 디나르'), ('susp', '유지비 부족: 새 모집과 승급을 할 수 없습니다'),
     ('status', '버튼을 누르면 해당 화면으로 갑니다.'), ('status_r', '야영지에서는 조회와 명령만 할 수 있습니다.'),
@@ -79,7 +79,8 @@ def presentations(P, mesh, sk):
         return [f'troop_set_slot {O.STORE} {s} reg20']
     reset, _, _, gbutton, panel, on, ptext = O.ui_kit(mesh, text, place, keep)
     ok_s, cancel_s = O.CONFIRM_SLOTS
-    red = 'overlay_set_color reg20 %d' % 0xAA2200
+    red = O.color(O.RED)
+    danger = O.color(0xA01818)
 
     def names(reg, s, pre, n):
         return [x for i in range(n) for x in ('try_begin', f'eq {reg} {i}', f'str_store_string {s} qstr_oso_{pre}{i}', 'end_try')]
@@ -90,16 +91,21 @@ def presentations(P, mesh, sk):
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([U + k for k in range(10)] + [ok_s, cancel_s]),
           'call_script omcs_avail', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
           'call_script omcs_validate', 'call_script omcs_summary', 'call_script oso_validate 0', 'assign :l10 reg3', 'call_script omcs_mode', 'assign :l11 reg0',
-          *text('omcs_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'str_store_faction_name 1 :l10', *text('omcs_head', 60, 640), *names(':l11', 1, 'omcs_m_', 4), *text('omcs_mode', 560, 640),
-          'assign :l12 oso_lv_warhq', 'val_sub :l12 1', f'val_clamp :l12 0 {len(C.RANKS)}', *names(':l12', 1, 'rank_', len(C.RANKS)), 'assign reg1 oso_lv_warhq', *text('omcs_lv', 60, 605),
-          'assign reg1 oso_lv_quarters', *text('omcs_quarters', 560, 605),
-          sm(0), f'assign reg2 {C.N_CMD}', *text('omcs_n_cmd', 60, 545), sm(1), *text('omcs_n_army', 60, 510), sm(2), *text('omcs_n_troop', 60, 475), sm(3), *text('omcs_n_elite', 60, 440),
-          sm(4), *text('omcs_n_act', 560, 545), sm(5), *text('omcs_n_wait', 560, 510), 'assign reg1 omcs_budget', *text('omcs_budget', 560, 475), 'assign reg1 oso_funds', *text('omcs_funds', 560, 440),
-          'try_begin', '!eq oso_suspended 0', *text('omcs_susp', 60, 400), red, 'end_try',
-          'call_script omcs_pending', 'try_begin', 'gt reg0 0', 'assign reg1 reg0', *text('omcs_hq_pend', 560, 400), red, 'end_try',
-          *[x for i, (k, _, _) in enumerate(BUTTONS) for x in gbutton(f'omcs_b_{k}', 200 + 300 * (i % 3), 300 - 70 * (i // 3), U + i)],
-          'try_begin', 'eq omcs_remote 0', *text('omcs_status', 500, 140, O.TF_CENTER), *keep(U + 6), *gbutton('omcs_back', 500, 24, U + 7),
-          ELSE, *text('omcs_status_r', 500, 140, O.TF_CENTER), *keep(U + 6), *gbutton('omcs_back_r', 500, 24, U + 7), 'end_try']
+          *O.frame(mesh, place),
+          *O.card(mesh, place, 50, 586, 900, 82),
+          *O.card(mesh, place, 50, 420, 435, 154), *O.card(mesh, place, 515, 420, 435, 154),
+          *O.card(mesh, place, 50, 204, 900, 164),
+          *[x for i, (k, _, _) in enumerate(BUTTONS) for x in O.icon(mesh, place, k, 86 + 300 * (i % 3), 301 - 70 * (i // 3), 38)],
+          *text('omcs_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'str_store_faction_name 1 :l10', *text('omcs_head', 66, 634), *names(':l11', 1, 'omcs_m_', 4), *text('omcs_mode', 530, 634),
+          'assign :l12 oso_lv_warhq', 'val_sub :l12 1', f'val_clamp :l12 0 {len(C.RANKS)}', *names(':l12', 1, 'rank_', len(C.RANKS)), 'assign reg1 oso_lv_warhq', *text('omcs_lv', 66, 600),
+          'assign reg1 oso_lv_quarters', *text('omcs_quarters', 530, 600),
+          sm(0), f'assign reg2 {C.N_CMD}', *text('omcs_n_cmd', 66, 538), sm(1), *text('omcs_n_army', 66, 504), sm(2), *text('omcs_n_troop', 66, 470), sm(3), *text('omcs_n_elite', 66, 436),
+          sm(4), *text('omcs_n_act', 531, 538), sm(5), *text('omcs_n_wait', 531, 504), 'assign reg1 omcs_budget', *text('omcs_budget', 531, 470), 'assign reg1 oso_funds', *text('omcs_funds', 531, 436),
+          'try_begin', '!eq oso_suspended 0', *text('omcs_susp', 60, 384), *red, 'end_try',
+          'call_script omcs_pending', 'try_begin', 'gt reg0 0', 'assign reg1 reg0', *text('omcs_hq_pend', 530, 384), *red, 'end_try',
+          *[x for i, (k, _, _) in enumerate(BUTTONS) for x in gbutton(f'omcs_b_{k}', 214 + 300 * (i % 3), 298 - 70 * (i // 3), U + i, 186, 44)],
+          'try_begin', 'eq omcs_remote 0', *text('omcs_status', 500, 115, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(U + 6), *gbutton('omcs_back', 500, 24, U + 7, 190, 42),
+          ELSE, *text('omcs_status_r', 500, 115, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(U + 6), *gbutton('omcs_back_r', 500, 24, U + 7, 190, 42), 'end_try']
     leave = ['try_begin', 'eq omcs_remote 0', f'start_presentation {O.HQ}', ELSE, 'presentation_set_duration 0', 'end_try']
     rn = ['try_begin', 'key_clicked 1', *leave, 'end_try']
     ev = ['store_trigger_param_1 :l0', f'troop_get_slot :l5 {O.STORE} {U + 6}']
@@ -117,14 +123,18 @@ def presentations(P, mesh, sk):
     s = SET_UI
     me = f'start_presentation {SETTINGS}'
     back = f'start_presentation {O.SETTINGS}'
-    small = ['position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size reg20 1']
+    small = O.size(850)
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([s + k for k in range(5)] + [ok_s, cancel_s]),
+          *O.frame(mesh, place),
           *text('omcs_set_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', f'eq oso_confirm {CF_CLEAN}', 'call_script omcs_summary', f'troop_get_slot reg2 {C.S3} {C.SUM + 1}', sm(0), *panel(ptext('omcs_cf_clean')),
-          ELSE, f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(200, 560), *keep(s),
+          ELSE,
+          *O.card(mesh, place, 120, 446, 760, 174), *O.card(mesh, place, 120, 210, 760, 216),
+          *O.icon(mesh, place, 'settings', 340, 344, 36),
+          f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(160, 574), *keep(s),
           'store_sub :l0 1 omcs_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
-          *text('omcs_set_on', 240, 555), *text('omcs_set_note', 200, 500), *small, *text('omcs_clean_note', 200, 470), *small,
-          *gbutton('omcs_set_cfg', 500, 390, s + 1), *gbutton('omcs_set_clean', 500, 320, s + 2), *gbutton('set_done', 500, 24, s + 3), 'end_try']
+          *text('omcs_set_on', 200, 568), *text('omcs_set_note', 160, 514), *small, *O.color(O.MUTED), *text('omcs_clean_note', 160, 474), *small, *O.color(O.MUTED),
+          *gbutton('omcs_set_cfg', 500, 340, s + 1, 220, 44), *gbutton('omcs_set_clean', 500, 240, s + 2, 220, 44), *danger, *gbutton('set_done', 500, 24, s + 3, 180, 42), 'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, back, 'end_try', 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'try_begin', 'eq oso_confirm 0',
           *on(s, ['store_sub omcs_off 1 :l1', 'val_clamp omcs_off 0 2']), *on(s + 1, [f'troop_set_slot {O.STORE} {O.CFG_PAGE_SLOT} 0', f'start_presentation {CONFIG}']),
@@ -142,6 +152,6 @@ def presentations(P, mesh, sk):
     out.update(GR.presentations(mesh, place, text, keep, HQ, KA.ARMIES, KA.ARMY))
     out.update(GW.presentations(mesh, place, text, keep, K.DETAIL, K.LIST))
     # ---- OSO 설정 화면의 버튼
-    entry_ld = gbutton('omcs_open_set', 500, 330, ENTRY_SLOT)
+    entry_ld = gbutton('omcs_open_set', 500, 330, ENTRY_SLOT, 200, 42)
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])
     return {k: tuple(fix(x) for x in v) for k, v in out.items()}, fix(entry_ld), fix(entry_ev)

@@ -27,7 +27,7 @@ TEXTS = [
     ('cp_title', '병력 편성'), ('cp_for', '{s1}'), ('cp_size', '목표 병력 (최대 {reg1})'), ('cp_elite', '정예 비율 % ({reg1}~{reg2})'), ('cp_ratio', '{s1} 비율 %'), ('cp_noclass', '{s1}: 이 기사단에 없음'), ('cp_sum', '비율 합계 {reg1}%'),
     ('cp_src', '병력 출처: {s1}'), ('cp_auto', '자동 보충: {s1}'), ('cp_pri', '보충 우선: {s1}'), ('cp_row', '보충할 병종: {s1}'), *[(f'cp_s{i}', s) for i, s in enumerate(SRC)], *[(f'cp_a{i}', s) for i, s in enumerate(AUTO)], *[(f'cp_p{i}', s) for i, s in enumerate(PRI)],
     ('cp_line', '{s1}: {reg1}/{reg2}'), ('cp_line2', '주둔군 +{reg3}, 모집 +{reg4}, 요새로 {reg5}'), ('cp_tot', '합계 {reg1}/{reg2}명'), ('cp_tot2', '주둔군에서 {reg1}, 모집 {reg2}, 요새로 {reg3}'), ('cp_cost', '병력 비용 {reg1} 디나르'), ('cp_up', '편성 뒤 유지비 한 주 {reg1} 디나르'),
-    ('cp_apply', '적용'), ('cp_reset', '비율 초기화'), ('cp_view', '미리보기'), ('cp_cancel', '취소'), ('cp_badsum', '비율 합계가 100%가 아닙니다.'), ('cp_budget', '군사 예산이 모자랍니다.'), ('cp_saved', '설정만 저장했습니다. 병력은 요새에 돌아온 뒤 바꿉니다.'), ('cp_done', '편성을 바꿨습니다.'), ('cp_ready', '적용할 수 있습니다.'),
+    ('cp_apply', '적용'), ('cp_reset', '비율 초기화'), ('cp_view', '비용 다시 계산'), ('cp_cancel', '취소'), ('cp_badsum', '비율 합계가 100%가 아닙니다.'), ('cp_budget', '군사 예산이 모자랍니다.'), ('cp_saved', '설정만 저장했습니다. 병력은 요새에 돌아온 뒤 바꿉니다.'), ('cp_done', '편성을 바꿨습니다.'), ('cp_ready', '적용할 수 있습니다.'),
     ('cp_cf', '{s1} 부대의 편성을 바꿉니다.^주둔군에서 {reg1}명, 모집 {reg2}명, 요새로 {reg3}명^병력 비용 {reg4} 디나르 (군사 예산 {reg5} 디나르)'), ('cp_ncf', '{s1}: 군대를 편성합니다.^주둔군에서 {reg1}명, 모집 {reg2}명^병력 비용 {reg4} 디나르 (군사 예산 {reg5} 디나르)'),
     ('cp_remote', '편성은 요새에서만 바꿀 수 있습니다.'), ('cp_rc', '모집 화면으로 돌아가면 지휘관과 함께 편성합니다.')]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in TEXTS})
@@ -56,14 +56,16 @@ def presentations(mesh, place, text, keep, hq):
 
     # ---- 군대 목록
     me = f'start_presentation {ARMIES}'
-    ld = [*head, *reset([UA + k for k in range(ROWS + 6)]), 'call_script omcs_army_list', 'assign :l0 reg0', f'store_add :l1 :l0 {ROWS - 1}', f'val_div :l1 {ROWS}', 'val_max :l1 1', 'val_clamp omcs_al_page 0 :l1', *text('omcs_al_title', 500, 700, O.TF_CENTER | O.TF_OUTLINE),
-          *names('omcs_al_flt', 1, 'omcs_al_f', len(A.A_FILTERS)), *text('omcs_al_flt', 60, 645), *tbutton('omcs_ls_next', 260, 645, UA + ROWS), 'assign reg1 :l0', 'store_add reg2 omcs_al_page 1', 'assign reg3 :l1', *text('omcs_al_n', 640, 645),
-          'try_begin', 'eq :l0 0', *text('omcs_al_none', 500, 480, O.TF_CENTER), 'end_try', f'store_mul :l3 omcs_al_page {ROWS}']
+    ld = [*head, *reset([UA + k for k in range(ROWS + 6)]), 'call_script omcs_army_list', 'assign :l0 reg0', f'store_add :l1 :l0 {ROWS - 1}', f'val_div :l1 {ROWS}', 'val_max :l1 1', 'val_clamp omcs_al_page 0 :l1',
+          *O.frame(mesh, place), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
+          *text('omcs_al_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
+          *names('omcs_al_flt', 1, 'omcs_al_f', len(A.A_FILTERS)), *text('omcs_al_flt', 66, 632), *tbutton('omcs_ls_next', 236, 632, UA + ROWS, 96), 'assign reg1 :l0', 'store_add reg2 omcs_al_page 1', 'assign reg3 :l1', *text('omcs_al_n', 720, 632),
+          'try_begin', 'eq :l0 0', *text('omcs_al_none', 500, 390, O.TF_CENTER), *O.color(O.MUTED), 'end_try', f'store_mul :l3 omcs_al_page {ROWS}']
     for r in range(ROWS):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', f'val_add :l4 {A.AL_AT}', f'troop_get_slot :l5 {S3} :l4', 'call_script omcs_draft_load :l5', 'call_script omcs_plan :l5 0 0', slot(':l6', A.H), slot(':l7', A.H + 1), 'val_add :l6 :l7', slot(':l8', A.SIZE), slot(':l9', A.D_T),
-               'call_script omcs_names :l5', 'call_script omcs_army_state :l5', 'assign reg1 :l8', 'assign reg2 :l9', 'store_mul reg3 :l6 100', 'val_max :l8 1', 'val_div reg3 :l8', *row('omcs_al_row', 'l', 590 - O.ROW_P * r, UA + r, [f'eq :l5 {i_}', 'eq 0 1']), 'end_try']
-    ld += ['try_begin', 'gt omcs_al_page 0', *tbutton('gs_prev', 330, 160, UA + ROWS + 1), 'end_try', 'store_sub :l8 :l1 1', 'try_begin', '!ge omcs_al_page :l8', *tbutton('gs_next', 600, 160, UA + ROWS + 2), 'end_try',
-           *text('omcs_al_hint', 500, 110, O.TF_CENTER), *gbutton('omcs_al_new', 300, 24, UA + ROWS + 3), *gbutton('omcs_ls_back', 700, 24, UA + ROWS + 4)]
+               'call_script omcs_names :l5', 'call_script omcs_army_state :l5', 'assign reg1 :l8', 'assign reg2 :l9', 'store_mul reg3 :l6 100', 'val_max :l8 1', 'val_div reg3 :l8', *row('omcs_al_row', 'l', 570 - O.ROW_P * r, UA + r, [f'eq :l5 {i_}', 'eq 0 1']), 'end_try']
+    ld += ['try_begin', 'gt omcs_al_page 0', *tbutton('gs_prev', 365, 136, UA + ROWS + 1, 92), 'end_try', 'store_sub :l8 :l1 1', 'try_begin', '!ge omcs_al_page :l8', *tbutton('gs_next', 543, 136, UA + ROWS + 2, 92), 'end_try',
+           *text('omcs_al_hint', 500, 92, O.TF_CENTER), *O.size(850), *O.color(O.MUTED), *gbutton('omcs_al_new', 340, 24, UA + ROWS + 3, 185, 42), *gbutton('omcs_ls_back', 660, 24, UA + ROWS + 4, 185, 42)]
     ev = ['store_trigger_param_1 :l0', *on(UA + ROWS, ['val_add omcs_al_flt 1', f'val_mod omcs_al_flt {len(A.A_FILTERS)}', 'assign omcs_al_page 0', me]), *on(UA + ROWS + 1, ['val_sub omcs_al_page 1', me]), *on(UA + ROWS + 2, ['val_add omcs_al_page 1', me]),
           *[x for r in range(ROWS) for x in on(UA + r, ['!eq :l2 -1', f'store_mul :l3 omcs_al_page {ROWS}', f'val_add :l3 {r + A.AL_AT}', f'troop_get_slot {i_} {S3} :l3', 'assign oso_confirm 0', f'start_presentation {ARMY}'])],
           *on(UA + ROWS + 3, ['assign omcs_ls_state 2', 'assign omcs_ls_rank 0', 'assign omcs_ls_q 0', 'assign omcs_ls_page 0', f'start_presentation {LIST}']), *on(UA + ROWS + 4, [f'start_presentation {hq}'])]
@@ -73,16 +75,26 @@ def presentations(mesh, place, text, keep, hq):
     me = f'start_presentation {ARMY}'
     back = ['try_begin', 'eq omcs_cp_back 1', 'presentation_set_duration 0', ELSE, f'start_presentation {ARMIES}', 'end_try']
     arm = C.addr(':l1', i_, C.AB, C.AW); cell = lambda reg, k: C.fget(reg, C.S2, ':l1', k)  # noqa: E731
-    ld = [*head, *reset([UM + k for k in range(12)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', f'call_script omcs_army_ok {i_}', 'assign :l3 reg1', 'try_begin', 'eq reg0 0', *back, 'end_try', *text('omcs_am_title', 500, 700, O.TF_CENTER | O.TF_OUTLINE),
+    am_grid = [(0, 'comp', 'force'), (1, 'fill', 'recruit'), (2, 'xc', 'barracks'), (4, 'order', 'order'), (5, 'group', 'group'), (6, 'home', 'warhq')]
+    ld = [*head, *reset([UM + k for k in range(12)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', f'call_script omcs_army_ok {i_}', 'assign :l3 reg1', 'try_begin', 'eq reg0 0', *back, 'end_try',
+          *O.frame(mesh, place), *text('omcs_am_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', 'eq oso_confirm 0', f'call_script omcs_army_ok {i_}', 'eq reg0 1', *arm, f'store_add :l2 {C.C0} {i_}', f'call_script omcs_draft_load {i_}', f'call_script omcs_plan {i_} 0 0',
-          f'call_script omcs_names {i_}', f'call_script omcs_army_state {i_}', *text('omcs_am_name', 60, 645), *text('omcs_am_cmd', 60, 610), *text('omcs_am_state', 60, 575), *text('omcs_am_where', 60, 540),
-          slot(':l4', A.SIZE), slot(':l5', A.D_T), slot(':l6', A.D_RANK), 'call_script omcs_rank_info :l6', 'assign reg3 reg2', 'assign reg1 :l4', 'assign reg2 :l5', *text('omcs_am_size', 60, 490),
-          slot('reg2', A.H), slot('reg3', A.H + 1), 'store_add reg1 reg2 reg3', 'store_sub :l7 :l4 reg1', *text('omcs_am_elite', 60, 455),
-          'assign :l8 0', 'party_get_num_companion_stacks :l9 :l3', 'try_for_range :l10 0 :l9', 'party_stack_get_num_wounded :l11 :l3 :l10', 'val_add :l8 :l11', 'end_try', 'assign reg1 :l7', 'assign reg2 :l8', *text('omcs_am_gen', 60, 420),
-          *[x for c in range(A.NC) for x in (f'str_store_string 1 qstr_omcs_cls_{c}', slot('reg1', A.H + 2 + c), *text('omcs_am_cls', 560, 645 - 35 * c))],
-          f'call_script omcs_upkeep {i_}', 'assign reg1 reg0', 'store_div reg2 reg1 7', *text('omcs_am_up', 60, 370),
-          *cell(':l12', A.A_SRC), *names(':l12', 1, 'omcs_cp_s', 3), *cell(':l12', A.A_AUTO), *names(':l12', 2, 'omcs_cp_a', 3), *text('omcs_am_set', 60, 335), *cell(':l12', A.A_PRI), *names(':l12', 1, 'omcs_cp_p', 4), *text('omcs_am_pri', 60, 300), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 60, 265), f'call_script omcs_names {i_}',
-          *[x for k, (b, _) in enumerate(BTN) for x in gbutton(f'omcs_mb_{b}', 140 + 240 * (k % 4), 190 - 60 * (k // 4), UM + k)], 'str_clear 1', 'create_text_overlay reg20 1 16', *place(500, 75), *keep(UM + 8),
+          *O.card(mesh, place, 50, 524, 465, 144), *O.card(mesh, place, 50, 404, 465, 110),
+          *O.card(mesh, place, 525, 488, 425, 180), *O.card(mesh, place, 525, 404, 425, 74),
+          *O.card(mesh, place, 50, 308, 900, 86),
+          *[x for idx, (_, _, ic) in enumerate(am_grid) for x in O.icon(mesh, place, ic, 88 + 300 * (idx % 3), 249 - 50 * (idx // 3), 34)],
+          f'call_script omcs_names {i_}', f'call_script omcs_army_state {i_}', *text('omcs_am_name', 66, 634), *text('omcs_am_cmd', 66, 600), *text('omcs_am_state', 66, 566), *text('omcs_am_where', 66, 532),
+          slot(':l4', A.SIZE), slot(':l5', A.D_T), slot(':l6', A.D_RANK), 'call_script omcs_rank_info :l6', 'assign reg3 reg2', 'assign reg1 :l4', 'assign reg2 :l5', *text('omcs_am_size', 66, 480),
+          slot('reg2', A.H), slot('reg3', A.H + 1), 'store_add reg1 reg2 reg3', 'store_sub :l7 :l4 reg1', *text('omcs_am_elite', 66, 446),
+          'assign :l8 0', 'party_get_num_companion_stacks :l9 :l3', 'try_for_range :l10 0 :l9', 'party_stack_get_num_wounded :l11 :l3 :l10', 'val_add :l8 :l11', 'end_try', 'assign reg1 :l7', 'assign reg2 :l8', *text('omcs_am_gen', 66, 412),
+          *[x for c in range(A.NC) for x in (f'str_store_string 1 qstr_omcs_cls_{c}', slot('reg1', A.H + 2 + c), *text('omcs_am_cls', 541, 634 - 33 * c), 'try_begin', 'eq reg1 0', *O.color(O.MUTED), 'end_try')],
+          f'call_script omcs_upkeep {i_}', 'assign reg1 reg0', 'store_div reg2 reg1 7', *text('omcs_am_up', 541, 446), *O.size(920),
+          *cell(':l12', A.A_PRI), *names(':l12', 1, 'omcs_cp_p', 4), *text('omcs_am_pri', 541, 414),
+          *cell(':l12', A.A_SRC), *names(':l12', 1, 'omcs_cp_s', 3), *cell(':l12', A.A_AUTO), *names(':l12', 2, 'omcs_cp_a', 3), *text('omcs_am_set', 66, 358), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 322), f'call_script omcs_names {i_}',
+          *[x for idx, (k, b, _) in enumerate(am_grid) for x in gbutton(f'omcs_mb_{b}', 216 + 300 * (idx % 3), 246 - 50 * (idx // 3), UM + k, 188, 40)],
+          *gbutton('omcs_mb_disband', 155, 24, UM + 7, 170, 42), *O.color(0xA01818),
+          *gbutton('omcs_mb_back', 845, 24, UM + 3, 170, 42),
+          'str_clear 1', 'create_text_overlay reg20 1 16', *place(500, 140), *O.size(880), *keep(UM + 8),
           ELSE, f'eq oso_confirm {CF_DISBAND}', f'call_script omcs_army_ok {i_}', 'party_get_num_companions :l4 reg1', 'val_sub :l4 1', 'assign reg1 :l4', f'store_add :l2 {C.C0} {i_}', 'str_store_troop_name 1 :l2', *panel(ptext('omcs_am_cf')),
           ELSE, f'eq oso_confirm {CF_FILL}', f'call_script omcs_draft_load {i_}', f'call_script omcs_plan {i_} 0 omcs_budget', slot('reg1', A.SUM_G), slot('reg2', A.SUM_R), slot('reg3', A.SUM_C), f'store_add :l2 {C.C0} {i_}', 'str_store_troop_name 1 :l2', *panel(ptext('omcs_am_fcf')), 'end_try']
     st = UM + 8
@@ -108,27 +120,32 @@ def presentations(mesh, place, text, keep, hq):
 
     # ---- 병력 편성. D_CMD -1 = 모집 후보, 군대가 없으면 새로 편성
     me = f'start_presentation {COMPOSE}'
-    yR = lambda c: 530 - 36 * c  # noqa: E731
+    yR = lambda c: 514 - 34 * c  # noqa: E731
     ready = ['assign :l30 0', slot(':l31', A.D_CMD), 'try_begin', 'ge :l31 0', 'call_script omcs_army_ok :l31', 'eq reg0 1', 'assign :l30 1', 'end_try']      # :l30 1 = 군대가 있다
     total = ['assign :l32 0', *[x for c in range(A.NC) for x in (slot(':l33', A.D_R + c), 'val_add :l32 :l33')]]
-    ld = [*head, *reset([UC + k for k in range(22)] + [ok_s, cancel_s]), 'call_script omcs_draft_clamp', *ready, 'call_script omcs_plan :l31 1 0', *text('omcs_cp_title', 500, 700, O.TF_CENTER | O.TF_OUTLINE), 'assign :l34 :l31',
-          'try_begin', '!ge :l34 0', 'assign :l34 omcs_rc_slot', 'end_try', f'store_add :l2 {C.C0} :l34', 'str_store_troop_name 1 :l2', 'assign reg1 omcs_budget', 'try_begin', 'eq oso_confirm 0', *text('omcs_cp_for', 60, 650), *text('omcs_bg_now', 560, 650),
-          slot(':l3', A.D_RANK), 'call_script omcs_rank_info :l3', 'assign :l4 reg2', 'assign :l5 reg4', 'assign :l6 reg5', 'assign reg1 :l4', *text('omcs_cp_size', 60, 606), 'val_add :l4 1', slot(':l7', A.D_T),
-          'create_number_box_overlay reg20 1 :l4', *place(330, 606), *keep(UC), 'overlay_set_val reg20 :l7',
-          'assign reg1 :l5', 'assign reg2 :l6', *text('omcs_cp_elite', 60, 568), 'val_add :l6 1', slot(':l7', A.D_E), 'create_number_box_overlay reg20 :l5 :l6', *place(330, 568), *keep(UC + 1), 'overlay_set_val reg20 :l7']
+    ld = [*head, *reset([UC + k for k in range(22)] + [ok_s, cancel_s]), 'call_script omcs_draft_clamp', *ready, 'call_script omcs_plan :l31 1 0',
+          *O.frame(mesh, place), *text('omcs_cp_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign :l34 :l31',
+          'try_begin', '!ge :l34 0', 'assign :l34 omcs_rc_slot', 'end_try', f'store_add :l2 {C.C0} :l34', 'str_store_troop_name 1 :l2', 'assign reg1 omcs_budget',
+          'try_begin', 'eq oso_confirm 0',
+          *O.card(mesh, place, 50, 148, 434, 488), *O.rule(mesh, place, 64, 548, 406), *O.rule(mesh, place, 64, 332, 406),
+          *O.card(mesh, place, 504, 284, 446, 352), *O.card(mesh, place, 504, 148, 446, 126),
+          *text('omcs_cp_for', 60, 646), *text('omcs_bg_now', 560, 646),
+          slot(':l3', A.D_RANK), 'call_script omcs_rank_info :l3', 'assign :l4 reg2', 'assign :l5 reg4', 'assign :l6 reg5', 'assign reg1 :l4', *text('omcs_cp_size', 64, 600), 'val_add :l4 1', slot(':l7', A.D_T),
+          'create_number_box_overlay reg20 1 :l4', *place(368, 600), *keep(UC), 'overlay_set_val reg20 :l7',
+          'assign reg1 :l5', 'assign reg2 :l6', *text('omcs_cp_elite', 64, 562), 'val_add :l6 1', slot(':l7', A.D_E), 'create_number_box_overlay reg20 :l5 :l6', *place(368, 562), *keep(UC + 1), 'overlay_set_val reg20 :l7']
     for c in range(A.NC):
-        ld += [f'str_store_string 1 qstr_omcs_cls_{c}', 'try_begin', f'troop_slot_ge {S3} {A.CAND + 12 * c} 1', *text('omcs_cp_ratio', 60, yR(c)), slot(':l7', A.D_R + c), 'create_number_box_overlay reg20 0 101', *place(330, yR(c)), *keep(UC + 2 + c), 'overlay_set_val reg20 :l7', ELSE, *text('omcs_cp_noclass', 60, yR(c)), 'end_try']
+        ld += [f'str_store_string 1 qstr_omcs_cls_{c}', 'try_begin', f'troop_slot_ge {S3} {A.CAND + 12 * c} 1', *text('omcs_cp_ratio', 64, yR(c)), slot(':l7', A.D_R + c), 'create_number_box_overlay reg20 0 101', *place(368, yR(c)), *keep(UC + 2 + c), 'overlay_set_val reg20 :l7', ELSE, *text('omcs_cp_noclass', 64, yR(c)), *O.color(O.MUTED), 'end_try']
     cyc = [(A.D_SRC, 'src', 's', 3), (A.D_AUTO, 'auto', 'a', 3), (A.D_PRI, 'pri', 'p', 4)]
-    ld += [*total, 'assign reg1 :l32', *text('omcs_cp_sum', 60, 346), 'try_begin', '!eq :l32 100', RED, 'end_try']
+    ld += [*total, 'assign reg1 :l32', *text('omcs_cp_sum', 64, 342), 'try_begin', '!eq :l32 100', RED, 'end_try']
     for j, (k, q, p, n) in enumerate(cyc):
-        ld += [slot(':l7', k), *names(':l7', 1, f'omcs_cp_{p}', n), *text(f'omcs_cp_{q}', 60, 300 - 40 * j), *tbutton('omcs_ls_next', 350, 300 - 40 * j, UC + 7 + j)]
-    ld += ['try_begin', f'troop_slot_eq {S3} {A.D_PRI} 2', slot(':l7', A.D_ROW), *A.at(':l8', A.TR, ':l7'), 'str_store_string 1 qstr_omcs_s_none', 'try_begin', 'gt :l8 0', 'str_store_troop_name 1 :l8', 'end_try', *text('omcs_cp_row', 60, 180), *SMALL, *tbutton('omcs_ls_next', 350, 180, UC + 10), 'end_try']
-    ld += ['assign :l40 606']
+        ld += [slot(':l7', k), *names(':l7', 1, f'omcs_cp_{p}', n), *text(f'omcs_cp_{q}', 64, 294 - 40 * j), *tbutton('omcs_ls_next', 368, 294 - 40 * j, UC + 7 + j, 96)]
+    ld += ['try_begin', f'troop_slot_eq {S3} {A.D_PRI} 2', slot(':l7', A.D_ROW), *A.at(':l8', A.TR, ':l7'), 'str_store_string 1 qstr_omcs_s_none', 'try_begin', 'gt :l8 0', 'str_store_troop_name 1 :l8', 'end_try', *text('omcs_cp_row', 64, 172), *SMALL, *tbutton('omcs_ls_next', 368, 172, UC + 10, 96), 'end_try']
+    ld += ['assign :l40 610']
     for u in range(A.NU):
-        ld += ['try_begin', slot(':l7', A.TR + u), 'gt :l7 0', 'str_store_troop_name 1 :l7', slot('reg1', A.H + u), slot('reg2', A.W + u), slot('reg3', A.G + u), slot('reg4', A.R + u), slot('reg5', A.X + u), *text('omcs_cp_line', 520, ':l40'), 'store_sub :l41 :l40 22', *text('omcs_cp_line2', 540, ':l41'), *SMALL, 'val_sub :l40 48', 'end_try']
-    ld += ['assign reg2 0', *[x for u in range(A.NU) for x in (slot(':l7', A.W + u), 'val_add reg2 :l7')], slot('reg1', A.SIZE), *text('omcs_cp_tot', 520, 262), slot('reg1', A.SUM_G), slot('reg2', A.SUM_R), slot('reg3', A.SUM_X), *text('omcs_cp_tot2', 520, 230), slot('reg1', A.SUM_C), *text('omcs_cp_cost', 520, 198),
-           'call_script omcs_plan_upkeep', 'assign reg1 reg0', *text('omcs_cp_up', 520, 166), 'str_store_string 1 qstr_oso_omcs_cp_ready', 'try_begin', '!ge :l31 0', 'str_store_string 1 qstr_oso_omcs_cp_rc', 'end_try', 'create_text_overlay reg20 1 16', *place(500, 100), *keep(UC + 15),
-           *gbutton('omcs_cp_apply', 140, 24, UC + 11), *gbutton('omcs_cp_reset', 380, 24, UC + 12), *gbutton('omcs_cp_view', 620, 24, UC + 13), *gbutton('omcs_cp_cancel', 860, 24, UC + 14)]
+        ld += ['try_begin', slot(':l7', A.TR + u), 'gt :l7 0', 'str_store_troop_name 1 :l7', slot('reg1', A.H + u), slot('reg2', A.W + u), slot('reg3', A.G + u), slot('reg4', A.R + u), slot('reg5', A.X + u), *text('omcs_cp_line', 520, ':l40'), 'store_sub :l41 :l40 22', *text('omcs_cp_line2', 536, ':l41'), *SMALL, *O.color(O.MUTED), 'val_sub :l40 49', 'end_try']
+    ld += ['assign reg2 0', *[x for u in range(A.NU) for x in (slot(':l7', A.W + u), 'val_add reg2 :l7')], slot('reg1', A.SIZE), *text('omcs_cp_tot', 520, 244), slot('reg1', A.SUM_G), slot('reg2', A.SUM_R), slot('reg3', A.SUM_X), *text('omcs_cp_tot2', 520, 214), slot('reg1', A.SUM_C), *text('omcs_cp_cost', 520, 184),
+           'call_script omcs_plan_upkeep', 'assign reg1 reg0', *text('omcs_cp_up', 520, 154), 'str_store_string 1 qstr_oso_omcs_cp_ready', 'try_begin', '!ge :l31 0', 'str_store_string 1 qstr_oso_omcs_cp_rc', 'end_try', 'create_text_overlay reg20 1 16', *place(500, 100), *O.size(880), *keep(UC + 15),
+           *gbutton('omcs_cp_apply', 140, 24, UC + 11, 165, 42), *gbutton('omcs_cp_reset', 370, 24, UC + 12, 180, 42), *O.color(0xA01818), *gbutton('omcs_cp_view', 620, 24, UC + 13, 200, 42), *gbutton('omcs_cp_cancel', 860, 24, UC + 14, 165, 42)]
     nums = [slot('reg1', A.SUM_G), slot('reg2', A.SUM_R), slot('reg3', A.SUM_X), slot('reg4', A.SUM_C), 'assign reg5 omcs_budget']
     ld += [ELSE, f'eq oso_confirm {CF_APPLY}', *nums, *panel(ptext('omcs_cp_cf')), ELSE, f'eq oso_confirm {CF_CREATE}', *nums, *panel(ptext('omcs_cp_ncf')), 'end_try']
     leave = [*ready, 'try_begin', '!ge :l31 0', f'start_presentation {RECRUIT}', ELSE, 'eq :l30 1', f'start_presentation {ARMY}', ELSE, f'start_presentation {DETAIL}', 'end_try']
