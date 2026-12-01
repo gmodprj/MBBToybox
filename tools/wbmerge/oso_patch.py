@@ -296,41 +296,61 @@ def build(src, out, cfg, layout=None):
         return [f'troop_set_slot {STORE} {UI_SLOT + slot} reg20']
 
     trig = lambda iv, lines, w: f'{iv}  ' + ' '.join(block_tokens(asm(lines, w))) + ' '  # noqa: E731
+    _, _, _, gbutton, _, _, _ = ui_kit(mesh, text, place, keep)
     # 본부: 머리(기사단·자금·주둔), 요약, 대분류 5개와 고른 분류의 기능 버튼(모두 13개), 상태 줄, 요새 메뉴로
-    hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *DONE_CHECK,
-          'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
-          *text('hq_title', 500, 690, TF_CENTER | TF_OUTLINE),
-          'str_store_faction_name 1 :l12', *text('hq_head', 60, 640),
-          'assign reg1 oso_funds', *text('hq_funds', 60, 605),
-          f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1',
-          *text('hq_garrison', 560, 605),
-          'str_store_troop_name 2 :l10', 'str_store_troop_name 3 :l11', *text('hq_troops', 60, 545),
-          'str_store_troop_name 4 :l13', 'str_store_troop_name 5 :l14', *text('hq_convert', 60, 515),
-          'try_begin', 'gt oso_build_fac 0',
-          *[x for i, f in enumerate(FACILITIES, 1) for x in ('try_begin', f'eq oso_build_fac {i}', f'str_store_string 1 qstr_oso_fn_{f}', 'end_try')],
-          'assign reg1 oso_build_lv', 'store_current_hours :l3', 'store_sub reg2 oso_build_done :l3', 'val_max reg2 0', *text('hq_build', 60, 485),
-          ELSE, *text('hq_build_none', 60, 485), 'end_try',
-          'store_num_parties_of_template :l2 pt_stronghold_patrol', 'assign reg1 :l2', f'assign reg2 {cfg["patrol_max"]}',
-          *text('hq_patrol', 60, 455),
-          'try_begin', 'eq oso_suspended 0', *text('hq_ok', 60, 425), ELSE, *text('hq_suspended', 60, 425), 'end_try']
-    # P15 대분류 5개(A79) + 고른 분류의 기능 버튼
     fidx = {k: n for n, (k, _) in enumerate(FEATURES)}
     if sorted(x for _, _, ks in CATS for x in ks) != sorted(fidx):
         raise PortError('본부 대분류가 기능 목록과 다르다')
-    hq += [f'troop_set_slot {STORE} {UI_SLOT + n} -1' for n in range(len(FEATURES))]
-    hq += [f'troop_get_slot :l4 {STORE} {HQ_CAT_SLOT}', f'val_clamp :l4 0 {len(CATS)}']
-    hqb = lambda q_, c_, s_: [f'create_game_button_overlay reg20 qstr_oso_{q_}', 'position_set_x 1 148', 'position_set_y 1 40', 'overlay_set_size reg20 1',  # noqa: E731
-                              *place(95 + 162 * c_, 350), *keep(s_)]
+    cat_x = [128, 277, 426, 574, 723, 872]
+    cat_ic = {'force': 'force', 'build': 'workshop', 'money': 'finance', 'supplies': 'storage', 'scout': 'patrol', 'war': 'cmd'}
+    feat_ic = {'recruit': 'recruit', 'promote': 'promote', 'garrison': 'army', 'training': 'training', 'facility': 'workshop',
+               'finance': 'finance', 'report': 'report', 'storage': 'storage', 'stable': 'stable', 'supply': 'supply',
+               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command'}
+    fx = lambda n_, j_: 500 - 108 * (n_ - 1) + 216 * j_  # noqa: E731
+    hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *DONE_CHECK,
+          'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
+          *[f'troop_set_slot {STORE} {UI_SLOT + n} -1' for n in range(len(FEATURES))],
+          f'troop_get_slot :l4 {STORE} {HQ_CAT_SLOT}', f'val_clamp :l4 0 {len(CATS)}',
+          # 장식 메시·아이콘(글자·버튼보다 먼저)
+          *frame(mesh, place),
+          *card(mesh, place, 50, 594, 900, 74),
+          *card(mesh, place, 50, 476, 900, 108),
+          *card(mesh, place, 50, 178, 900, 186),
+          *[x for c, (ck, _, _) in enumerate(CATS) for x in (
+              'try_begin', f'eq :l4 {c}', *icon(mesh, place, cat_ic[ck], cat_x[c] - 12, 428, 34, RED),
+              ELSE, *icon(mesh, place, cat_ic[ck], cat_x[c] - 12, 428, 34), 'end_try')],
+          *icon(mesh, place, cat_ic['war'], cat_x[len(CATS)] - 12, 428, 34),
+          *[x for c, (_, _, ks) in enumerate(CATS) for x in (
+              'try_begin', f'eq :l4 {c}',
+              *[y_ for j, key in enumerate(ks) for y_ in icon(mesh, place, feat_ic[key], fx(len(ks), j) - 17, 256, 48)],
+              'end_try')],
+          # 머리·요약 글자
+          *text('hq_title', 500, 690, TF_CENTER | TF_OUTLINE),
+          'str_store_faction_name 1 :l12', *text('hq_head', 70, 638),
+          'assign reg1 oso_funds', *text('hq_funds', 70, 604),
+          f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1',
+          *text('hq_garrison', 560, 604),
+          'str_store_troop_name 2 :l10', 'str_store_troop_name 3 :l11', *text('hq_troops', 70, 552),
+          'str_store_troop_name 4 :l13', 'str_store_troop_name 5 :l14', *text('hq_convert', 70, 520),
+          'try_begin', 'gt oso_build_fac 0',
+          *[x for i, f in enumerate(FACILITIES, 1) for x in ('try_begin', f'eq oso_build_fac {i}', f'str_store_string 1 qstr_oso_fn_{f}', 'end_try')],
+          'assign reg1 oso_build_lv', 'store_current_hours :l3', 'store_sub reg2 oso_build_done :l3', 'val_max reg2 0', *text('hq_build', 70, 488),
+          ELSE, *text('hq_build_none', 70, 488), 'end_try',
+          'store_num_parties_of_template :l2 pt_stronghold_patrol', 'assign reg1 :l2', f'assign reg2 {cfg["patrol_max"]}',
+          *text('hq_patrol', 640, 552),
+          'try_begin', 'eq oso_suspended 0', *text('hq_ok', 560, 488), ELSE, *text('hq_suspended', 560, 488), *color(RED), 'end_try']
+    # P15 대분류 5개(A79) + 군사 지휘 + 고른 분류의 기능 버튼
+    hqb = lambda q_, c_, s_: gbutton(q_, cat_x[c_], 382, s_, 136, 40)  # noqa: E731
     hq += hqb('cat_war', len(CATS), WAR_UI)
     for c, (ck, _, ks) in enumerate(CATS):
         hq += [*hqb(f'cat_{ck}', c, HQ_CAT_UI + c),
-               'try_begin', f'eq :l4 {c}', 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try',
-               'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 60, 300)]
+               'try_begin', f'eq :l4 {c}', *color(RED), 'end_try',
+               'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 70, 330), *color(MUTED)]
         for j, key in enumerate(ks):
-            hq += [f'create_game_button_overlay reg20 qstr_oso_f_{key}', *place(140 + 240 * j, 225), *keep(fidx[key])]
+            hq += gbutton(f'f_{key}', fx(len(ks), j), 200, fidx[key], 194, 44)
         hq += ['end_try']
-    hq += [*text('hq_status', 500, 140, TF_CENTER), *keep(20),
-           'create_game_button_overlay reg20 qstr_oso_hq_back', *place(500, 24), *keep(21)]
+    hq += [*text('hq_status', 500, 114, TF_CENTER), *keep(20), *color(MUTED),
+           *gbutton('hq_back', 500, 24, 21, 190, 42)]
     hq_run = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
     go = lambda key: (['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'troop_set_slot {STORE} {REP_PAGE} 0',  # noqa: E731
                        *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0'] if key == 'garrison' else []),      # P19(R22)
@@ -354,14 +374,18 @@ def build(src, out, cfg, layout=None):
                  'end_try')]]
     # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
     st_load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
+               *frame(mesh, place),
+               *card(mesh, place, 60, 260, 880, 360),
+               *rule(mesh, place, 90, 462, 820),
+               *icon(mesh, place, 'settings', 100, 558, 36),
                *text('set_title', 500, 690, TF_CENTER | TF_OUTLINE),
-               f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(250, 560), *keep(30),
+               f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(144, 566), *keep(30),
                'store_sub :l0 1 oso_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
-               *text('set_on', 290, 555),
-               *text('set_note', 250, 500), 'position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size reg20 1',
-               *text('set_note2', 250, 470), 'position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size reg20 1',      # P20(A94)
-               'create_game_button_overlay reg20 qstr_oso_set_cfg', *place(500, 400), *keep(32),
-               'create_game_button_overlay reg20 qstr_oso_set_done', *place(500, 24), *keep(31)]
+               *text('set_on', 180, 562),
+               *text('set_note', 100, 520), *size(900), *color(MUTED),
+               *text('set_note2', 100, 484), *size(900), *color(MUTED),      # P20(A94)
+               *gbutton('set_cfg', 500, 400, 32, 220, 42),
+               *gbutton('set_done', 500, 24, 31, 190, 42)]
     back = f'start_presentation {HOOK_PRSNT}'
     st_run = ['try_begin', 'key_clicked 1', back, 'end_try']
     st_ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
