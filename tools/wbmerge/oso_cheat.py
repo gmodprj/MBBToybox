@@ -100,7 +100,7 @@ def omcs_hooks(B):
     splice(B, 'omcs_rk_check', ['assign :l8 0'], before=[*cheat_on('oso_ch_mfree'), 'assign :l7 0', 'end_try'])
     B['omcs_price'][-1:-1] = [*cheat_on('oso_ch_mfree'), 'assign :l2 0', 'end_try']
     splice(B, 'omcs_gear_try', ['call_script omcs_gear_price :l4 :l5', 'assign :l7 reg0'], after=[*cheat_on('oso_ch_mfree'), 'assign :l7 0', 'end_try'])
-    for n in ('omcs_wage', 'omcs_upkeep'):
+    for n in ('omcs_rank_wage', 'omcs_upkeep'):      # 계급 주급(omcs_wage가 부름, 모집 화면 표시도 같이 0)
         B[n] = B[n] + [*cheat_on('oso_ch_mfree'), 'assign reg0 0', 'end_try']
     # 상태 고정
     splice(B, 'omcs_heal', ['troop_set_health :l3 :l4'], before=[*cheat_on('oso_ch_state'), 'assign :l4 100', 'end_try'])
