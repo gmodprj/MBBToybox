@@ -9,7 +9,7 @@ P22~P34와 2026-12-01 재검수(`docs/review/README.md`)가 끝난 상태를 모
 | 항목 | 값 |
 | --- | --- |
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete, 2026-12-01 |
-| 설치본 | **`build\fa4\module`의 txt 34개**(2026-12-02, `HANDOFF.md` 5-11절) + `Resource\oso_ui.brf`·`ic_ui.brf`, `Textures\ic_ui.dds`(`build\rv9\res`), `module.ini`. 2026-12-01 재검수 때는 `rv11`(`docs/review/README.md`) |
+| 설치본 | **`build\od2\module`의 txt 34개**(2026-12-02, `HANDOFF.md` 5-12절. 시험 기본 입력은 아래 `fa4`) + `Resource\oso_ui.brf`·`ic_ui.brf`, `Textures\ic_ui.dds`(`build\rv9\res`), `module.ini`. 2026-12-01 재검수 때는 `rv11`(`docs/review/README.md`) |
 | 입력 | `build\fa4\base15`(15단계) → `base16`(16단계) → `module`(17단계). 재검수 전: `uisst_base_txt` → `oso_p26a` → `omcs_p34a` |
 | 되돌리기 | `backup\review_2026-12-01`(재검수 전 txt·module.ini·세이브, `rv7_inst`는 아이콘 32개 판) |
 | 백업 | `backup\omcs_p34_2026-12-01`(P34 설치 전 세이브 4개·WSE·txt·module.ini). 그 전: `omcs_p33_`, `omcs_p31_`, `omcs_p32_`, `omcs_p30_`(세이브 9개), `omcs_p27_`, `omcs_p29_`, `omcs_p28_`, `omcs_p26_`, `omcs_p25_`, `omcs_p24_`, `omcs_p23_`, `omcs_p22_`, `oso_rows_`, `oso_ui_2026-11-30` |
@@ -21,7 +21,7 @@ P22~P34와 2026-12-01 재검수(`docs/review/README.md`)가 끝난 상태를 모
 8b~18단계를 한 번에 만드는 것이 기본이다(약 1분, `--compare`로 바뀐 txt 확인). 전체 시험 40건은 `bash tools/wbmerge/runall.sh <로그 폴더> <chain 폴더>`(도는 동안 소스를 고치지 않는다)와 `test_ui_icons.py <module>`. chain의 `module.ini`는 설치에 쓰지 않는다.
 
 ```powershell
-py -I -X utf8 tools/wbmerge/chain.py build\<새 폴더> --compare build\fa4\module
+py -I -X utf8 tools/wbmerge/chain.py build\<새 폴더> --compare build\od2\module
 ```
 
 단계를 따로 돌릴 때는 아래를 쓴다. 새 출력 폴더를 쓴다(기존 폴더를 지우지 않는다).
