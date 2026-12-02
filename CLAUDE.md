@@ -144,3 +144,9 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 - 새 게임을 처음 다룰 때 `games/_template.md`를 복사해 `games/<game-slug>.md`를 만든다.
 - slug는 영문 소문자와 하이픈: `tale-of-immortal`, `spt-tarkov`, `supreme-ruler-2030`.
 - 게임별 문서에는 사실(빌드, 경로, 모드 방식, 알려진 문제)만 적고, 규칙은 적지 않는다. 규칙이 필요하면 이 문서에 추가한다.
+
+## 9. git 브랜치
+
+- `main`과 `develop`에 직접 커밋하지 않는다. `develop`에서 `feat/*`·`fix/*`·`docs/*`·`chore/*` 브랜치를 만들어 작업하고, 시험이 통과하면 `develop`에 `--no-ff`로 병합한다.
+- `main`은 릴리스 때 `develop`에서만 병합한다.
+- 이 저장소는 원격이 없어 푸시·PR 없이 로컬 병합까지만 한다.

@@ -11,7 +11,7 @@ Dec 01, 2026 · @claude
 | 1 | 인계·작업 문서 확인 | 완료 | 설치본과 생성기 출력 34개 일치, 시험 40/40을 시작 기준으로 삼음 |
 | 2 | 전부 재검수 | 완료 | 3절 |
 | 2-1 | 전체 코드 리팩토링 | 완료 | 2절. 출력 바이트 동일 |
-| 2-2 | Antigravity 화면 리뷰 | 완료 | `antigravity/` 리뷰 전문 3개 |
+| 2-2 | Antigravity 화면 리뷰 | 완료 | `antigravity/` 리뷰 전문 3개(뒤에 DFES 2개 추가, `DFES_05_RECHECK.md`) |
 | 2-2-1·2 | 화면·버튼·입력칸·아이콘 개선 | 완료 | 4절. 51개 화면, 아이콘 64개 |
 | 3 | 전체 게임 내 시험 | 완료(못 본 화면은 7절) | 6절 |
 | 4 | 검수 상태 문서 | 완료 | 이 문서 |
@@ -24,7 +24,7 @@ Dec 01, 2026 · @claude
 | `tools/pctf/core_patch.py` 하나 | `core_patch.py`(조립) + `pctf_const`·`pctf_ui`·`pctf_scripts`·`pctf_screens` | 출력 txt 바이트 동일 |
 | `tools/wbmerge/oso_patch.py` 하나 | `oso_patch.py`(조립·본부·설정) + `oso_const`·`oso_ui`·`oso_scripts`·`oso_screens` | 같음 |
 | `omcs_probe5~12`의 같은 코드 | `omcs_probe_kit.py` | 같음 |
-| 단계를 손으로 이어 실행 | `chain.py <새 폴더> [--compare <txt 폴더>]` | 8b~17단계와 시험 입력(`base15`·`base16`)을 약 1분에 생성 |
+| 단계를 손으로 이어 실행 | `chain.py <새 폴더> [--compare <txt 폴더>]` | 8b~18단계와 시험 입력(`base15`·`base16`)을 약 1분에 생성 |
 
 ## 3. 코드 검수 판정
 
@@ -120,6 +120,8 @@ rv7의 전체 시험은 16/40이었다. group·growth 24건은 시험이 도는 
 
 ## 후속 작업
 
+- `../oso/OSO_18_EXPORT_IMPORT.md`: 기사단 성채 내보내기/가져오기(2026-12-02)
+- `../dfes/DFES_05_RECHECK.md`: 중립 세력 국가화 재검수(2026-12-02)
 - `FIREARM_2026-12-02.md`: PCTF·OMCS 화기 숙련, PCTF 복제 능력치 수정, OMCS 지휘관 상세 숙련 표시(2026-12-02)
 
 ## 출처

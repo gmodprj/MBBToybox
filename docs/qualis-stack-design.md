@@ -223,7 +223,7 @@ Velkaressia 세이브 `sg02` → 시험 세이브 `sg04`, 세션 「Pandol to Co
 
 | 항목 | 결과 |
 | --- | --- |
-| 시험 빌드 | `pwsh -File toolsuild_complete.ps1 -Dst build\qst_full` 1~15단계 성공(로그 `build\qst_full_build.log`). 14단계 FIX-4 표식 `#1774`(설치본과 같음), 15단계 치환 수는 W2·W3와 같음 |
+| 시험 빌드 | `pwsh -File tools\build_complete.ps1 -Dst build\qst_full` 1~15단계 성공(로그 `build\qst_full_build.log`). 14단계 FIX-4 표식 `#1774`(설치본과 같음), 15단계 치환 수는 W2·W3와 같음 |
 | 설치본과 차이 | `overlay.py compare`: 변경 10(txt 8 + `languages\en·ko\item_kinds.csv`), 시험 빌드에만 0, 설치본에만 2(`.omc/state/last-tool-error.json` 2개, 다른 도구가 남긴 상태 파일이라 그대로 둠). 보석 주머니 밖의 차이 없음 |
 | 백업 | `backup\qgp_install_2026-11-28`: 바뀐 설치본 파일 10개(해시 확인), 세이브 sg00~sg04와 해시 목록 |
 | 설치 | 바뀐 10개만 복사 → 다시 compare 변경 0, 설치본 `validate.py` 오류 0 |

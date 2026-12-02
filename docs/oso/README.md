@@ -48,7 +48,7 @@ Nov 29, 2026 · @claude
 | `tools/wbmerge/oso_patch.py` | 빌드 16단계 생성기(`build_complete.ps1`, `-NoOso`로 생략) |
 | `tools/wbmerge/oso.json` | 밸런스 기본값(`OSO_01` 15절, A18·A33). 게임 안 설정의 기본값이기도 함(`OSO_14`) |
 | `tools/wbmerge/oso_layout.json` | 변수 배치 고정(base 2000, 세이브 호환. 끝에만 더함) |
-| `tools/wbmerge/test_oso.py` | 단위 시험(항등·validate·해석기·오류 경우). 기본 입력 `build\rv11\base15`(15단계 출력, `chain.py`가 만듦) |
+| `tools/wbmerge/test_oso.py` | 단위 시험(항등·validate·해석기·오류 경우). 기본 입력 `build\fa4\base15`(15단계 출력, `chain.py`가 만듦) |
 | `tools/wbmerge/oso_const.py`·`oso_ui.py`·`oso_scripts.py`·`oso_screens.py` | 나눈 생성기(2026-12-01). 조립은 `oso_patch.py` |
 | `tools/wbmerge/oso_build_probe.py` | 시설 단계별 건설 시험용 임시 선택지 |
 | `tools/wbmerge/oso_probe.py` | 게임 내 시험용 임시 선택지(설치본에 잠시 덮고 끝나면 되돌림) |
