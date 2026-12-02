@@ -113,7 +113,7 @@ class VM:
     def reset(self):
         self.vars, self.regs, self.strs = {}, {}, {}
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
-        self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None
+        self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None; self.fpm = 1000
         self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
         self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
@@ -533,13 +533,14 @@ class VM:
             elif n in ('position_set_x', 'position_set_y'):
                 self.posreg[(v(0), n[-1])] = v(1)
             elif n == 'overlay_set_position':
-                self.ovpos[v(0)] = (self.posreg[(v(1), 'x')], self.posreg[(v(1), 'y')])
+                self.ovpos[v(0)] = (self.posreg[(v(1), 'x')] * 1000 // self.fpm, self.posreg[(v(1), 'y')] * 1000 // self.fpm)  # 고정 소수점 배율 반영
             elif n == 'overlay_set_color':
                 self.ovcol[v(0)] = v(1)
             elif n == 'overlay_set_size':
-                self.ovsize[v(0)] = (self.posreg[(v(1), 'x')], self.posreg[(v(1), 'y')])
-            elif n in ('set_fixed_point_multiplier',
-                       'set_background_mesh', 'store_encountered_party', 'check_quest_active', 'overlay_set_alpha'):
+                self.ovsize[v(0)] = (self.posreg[(v(1), 'x')] * 1000 // self.fpm, self.posreg[(v(1), 'y')] * 1000 // self.fpm)
+            elif n == 'set_fixed_point_multiplier':
+                self.fpm = v(0)
+            elif n in ('set_background_mesh', 'store_encountered_party', 'check_quest_active', 'overlay_set_alpha'):
                 pass
             elif self.extra(n, a, v, loc):
                 pass
