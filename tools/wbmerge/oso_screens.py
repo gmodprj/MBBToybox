@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from oso_const import *  # noqa: E402,F401,F403
 from oso_ui import *  # noqa: E402,F401,F403
 from oso_scripts import *  # noqa: E402,F401,F403
+import oso_orders as OD  # noqa: E402
 
 
 def cfg_presentation(P, mesh, text, place, keep):
@@ -506,12 +507,12 @@ def p5_presentation(cfg, mesh, text, place, keep):
             *rule(mesh, place, 50, 592, 900),
             *card(mesh, place, 442, 118, 508, 460),
             *rule(mesh, place, 462, 488, 468),
-            *[x for i, f in enumerate(FACILITIES, 1) for x in ('try_begin', f'eq oso_fc_sel {i}', *icon(mesh, place, f, 466, 498, 72), 'end_try')],
+            *[x for i, f in enumerate(FACILITIES, 1) for x in ('try_begin', f'eq oso_fc_sel {i}', *icon(mesh, place, FAC_ICON.get(f, f), 466, 498, 72), 'end_try')],
             # 시설 줄
             *[x for i, f in enumerate(FACILITIES, 1) for x in (
                 f'call_script oso_fac_info {i}', f'str_store_string 1 qstr_oso_fn_{f}', 'assign :l2 reg0', 'assign :l3 reg1', *gname(':l2', 2),
                 'assign reg1 :l2', 'assign reg2 :l3',
-                *row('fc_row', 's', 546 - 39 * (i - 1), sl(rk(i)), [f'eq oso_fc_sel {i}']))],
+                *row('fc_row', 's', 546 - FC_ROW_P * (i - 1), sl(rk(i)), [f'eq oso_fc_sel {i}']))],
             # 상세
             'call_script oso_fac_info oso_fc_sel', *[f'assign :l{10 + j} reg{j}' for j in range(8)],
             *fname('oso_fc_sel', 1), *gname(':l10', 2), 'assign reg1 :l10', *text('fc_sel', 534, 522),
@@ -575,7 +576,7 @@ def p3_presentation(cfg, mesh, text, place, keep):
                'assign reg1 reg35', 'assign reg2 reg36', 'assign reg3 reg38', 'assign reg4 reg37', 'assign reg5 reg39', 'overlay_set_text :l6 qstr_oso_pm_conv_plan', 'end_try']
     clamp = lambda maxv: [f'val_min {maxv} {QTY_MAX}', 'try_begin', f'ge {maxv} 1', f'store_add :l16 {maxv} 1', 'val_clamp oso_pm_qty 1 :l16', ELSE,  # noqa: E731
                           'assign oso_pm_qty 0', 'end_try']
-    load = [*head('pm_title'), *reset([sl(k) for k in range(0, 31)] + [ok_s, cancel_s]),
+    load = [*head('pm_title', True), *reset([sl(k) for k in range(0, 31)] + [ok_s, cancel_s]), *OD.sel_head(mesh, text, place),
             'troop_get_slot :l1 trp_player 7', 'troop_get_slot :l2 trp_player 156', 'val_sub :l1 :l2', 'val_max :l1 0', 'assign reg1 :l1',
             *text('pm_renown', 430, 640), 'call_script qgp_count', 'assign reg1 reg0', *text('pm_gems', 725, 640),
             'call_script oso_lines :l22',
@@ -662,6 +663,7 @@ def p3_presentation(cfg, mesh, text, place, keep):
           *on(sl(16), ['call_script oso_pm_plan 6', me]),
           *on(sl(17), [f'start_presentation {HQ}']),
           *[x for i in range(LINE_MAX) for x in on(sl(20 + i), [f'assign oso_pm_row {i}', 'assign oso_pm_qty 1', me])],
+          *OD.sel_event(me),
           ELSE,
           *on(ok_s, ['try_begin', 'eq oso_confirm 4', 'call_script oso_convert_do',
                      ELSE, 'eq oso_confirm 5', 'call_script oso_line_do oso_pm_row oso_pm_qty',
@@ -687,7 +689,7 @@ def p2_presentations(cfg, mesh, text, place, keep):
     ar_set = lambda k, lo, hi: [f'assign oso_ar_{k} :l1', f'val_clamp oso_ar_{k} {lo} {hi}', *ar_regs, 'str_store_string 1 qstr_oso_ar_state',  # noqa: E731
                                 f'troop_get_slot :l6 {STORE} {UI_SLOT + 57}', 'overlay_set_text :l6 1']
     sel = lambda v, k: ['try_begin', f'eq oso_{v} {k}', 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try']  # noqa: E731
-    rc = [*head('rc_title'), *reset(list(range(40, 60)) + [ok_s, cancel_s]),
+    rc = [*head('rc_title', True), *reset(list(range(40, 60)) + [ok_s, cancel_s]), *OD.sel_head(mesh, text, place),
           'call_script oso_recruit_calc', 'assign :l10 reg10', 'assign :l11 reg11', 'assign :l12 reg12', 'assign :l13 reg13',
           'assign :l14 reg14', 'assign :l15 reg15', f'val_min :l14 {QTY_MAX}',
           'try_begin', 'ge :l14 1', 'store_add :l16 :l14 1', 'val_clamp oso_rc_qty 1 :l16', ELSE, 'assign oso_rc_qty 0', 'end_try',
@@ -699,16 +701,20 @@ def p2_presentations(cfg, mesh, text, place, keep):
           *rule(mesh, place, 500, 576, 2, 40),
           *card(mesh, place, 50, 388, 900, 174),
           'call_script oso_garrison_wage', 'try_begin', 'eq reg1 0', *card(mesh, place, 50, 102, 900, 176), ELSE, *card(mesh, place, 50, 138, 900, 140), 'end_try',
-          *gbutton('rc_knight', 148, 576, 40, 175, 40), *sel('rc_troop', 0), *gbutton('rc_sergeant', 342, 576, 41, 175, 40), *sel('rc_troop', 1),
+          *gbutton('rc_knight', 112, 576, 40, 140, 40), *sel('rc_troop', 0), *gbutton('rc_sergeant', 266, 576, 41, 140, 40), *sel('rc_troop', 1),
+          *gbutton('rc_noble', 420, 576, 59, 140, 40), *sel('rc_troop', 2),
           *gbutton('rc_party', 658, 576, 42, 175, 40), *sel('rc_dest', 0), *gbutton('rc_garrison', 852, 576, 43, 175, 40), *sel('rc_dest', 1),
           'store_character_level :l17 :l10', 'str_store_troop_name 1 :l10', 'assign reg1 :l17', *text('rc_troop', 70, 526),
           'assign reg1 :l11', 'assign reg2 :l12', f'assign reg3 {mk}', 'try_begin', 'eq oso_rc_troop 1', f'assign reg3 {ms}', 'end_try',
-          *text('rc_wage', 70, 496),
+          'try_begin', 'eq oso_rc_troop 2', *text('rc_nb_price', 70, 496),
+          'assign reg1 oso_nb_pool', f'store_mul reg2 oso_lv_training {cfg["orders"]["noble_week_per_level"]}', f'store_mul reg3 oso_lv_training {cfg["orders"]["noble_cap_per_level"]}',
+          *text('rc_nb_pool', 70, 466),
+          ELSE, *text('rc_wage', 70, 496),
           'str_store_troop_name 2 :l20', 'try_begin', 'eq oso_rc_troop 1', 'str_store_troop_name 2 :l21', 'end_try',
-          *text('rc_path', 70, 466),
+          *text('rc_path', 70, 466), 'end_try',
           'assign reg1 :l13', 'try_begin', 'eq oso_rc_dest 0', *text('rc_to_party', 70, 436), ELSE, *text('rc_to_garrison', 70, 436), 'end_try',
           'assign reg1 :l14', 'try_begin', 'eq :l15 1', *text('rc_max_funds', 70, 406),
-          ELSE, 'eq :l15 2', *text('rc_max_party', 70, 406), ELSE, *text('rc_max_garrison', 70, 406), 'end_try',
+          ELSE, 'eq :l15 2', *text('rc_max_party', 70, 406), ELSE, 'eq :l15 4', *text('rc_max_noble', 70, 406), ELSE, *text('rc_max_garrison', 70, 406), 'end_try',
           'try_begin', 'ge :l14 1',
           *text('rc_qty', 70, 340), *num(1, None, 135, 340, 44, 'oso_rc_qty', 110),
           *[x for i, q in enumerate(QTYS) for x in tbutton(f'qty_{q}', 268 + 82 * i, 340, 45 + i, 72)],
@@ -736,7 +742,7 @@ def p2_presentations(cfg, mesh, text, place, keep):
               'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
     rc_ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
              'try_begin', 'eq oso_confirm 0',
-             *on(40, ['assign oso_rc_troop 0', me]), *on(41, ['assign oso_rc_troop 1', me]),
+             *on(40, ['assign oso_rc_troop 0', me]), *on(41, ['assign oso_rc_troop 1', me]), *on(59, ['assign oso_rc_troop 2', me]), *OD.sel_event(me),
              *on(42, ['assign oso_rc_dest 0', me]), *on(43, ['assign oso_rc_dest 1', me]),
              *on_num(44, 1, QTY_MAX + 1, 'oso_rc_qty', [
                  'assign oso_rc_qty :l1', 'call_script oso_recruit_calc', 'assign :l11 reg11', 'assign :l12 reg12', 'val_min oso_rc_qty reg14',

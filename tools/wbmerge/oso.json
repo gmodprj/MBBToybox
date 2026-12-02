@@ -28,9 +28,12 @@
   "warhq": {"start": 0, "max": 5, "cost": {"1": 20000, "2": 50000, "3": 100000, "4": 180000, "5": 300000},
             "days": {"1": 7, "2": 10, "3": 14, "4": 20, "5": 30}, "upkeep_per_level": 800, "_note": "P24 군사 본부(A116): 등급 = 모집할 수 있는 지휘관 계급"},
   "quarters": {"start": 0, "max": 3, "cost": {"1": 30000, "2": 60000, "3": 120000}, "days": {"1": 10, "2": 15, "3": 20}, "upkeep_per_level": 400,
-               "wage_pct": 10, "loyalty": 1, "xp_pct": 10, "_note": "P24 지휘관 숙소(A116), 효과는 등급당"}
+               "wage_pct": 10, "loyalty": 1, "xp_pct": 10, "_note": "P24 지휘관 숙소(A116), 효과는 등급당"},
+  "cko": {"start": 0, "max": 1, "cost": {"1": 20000}, "days": {"1": 7}, "upkeep_per_level": 0, "_note": "OSO_19 개인 기사단 지부(A127), 건설 조건은 orders.cko_honor·cko_gems"}
  },
  "cancel_refund_pct": 50,
+ "orders": {"_note": "OSO_19(A125~A128) 다른 기사단 모집·승급, 귀족 신병, 개인 기사단 지부, 전투력 강화",
+            "noble_price": 500, "noble_week_per_level": 2, "noble_cap_per_level": 10, "cko_honor": 30, "cko_gems": 1},
  "auto_promote": {"default_on": 0, "per_day": 20, "cost_cap": 5000},
  "auto_recruit": {"_note": "P15 자동 보충(A78) 기본값. 켜기·목표는 세이브마다", "target": 400, "per_day": 10, "min_funds": 10000},
  "log_size": 30,

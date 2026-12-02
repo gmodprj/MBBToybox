@@ -198,6 +198,22 @@
   "oso_c_quarters_wage",
   "oso_c_quarters_loyal",
   "oso_c_quarters_xpp",
-  "oso_ei_done"
+  "oso_ei_done",
+  "oso_ord_sel",
+  "oso_nb_pool",
+  "oso_lv_cko",
+  "oso_od_tab",
+  "oso_od_row",
+  "oso_ck_troop",
+  "oso_ck_cat",
+  "oso_ck_eq",
+  "oso_c_cko_cost1",
+  "oso_c_cko_days1",
+  "oso_c_cko_upkeep",
+  "oso_c_cko_honor",
+  "oso_c_cko_gems",
+  "oso_c_nb_price",
+  "oso_c_nb_week",
+  "oso_c_nb_cap"
  ]
 }

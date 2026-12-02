@@ -47,7 +47,7 @@ for k, x in enumerate(L):
         bad.append(f'{name}: 빠진 아이콘 {miss}')
     if any(i[0] not in ui_icons.NAMES for i in icons):
         bad.append(f'{name}: 없는 아이콘')
-if n != 52:   # 2026-12-02 OSO_18 prsnt_oso_eximp 추가로 51 -> 52
-    bad.append(f'화면 수 {n} != 52')
+if n != 53:   # 2026-12-02 OSO_18 prsnt_oso_eximp 51 -> 52, OSO_19 prsnt_oso_orders 52 -> 53
+    bad.append(f'화면 수 {n} != 53')
 print('\n'.join('  실패: ' + b for b in bad)); print(f'화면 {n}개, 쓴 그림 {len(used)}/{len(ui_icons.NAMES)}, 안 쓴 것 {sorted(set(ui_icons.NAMES) - used)}')
 print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(1 if bad else 0)

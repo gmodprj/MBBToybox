@@ -68,10 +68,10 @@ def ui_kit(mesh, text, place, keep):
     def reset(slots):
         return [f'troop_set_slot {STORE} {UI_SLOT + k} -1' for k in slots]
 
-    def head(title):
-        # 사용 불가면 닫는다. :l20·:l21 = 변환 원본(기사·하사관), :l22·:l23 = 기사·하사관
+    def head(title, pick=False):
+        # 사용 불가면 닫는다. :l20·:l21 = 변환 원본(기사·하사관), :l22·:l23 = 기사·하사관. pick: 모집소·승급소는 고른 기사단(OSO_19)
         return ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
-                'call_script oso_validate 1', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
+                'call_script oso_validate 1', *(['call_script oso_ord_pick'] if pick else []), 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
                 'assign :l20 reg4', 'assign :l21 reg5', 'assign :l22 reg1', 'assign :l23 reg2',
                 *frame(mesh, place, TITLE_ICON[title]), *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
 
