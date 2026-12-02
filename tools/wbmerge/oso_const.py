@@ -19,7 +19,7 @@ DEF_LAYOUT = os.path.join(HERE, 'oso_layout.json')
 BASE_DEFAULT = 2000
 VERSION = 3                    # 2 = P7 자동 승급 기본값, 3 = P15 자동 보충 기본값(oso_init 분기)
 FACILITIES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin', 'infirmary', 'command', 'armory',
-              'warhq', 'quarters']   # 의무실 A33, 지휘부 A53(P11), 무기고 A86(P17), 군사 본부·지휘관 숙소 A116(P24)
+              'warhq', 'quarters', 'cko']   # 의무실 A33, 지휘부 A53(P11), 무기고 A86(P17), 군사 본부·지휘관 숙소 A116(P24), 개인 기사단 지부 A127(OSO_19)
 # 변수 순서 = 세이브 번호(oso_layout.json). 새 변수는 끝에만 더한다
 VARS = (['oso_version', 'oso_off', 'oso_funds', 'oso_last_day', 'oso_suspended']
         + [f'oso_lv_{f}' for f in FACILITIES[:7]] + ['oso_ui_open']                                     # P1
@@ -46,7 +46,8 @@ OPATROL = 'prsnt_oso_orderpatrol'
 REPORT = 'prsnt_oso_report'
 STOCK = 'prsnt_oso_stock'
 EIMP = 'prsnt_oso_eximp'          # 성채 내보내기·가져오기(OSO_18)
-NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP]
+ORDERS = 'prsnt_oso_orders'       # 기사단(OSO_19, oso_orders.PRSNT)
+NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS]
 NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw',
                'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
@@ -65,10 +66,12 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_trainer', 'oso_op_weight',
                'oso_stock_class', 'oso_stock_price', 'oso_stock_count', 'oso_stock_sell', 'oso_stock_put', 'oso_op_xover', 'oso_op_xset',                          # P17
                'oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs',
-               'oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import']                               # OSO_18                                                                                  # P19
-EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines'}   # 빌드 때 원본·자료에서 만드는 스크립트
+               'oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import',
+               'oso_ord_list', 'oso_ord_ok', 'oso_ord_pick', 'oso_ord_next', 'oso_nb_troop', 'oso_nb_week',                                    # OSO_19(oso_orders.SCRIPTS)
+               'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove', 'oso_ck_setcat', 'oso_ck_open', 'oso_ck_back']                               # OSO_18                                                                                  # P19
+EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines', 'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
-         'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT, 'eximp': EIMP}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
+         'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT, 'eximp': EIMP, 'orders': ORDERS}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
 WAGE_SRC = 'game_get_troop_wage'
 # 원본 주급 공식 구간에 허용하는 연산(값 계산·조회만). 다른 연산이 섞이면 생성기가 멈춘다
 WAGE_OPS = {'try_begin', 'else_try_begin', 'end_try', 'eq', 'gt', 'ge', 'is_between', 'assign', 'store_character_level', 'val_add', 'val_mul',
@@ -81,7 +84,7 @@ LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_g
              'op_refuge': 26, 'auto_recruit': 27, 'shop': 28, 'sell': 29, 'op_xend': 30,
              'cmd_recruit': 31, 'cmd_disband': 32, 'cmd_order': 33, 'cmd_settle': 34, 'cmd_rank': 35, 'cmd_lord': 36, 'cmd_loyal': 37, 'cmd_retire': 38, 'bg_in': 39, 'bg_out': 40,
              'army_new': 41, 'army_fill': 42, 'army_unpaid': 43, 'cmd_escape': 44,
-             'ei_out': 45, 'ei_in': 46}   # P24: OMCS(17단계)가 쓰는 종류
+             'ei_out': 45, 'ei_in': 46, 'noble': 47, 'improve': 48, 'ck_order': 49}   # P24: OMCS(17단계)가 쓰는 종류
 # P6 주간 정산: 게임 날짜가 7의 배수가 될 때마다(A38). 정지 중 교환 화면은 연 때 인원(+1, 0 = 기록 없음)을 슬롯에 두고 그만큼만 허용(A39)
 WEEK_DAYS = 7
 PRE_EXCHANGE_SLOT = 281
@@ -140,7 +143,7 @@ STOCK_NAMES = ['무기', '방어구', '말', '식량', '기타']
 GEM, POUCH = 'itm_qualis', 'itm_qualis_pouch'
 # P17 원정(A88): 순찰대 기록 칸 14 기간(일), 15 끝 시각(0 = 출동할 때 정함), 16 목표 도시·성
 F_XDAYS, F_XEND, F_XC = 14, 15, 16
-CATS = [('force', '병력', ('recruit', 'promote', 'garrison', 'training')), ('build', '시설', ('facility',)), ('money', '재정', ('finance', 'report', 'eximp')),
+CATS = [('force', '병력', ('recruit', 'promote', 'garrison', 'training', 'orders')), ('build', '시설', ('facility',)), ('money', '재정', ('finance', 'report', 'eximp')),
         ('supplies', '군수', ('storage', 'stable', 'supply', 'armory')), ('scout', '순찰', ('patrol', 'opatrol'))]
 WAR_UI = HQ_CAT_UI + len(CATS)     # P24 여섯째 대분류 '군사 지휘'(슬롯 27): oso_open_omcs를 부른다. 17단계가 이 스크립트를 바꾼다
 REP_UI, REP_PAGE, REP_ROWS = 860, 467, 15     # P9 보고서: 오버레이 860~862, 쪽 번호
@@ -159,7 +162,9 @@ RAIDER_FACS = ['fac_outlaws', 'fac_deserters', 'fac_mountain_bandits', 'fac_fore
 # P5 시설: 화면 이름(시설 번호 1~8 = FACILITIES 순서), 등급 명칭(명세 12절), 매일 처리 단순 트리거
 FAC_NAMES = {'barracks': '병영', 'training': '훈련장', 'school': '기사단 학교', 'storage': '창고', 'stable': '마구간', 'supply': '보급창고',
              'admin': '행정청', 'infirmary': '의무실', 'command': '지휘부', 'armory': '무기고',
-             'warhq': '군사 본부', 'quarters': '지휘관 숙소'}
+             'warhq': '군사 본부', 'quarters': '지휘관 숙소', 'cko': '개인 기사단 지부'}
+FAC_ICON = {'cko': 'order'}      # 시설 아이콘 이름이 시설 키와 다른 것(OSO_19)
+FC_ROW_P = 37                    # 시설 줄 간격(13줄, OSO_19 전에는 39)
 GRADE_NAMES = ['미건설', '기본', '확장', '발전', '전문화', '최고급']
 CMD_RANKS = ['평기사', '기사대장', '고위기사', '군단장', '총사령관']      # OMCS 지휘관 계급(군사 본부 등급 1~5)
 DAILY_HOURS = 24
@@ -208,7 +213,7 @@ ELSE = 'else_try_begin'
 TF_CENTER, TF_LEFT, TF_OUTLINE = 16, 0, 65536
 FEATURES = [('recruit', '모집소'), ('promote', '승급소'), ('garrison', '주둔군'), ('training', '훈련'), ('facility', '시설'),
             ('finance', '재정'), ('storage', '창고'), ('stable', '마구간'), ('supply', '보급'), ('patrol', '관리인 순찰대'), ('report', '보고서'),
-            ('opatrol', '기사단 순찰대'), ('armory', '무기고'), ('eximp', '내보내기/가져오기')]
+            ('opatrol', '기사단 순찰대'), ('armory', '무기고'), ('eximp', '내보내기/가져오기'), ('orders', '기사단')]
 TEXTS = [
     ('opt_hq', '기사단 본부'),
     ('opt_garrison', '주둔군 관리 ({reg1}/{reg2})'),
@@ -465,7 +470,7 @@ TEXTS = [
     ('fn_cf_zero', '옮길 금액이 없습니다.'),
     ('fn_done_in', '기사단 자금에 {reg1} 디나르를 입금했습니다.'),
     ('fn_done_out', '기사단 자금에서 {reg1} 디나르를 인출했습니다.'),
-] + [(f'f_{k}', v) for k, v in FEATURES if k != 'eximp'] + [(f'fn_{f}', FAC_NAMES[f]) for f in FACILITIES] + \
+] + [(f'f_{k}', v) for k, v in FEATURES if k not in ('eximp', 'orders')] + [(f'fn_{f}', FAC_NAMES[f]) for f in FACILITIES if f != 'cko'] + \
     [(f'grade_{i}', g) for i, g in enumerate(GRADE_NAMES)] + [(f'amt_{a}', f'{a:,}') for a in AMOUNTS] + [(f'qty_{q}', str(q)) for q in QTYS]
 
 # P19·P20에서 더한 문구. 문구 번호가 밀리지 않게 목록 맨 끝(설정 문구 뒤)에 둔다
@@ -566,6 +571,13 @@ def make_params(cfg):
                                       ('npc_pct', 'npc', 0, 100, '담당자 훈련 스킬 1당 경험치 +%')):
             if k in d:
                 put(d, k, f'{f}_{key}', lo, hi, label, pg)
+    od = rc['orders']; pg = FACILITIES.index('cko') + 1      # OSO_19: 개인 기사단 지부 쪽에 함께
+    for k, key, lo, hi, label in (('cko_honor', 'cko_honor', -100, 1000, '지부 건설 조건: 명예 n 이상'),
+                                  ('cko_gems', 'cko_gems', 0, 100, '지부 건설 조건: 쿠알리스 보석 n개'),
+                                  ('noble_price', 'nb_price', 0, 1000000, '귀족 신병 1명 모집가 (디나르)'),
+                                  ('noble_week_per_level', 'nb_week', 0, 1000, '귀족 신병: 등급당 주간 증가'),
+                                  ('noble_cap_per_level', 'nb_cap', 0, 10000, '귀족 신병: 등급당 최대 인원')):
+        put(od, k, key, lo, hi, label, pg)
     op = rc['order_patrol']; pg = len(FACILITIES) + 1
     for k, key, lo, hi, label in (('upkeep_pct', 'op_upkeep', 0, 500, '주간 운영비 (병력 주급 합의 %)'),
                                   ('size', 'op_size', 1, 500, ''), ('knight_pct', 'op_kpct', 0, 100, ''),   # P12부터 쓰지 않음(변수 번호만 유지, 화면에 없음)

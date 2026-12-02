@@ -78,18 +78,23 @@ def p2_scripts(cfg):
         log += ['val_add :l5 1', f'troop_set_slot {STORE} :l5 :l{j}']
     log += ['val_add :l4 1', f'troop_set_slot {STORE} {LOG_SLOT} :l4']
     # 모집 계산 -> reg10 병종, reg11 주급, reg12 1명 가격, reg13 빈 자리, reg14 최대, reg15 제한 사유(1 자금, 2 부대, 3 주둔 한도)
-    calc = ['call_script oso_validate 0', 'assign :l0 reg1', 'try_begin', 'eq oso_rc_troop 1', 'assign :l0 reg2', 'end_try',
+    # OSO_19: oso_ord_pick(고른 기사단), 병종 2 = 귀족 신병(값 고정, 요새 인원까지, 제한 사유 4)
+    calc = ['call_script oso_validate 0', 'call_script oso_ord_pick', 'assign :l0 reg1', 'try_begin', 'eq oso_rc_troop 1', 'assign :l0 reg2', 'end_try',
+            'try_begin', 'eq oso_rc_troop 2', 'call_script oso_nb_troop', 'assign :l0 reg0', 'end_try',
             'call_script oso_troop_wage :l0', 'assign :l1 reg0',
             f'store_mul :l2 :l1 {mk}', 'try_begin', 'eq oso_rc_troop 1', f'store_mul :l2 :l1 {ms}', 'end_try',
+            'try_begin', 'eq oso_rc_troop 2', f'assign :l2 {cfg["orders"]["noble_price"]}', 'end_try',
             'try_begin', 'eq oso_rc_dest 0', 'party_get_free_companions_capacity :l3 p_main_party', 'assign :l7 2',
             ELSE, 'call_script oso_garrison_limit', f'party_get_num_companions :l4 {SH}', 'store_sub :l3 reg0 :l4', 'assign :l7 3', 'end_try',
             'val_max :l3 0', 'assign :l5 0', 'try_begin', 'gt :l2 0', 'store_div :l5 oso_funds :l2', 'end_try',
             'assign :l6 :l3', 'try_begin', 'ge :l3 :l5', 'assign :l6 :l5', 'assign :l7 1', 'end_try',
+            'try_begin', 'eq oso_rc_troop 2', 'gt :l6 oso_nb_pool', 'assign :l6 oso_nb_pool', 'assign :l7 4', 'end_try', 'val_max :l6 0',
             'assign reg10 :l0', 'assign reg11 :l1', 'assign reg12 :l2', 'assign reg13 :l3', 'assign reg14 :l6', 'assign reg15 :l7']
     do = ['call_script oso_recruit_calc', 'assign :l0 oso_rc_qty', 'assign :l1 reg10', 'assign :l2 reg12', 'assign :l3 reg14', 'assign :l9 0',
           'try_begin', 'ge :l0 1', 'ge :l3 :l0', 'store_mul :l4 :l2 :l0', 'ge oso_funds :l4',
           'val_sub oso_funds :l4', 'val_add oso_wk_out :l4',
           'try_begin', 'eq oso_rc_dest 0', 'party_add_members p_main_party :l1 :l0', ELSE, f'party_add_members {SH} :l1 :l0', 'end_try',
+          'try_begin', 'eq oso_rc_troop 2', 'val_sub oso_nb_pool :l0', 'val_max oso_nb_pool 0', 'end_try',
           f'call_script oso_log {LOG_KINDS["recruit"]} :l1 :l0 :l4',
           'str_store_troop_name 1 :l1', 'assign reg1 :l0', 'assign reg2 :l4', 'display_message qstr_oso_rc_done 4474111', 'assign :l9 1',
           'end_try',
@@ -151,7 +156,7 @@ def p3_scripts(cfg):
     party = ['assign :l6 p_main_party', 'try_begin', 'eq oso_pm_party 1', f'assign :l6 {SH}', 'end_try']
     # 변환 계획 → reg30 원본, reg31 결과, reg32 건강, reg33 1명 명성, reg34 보석 1개 인원, reg35 쓸 보석, reg36 보석 인원,
     # reg37 명성 인원, reg38 쓸 명성, reg39 미실행, reg40 수량, reg41 가용 명성, reg42 보석 보유, reg43 부대
-    plan = ['call_script oso_validate 1', 'assign :l0 reg1', 'assign :l1 reg2', 'assign :l2 reg4', 'assign :l3 reg5',
+    plan = ['call_script oso_validate 1', 'call_script oso_ord_pick', 'assign :l0 reg1', 'assign :l1 reg2', 'assign :l2 reg4', 'assign :l3 reg5',
             'assign :l4 :l2', 'assign :l5 :l0', 'try_begin', 'eq oso_pm_row 1', 'assign :l4 :l3', 'assign :l5 :l1', 'end_try', *party,
             'call_script oso_healthy :l6 :l4', 'assign :l7 reg0',
             'call_script oso_convert_cost :l0', 'assign :l8 reg2', 'try_begin', 'eq oso_pm_row 1', 'assign :l8 reg3', 'end_try',
@@ -206,7 +211,7 @@ def p3_scripts(cfg):
             'end_try', 'assign reg0 :l1', 'assign reg1 :l2']
     # P15 하사관 → 기사(A77) → reg30 하사관, reg31 기사, reg32 건강, reg33 1명 비용(모집가 차액, 1 이상), reg34 최대
     mk, ms = cfg['recruit']['wage_mul_knight'], cfg['recruit']['wage_mul_sergeant']
-    qplan = ['call_script oso_validate 0', 'assign :l0 reg1', 'assign :l1 reg2', *party,
+    qplan = ['call_script oso_validate 0', 'call_script oso_ord_pick', 'assign :l0 reg1', 'assign :l1 reg2', *party,
              'call_script oso_healthy :l6 :l1', 'assign :l7 reg0',
              'call_script oso_troop_wage :l0', f'store_mul :l2 reg0 {mk}', 'call_script oso_troop_wage :l1', f'store_mul :l3 reg0 {ms}',
              'val_sub :l2 :l3', 'val_max :l2 1', 'store_div :l4 oso_funds :l2', 'val_min :l4 :l7', 'val_max :l4 0',
@@ -987,23 +992,35 @@ def p3_extract(out, sb, N, kinds, cfg):
         for u in d['up']:
             if u:
                 parents.setdefault(u, []).append(i)
-    lines = {}
-    for k, (sk, ss) in src.items():
-        S_ = set()
-        for st in {sk, ss}:
-            S_.add(st); stack = [st]; depth = {st: 0}
-            while stack:
-                x = stack.pop()
-                if depth[x] >= 10:
-                    continue
-                for p_ in parents.get(x, []):
-                    if p_ not in S_ and info[p_]['fac'] == info[st]['fac'] and not info[p_]['flags'] & 16:
-                        S_.add(p_); depth[p_] = depth[x] + 1; stack.append(p_)
-        edges = sorted({(f, t) for f in S_ for t in info[f]['up'] if t and t in S_ and t != f}, key=lambda e: (-info[e[0]]['lv'], e))
-        bad = [T[i] for i in S_ if any(a_ <= i < b_ for a_, b_ in PCTF_RANGES)]
-        if bad:
-            raise PortError(f'{T[k]} 원본 계열에 PCTF 비용 범위 병종: {bad}')
-        if len(edges) > LINE_MAX:
-            raise PortError(f'{T[k]} 원본 계열 단계 {len(edges)}개 > 화면 {LINE_MAX}줄')
-        lines[k] = edges
+    lines = {k: line_edges(info, parents, sk, ss, T, T[k]) for k, (sk, ss) in src.items()}
     return conv, upc, src, lines, info
+
+
+def troop_parents(info):
+    parents = {}
+    for i, d in info.items():
+        for u in d['up']:
+            if u:
+                parents.setdefault(u, []).append(i)
+    return parents
+
+
+def line_edges(info, parents, sk, ss, T, who):
+    """변환 원본 두 병종(sk, ss)에서 거슬러 올라간 원본 계열(같은 세력·영웅 아님, 깊이 10)의 승급 단계. 아래 병종 레벨이 높은 것부터."""
+    S_ = set()
+    for st in {sk, ss}:
+        S_.add(st); stack = [st]; depth = {st: 0}
+        while stack:
+            x = stack.pop()
+            if depth[x] >= 10:
+                continue
+            for p_ in parents.get(x, []):
+                if p_ not in S_ and info[p_]['fac'] == info[st]['fac'] and not info[p_]['flags'] & 16:
+                    S_.add(p_); depth[p_] = depth[x] + 1; stack.append(p_)
+    edges = sorted({(f, t) for f in S_ for t in info[f]['up'] if t and t in S_ and t != f}, key=lambda e: (-info[e[0]]['lv'], e))
+    bad = [T[i] for i in S_ if any(a_ <= i < b_ for a_, b_ in PCTF_RANGES)]
+    if bad:
+        raise PortError(f'{who} 원본 계열에 PCTF 비용 범위 병종: {bad}')
+    if len(edges) > LINE_MAX:
+        raise PortError(f'{who} 원본 계열 단계 {len(edges)}개 > 화면 {LINE_MAX}줄')
+    return edges

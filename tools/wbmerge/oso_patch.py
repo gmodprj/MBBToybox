@@ -35,6 +35,7 @@ from oso_ui import *  # noqa: E402,F401,F403
 from oso_scripts import *  # noqa: E402,F401,F403
 from oso_screens import *  # noqa: E402,F401,F403
 import oso_eximp as EI  # noqa: E402
+import oso_orders as OD  # noqa: E402
 
 
 def build(src, out, cfg, layout=None):
@@ -45,22 +46,24 @@ def build(src, out, cfg, layout=None):
     fac_max = {f: cfg['facilities'][f]['max'] for f in FACILITIES}     # OSO_18 가져오기 등급 상한
     P, cfg = make_params(cfg)              # 이후 cfg = 숫자 자리에 변수 이름(oso_c_<키>)을 넣은 사본(P10)
     b_ = cfg['facilities']['barracks']; lim = [b_['limit'][str(lv)] for lv in range(1, b_['max'] + 1)]
-    texts = TEXTS + cfg_texts(P) + TEXTS_END + EI.TEXTS_EI
+    texts = TEXTS + cfg_texts(P) + TEXTS_END + EI.TEXTS_EI + OD.TEXTS_OD
     # 세이브 번호: P1~P7 변수 → P10 설정 변수 → P11 변수(지휘부 등급·지휘부와 순찰대 설정). 뒤에만 더한다
     late14 = ['op_rest', 'op_avoid', 'op_min']      # P14
     late15 = ['ar_target', 'ar_day', 'ar_min', 'op_threat']      # P15
     late16 = ['stable_cap', 'training_npc', 'op_cav', 'op_arc']  # P16
     late17 = [k for k, *_ in P if k.startswith('armory_')] + ['storage_sell', 'op_xdays']  # P17
     late24 = [k for k, *_ in P if k.startswith(('warhq_', 'quarters_'))]      # P24
+    late19 = [k for k, *_ in P if k.startswith(OD.LATE_KEYS)]                  # OSO_19
     late = [k for k, *_ in P if k.startswith(('command_', 'op_')) and k not in late14 + late15 + late16 + late17 + late24]
     late13 = ['training_fee']              # P13
-    allv = (VARS + [f'oso_c_{k}' for k, *_ in P if k not in late + late13 + late14 + late15 + late16 + late17 + late24] + ['oso_lv_command'] + [f'oso_c_{k}' for k in late]
+    allv = (VARS + [f'oso_c_{k}' for k, *_ in P if k not in late + late13 + late14 + late15 + late16 + late17 + late24 + late19] + ['oso_lv_command'] + [f'oso_c_{k}' for k in late]
             + ['oso_train_minlv'] + [f'oso_c_{k}' for k in late13 + late14]
             + ['oso_ar_on', 'oso_ar_target', 'oso_ar_day', 'oso_ar_min'] + [f'oso_c_{k}' for k in late15]
             + ['oso_tr_npc'] + [f'oso_c_{k}' for k in late16]
             + ['oso_lv_armory'] + [f'oso_c_{k}' for k in late17]
             + ['oso_lv_warhq', 'oso_lv_quarters'] + [f'oso_c_{k}' for k in late24]
-            + ['oso_ei_done'])      # OSO_18 가져온 갈래(비트)
+            + ['oso_ei_done']       # OSO_18 가져온 갈래(비트)
+            + OD.VARS_OD + [f'oso_c_{k}' for k in late19])      # OSO_19
     sk = [x.split()[0] for x in read_lines(os.path.join(src, 'skills.txt')) if x.startswith('skl_')]
     if sk.count(TRAINER_SKILL) != 1:
         raise PortError(f'skills.txt에 {TRAINER_SKILL}가 하나가 아니다')
@@ -70,6 +73,8 @@ def build(src, out, cfg, layout=None):
         if f.endswith('.txt'):
             shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
     N = load_names(out)
+    cats = OD.categories(out, N, dict(KINDS))          # OSO_19 장비 갈래(문구는 빠른 문자열을 쓰기 전에)
+    texts += OD.cat_texts(OD.cat_labels(src, cats))
     if any(x in N['script'] for x in NEW_SCRIPTS) or any(x in N['trp'] for x in STORES) or any(v.startswith('oso_') for v in N['var']):
         raise PortError('이미 OSO가 적용된 입력이다')
     need = [('menu', MENU), ('script', 'game_start'), ('script', 'wse_savegame_loaded'), ('script', 'get_knighthood_order_info'),
@@ -181,6 +186,8 @@ def build(src, out, cfg, layout=None):
     bodies.update(cfg_scripts(P))
     bodies.update(p11_scripts(cfg))
     bodies.update(p17_scripts(cfg))
+    bodies.update(OD.scripts(cfg, cats))
+    od_hooks(bodies, cfg)
     bodies['oso_open_omcs'] = ['str_store_string 0 qstr_oso_no_omcs', 'assign reg0 1']      # reg0 0 열림, 1 못 엶(사유 s0)
     # 상점 열기: UIS 진입 인자(분류 고정·할인)를 넣고 상점 화면. UIS가 없으면 이 분기가 실패해 reg0 = 3(상점 없음)
     sh_ = bodies['oso_open_shop']; k_ = sh_.index('@UIS_OPEN')
@@ -208,7 +215,8 @@ def build(src, out, cfg, layout=None):
         oso_troop_wage=asm(['store_script_param_1 :l0'], 'oso_troop_wage') + wage_ops(sb, N, amod.kinds),
         oso_convert_cost=asm(['store_script_param_1 :l2'], 'oso_convert_cost') + conv + asm(school, 'oso_convert_cost'),
         oso_upgrade_cost=asm(['store_script_param_1 :l0'], 'oso_upgrade_cost') + upc,
-        oso_lines=asm(lines_ops, 'oso_lines'))
+        oso_lines=asm(lines_ops + cko_lines_ops(out, N, amod.kinds, tinfo), 'oso_lines'))
+    extracted.update(OD.extract(out, N, amod.kinds, asm))
     # P16(A80): UIS 잔액 조회·지불을 기사단 자금까지
     if has_uis:
         for name, ops in (('uis_balance', ['store_script_param_1 :l0', 'store_troop_gold reg0 trp_player', 'try_begin', 'eq :l0 1', 'assign reg0 oso_funds', 'end_try']),
@@ -262,7 +270,8 @@ def build(src, out, cfg, layout=None):
            'call_script oso_validate 0', 'eq reg0 0',
            'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'start_presentation {GARRISON}',
            ELSE, f'eq :l8 {RET_STORAGE}', 'assign oso_confirm 0', f'start_presentation {STORAGE}',
-           ELSE, f'eq :l8 {RET_HQ}', 'assign oso_confirm 0', f'start_presentation {HQ}', 'end_try', 'end_try']
+           ELSE, f'eq :l8 {RET_HQ}', 'assign oso_confirm 0', f'start_presentation {HQ}',
+           ELSE, f'eq :l8 {OD.RET_ORDERS}', f'start_presentation {OD.PRSNT}', 'end_try', 'end_try']      # OSO_19: 확인 패널을 띄운 채로
     head = asm(['call_script oso_op_close'], 'menu head first') + head + asm(['call_script oso_validate 0',
                  'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try',
                  'call_script oso_enforce_limit', *ret,
@@ -288,6 +297,7 @@ def build(src, out, cfg, layout=None):
             f'mno_oso_garrison {g_cond} {txt(TEXTS[1][1])} {g_cons} . ')
     s = ' ' + mb[i + 1] + ' '; pos = s.index(f' {ANCHOR} ') + 1
     mb[i + 1] = (s[:pos] + opts + s[pos:])[1:-1]
+    upgrade_menu_hook(mb, N, amod.kinds, asm)
     write_lines(os.path.join(out, 'menus.txt'), mb + [''] * max(mt, 1))
 
     # ---- 화면
@@ -310,8 +320,10 @@ def build(src, out, cfg, layout=None):
     cat_ic = {'force': 'force', 'build': 'workshop', 'money': 'finance', 'supplies': 'storage', 'scout': 'patrol', 'war': 'cmd'}
     feat_ic = {'recruit': 'recruit', 'promote': 'promote', 'garrison': 'army', 'training': 'training', 'facility': 'workshop',
                'finance': 'finance', 'report': 'report', 'storage': 'storage', 'stable': 'stable', 'supply': 'supply',
-               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'save'}
-    fx = lambda n_, j_: 500 - 108 * (n_ - 1) + 216 * j_  # noqa: E731
+               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'save', 'orders': 'order'}
+    fsp = lambda n_: 216 if n_ <= 4 else 178  # noqa: E731  OSO_19: 병력 분류는 버튼 5개
+    fw = lambda n_: 194 if n_ <= 4 else 168  # noqa: E731
+    fx = lambda n_, j_: 500 - fsp(n_) * (n_ - 1) // 2 + fsp(n_) * j_  # noqa: E731
     hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *DONE_CHECK,
           'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
           *[f'troop_set_slot {STORE} {UI_SLOT + n} -1' for n in range(len(FEATURES))],
@@ -352,7 +364,7 @@ def build(src, out, cfg, layout=None):
                'try_begin', f'eq :l4 {c}', *color(RED), 'end_try',
                'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 70, 330), *color(MUTED)]
         for j, key in enumerate(ks):
-            hq += gbutton(f'f_{key}', fx(len(ks), j), 200, fidx[key], 194, 44)
+            hq += gbutton(f'f_{key}', fx(len(ks), j), 200, fidx[key], fw(len(ks)), 44)
         hq += ['end_try']
     hq += [*text('hq_status', 500, 114, TF_CENTER), *keep(20), *color(MUTED),
            *gbutton('hq_back', 500, 24, 21, 190, 42)]
@@ -360,6 +372,7 @@ def build(src, out, cfg, layout=None):
     go = lambda key: (['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'troop_set_slot {STORE} {REP_PAGE} 0',  # noqa: E731
                        *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0'] if key == 'garrison' else []),      # P19(R22)
                        *([f'troop_set_slot {EI.S2} {EI.EI_FILE} 1', f'troop_set_slot {EI.S2} {EI.EI_MASK} 15', f'troop_set_slot {EI.S2} {EI.EI_MSG} 0'] if key == 'eximp' else []),   # OSO_18
+                       *(['assign oso_od_tab 0', 'assign oso_od_row 0'] if key == 'orders' else []),   # OSO_19
                        f'start_presentation {OPENS[key]}'])
     hq_ev = ['store_trigger_param_1 :l0',
              *[x for c, (_, _, ks) in enumerate(CATS) for x in (
@@ -415,8 +428,9 @@ def build(src, out, cfg, layout=None):
     rep = p9_presentation(cfg, mesh, text, place, keep)
     stk = p17_presentation(cfg, mesh, text, place, keep)
     eip = EI.ei_presentation(mesh, text, place)
+    odp = OD.presentation(cfg, mesh, text, place, len(cats))
     for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm),
-                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip)):
+                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp)):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)
@@ -447,6 +461,55 @@ def build(src, out, cfg, layout=None):
     return dict(version=VERSION, vars=dict(base=lay['base'], order=order, pads=len(pads)), troops=STORES, scripts=NEW_SCRIPTS,
                 presentations=NEW_PRSNT, menu=dict(menu=MENU, before=ANCHOR, options=['mno_oso_hq', 'mno_oso_garrison']),
                 barracks_limit=limits, layout=dict(base=lay['base'], vars=order))
+
+
+def od_hooks(B, cfg):
+    """OSO_19: 기존 스크립트에 덧붙임. 귀족 신병 주간 증가(정산 끝), 개인 기사단 지부의 건설 조건·보석·효과 문구."""
+    ix = FACILITIES.index('cko') + 1; od = cfg['orders']
+    B['oso_settle'] = B['oso_settle'] + ['call_script oso_nb_week']
+    B['oso_fac_info'] = B['oso_fac_info'] + [
+        'try_begin', f'eq :l0 {ix}', 'eq reg0 0', 'assign :l5 reg0', 'assign :l6 reg1', 'assign :l7 reg2', 'assign :l8 reg3',
+        'try_begin', f'!ge player_honor {od["cko_honor"]}', 'assign reg4 0', 'end_try',
+        'call_script qgp_count', 'try_begin', f'!ge reg0 {od["cko_gems"]}', 'assign reg4 0', 'end_try',
+        'assign reg0 :l5', 'assign reg1 :l6', 'assign reg2 :l7', 'assign reg3 :l8', 'end_try']
+    st = B['oso_build_start']; k = st.index('assign oso_build_fac :l0')
+    st[k + 1:k + 1] = ['try_begin', f'eq :l0 {ix}', f'gt {od["cko_gems"]} 0', f'call_script qgp_take {od["cko_gems"]}', 'end_try']
+    ca = B['oso_build_cancel']; k = ca.index('assign oso_build_fac 0')
+    ca[k:k] = ['try_begin', f'eq oso_build_fac {ix}', f'try_for_range :l5 0 {od["cko_gems"]}', f'troop_add_item trp_player {GEM} 0', 'end_try', 'end_try']
+    B['oso_fac_effect'] = B['oso_fac_effect'] + ['try_begin', f'eq :l0 {ix}', 'gt :l1 0', f'assign reg1 {od["cko_honor"]}', f'assign reg2 {od["cko_gems"]}',
+                                                 'str_store_string 4 qstr_oso_fx_cko', 'end_try']
+
+
+def cko_lines_ops(out, N, kinds, info):
+    """oso_lines의 개인 기사단 분기: 왕국 문화(get_knighthood_order_info와 같은 읽기)로 원본 계열을 고른다."""
+    src = OD.cko_sources(out, N, kinds); T = N['trp']
+    lines = OD.cko_lines(src, info, troop_parents(info), T)
+    ops = ['try_begin', 'eq :l0 trp_player_knight', 'faction_get_slot :l1 players_kingdom 10', 'assign :l2 0']
+    for c in [c for c in src if c] + [None]:
+        edges = lines[c]
+        ops += ['try_begin', 'eq :l2 0', *([f'eq :l1 {c}'] if c else []), f'troop_set_slot {STORE} {LINE_SLOT} {len(edges)}']
+        for j, (f_, t_) in enumerate(edges):
+            ops += [f'troop_set_slot {STORE} {LINE_SLOT + 1 + 2 * j} {T[f_]}', f'troop_set_slot {STORE} {LINE_SLOT + 2 + 2 * j} {T[t_]}']
+        ops += ['assign :l2 1', 'end_try']
+    return ops + ['end_try']
+
+
+def upgrade_menu_hook(mb, N, kinds, asm):
+    """원본 장비 화면 메뉴(menu_upgrade_screen): 플레이어를 되돌린 직후, 기사단 화면에서 왔으면(oso_ck_eq) 도시 관리인 대신 oso_ck_back으로."""
+    from pf_hooks import sym
+    k2 = dict(kinds); k2[20] = 'mesh'
+    i = [j for j, x in enumerate(mb) if x.split()[:1] == [OD.UPG_MENU]]
+    if len(i) != 1:
+        raise PortError(f'{OD.UPG_MENU} 위치 {len(i)}개')
+    t = mb[i[0]].split(); ops, j = parse_block(t, 4); S = [sym(o, N, k2) for o in ops]
+    want = ['eq menu_control 1', 'set_player_troop trp_player', 'assign pop_teleport_player_to_pos59 1', 'assign town_entered 1',
+            'call_script enter_court current_town', 'assign menu_control 2', 'else_try_begin']
+    at = [k for k in range(len(S)) if S[k:k + len(want)] == want]
+    if len(at) != 1 or j != len(t) - 1:
+        raise PortError(f'{OD.UPG_MENU}의 복귀 구간이 예상과 다르다({len(at)}곳)')
+    a = at[0] + 2; b = at[0] + 6
+    ops = ops[:a] + asm(['try_begin', 'eq oso_ck_eq 1', 'call_script oso_ck_back', ELSE], 'upgrade menu') + ops[a:b] + asm(['end_try'], 'upgrade menu') + ops[b:]
+    mb[i[0]] = ' '.join(t[:4] + block_tokens(ops) + [t[-1]])
 
 
 def main():
