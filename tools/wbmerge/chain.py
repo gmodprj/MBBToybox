@@ -65,6 +65,11 @@ def main():
     finally:
         for d in ('Data', 'Resource', 'Textures'):
             subprocess.run(['cmd', '/c', 'rmdir', os.path.join(M, d)], stdout=subprocess.DEVNULL)
+    # 설치본 module.ini에만 있는 자원 줄(예: oso_meshes.py가 설치 때 더한 oso_ui)은 이 출력에 없다. 출력의 module.ini를 그대로 설치하지 말 것(OSO_20, 2026-12-03)
+    res = lambda p: [x.strip() for x in open(p, encoding='utf-8', errors='replace') if x.strip().startswith('load_mod_resource')]  # noqa: E731
+    miss = [x for x in res(os.path.join(GAME, 'module.ini')) if x not in res(os.path.join(M, 'module.ini'))]
+    if miss:
+        print('  주의: 설치본 module.ini에 있고 출력에 없는 자원 줄', miss, '- module.ini는 설치본에 새 줄만 더할 것')
     if a.compare:
         bad = [f for f in sorted(os.listdir(M)) if f.endswith('.txt') and open(os.path.join(M, f), 'rb').read() != open(os.path.join(a.compare, f), 'rb').read()]
         print('다른 txt', len(bad), bad)

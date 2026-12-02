@@ -48,13 +48,13 @@ TEXTS_OD = [
     ('od_title', '기사단'),
     ('od_sel', '기사단: {s1}'), ('od_next', '기사단 바꾸기'),
     ('od_tab_imp', '전투력 강화'), ('od_tab_cko', '개인 기사단'),
-    ('od_imp_row', '{s1}: {reg1}/10단계, 다음 {reg2} 디나르, 명성 {reg3}'),
-    ('od_imp_row_max', '{s1}: {reg1}/10단계 (최고)'),
-    ('od_imp_help', '강화하면 기사와 하사관의 속성, 숙련과 기사단 관계, 계급 점수가 오릅니다.'),
-    ('od_imp_note', '대상: 소속 기사단, 내 도시나 성에 지부가 있는 기사단, 개인 기사단(지부 시설이 있을 때)'),
+    ('od_imp_row', '{reg1}/10단계, 다음 {reg2} 디나르, 명성 {reg3}'),
+    ('od_imp_row_max', '{reg1}/10단계 (최고)'),
+    ('od_imp_help', '강화: 기사, 하사관의 속성, 숙련과 기사단 관계, 계급 점수 상승'),
+    ('od_imp_note', '대상: 소속, 영지 지부, 개인 기사단(지부 완공 시)'),
     ('od_imp_go', '강화'),
     ('od_imp_why_max', '이미 최고 단계입니다.'), ('od_imp_why_funds', '기사단 자금이 모자랍니다.'), ('od_imp_why_renown', '가용 명성이 모자랍니다.'),
-    ('od_cf_imp', '{s1}을(를) {reg1}단계로 강화합니다.^기사단 자금 {reg2} 디나르, 명성 {reg3} 사용'),
+    ('od_cf_imp', '{s1} 전투력을 {reg1}단계로 강화합니다.^자금 -{reg2} (남는 자금 {reg4} 디나르), 명성 -{reg3} (남는 명성 {reg5})'),
     ('od_imp_done', '{s1}을(를) {reg1}단계로 강화했습니다.'),
     ('od_imp_fail', '강화하지 못했습니다(자금, 명성, 단계가 바뀜).'),
     ('od_ck_none', '개인 기사단 지부가 없습니다. 시설 화면에서 건설하십시오.'),
@@ -64,17 +64,17 @@ TEXTS_OD = [
     ('od_male', '남성'), ('od_female', '여성'),
     ('od_ck_km', '기사 남성만'), ('od_ck_kf', '기사 여성만'), ('od_ck_sm', '하사관 남성만'), ('od_ck_sf', '하사관 여성만'),
     ('od_ck_g_done', '신병 모집 기준을 바꿨습니다.'),
-    ('od_ck_equip', '장비 개선 (원본 장비 화면에서 맨 왼쪽 병사의 장비를 바꿉니다)'),
+    ('od_ck_equip', '장비 개선'),
     ('od_ck_knight', '기사'), ('od_ck_sergeant', '하사관'),
     ('od_ck_busy', '{s1}: {s11}(으)로 교체 중, {reg1}일 남음'),
     ('od_ck_idle', '{s1}: 교체 중인 장비 없음'),
-    ('od_ck_cat', '갈래: {s1}'), ('od_prev', '이전'), ('od_nextc', '다음'),
+    ('od_ck_cat', '갈래: {s1} ({reg1}/{reg2})'), ('od_prev', '이전'), ('od_nextc', '다음'),
     ('od_ck_go', '장비 고르기'),
     ('od_ck_why_busy', '이 병종은 이미 장비를 바꾸는 중입니다. 끝난 뒤 다시 하십시오.'),
-    ('od_ck_note', '개인 기사단의 모집, 변환, 승급은 모집소와 승급소에서 기사단 바꾸기로 고릅니다.'),
-    ('od_cf_buy', '{s2}^비용 {reg1} 디나르(기사단 자금 {reg3}), {reg2}일 걸립니다.'),
-    ('od_cf_buy_short', '{s2}^비용 {reg1} 디나르인데 기사단 자금이 {reg3} 디나르뿐입니다.'),
-    ('od_cf_remove', '{s9}을(를) 장비에서 뺍니다.^들인 비용은 돌려받지 못합니다.'),
+    ('od_ck_note', '모집, 변환, 승급은 모집소, 승급소의 기사단 바꾸기로'),
+    ('od_cf_buy', '{s1}: {s3} 장비를 주문합니다.^비용 {reg1} 디나르, {reg2}일 소요 (기사단 자금 {reg3} -> {reg4})'),
+    ('od_cf_buy_short', '{s1}: {s3} 장비를 주문할 수 없습니다.^비용 {reg1} 디나르 (기사단 자금 {reg3} 디나르, {reg4} 디나르 부족)'),
+    ('od_cf_remove', '{s1}의 {s3} 장비를 제거합니다.'),
     ('od_ck_nochange', '바꾼 장비가 없습니다.'),
     ('od_ck_ordered', '{s1} 장비를 주문했습니다. {reg1}일 뒤 바뀝니다. (기사단 자금 -{reg2} 디나르)'),
     ('od_ck_removed', '장비에서 뺐습니다.'),
@@ -85,10 +85,27 @@ TEXTS_OD = [
     ('rc_nb_pool', '귀족 신병 인원 {reg1}명 (매주 +{reg2}명, 최대 {reg3}명, 훈련장 등급에 따름)'),
     ('rc_max_noble', '모집 가능 최대 {reg1}명 (제한: 귀족 신병 인원)'),
     ('nb_week', '귀족 신병 {reg1}명이 기사단 요새를 찾아왔습니다(모두 {reg2}명).'),
-    ('fx_cko', '개인 기사단 모집, 변환, 장비, 성별 기준(명예 {reg1}, 보석 {reg2}개)'),
+    ('fx_cko', '개인 기사단 모집, 변환, 장비 (명예 {reg1}, 보석 {reg2}개)'),
     ('rp_47', '{reg1}일: 귀족 신병 {reg2}명이 찾아옴 (모두 {reg3}명)'),
     ('rp_48', '{reg1}일: {s1} 전투력 강화 {reg2}단계, {reg3} 디나르'),
     ('rp_49', '{reg1}일: {s1} 장비 주문 ({reg2}일 뒤 교체), {reg3} 디나르'),
+    ('od_imp_name', '{s1}'),
+    ('od_imp_sel', '선택: {s1} (현재 {reg1}단계)'),
+    ('od_imp_ready', '강화 가능: 자금 {reg2} 디나르, 명성 {reg3}'),
+    ('od_ck_equip_sub', '장비 화면에서 맨 왼쪽 병사의 장비를 바꿉니다'),
+    ('od_cf_remove_warn', '들인 비용과 시간은 돌려받지 못합니다.'),
+    ('od_ck_building', '개인 기사단 지부를 건설 중입니다. 완공까지 {reg1}시간 남았습니다.'),
+    ('od_ck_none_cost', '건설 비용: {reg1} 디나르, 건설 기간: {reg2}일'),
+    ('od_ck_req_h', '조건 1 - 명예 {reg1} 이상 (현재 {reg3}: {s1})'),
+    ('od_ck_req_g', '조건 2 - 쿠알리스 보석 {reg2}개 (보유 {reg4}개: {s1})'),
+    ('od_ck_unlock', '완공 시: 신병 성별 기준, 장비 개선, 모집소와 승급소에서 개인 기사단 선택'),
+    ('od_to_fac', '시설로 이동'),
+    ('fc_cko_req', '선행 조건: 명예 {reg1} (현재 {reg3}), 보석 {reg2}개 (보유 {reg4}개)'),
+    ('fc_why_cko_both', '명예와 쿠알리스 보석이 모두 모자랍니다.'),
+    ('fc_why_cko_honor', '명예가 모자랍니다.'),
+    ('fc_why_cko_gems', '쿠알리스 보석이 모자랍니다.'),
+    ('rc_nb_pool_none', '귀족 신병 인원 {reg1}명 (훈련장 미건설, 주간 증가 없음)'),
+    ('rc_nb_pool_susp', '귀족 신병 인원 {reg1}명 (시설 효과 정지 중, 주간 증가 없음)'),
 ]
 TEXT_OF.update(dict(TEXTS_OD))
 TITLE_ICON['od_title'] = 'order'
@@ -107,18 +124,26 @@ def _dlg(out):
     return D
 
 
-def extract(out, N, kinds, asm):
-    """원본에서 떼어 오는 스크립트(연산 튜플). 표식이 예상과 다르면 멈춘다."""
+def _ctx(out, N, kinds):
+    """원본 대화 읽기 도구: (대화 표, 연산 → 기호 문자열 목록, get(이름, 0 조건/1 결과) → 그 부분이 있는 줄 하나의 연산)."""
     from pf_hooks import sym
     k2 = dict(kinds); k2[20] = 'mesh'
     D = _dlg(out)
-    S = lambda ops: [sym(o, N, k2) for o in ops]  # noqa: E731
+
+    def S(ops):
+        return [sym(o, N, k2) for o in ops]
 
     def get(name, part):
         c = [r[part] for r in D.get(name, []) if r[part]]      # 같은 이름의 줄(예: 돌아가기) 중 그 부분이 있는 줄 하나
         if len(c) != 1:
             raise PortError(f'원본 대화 {name}: 해당 연산이 있는 줄 {len(c)}개(1개여야 함)')
         return c[0]
+    return D, S, get
+
+
+def extract(out, N, kinds, asm):
+    """원본에서 떼어 오는 스크립트(연산 튜플). 표식이 예상과 다르면 멈춘다."""
+    D, S, get = _ctx(out, N, kinds)
     town289 = lambda r: f'party_get_slot {r} current_town {CHAPTER_SLOT}'  # noqa: E731
     # 강화 비용: 첫 연산(지부 병종 읽기)을 인자로
     c = get(DLG_IMP_COST, 0); s = S(c)
@@ -160,16 +185,7 @@ def extract(out, N, kinds, asm):
 
 def categories(out, N, kinds):
     """장비 갈래: 말 + 방어구·무기 선택지(결과가 갈래·최고가·최저가 세 값만인 줄) → [(대화 이름, 갈래, 최고가, 최저가)]."""
-    from pf_hooks import sym
-    k2 = dict(kinds); k2[20] = 'mesh'
-    D = _dlg(out)
-    S = lambda ops: [sym(o, N, k2) for o in ops]  # noqa: E731
-
-    def get(name, part):
-        c = [r[part] for r in D.get(name, []) if r[part]]      # 같은 이름의 줄(예: 돌아가기) 중 그 부분이 있는 줄 하나
-        if len(c) != 1:
-            raise PortError(f'원본 대화 {name}: 해당 연산이 있는 줄 {len(c)}개(1개여야 함)')
-        return c[0]
+    D, S, get = _ctx(out, N, kinds)
     cats = []
 
     def tmm(ops, who):
@@ -277,10 +293,10 @@ def presentation(cfg, mesh, text, place, ncat):
     """기사단 화면: 탭 전투력 강화·개인 기사단. 오버레이 번호는 trp_oso_store_3 슬롯 0~79."""
     keep3 = lambda slot: [f'troop_set_slot {S3} {slot} reg20']  # noqa: E731
     _, head, tbutton, gbutton, panel, _, ptext = ui_kit(mesh, text, place, keep3)
-    row, _, _ = ui_ext(mesh, text, place, keep3)
     ok_s, cancel_s = CONFIRM_SLOTS
     me = f'start_presentation {PRSNT}'
     od = cfg['orders']
+    cko_ix = FACILITIES.index('cko') + 1
 
     def on3(slot, acts):
         return [f'troop_get_slot :l2 {S3} {slot}', 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
@@ -288,66 +304,117 @@ def presentation(cfg, mesh, text, place, ncat):
     renown = [f'troop_get_slot :l1 trp_player {PRESTIGE}', f'troop_get_slot :l2 trp_player {PRESTIGE_USED}', 'val_sub :l1 :l2', 'val_max :l1 0']
     fname = lambda k, s: ['store_faction_of_troop :l9 %s' % k, f'str_store_faction_name {s} :l9']  # noqa: E731
     ld = [*head('od_title'), *[f'troop_set_slot {S3} {k} -1' for k in range(80)] + [f'troop_set_slot {S3} {ok_s} -1', f'troop_set_slot {S3} {cancel_s} -1'],
-          'call_script oso_validate 0', 'assign :l30 reg1', 'call_script oso_ord_list :l30', 'assign :l31 reg0', f'val_clamp oso_od_row 0 :l31',
+          'call_script oso_validate 0', 'assign :l30 reg1', 'call_script oso_ord_list :l30', 'assign :l31 reg0', 'val_clamp oso_od_row 0 :l31',
           'val_clamp oso_od_tab 0 2', f'val_clamp oso_ck_cat 0 {ncat}', 'val_clamp oso_ck_troop 0 2',
           *renown, 'assign reg1 :l1', *text('od_renown', 560, 640),
           'try_begin', 'eq oso_confirm 0',
-          *rule(mesh, place, 50, 630, 900), *rule(mesh, place, 500, 582, 2, 40),
-          *gbutton('od_tab_imp', 148, 582, 0, 175, 40), *sel(['eq oso_od_tab 0']), *gbutton('od_tab_cko', 342, 582, 1, 175, 40), *sel(['eq oso_od_tab 1']),
+          *rule(mesh, place, 50, 626, 900),
+          *gbutton('od_tab_imp', 395, 576, 0, 190, 40), *sel(['eq oso_od_tab 0']), *gbutton('od_tab_cko', 605, 576, 1, 190, 40), *sel(['eq oso_od_tab 1']),
           'try_begin', 'eq oso_od_tab 0',
-          *card(mesh, place, 50, 118, 900, 446),
-          *text('od_imp_note', 70, 532), *color(MUTED)]
+          *card(mesh, place, 44, 102, 912, 464),
+          *rule(mesh, place, 64, 206, 872),
+          *text('od_imp_note', 70, 532), *color(MUTED), *size(900),
+          'assign :l34 oso_od_row', f'val_div :l34 {LINE_MAX}', f'store_add :l35 :l31 {LINE_MAX - 1}', f'val_div :l35 {LINE_MAX}', 'val_max :l35 1', f'store_mul :l36 :l34 {LINE_MAX}',
+          'try_begin', 'gt :l35 1', 'store_add reg1 :l34 1', 'assign reg2 :l35', *text('gs_page', 660, 532), *color(MUTED),
+          'try_begin', 'gt :l34 0', *tbutton('od_prev', 756, 532, 8, 84), 'end_try',
+          'store_add :l39 :l34 1', 'try_begin', '!ge :l39 :l35', *tbutton('od_nextc', 852, 532, 9, 84), 'end_try', 'end_try']
     for i in range(LINE_MAX):
-        ld += ['try_begin', f'gt :l31 {i}', f'troop_get_slot :l32 {S3} {LIST + i}', *fname(':l32', 1), 'call_script oso_imp_cost :l32',
+        y = 488 - 38 * i
+        ld += [f'store_add :l37 :l36 {i}', 'try_begin', 'gt :l31 :l37',
+               f'store_add :l38 :l37 {LIST}', f'troop_get_slot :l32 {S3} :l38', *fname(':l32', 1), 'call_script oso_imp_cost :l32',
                'assign reg1 reg31', 'assign reg2 reg30', 'assign reg3 reg29',
-               'try_begin', 'gt reg31 9', *row('od_imp_row_max', 'l', 500 - 40 * i, 10 + i, [f'eq oso_od_row {i}']),
-               ELSE, *row('od_imp_row', 'l', 500 - 40 * i, 10 + i, [f'eq oso_od_row {i}']), 'end_try', 'end_try']
-    ld += ['store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', 'call_script oso_imp_cost :l32', *renown,
-           *text('od_imp_help', 70, 168), *color(MUTED), *size(900),
-           'try_begin', 'gt reg31 9', *text('od_imp_why_max', 70, 136), *color(RED),
-           ELSE, '!ge oso_funds reg30', *text('od_imp_why_funds', 70, 136), *color(RED),
-           ELSE, '!ge :l1 reg29', *text('od_imp_why_renown', 70, 136), *color(RED),
-           ELSE, *icon(mesh, place, 'promote', 102, 27, 36), *gbutton('od_imp_go', 230, 24, 2, 190, 42), 'end_try',
+               *row_button(mesh, place, 'l', y, ['eq oso_od_row :l37']), *keep3(10 + i),
+               *text('od_imp_name', 76, y), *size(940), 'try_begin', 'eq oso_od_row :l37', f'overlay_set_color reg20 {ROW_SEL}', 'end_try',
+               'try_begin', 'gt reg31 9', *text('od_imp_row_max', 450, y),
+               ELSE, *text('od_imp_row', 450, y), 'end_try',
+               *size(940), 'try_begin', 'eq oso_od_row :l37', f'overlay_set_color reg20 {ROW_SEL}', 'end_try', 'end_try']
+    ld += ['store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', *fname(':l32', 1), 'call_script oso_imp_cost :l32', *renown,
+           'assign reg1 reg31', 'assign reg2 reg30', 'assign reg3 reg29',
+           *text('od_imp_sel', 70, 174),
+           *text('od_imp_help', 380, 110),      # 왼쪽 아래 알림 구역(x 20~360) 밖
+           *color(MUTED), *size(880),
+           'try_begin', 'gt reg31 9', *text('od_imp_why_max', 390, 142), *color(RED), *gbutton('to_hq', 500, 24, 4, 190, 42),
+           ELSE, '!ge oso_funds reg30', *text('od_imp_why_funds', 390, 142), *color(RED), *gbutton('to_hq', 500, 24, 4, 190, 42),
+           ELSE, '!ge :l1 reg29', *text('od_imp_why_renown', 390, 142), *color(RED), *gbutton('to_hq', 500, 24, 4, 190, 42),
+           ELSE, *text('od_imp_ready', 390, 142), *color(GREEN),
+           *icon(mesh, place, 'improve', 222, 27, 36), *gbutton('od_imp_go', 350, 24, 2, 190, 42), *gbutton('to_hq', 650, 24, 4, 190, 42), 'end_try',
            ELSE,
            # 개인 기사단
-           'try_begin', '!ge oso_lv_cko 1', *card(mesh, place, 50, 380, 900, 184), *text('od_ck_none', 70, 520),
-           f'assign reg1 {od["cko_honor"]}', f'assign reg2 {od["cko_gems"]}', *text('od_ck_none2', 70, 480), *color(MUTED),
+           'try_begin', '!ge oso_lv_cko 1',
+           *card(mesh, place, 50, 220, 900, 340),
+           *rule(mesh, place, 70, 368, 860),
+           *icon(mesh, place, 'cko', 74, 480, 64),
+           *icon(mesh, place, 'workshop', 222, 27, 36),
+           'try_begin', f'eq oso_build_fac {cko_ix}',
+           'store_current_hours :l3', 'store_sub reg1 oso_build_done :l3', 'val_max reg1 0',
+           *text('od_ck_building', 146, 512), *color(GREEN),
            ELSE,
-           *card(mesh, place, 50, 404, 900, 160), *card(mesh, place, 50, 118, 900, 276),
-           *text('od_ck_gender', 70, 532),
-           'troop_get_type :l3 trp_player_knight', 'str_store_string 1 qstr_oso_od_male', 'try_begin', '!eq :l3 0', 'str_store_string 1 qstr_oso_od_female', 'end_try',
-           'troop_get_type :l3 trp_player_sergeant', 'str_store_string 2 qstr_oso_od_male', 'try_begin', '!eq :l3 0', 'str_store_string 2 qstr_oso_od_female', 'end_try',
-           *text('od_ck_g_state', 70, 496),
-           *tbutton('od_ck_km', 70, 440, 20, 190), *tbutton('od_ck_kf', 280, 440, 21, 190), *tbutton('od_ck_sm', 500, 440, 22, 190), *tbutton('od_ck_sf', 710, 440, 23, 190),
-           *text('od_ck_equip', 70, 352),
-           *gbutton('od_ck_knight', 148, 300, 24, 175, 40), *sel(['eq oso_ck_troop 0']), *gbutton('od_ck_sergeant', 342, 300, 25, 175, 40), *sel(['eq oso_ck_troop 1']),
+           *text('od_ck_none', 146, 516),
+           f'assign reg1 {cfg["facilities"]["cko"]["cost"]["1"]}', f'assign reg2 {cfg["facilities"]["cko"]["days"]["1"]}',
+           *text('od_ck_none_cost', 146, 476), *size(940),
+           f'assign reg1 {od["cko_honor"]}', 'assign reg3 player_honor', 'assign :l7 1', 'str_store_string 1 qstr_oso_fc_req_ok',
+           'try_begin', f'!ge player_honor {od["cko_honor"]}', 'assign :l7 0', 'str_store_string 1 qstr_oso_fc_req_no', 'end_try',
+           *text('od_ck_req_h', 146, 438), *size(940), 'try_begin', 'eq :l7 1', *color(GREEN), ELSE, *color(RED), 'end_try',
+           'call_script qgp_count', 'assign reg4 reg0', f'assign reg2 {od["cko_gems"]}', 'assign :l8 1', 'str_store_string 1 qstr_oso_fc_req_ok',
+           'try_begin', f'!ge reg4 {od["cko_gems"]}', 'assign :l8 0', 'str_store_string 1 qstr_oso_fc_req_no', 'end_try',
+           *text('od_ck_req_g', 146, 402), *size(940), 'try_begin', 'eq :l8 1', *color(GREEN), ELSE, *color(RED), 'end_try',
+           'end_try',
+           *text('od_ck_unlock', 70, 326), *size(900), *color(MUTED),
+           *gbutton('od_to_fac', 350, 24, 5, 190, 42), *gbutton('to_hq', 650, 24, 4, 190, 42),
+           ELSE,
+           *card(mesh, place, 50, 404, 900, 156), *rule(mesh, place, 70, 506, 860), *rule(mesh, place, 500, 435, 2, 36),
+           *icon(mesh, place, 'gender', 70, 520, 30),
+           *card(mesh, place, 50, 118, 900, 274), *rule(mesh, place, 70, 338, 860),
+           *icon(mesh, place, 'equip', 70, 350, 30),
+           *text('od_ck_gender', 102, 522),
+           'troop_get_type :l7 trp_player_knight', 'str_store_string 1 qstr_oso_od_male', 'try_begin', '!eq :l7 0', 'str_store_string 1 qstr_oso_od_female', 'end_try',
+           'troop_get_type :l8 trp_player_sergeant', 'str_store_string 2 qstr_oso_od_male', 'try_begin', '!eq :l8 0', 'str_store_string 2 qstr_oso_od_female', 'end_try',
+           *text('od_ck_g_state', 520, 522), *color(MUTED),
+           *tbutton('od_ck_km', 80, 440, 20, 190), *sel(['eq :l7 0']), *tbutton('od_ck_kf', 286, 440, 21, 190), *sel(['!eq :l7 0']),
+           *tbutton('od_ck_sm', 524, 440, 22, 190), *sel(['eq :l8 0']), *tbutton('od_ck_sf', 730, 440, 23, 190), *sel(['!eq :l8 0']),
+           *text('od_ck_equip', 102, 352), *text('od_ck_equip_sub', 210, 354), *size(880), *color(MUTED),
+           *gbutton('od_ck_knight', 158, 288, 24, 176, 40), *sel(['eq oso_ck_troop 0']), *gbutton('od_ck_sergeant', 350, 288, 25, 176, 40), *sel(['eq oso_ck_troop 1']),
            'assign :l4 trp_player_knight', 'assign :l5 g_pop_upgrade_knight_days', 'assign :l6 g_pop_upgrade_knight_item',
            'try_begin', 'eq oso_ck_troop 1', 'assign :l4 trp_player_sergeant', 'assign :l5 g_pop_upgrade_squire_days', 'assign :l6 g_pop_upgrade_squire_item', 'end_try',
            'str_store_troop_name_plural 1 :l4',
-           'try_begin', 'gt :l5 0', 'str_store_item_name_plural 11 :l6', 'assign reg1 :l5', *text('od_ck_busy', 70, 252),
-           ELSE, *text('od_ck_idle', 70, 252), 'end_try',
-           'call_script oso_ck_setcat oso_ck_cat', *text('od_ck_cat', 70, 206),
-           *tbutton('od_prev', 520, 206, 26, 96), *tbutton('od_nextc', 630, 206, 27, 96),
-           *text('od_ck_note', 70, 150), *color(MUTED), *size(900),
-           'try_begin', '!gt :l5 0', *icon(mesh, place, 'equip', 102, 27, 36), *gbutton('od_ck_go', 230, 24, 3, 190, 42), 'end_try',
+           'try_begin', 'gt :l5 0', 'str_store_item_name_plural 11 :l6', 'assign reg1 :l5', *text('od_ck_busy', 70, 244), *color(RED),
+           *text('od_ck_why_busy', 70, 204), *color(MUTED),
+           *gbutton('to_hq', 500, 24, 4, 190, 42),
+           ELSE,
+           *text('od_ck_idle', 70, 244), *color(GREEN),
+           'call_script oso_ck_setcat oso_ck_cat', 'store_add reg1 oso_ck_cat 1', f'assign reg2 {ncat}', *text('od_ck_cat', 70, 202),
+           *tbutton('od_prev', 714, 202, 26, 96), *tbutton('od_nextc', 824, 202, 27, 96),
+           *icon(mesh, place, 'equip', 222, 27, 36), *gbutton('od_ck_go', 350, 24, 3, 190, 42), *gbutton('to_hq', 650, 24, 4, 190, 42),
+           'end_try',
+           *text('od_ck_note', 380, 146), *color(MUTED), *size(900),
            'end_try', 'end_try',
-           *gbutton('to_hq', 770, 24, 4, 190, 42),
            # 확인 패널
            ELSE, f'eq oso_confirm {CF_IMP}',
-           *panel(['store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', 'call_script oso_imp_cost :l32', 'str_store_troop_name_plural 1 :l32',
-                   'assign reg1 reg26', 'assign reg2 reg30', 'assign reg3 reg29', *ptext('od_cf_imp')]),
+           *panel(['store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', *fname(':l32', 1), 'call_script oso_imp_cost :l32', *renown,
+                   'assign reg1 reg26', 'assign reg2 reg30', 'assign reg3 reg29',
+                   'store_sub reg4 oso_funds reg30', 'store_sub reg5 :l1 reg29', *ptext('od_cf_imp')]),
            ELSE, f'eq oso_confirm {CF_BUY}',
-           *panel(['call_script oso_ck_quote', 'set_fixed_point_multiplier 1000', 'assign reg1 temp', 'assign reg2 temp_2', 'assign reg3 oso_funds',
-                   'try_begin', 'ge oso_funds temp', *ptext('od_cf_buy'), ELSE, *ptext('od_cf_buy_short'), 'end_try']),
+           'call_script oso_ck_quote', 'set_fixed_point_multiplier 1000',
+           'str_store_troop_name 1 g_pop_upgrade_troop', 'str_store_item_name_plural 3 pop_item',
+           'assign reg1 temp', 'assign reg2 temp_2', 'assign reg3 oso_funds',
+           'try_begin', 'ge oso_funds temp',
+           'store_sub reg4 oso_funds temp', *panel([*ptext('od_cf_buy')]),
+           ELSE,
+           'store_sub reg4 temp oso_funds', *panel([*ptext('od_cf_buy_short'), *color(RED)], ok=False),
+           'end_try',
            ELSE, f'eq oso_confirm {CF_REMOVE}',
-           *panel(['troop_get_inventory_slot :l3 g_pop_upgrade_troop pop_item_slot', 'str_store_item_name_plural 9 :l3', *ptext('od_cf_remove')]),
+           *panel(['str_store_troop_name 1 g_pop_upgrade_troop', 'troop_get_inventory_slot :l3 g_pop_upgrade_troop pop_item_slot',
+                   'str_store_item_name_plural 3 :l3', *ptext('od_cf_remove', 500, 444), *ptext('od_cf_remove_warn', 500, 398), *color(RED)]),
            'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
-    gender = lambda t, g: ['call_script select_cko_gender %s %d' % (t, g), 'display_message qstr_oso_od_ck_g_done 4474111', me]  # noqa: E731
+    gender = lambda t, g: ['troop_get_type :l3 %s' % t, 'try_begin', '!eq :l3 0' if g == 0 else 'eq :l3 0',  # noqa: E731
+                           'call_script select_cko_gender %s %d' % (t, g), 'display_message qstr_oso_od_ck_g_done 4474111', me, 'end_try']
     ev = ['store_trigger_param_1 :l0',
           'try_begin', 'eq oso_confirm 0',
           *on3(0, ['assign oso_od_tab 0', me]), *on3(1, ['assign oso_od_tab 1', me]),
-          *[x for i in range(LINE_MAX) for x in on3(10 + i, [f'assign oso_od_row {i}', me])],
+          *on3(8, ['assign :l34 oso_od_row', f'val_div :l34 {LINE_MAX}', 'val_sub :l34 1', 'val_max :l34 0', f'val_mul :l34 {LINE_MAX}', 'assign oso_od_row :l34', me]),
+          *on3(9, ['assign :l34 oso_od_row', f'val_div :l34 {LINE_MAX}', 'val_add :l34 1', f'val_mul :l34 {LINE_MAX}', 'assign oso_od_row :l34', me]),
+          *[x for i in range(LINE_MAX) for x in on3(10 + i, ['assign :l34 oso_od_row', f'val_div :l34 {LINE_MAX}', f'val_mul :l34 {LINE_MAX}', f'store_add oso_od_row :l34 {i}', me])],
           *on3(2, [f'assign oso_confirm {CF_IMP}', me]),
           *on3(20, gender('trp_player_knight', 0)), *on3(21, gender('trp_player_knight', 2)),
           *on3(22, gender('trp_player_sergeant', 0)), *on3(23, gender('trp_player_sergeant', 2)),
@@ -355,10 +422,11 @@ def presentation(cfg, mesh, text, place, ncat):
           *on3(26, ['val_sub oso_ck_cat 1', 'try_begin', '!ge oso_ck_cat 0', f'assign oso_ck_cat {ncat - 1}', 'end_try', me]),
           *on3(27, ['val_add oso_ck_cat 1', 'try_begin', f'ge oso_ck_cat {ncat}', 'assign oso_ck_cat 0', 'end_try', me]),
           *on3(3, ['call_script oso_ck_open']),
+          *on3(5, [f'assign oso_fc_sel {cko_ix}', 'assign oso_confirm 0', f'start_presentation {FACILITY}']),
           *on3(4, [f'start_presentation {HQ}']),
           ELSE,
           *on3(ok_s, ['try_begin', f'eq oso_confirm {CF_IMP}', 'store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', 'call_script oso_imp_do :l32',
-                      ELSE, f'eq oso_confirm {CF_BUY}', 'call_script oso_ck_quote', 'call_script oso_ck_buy',
+                      ELSE, f'eq oso_confirm {CF_BUY}', 'call_script oso_ck_quote', 'set_fixed_point_multiplier 1000', 'call_script oso_ck_buy',
                       ELSE, f'eq oso_confirm {CF_REMOVE}', 'call_script oso_ck_remove', 'end_try', 'assign oso_confirm 0', me]),
           *on3(cancel_s, ['assign oso_confirm 0', me]),
           'end_try']
@@ -370,8 +438,9 @@ def sel_head(mesh, text, place):
     화면의 head 다음에 둔다(:l22 = 고른 기사)."""
     keep3 = lambda slot: [f'troop_set_slot {S3} {slot} reg20']  # noqa: E731
     _, _, tbutton, _, _, _, _ = ui_kit(mesh, text, place, keep3)
-    return [f'troop_set_slot {S3} 60 -1', 'store_faction_of_troop :l9 :l22', 'str_store_faction_name 1 :l9', *text('od_sel', 96, 690), *color(MUTED),
-            'call_script oso_validate 0', 'call_script oso_ord_list reg1', 'try_begin', 'gt reg0 1', *tbutton('od_next', 800, 690, 60, 140), 'end_try']
+    return [f'troop_set_slot {S3} 60 -1', 'store_faction_of_troop :l9 :l22', 'str_store_faction_name 1 :l9', *text('od_sel', 96, 692), *size(900), *color(MUTED),
+            'call_script oso_validate 0', 'call_script oso_ord_list reg1', 'try_begin', 'gt reg0 1',
+            *icon(mesh, place, 'switch_order', 760, 687, 32), *tbutton('od_next', 790, 690, 60, 160), 'end_try']
 
 
 def sel_event(me):

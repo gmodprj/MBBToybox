@@ -47,7 +47,9 @@ REPORT = 'prsnt_oso_report'
 STOCK = 'prsnt_oso_stock'
 EIMP = 'prsnt_oso_eximp'          # 성채 내보내기·가져오기(OSO_18)
 ORDERS = 'prsnt_oso_orders'       # 기사단(OSO_19, oso_orders.PRSNT)
-NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS]
+CHEAT = 'prsnt_oso_cheat'         # 치트(OSO_20, oso_cheat.PRSNT)
+SETS = 'prsnt_oso_sets'           # 설정 파일(OSO_20, oso_sets.PRSNT)
+NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS, CHEAT, SETS]
 NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw',
                'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
@@ -68,7 +70,9 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs',
                'oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import',
                'oso_ord_list', 'oso_ord_ok', 'oso_ord_pick', 'oso_ord_next', 'oso_nb_troop', 'oso_nb_week',                                    # OSO_19(oso_orders.SCRIPTS)
-               'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove', 'oso_ck_setcat', 'oso_ck_open', 'oso_ck_back']                               # OSO_18                                                                                  # P19
+               'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove', 'oso_ck_setcat', 'oso_ck_open', 'oso_ck_back',
+               'oso_ch_gift',      # OSO_20 치트(oso_cheat)
+               'oso_set_write', 'oso_set_read', 'oso_set_ext_w', 'oso_set_ext_r', 'oso_set_name', 'oso_set_reg', 'oso_set_delete', 'oso_set_new']      # OSO_20 설정 파일(oso_sets.SCRIPTS)
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines', 'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
          'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT, 'eximp': EIMP, 'orders': ORDERS}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
@@ -163,8 +167,8 @@ RAIDER_FACS = ['fac_outlaws', 'fac_deserters', 'fac_mountain_bandits', 'fac_fore
 FAC_NAMES = {'barracks': '병영', 'training': '훈련장', 'school': '기사단 학교', 'storage': '창고', 'stable': '마구간', 'supply': '보급창고',
              'admin': '행정청', 'infirmary': '의무실', 'command': '지휘부', 'armory': '무기고',
              'warhq': '군사 본부', 'quarters': '지휘관 숙소', 'cko': '개인 기사단 지부'}
-FAC_ICON = {'cko': 'order'}      # 시설 아이콘 이름이 시설 키와 다른 것(OSO_19)
-FC_ROW_P = 37                    # 시설 줄 간격(13줄, OSO_19 전에는 39)
+FAC_ICON = {'cko': 'cko'}        # 시설 아이콘 이름이 시설 키와 다른 것(OSO_19)
+FC_ROW_P = 36                    # 시설 줄 간격(13줄, OSO_19 카드 하단 정합)
 GRADE_NAMES = ['미건설', '기본', '확장', '발전', '전문화', '최고급']
 CMD_RANKS = ['평기사', '기사대장', '고위기사', '군단장', '총사령관']      # OMCS 지휘관 계급(군사 본부 등급 1~5)
 DAILY_HOURS = 24
@@ -342,7 +346,7 @@ TEXTS = [
     ('op_stsafe', '{s3} 대피(강한 적)'), ('op_refuge', '기사단 순찰대 {reg1}: 강한 적을 피해 {s1}(으)로 대피합니다.'),
     ('pm_squire_row', '{s1} -> {s2}: 건강 {reg1}명, 1명 {reg2} 디나르'),
     ('pm_squire_none', '승급할 수 있는 하사관이 없습니다(건강 인원 또는 기사단 자금 부족).'),
-    ('ar_head', '자동 보충 (매일 하사관을 기사단 자금으로 주둔군에 모집)'), ('ar_target', '목표 주둔군 인원'), ('ar_day', '하루 최대 인원'), ('ar_min', '남겨 둘 자금'),
+    ('ar_head', '자동 보충 (매일 소속 기사단 하사관을 주둔군에 모집)'), ('ar_target', '목표 주둔군 인원'), ('ar_day', '하루 최대 인원'), ('ar_min', '남겨 둘 자금'),
     ('ar_state', '주둔군 {reg1}명, 목표 {reg2}명, 하루 {reg3}명, 남겨 둘 자금 {reg4} 디나르'),
     ('ar_wage', '지금은 주둔군 임금이 무료입니다. 보충하면 매주 임금이 붙습니다.'),
     ('ar_done', '자동 보충: 주둔군에 {s1} {reg1}명, 비용 {reg2} 디나르'),

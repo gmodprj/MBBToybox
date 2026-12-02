@@ -93,7 +93,7 @@ def presentations(mesh, place, text, keep, sk, hq):
           'call_script omcs_rc_find omcs_rc_rank', f'assign reg2 {C.N_CMD}', *text('omcs_rc_free', 560, 646),
           'try_begin', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 152, 434, 262), *O.card(mesh, place, 500, 152, 450, 474),
-          *[x for i in range(len(C.RANKS)) for x in (f'str_store_string 1 qstr_oso_rank_{i}', f'assign reg1 omcs_c_r{i}_cost', *row('omcs_rc_row', 's', 594 - O.ROW_P * i, UR + i, [f'eq omcs_rc_rank {i}']))],
+          *[x for i in range(len(C.RANKS)) for x in (f'str_store_string 1 qstr_oso_rank_{i}', f'assign reg1 omcs_c_r{i}_cost', 'try_begin', 'eq oso_ch_mfree 1', 'assign reg1 0', 'end_try', *row('omcs_rc_row', 's', 594 - O.ROW_P * i, UR + i, [f'eq omcs_rc_rank {i}']))],
           *val('reg1', 'base'), *val(':l1', 'extra'), 'val_mul :l1 reg1', 'store_div reg2 :l1 100', *text('omcs_rc_d1', 62, 382), *val('reg1', 'elite'), *val('reg2', 'level'), *text('omcs_rc_d2', 62, 352),
           'call_script omcs_rank_wage omcs_rc_rank', 'assign reg1 reg0', *text('omcs_rc_d3', 62, 322), *val('reg1', 'equip'), 'try_begin', 'gt reg1 0', *text('omcs_rc_d4', 62, 292), ELSE, *text('omcs_rc_d4n', 62, 292), 'end_try',
           'store_add reg1 omcs_rc_rank 1', *text('omcs_rc_d5', 62, 262),

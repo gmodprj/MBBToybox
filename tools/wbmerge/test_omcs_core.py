@@ -290,7 +290,7 @@ def ui_tests(out):
 
 def identity_tests(base, out):
     A, B = (TO.blocks(x) for x in (base, out))
-    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_ei_ext', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle', 'agent_troop_get_banner_mesh', *OL.HOOKS, *OX.HOOKS)} | {('menus', m, 1) for m in (O.MENU, *OX.MENUS)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
+    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_set_ext_w', 'oso_set_ext_r', 'oso_ei_ext', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle', 'agent_troop_get_banner_mesh', *OL.HOOKS, *OX.HOOKS)} | {('menus', m, 1) for m in (O.MENU, *OX.MENUS)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3), ('presentations', O.CHEAT, 1), ('presentations', O.CHEAT, 3)}
     ch = {k for k in A if A[k] != B.get(k)}; tick = [k for k in ch if k[0] == 'simple_triggers']; check(len(tick) == 1 and ch - set(tick) == hooks, f'바뀐 블록 {sorted(ch ^ hooks)}')
     for h in OL.HOOKS:
         a, b = A[('scripts', h, 1)], B[('scripts', h, 1)]; i = next(k for k in range(len(b)) if b[k:k + len(a)] == a); check(i > 4 and len(b) == i + len(a) + 1 and XT.OPC['try_end'] == b[-1][0] if 'try_end' in XT.OPC else i > 4 and len(b) == i + len(a) + 1, f'{h}: 원본을 그대로 감쌈')

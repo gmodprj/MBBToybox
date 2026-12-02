@@ -17,6 +17,7 @@ NAMES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin
          'cmd', 'army', 'order', 'group', 'lord', 'budget', 'tree', 'workshop', 'promote', 'recruit', 'check', 'settings', 'preset', 'help', 'equip', 'siege',
          'follow', 'move', 'compass', 'defend', 'attack', 'ladder', 'join', 'home', 'idle', 'reinforce', 'retreat', 'auto', 'cancel', 'add', 'remove', 'leader',
          'rally', 'edit', 'rename', 'active', 'copy', 'reset', 'clear', 'link', 'unlink', 'root', 'stats', 'preview', 'checklist', 'save', 'load', 'loyal']
+NAMES_OD = ['cko', 'improve', 'gender', 'noble', 'switch_order', 'cheat']      # OSO_20(sheet6.jpg 4x4 앞 6칸, Antigravity CLI, 2026-12-03)
 CELL, COLS, ROWS = 128, 8, 8
 W, H = 70, 100
 TEX, MAT, INK = 'ic_ui', 'ic_ui', (42, 26, 14)
@@ -93,7 +94,8 @@ def write(mod, out, names=NAMES, tex=TEX, sheets=('sheet1.jpg', 'sheet2.jpg', 's
 
 def main(mod, out):
     write(mod, out)
-    print(f'  화면 아이콘 {len(NAMES)}개 -> Resource/ic_ui.brf, Textures/ic_ui.dds')
+    write(out, out, NAMES_OD, 'ic_od', ('sheet6.jpg',), 4, 4)      # 둘째 묶음: 앞 묶음을 쓴 출력에 더한다
+    print(f'  화면 아이콘 {len(NAMES)}개 -> Resource/ic_ui.brf, Textures/ic_ui.dds, {len(NAMES_OD)}개 -> ic_od')
 
 
 if __name__ == '__main__':

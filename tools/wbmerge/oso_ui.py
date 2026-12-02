@@ -83,12 +83,12 @@ def ui_kit(mesh, text, place, keep):
     def gbutton(q, x, y, slot, w=None, h=42):      # x = 가운데, y = 아래. w를 주면 크기를 정한다(글자가 줄지 않게 넓히는 용도)
         return [f'create_game_button_overlay reg20 qstr_oso_{q}', *([f'position_set_x 1 {w}', f'position_set_y 1 {h}', 'overlay_set_size reg20 1'] if w else []), *place(x, y), *keep(slot)]
 
-    def panel(body):
+    def panel(body, ok=True):
         # A121: 원본 예/아니오 팝업과 같은 판(message_window)·긴 버튼(longer_button). 글자·버튼이 판 위에 그려지도록 본문은 만들지 않는다
         x, y, w, h = POPUP
         return [f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}', f'position_set_x 1 {w * 1000 // 693}', f'position_set_y 1 {h * 1000 // 436}',
                 'overlay_set_size reg20 1', *place(x, y), *body,
-                *pbutton('ok', POPUP_OK_Y, ok_s), *pbutton('cancel', POPUP_CANCEL_Y, cancel_s)]
+                *(pbutton('ok', POPUP_OK_Y, ok_s) if ok else []), *pbutton('cancel', POPUP_CANCEL_Y, cancel_s)]
 
     def pbutton(q, y, slot):
         w, h = POPUP_BTN

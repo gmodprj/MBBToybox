@@ -1,0 +1,149 @@
+"""OSO·OMCS 치트 설정(docs/oso/OSO_20_ORDERS_RECHECK.md 5절, 결정 A129 = 사용자 답 2026-12-03).
+
+세이브별 체크박스(변수 0 = 꺼짐, 옛 세이브도 꺼진 채로 열린다). 진입: 모드 옵션 → 기사단 요새 → 치트.
+OSO(16단계):
+  oso_ch_build  즉시 건설: 공사를 시작하면 완공 시각을 지금으로 두고 바로 완공 확인.
+  oso_ch_allord 모든 기사단 모집: 기사단 바꾸기 목록에 지부와 상관없이 모든 기사단과 개인 기사단.
+  oso_ch_free   비용 무료: 모집·원본 계열 승급·변환(명성·보석)·하사관 -> 기사·전투력 강화(돈·명성)·장비 개선.
+  oso_ch_limit  한도·조건 해제: 주둔 한도 LIMIT, 자동 승급 학교 3등급 조건, 의무실 등급과 상관없이 부상병 전부 회복.
+  버튼 '기사단 자금 +100만'(상한 FUNDS_CAP).
+OMCS(17단계, 변수는 OSO 배치에 둔다):
+  oso_ch_rank   계급 제한 해제: 군사 본부 등급과 상관없이 모집·승급.
+  oso_ch_mfree  비용·유지비 면제: 지휘관 모집·승급·보충·장비 0, 주급·군대 유지비 0.
+  oso_ch_state  지휘관 상태 고정: 부상 즉시 회복, 충성도 100.
+  버튼 '군사 예산 +100만'(OMCS가 치트 화면에 넣는다).
+훅은 생성된 스크립트(문자열 연산)에서 표식 연산을 찾아 끼운다. 표식이 없거나 여럿이면 멈춘다."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from oso_const import *  # noqa: E402,F401,F403
+from oso_ui import *  # noqa: E402,F401,F403
+
+PRSNT = 'prsnt_oso_cheat'
+VARS_CH = ['oso_ch_build', 'oso_ch_allord', 'oso_ch_free', 'oso_ch_limit', 'oso_ch_rank', 'oso_ch_mfree', 'oso_ch_state']
+LIMIT = 100000                  # 한도 해제 때 주둔 한도
+GIFT = 1000000                  # 자금·예산 버튼 한 번
+SLOT0 = 40                      # trp_oso_store_1 화면 슬롯 40~: 체크박스 40~46, 자금 47, 완료 48, (OMCS) 예산 49
+BUDGET_SLOT = SLOT0 + 9
+SET_SLOT = 33                   # 설정 화면의 '치트' 버튼
+ROWS = [('oso', 'oso_ch_build', '즉시 건설', '시설 공사를 시작하면 바로 완공'),
+        ('oso', 'oso_ch_allord', '모든 기사단 모집', '지부와 상관없이 모든 기사단과 개인 기사단을 기사단 바꾸기로'),
+        ('oso', 'oso_ch_free', '비용 무료', '모집, 승급, 변환, 하사관 -> 기사, 전투력 강화, 장비 개선'),
+        ('oso', 'oso_ch_limit', '한도와 조건 해제', '주둔 한도 없음, 자동 승급 학교 조건 없음, 의무실 전원 회복'),
+        ('omcs', 'oso_ch_rank', '계급 제한 해제', '군사 본부 등급과 상관없이 지휘관 모집, 승급'),
+        ('omcs', 'oso_ch_mfree', '비용, 유지비 면제', '지휘관 모집, 승급, 보충, 장비 비용과 주급, 군대 유지비 0'),
+        ('omcs', 'oso_ch_state', '지휘관 상태 고정', '부상 즉시 회복, 충성도 100')]
+TEXTS_CH = [('ch_title', '치트'), ('ch_open', '치트'), ('ch_oso', '기사단 요새'), ('ch_omcs', '군사 지휘'),
+            *[(f'ch_r{i}', f'{a}: {b}') for i, (_, _, a, b) in enumerate(ROWS)],
+            ('ch_gift', '기사단 자금 +100만'), ('ch_gifted', '기사단 자금 {reg1} 디나르를 더했습니다.'),
+            ('ch_note', '이 세이브에만 적용, 끄면 원래 규칙(지은 시설, 모집한 병력, 더한 자금은 남음)'),
+            ('ch_done', '완료')]
+OMCS_TEXTS = [('ch_budget', '군사 예산 +100만'), ('ch_budgeted', '군사 예산 {reg1} 디나르를 더했습니다.')]
+TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_CH})
+TITLE_ICON['ch_title'] = 'cheat'
+
+
+def cheat_on(var):
+    return ['try_begin', f'eq {var} 1']
+
+
+def splice(B, name, marker, before=(), after=(), count=1):
+    """B[name]에서 marker(연속 연산 목록)를 찾아 앞·뒤에 연산을 끼운다. 찾은 수가 count가 아니면 멈춘다."""
+    ops = B[name]; m = list(marker); n = len(m)
+    at = [i for i in range(len(ops) - n + 1) if ops[i:i + n] == m]
+    if len(at) != count:
+        raise PortError(f'치트 훅 {name}: 표식 {m[:2]} {len(at)}곳({count}곳이어야 함)')
+    for i in reversed(at):
+        ops[i:i + n] = [*before, *m, *after]
+
+
+def oso_hooks(B):
+    """16단계 스크립트 본문(문자열 연산)에 OSO 치트를 끼운다. od_hooks 뒤에 부른다."""
+    # 즉시 건설
+    splice(B, 'oso_build_start', ['assign oso_build_done :l4'], after=[*cheat_on('oso_ch_build'), 'store_current_hours oso_build_done', 'end_try'])
+    B['oso_build_start'][-1:-1] = [*cheat_on('oso_ch_build'), 'eq :l9 1', 'call_script oso_build_check', 'end_try']
+    # 모든 기사단 모집: 거점 검사 결과를 1로, 개인 기사단은 시설이 없어도
+    splice(B, 'oso_ord_list', ['eq :l3 1'], before=[*cheat_on('oso_ch_allord'), 'assign :l3 1', 'end_try'])
+    splice(B, 'oso_ord_list', ['ge oso_lv_cko 1'], before=['or:eq oso_ch_allord 1'])
+    # 비용 무료
+    splice(B, 'oso_recruit_calc', ['try_begin', 'eq oso_rc_dest 0'], before=[*cheat_on('oso_ch_free'), 'assign :l2 0', 'end_try'])
+    splice(B, 'oso_convert_plan', ['troop_get_slot :l10 trp_player 7'], before=[*cheat_on('oso_ch_free'), 'assign :l8 0', 'assign :l9 0', 'end_try'])
+    splice(B, 'oso_convert_plan', ['store_sub :l16 :l13 :l15', 'assign :l17 0'], after=['try_begin', 'eq :l8 0', 'assign :l17 :l16', 'end_try'])
+    splice(B, 'oso_squire_plan', ['store_div :l4 oso_funds :l2'], after=[*cheat_on('oso_ch_free'), 'assign :l2 0', 'assign :l4 :l7', 'end_try'])
+    # 한도·조건 해제
+    for n in ('oso_barracks_limit', 'oso_garrison_limit'):
+        B[n] += [*cheat_on('oso_ch_limit'), f'assign reg0 {LIMIT}', 'end_try']
+    splice(B, 'oso_auto_promote', ['ge oso_lv_school 3'], before=['or:eq oso_ch_limit 1'])
+    splice(B, 'oso_daily', ['gt oso_lv_infirmary 0'], before=['or:eq oso_ch_limit 1'])
+    splice(B, 'oso_daily', ['val_max :l9 1'], after=[*cheat_on('oso_ch_limit'), 'assign :l9 :l7', 'end_try'])
+    # 자금 버튼
+    B['oso_ch_gift'] = [f'store_sub :l0 {FUNDS_CAP} oso_funds', f'val_min :l0 {GIFT}', 'val_max :l0 0', 'val_add oso_funds :l0',
+                        'assign reg1 :l0', 'display_message qstr_oso_ch_gifted 4474111']
+
+
+def extracted_hooks(ex, asm):
+    """원본에서 떼어 온 스크립트(연산 튜플)의 끝에 비용 0을 붙인다."""
+    ex['oso_upgrade_cost'] = ex['oso_upgrade_cost'] + asm([*cheat_on('oso_ch_free'), 'assign reg0 0', 'end_try'], 'oso_upgrade_cost')
+    ex['oso_imp_cost'] = ex['oso_imp_cost'] + asm([*cheat_on('oso_ch_free'), 'assign reg30 0', 'assign reg29 0', 'end_try'], 'oso_imp_cost')
+    ex['oso_ck_quote'] = ex['oso_ck_quote'] + asm([*cheat_on('oso_ch_free'), 'assign temp 0', 'end_try'], 'oso_ck_quote')
+
+
+def omcs_hooks(B):
+    """17단계 OMCS 스크립트 본문에 치트를 끼운다."""
+    # 계급 제한
+    splice(B, 'omcs_rc_open', ['try_begin', 'store_sub :l0 oso_lv_warhq 1'], after=['eq oso_ch_rank 0'])
+    splice(B, 'omcs_rc_check', ['!gt oso_lv_warhq omcs_rc_rank'], before=['eq oso_ch_rank 0'])
+    splice(B, 'omcs_rk_check', ['store_add :l10 :l5 1', '!gt oso_lv_warhq :l10'], before=['eq oso_ch_rank 0'])
+    # 비용·유지비
+    splice(B, 'omcs_rc_check', ['call_script omcs_avail'], before=[*cheat_on('oso_ch_mfree'), 'assign :l1 0', 'end_try'])
+    splice(B, 'omcs_rk_check', ['assign :l8 0'], before=[*cheat_on('oso_ch_mfree'), 'assign :l7 0', 'end_try'])
+    B['omcs_price'][-1:-1] = [*cheat_on('oso_ch_mfree'), 'assign :l2 0', 'end_try']
+    splice(B, 'omcs_gear_try', ['call_script omcs_gear_price :l4 :l5', 'assign :l7 reg0'], after=[*cheat_on('oso_ch_mfree'), 'assign :l7 0', 'end_try'])
+    for n in ('omcs_rank_wage', 'omcs_upkeep'):      # 계급 주급(omcs_wage가 부름, 모집 화면 표시도 같이 0)
+        B[n] = B[n] + [*cheat_on('oso_ch_mfree'), 'assign reg0 0', 'end_try']
+    # 상태 고정
+    splice(B, 'omcs_heal', ['troop_set_health :l3 :l4'], before=[*cheat_on('oso_ch_state'), 'assign :l4 100', 'end_try'])
+    splice(B, 'omcs_loyal', ['val_clamp :l6 0 101'], before=[*cheat_on('oso_ch_state'), 'assign :l6 100', 'end_try'])
+    B['omcs_ch_budget'] = [f'store_sub :l0 {FUNDS_CAP} omcs_budget', f'val_min :l0 {GIFT}', 'val_max :l0 0', 'val_add omcs_budget :l0',
+                           'assign reg1 :l0', 'display_message qstr_omcs_ch_budgeted 4474111']
+
+
+def presentation(mesh, text, place, keep):
+    """치트 화면(load, run, event). 체크박스는 세이브 변수를 바로 바꾼다."""
+    _, _, _, gbutton, _, _, _ = ui_kit(mesh, text, place, keep)
+    back = f'start_presentation {SETTINGS}'
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['ch_title']),
+          *text('ch_title', 500, 690, TF_CENTER | TF_OUTLINE)]
+    y = {'oso': 600, 'omcs': 400}
+    ld += [*card(mesh, place, 50, 440, 900, 200), *text('ch_oso', 70, 604), *rule(mesh, place, 70, 596, 860),
+           *card(mesh, place, 50, 236, 900, 200), *text('ch_omcs', 70, 400), *rule(mesh, place, 70, 392, 860)]
+    k = {'oso': 0, 'omcs': 0}
+    for i, (grp, var, _, _) in enumerate(ROWS):
+        yy = y[grp] - 36 - 34 * k[grp]; k[grp] += 1
+        ld += [f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(84, yy + 4), *keep(SLOT0 + i),
+               f'overlay_set_val reg20 {var}', *text(f'ch_r{i}', 116, yy), *size(900)]
+    ld += [*gbutton('ch_gift', 260, 170, SLOT0 + 7, 260, 42), *text('ch_note', 116, 250), *size(850), *color(MUTED),      # 왼쪽 아래 알림 구역(y 85~190) 밖, 군사 지휘 카드 빈자리
+           *gbutton('ch_done', 500, 24, SLOT0 + 8, 190, 42)]
+    run = ['try_begin', 'key_clicked 1', back, 'end_try']
+    ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1']
+    for i, (_, var, _, _) in enumerate(ROWS):
+        ev += [f'troop_get_slot :l2 {STORE} {UI_SLOT + SLOT0 + i}', 'try_begin', 'eq :l0 :l2', f'assign {var} :l1', f'val_clamp {var} 0 2', 'end_try']
+    ev += [f'troop_get_slot :l2 {STORE} {UI_SLOT + SLOT0 + 7}', 'try_begin', 'eq :l0 :l2', 'call_script oso_ch_gift', f'start_presentation {PRSNT}', 'end_try',
+           f'troop_get_slot :l2 {STORE} {UI_SLOT + SLOT0 + 8}', 'try_begin', 'eq :l0 :l2', back, 'end_try']
+    return ld, run, ev
+
+
+def settings_button(mesh, place, gbutton):
+    """설정 화면(prsnt_oso_settings)의 '치트' 버튼: 불러오기 끝, 이벤트 분기."""
+    ld = [*icon(mesh, place, 'cheat', 357, 193, 36), *gbutton('ch_open', 500, 190, SET_SLOT, 220, 42)]
+    ev = [f'troop_get_slot :l5 {STORE} {UI_SLOT + SET_SLOT}', 'try_begin', 'eq :l0 :l5', f'start_presentation {PRSNT}', 'end_try']
+    return ld, ev
+
+
+def omcs_entry():
+    """OMCS가 치트 화면에 넣는 예산 버튼(17단계): (불러오기 끝에 더할 연산, 이벤트 끝에 더할 연산)."""
+    ld = ['create_game_button_overlay reg20 qstr_omcs_ch_budget', 'position_set_x 1 260', 'position_set_y 1 42', 'overlay_set_size reg20 1',
+          'position_set_x 1 740', 'position_set_y 1 170', 'overlay_set_position reg20 1', f'troop_set_slot {STORE} {UI_SLOT + BUDGET_SLOT} reg20']
+    ev = [f'troop_get_slot :l2 {STORE} {UI_SLOT + BUDGET_SLOT}', 'try_begin', 'eq :l0 :l2', 'call_script omcs_ch_budget', f'start_presentation {PRSNT}', 'end_try']
+    return ld, ev
