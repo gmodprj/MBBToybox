@@ -447,7 +447,7 @@ UIS 작업 시 주의:
 | 세이브 | OSO 변수 16개를 배치 끝에(2198~2213, OMCS 앞 빈칸이라 변수 총수 그대로). 병종·트리거·파티 틀 그대로 |
 | 코드 | `tools/wbmerge/oso_orders.py`(새 스크립트·화면·원본에서 떼는 강화·장비 견적), `oso_patch.py`(`od_hooks`·`cko_lines_ops`·`upgrade_menu_hook`), 모집·변환 `oso_scripts.py`, 화면 `oso_screens.py`. 원본 `menu_upgrade_screen`의 관리인 구간을 감싸는 훅 하나 |
 | 시험 | `bash tools/wbmerge/runall.sh <로그> build\od2` 40/40 + `test_dfes.py`(`NOMUT=1`)·`test_ui_icons.py build/od2/module`(화면 53, 인자 없으면 기본 입력이라 52로 실패)·`test_oso_eximp.py`·`test_oso_orders.py` = 44/44. `runall.sh`의 둘째 인자는 공백 없는 상대 경로로(절대 경로는 따옴표 없이 쪼개져 실패). 게임 내 임시 선택지 `od_probe.py` |
-| 게임 확인 | 2026-12-02 화면 조작으로 확인(`OSO_19_ORDERS.md` 6-2절). 결함 2건(개인 기사단 탭 성별 표시, 장비 주문 확인 패널이 빈 판)과 문구 2곳을 고쳐 `od2`로 다시 설치. 그 전에 화면 조작 없는 백그라운드 확인은 불가(`OSO_19_ORDERS.md` 6-1절: WSE2 `wse_initial_window_start`는 `bMainMenuScene=true`일 때만 불리고, 세이브를 불러오는 연산이 없음). 그때 다른 세션이 배너로드로 화면을 쓰고 있어 Warband를 끄고 설치본을 `od1`로 되돌림(해시 일치). 볼 것은 6절 |
+| 게임 확인 | 2026-12-02 화면 조작으로 확인(`OSO_19_ORDERS.md` 6-2절). 결함 2건(개인 기사단 탭 성별 표시, 장비 주문 확인 패널이 빈 판)과 문구 2곳을 고쳐 `od2`로 다시 설치. 이어서 `od2`로 하사관 장비 개선과 교체 완료(기사 1일·하사관 2일)까지 확인. 그 전에 화면 조작 없는 백그라운드 확인은 불가(`OSO_19_ORDERS.md` 6-1절: WSE2 `wse_initial_window_start`는 `bMainMenuScene=true`일 때만 불리고, 세이브를 불러오는 연산이 없음). 그때 다른 세션이 배너로드로 화면을 쓰고 있어 Warband를 끄고 설치본을 `od1`로 되돌림(해시 일치). 볼 것은 6절 |
 | git | `feat/oso-orders`를 `develop`에 병합. `main`은 바꾸지 않음 |
 
 ## 6. 주의
