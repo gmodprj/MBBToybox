@@ -37,7 +37,7 @@ ROWS = [('oso', 'oso_ch_build', '즉시 건설', '시설 공사를 시작하면 
 TEXTS_CH = [('ch_title', '치트'), ('ch_open', '치트'), ('ch_oso', '기사단 요새'), ('ch_omcs', '군사 지휘'),
             *[(f'ch_r{i}', f'{a}: {b}') for i, (_, _, a, b) in enumerate(ROWS)],
             ('ch_gift', '기사단 자금 +100만'), ('ch_gifted', '기사단 자금 {reg1} 디나르를 더했습니다.'),
-            ('ch_note', '이 세이브에만 적용됩니다. 끄면 원래 규칙으로 돌아갑니다.'), ('ch_note2', '이미 지은 시설, 모집한 병력, 더한 자금은 그대로 남습니다.'),
+            ('ch_note', '이 세이브에만 적용, 끄면 원래 규칙(지은 시설, 모집한 병력, 더한 자금은 남음)'),
             ('ch_done', '완료')]
 OMCS_TEXTS = [('ch_budget', '군사 예산 +100만'), ('ch_budgeted', '군사 예산 {reg1} 디나르를 더했습니다.')]
 TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_CH})
@@ -120,10 +120,10 @@ def presentation(mesh, text, place, keep):
            *card(mesh, place, 50, 236, 900, 200), *text('ch_omcs', 70, 400), *rule(mesh, place, 70, 392, 860)]
     k = {'oso': 0, 'omcs': 0}
     for i, (grp, var, _, _) in enumerate(ROWS):
-        yy = y[grp] - 40 - 36 * k[grp]; k[grp] += 1
+        yy = y[grp] - 36 - 34 * k[grp]; k[grp] += 1
         ld += [f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(84, yy + 4), *keep(SLOT0 + i),
                f'overlay_set_val reg20 {var}', *text(f'ch_r{i}', 116, yy), *size(900)]
-    ld += [*gbutton('ch_gift', 260, 170, SLOT0 + 7, 260, 42), *text('ch_note', 70, 120), *size(850), *color(MUTED), *text('ch_note2', 70, 94), *size(850), *color(MUTED),
+    ld += [*gbutton('ch_gift', 260, 170, SLOT0 + 7, 260, 42), *text('ch_note', 116, 250), *size(850), *color(MUTED),      # 왼쪽 아래 알림 구역(y 85~190) 밖, 군사 지휘 카드 빈자리
            *gbutton('ch_done', 500, 24, SLOT0 + 8, 190, 42)]
     run = ['try_begin', 'key_clicked 1', back, 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1']
