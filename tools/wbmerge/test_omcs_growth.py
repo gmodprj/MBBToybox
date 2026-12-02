@@ -217,17 +217,17 @@ def rank_tests(vm):
                 w.c(0, c, w.c(0, c) + (1 if c == M.C_DAY else -1)); check(g.rk() == 7 and vm.regs[2] == 4, f'조건 모자람 {s} {j}: {vm.regs[0]}'); g.ready(); vm.s(f'omcs_c_rk_{W.CONDS[j][0]}{s}', need + 1); check(g.rk() == 7, f'설정 {s} {j}')
         g = G(vm, rank=s); g.ready(); cost = vm.g(f'omcs_c_r{s + 1}_cost') - vm.g(f'omcs_c_r{s}_cost'); vm.s('omcs_budget', cost); check(g.rk() == 0 and vm.regs[1] == cost > 0, f'비용 {cost}'); vm.s('omcs_budget', cost - 1); check(g.rk() == 8, '예산 모자람'); vm.s('oso_lv_warhq', s + 1); check(g.rk() == 5, f'본부 {s}'); vm.s('oso_lv_warhq', s + 2); vm.s('omcs_budget', cost); check(g.rk() == 0, '본부 등급')
         vm.level[w.c0] = 1; vm.txp[w.c0] = 0; sk0 = {n: vm.tskill[(w.c0, x)] for n, x in SK.items()}; tot = sum(sum(m.values()) for m in vm.members.values()); lo = g.st()[0]; vm.s('omcs_wk_out', 0); w.a(0, W.A_TOLD, s + 1); vm.run('omcs_rk_up', 0, 0); check(vm.regs[0] == 0 and w.c(0, C.C_RANK) == s + 1 and vm.g('omcs_budget') == 0 and vm.g('omcs_wk_out') == cost and g.st()[0] == min(100, lo + 8) and g.sumof()[W.UP] == min(100, lo + 8) - lo and w.a(0, W.A_TOLD) == 0 and any('승급했습니다' in m for m in vm.msgs), f'승급 {s} {g.st()}')
-        check(all(vm.tskill[(w.c0, SK[n])] == sk0[n] + 1 for n, _, _ in M.SKILLS), '지휘 능력 +1'); check(all(vm.tskill[(w.c0, SK[n])] == max(4, min(10, b + q * (s + 1))) for n, b, q in M.SKILLS2), '전투 능력'); check(vm.level[w.c0] >= vm.g(f'omcs_c_r{s + 1}_level') and all(vm.attr[(w.c0, a)] >= b + q * (s + 1) for a, (b, q) in enumerate(M.ATTR)) and all(vm.prof[(w.c0, p)] >= M.PROF[0] + M.PROF[1] * (s + 1) for p in range(6)), '능력치'); check(sum(sum(m.values()) for m in vm.members.values()) == tot, '병력 그대로'); check(s == 3 or vm.level[w.c0] < vm.g(f'omcs_c_r{s + 2}_level'), f'레벨 {vm.level[w.c0]}')
+        check(all(vm.tskill[(w.c0, SK[n])] == sk0[n] + 1 for n, _, _ in M.SKILLS), '지휘 능력 +1'); check(all(vm.tskill[(w.c0, SK[n])] == max(4, min(10, b + q * (s + 1))) for n, b, q in M.SKILLS2), '전투 능력'); check(vm.level[w.c0] >= vm.g(f'omcs_c_r{s + 1}_level') and all(vm.attr[(w.c0, a)] >= b + q * (s + 1) for a, (b, q) in enumerate(M.ATTR)) and all(vm.prof[(w.c0, p)] >= M.PROF[0] + M.PROF[1] * (s + 1) for p in range(M.N_PROF)), '능력치'); check(sum(sum(m.values()) for m in vm.members.values()) == tot, '병력 그대로'); check(s == 3 or vm.level[w.c0] < vm.g(f'omcs_c_r{s + 2}_level'), f'레벨 {vm.level[w.c0]}')
     g = G(vm, rank=4); vm.s('omcs_c_rk_siege0', 1); vm.s('omcs_c_rk_siege1', 1)
     for j in range(5):
         vm.run('omcs_rk_cond', 0, j); check(vm.regs[1] == 0, f'최고 계급의 조건 {j} {vm.regs[1]}')
     g = G(vm, rank=4); g.w.c(0, M.C_WIN, 99); check(g.rk() == 4, '최고 계급'); vm.run('omcs_rk_up', 0, 0); check(g.w.c(0, C.C_RANK) == 4, '그대로')
     for nm, fn, why in [('꺼짐', lambda: vm.s('omcs_off', 1), 1), ('야영', lambda: vm.s('omcs_remote', 1), 2), ('포로', lambda: g.w.c(0, C.C_STATE, C.CS_PRISONER), 3), ('부상', lambda: g.w.c(0, C.C_STATE, C.CS_WOUNDED), 3), ('빈 자리', lambda: g.w.c(0, C.C_STATE, 0), 3), ('효과 정지', lambda: vm.s('oso_suspended', 1), 6)]:
         g = G(vm); g.ready(); fn(); check(g.rk() == why, f'승급 거부 {nm}: {vm.regs[0]}'); b = vm.g('omcs_budget'); vm.run('omcs_rk_up', 0, 0); check(vm.regs[0] == why and g.w.c(0, C.C_RANK) == 0 and vm.g('omcs_budget') == b, f'변화 없음 {nm}')
-    g = G(vm); g.ready(); vm.s('omcs_remote', 1); check(g.rk(0, 1) == 0, '자동은 요새가 아니어도'); g = G(vm); g.ready(); g.lost = vm.parties[g.p].update(active=False); g.w.c(0, C.C_STATE, C.CS_WAIT); check(g.rk() == 0, '군대 없는 지휘관'); g = G(vm); w = g.w; g.ready(); vm.attr.update({(w.c0, a): 60 for a in range(4)}); vm.prof.update({(w.c0, p): 600 for p in range(6)}); vm.level[w.c0] = 60
+    g = G(vm); g.ready(); vm.s('omcs_remote', 1); check(g.rk(0, 1) == 0, '자동은 요새가 아니어도'); g = G(vm); g.ready(); g.lost = vm.parties[g.p].update(active=False); g.w.c(0, C.C_STATE, C.CS_WAIT); check(g.rk() == 0, '군대 없는 지휘관'); g = G(vm); w = g.w; g.ready(); vm.attr.update({(w.c0, a): 60 for a in range(4)}); vm.prof.update({(w.c0, p): 600 for p in range(M.N_PROF)}); vm.level[w.c0] = 60
     for n in SK:
         vm.tskill[(w.c0, SK[n])] = 10
-    vm.run('omcs_rk_up', 0, 0); check(all(vm.attr[(w.c0, a)] == 60 for a in range(4)) and all(vm.prof[(w.c0, p)] == 600 for p in range(6)) and all(vm.tskill[(w.c0, SK[n])] == 10 for n in SK) and vm.level[w.c0] == 60, '낮추지 않음')
+    vm.run('omcs_rk_up', 0, 0); check(all(vm.attr[(w.c0, a)] == 60 for a in range(4)) and all(vm.prof[(w.c0, p)] == 600 for p in range(M.N_PROF)) and all(vm.tskill[(w.c0, SK[n])] == 10 for n in SK) and vm.level[w.c0] == 60, '낮추지 않음')
     for s in range(4):
         g = G(vm, rank=s); g.ready(); vm.s(f'omcs_c_r{s + 1}_cost', 0); check(g.rk() == 0 and vm.regs[1] == 0, '차액이 음수면 0')
     # ---- 강등
@@ -294,7 +294,7 @@ def ui_tests(out):
 
 # 다른 조건이 같은 결과를 내는 것
 EQ = {('omcs_bt_end', 12), ('omcs_bt_end', 23), ('omcs_bt_round', 17), ('omcs_bt_round', 28), ('omcs_bt_round', 48), ('omcs_bt_see', 8), ('omcs_bt_see', 19), ('omcs_bt_see', 32), ('omcs_bt_settle', 30), ('omcs_bt_tick', 5), ('omcs_dn_check', 16), ('omcs_exp', 98), ('omcs_exp', 108), ('omcs_loyal', 8), ('omcs_pb_end', 8), ('omcs_pb_end', 15), ('omcs_pb_end', 20), ('omcs_pb_end', 32), ('omcs_rk_check', 13), ('omcs_rk_cond', 27),
-      *[('omcs_rk_cond', i) for i in (33, 58, 83, 108)], ('omcs_rk_down', 12), ('omcs_rk_down', 14), ('omcs_rk_down', 26), *[('omcs_rk_stats', i) for i in (5, 9, *range(104, 153, 6))], ('omcs_bt_round', 47)}
+      *[('omcs_rk_cond', i) for i in (33, 58, 83, 108)], ('omcs_rk_down', 12), ('omcs_rk_down', 14), ('omcs_rk_down', 26), *[('omcs_rk_stats', i) for i in (5, 9, *range(104 + 5 * (M.N_PROF - 6), 153 + 5 * (M.N_PROF - 6), 6))], ('omcs_bt_round', 47)}
 
 
 def main():

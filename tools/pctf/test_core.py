@@ -1578,7 +1578,11 @@ def workshop_tests():
 
     # 복제 (TC-104): 이름·유형·장비가 복사되고 트리 위치는 유지된다
     vm.run('pctf_sample_edit')
+    # 2026-12-02 사용자 지적: 능력치(속성·숙련·스킬, 화기 포함)도 복사한다
+    src_stats = {(POOL, 'aps'[r[0]], r[1]): 3 + 11 * g for g, r in enumerate(C.STAT_ALL)}    # 편집 화면의 능력치 전부(화기 포함)
+    vm.stats.update(src_stats)
     vm.run('pctf_clone', 0, 40)
+    assert all(vm.stats.get((POOL + 40, k, i)) == v for (_, k, i), v in src_stats.items()), '복제는 능력치도 복사'
     assert vm.names[POOL + 40] == 'sample_name' and vm.names[HOLDERS + 40] == 'sample_name'
     assert vm.equip[POOL + 40] == SAMPLE and field(vm, 40, C.F_EQUIP_SET) == 1
     assert (field(vm, 40, C.F_TREE), field(vm, 40, C.F_NODE)) == (2, 10)

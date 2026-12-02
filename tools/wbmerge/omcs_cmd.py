@@ -20,6 +20,7 @@ N_ORD = len(NM.ORDERS)
 # 계급별 능력치(기본 + 계급 x 증가). 능력치 0 힘, 1 민첩, 2 지능, 3 매력
 ATTR = [(18, 2), (15, 2), (12, 1), (14, 3)]
 PROF = (250, 45)
+N_PROF = 7                                  # 무기 숙련 7종(6 화기까지, 2026-12-02 사용자 지시로 화기 추가)
 SKILLS = [('skl_leadership', 4, 1), ('skl_tactics', 3, 1), ('skl_trainer', 3, 1), ('skl_pathfinding', 2, 1), ('skl_engineer', 2, 1)]      # 여기까지 +-1 무작위
 SKILLS2 = [('skl_riding', 4, 1), ('skl_ironflesh', 4, 1), ('skl_power_strike', 4, 1), ('skl_shield', 4, 1), ('skl_athletics', 4, 1), ('skl_weapon_master', 4, 1), ('skl_power_draw', 3, 1), ('skl_power_throw', 3, 1), ('skl_horse_archery', 3, 1)]
 # 아이템 종류 → 칸. 1 말, 2 한손, 3 양손, 4 장병기, 5 화살, 6 볼트, 7 방패, 8 활, 9 석궁, 10 투척, 12 머리, 13 몸, 14 발, 15 손
@@ -139,7 +140,7 @@ def scripts(src, N):
         'store_script_param :l0 1', 'store_script_param :l1 2', f'store_add :l2 {C0} :l0', 'assign :l3 1', *disp(':l1', len(C.RANKS), lambda i: [f'assign :l3 omcs_c_r{i}_level']),
         'try_for_range :l4 0 3000', 'store_character_level :l5 :l2', '!ge :l5 :l3', 'troop_get_xp :l6 :l2', 'val_div :l6 50', 'val_max :l6 200', 'add_xp_to_troop :l6 :l2', 'end_try',
         *[x for a, (b, g) in enumerate(ATTR) for x in (f'store_mul :l7 :l1 {g}', f'val_add :l7 {b}', f'troop_set_attribute :l2 {a} :l7')],
-        *[x for p in range(6) for x in (f'store_mul :l7 :l1 {PROF[1]}', f'val_add :l7 {PROF[0]}', f'troop_set_proficiency :l2 {p} :l7')],
+        *[x for p in range(N_PROF) for x in (f'store_mul :l7 :l1 {PROF[1]}', f'val_add :l7 {PROF[0]}', f'troop_set_proficiency :l2 {p} :l7')],
         *[x for s, b, g in SKILLS for x in (f'store_mul :l7 :l1 {g}', f'val_add :l7 {b}', 'store_random_in_range :l8 -1 2', 'val_add :l7 :l8', 'val_clamp :l7 1 11', f'troop_set_skill :l2 {sk[s]} :l7')],
         *[x for s, b, g in SKILLS2 for x in (f'store_mul :l7 :l1 {g}', f'val_add :l7 {b}', 'val_clamp :l7 1 11', f'troop_set_skill :l2 {sk[s]} :l7')],
         'troop_set_attribute_points :l2 0', 'troop_set_skill_points :l2 0', 'troop_set_proficiency_points :l2 0', 'troop_set_health :l2 100']

@@ -94,7 +94,7 @@ def script_tests(out):
             for k, x in eq.items():
                 same = [y for y in kit if ITEMS[y][0] == ITEMS[x][0]]; inside = [y for y in same if not cap or ITEMS[y][1] <= cap]
                 want = max(ITEMS[y][1] for y in inside) if inside else min(ITEMS[y][1] for y in same); check(ITEMS[x][1] == want, f'{short} {rank}: 값 {ITEMS[x][1]} != {want}')
-            check(vm.level[c] == [28, 33, 38, 43, 48][rank], f'레벨 {vm.level[c]}'); check(all(vm.attr[(c, a)] == b + g * rank for a, (b, g) in enumerate(M.ATTR)) and all(vm.prof[(c, p)] == 250 + 45 * rank for p in range(6)), '능력치')
+            check(vm.level[c] == [28, 33, 38, 43, 48][rank], f'레벨 {vm.level[c]}'); check(all(vm.attr[(c, a)] == b + g * rank for a, (b, g) in enumerate(M.ATTR)) and all(vm.prof[(c, p)] == 250 + 45 * rank for p in range(M.N_PROF)) and M.N_PROF == 7, '능력치')
             sk = [v for (t, s), v in vm.tskill.items() if t == c]; check(len(sk) == len(M.SKILLS) + len(M.SKILLS2) and all(1 <= v <= 10 for v in sk) and len([1 for (t, _), v in vm.points.items() if t == c and v == 0]) == 3, f'스킬 {sk}')
     # ---- 모집 비용·기록·세력
     w = world(vm); vm.s('players_kingdom', 19); vm.s('player_has_homage', 1); b = vm.g('omcs_budget'); ok, i = hire(vm, w, 3); check(ok == 1 and b - vm.g('omcs_budget') == 250000 == vm.g('omcs_wk_out') == w.c(i, M.C_COST) and w.c(i, M.C_FAC) == 19, '비용')

@@ -244,7 +244,16 @@ def build_scripts(o, c):
         op('store_add', L(8), L(0), CLS_BASE), op('troop_get_slot', L(5), D, L(8)),     # 병과
         op('store_add', L(8), L(1), CLS_BASE), op('troop_set_slot', D, L(8), L(5)),
         op('call_script', sid['pctf_cls_apply'], L(1)),
+        op('store_add', L(10), L(0), c['pool']), op('store_add', L(11), L(1), c['pool']),
     ]
+    # 능력치(속성·숙련·스킬, 편집 화면의 STAT_ALL)를 레벨 적용 뒤에 복사한다. 2026-12-02 사용자 지적: 공방
+    # 복제·붙여넣기에서 장비만 복사되고 능력치는 트리 복제(pctf_t_clone)에서만 따로 복사되고 있었다.
+    for kind, idx, *_ in STAT_ALL:
+        if kind == 2:
+            clone.append(op('store_skill_level', L(12), idx, L(10)))
+        else:
+            clone.append(op({0: 'store_attribute_level', 1: 'store_proficiency_level'}[kind], L(12), L(10), idx))
+        clone.append(op({0: 'troop_set_attribute', 1: 'troop_set_proficiency', 2: 'troop_set_skill'}[kind], L(11), idx, L(12)))
 
     selected = [    # 화면에서 선택한 Pool 번호를 reg0에 돌려준다. 공방 목록 선택(WS_POOL)이 우선이다.
         op('troop_get_slot', L(0), D, UI_TREE),
@@ -1011,15 +1020,8 @@ def build_scripts(o, c):
         op('assign', L(10), L(11)),
         op('try_end'),
         op('call_script', sid['pctf_g_add'], L(1), L(10)),
-        op('call_script', sid['pctf_clone'], L(7), L(10)),
-        op('store_add', L(13), L(7), c['pool']), op('store_add', L(14), L(10), c['pool']),
+        op('call_script', sid['pctf_clone'], L(7), L(10)),      # 능력치까지 복사한다
     ]
-    for kind, idx, _, _, _, _ in STAT_ALL:
-        if kind == 2:
-            t_clone.append(op('store_skill_level', L(15), idx, L(13)))
-        else:
-            t_clone.append(op({0: 'store_attribute_level', 1: 'store_proficiency_level'}[kind], L(15), L(13), idx))
-        t_clone.append(op({0: 'troop_set_attribute', 1: 'troop_set_proficiency', 2: 'troop_set_skill'}[kind], L(14), idx, L(15)))
     t_clone += [
         op('store_add', L(16), CLONE_MAP, L(7)), op('store_add', L(17), L(10), 1), op('troop_set_slot', D, L(16), L(17)),
         op('store_add', L(9), L(10), 1),
