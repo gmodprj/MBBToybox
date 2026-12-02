@@ -37,7 +37,7 @@ Nov 29, 2026 · @claude
 | `OSO_16_NEXT.md` | 남은 일·다음 작업 후보·못 본 것·주의 | — |
 | `OSO_10_UI_UX.md` | 화면 좌표·조작·확인 패널·슬롯 배치·글자 폭 | P1~P20 |
 | `OSO_17_REVIEW.md` | P0~P18 전체 재검증 R1~R39, 수정·재검증 결과, R32~R37 결정(A92~A99, P20 구현) | P19 |
-| `OSO_18_EXPORT_IMPORT.md` | 성채 내보내기·가져오기 검토(구현 가능, 결정 D1~D5 대기) | 검토 |
+| `OSO_18_EXPORT_IMPORT.md` | 성채 내보내기·가져오기: 검토(1~8절)와 구현(9절, D1~D5 권장안) | OSO_18 |
 | `OSO_11_SAVE_COMPATIBILITY.md` | 변수·병종·슬롯·단순 트리거·파티 틀 배치, 초기화 | P1~P20 |
 | `OSO_13_IMPLEMENTATION_LOG.md` | 구현 기록 | P1~P21 |
 

@@ -43,7 +43,7 @@ TEXTS_EI = KEYS + [
     ('ei_f_new', '파일 {reg1}: 더 새 빌드에서 만든 파일'),
     ('ei_cats', '갈래'),
     *[(f'ei_c_{k}', v) for k, v in CATS_EI],
-    *[(f'ei_c_{k}_done', f'{v} (가져옴)') for k, v in CATS_EI],
+    ('ei_pv_done', '회색 갈래는 이 게임에서 이미 가져왔습니다.'),
     ('ei_all', '전체'),
     ('ei_pv_head', '{reg1}번 파일을 가져오면'),
     ('ei_pv_bld', '건물: 시설 {reg1}개의 등급이 오릅니다.'),
@@ -346,7 +346,7 @@ def ei_presentation(mesh, text, place):
     for k, (c, _) in enumerate(CATS_EI):
         ld += [f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(cx[k] + 40, 404), *keep2(10 + k),
                *bit(':l37', ':l31', k), 'overlay_set_val reg20 :l37', *bit(':l38', 'oso_ei_done', k),
-               'try_begin', 'eq :l38 1', *text(f'ei_c_{c}_done', cx[k] + 74, 400), *color(MUTED), ELSE, *text(f'ei_c_{c}', cx[k] + 74, 400), 'end_try']
+               *text(f'ei_c_{c}', cx[k] + 74, 400), 'try_begin', 'eq :l38 1', *color(MUTED), 'end_try']
     ld += [*tbutton('ei_all', 826, 400, 14, 92)]
     # 미리보기(가져오기 계획). 줄은 위에서부터 차례로(:l40 = 다음 줄 y)
     nl = lambda q, cond=(): ['try_begin', *cond, *text(q, 70, ':l40'), 'val_sub :l40 30', 'end_try']  # noqa: E731
@@ -360,8 +360,8 @@ def ei_presentation(mesh, text, place):
            *bit(':l44', ':l43', 2), 'try_begin', 'eq :l44 1', rg('reg1', 'same'), rg('reg2', 'mapped'), rg('reg3', 'gover'), *nl('ei_pv_gar'),
            rg('reg1', 'refund'), rg('reg2', 'rgold'), *nl('ei_pv_refund', ['gt reg1 0']), 'end_try',
            *bit(':l44', ':l43', 3), 'try_begin', 'eq :l44 1', rg('reg1', 'funds'), rg('reg2', 'budget'), *nl('ei_pv_fund'), 'end_try',
-           rg('reg1', 'fover'), *nl('ei_pv_fover', ['gt reg1 0']), rg('reg1', 'bad'), *nl('ei_pv_bad', ['gt reg1 0']),
-           *[x for e in range(1, 6) for x in (ELSE, f'eq :l32 {e}', 'assign reg1 :l30', *nl(f'ei_e{e}'), *color(RED))],
+           rg('reg1', 'fover'), *nl('ei_pv_fover', ['gt reg1 0']), rg('reg1', 'bad'), *nl('ei_pv_bad', ['gt reg1 0']), *nl('ei_pv_done', ['gt oso_ei_done 0']),
+           *[x for e in range(1, 6) for x in (ELSE, f'eq :l32 {e}', 'assign reg1 :l30', *nl(f'ei_e{e}'), *color(RED), *(nl('ei_pv_done', ['gt oso_ei_done 0']) if e == 5 else []))],
            'end_try',
            # 상태 줄과 아래 버튼
            f'troop_get_slot :l46 {S2} {EI_MSG}', 'assign reg1 :l30',

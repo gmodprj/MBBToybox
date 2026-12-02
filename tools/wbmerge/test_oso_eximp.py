@@ -245,7 +245,11 @@ def screen_tests(out, files):
     vm.key = 1; vm.ops(P[1]); check(vm.g('oso_confirm') == 0, 'Esc는 패널만 닫음'); vm.key = None
     load(); vm.ops(P[2], ov(21)); load(); vm.ops(P[2], ov(O.CONFIRM_SLOTS[0]))
     check(slot(vm, EI.EI_MSG) == 20 and vm.g('oso_ei_done') == 15 and vm.g('oso_lv_barracks') == 3, '가져오기 실행')
-    tx = load(); check('파일 1에서 가져왔습니다.' in tx and '건물(등급) (가져옴)' in tx, f'가져온 뒤 {tx}')
+    tx = load(); check('파일 1에서 가져왔습니다.' in tx and '회색 갈래는 이 게임에서 이미 가져왔습니다.' in tx and not TO.overlaps(vm), f'가져온 뒤 {tx} {TO.overlaps(vm)}')
+    lab = [k for k, (kind, t, _) in vm.overlays.items() if t in [v for _, v in EI.CATS_EI]]
+    check(len(lab) == 4 and all(vm.ovcol.get(k) == EI.MUTED for k in lab), '가져온 갈래는 회색')
+    boxes_ = sorted(vm.ovpos[ov(10 + k)][0] for k in range(4)) + [826]      # 다음 체크박스·전체 버튼 왼쪽 끝
+    check(all(vm.ovpos[k][0] + TO.text_width(vm.overlays[k][1]) < boxes_[i + 1] - 4 for i, k in enumerate(lab)), '갈래 이름이 다음 상자·전체 버튼과 겹치지 않음')
     vm.ops(P[2], ov(21)); check(vm.g('oso_confirm') == 0 and slot(vm, EI.EI_MSG) == 25, '다시 가져오기 막힘')
     tx = load(); check('가져오지 못했습니다. 미리보기의 사유를 보십시오.' in tx, '실패 문구')
     vm.opened = []; vm.ops(P[2], ov(22)); check(vm.opened == [O.HQ], '본부로')
