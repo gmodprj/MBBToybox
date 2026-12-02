@@ -965,6 +965,7 @@ def preset_tests():
     vm.run('pctf_sample_edit')
     vm.slots[C.PROFILE_BASE + 1 * C.PROFILE_STRIDE + C.F_TYPE] = 4
     vm.stats[(POOL + 2, 'a', 0)] = 33
+    vm.stats[(POOL + 2, 'p', 6)] = 180
     vm.names[NAMES] = '트리 1'
     vm.run('pctf_p_save', 0, 1)
     assert vm.regs[0] == C.P_OK and vm.slot(C.PS_BASE + C.PS_STRIDE) == 1
@@ -981,6 +982,8 @@ def preset_tests():
     new = sorted(p for p in range(C.POOL) if n(p, C.N_OWNER) == 8)
     assert vm.names[POOL + new[0]] == 'sample_name' and field(vm, new[1], C.F_TYPE) == 4
     assert vm.equip[POOL + new[0]] == SAMPLE and vm.stats[(POOL + new[2], 'a', 0)] == 33
+    assert vm.stats[(POOL + new[2], 'p', 6)] == 180, '프리셋 화기 숙련'
+    assert C.PN_STRIDE == 4 + 1 + 1 + C.EQUIP_SLOTS + 19, '프리셋 간격을 바꾸면 세이브의 프리셋이 밀린다'
     vm.run('pctf_validate')
     assert vm.regs[0] == 0
     # 노드가 40개를 넘거나 빈 트리는 저장하지 않는다
@@ -1261,6 +1264,15 @@ def mvp_tests():
         key(0)
     key(0), key(0), key(0)
     assert vm.slot(C.S_BUF + 4) == 0 and 's_limit' in vm.msgs, '최소값 아래로 내려가지 않는다'
+    # 화기 숙련(2026-12-02): 숙련 탭의 7번째 줄, 버퍼 19, 숫자 상자 7개
+    FA = len(C.STAT_ROWS)
+    assert C.STAT_ALL[FA][:3] == (1, 6, '화기') and FA in dict(C.STAT_TABS)['숙련']
+    assert all(vm.slot(C.S_OV + C.K_S_NUM + i) >= 0 for i in range(7)), '숙련 탭 숫자 상자 7개'
+    before = vm.slot(C.S_BUF + FA)
+    key(6 + 7)                                 # 화기 +10
+    assert vm.slot(C.S_BUF + FA) == before + 10 and vm.slot(C.S_BUF + 4) == 0
+    key(6)                                     # 화기 -10
+    assert vm.slot(C.S_BUF + FA) == before
     # 숫자 상자: 플레이어 수준 상한(속성 999, 숙련 999, 스킬 15), 다시 그리지 않음
     box = vm.slot(C.S_OV + C.K_S_NUM)
     assert vm.boxes[box] == (0, C.PROF_MAX + 1) and vm.vals[box] == 0
@@ -1288,6 +1300,11 @@ def mvp_tests():
     key(7)                                      # 강철 피부 +1
     key(C.K_S_APPLY)
     assert vm.stats[(POOL + p, 'a', 0)] == 999 and vm.stats[(POOL + p, 's', 36)] == 1 and vm.slot(C.UI_S_DIRTY) == 0
+    vm.slots[C.S_BUF + len(C.STAT_ROWS)] = 230
+    vm.run('pctf_s_apply')
+    assert vm.stats[(POOL + p, 'p', 6)] == 230, '화기 숙련 적용'
+    vm.run('pctf_s_open', p)
+    assert vm.slot(C.S_BUF + len(C.STAT_ROWS)) == 230, '화기 숙련 읽기'
     key(7)
     assert key(C.K_S_BACK) == [STATS] and vm.slot(C.UI_S_MODE) == 1
     assert key(C.K_S_LEAVE_DISCARD) == [WS] and vm.stats[(POOL + p, 's', 36)] == 1
@@ -1889,6 +1906,7 @@ def shared_tests():
     a.stats[(POOL + 3, 'a', 0)] = 77                            # Pool 3: 힘, 무기 숙련, 스킬
     a.stats[(POOL + 3, 'p', 2)] = 450
     a.stats[(POOL + 3, 's', 36)] = 12
+    a.stats[(POOL + 3, 'p', 6)] = 333
     a.run('pctf_t_count', 1)                                    # 트리 수 8 -> 9
     a.slots[C.SET_COST] = 120
     a.slots[C.R_BASE + 2 * C.R_STRIDE] = 1
@@ -1903,6 +1921,7 @@ def shared_tests():
     data = FILES['pctfshared']
     assert data['magic'] == C.MAGIC and data['version'] == C.VERSION and data['pool'] == C.POOL
     assert all(v != 0 for k, v in data.items() if k.startswith('i')), '0은 쓰지 않는다'
+    assert data['f3'] == 333 and sum(k.startswith('a') for k in data) == C.POOL * 19 and sum(k.startswith('f') for k in data) == C.POOL, '화기는 키 f, a 번호는 19 간격 그대로'
 
     b = VM(FILES)                                                    # 다른 세이브 로드
     b.run('wse_savegame_loaded')
@@ -1916,6 +1935,15 @@ def shared_tests():
     assert b.equip[POOL] == SAMPLE and b.equip[POOL + 7] == STARTER
     assert b.stats[(POOL + 3, 'a', 0)] == 77 and b.stats[(POOL + 3, 'p', 2)] == 450 and b.stats[(POOL + 3, 's', 36)] == 12
     assert b.names[3500 + 2] == '근위 트리' and b.names[PRESET_TITLES + 1] == '내 프리셋'
+    assert b.stats[(POOL + 3, 'p', 6)] == 333, '공용 파일 화기 숙련'
+    old = {k: v for k, v in data.items() if not k.startswith('f')}      # 화기 이전 파일
+    FILES['old'] = old
+    b.stats[(POOL + 3, 'p', 6)] = 44
+    saved, FILES['pctfshared'] = FILES['pctfshared'], old
+    b.run('pctf_x_import', 0)
+    assert b.regs[0] == 1 and b.stats[(POOL + 3, 'p', 6)] == 44 and b.stats[(POOL + 3, 'p', 2)] == 450, '옛 파일은 화기 값을 건드리지 않는다'
+    FILES['pctfshared'] = saved
+    del FILES['old']
 
     # 선택 파일 불러오기는 목표 레벨까지 바로 올린다(2026-11-27).
     a.slots[C.LV_BASE + 5] = 9

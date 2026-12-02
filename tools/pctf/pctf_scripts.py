@@ -911,7 +911,7 @@ def build_scripts(o, c):
         op('store_add', L(2), L(0), 1), op('troop_set_slot', D, UI_S_TROOP, L(2)),
         op('troop_set_slot', D, UI_S_DIRTY, 0), op('troop_set_slot', D, UI_S_MODE, 0),
     ]
-    for g, (kind, idx, _, _, _, _) in enumerate(STAT_ROWS):
+    for g, (kind, idx, _, _, _, _) in enumerate(STAT_ALL):
         if kind == 2:
             s_open.append(op('store_skill_level', L(3), idx, L(1)))
         else:
@@ -921,7 +921,7 @@ def build_scripts(o, c):
         op('troop_get_slot', L(0), D, UI_S_TROOP), op('try_begin'), op('gt', L(0), 0),
         op('val_sub', L(0), 1), op('store_add', L(1), L(0), c['pool']),
     ]
-    for g, (kind, idx, _, _, _, _) in enumerate(STAT_ROWS):
+    for g, (kind, idx, _, _, _, _) in enumerate(STAT_ALL):
         setter = {0: 'troop_set_attribute', 1: 'troop_set_proficiency', 2: 'troop_set_skill'}[kind]
         s_apply += [op('troop_get_slot', L(2), D, S_BUF + g), op(setter, L(1), idx, L(2))]
     s_apply += [op('troop_set_slot', D, UI_S_DIRTY, 0), op('try_end')]
@@ -1014,7 +1014,7 @@ def build_scripts(o, c):
         op('call_script', sid['pctf_clone'], L(7), L(10)),
         op('store_add', L(13), L(7), c['pool']), op('store_add', L(14), L(10), c['pool']),
     ]
-    for kind, idx, _, _, _, _ in STAT_ROWS:
+    for kind, idx, _, _, _, _ in STAT_ALL:
         if kind == 2:
             t_clone.append(op('store_skill_level', L(15), idx, L(13)))
         else:
@@ -1086,6 +1086,9 @@ def build_scripts(o, c):
         else:
             p_save.append(op({0: 'store_attribute_level', 1: 'store_proficiency_level'}[kind], L(14), L(17), idx))
         p_save += [op('store_add', L(12), L(8), PN_STATS + g), op('troop_set_slot', D, L(12), L(14))]
+    for kind, idx, *_ in STAT_EXTRA:      # 덧붙인 숙련: 프리셋 슬롯 x 노드 수 + 노드
+        p_save += [op('store_proficiency_level', L(14), L(17), idx), op('store_mul', L(12), L(1), PRESET_NODES), op('val_add', L(12), L(7)),
+                   op('val_add', L(12), PSF_BASE), op('troop_set_slot', D, L(12), L(14))]
     p_save += [
         op('str_store_troop_name', 1, L(17)),
         op('store_mul', L(18), L(1), PRESET_NODES), op('val_add', L(18), L(7)), op('val_add', L(18), preset_names),
@@ -1140,6 +1143,9 @@ def build_scripts(o, c):
     for g, (kind, idx, _, _, _, _) in enumerate(STAT_ROWS):
         setter = {0: 'troop_set_attribute', 1: 'troop_set_proficiency', 2: 'troop_set_skill'}[kind]
         p_load += [op('store_add', L(19), L(17), PN_STATS + g), op('troop_get_slot', L(19), D, L(19)), op(setter, L(23), idx, L(19))]
+    for kind, idx, *_ in STAT_EXTRA:
+        p_load += [op('store_mul', L(19), L(0), PRESET_NODES), op('val_add', L(19), L(11)), op('val_add', L(19), PSF_BASE),
+                   op('troop_get_slot', L(19), D, L(19)), op('troop_set_proficiency', L(23), idx, L(19))]
     p_load += [
         op('store_mul', L(24), L(0), PRESET_NODES), op('val_add', L(24), L(11)), op('val_add', L(24), preset_names),
         op('str_store_troop_name', 1, L(24)),
@@ -1263,6 +1269,8 @@ def build_shared(o, c):
         else:
             export.append(op({0: 'store_attribute_level', 1: 'store_proficiency_level'}[kind], L(2), L(3), idx))
         export += [op('store_add', L(5), L(4), g), *key('xk_a', L(5)), op('dict_set_int', L(0), X_KEY, L(2))]
+    for kind, idx, *_ in STAT_EXTRA:      # 덧붙인 숙련은 키 f<Pool>(옛 파일의 a 키 번호를 바꾸지 않는다)
+        export += [op('store_proficiency_level', L(2), L(3), idx), *key('xk_f', L(1)), op('dict_set_int', L(0), X_KEY, L(2))]
     export.append(op('try_end'))
     for label, first, count in names:
         export += [op('try_for_range', L(1), 0, count), op('store_add', L(3), L(1), first),
@@ -1293,6 +1301,9 @@ def build_shared(o, c):
         imp += [op('store_add', L(5), L(4), g), *key('xk_a', L(5)),
                 op('try_begin'), op('dict_has_key', L(0), X_KEY),
                 op('dict_get_int', L(2), L(0), X_KEY, 0), op(setter, L(3), idx, L(2)), op('try_end')]
+    for kind, idx, *_ in STAT_EXTRA:      # 키가 없는 옛 파일이면 지금 값을 둔다
+        imp += [*key('xk_f', L(1)), op('try_begin'), op('dict_has_key', L(0), X_KEY),
+                op('dict_get_int', L(2), L(0), X_KEY, 0), op('troop_set_proficiency', L(3), idx, L(2)), op('try_end')]
     imp.append(op('try_end'))
     for label, first, count in names:
         imp += [op('try_for_range', L(1), 0, count), *key(label, L(1)),

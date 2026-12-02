@@ -129,7 +129,11 @@ STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, �
     (2, 33, '강궁', 1, 0, SKILL_MAX), (2, 27, '무기 숙련', 1, 0, SKILL_MAX), (2, 26, '방패', 1, 0, SKILL_MAX),
     (2, 25, '운동', 1, 0, SKILL_MAX), (2, 24, '승마', 1, 0, SKILL_MAX), (2, 23, '기마 궁술', 1, 0, SKILL_MAX),
 )
-STAT_TABS = (('속성', 0, 4), ('숙련', 4, 10), ('전투 스킬', 10, 17), ('기동 스킬', 17, 19))
+# 화기 숙련(번호 6, 2026-12-02 사용자 지적으로 추가). STAT_ROWS의 길이는 프리셋 간격(PN_STRIDE)과 공용 파일 키(a<Pool x 19 + 줄>)를
+# 정하므로 늘리지 않고 뒤에 덧붙인다. 프리셋 값은 PSF_BASE, 공용 파일은 키 f<Pool>
+STAT_EXTRA = ((1, 6, '화기', 10, 0, PROF_MAX),)
+STAT_ALL = STAT_ROWS + STAT_EXTRA
+STAT_TABS = (('속성', (0, 1, 2, 3)), ('숙련', (4, 5, 6, 7, 8, 9, 19)), ('전투 스킬', tuple(range(10, 17))), ('기동 스킬', (17, 18)))
 K_S_TAB, K_S_APPLY, K_S_REVERT, K_S_BACK, K_S_LEAVE_SAVE, K_S_LEAVE_DISCARD, K_S_STAY = 14, 18, 19, 20, 21, 22, 23
 # S30~S32 모집
 R_BASE, R_STRIDE, R_DEFAULT_COST = 13800, 2, 50     # 트리별 사용 여부, 1명당 비용 (MAX_TREES분, 다른 구역과 분리)
@@ -197,6 +201,7 @@ PN_STRIDE = 4 + 1 + 1 + EQUIP_SLOTS + len(STAT_ROWS)    # 자식 4, 유형, 장�
 PN_CHILD, PN_TYPE, PN_EQSET, PN_EQUIP, PN_STATS = 0, 4, 5, 6, 6 + EQUIP_SLOTS
 PS_BASE, PS_META = 9500, 3                                  # 사용 여부, 노드 수, Root 번호 + 1
 PS_STRIDE = PS_META + PRESET_NODES * PN_STRIDE
+PSF_BASE = 14600                                            # 프리셋 노드의 화기 숙련(슬롯 x PRESET_NODES + 노드)
 P_OK, P_E_EMPTY_SLOT, P_E_NOT_EMPTY, P_E_POOL, P_E_TOO_MANY, P_E_EMPTY_TREE = range(6)
 # S50 검증 센터
 C_OV, K_C_RECHECK, K_C_BACK, K_C_PAGE, K_C_PREV, C_KEYS = 9080, 8, 9, 10, 11, 12
@@ -414,7 +419,7 @@ QSTR = {
     'v_title': '{!}미리보기: {s1}',
     'v_head': '{!}유형 {s2}, 레벨 {reg1}',
     'v_attr': '{!}힘 {reg1}  민첩 {reg2}  지능 {reg3}  카리스마 {reg4}',
-    'v_prof': '{!}한손 {reg1}  양손 {reg2}  폴암 {reg3}^활 {reg4}  석궁 {reg5}  투척 {reg6}',
+    'v_prof': '{!}한손 {reg1}  양손 {reg2}  폴암 {reg3}^활 {reg4}  석궁 {reg5}  투척 {reg6}  화기 {reg7}',
     'v_skill': '{!}강철 피부 {reg1}  강타 {reg2}  강투 {reg3}^강궁 {reg4}  무기 숙련 {reg5}  방패 {reg6}^운동 {reg7}  승마 {reg8}  기마 궁술 {reg9}',
     'v_item': '{!}{s3}: {s4}',
     **{f'slotname{j}': '{!}' + n for j, n in enumerate(SLOT_NAMES)},
@@ -491,7 +496,7 @@ QSTR = {
     's01_recruit': '{!}모집',
     's01_check': '{!}검증 센터',
     'ws_stats': '{!}능력치 편집',
-    **{f'stat{j}': f'{{!}}{r[2]} ({r[4]}~{r[5]})' for j, r in enumerate(STAT_ROWS)},
+    **{f'stat{j}': f'{{!}}{r[2]} ({r[4]}~{r[5]})' for j, r in enumerate(STAT_ALL)},
     **{f'stab{j}': '{!}' + t[0] for j, t in enumerate(STAT_TABS)},
     's_title': '{!}능력치 편집: {s1}',
     's_title_dirty': '{!}능력치 편집: {s1} * 적용 안 됨',
@@ -549,6 +554,7 @@ QSTR = {
     'xk_pool': '{!}pool',
     'xk_i': '{!}i{reg1}',
     'xk_a': '{!}a{reg1}',
+    'xk_f': '{!}f{reg1}',
     'xk_n': '{!}n{reg1}',
     'xk_t': '{!}t{reg1}',
     'xk_pt': '{!}pt{reg1}',
@@ -611,11 +617,11 @@ def check_slot_ranges():
               ('g_work', G_WORK, G_WORK + 2 * POOL), ('e_ov', E_OV, E_OV + E_KEYS), ('e_val', E_VAL, E_VAL + E_KEYS),
               ('g_snap', G_SNAP, G_SNAP + MAX_TREES + POOL * G_NODE_STRIDE), ('u_ui', UI_U_TROOP, UI_U_PAGE + 1),
               ('u_ov', U_OV, U_OV + U_KEYS), ('u_val', U_VAL, U_VAL + U_KEYS), ('s_ui', 8940, 8947),
-              ('s_buf', S_BUF, S_BUF + len(STAT_ROWS)), ('s_ov', S_OV, S_OV + S_KEYS), ('r_ov', R_OV, R_OV + R_KEYS),
+              ('s_buf', S_BUF, S_BUF + len(STAT_ALL)), ('s_ov', S_OV, S_OV + S_KEYS), ('r_ov', R_OV, R_OV + R_KEYS),
               ('c_ov', C_OV, C_OV + C_KEYS), ('r_base', R_BASE, R_BASE + MAX_TREES * R_STRIDE),
               ('eq_snap', EQ_SNAP, EQ_SNAP + EQ_SNAP_LEN), ('clone_map', CLONE_MAP, CLONE_MAP + POOL),
               ('settings', SET_COST, UI_SET_MODE + 1), ('p_ov', P_OV, P_OV + P_KEYS), ('set_ov', SET_OV, SET_OV + SET_KEYS),
-              ('v_ov', V_OV, V_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE),
+              ('v_ov', V_OV, V_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE), ('presets_firearm', PSF_BASE, PSF_BASE + PRESETS * PRESET_NODES),
               ('old_r_base', OLD_R_BASE, OLD_R_BASE + TREES * R_STRIDE), ('ws', WS_POOL, WS_DIALOG + 1),
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
               ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_MAP + X_FILES),
@@ -633,7 +639,7 @@ SHARED_RANGES = ((S_ENABLED, S_TREES + 1), (TREE_BASE, TREE_BASE + TREES * TREE_
                  (G_NODE_BASE, G_NODE_BASE + POOL * G_NODE_STRIDE), (R_BASE, R_BASE + MAX_TREES * R_STRIDE),
                  (SET_COST, SET_COST + 1), (ACTIVE_TREE, ACTIVE_TREE + 1), (PS_BASE, PS_BASE + PRESETS * PS_STRIDE),
                  (UW_BASE, UW_BASE + POOL * UW_STRIDE), (LV_BASE, LV_BASE + POOL),
-                 (UXP_BASE, UXP_BASE + POOL), (CLS_BASE, CLS_BASE + POOL))
+                 (UXP_BASE, UXP_BASE + POOL), (CLS_BASE, CLS_BASE + POOL), (PSF_BASE, PSF_BASE + PRESETS * PRESET_NODES))
 X_KEY, X_VAL = 20, 21       # 키와 이름 문자열 레지스터(화면 문구가 쓰는 s1~s15와 분리)
 
 def ops_of(o):
