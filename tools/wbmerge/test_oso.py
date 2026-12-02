@@ -117,7 +117,7 @@ class VM:
         self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
         self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
-        self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True   # 엔진이 부상자부터 지운다고 보는 엄한 모형
+        self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True; self.stackxp = {}   # 엔진이 부상자부터 지운다고 보는 엄한 모형
         self.defaults()
 
     def defaults(self):
@@ -190,7 +190,9 @@ class VM:
         raise AssertionError('end_try 없음')
 
     def qname(self, q):
-        assert (q >> TAG_SHIFT) == 22, '사전 키·파일 이름은 빠른 문자열'
+        if q > 0 and (q >> TAG_SHIFT) == 0:        # 문자열 레지스터(실행 중 만든 키·파일 이름, OSO_18). 엔진은 번역 안 함 표시를 문자열에 넣지 않는다
+            return self.strs.get(q, '').replace('{!}', '')
+        assert (q >> TAG_SHIFT) == 22, '사전 키·파일 이름은 빠른 문자열이나 문자열 레지스터'
         return self.qtext[q & IDX_MASK].replace('{!}', '')
 
     def text(self, q):
@@ -264,6 +266,10 @@ class VM:
                 c = self.tslots.get((self.ix(v(0)), v(1)), 0) >= v(2)
             elif n == 'troop_is_hero':
                 c = bool(self.flags.get(self.ix(v(0)), 0) & 16)
+            elif n == 'dict_has_key':
+                c = self.qname(a[1]) in self.dicts[v(0)]
+            elif n == 'str_equals':
+                c = self.strs.get(v(0), '') == self.strs.get(v(1), '')
             else:
                 c = self.extra_cond(n, a, v)
             if c is not None:
@@ -378,6 +384,18 @@ class VM:
                 self.dicts[v(0)][self.qname(a[1])] = v(2)
             elif n == 'dict_save_json':
                 self.files[self.qname(a[1])] = dict(self.dicts[v(0)]); self.saves = getattr(self, 'saves', 0) + 1
+            elif n == 'dict_get_size':
+                self.put(a[0], len(self.dicts[v(1)]), loc)
+            elif n == 'dict_set_str':
+                self.dicts[v(0)][self.qname(a[1])] = self.strs.get(v(2), '')
+            elif n == 'dict_get_str':
+                d_ = self.dicts[v(1)]; k_ = self.qname(a[2])
+                if k_ in d_:
+                    self.strs[v(0)] = str(d_[k_])
+            elif n == 'party_stack_get_experience':
+                pt = self.ix(v(1)); self.put(a[0], self.stackxp.get((pt, list(self.members.get(pt, {}))[v(2)]), 0), loc)
+            elif n == 'party_add_xp_to_stack':
+                pt = self.ix(v(0)); t_ = list(self.members.get(pt, {}))[v(1)]; self.stackxp[(pt, t_)] = self.stackxp.get((pt, t_), 0) + v(2)
             elif n == 'dict_free':
                 del self.dicts[v(0)]
             elif n == 'party_clear':
@@ -694,7 +712,7 @@ def vm_tests(out):
         check(w in texts, f'본부 문구 없음: {w}')
     ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
     # 대분류(A79): 분류 5개 + 고른 분류의 기능만. 적어 둔 표와 비교
-    table = [('병력', ['모집소', '승급소', '주둔군', '훈련']), ('시설', ['시설']), ('재정', ['재정', '보고서']), ('군수', ['창고', '마구간', '보급', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대'])]
+    table = [('병력', ['모집소', '승급소', '주둔군', '훈련']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대'])]
     for c, (nm, items) in enumerate(table):
         vm.opened = []; vm.ops(P[O.HQ][2], ov(22 + c))
         if len(items) == 1:
@@ -703,7 +721,7 @@ def vm_tests(out):
         vm.overlays.clear(); vm.next_ov = 100; vm.ops(P[O.HQ][0]); bt = [o[1] for o in vm.overlays.values() if o[0] == 'create_game_button_overlay']
         check(sorted(bt) == sorted([n_ for n_, _ in table] + items + ['요새 메뉴로', '군사 지휘']) and f'분류: {nm}' in [o[1] for o in vm.overlays.values()], f'분류 {nm} 버튼 {bt}')
         shown = [k for k, (_, v) in enumerate(O.FEATURES) if v in items]
-        check([k for k in range(13) if ov(k) != -1] == shown and [vm.overlays[ov(k)][1] for k in shown] == [O.FEATURES[k][1] for k in shown], f'분류 {nm} 슬롯')
+        check([k for k in range(len(O.FEATURES)) if ov(k) != -1] == shown and [vm.overlays[ov(k)][1] for k in shown] == [O.FEATURES[k][1] for k in shown], f'분류 {nm} 슬롯')
     vm.opened = []; st_ = ov(20); vm.ops(P[O.HQ][2], ov(O.WAR_UI)); check(vm.opened == [] and not vm.closed and vm.overlays[st_][1] == '이 빌드에는 군사 지휘 본부가 없습니다.', '군사 지휘(17단계 없음)')      # P24
     vm.ovpos.clear(); vm.ovsize.clear(); vm.overlays.clear(); vm.ops(P[O.HQ][0]); check(not overlaps(vm), f'본부 겹침 {overlaps(vm)}')
     vm.tslots[(T[O.STORE], O.HQ_CAT_SLOT)] = 99; vm.overlays.clear(); vm.ops(P[O.HQ][0]); check('분류: 순찰' in [o[1] for o in vm.overlays.values()], '분류 번호 자름')
@@ -3013,8 +3031,8 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-31:-23] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
-    check(O.NEW_SCRIPTS[-4:] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'], 'P19 새 스크립트는 목록 끝에만')
+    Q = list(oso_strings(out)); check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-31 - len(O.EI.TEXTS_EI):-23 - len(O.EI.TEXTS_EI)] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
+    check(O.NEW_SCRIPTS[-11:-7] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'] and O.NEW_SCRIPTS[-7:] == ['oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import'], 'P19 새 스크립트는 목록 끝에만(OSO_18 7개는 그 뒤)')
 
     # ---- R20 재고 넣기: 옮길 것이 없으면 알림
     items = {c: 101 + c for c in range(5)}; vm.items = {101: (2, 100, 0, 0), 102: (7, 100, 0, 0), 103: (1, 100, 0, 0), 104: (11, 100, O.UIS.ITP_FOOD, 5), 105: (14 + 100, 100, 0, 0), 106: (2, 0, 0, 0)}
@@ -3232,7 +3250,7 @@ def vm_p9_tests(out, cfg):
     for w in ('31일: trp_phoenix_knight 모집, 400 디나르', '32일: trp_phoenix_knight 군대 해산, 3명', '33일: trp_phoenix_knight 명령 변경', '34일: 지휘관과 군대 유지비 400 디나르 정산',
               '35일: trp_phoenix_knight 계급 변경, 400 디나르', '36일: trp_phoenix_knight 영주 신분 변경', '37일: trp_phoenix_knight 충성도 3', '38일: trp_phoenix_knight 퇴역', '39일: 군사 예산 배정 400 디나르', '40일: 군사 예산 회수 400 디나르'):
         check(w in tx, f'OMCS 기록 {w}')
-    check(sorted(O.LOG_KINDS.values()) == list(range(1, 45)), '기록 종류 번호')
+    check(sorted(O.LOG_KINDS.values()) == list(range(1, 47)), '기록 종류 번호')
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
     tx = load(); check('최근 30건 (1/2쪽)' in tx and '139일: 입금 139 디나르' in tx and '125일: 입금 125 디나르' in tx and '124일: 입금 124 디나르' not in tx, f'30건 순환 {tx[:4]}')

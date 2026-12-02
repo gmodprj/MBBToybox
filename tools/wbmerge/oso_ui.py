@@ -38,7 +38,7 @@ def card(mesh, place, x, y, w, h):
 
 # 화면 제목의 아이콘(A124): 모든 화면에 하나. 제목 문구 키 → 이름
 TITLE_ICON = dict(gs_title='force', tr_title='training', sto_title='storage', stk_title='load', pt_title='patrol', op_title='command', rp_title='report', fc_title='warhq',
-                  pm_title='promote', rc_title='recruit', fn_title='finance')
+                  pm_title='promote', rc_title='recruit', fn_title='finance', ei_title='save')
 
 
 def frame(mesh, place, ic):

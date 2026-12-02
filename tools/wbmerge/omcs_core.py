@@ -188,6 +188,11 @@ def scripts():
         'try_begin', 'eq :l0 0',
         f'store_sub :l14 {O.FUNDS_CAP} oso_funds', 'assign :l15 omcs_budget', 'val_min :l15 :l14', 'val_max :l15 0', 'val_add oso_funds :l15', 'val_sub omcs_budget :l15', 'assign omcs_off 1', 'end_try',
         'call_script omcs_validate', 'assign reg0 :l0']
+    # OSO_18 성채 내보내기·가져오기(16단계 빈 스크립트를 바꾼다): <1 내보낼 군사 예산 | 2 가져올 예산 중 군사 예산 몫(OMCS가 켜져 있을 때, 상한까지) | 3 넣기> <값> → reg0
+    B['oso_ei_ext'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign reg0 0',
+                       'try_begin', 'eq :l0 1', 'assign reg0 omcs_budget',
+                       ELSE, 'eq :l0 2', 'eq omcs_off 0', f'store_sub :l2 {O.FUNDS_CAP} omcs_budget', 'val_max :l2 0', 'assign reg0 :l1', 'val_min reg0 :l2', 'val_max reg0 0',
+                       ELSE, 'eq :l0 3', 'gt :l1 0', 'val_add omcs_budget :l1', 'assign reg0 :l1', 'end_try']
     B['oso_open_omcs'] = [
         'call_script omcs_avail', 'assign :l0 reg0',
         'try_begin', 'eq :l0 0', 'assign omcs_remote 0', 'assign oso_confirm 0', 'start_presentation prsnt_omcs_hq',
