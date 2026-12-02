@@ -9,7 +9,7 @@ from wbfmt import read_lines, parse_block  # noqa: E402
 from port_items import OPC  # noqa: E402
 import ui_icons  # noqa: E402
 
-M = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fa1', 'module')
+M = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fa3', 'module')
 # 화면 → 제목 말고 있어야 하는 기능 아이콘(빠지면 실패)
 NEED = {
     'prsnt_pctf_main': 'tree workshop promote recruit check checklist preset settings help', 'prsnt_pctf_trees': 'edit workshop rename active copy reset clear',
