@@ -214,6 +214,13 @@
   "oso_c_cko_gems",
   "oso_c_nb_price",
   "oso_c_nb_week",
-  "oso_c_nb_cap"
+  "oso_c_nb_cap",
+  "oso_ch_build",
+  "oso_ch_allord",
+  "oso_ch_free",
+  "oso_ch_limit",
+  "oso_ch_rank",
+  "oso_ch_mfree",
+  "oso_ch_state"
  ]
 }

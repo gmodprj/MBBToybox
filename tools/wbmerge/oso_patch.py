@@ -36,6 +36,7 @@ from oso_scripts import *  # noqa: E402,F401,F403
 from oso_screens import *  # noqa: E402,F401,F403
 import oso_eximp as EI  # noqa: E402
 import oso_orders as OD  # noqa: E402
+import oso_cheat as CH  # noqa: E402
 
 
 def build(src, out, cfg, layout=None):
@@ -63,7 +64,8 @@ def build(src, out, cfg, layout=None):
             + ['oso_lv_armory'] + [f'oso_c_{k}' for k in late17]
             + ['oso_lv_warhq', 'oso_lv_quarters'] + [f'oso_c_{k}' for k in late24]
             + ['oso_ei_done']       # OSO_18 가져온 갈래(비트)
-            + OD.VARS_OD + [f'oso_c_{k}' for k in late19])      # OSO_19
+            + OD.VARS_OD + [f'oso_c_{k}' for k in late19]      # OSO_19
+            + CH.VARS_CH)      # OSO_20 치트(세이브별, 0 = 꺼짐)
     sk = [x.split()[0] for x in read_lines(os.path.join(src, 'skills.txt')) if x.startswith('skl_')]
     if sk.count(TRAINER_SKILL) != 1:
         raise PortError(f'skills.txt에 {TRAINER_SKILL}가 하나가 아니다')
@@ -75,6 +77,7 @@ def build(src, out, cfg, layout=None):
     N = load_names(out)
     cats = OD.categories(out, N, dict(KINDS))          # OSO_19 장비 갈래(문구는 빠른 문자열을 쓰기 전에)
     texts += OD.cat_texts(OD.cat_labels(src, cats))
+    texts += CH.TEXTS_CH       # OSO_20 치트
     if any(x in N['script'] for x in NEW_SCRIPTS) or any(x in N['trp'] for x in STORES) or any(v.startswith('oso_') for v in N['var']):
         raise PortError('이미 OSO가 적용된 입력이다')
     need = [('menu', MENU), ('script', 'game_start'), ('script', 'wse_savegame_loaded'), ('script', 'get_knighthood_order_info'),
@@ -188,6 +191,7 @@ def build(src, out, cfg, layout=None):
     bodies.update(p17_scripts(cfg))
     bodies.update(OD.scripts(cfg, cats))
     od_hooks(bodies, cfg)
+    CH.oso_hooks(bodies)       # OSO_20 치트(od_hooks 뒤)
     bodies['oso_open_omcs'] = ['str_store_string 0 qstr_oso_no_omcs', 'assign reg0 1']      # reg0 0 열림, 1 못 엶(사유 s0)
     # 상점 열기: UIS 진입 인자(분류 고정·할인)를 넣고 상점 화면. UIS가 없으면 이 분기가 실패해 reg0 = 3(상점 없음)
     sh_ = bodies['oso_open_shop']; k_ = sh_.index('@UIS_OPEN')
@@ -217,6 +221,7 @@ def build(src, out, cfg, layout=None):
         oso_upgrade_cost=asm(['store_script_param_1 :l0'], 'oso_upgrade_cost') + upc,
         oso_lines=asm(lines_ops + cko_lines_ops(out, N, amod.kinds, tinfo), 'oso_lines'))
     extracted.update(OD.extract(out, N, amod.kinds, asm))
+    CH.extracted_hooks(extracted, asm)
     # P16(A80): UIS 잔액 조회·지불을 기사단 자금까지
     if has_uis:
         for name, ops in (('uis_balance', ['store_script_param_1 :l0', 'store_troop_gold reg0 trp_player', 'try_begin', 'eq :l0 1', 'assign reg0 oso_funds', 'end_try']),
@@ -406,13 +411,15 @@ def build(src, out, cfg, layout=None):
                *text('set_note2', 100, 484), *size(900), *color(MUTED),      # P20(A94)
                *gbutton('set_cfg', 500, 400, 32, 220, 42),
                *gbutton('set_done', 500, 24, 31, 190, 42)]
+    ch_ld, ch_ev = CH.settings_button(gbutton)       # OSO_20 치트 버튼
+    st_load += ch_ld
     back = f'start_presentation {HOOK_PRSNT}'
     st_run = ['try_begin', 'key_clicked 1', back, 'end_try']
     st_ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
              f'troop_get_slot :l2 {STORE} {UI_SLOT + 30}', f'troop_get_slot :l3 {STORE} {UI_SLOT + 31}',
              f'troop_get_slot :l4 {STORE} {UI_SLOT + 32}',
              'try_begin', 'eq :l0 :l2', 'store_sub oso_off 1 :l1', 'val_clamp oso_off 0 2',
-             ELSE, 'eq :l0 :l3', back, ELSE, 'eq :l0 :l4', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} 0', 'assign oso_confirm 0', f'start_presentation {CONFIG}', 'end_try']
+             ELSE, 'eq :l0 :l3', back, ELSE, 'eq :l0 :l4', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} 0', 'assign oso_confirm 0', f'start_presentation {CONFIG}', 'end_try', *ch_ev]
     PL = read_lines(os.path.join(out, 'presentations.txt')); pb, pt = split_tail(PL)
     if int(pb[1].strip()) != len(N['prsnt']):
         raise PortError('presentations.txt 개수가 이름표와 다르다')
@@ -429,8 +436,9 @@ def build(src, out, cfg, layout=None):
     stk = p17_presentation(cfg, mesh, text, place, keep)
     eip = EI.ei_presentation(mesh, text, place)
     odp = OD.presentation(cfg, mesh, text, place, len(cats))
+    chp = CH.presentation(mesh, text, place, keep)
     for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm),
-                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp)):
+                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp), (CHEAT, chp)):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)

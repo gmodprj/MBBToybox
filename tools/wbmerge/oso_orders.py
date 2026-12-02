@@ -107,18 +107,26 @@ def _dlg(out):
     return D
 
 
-def extract(out, N, kinds, asm):
-    """원본에서 떼어 오는 스크립트(연산 튜플). 표식이 예상과 다르면 멈춘다."""
+def _ctx(out, N, kinds):
+    """원본 대화 읽기 도구: (대화 표, 연산 → 기호 문자열 목록, get(이름, 0 조건/1 결과) → 그 부분이 있는 줄 하나의 연산)."""
     from pf_hooks import sym
     k2 = dict(kinds); k2[20] = 'mesh'
     D = _dlg(out)
-    S = lambda ops: [sym(o, N, k2) for o in ops]  # noqa: E731
+
+    def S(ops):
+        return [sym(o, N, k2) for o in ops]
 
     def get(name, part):
         c = [r[part] for r in D.get(name, []) if r[part]]      # 같은 이름의 줄(예: 돌아가기) 중 그 부분이 있는 줄 하나
         if len(c) != 1:
             raise PortError(f'원본 대화 {name}: 해당 연산이 있는 줄 {len(c)}개(1개여야 함)')
         return c[0]
+    return D, S, get
+
+
+def extract(out, N, kinds, asm):
+    """원본에서 떼어 오는 스크립트(연산 튜플). 표식이 예상과 다르면 멈춘다."""
+    D, S, get = _ctx(out, N, kinds)
     town289 = lambda r: f'party_get_slot {r} current_town {CHAPTER_SLOT}'  # noqa: E731
     # 강화 비용: 첫 연산(지부 병종 읽기)을 인자로
     c = get(DLG_IMP_COST, 0); s = S(c)
@@ -160,16 +168,7 @@ def extract(out, N, kinds, asm):
 
 def categories(out, N, kinds):
     """장비 갈래: 말 + 방어구·무기 선택지(결과가 갈래·최고가·최저가 세 값만인 줄) → [(대화 이름, 갈래, 최고가, 최저가)]."""
-    from pf_hooks import sym
-    k2 = dict(kinds); k2[20] = 'mesh'
-    D = _dlg(out)
-    S = lambda ops: [sym(o, N, k2) for o in ops]  # noqa: E731
-
-    def get(name, part):
-        c = [r[part] for r in D.get(name, []) if r[part]]      # 같은 이름의 줄(예: 돌아가기) 중 그 부분이 있는 줄 하나
-        if len(c) != 1:
-            raise PortError(f'원본 대화 {name}: 해당 연산이 있는 줄 {len(c)}개(1개여야 함)')
-        return c[0]
+    D, S, get = _ctx(out, N, kinds)
     cats = []
 
     def tmm(ops, who):

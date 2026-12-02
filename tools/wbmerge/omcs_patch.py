@@ -32,6 +32,7 @@ import omcs_group as OW  # noqa: E402
 import omcs_growth as OX  # noqa: E402
 import omcs_ui as OU  # noqa: E402
 import oso_patch as OSO  # noqa: E402
+import oso_cheat as CH  # noqa: E402
 
 DEF_LAYOUT = os.path.join(HERE, 'omcs_layout.json')
 DEF_CONFIG = os.path.join(HERE, 'omcs.json')
@@ -46,7 +47,7 @@ PX_ = OA.params()      # P26 설정(번호는 P25 변수 뒤)
 VARS = ['omcs_version'] + OC.VARS + [f'omcs_c_{k}' for k, *_ in P_] + OM.VARS + [f'omcs_c_{k}' for k, *_ in PX_] + OA.VARS + OD.VARS + [f'omcs_c_{k}' for k, *_ in OI.params() if f'omcs_c_{k}' not in OI.VARS] + OI.VARS + OG.VARS + OS.VARS + OL.VARS + OW.VARS + OX.VARS      # 변수 순서 = 세이브 번호. 뒤에만 더한다
 P_ = P_ + PX_ + OI.params() + OS.params() + OW.params() + OX.params()
 BODIES = {**OC.scripts(), **OU.cfg_scripts(P_)}
-SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES + OG.NAMES + OS.NAMES[:-1] + ['omcs_od_siege'] + OS.NAMES[-1:] + OL.NAMES + OW.NAMES + OX.NAMES   # oso_open_omcs는 16단계 스크립트를 바꾼다
+SCRIPTS = ['omcs_init'] + [k for k in BODIES if k.startswith('omcs_')] + OM.NAMES + OA.NAMES + OD.NAMES + OB.NAMES + OI.NAMES + OG.NAMES + OS.NAMES[:-1] + ['omcs_od_siege'] + OS.NAMES[-1:] + OL.NAMES + OW.NAMES + OX.NAMES + ['omcs_ch_budget']   # oso_open_omcs는 16단계 스크립트를 바꾼다
 CAMP_MENU, CAMP_BEFORE, CAMP_OPT = 'menu_camp_action', 'mno_action_retire', 'mno_omcs_camp'
 # 원본 game_start가 영주 구간에 넣는 초깃값(슬롯 → -1). 생성기가 원본과 같은지 확인한다
 INIT_SLOTS = [31, 32, 33, 30, 34, 8, 38, 154]
@@ -119,7 +120,7 @@ def build(src, out, layout=None, update_ranges=False, features=True):
     # ---- 스크립트: omcs_init, game_start·wse_savegame_loaded 끝에서 부른다
     amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
     amod.N['trp'] += CMDS + STORES + TMPS; amod.N['pt'] = list(N['pt']) + [PT]; amod.N['var'] = list(N['var']) + pads + nvars; amod.N['script'] = list(N['script']) + (SCRIPTS if features else SCRIPTS[:1])
-    texts = OU.all_texts(P_)
+    texts = OU.all_texts(P_) + CH.OMCS_TEXTS       # OSO_20 치트 예산 버튼
     if len({k for k, _ in texts}) != len(texts):
         raise PortError('문구 이름이 겹친다: %s' % sorted({k for k, _ in texts if [x for x, _ in texts].count(k) > 1}))
     amod.N['qstr'] = list(N['qstr']) + [f'qstr_omcs_{k}' for k, _ in texts]; amod.N['prsnt'] = list(N['prsnt']) + OU.NEW_PRSNT; amod.N['menu'] = list(N['menu']) + [OA.MENU]
@@ -137,6 +138,7 @@ def build(src, out, layout=None, update_ranges=False, features=True):
     sb += ['omcs_init -1', ' ' + ' '.join(block_tokens(asm(init_ops(), 'omcs_init'))) + ' ']
     if features:
         bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N), **OD.scripts(), **OB.scripts(), **OI.scripts(OM.skill_ids(src, ['skl_tactics'])['skl_tactics']), **OG.scripts(src, amod.N), **OS.scripts(), **OL.scripts(), **OW.scripts(*(OM.skill_ids(src, ['skl_tactics', 'skl_leadership'])[k] for k in ('skl_tactics', 'skl_leadership'))), **OX.scripts(src, OM.skill_ids(src, [s for s, _, _ in OM.SKILLS + OM.SKILLS2]))}
+        CH.omcs_hooks(bodies)       # OSO_20 치트
         at = lambda n: next(k for k, x in enumerate(sb) if x.split() == [n, '-1']) + 1  # noqa: E731
         i = at('oso_daily'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_daily'], 'oso_daily'))) + ' '
         i = at('oso_settle'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_settle'], 'oso_settle'))) + ' '
@@ -221,6 +223,12 @@ def add_features(src, out, N, asm, texts):
             if t[0] != iv or end != len(t):
                 raise PortError(f'{OSO.SETTINGS} 트리거 구조')
             L[k] = f'{iv}  ' + ' '.join(block_tokens(ops + asm(add, 'oso settings'))) + ' '
+        i = next(k for k, x in enumerate(L) if x.split()[:1] == [CH.PRSNT]); c_ld, c_ev = CH.omcs_entry()       # OSO_20 치트 화면의 예산 버튼
+        for k, iv, add in ((i + 1, '-60.000000', c_ld), (i + 3, '-62.000000', c_ev)):
+            t = L[k].split(); ops, end = parse_block(t, 1)
+            if t[0] != iv or end != len(t):
+                raise PortError(f'{CH.PRSNT} 트리거 구조')
+            L[k] = f'{iv}  ' + ' '.join(block_tokens(ops + asm(add, 'oso cheat'))) + ' '
         for n in OU.NEW_PRSNT:
             L += ['', f'{n} 0 {mesh["mesh_load_window"]} {len(scr[n])}', *[f'{iv}  {blk(o, n)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000', '-63.000000'), scr[n])]]
         return L

@@ -86,7 +86,7 @@ def p2_scripts(cfg):
             'try_begin', 'eq oso_rc_troop 2', f'assign :l2 {cfg["orders"]["noble_price"]}', 'end_try',
             'try_begin', 'eq oso_rc_dest 0', 'party_get_free_companions_capacity :l3 p_main_party', 'assign :l7 2',
             ELSE, 'call_script oso_garrison_limit', f'party_get_num_companions :l4 {SH}', 'store_sub :l3 reg0 :l4', 'assign :l7 3', 'end_try',
-            'val_max :l3 0', 'assign :l5 0', 'try_begin', 'gt :l2 0', 'store_div :l5 oso_funds :l2', 'end_try',
+            'val_max :l3 0', 'store_add :l5 :l3 1', 'try_begin', 'gt :l2 0', 'store_div :l5 oso_funds :l2', 'end_try',   # 값 0이면 자금 제한 없음
             'assign :l6 :l3', 'try_begin', 'ge :l3 :l5', 'assign :l6 :l5', 'assign :l7 1', 'end_try',
             'try_begin', 'eq oso_rc_troop 2', 'gt :l6 oso_nb_pool', 'assign :l6 oso_nb_pool', 'assign :l7 4', 'end_try', 'val_max :l6 0',
             'assign reg10 :l0', 'assign reg11 :l1', 'assign reg12 :l2', 'assign reg13 :l3', 'assign reg14 :l6', 'assign reg15 :l7']
