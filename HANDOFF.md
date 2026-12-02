@@ -124,6 +124,7 @@
 | Pendor Tweaks | 설정 42개 설치(5-3절). 남은 확인: 2026-11-29 추가분의 화면 저장·재로드와 `기본값으로`, 실제 도시·성 건설 시작, 전체 빌드(`build_complete.ps1`) 재현(설치본은 11~16단계 txt만 다시 만든 것), 영지 수 초과 감액 2개(감액 줄이 나오는 영지 수로 시험 못 함), 전리품·몸값·번영도·식량 한도의 게임 내 수치(논리 시험만), 경험치를 실제로 얻는 전투 승리 뒤 성장 배율(경험치·숙련도·포인트), 평판·퀘스트·사업·기사단 주급·포로 탈출의 게임 내 수치, 무기 숙련 15에서 숙련도 상한 660 |
 | 기사단 요새 통합 운영(OSO) | P0~P21 완료(5-6절). 남은 일·다음 작업 후보·못 본 것·주의는 `docs/oso/OSO_16_NEXT.md`(계획서 누락 항목 없음). **`sg02.sav`를 옛 사본으로 되돌리지 말 것**: 사용자 진행분이다(2026-11-29 해시 B8B0…, 2026-12-02 11:41에 다시 저장되어 지금 해시는 3B52D1…). 엔진이 지운 `last_savegame_backup.sav`의 사본은 `backup\oso_p12_2026-11-29` |
 | 기사단 군사 지휘(OMCS)·DFES·OSO_18·화기 | 각각 5-7절·5-9절·5-10절·5-11절 |
+| 기사단 확장·치트·설정 파일(OSO_19·OSO_20) | 5-12·5-13절. 게임에서 못 본 것: 계급 제한 해제, 지휘관 상태 고정, 귀족 신병 모집가 0 수정, `od8` 주급 표시(해석기만). 사용자 정리 필요: WSE 폴더의 빈 `ososetindex.json`(지워도 됨) |
 | Universal Item Shop | 한 화면 상점 설치·게임 내 확인(5-5절). 남은 확인: 소지금·빈칸 부족 표시(해석기만), Pendor Tweaks 구매 배율 변경 뒤 가격, 저장·재로드, 한글 검색어 입력, 다른 해상도 배치 |
 | VC 장비 층(`vc_plan.py`·`vc_import.py`) | 보류. 재개 시 `envmap_shader_Instanced` 대체 셰이더 처리 필요 |
 | 게임 본체 변경 | `TexturesHD` → `TexturesHD_backup`, 본체 `Textures`에 Native 최적화 텍스처(원본은 `backup\native_optimized_textures`). 2026-11-26 본체 `languages\ko` 새로 만듦(본체 `en`은 원본 그대로, 시험으로 바꿨던 `en` 3개 원본은 `backup\root_lang_2026-11-26\en`), 게임 언어 `ko`. 언어가 `ko`인 동안 한글 글꼴이 없는 다른 모듈(Native·NW·VC)을 켜면 UI가 깨지므로 그때는 `language.txt`를 `en`으로 |
@@ -449,7 +450,7 @@ UIS 작업 시 주의:
 | 시험 | `bash tools/wbmerge/runall.sh <로그> build\od2` 40/40 + `test_dfes.py`(`NOMUT=1`)·`test_ui_icons.py build/od2/module`(화면 53, 인자 없으면 기본 입력이라 52로 실패)·`test_oso_eximp.py`·`test_oso_orders.py` = 44/44. `runall.sh`의 둘째 인자는 공백 없는 상대 경로로(절대 경로는 따옴표 없이 쪼개져 실패). 게임 내 임시 선택지 `od_probe.py` |
 | 게임 확인 | 2026-12-02 화면 조작으로 확인(`OSO_19_ORDERS.md` 6-2절). 결함 2건(개인 기사단 탭 성별 표시, 장비 주문 확인 패널이 빈 판)과 문구 2곳을 고쳐 `od2`로 다시 설치. 이어서 `od2`로 하사관 장비 개선과 교체 완료(기사 1일·하사관 2일)까지 확인. 그 전에 화면 조작 없는 백그라운드 확인은 불가(`OSO_19_ORDERS.md` 6-1절: WSE2 `wse_initial_window_start`는 `bMainMenuScene=true`일 때만 불리고, 세이브를 불러오는 연산이 없음). 그때 다른 세션이 배너로드로 화면을 쓰고 있어 Warband를 끄고 설치본을 `od1`로 되돌림(해시 일치). 볼 것은 6절 |
 | git | `feat/oso-orders`(구현)·`fix/orders-ingame`(게임 확인 결함 수정)·`docs/orders-ingame2`(하사관·교체 완료 확인)·`docs/handoff-orders`(문서 정리)를 차례로 `develop`에 병합하고 작업 브랜치는 지움. `main`은 바꾸지 않음 |
-| 다음 | OSO_19 게임 확인 항목은 모두 끝남. 정해진 다음 구현은 없음(`docs/oso/OSO_16_NEXT.md`, 새 결정은 A129부터) |
+| 다음 | OSO_19 게임 확인 항목은 모두 끝남. 이어서 OSO_20(5-13절) |
 
 ## 5-13. 기사단 확장 재검수·치트·설정 파일(OSO_20) (2026-12-03, 새 세션 시작점)
 
@@ -463,7 +464,8 @@ UIS 작업 시 주의:
 | 설치본 | `build\od8`(`od7`과 다른 txt는 주급 훅 하나). 백업 `backup\recheck_2026-12-03`. **`module.ini`는 체인 출력이 아니라 설치본에 `load_mod_resource = ic_od`만 더한 것**(6절) |
 | 시험 | `runall.sh` 40/40 + `test_oso_orders`·`test_oso_cheat`·`test_oso_sets`·`test_oso_eximp`(인자 `build\od8\base15`, 기본 입력 fa4에는 새 아이콘이 없어 실패)·`test_ui_icons.py build/od8/module`(화면 55, 그림 70)·`test_dfes` |
 | 게임 확인 | 2026-12-03 `p23`, 저장 안 함(문서 7절, `od7`까지). 못 본 것: 계급 제한 해제(군사 본부 5등급 세이브), 지휘관 상태 고정, 모집가 0 수정, `od8` 주급 표시(해석기만) |
-| git | `feat/oso-orders-recheck` → `develop` 병합 |
+| git | `feat/oso-orders-recheck`·`docs/oso20-wrapup`을 `develop`에 병합, 작업 브랜치 지움. `main`은 바꾸지 않음 |
+| 다음 | 정해진 다음 구현은 없음(`docs/oso/OSO_16_NEXT.md`, 새 결정은 A130부터) |
 
 ## 6. 주의
 

@@ -123,6 +123,7 @@ rv7의 전체 시험은 16/40이었다. group·growth 24건은 시험이 도는 
 - `../oso/OSO_18_EXPORT_IMPORT.md`: 기사단 성채 내보내기/가져오기(2026-12-02)
 - `../dfes/DFES_05_RECHECK.md`: 중립 세력 국가화 재검수(2026-12-02)
 - `FIREARM_2026-12-02.md`: PCTF·OMCS 화기 숙련, PCTF 복제 능력치 수정, OMCS 지휘관 상세 숙련 표시(2026-12-02)
+- `../oso/OSO_20_ORDERS_RECHECK.md`: 기사단 확장 재검수, 화면 개선(Antigravity 리뷰 전문 `antigravity/review_od_ui.md`), 요새 치트, 설정 파일(2026-12-03)
 
 ## 출처
 
