@@ -118,6 +118,10 @@ rv7의 전체 시험은 16/40이었다. group·growth 24건은 시험이 도는 
 - 용병·무소속·반란의 본부 표시, 불사조 외 기사단의 외형, 수백 일 플레이는 해석기까지만 확인했다(`docs/omcs/OMCS_06_NEXT.md` 5절).
 - 게임 메뉴(캠프·요새 메뉴의 선택지)는 엔진이 글자만 그려 이 방식으로 아이콘을 넣을 수 없다. UIS·Pendor Tweaks·pandol 설정 화면은 이번 범위 밖이라 그대로다.
 
+## 후속 작업
+
+- `FIREARM_2026-12-02.md`: PCTF·OMCS 화기 숙련, PCTF 복제 능력치 수정, OMCS 지휘관 상세 숙련 표시(2026-12-02)
+
 ## 출처
 
 - `antigravity/review_pctf.md`, `review_oso.md`, `review_omcs.md`: Antigravity CLI 리뷰 전문(2026-12-01). 개선 전 화면 기준이고 그대로 적용하지 않은 것도 있다
