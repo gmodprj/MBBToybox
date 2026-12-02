@@ -136,7 +136,7 @@ def presentation(mesh, text, place, keep):
 
 def settings_button(mesh, place, gbutton):
     """설정 화면(prsnt_oso_settings)의 '치트' 버튼: 불러오기 끝, 이벤트 분기."""
-    ld = [*icon(mesh, place, 'cheat', 357, 253, 36), *gbutton('ch_open', 500, 250, SET_SLOT, 220, 42)]
+    ld = [*icon(mesh, place, 'cheat', 357, 193, 36), *gbutton('ch_open', 500, 190, SET_SLOT, 220, 42)]
     ev = [f'troop_get_slot :l5 {STORE} {UI_SLOT + SET_SLOT}', 'try_begin', 'eq :l0 :l5', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev
 

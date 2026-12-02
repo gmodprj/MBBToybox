@@ -33,6 +33,7 @@ import omcs_growth as OX  # noqa: E402
 import omcs_ui as OU  # noqa: E402
 import oso_patch as OSO  # noqa: E402
 import oso_cheat as CH  # noqa: E402
+import oso_sets as SE  # noqa: E402
 
 DEF_LAYOUT = os.path.join(HERE, 'omcs_layout.json')
 DEF_CONFIG = os.path.join(HERE, 'omcs.json')
@@ -139,6 +140,7 @@ def build(src, out, layout=None, update_ranges=False, features=True):
     if features:
         bodies = {**BODIES, **OM.scripts(src, amod.N), **OA.scripts(src, N), **OD.scripts(), **OB.scripts(), **OI.scripts(OM.skill_ids(src, ['skl_tactics'])['skl_tactics']), **OG.scripts(src, amod.N), **OS.scripts(), **OL.scripts(), **OW.scripts(*(OM.skill_ids(src, ['skl_tactics', 'skl_leadership'])[k] for k in ('skl_tactics', 'skl_leadership'))), **OX.scripts(src, OM.skill_ids(src, [s for s, _, _ in OM.SKILLS + OM.SKILLS2]))}
         CH.omcs_hooks(bodies)       # OSO_20 치트
+        bodies.update(SE.omcs_ext(P_))       # OSO_20 설정 파일: OMCS 수치 설정도 파일에
         at = lambda n: next(k for k, x in enumerate(sb) if x.split() == [n, '-1']) + 1  # noqa: E731
         i = at('oso_daily'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_daily'], 'oso_daily'))) + ' '
         i = at('oso_settle'); o, _ = parse_block(sb[i].split(), 0); sb[i] = ' ' + ' '.join(block_tokens(o + asm(['call_script omcs_settle'], 'oso_settle'))) + ' '
