@@ -46,7 +46,7 @@ class VMX(TO.VM):
             if name == 'find_item_to_upgrade':
                 self.regs[0], self.regs[1] = self.find
             elif name == 'get_item_upgrade_cost_and_time':
-                self.regs[0], self.regs[1] = self.cost.get(args[0], (1000, 3))
+                self.regs[0], self.regs[1] = self.cost.get(args[0], (1000, 3)); self.fpm = 100   # 원본도 배율을 100으로 바꾼다
             return
         super().run(name, *args)
 
@@ -209,10 +209,12 @@ def screen_tests(out):
     vm.ops(S[2], ov(27)); tx = load(); check(vm.g('oso_ck_cat') == 1 and not any(t.startswith('갈래: 말') for t in tx), '다음 갈래')
     vm.ops(S[2], ov(26)); vm.ops(S[2], ov(26)); check(vm.g('oso_ck_cat') > 1, '앞에서 이전은 끝으로')
     vm.ops(S[2], ov(21)); check(('select_cko_gender', T['trp_player_knight'], 2) in vm.stub, '성별 기준')
+    vm.ttype[T['trp_player_knight']] = 2; tx = load(); check('기사: 여성, 하사관: 남성' in tx, '여성(원본 종류 값 2) 표시'); vm.ttype = {}
     vm.s('g_pop_upgrade_knight_days', 2); tx = load(); check(any('교체 중, 2일 남음' in t for t in tx) and '장비 고르기' not in tx, '교체 중 표시')
     world(vm, chapters=CH, cko=0); vm.s('oso_od_tab', 1); tx = load(); check('개인 기사단 지부가 없습니다. 시설 화면에서 건설하십시오.' in tx, '지부 없음')
     world(vm, chapters=CH, cko=1); vm.s('oso_od_tab', 1); vm.s('oso_confirm', OD.CF_BUY); vm.s('g_pop_upgrade_troop', T['trp_player_knight']); vm.s('pop_item', 77); vm.cost = {77: (3000, 6)}
     tx = load(); check(any('비용 3000 디나르' in t and '6일' in t for t in tx), f'주문 패널 {tx}')
+    check(all(0 <= x <= 1000 and 0 <= y <= 750 for x, y in vm.ovpos.values()), f'주문 패널 위치(견적 뒤 배율) {sorted(vm.ovpos.values())[-3:]}')
     vm.ops(S[2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('g_pop_upgrade_knight_days') == 6 and vm.g('oso_confirm') == 0, '주문 확인')
     vm.key = 1; vm.opened = []; vm.ops(S[1]); check(vm.opened == [O.HQ], 'Esc → 본부'); vm.key = None
     vm.s('oso_off', 1); load(); check(vm.closed, '쓸 수 없으면 닫힘')

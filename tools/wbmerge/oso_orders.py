@@ -85,7 +85,7 @@ TEXTS_OD = [
     ('rc_nb_pool', '귀족 신병 인원 {reg1}명 (매주 +{reg2}명, 최대 {reg3}명, 훈련장 등급에 따름)'),
     ('rc_max_noble', '모집 가능 최대 {reg1}명 (제한: 귀족 신병 인원)'),
     ('nb_week', '귀족 신병 {reg1}명이 기사단 요새를 찾아왔습니다(모두 {reg2}명).'),
-    ('fx_cko', '개인 기사단 모집, 변환, 장비 개선, 신병 기준(조건: 명예 {reg1}, 보석 {reg2}개)'),
+    ('fx_cko', '개인 기사단 모집, 변환, 장비, 성별 기준(명예 {reg1}, 보석 {reg2}개)'),
     ('rp_47', '{reg1}일: 귀족 신병 {reg2}명이 찾아옴 (모두 {reg3}명)'),
     ('rp_48', '{reg1}일: {s1} 전투력 강화 {reg2}단계, {reg3} 디나르'),
     ('rp_49', '{reg1}일: {s1} 장비 주문 ({reg2}일 뒤 교체), {reg3} 디나르'),
@@ -296,7 +296,7 @@ def presentation(cfg, mesh, text, place, ncat):
           *gbutton('od_tab_imp', 148, 582, 0, 175, 40), *sel(['eq oso_od_tab 0']), *gbutton('od_tab_cko', 342, 582, 1, 175, 40), *sel(['eq oso_od_tab 1']),
           'try_begin', 'eq oso_od_tab 0',
           *card(mesh, place, 50, 118, 900, 446),
-          *text('od_imp_note', 70, 540), *color(MUTED)]
+          *text('od_imp_note', 70, 532), *color(MUTED)]
     for i in range(LINE_MAX):
         ld += ['try_begin', f'gt :l31 {i}', f'troop_get_slot :l32 {S3} {LIST + i}', *fname(':l32', 1), 'call_script oso_imp_cost :l32',
                'assign reg1 reg31', 'assign reg2 reg30', 'assign reg3 reg29',
@@ -315,8 +315,8 @@ def presentation(cfg, mesh, text, place, ncat):
            ELSE,
            *card(mesh, place, 50, 404, 900, 160), *card(mesh, place, 50, 118, 900, 276),
            *text('od_ck_gender', 70, 532),
-           'troop_get_type :l3 trp_player_knight', 'str_store_string 1 qstr_oso_od_male', 'try_begin', 'eq :l3 1', 'str_store_string 1 qstr_oso_od_female', 'end_try',
-           'troop_get_type :l3 trp_player_sergeant', 'str_store_string 2 qstr_oso_od_male', 'try_begin', 'eq :l3 1', 'str_store_string 2 qstr_oso_od_female', 'end_try',
+           'troop_get_type :l3 trp_player_knight', 'str_store_string 1 qstr_oso_od_male', 'try_begin', '!eq :l3 0', 'str_store_string 1 qstr_oso_od_female', 'end_try',
+           'troop_get_type :l3 trp_player_sergeant', 'str_store_string 2 qstr_oso_od_male', 'try_begin', '!eq :l3 0', 'str_store_string 2 qstr_oso_od_female', 'end_try',
            *text('od_ck_g_state', 70, 496),
            *tbutton('od_ck_km', 70, 440, 20, 190), *tbutton('od_ck_kf', 280, 440, 21, 190), *tbutton('od_ck_sm', 500, 440, 22, 190), *tbutton('od_ck_sf', 710, 440, 23, 190),
            *text('od_ck_equip', 70, 352),
@@ -337,7 +337,7 @@ def presentation(cfg, mesh, text, place, ncat):
            *panel(['store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', 'call_script oso_imp_cost :l32', 'str_store_troop_name_plural 1 :l32',
                    'assign reg1 reg26', 'assign reg2 reg30', 'assign reg3 reg29', *ptext('od_cf_imp')]),
            ELSE, f'eq oso_confirm {CF_BUY}',
-           *panel(['call_script oso_ck_quote', 'assign reg1 temp', 'assign reg2 temp_2', 'assign reg3 oso_funds',
+           *panel(['call_script oso_ck_quote', 'set_fixed_point_multiplier 1000', 'assign reg1 temp', 'assign reg2 temp_2', 'assign reg3 oso_funds',
                    'try_begin', 'ge oso_funds temp', *ptext('od_cf_buy'), ELSE, *ptext('od_cf_buy_short'), 'end_try']),
            ELSE, f'eq oso_confirm {CF_REMOVE}',
            *panel(['troop_get_inventory_slot :l3 g_pop_upgrade_troop pop_item_slot', 'str_store_item_name_plural 9 :l3', *ptext('od_cf_remove')]),

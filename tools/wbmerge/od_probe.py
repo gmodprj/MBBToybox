@@ -4,6 +4,7 @@
 출력에는 menus.txt·quick_strings.txt만 쓴다. 시험할 때만 설치본에 덮고, 끝나면 정식 생성 결과로 되돌린다(세이브는 저장하지 않는다).
 선택지: odset(내 첫 도시·성에 드래곤 지부, 없으면 p_town_1을 잠시 내 것으로 / 명예 40, 보석 2개, 훈련장 2, 귀족 주간 증가 1회, 명성 +3000, 자금 +100만, 재건 0)
         odfin(진행 중인 공사 완공 시각을 지금으로) odst(상태 알림: 고른 기사단, 귀족 인원, 지부 등급, 강화 단계(드래곤·소속·개인), 장비 교체 일수)
+        odq(장비 견적 값: 병종·바뀐 장비·칸·현재 거점·확인 패널 값, oso_ck_quote 뒤 비용·일수)
 """
 import os
 import sys
@@ -22,7 +23,9 @@ N = load_names(src)
 assert 'oso_ord_pick' in N['script'], 'OSO_19가 들어간 모듈이 아니다'
 msgs = [('set', '{!}OD측정 준비: 지부 거점 {s11}(원래 영주 {reg11}), 명예 {reg12}, 보석 {reg13}, 귀족 {reg14}, 명성 {reg15}'),
         ('st', '{!}OD측정 고른 {reg11}, 귀족 {reg12}, 지부 {reg13}, 강화 드래곤 {reg14} 소속 {reg15} 개인 {reg16}, 장비 기사 {reg17}일 하사관 {reg18}일'),
-        ('fin', '{!}OD측정 공사 완공 시각을 지금으로')]
+        ('fin', '{!}OD측정 공사 완공 시각을 지금으로'),
+        ('q1', '{!}OD측정 견적 전: 병종 {reg11}, 바뀐 장비 {reg12}, 칸 {reg13}, 거점 {reg14}, 거점 슬롯293 {reg15}, 확인 {reg16}'),
+        ('q2', '{!}OD측정 견적 뒤: 비용 {reg11}, 일수 {reg12}')]
 Q = read_lines(os.path.join(src, 'quick_strings.txt')); qb, qt = split_tail(Q); qbase = int(qb[0])
 qb[0] = qb[0].replace(qb[0].strip(), str(qbase + len(msgs)))
 write_lines(os.path.join(out, 'quick_strings.txt'), qb + [f'qstr_od9_{k} {txt(v)}' for k, v in msgs] + [''] * max(qt, 1))
@@ -41,7 +44,11 @@ state = ['assign reg11 oso_ord_sel', 'assign reg12 oso_nb_pool', 'assign reg13 o
          'troop_get_slot :l0 trp_player 162', 'troop_get_slot reg15 :l0 162', 'troop_get_slot reg16 trp_player_knight 162',
          'assign reg17 g_pop_upgrade_knight_days', 'assign reg18 g_pop_upgrade_squire_days', 'display_message qstr_od9_st']
 fin = ['store_current_hours oso_build_done', 'display_message qstr_od9_fin', 'jump_to_menu menu_stronghold']
-options = [('odset', 'OD측정 1. 준비(지부·명예·보석·훈련장·명성·자금)', setup), ('odfin', 'OD측정 2. 공사 완공 시각을 지금으로', fin), ('odst', 'OD측정 3. 상태', state)]
+quote = ['assign reg11 g_pop_upgrade_troop', 'assign reg12 pop_item', 'assign reg13 pop_item_slot', 'assign reg14 current_town',
+         'assign reg15 -99', 'try_begin', 'ge current_town 0', 'party_get_slot reg15 current_town 293', 'end_try', 'assign reg16 oso_confirm',
+         'display_message qstr_od9_q1', 'call_script oso_ck_quote', 'assign reg11 temp', 'assign reg12 temp_2', 'display_message qstr_od9_q2']
+options = [('odset', 'OD측정 1. 준비(지부·명예·보석·훈련장·명성·자금)', setup), ('odfin', 'OD측정 2. 공사 완공 시각을 지금으로', fin), ('odst', 'OD측정 3. 상태', state),
+           ('odq', 'OD측정 4. 장비 견적 값', quote)]
 M = read_lines(os.path.join(src, 'menus.txt'))
 i = next(k for k, x in enumerate(M) if x.startswith('menu_stronghold '))
 h = M[i].split(); n0 = int(h[-1])
