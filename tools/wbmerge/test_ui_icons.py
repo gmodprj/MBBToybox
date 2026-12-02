@@ -9,7 +9,7 @@ from wbfmt import read_lines, parse_block  # noqa: E402
 from port_items import OPC  # noqa: E402
 import ui_icons  # noqa: E402
 
-M = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'rv11', 'module')
+M = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fa1', 'module')
 # 화면 → 제목 말고 있어야 하는 기능 아이콘(빠지면 실패)
 NEED = {
     'prsnt_pctf_main': 'tree workshop promote recruit check checklist preset settings help', 'prsnt_pctf_trees': 'edit workshop rename active copy reset clear',
@@ -47,7 +47,7 @@ for k, x in enumerate(L):
         bad.append(f'{name}: 빠진 아이콘 {miss}')
     if any(i[0] not in ui_icons.NAMES for i in icons):
         bad.append(f'{name}: 없는 아이콘')
-if n != 51:
-    bad.append(f'화면 수 {n} != 51')
+if n != 52:   # 2026-12-02 OSO_18 prsnt_oso_eximp 추가로 51 -> 52
+    bad.append(f'화면 수 {n} != 52')
 print('\n'.join('  실패: ' + b for b in bad)); print(f'화면 {n}개, 쓴 그림 {len(used)}/{len(ui_icons.NAMES)}, 안 쓴 것 {sorted(set(ui_icons.NAMES) - used)}')
 print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(1 if bad else 0)

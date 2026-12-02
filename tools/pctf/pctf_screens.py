@@ -1345,14 +1345,14 @@ def build_stats(o, c, stats_id, workshop_id):
         *action(K_S_STAY, 'e_leave_stay', 750, 260, 190, 40),
         op('else_try'),
     ]
-    for t, (_, start, stop) in enumerate(STAT_TABS):
+    for t, _ in enumerate(STAT_TABS):
         x = 185 + t * 210
         load += action(K_S_TAB + t, f'stab{t}', x, 622, 185, 38)
         load += [op('try_begin'), op('eq', L(1), t), *k.color(RED), op('try_end')]
-    for t, (_, start, stop) in enumerate(STAT_TABS):
+    for t, (_, rows) in enumerate(STAT_TABS):
         load += [op('try_begin'), op('eq', L(1), t)]
-        for row_i, g in enumerate(range(start, stop)):
-            _, _, _, step, lo, hi = STAT_ROWS[g]
+        for row_i, g in enumerate(rows):
+            _, _, _, step, lo, hi = STAT_ALL[g]
             y = 534 - row_i * 60
             load += [
                 *text(f'stat{g}', 180, y + 6, 940, flags=0),
@@ -1382,10 +1382,10 @@ def build_stats(o, c, stats_id, workshop_id):
         op('troop_get_slot', L(3), D, UI_S_TROOP), op('store_sub', L(3), L(3), 1),
         op('try_begin'), op('eq', 0, 1),
     ]
-    for t, (_, start, stop) in enumerate(STAT_TABS):
+    for t, (_, rows) in enumerate(STAT_TABS):
         event += [op('else_try'), *ov(K_S_TAB + t), op('troop_set_slot', D, UI_S_TAB, t), refresh]
-        for k, g in enumerate(range(start, stop)):
-            _, _, _, step, lo, hi = STAT_ROWS[g]
+        for k, g in enumerate(rows):
+            _, _, _, step, lo, hi = STAT_ALL[g]
             event += [      # 숫자 상자: 값만 버퍼에 쓴다(다시 그리면 입력 중인 상자가 사라진다)
                 op('else_try'), op('eq', L(1), t), *ov(K_S_NUM + k),
                 op('val_max', L(6), lo), op('val_min', L(6), hi),
@@ -2103,7 +2103,7 @@ def build_preview(o, c, preview_id, workshop_id):
     for j in range(4):
         load.append(op('store_attribute_level', reg(1 + j), L(1), j))
     load += text('v_attr', 68, 540, 920, flags=0)
-    for j in range(6):
+    for j in range(7):
         load.append(op('store_proficiency_level', reg(1 + j), L(1), j))
     load += text('v_prof', 68, 444, 920, flags=0)
     skills = [r[1] for r in STAT_ROWS if r[0] == 2]

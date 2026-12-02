@@ -32,7 +32,7 @@ OUT_DIR = os.path.join(ROOT, 'build', 'pctf_tree')
 SLOT_KEYS = {'무기1': 0, '무기2': 1, '무기3': 2, '무기4': 3, '머리': 4, '몸통': 5, '발': 6, '손': 7, '말': 8}
 TYPE_OF = {n: i for i, n in enumerate(C.TYPE_NAMES)}
 CLASS_OF = {'보병': 0, 'Infantry': 0, '궁수': 1, 'Archers': 1, '기병': 2, 'Cavalry': 2, '궁기병': 3, 'Cav. Archers': 3}
-STAT_OF = {r[2]: g for g, r in enumerate(C.STAT_ROWS)}
+STAT_OF = {r[2]: g for g, r in enumerate(C.STAT_ALL)}   # 19 이상은 덧붙인 숙련(공용 파일 키 f<Pool>)
 WEAPON_TYPES, ARMOR_SLOT_TYPE = set(C.WEAPON_TYPES), C.ARMOR_SLOT_TYPE
 RANGED_TYPES = {8, 9, 16, 17}   # 활·석궁·권총·총(탄약이 필요한 무기)
 IMOD_NAMES = {k: i for i, (k, *_) in enumerate(IM.IMODS)}
@@ -90,7 +90,7 @@ class Module:
             profs = [int(x) for x in rec[3].split()]
             words = [int(x) for x in rec[4].split()]
             row = []
-            for kind, idx, *_ in C.STAT_ROWS:
+            for kind, idx, *_ in C.STAT_ALL:
                 if kind == 0:
                     row.append(attrs[idx])
                 elif kind == 1:
@@ -273,7 +273,7 @@ def compile_spec(spec, m):
     rows = len(C.STAT_ROWS)
     for p, row in stats.items():
         for g, v in row.items():
-            d[f'a{p * rows + g}'] = v
+            d[f'a{p * rows + g}' if g < rows else f'f{p}'] = v
     for p in range(C.POOL):
         d[f'n{p}'] = names.get(p, f'PCTF Name {p:03d}')
     for t in range(C.MAX_TREES):
@@ -468,6 +468,8 @@ def extract(d, m, slot=0, fname='추출'):
                         eq[sk] = m.items[i] + (f'@{IM.IMODS[im][0]}' if im else '')
                 nd['equip'] = eq
             nd['stats'] = {C.STAT_ROWS[g][2]: int(d[f'a{p * rows + g}']) for g in range(rows) if f'a{p * rows + g}' in d}
+            if f'f{p}' in d:
+                nd['stats'][C.STAT_EXTRA[0][2]] = int(d[f'f{p}'])
             for key, slot_no in (('upgrade_cost', C.UW_BASE + p * C.UW_STRIDE), ('wage', C.UW_BASE + p * C.UW_STRIDE + 1),
                                  ('level', C.LV_BASE + p), ('upgrade_xp', C.UXP_BASE + p)):
                 if ival(d, slot_no):
@@ -507,7 +509,7 @@ def dump(d, m):
                         pre = IM.IMODS[im][1] + ' ' if im else ''
                         eff = '*' if i in m.effect else ''
                         eq.append(f'{pre}{m.name(i)}{eff}')
-            st = ' '.join(str(d.get(f'a{p * rows + g}', '-')) for g in range(rows))
+            st = ' '.join(str(d.get(f'a{p * rows + g}', '-')) for g in range(rows)) + f" 화기 {d.get(f'f{p}', '-')}"
             lines.append(f"{'  ' * depth}- [{p}] {nm} / {C.TYPE_NAMES[ival(d, pb + C.F_TYPE)]} / 레벨 {ival(d, C.LV_BASE + p)} "
                          f"/ 승급 → {kids or '없음'}\n{'  ' * depth}    장비: {', '.join(eq) or '기본'}\n{'  ' * depth}    능력치: {st}")
             order = [(c, depth + 1) for c in kids] + order

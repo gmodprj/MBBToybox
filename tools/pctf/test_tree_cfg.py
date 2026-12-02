@@ -17,7 +17,7 @@ SPEC = {'file': {'slot': 3, 'name': 'x'}, 'tier_order': REAL['tier_order'], 'tie
             {'key': 'recruit', 'name': '예시 신병', 'type': '신병', 'tier': '기초', 'up': ['inf'],
              'equip': {'무기1': 'itm_spear', '머리': 'itm_nasal_helmet', '몸통': 'itm_mail_hauberk', '발': 'itm_hide_boots'}},
             {'key': 'inf', 'name': '예시 보병', 'type': '보병', 'tier': '중하위', 'level': 10, 'up': [],
-             'stats': {'힘': 15, '민첩': 12, '한손 무기': 120, '강철 피부': 3},
+             'stats': {'힘': 15, '민첩': 12, '한손 무기': 120, '강철 피부': 3, '화기': 150},
              'equip': {'무기1': 'itm_phoenix_sword', '무기2': 'itm_phoenix_heater_shield',
                        '머리': 'itm_phoenix_barbutte_helmet@티어', '몸통': 'itm_phoenix_armor@티어', '발': 'itm_mail_chausses'}}]}]}
 m = T.Module()
@@ -39,6 +39,10 @@ def expect(label, cond):
 
 errs, pol, d = run(SPEC)
 expect('예시 명세: 게임 규칙·정책 통과', not errs and not pol)
+p = next(int(k[1:]) for k in d if k.startswith('f'))
+expect('화기 숙련은 공용 파일 키 f<Pool>', d.get(f'f{p}') == 150 and not any(k == f'a{p * 19 + 19}' for k in d))
+ex = T.extract(d, m)
+expect('추출에 화기 숙련', any(nd.get('stats', {}).get('화기') == 150 for tr in ex['trees'] for nd in tr['nodes']))
 
 s = copy.deepcopy(SPEC)
 s['trees'][0]['nodes'][1]['equip']['머리'] = 'itm_nasal_helmet'
