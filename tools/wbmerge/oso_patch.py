@@ -399,7 +399,7 @@ def build(src, out, cfg, layout=None):
     # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
     st_load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
                *frame(mesh, place, 'settings'),
-               *card(mesh, place, 60, 300, 880, 320),
+               *card(mesh, place, 60, 236, 880, 384),       # OSO_20: 아래쪽 치트 버튼까지
                *rule(mesh, place, 90, 462, 820),
                *icon(mesh, place, 'settings', 100, 558, 36),
                *icon(mesh, place, 'settings', 357, 403, 36),
@@ -411,7 +411,7 @@ def build(src, out, cfg, layout=None):
                *text('set_note2', 100, 484), *size(900), *color(MUTED),      # P20(A94)
                *gbutton('set_cfg', 500, 400, 32, 220, 42),
                *gbutton('set_done', 500, 24, 31, 190, 42)]
-    ch_ld, ch_ev = CH.settings_button(gbutton)       # OSO_20 치트 버튼
+    ch_ld, ch_ev = CH.settings_button(mesh, place, gbutton)       # OSO_20 치트 버튼
     st_load += ch_ld
     back = f'start_presentation {HOOK_PRSNT}'
     st_run = ['try_begin', 'key_clicked 1', back, 'end_try']

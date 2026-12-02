@@ -165,8 +165,8 @@ RAIDER_FACS = ['fac_outlaws', 'fac_deserters', 'fac_mountain_bandits', 'fac_fore
 FAC_NAMES = {'barracks': '병영', 'training': '훈련장', 'school': '기사단 학교', 'storage': '창고', 'stable': '마구간', 'supply': '보급창고',
              'admin': '행정청', 'infirmary': '의무실', 'command': '지휘부', 'armory': '무기고',
              'warhq': '군사 본부', 'quarters': '지휘관 숙소', 'cko': '개인 기사단 지부'}
-FAC_ICON = {'cko': 'order'}      # 시설 아이콘 이름이 시설 키와 다른 것(OSO_19)
-FC_ROW_P = 37                    # 시설 줄 간격(13줄, OSO_19 전에는 39)
+FAC_ICON = {'cko': 'cko'}        # 시설 아이콘 이름이 시설 키와 다른 것(OSO_19)
+FC_ROW_P = 36                    # 시설 줄 간격(13줄, OSO_19 카드 하단 정합)
 GRADE_NAMES = ['미건설', '기본', '확장', '발전', '전문화', '최고급']
 CMD_RANKS = ['평기사', '기사대장', '고위기사', '군단장', '총사령관']      # OMCS 지휘관 계급(군사 본부 등급 1~5)
 DAILY_HOURS = 24
@@ -344,7 +344,7 @@ TEXTS = [
     ('op_stsafe', '{s3} 대피(강한 적)'), ('op_refuge', '기사단 순찰대 {reg1}: 강한 적을 피해 {s1}(으)로 대피합니다.'),
     ('pm_squire_row', '{s1} -> {s2}: 건강 {reg1}명, 1명 {reg2} 디나르'),
     ('pm_squire_none', '승급할 수 있는 하사관이 없습니다(건강 인원 또는 기사단 자금 부족).'),
-    ('ar_head', '자동 보충 (매일 하사관을 기사단 자금으로 주둔군에 모집)'), ('ar_target', '목표 주둔군 인원'), ('ar_day', '하루 최대 인원'), ('ar_min', '남겨 둘 자금'),
+    ('ar_head', '자동 보충 (매일 소속 기사단 하사관을 주둔군에 모집)'), ('ar_target', '목표 주둔군 인원'), ('ar_day', '하루 최대 인원'), ('ar_min', '남겨 둘 자금'),
     ('ar_state', '주둔군 {reg1}명, 목표 {reg2}명, 하루 {reg3}명, 남겨 둘 자금 {reg4} 디나르'),
     ('ar_wage', '지금은 주둔군 임금이 무료입니다. 보충하면 매주 임금이 붙습니다.'),
     ('ar_done', '자동 보충: 주둔군에 {s1} {reg1}명, 비용 {reg2} 디나르'),

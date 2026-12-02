@@ -41,7 +41,7 @@ TEXTS_CH = [('ch_title', '치트'), ('ch_open', '치트'), ('ch_oso', '기사단
             ('ch_done', '완료')]
 OMCS_TEXTS = [('ch_budget', '군사 예산 +100만'), ('ch_budgeted', '군사 예산 {reg1} 디나르를 더했습니다.')]
 TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_CH})
-TITLE_ICON['ch_title'] = 'settings'
+TITLE_ICON['ch_title'] = 'cheat'
 
 
 def cheat_on(var):
@@ -134,9 +134,9 @@ def presentation(mesh, text, place, keep):
     return ld, run, ev
 
 
-def settings_button(gbutton):
+def settings_button(mesh, place, gbutton):
     """설정 화면(prsnt_oso_settings)의 '치트' 버튼: 불러오기 끝, 이벤트 분기."""
-    ld = [*gbutton('ch_open', 500, 250, SET_SLOT, 220, 42)]
+    ld = [*icon(mesh, place, 'cheat', 357, 253, 36), *gbutton('ch_open', 500, 250, SET_SLOT, 220, 42)]
     ev = [f'troop_get_slot :l5 {STORE} {UI_SLOT + SET_SLOT}', 'try_begin', 'eq :l0 :l5', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev
 

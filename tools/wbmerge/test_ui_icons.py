@@ -15,8 +15,8 @@ NEED = {
     'prsnt_pctf_main': 'tree workshop promote recruit check checklist preset settings help', 'prsnt_pctf_trees': 'edit workshop rename active copy reset clear',
     'prsnt_pctf_editor': 'add link unlink root edit remove check save', 'prsnt_pctf_workshop': 'equip stats preview save reset promote copy load', 'prsnt_pctf_upgrade': 'promote', 'prsnt_pctf_recruit': 'recruit active', 'prsnt_pctf_check': 'edit check', 'prsnt_pctf_stats': 'save reset',
     'prsnt_pctf_presets': 'save load cancel', 'prsnt_pctf_settings': 'save load link cancel active clear', 'prsnt_pctf_equip': 'remove reset cancel save',
-    'prsnt_oso_config': 'reset clear', 'prsnt_omcs_config': 'reset clear', 'prsnt_oso_hq': 'force workshop finance storage patrol cmd recruit promote army training report stable supply armory command', 'prsnt_oso_settings': 'settings cmd',
-    'prsnt_oso_facility': 'barracks training school storage stable supply admin infirmary command armory warhq quarters workshop cancel', 'prsnt_oso_recruit': 'recruit',
+    'prsnt_oso_config': 'reset clear', 'prsnt_omcs_config': 'reset clear', 'prsnt_oso_hq': 'force workshop finance storage patrol cmd recruit promote army training report stable supply armory command', 'prsnt_oso_settings': 'settings cmd cheat', 'prsnt_oso_orders': 'improve gender equip', 'prsnt_oso_cheat': '',
+    'prsnt_oso_facility': 'barracks training school storage stable supply admin infirmary command armory warhq quarters workshop cancel', 'prsnt_oso_recruit': 'recruit switch_order',
     'prsnt_oso_promote': 'promote checklist', 'prsnt_oso_garrison': 'force remove', 'prsnt_oso_finance': 'save load', 'prsnt_oso_storage': 'storage checklist',
     'prsnt_oso_stock': 'armory equip stable supply storage', 'prsnt_oso_patrol': 'home remove', 'prsnt_oso_orderpatrol': 'force compass attack defend follow move add home remove',
     'prsnt_omcs_hq': 'cmd army order group lord budget', 'prsnt_omcs_settings': 'settings clear', 'prsnt_omcs_detail': 'promote equip army order lord loyal remove',
@@ -25,6 +25,7 @@ NEED = {
     'prsnt_omcs_target': 'order', 'prsnt_omcs_ai': 'attack command infirmary reinforce retreat', 'prsnt_omcs_gear': 'remove equip budget', 'prsnt_omcs_lord': 'lord remove warhq',
     'prsnt_omcs_groups': 'add command', 'prsnt_omcs_group': 'add remove leader order rally cancel clear rename', 'prsnt_omcs_council': 'order', 'prsnt_omcs_rank': 'promote remove',
 }
+ALL = ui_icons.NAMES + ui_icons.NAMES_OD
 mesh = [x.split()[0] for x in read_lines(os.path.join(M, 'meshes.txt')) if x.startswith('mesh_')]
 L = read_lines(os.path.join(M, 'presentations.txt')); bad, used, n = [], set(), 0
 OP = lambda o: o[0] & 0x3FFFFFFF  # noqa: E731
@@ -45,9 +46,11 @@ for k, x in enumerate(L):
     miss = [w for w in NEED.get(name, '').split() if w not in have]
     if miss:
         bad.append(f'{name}: 빠진 아이콘 {miss}')
-    if any(i[0] not in ui_icons.NAMES for i in icons):
+    if any(i[0] not in ALL for i in icons):
         bad.append(f'{name}: 없는 아이콘')
-if n != 53:   # 2026-12-02 OSO_18 prsnt_oso_eximp 51 -> 52, OSO_19 prsnt_oso_orders 52 -> 53
-    bad.append(f'화면 수 {n} != 53')
-print('\n'.join('  실패: ' + b for b in bad)); print(f'화면 {n}개, 쓴 그림 {len(used)}/{len(ui_icons.NAMES)}, 안 쓴 것 {sorted(set(ui_icons.NAMES) - used)}')
+if n != 54:   # 2026-12-02 OSO_18 prsnt_oso_eximp 51 -> 52, OSO_19 prsnt_oso_orders 52 -> 53, OSO_20 prsnt_oso_cheat 53 -> 54
+    bad.append(f'화면 수 {n} != 54')
+print('\n'.join('  실패: ' + b for b in bad)); print(f'화면 {n}개, 쓴 그림 {len(used)}/{len(ALL)}, 안 쓴 것 {sorted(set(ALL) - used)}')
+if set(ALL) - used:
+    bad.append(f'안 쓴 그림 {sorted(set(ALL) - used)}')
 print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(1 if bad else 0)
