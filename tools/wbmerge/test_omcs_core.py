@@ -140,6 +140,11 @@ def core_tests(out):
         w.new(); [vm.s(k, v) for k, v in kw.items()]; vm.run('omcs_avail'); check(vm.regs[0] == want, f'열기 {nm}: {vm.regs[0]}')
         vm.opened = []; vm.s('omcs_remote', 1); vm.run('oso_open_omcs'); check(vm.opened == ([U.HQ] if want == 0 else []) and vm.regs[0] == want, f'oso_open_omcs {nm}')
         check(vm.g('omcs_remote') == (0 if want == 0 else 1) and (want == 0) == (vm.strs.get(0, '') == ''), f'열기 문구 {nm}: {vm.strs.get(0)}')
+    # ---- OSO_18 성채 내보내기·가져오기: 군사 예산
+    w.new(); vm.s('omcs_budget', 777); vm.run('oso_ei_ext', 1, 0); check(vm.regs[0] == 777, '내보낼 군사 예산')
+    vm.s('omcs_budget', O.FUNDS_CAP - 100); vm.run('oso_ei_ext', 2, 500); check(vm.regs[0] == 100, '군사 예산 몫은 상한까지')
+    vm.s('omcs_off', 1); vm.run('oso_ei_ext', 2, 500); check(vm.regs[0] == 0, 'OMCS가 꺼져 있으면 군사 예산 몫 0'); vm.s('omcs_off', 0)
+    vm.s('omcs_budget', 10); vm.run('oso_ei_ext', 3, 40); check(vm.g('omcs_budget') == 50 and vm.regs[0] == 40, '군사 예산에 넣기')
     # ---- 무결성: 정상 상태는 건드리지 않는다
     w.new(3); w.lord(1); b4 = dict(vm.tslots); check(w.val() == 0, f'정상인데 고침 {vm.regs[0]}')
     check({k: v for k, v in vm.tslots.items() if v} == {k: v for k, v in b4.items() if v} and not vm.removed and not vm.given, '정상 상태를 바꿈')
@@ -285,11 +290,11 @@ def ui_tests(out):
 
 def identity_tests(base, out):
     A, B = (TO.blocks(x) for x in (base, out))
-    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle', 'agent_troop_get_banner_mesh', *OL.HOOKS, *OX.HOOKS)} | {('menus', m, 1) for m in (O.MENU, *OX.MENUS)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
+    hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_ei_ext', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle', 'agent_troop_get_banner_mesh', *OL.HOOKS, *OX.HOOKS)} | {('menus', m, 1) for m in (O.MENU, *OX.MENUS)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3)}
     ch = {k for k in A if A[k] != B.get(k)}; tick = [k for k in ch if k[0] == 'simple_triggers']; check(len(tick) == 1 and ch - set(tick) == hooks, f'바뀐 블록 {sorted(ch ^ hooks)}')
     for h in OL.HOOKS:
         a, b = A[('scripts', h, 1)], B[('scripts', h, 1)]; i = next(k for k in range(len(b)) if b[k:k + len(a)] == a); check(i > 4 and len(b) == i + len(a) + 1 and XT.OPC['try_end'] == b[-1][0] if 'try_end' in XT.OPC else i > 4 and len(b) == i + len(a) + 1, f'{h}: 원본을 그대로 감쌈')
-    for k in ch - {('scripts', h, 1) for h in OL.HOOKS} - {('scripts', OX.SIM, 1), *(('menus', m, 1) for m in OX.MENUS)} - {('scripts', 'oso_open_omcs', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1), ('scripts', 'let_nearby_parties_join_current_battle', 1), ('scripts', 'agent_troop_get_banner_mesh', 1)}:
+    for k in ch - {('scripts', h, 1) for h in OL.HOOKS} - {('scripts', OX.SIM, 1), *(('menus', m, 1) for m in OX.MENUS)} - {('scripts', 'oso_open_omcs', 1), ('scripts', 'oso_ei_ext', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1), ('scripts', 'let_nearby_parties_join_current_battle', 1), ('scripts', 'agent_troop_get_banner_mesh', 1)}:
         check(B[k][:len(A[k])] == A[k], f'{k}: 기존 연산이 앞에 그대로')
     for n in ('game_start', 'wse_savegame_loaded'):
         check(B[('scripts', n, 1)][:-1] == A[('scripts', n, 1)][:-1] and len(B[('scripts', n, 1)]) == len(A[('scripts', n, 1)]), f'{n}: 끝 호출만')

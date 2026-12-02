@@ -1,6 +1,6 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-02 · @claude (**DFES 재검수: 결함 13건 수정, 화면 3개로 재구성(Antigravity), 리팩토링, 아이콘 16개. 설치본 `build\dfes_17`, `develop`에 병합함. 새 세션은 5-9절과 `docs/dfes/DFES_05_RECHECK.md`부터.** 그 전: **중립 세력 국가화(DFES, 빌드 18단계) 완료: 확장력·유지력 개선과 세력별 하루 보충까지 설치·게임 확인, 기본 꺼짐. develop 병합·브랜치 정리. 설치본 `build\dfes_15`, 새 세션은 5-9절과 `docs/dfes/DFES_03_LOG.md`부터.** 그 전: **PCTF·OSO·OMCS 전체 재검수: 리팩토링, 화면 51개 재배치, 아이콘 64개(빌드 8b단계), 결함 수정, 배너로드 이식 문서. 설치본 `build\rv11`. 시험 40/40, 시설 단계별 건설 230판정 통과. 배너로드 이식은 별도 저장소 `E:\Toybox's\MB2B Toybox`로 넘김. 작업 브랜치는 모두 병합하고 정리함. 새 세션은 5-8절과 `docs/review/README.md`부터.** 그 전: **기사단 군사 지휘(OMCS) P22~P34 완료, 설치본 `build\omcs_p34a`. 계획한 단계는 모두 끝났고 문서·브랜치 정리까지 마침, 새 세션은 5-7절과 `docs/omcs/OMCS_06_NEXT.md`부터.** P23 이후 저장한 세이브는 P23 이전 빌드로 되돌릴 수 없다. 2026-11-30 OSO 화면 교체(A120~A122). 그 전: Pendor Tweaks 설정 4개(영지 건설 시간·요새 재건 기간) 설치, OSO P19 전체 재검증·P20 결정 구현(A92~A99)·P21 못 본 항목 확인, 문서·브랜치 정리. 다음 작업은 `docs/oso/OSO_16_NEXT.md`(정해진 구현 없음). 그 전: OSO P18 게임 내 확인 마무리·결함 2건 수정(A90·A91), P15~P17 설치·게임 내 확인, 계획서 누락 항목 모두 정리, 문서·브랜치 정리. 그 전: OSO P9·P12~P14. 그 전: OSO P10·P11. 그 전: 기사단 요새 통합 운영 OSO P8 순찰대 관리 설치·게임 내 확인. 그 전: OSO P7 훈련·자동 승급·창고·마구간·보급창고(UIS 진입 인자) 설치·게임 내 확인. 그 전: OSO P6 주간 정산. 그 전: OSO P1~P5 설치·게임 내 확인과 문서 정리 — 5-6절, `docs/oso/README.md`; 쿠알리스 보석 주머니 설치. 그 전: 가문 지원 병종 11개도 pandol 병종 독립 이식; pandol 남은 NPC 전부 이관: 술집 용병 영웅 체계·그리폰/발리노르 용병단·쿠로·린, pandol 병종 독립 이식, 부대 틀·지도 트리거·새 빠른 문자열 이식, 변수 배치 이전 FIX-4, 5-2-1절). 같은 날 앞서 경유 인물 이관·T0~T5·FIX-3. 이전: 2026-11-27 PCTF 트리 명세 도구
+마지막 갱신: 2026-12-02 · @claude (**기사단 성채 내보내기/가져오기(OSO_18) 구현·설치, 게임에서 내보내기·가져오기 확인. 설치본 `build\ei2`, 백업 `backup\ei_2026-12-02`. `develop`에 병합하고 작업 브랜치 정리. 새 세션은 5-10절과 `docs/oso/OSO_18_EXPORT_IMPORT.md` 9절부터.** 그 전: **DFES 재검수: 결함 13건 수정, 화면 3개로 재구성(Antigravity), 리팩토링, 아이콘 16개. 설치본 `build\dfes_17`, `develop`에 병합함. 새 세션은 5-9절과 `docs/dfes/DFES_05_RECHECK.md`부터.** 그 전: **중립 세력 국가화(DFES, 빌드 18단계) 완료: 확장력·유지력 개선과 세력별 하루 보충까지 설치·게임 확인, 기본 꺼짐. develop 병합·브랜치 정리. 설치본 `build\dfes_15`, 새 세션은 5-9절과 `docs/dfes/DFES_03_LOG.md`부터.** 그 전: **PCTF·OSO·OMCS 전체 재검수: 리팩토링, 화면 51개 재배치, 아이콘 64개(빌드 8b단계), 결함 수정, 배너로드 이식 문서. 설치본 `build\rv11`. 시험 40/40, 시설 단계별 건설 230판정 통과. 배너로드 이식은 별도 저장소 `E:\Toybox's\MB2B Toybox`로 넘김. 작업 브랜치는 모두 병합하고 정리함. 새 세션은 5-8절과 `docs/review/README.md`부터.** 그 전: **기사단 군사 지휘(OMCS) P22~P34 완료, 설치본 `build\omcs_p34a`. 계획한 단계는 모두 끝났고 문서·브랜치 정리까지 마침, 새 세션은 5-7절과 `docs/omcs/OMCS_06_NEXT.md`부터.** P23 이후 저장한 세이브는 P23 이전 빌드로 되돌릴 수 없다. 2026-11-30 OSO 화면 교체(A120~A122). 그 전: Pendor Tweaks 설정 4개(영지 건설 시간·요새 재건 기간) 설치, OSO P19 전체 재검증·P20 결정 구현(A92~A99)·P21 못 본 항목 확인, 문서·브랜치 정리. 다음 작업은 `docs/oso/OSO_16_NEXT.md`(정해진 구현 없음). 그 전: OSO P18 게임 내 확인 마무리·결함 2건 수정(A90·A91), P15~P17 설치·게임 내 확인, 계획서 누락 항목 모두 정리, 문서·브랜치 정리. 그 전: OSO P9·P12~P14. 그 전: OSO P10·P11. 그 전: 기사단 요새 통합 운영 OSO P8 순찰대 관리 설치·게임 내 확인. 그 전: OSO P7 훈련·자동 승급·창고·마구간·보급창고(UIS 진입 인자) 설치·게임 내 확인. 그 전: OSO P6 주간 정산. 그 전: OSO P1~P5 설치·게임 내 확인과 문서 정리 — 5-6절, `docs/oso/README.md`; 쿠알리스 보석 주머니 설치. 그 전: 가문 지원 병종 11개도 pandol 병종 독립 이식; pandol 남은 NPC 전부 이관: 술집 용병 영웅 체계·그리폰/발리노르 용병단·쿠로·린, pandol 병종 독립 이식, 부대 틀·지도 트리거·새 빠른 문자열 이식, 변수 배치 이전 FIX-4, 5-2-1절). 같은 날 앞서 경유 인물 이관·T0~T5·FIX-3. 이전: 2026-11-27 PCTF 트리 명세 도구
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 한글화·이관의 단계별 기록은 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 
@@ -341,6 +341,7 @@ UIS 작업 시 주의:
 | 매일 처리 | 24시간 단순 트리거(목록 끝): 공사 완공, 게임 날짜 7의 배수 날 주간 정산(P6), 훈련장 경험치(`party_upgrade_with_xp`, P7 훈련 대상만), 의무실 추가 회복, 자동 승급(P7), 주둔군 자동 보충(P15, 기본 꺼짐)(정지 중이면 모두 없음), 귀환 순찰대 도착 해산(P8). 사용할 수 없을 때는 날짜만 넘김. 1시간 단순 트리거: 기사단 순찰대 판단(P11, P14에서 3시간 → 1시간) |
 | 세이브 | 변수 base 2000 + 174개(`oso_layout.json`), 병종 `trp_oso_store_1~10`·파티 틀 1개·단순 트리거 2개는 목록 끝. 수치 설정은 세이브 밖 `WSE\Prophesy of Pendor Complete\osoconfig.json`(2026-12-01 사용자가 바꾼 값 16개, 목록은 `docs/bannerlord/README.md` 9절. 되돌리거나 덮지 말 것). OSO 이전 세이브(Velkaressia `sg02`) 로드 정상. 배치는 끝에만 더할 것 |
 | 원본과의 관계 | 기사단장 퀘스트·요새 메뉴 기존 선택지·작전실 변환·관리인 순찰대·영주 부대 증원·예산은 그대로. 예산은 요새 주둔군이 추대 직후 구성(330명)이면 임금 무료, 바뀌면 전체 x 3/4 + 500을 받는다(A36: 규칙 유지, 화면에 안내) |
+| 성채 내보내기·가져오기(2026-12-02, OSO_18) | 본부 → 재정 → `내보내기/가져오기`. 건물 등급·창고 물품·주둔군·자금을 WSE 파일 `osoexport1~3`에 내보내고, 성채를 쓸 수 있는 게임에서 갈래마다 한 번 가져온다(건물은 높은 쪽, 나머지는 더함). 다른 기사단이면 기사·하사관만 바꾸고, PCTF 병종은 이름·트리 이름·깊이·유형으로 찾고 없으면 환급. 변수 `oso_ei_done` 1개, `trp_oso_store_2` 슬롯. 문서 `docs/oso/OSO_18_EXPORT_IMPORT.md` 9절, 시험 `test_oso_eximp.py` |
 | 시험 | 단위 `py -I -X utf8 tools/wbmerge/test_oso.py`(기본 입력 `build\ptw42_base_txt`), UIS `test_uis.py`. 게임 내는 `docs/oso/README.md` 4절 절차. 시험 세이브는 `p23`(sg04) 하나(`oso12` 등은 2026-11-30에 지움, 5-7절). 자동 판정 `oso_probe.py` t9a 13·t9b 17·t13 8·t15 9·t17 10·t16 9·t18 22·t20 10·t19 14(마지막에). `sg02`는 사용자 진행분이라 덮어쓰기·되돌리기 금지 |
 | 백업 | `backup\oso_p1_2026-11-28`(OSO 설치 전 6개·`sg02` 사본) ~ `backup\oso_p20_2026-11-29`·`backup\oso_p21_2026-11-29`·`backup\ptwbuild_2026-11-29`(단계마다 설치 전 파일, P11부터 세이브 사본, P13부터 `osoconfig.json` 사본. P15의 `vanilla_folder_sg00.sav`는 일반 Warband 폴더의 sg00) |
 | 되돌리기 | Pendor Tweaks 4개 추가 전(P20)으로: `backup\ptwbuild_2026-11-29\txt`의 txt 34개(변수 번호 그대로). P19로: `backup\oso_p20_2026-11-29\txt`의 txt 34개(변수·슬롯 그대로). P18로: `backup\oso_p19_2026-11-29\txt`의 txt 34개(변수 그대로). P17로: `backup\oso_p18_2026-11-29`의 txt 34개(변수·슬롯 그대로). P16으로: `backup\oso_p17_2026-11-29`의 txt 34개(원정 중인 순찰대가 없을 때. 임무 4는 P16이 모른다). P15로: `backup\oso_p16_2026-11-29`의 txt 34개. P14로: `backup\oso_p15_2026-11-29`의 txt(복귀 중 대피하는 순찰대가 없을 때. 대피 거점은 P14가 모른다). 군세 합산 전으로: `backup\oso_p14b_2026-11-29\scripts.txt`. P13으로: `backup\oso_p14_2026-11-29`의 txt(후퇴 중인 순찰대가 없을 때. 상태 7은 P13이 모른다). P12로: `backup\oso_p13_2026-11-29`의 txt. P11로: `backup\oso_p12_2026-11-29`의 txt(먼저 기사단 순찰대를 모두 해산. 재편성 대기 상태는 P11이 모른다). P8로: `backup\oso_p11_2026-11-29`의 txt 8개(먼저 기사단 순찰대를 모두 해산). OSO 전체를 빼려면 `backup\oso_p1_2026-11-28`의 txt 6개를 설치본에 복사하고 `simple_triggers.txt`는 `backup\oso_p5_2026-11-28`의 것으로(또는 `-NoOso` 전체 빌드). OSO 변수가 들어간 세이브는 그 뒤에도 불러와지지만 OSO 값은 쓰이지 않는다(미확인) |
@@ -383,16 +384,32 @@ UIS 작업 시 주의:
 | 항목 | 내용 |
 | --- | --- |
 | 기능 | 중립 영웅이 있는 중립 세력 13개(놀도르 제외)가 성·도시를 점령해 국가가 되고, 영토·영웅을 잃으면 중립·위기·쇠퇴·멸망. 야영 → 행동 → `중립 세력 국가화`, 기본 꺼짐 |
-| 설치본 | `build\dfes_17`(입력 `rv11`). txt 34개 + `ic_dfes.brf`·`ic_dfes.dds` + `module.ini` 한 줄. 직전(`dfes_15`) 백업 `backup\dfes_2026-12-02`, 18단계 이전 백업 `backup\dfes_2026-12-01`(설치 뒤 저장한 세이브는 18단계 이전으로 되돌리지 못한다). 설치본 `module.ini`에는 빌드 입력에 없는 `oso_ui` 줄이 있으므로 통째로 덮지 말 것 |
+| 설치본 | 2026-12-02부터 `build\ei2`(같은 DFES + OSO_18, 5-10절). DFES만의 설치본은 `build\dfes_17`(입력 `rv11`). txt 34개 + `ic_dfes.brf`·`ic_dfes.dds` + `module.ini` 한 줄. 직전(`dfes_15`) 백업 `backup\dfes_2026-12-02`, 18단계 이전 백업 `backup\dfes_2026-12-01`(설치 뒤 저장한 세이브는 18단계 이전으로 되돌리지 못한다). 설치본 `module.ini`에는 빌드 입력에 없는 `oso_ui` 줄이 있으므로 통째로 덮지 말 것 |
 | 세이브 번호 | 병종 3189~3241, 변수 2700부터, 세력 슬롯 300, 거점 슬롯 790~792, 외교 배열의 DFES 자리 2520·2730·2940 |
 | 문서 | `docs/dfes/DFES_05_RECHECK.md`(지금 상태·확인하지 않은 것 7절), `docs/dfes/README.md` |
 | 설정 | 중립 공격(시작일 60·전력 120%·확률 15%·주둔군 100%), 영웅 출현 7일, 국가 공격 전력 120%, 부대 크기 150%, 강화 금지 60일, 선전포고 15일, 건국 유예 20일, 하루 보충 1(세력 13줄마다 따로). 0(부대 크기는 100)이면 원본 |
 | 균형 | p23 119일에 건국 5·생존 4·국가당 거점 2.75(한 번 진행). 보충 2는 왕국 하나가 사라질 만큼 강하다. 값은 `dfes_data.py`의 `POWER`·`MAXC`·`SPARE`·`ESCAPE` |
 | 세이브 판 | `dfes_ver` 3. 예비 변수 1칸(`dfes_pad_v7`)만 남음. 세력 칸은 54까지 씀(64칸). 화면 칸 40~88, 판정 도구 90~95. 새 변수는 목록 끝에 |
 | 시험 | `test_dfes.py`(`NOMUT=1` 기능만), `FULL=1 PART=10,0`~`10,9`(변이 793개, 못 잡은 것 39개). 화면 미리보기 `dfes_preview.py`. 게임 판정 `dfes_probe3.py <18단계> <폴더> quiet`(10일마다 자동 기록) |
-| git | 로컬 전용. `feat/dfes`·`feat/dfes-verify`를 `develop`에 병합하고 지움. 재검수 `feat/dfes-review`도 `develop`에 병합함(브랜치는 남아 있음). 다른 브랜치는 `main`·`develop`. `main`은 바꾸지 않음 |
+| git | 로컬 전용. `feat/dfes`·`feat/dfes-verify`를 `develop`에 병합하고 지움. 재검수 `feat/dfes-review`도 `develop`에 병합함(2026-12-02 브랜치 지움). 다른 브랜치는 `main`·`develop`. `main`은 바꾸지 않음 |
 | 다음 | 정해진 작업 없음. 원하면 `DFES_04_POWER_REVIEW.md`의 H·I·J |
 | 정리 후보 | 지울지는 사용자가 정한다. `build\dfes_1`~`dfes_14`, 이름 끝이 `p`·`q`인 판정 빌드, `dfes_11x_18133`·`dfes_c1`·`dfes_c2`·`dfes_chk`·`dfes_m`·`dfes_test*.log`. `dfes_16`·`dfes_16q`·`dfes_16v`·`dfes_review`(화면 사진 포함)도 후보. **남길 것**: `dfes_17`(설치본), `dfes_15`(직전), `rv11`(입력), `dfes_probe_result`(기록), `backup\dfes_2026-12-01` |
+
+## 5-10. 기사단 성채 내보내기/가져오기(OSO_18) 현재 상태 (2026-12-02, 새 세션 시작점)
+
+| 항목 | 내용 |
+| --- | --- |
+| 기능 | 기사단 본부 → 재정 → `내보내기/가져오기`. 건물 등급·창고 물품·주둔군·기사단 자금(+OMCS 군사 예산)을 갈래별로 WSE 파일 `osoexport1~3.json`(모든 세이브 공용)에 내보내고, 성채를 쓸 수 있는 게임에서 갈래마다 한 번 가져온다. 순찰대·지휘관은 제외. 결정 D1~D5는 권장안 |
+| 규칙 | 건물은 높은 쪽(공사 취소), 창고·주둔군·자금은 더함(자리·병영 한도·자금 상한을 넘는 몫은 버리고 미리보기에 표시). 다른 기사단이면 기사·하사관만 바꿈. PCTF 병종은 이름·트리 이름·깊이·유형으로 찾고 없으면 트리 모집 비용으로 환급. 파일 지문(아이템·병종 수)이 이 빌드보다 크면 거부 |
+| 설치본 | `build\ei2`(chain 8b~18단계). `dfes_17`과 다른 txt는 menus·presentations·quick_strings·scripts·simple_triggers·variables. 백업 `backup\ei_2026-12-02`(설치 전 txt 34개·module.ini·세이브 4개·WSE 파일·해시) |
+| 세이브 | 변수 `oso_ei_done` 1개(2197, OMCS 앞 빈칸 자리). `trp_oso_store_2` 슬롯 0~469. 병종·트리거·파티 틀 그대로 |
+| 코드 | 생성기 `tools/wbmerge/oso_eximp.py`(16단계), OMCS 훅 `omcs_core.py`의 `oso_ei_ext`. 시험 `test_oso_eximp.py`(입력 15단계 출력) |
+| 시험 | `runall.sh build\ei1` 40/40(`test_omcs_core`는 훅 목록 갱신 뒤 통과), `test_dfes.py`(NOMUT), `test_oso_eximp.py`, 수정본 `ei2`로 `test_oso`·`test_omcs_core`·`test_oso_eximp` 통과 |
+| 게임 확인 | `p23`(저장 안 함): 내보내기(904키), 같은 게임에 전체 가져오기(주둔군 328 → 500, 자금 +500만, 군사 예산 +100만, 보고서 2줄, 다시 가져오기 막힘), 창고만 골라 가져오기(빈칸 32개 채움). 찾아 고친 결함 1건(가져온 갈래 표시 겹침 → 회색). 게임 뒤 세이브 4개·`osoconfig.json` 해시 그대로 |
+| 미확인 | 새 게임에서 성채를 해금한 뒤 가져오기, 다른 기사단 기록과 PCTF 병종이 섞인 주둔군의 게임 내 가져오기, 접두사 아이템의 게임 화면 확인(`docs/oso/OSO_18_EXPORT_IMPORT.md` 9-6절) |
+| 남은 파일 | 시험 내보내기 `WSE\Prophesy of Pendor Complete\osoexport1.json`(p23 기록). 화면에서 덮어쓰거나 사용자가 탐색기에서 지운다(에이전트 쓰기는 랜섬웨어 방지가 막음) |
+| git | `docs/oso-export-review`·`feat/oso-export`를 `develop`에 병합하고 지움. 남은 브랜치 `main`·`develop`. `main`은 바꾸지 않음 |
+| 다음 | 정해진 작업 없음 |
 
 ## 6. 주의
 

@@ -34,6 +34,7 @@ from oso_const import *  # noqa: E402,F401,F403
 from oso_ui import *  # noqa: E402,F401,F403
 from oso_scripts import *  # noqa: E402,F401,F403
 from oso_screens import *  # noqa: E402,F401,F403
+import oso_eximp as EI  # noqa: E402
 
 
 def build(src, out, cfg, layout=None):
@@ -41,9 +42,10 @@ def build(src, out, cfg, layout=None):
     if oo == so or oo.startswith(so + os.sep) or os.sep + 'modules' + os.sep in oo + os.sep:
         raise PortError(f'출력 폴더가 입력 안이거나 게임 Modules 아래다: {out}')
     limits = check_config(cfg)             # 병영 한도(숫자, 로그용)
+    fac_max = {f: cfg['facilities'][f]['max'] for f in FACILITIES}     # OSO_18 가져오기 등급 상한
     P, cfg = make_params(cfg)              # 이후 cfg = 숫자 자리에 변수 이름(oso_c_<키>)을 넣은 사본(P10)
     b_ = cfg['facilities']['barracks']; lim = [b_['limit'][str(lv)] for lv in range(1, b_['max'] + 1)]
-    texts = TEXTS + cfg_texts(P) + TEXTS_END
+    texts = TEXTS + cfg_texts(P) + TEXTS_END + EI.TEXTS_EI
     # 세이브 번호: P1~P7 변수 → P10 설정 변수 → P11 변수(지휘부 등급·지휘부와 순찰대 설정). 뒤에만 더한다
     late14 = ['op_rest', 'op_avoid', 'op_min']      # P14
     late15 = ['ar_target', 'ar_day', 'ar_min', 'op_threat']      # P15
@@ -57,7 +59,8 @@ def build(src, out, cfg, layout=None):
             + ['oso_ar_on', 'oso_ar_target', 'oso_ar_day', 'oso_ar_min'] + [f'oso_c_{k}' for k in late15]
             + ['oso_tr_npc'] + [f'oso_c_{k}' for k in late16]
             + ['oso_lv_armory'] + [f'oso_c_{k}' for k in late17]
-            + ['oso_lv_warhq', 'oso_lv_quarters'] + [f'oso_c_{k}' for k in late24])
+            + ['oso_lv_warhq', 'oso_lv_quarters'] + [f'oso_c_{k}' for k in late24]
+            + ['oso_ei_done'])      # OSO_18 가져온 갈래(비트)
     sk = [x.split()[0] for x in read_lines(os.path.join(src, 'skills.txt')) if x.startswith('skl_')]
     if sk.count(TRAINER_SKILL) != 1:
         raise PortError(f'skills.txt에 {TRAINER_SKILL}가 하나가 아니다')
@@ -189,6 +192,8 @@ def build(src, out, cfg, layout=None):
                        f'troop_set_slot {U_T} {U_S["qty"]} 1', f'str_clear {UIS.QREG}', f'troop_set_slot {STORE} {RET_SLOT} {RET_HQ}', f'start_presentation {UIS.PRSNT}']
                       if has_uis else ['eq 0 1'])
     conv, upc, src, lines, tinfo = p3_extract(out, sb, N, amod.kinds, cfg)
+    # OSO_18 내보내기·가져오기: 빌드 지문(아이템·병종 수), PCTF 배치
+    bodies.update(EI.ei_scripts(len(N['itm']), len(T) + len(STORES), fac_max, EI.pctf_info(N)))
     pct = cfg['convert']['school_renown_pct']
     school = ['assign :l6 oso_lv_school', 'try_begin', '!eq oso_suspended 0', 'assign :l6 0', 'end_try',   # 효과 정지 중이면 0(P6)
               'val_mul :l6 %s' % pct, 'store_sub :l6 100 :l6', 'val_max :l6 0',
@@ -305,7 +310,7 @@ def build(src, out, cfg, layout=None):
     cat_ic = {'force': 'force', 'build': 'workshop', 'money': 'finance', 'supplies': 'storage', 'scout': 'patrol', 'war': 'cmd'}
     feat_ic = {'recruit': 'recruit', 'promote': 'promote', 'garrison': 'army', 'training': 'training', 'facility': 'workshop',
                'finance': 'finance', 'report': 'report', 'storage': 'storage', 'stable': 'stable', 'supply': 'supply',
-               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command'}
+               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'save'}
     fx = lambda n_, j_: 500 - 108 * (n_ - 1) + 216 * j_  # noqa: E731
     hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *DONE_CHECK,
           'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
@@ -354,6 +359,7 @@ def build(src, out, cfg, layout=None):
     hq_run = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
     go = lambda key: (['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'troop_set_slot {STORE} {REP_PAGE} 0',  # noqa: E731
                        *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0'] if key == 'garrison' else []),      # P19(R22)
+                       *([f'troop_set_slot {EI.S2} {EI.EI_FILE} 1', f'troop_set_slot {EI.S2} {EI.EI_MASK} 15', f'troop_set_slot {EI.S2} {EI.EI_MSG} 0'] if key == 'eximp' else []),   # OSO_18
                        f'start_presentation {OPENS[key]}'])
     hq_ev = ['store_trigger_param_1 :l0',
              *[x for c, (_, _, ks) in enumerate(CATS) for x in (
@@ -408,8 +414,9 @@ def build(src, out, cfg, layout=None):
     opp = p11_presentation(cfg, mesh, text, place, keep)
     rep = p9_presentation(cfg, mesh, text, place, keep)
     stk = p17_presentation(cfg, mesh, text, place, keep)
+    eip = EI.ei_presentation(mesh, text, place)
     for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm),
-                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk)):
+                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip)):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)
