@@ -17,7 +17,7 @@ from oso_meshes import ROW_H, ROW_WIDTHS  # noqa: E402
 DEF_CONFIG = os.path.join(HERE, 'oso.json')
 DEF_LAYOUT = os.path.join(HERE, 'oso_layout.json')
 BASE_DEFAULT = 2000
-VERSION = 3                    # 2 = P7 자동 승급 기본값, 3 = P15 자동 보충 기본값(oso_init 분기)
+VERSION = 4                    # 2 = P7 자동 승급 기본값, 3 = P15 자동 보충 기본값, 4 = OSO_23 순찰대 기록을 trp_oso_store_5로(oso_init 분기)
 FACILITIES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin', 'infirmary', 'command', 'armory',
               'warhq', 'quarters', 'cko']   # 의무실 A33, 지휘부 A53(P11), 무기고 A86(P17), 군사 본부·지휘관 숙소 A116(P24), 개인 기사단 지부 A127(OSO_19)
 # 변수 순서 = 세이브 번호(oso_layout.json). 새 변수는 끝에만 더한다
@@ -118,7 +118,17 @@ CFG_UI, CFG_PAGE_SLOT = 470, 469   # 설정 화면 오버레이 470~499, 쪽 번
 CFG_ROWS = 14
 CFG_RANGE = 600                # 설정 줄의 '현재 값' 글자 600~613. 숫자 상자는 네 자리까지만 보인다(2026-11-29 게임 내)
 # P11 기사단 순찰대(A50~A57): 지휘부 등급만큼(최대 3개) 주둔군에서 편성. 기록 = trp_oso_store_1 슬롯 500 + 20 x 번호 + 칸
-OP_PT, OP_MAX, OP_BASE, OP_W = 'pt_oso_patrol', 3, 500, 20
+OP_PT, OP_MAX, OP_BASE, OP_W = 'pt_oso_patrol', 10, 0, 20
+# OSO_23(A132): 순찰대 10개. 기록·기본 인원은 trp_oso_store_5(OPS)로 옮겼다. 버전 4 이전 자리(trp_oso_store_1): 기록 500 + 20 x 번호, 기본 인원 700 + 50 x 번호, 3개
+OPS = STORES[4]
+OLD_OP_BASE, OLD_RS_BASE, OLD_OP_N = 500, 700, 3
+
+
+def op_allow(cm, dst, lv):
+    """OSO_23(A132): 지휘부 등급(lv) → dst 허용 순찰대 수(등급별 설정 command_n1~3, 0~OP_MAX). cm = 설정 사본의 지휘부."""
+    n = len(cm['patrols'])
+    return [f'assign {dst} 0', *[x for k in range(1, n + 1) for x in ('try_begin', f'eq {lv} {k}' if k < n else f'ge {lv} {k}', f'assign {dst} {cm["patrols"][str(k)]}', 'end_try')],
+            f'val_clamp {dst} 0 {OP_MAX + 1}']
 F_PARTY, F_SIZE, F_KPCT, F_MISSION, F_ANCHOR, F_RADIUS, F_FAC, F_RET, F_STATE, F_TARGET = range(10)
 # P14(A71~A73): 정비 끝 시각, 편성 시각, 연속 전멸 수. 강한 적이 이 거리 안에 오면 후퇴
 F_REST, F_FORMED, F_STREAK = 10, 11, 12
@@ -130,7 +140,7 @@ OP_GROUP_DIST = 3                  # A74: 이 거리 안의 같은 편 적 부�
 ST_NONE, ST_ACTIVE, ST_REFILL, ST_DISBAND, ST_WAIT, ST_UNPAID, ST_RECALL, ST_RETREAT = range(8)      # 7 = 강한 적을 피해 요새로(P14)
 # P12(A61~A66): 기본 인원 = 슬롯 700 + 50 x 번호에 병종 수, 그 뒤 (병종, 인원) 쌍. 인원 선택은 엔진 교환 화면에 사본만 넣는다:
 # 왼쪽 = 주둔군 건강 병력, 오른쪽 = 기본 인원. set_main_party로 주 부대를 잠시 오른쪽 정적 파티로 바꾼다(2026-11-29 실측)
-RS_BASE, RS_W, RS_MAX, RS_TOTAL = 700, 50, 20, 500
+RS_BASE, RS_W, RS_MAX, RS_TOTAL = 200, 50, 20, 500      # OSO_23부터 OPS의 슬롯
 RS_REQ, RS_OPEN = 283, 284         # 열기 요청, 열려 있음(번호 + 1)
 RS_RIGHT, RS_LEFT = 'p_temp_casualties_2', 'p_temp_casualties_3'
 # P13 주둔군 해산(A67): 화면 줄의 병종 870~879, 고른 병종 880, 단위 881(0 = 1명, -1 = 전부)
@@ -151,11 +161,13 @@ STOCK_NAMES = ['무기', '방어구', '말', '식량', '기타']
 GEM, POUCH = 'itm_qualis', 'itm_qualis_pouch'
 # P17 원정(A88): 순찰대 기록 칸 14 기간(일), 15 끝 시각(0 = 출동할 때 정함), 16 목표 도시·성
 F_XDAYS, F_XEND, F_XC = 14, 15, 16
+F_PRESET = 17                      # OSO_23(A136): 1 = 기본 인원이 프리셋에서 옴(모자란 병종을 모집한다)
 CATS = [('force', '병력', ('recruit', 'promote', 'garrison', 'training', 'orders')), ('build', '시설', ('facility',)), ('money', '재정', ('finance', 'report', 'eximp')),
         ('supplies', '군수', ('storage', 'stable', 'supply', 'armory')), ('scout', '순찰', ('patrol', 'opatrol'))]
 WAR_UI = HQ_CAT_UI + len(CATS)     # P24 여섯째 대분류 '군사 지휘'(슬롯 27): oso_open_omcs를 부른다. 17단계가 이 스크립트를 바꾼다
 REP_UI, REP_PAGE, REP_ROWS = 860, 467, 15     # P9 보고서: 오버레이 860~862, 쪽 번호
-OP_UI, OP_SEL_SLOT = 560, 468      # 화면 오버레이 560~580, 고른 순찰대 번호
+OP_UI, OP_SEL_SLOT = 560, 468      # 화면 오버레이 560~580(OSO_23: 581~ 순찰대 칸 10개, 591 프리셋), 고른 순찰대 번호
+OP_TILE = 21                       # OSO_23: 순찰대 칸 오버레이 = OP_UI + 21 + 번호
 OP_TICK_HOURS = 1                  # 임무 판단 단순 트리거(목록 끝, 매일 처리 뒤)
 OP_ARRIVE = 2
 AI_ATTACK = 4
@@ -564,7 +576,7 @@ def make_params(cfg):
             for lv in range(1, d['max'] + 1):
                 put(d['pages'], str(lv), f'{f}_pages{lv}', 1, len(STORES), f'{lv}등급 창고 쪽 수', pg)
         for k, key, lo, hi, label in (('xp_per_level', 'xp', 0, 100000, '등급당 매일 훈련 경험치'),
-                                      ('patrols_per_level', 'per', 1, OP_MAX, '등급당 기사단 순찰대 수'),
+                                      ('patrols_per_level', 'per', 1, OP_MAX, ''),      # OSO_23부터 쓰지 않음(변수 번호만 유지, 화면에 없음). 등급별 수는 command_n1~3
                                       ('discount_pct_l2', 'disc', 0, 90, '2등급 구매 할인 (%)'),
                                       ('upkeep_cut_pct', 'cut', 0, 33, '등급당 시설 유지비 할인 (%)'),
                                       ('heal_pct_per_level', 'heal', 0, 33, '등급당 매일 추가 회복 (%)'),
@@ -578,7 +590,7 @@ def make_params(cfg):
                                       ('xp_pct', 'xpp', 0, 100, '등급당 지휘관 경험 증가 (%)'),
                                       ('npc_pct', 'npc', 0, 100, '담당자 훈련 스킬 1당 경험치 +%')):
             if k in d:
-                put(d, k, f'{f}_{key}', lo, hi, label, pg)
+                put(d, k, f'{f}_{key}', lo, hi, label, pg if label else -1)
     od = rc['orders']; pg = FACILITIES.index('cko') + 1      # OSO_19: 개인 기사단 지부 쪽에 함께
     for k, key, lo, hi, label in (('cko_honor', 'cko_honor', -100, 1000, '지부 건설 조건: 명예 n 이상'),
                                   ('cko_gems', 'cko_gems', 0, 100, '지부 건설 조건: 쿠알리스 보석 n개'),
@@ -600,11 +612,16 @@ def make_params(cfg):
                                   ('archer_pct', 'op_arc', 10, 1000, '전투력: 궁병 가중치 (%)'),
                                   ('expedition_days', 'op_xdays', 1, 60, '기본 원정 기간 (일)')):
         put(op, k, key, lo, hi, label, pg if label else -1)
+    # OSO_23(A132·A134): 변수 배치 끝에 붙는다(oso_patch late23). 지휘부 쪽에 등급별 순찰대 수, 순찰대 쪽에 프리셋 원본 계열 모집가
+    cm = rc['facilities']['command']; pgc = FACILITIES.index('command') + 1
+    for lv in range(1, cm['max'] + 1):
+        put(cm['patrols'], str(lv), f'command_n{lv}', 0, OP_MAX, f'{lv}등급 기사단 순찰대 수', pgc)
+    put(op, 'recruit_mul', 'ps_mul', 1, 1000, '프리셋: 원본 계열 병종 모집가 (주급 x 배수)', pg)
     for key, dv, lo, hi, label, pg in P:
         if not (isinstance(dv, int) and lo <= dv <= hi):
             raise PortError(f'oso.json {key} = {dv}: 허용 범위 {lo}~{hi} 밖')
     return P, rc
 
 
-ROW_X = {'s': 60, 'l': 50}      # 줄 왼쪽 끝. 글자는 가운데
+ROW_X = {'s': 60, 'l': 50, 'c': 50}      # 줄 왼쪽 끝. 글자는 가운데. 'c' = 순찰대 칸(OSO_23, x는 칸마다)
 ROW_CX = {k: ROW_X[k] + w // 2 for k, w in ROW_WIDTHS.items()}

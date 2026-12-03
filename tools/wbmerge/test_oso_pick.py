@@ -86,12 +86,12 @@ def vm_tests(out):
     check(vm.opened == [PK.PRSNT] and vm.tslots[(T[PK.P], PK.KIND)] == 0 and vm.tslots[(T[PK.P], PK.SEL)] == pl('p_town_2'), '원정으로 열면 마을 종류는 전체로, 고른 것 = 지금 대상')
     b = O.OP_BASE
     st(PK.PURPOSE, 1); st(PK.SEL, pl('p_town_3')); vm.run('oso_pick_apply', 0)
-    check(vm.tslots.get((T[O.STORE], b + O.F_ANCHOR)) == pl('p_town_3') and vm.regs[0] == 1, '기준 거점 적용')
-    vm.tslots[(T[O.STORE], b + O.F_PARTY)] = 77; vm.qcalls = []; vm.run('oso_pick_apply', 0)
-    check(('oso_op_set_ai', 0) in vm.qcalls and vm.tslots.get((T[O.STORE], b + O.F_TARGET)) == 0, '나가 있으면 AI 다시')
-    vm.tslots[(T[O.STORE], b + O.F_PARTY)] = 0
+    check(vm.tslots.get((T[O.OPS], b + O.F_ANCHOR)) == pl('p_town_3') and vm.regs[0] == 1, '기준 거점 적용')
+    vm.tslots[(T[O.OPS], b + O.F_PARTY)] = 77; vm.qcalls = []; vm.run('oso_pick_apply', 0)
+    check(('oso_op_set_ai', 0) in vm.qcalls and vm.tslots.get((T[O.OPS], b + O.F_TARGET)) == 0, '나가 있으면 AI 다시')
+    vm.tslots[(T[O.OPS], b + O.F_PARTY)] = 0
     st(PK.PURPOSE, 2); st(PK.SEL, pl('p_castle_2')); vm.run('oso_pick_apply', 0)
-    check(vm.tslots.get((T[O.STORE], b + O.F_XC)) == pl('p_castle_2') and vm.tslots.get((T[O.STORE], b + O.F_MISSION)) == 4 and vm.tslots.get((T[O.STORE], b + O.F_XDAYS), 0) > 0, '원정 대상 적용(임무 4, 기간)')
+    check(vm.tslots.get((T[O.OPS], b + O.F_XC)) == pl('p_castle_2') and vm.tslots.get((T[O.OPS], b + O.F_MISSION)) == 4 and vm.tslots.get((T[O.OPS], b + O.F_XDAYS), 0) > 0, '원정 대상 적용(임무 4, 기간)')
 
 
 def screen_tests(out):
@@ -117,7 +117,7 @@ def screen_tests(out):
     load(S); vm.ops(S[2], ov(10)); check(vm.tslots[(T[PK.P], PK.SEL)] == pl('p_town_2'), '줄 고르기')
     vm.ops(S[2], ov(4 + 0)); tx = load(S); check(any('가까운 60개 (1/8쪽)' in t for t in tx), f'전체 60개 8쪽 {[t for t in tx if "쪽" in t]}')
     vm.ops(S[2], ov(21)); check(vm.tslots[(T[PK.P], PK.PAGE)] == 1, '다음 쪽')
-    load(S); vm.opened = []; vm.ops(S[2], ov(22)); check(vm.opened[-1:] == [O.OPATROL] and vm.tslots.get((T[O.STORE], O.OP_BASE + O.F_ANCHOR)) == pl('p_town_2'), '정하기 → 적용·순찰대 화면')
+    load(S); vm.opened = []; vm.ops(S[2], ov(22)); check(vm.opened[-1:] == [O.OPATROL] and vm.tslots.get((T[O.OPS], O.OP_BASE + O.F_ANCHOR)) == pl('p_town_2'), '정하기 → 적용·순찰대 화면')
     vm.tslots[(T[PK.P], PK.PURPOSE)] = 2; tx = load(S); check('원정 대상 고르기' in tx and '원정 대상은 적 도시와 성만 나옵니다' in tx and '마을' not in tx and not TO.overlaps(vm), '원정 화면')
     # 순찰대 화면의 고르기
     Q = PR[O.OPATROL]; TT.world(vm); vm.tslots[(T[O.STORE], O.OP_SEL_SLOT)] = 0

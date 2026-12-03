@@ -57,18 +57,19 @@ wound_state = ['assign reg11 0', 'party_get_num_companion_stacks :l0 p_snake_str
                'party_get_num_companions reg12 p_snake_stronghold', 'store_current_hours reg13', 'display_message qstr_oso5_wound']
 day_state = ['store_current_day reg11', 'store_mod reg12 reg11 7', 'assign reg13 oso_funds', 'assign reg14 oso_suspended',
              'assign reg15 oso_last_day', 'display_message qstr_oso5_day']
-op_state = ['troop_get_slot reg11 trp_oso_store_1 500', 'troop_get_slot reg12 trp_oso_store_1 508', 'troop_get_slot reg13 trp_oso_store_1 509',
+op_state = ['troop_get_slot reg11 trp_oso_store_5 0', 'troop_get_slot reg12 trp_oso_store_5 8', 'troop_get_slot reg13 trp_oso_store_5 9',
             'assign reg14 -1', 'assign reg15 0', 'try_begin', 'gt reg11 0', 'party_is_active reg11',
             'store_distance_to_party_from_party reg14 reg11 p_snake_stronghold', 'party_get_num_companions reg15 reg11', 'end_try', 'display_message qstr_oso5_op']
 SH, ST = 'p_snake_stronghold', 'trp_oso_store_1'
+PST = 'trp_oso_store_5'      # OSO_23: 순찰대 기록(0 + 20 x 번호)·기본 인원(200 + 50 x 번호)
 # 순찰대1의 대피 상태. 시험용 적 = 보관 병종 슬롯 98, 바꾼 도시 = 97, 원래 세력 = 96
-ref_state = [f'troop_get_slot :l20 {ST} 500', f'troop_get_slot reg11 {ST} 513', f'troop_get_slot reg15 {ST} 508', f'troop_get_slot :l21 {ST} 98', 'assign reg12 0', 'assign reg13 -1',
+ref_state = [f'troop_get_slot :l20 {PST} 0', f'troop_get_slot reg11 {PST} 13', f'troop_get_slot reg15 {PST} 8', f'troop_get_slot :l21 {ST} 98', 'assign reg12 0', 'assign reg13 -1',
              'assign reg14 -1', 'str_clear 11', 'try_begin', 'gt :l20 0', 'party_is_active :l20', 'try_begin', 'party_is_in_any_town :l20', 'assign reg12 1', 'end_try',
              'try_begin', 'gt reg11 0', 'str_store_party_name 11 reg11', 'store_distance_to_party_from_party reg13 :l20 reg11', 'end_try',
              'try_begin', 'gt :l21 0', 'party_is_active :l21', 'store_distance_to_party_from_party reg14 :l20 :l21', 'end_try', 'end_try', 'display_message qstr_oso5_ref']
 ref_prep = ['call_script oso_validate 0', 'assign :l1 reg1', 'assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_command 3',
-            'call_script oso_op_clear 0', f'party_add_members {SH} :l1 30', 'call_script oso_op_defaults 0', f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l1', f'troop_set_slot {ST} 702 10',
-            f'troop_set_slot {ST} 501 10', 'call_script oso_op_form 0', f'troop_get_slot :l2 {ST} 500',
+            'call_script oso_op_clear 0', f'party_add_members {SH} :l1 30', 'call_script oso_op_defaults 0', f'troop_set_slot {PST} 200 1', f'troop_set_slot {PST} 201 :l1', f'troop_set_slot {PST} 202 10',
+            f'troop_set_slot {PST} 1 10', 'call_script oso_op_form 0', f'troop_get_slot :l2 {PST} 0',
             'assign :l3 0', 'assign :l4 100000', 'try_for_range :l5 p_town_1 p_castle_1', 'party_slot_eq :l5 54 -1', f'store_distance_to_party_from_party :l6 :l5 {SH}', '!ge :l6 :l4',
             'assign :l4 :l6', 'assign :l3 :l5', 'end_try',
             f'troop_set_slot {ST} 97 :l3', 'store_faction_of_party :l7 :l3', f'troop_set_slot {ST} 96 :l7', 'call_script oso_op_faction', 'party_set_faction :l3 reg0',
@@ -76,7 +77,7 @@ ref_prep = ['call_script oso_validate 0', 'assign :l1 reg1', 'assign order_stron
             'party_set_ai_behavior :l8 0', 'assign :l10 0', 'try_for_range :l9 0 200', 'eq :l10 0', 'party_relocate_near_party :l2 :l3 3', 'party_relocate_near_party :l8 :l2 6',
             'store_distance_to_party_from_party :l11 :l2 :l3', 'store_distance_to_party_from_party :l12 :l8 :l3', 'store_distance_to_party_from_party :l13 :l8 :l2',
             'ge :l11 1', 'gt :l12 :l11', 'is_between :l13 3 8', 'assign :l10 1', 'end_try',
-            f'troop_set_slot {ST} 508 2', 'call_script oso_op_tick']
+            f'troop_set_slot {PST} 8 2', 'call_script oso_op_tick']
 ref_clear = [f'troop_get_slot :l21 {ST} 98', 'try_begin', 'gt :l21 0', 'party_is_active :l21', 'remove_party :l21', 'end_try', f'troop_set_slot {ST} 98 0',
              f'troop_get_slot :l22 {ST} 97', f'troop_get_slot :l23 {ST} 96', 'party_set_faction :l22 :l23']
 T9A = [   # (준비 연산, 판정 조건)
@@ -114,7 +115,7 @@ T9A = [   # (준비 연산, 판정 조건)
     (['assign oso_funds 1000000', 'call_script oso_upkeep', 'assign :l59 reg0', 'call_script oso_op_cost', 'val_add :l59 reg0', 'call_script oso_settle', 'store_sub :l59 1000000 :l59', 'assign reg14 oso_funds', 'assign reg15 :l59'],
      ['eq oso_funds :l59', 'eq oso_suspended 0']),
 ]
-setr = [f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l46', f'troop_set_slot {ST} 702 10', f'troop_set_slot {ST} 501 10']
+setr = [f'troop_set_slot {PST} 200 1', f'troop_set_slot {PST} 201 :l46', f'troop_set_slot {PST} 202 10', f'troop_set_slot {PST} 1 10']
 T9B = [
     # 1 관리인 순찰대 귀환·도착 해산: 포로만 요새로
     (['call_script oso_validate 0', 'assign :l46 reg1', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_barracks 5', 'assign oso_lv_command 3', 'assign :l63 oso_c_op_rest', 'assign oso_c_op_rest 0', 'assign :l64 oso_c_op_avoid', 'assign oso_c_op_avoid 0',
@@ -125,47 +126,47 @@ T9B = [
      ['eq :l43 4', 'eq :l44 :l42', 'eq :l45 0']),
     # 2 편성(기본 인원 기사 10), 합계 보존
     (['call_script oso_op_clear 0', f'party_add_members {SH} :l46 30', f'party_get_num_companions :l47 {SH}', 'call_script oso_op_defaults 0', *setr, 'call_script oso_op_form 0',
-      f'troop_get_slot :l48 {ST} 500', 'party_get_num_companions :l49 :l48', f'party_get_num_companions :l50 {SH}', 'val_add :l50 :l49'], ['gt :l48 0', 'eq :l49 10', 'eq :l50 :l47']),
+      f'troop_get_slot :l48 {PST} 0', 'party_get_num_companions :l49 :l48', f'party_get_num_companions :l50 {SH}', 'val_add :l50 :l49'], ['gt :l48 0', 'eq :l49 10', 'eq :l50 :l47']),
     # 3 요새 옆: 부상 4명 교대, 합계·부상 보존
     (['party_wound_members :l48 :l46 4', f'call_script oso_wounded {SH} :l46', 'assign :l51 reg0', f'party_relocate_near_party :l48 {SH} 1', 'call_script oso_op_near 0',
       'call_script oso_wounded :l48 :l46', 'assign :l52 reg0', f'call_script oso_wounded {SH} :l46', 'store_sub :l53 reg0 :l51',
       'party_get_num_companions :l49 :l48', f'party_get_num_companions :l50 {SH}', 'val_add :l50 :l49', 'assign reg14 :l52', 'assign reg15 :l53'],
      ['eq :l52 0', 'eq :l53 4', 'eq :l49 10', 'eq :l50 :l47']),
     # 4 기본 인원을 6으로: 넘는 4명 반납, 5 다시 10: 보충
-    ([f'troop_set_slot {ST} 702 6', f'troop_set_slot {ST} 501 6', 'call_script oso_op_near 0', 'party_get_num_companions :l49 :l48', f'party_get_num_companions :l50 {SH}', 'val_add :l50 :l49'],
+    ([f'troop_set_slot {PST} 202 6', f'troop_set_slot {PST} 1 6', 'call_script oso_op_near 0', 'party_get_num_companions :l49 :l48', f'party_get_num_companions :l50 {SH}', 'val_add :l50 :l49'],
      ['eq :l49 6', 'eq :l50 :l47']),
     ([*setr, 'call_script oso_op_near 0', 'party_get_num_companions :l49 :l48'], ['eq :l49 10']),
     # 6 전멸 → 재편성 대기(구성 유지), 7 자동 출동
-    (['remove_party :l48', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', f'troop_get_slot :l55 {ST} 702', f'troop_get_slot :l48 {ST} 500'], ['eq :l54 4', 'eq :l55 10', 'eq :l48 0']),
-    (['call_script oso_op_tick', f'troop_get_slot :l48 {ST} 500', f'troop_get_slot :l54 {ST} 508', 'party_get_num_companions :l49 :l48'], ['gt :l48 0', 'eq :l54 1', 'eq :l49 10']),
+    (['remove_party :l48', 'call_script oso_op_tick', f'troop_get_slot :l54 {PST} 8', f'troop_get_slot :l55 {PST} 202', f'troop_get_slot :l48 {PST} 0'], ['eq :l54 4', 'eq :l55 10', 'eq :l48 0']),
+    (['call_script oso_op_tick', f'troop_get_slot :l48 {PST} 0', f'troop_get_slot :l54 {PST} 8', 'party_get_num_companions :l49 :l48'], ['gt :l48 0', 'eq :l54 1', 'eq :l49 10']),
     # 8 운영비 부족 → 부름, 도착 → 운영비 대기, 9 다음 정산에서 풀림 → 출동
-    (['call_script oso_upkeep', 'assign oso_funds reg0', 'call_script oso_settle', f'troop_get_slot :l54 {ST} 508', 'assign :l56 oso_funds', 'call_script oso_op_home 0',
-      f'troop_get_slot :l55 {ST} 508', f'troop_get_slot :l57 {ST} 702', 'assign reg14 :l54', 'assign reg15 :l56'], ['eq :l54 6', 'eq :l55 5', 'eq :l56 0', 'eq :l57 10']),
-    (['assign oso_funds 1000000', 'call_script oso_settle', f'troop_get_slot :l54 {ST} 508', 'call_script oso_op_tick', f'troop_get_slot :l55 {ST} 508'], ['eq :l54 4', 'eq :l55 1']),
+    (['call_script oso_upkeep', 'assign oso_funds reg0', 'call_script oso_settle', f'troop_get_slot :l54 {PST} 8', 'assign :l56 oso_funds', 'call_script oso_op_home 0',
+      f'troop_get_slot :l55 {PST} 8', f'troop_get_slot :l57 {PST} 202', 'assign reg14 :l54', 'assign reg15 :l56'], ['eq :l54 6', 'eq :l55 5', 'eq :l56 0', 'eq :l57 10']),
+    (['assign oso_funds 1000000', 'call_script oso_settle', f'troop_get_slot :l54 {PST} 8', 'call_script oso_op_tick', f'troop_get_slot :l55 {PST} 8'], ['eq :l54 4', 'eq :l55 1']),
     # 10 세력 추적·약탈군 목표: 요새 옆 적
-    ([f'troop_get_slot :l48 {ST} 500', f'spawn_around_party {SH} pt_looters', 'assign :l58 reg0', 'party_set_faction :l58 fac_outlaws', f'troop_set_slot {ST} 503 3',
-      f'troop_set_slot {ST} 505 30', 'call_script oso_op_find 0', 'assign :l59 reg0', f'troop_set_slot {ST} 503 1', f'troop_set_slot {ST} 506 fac_outlaws',
-      'call_script oso_op_find 0', 'assign :l60 reg0', 'remove_party :l58', f'troop_set_slot {ST} 503 0', 'assign reg14 :l59', 'assign reg15 :l60'], ['gt :l59 0', 'gt :l60 0']),
+    ([f'troop_get_slot :l48 {PST} 0', f'spawn_around_party {SH} pt_looters', 'assign :l58 reg0', 'party_set_faction :l58 fac_outlaws', f'troop_set_slot {PST} 3 3',
+      f'troop_set_slot {PST} 5 30', 'call_script oso_op_find 0', 'assign :l59 reg0', f'troop_set_slot {PST} 3 1', f'troop_set_slot {PST} 6 fac_outlaws',
+      'call_script oso_op_find 0', 'assign :l60 reg0', 'remove_party :l58', f'troop_set_slot {PST} 3 0', 'assign reg14 :l59', 'assign reg15 :l60'], ['gt :l59 0', 'gt :l60 0']),
     # 11 완전 해산: 파티·구성 지움, 합계 보존
-    ([f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0', f'troop_get_slot :l54 {ST} 500', f'troop_get_slot :l55 {ST} 700', f'troop_get_slot :l56 {ST} 501', f'party_get_num_companions :l57 {SH}',
+    ([f'troop_set_slot {PST} 8 3', 'call_script oso_op_home 0', f'troop_get_slot :l54 {PST} 0', f'troop_get_slot :l55 {PST} 200', f'troop_get_slot :l56 {PST} 1', f'party_get_num_companions :l57 {SH}',
       'val_sub :l57 :l47', 'assign reg14 :l57'], ['eq :l54 0', 'eq :l55 0', 'eq :l56 0']),
     # 12 정비: 전멸하면 3일 뒤로, 13 후퇴: 옆에 강한 적 → 상태 7, 14 대피 → 재편성 대기, 병력 합계 보존, 15 적이 사라지면 출동
-    ([*setr, 'assign oso_c_op_rest 3', 'call_script oso_op_form 0', f'troop_get_slot :l48 {ST} 500', 'remove_party :l48', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 510',
-      'store_current_hours :l55', 'val_sub :l54 :l55', f'troop_get_slot :l56 {ST} 500', 'call_script oso_op_tick', f'troop_get_slot :l57 {ST} 500', 'assign reg14 :l54'], ['eq :l54 72', 'eq :l56 0', 'eq :l57 0']),
-    (['assign oso_c_op_avoid 150', 'call_script oso_op_form 0', f'troop_get_slot :l48 {ST} 500', f'spawn_around_party {SH} pt_looters', 'assign :l58 reg0', 'party_set_faction :l58 fac_outlaws',
-      'party_add_members :l58 :l46 100', f'party_get_num_companions :l47 {SH}', 'val_add :l47 10', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', 'assign reg14 :l54'], ['gt :l48 0', 'eq :l54 7']),
-    ([f'party_relocate_near_party :l48 {SH} 1', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', f'troop_get_slot :l55 {ST} 500', f'party_get_num_companions :l56 {SH}', 'assign reg14 :l54', 'assign reg15 :l56'],
+    ([*setr, 'assign oso_c_op_rest 3', 'call_script oso_op_form 0', f'troop_get_slot :l48 {PST} 0', 'remove_party :l48', 'call_script oso_op_tick', f'troop_get_slot :l54 {PST} 10',
+      'store_current_hours :l55', 'val_sub :l54 :l55', f'troop_get_slot :l56 {PST} 0', 'call_script oso_op_tick', f'troop_get_slot :l57 {PST} 0', 'assign reg14 :l54'], ['eq :l54 72', 'eq :l56 0', 'eq :l57 0']),
+    (['assign oso_c_op_avoid 150', 'call_script oso_op_form 0', f'troop_get_slot :l48 {PST} 0', f'spawn_around_party {SH} pt_looters', 'assign :l58 reg0', 'party_set_faction :l58 fac_outlaws',
+      'party_add_members :l58 :l46 100', f'party_get_num_companions :l47 {SH}', 'val_add :l47 10', 'call_script oso_op_tick', f'troop_get_slot :l54 {PST} 8', 'assign reg14 :l54'], ['gt :l48 0', 'eq :l54 7']),
+    ([f'party_relocate_near_party :l48 {SH} 1', 'call_script oso_op_tick', f'troop_get_slot :l54 {PST} 8', f'troop_get_slot :l55 {PST} 0', f'party_get_num_companions :l56 {SH}', 'assign reg14 :l54', 'assign reg15 :l56'],
      ['eq :l54 4', 'eq :l55 0', 'eq :l56 :l47']),
-    (['call_script oso_op_tick', f'troop_get_slot :l55 {ST} 500', 'remove_party :l58', 'call_script oso_op_tick', f'troop_get_slot :l54 {ST} 508', f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0',
+    (['call_script oso_op_tick', f'troop_get_slot :l55 {PST} 0', 'remove_party :l58', 'call_script oso_op_tick', f'troop_get_slot :l54 {PST} 8', f'troop_set_slot {PST} 8 3', 'call_script oso_op_home 0',
       'assign reg14 :l55', 'assign reg15 :l54'], ['eq :l55 0', 'eq :l54 1']),
     # 16 군세: 순찰대 10명 옆에 9명 부대 하나면 맞섬, 같은 자리에 하나 더면 무리 전투력이 두 배라 후퇴. 17 뒷정리
-    ([*setr, 'assign oso_c_op_avoid 100', 'call_script oso_op_form 0', f'troop_get_slot :l48 {ST} 500', 'call_script oso_op_power :l48', 'assign :l59 reg0',
+    ([*setr, 'assign oso_c_op_avoid 100', 'call_script oso_op_form 0', f'troop_get_slot :l48 {PST} 0', 'call_script oso_op_power :l48', 'assign :l59 reg0',
       f'spawn_around_party {SH} pt_looters', 'assign :l58 reg0', 'party_set_faction :l58 fac_outlaws', 'party_clear :l58', 'party_add_members :l58 :l46 9',
       'call_script oso_op_group :l58', 'assign :l60 reg0', 'call_script oso_op_threat :l48 :l59', 'assign :l54 reg0',
       f'spawn_around_party :l58 pt_looters', 'assign :l65 reg0', 'party_set_faction :l65 fac_outlaws', 'party_clear :l65', 'party_add_members :l65 :l46 9',
       'call_script oso_op_group :l58', 'store_mul :l66 :l60 2', 'val_sub :l66 reg0', 'call_script oso_op_threat :l48 :l59', 'assign :l55 reg0',
       'assign reg14 :l66', 'store_mul reg15 :l54 10', 'val_add reg15 :l55'], ['eq :l66 0', 'eq :l54 0', 'eq :l55 1']),
-    (['remove_party :l58', 'remove_party :l65', f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0', f'troop_get_slot :l54 {ST} 500',
+    (['remove_party :l58', 'remove_party :l65', f'troop_set_slot {PST} 8 3', 'call_script oso_op_home 0', f'troop_get_slot :l54 {PST} 0',
       'assign oso_c_op_rest :l63', 'assign oso_c_op_avoid :l64'], ['eq :l54 0']),
 ]
 
@@ -213,9 +214,9 @@ T15 = [
      ['eq :l50 10', 'eq oso_funds 1000']),
     (['assign oso_ar_on 0', 'assign oso_funds 10000000', 'call_script oso_auto_recruit', f'party_get_num_companions :l50 {SH}', 'val_sub :l50 :l45'], ['eq :l50 10']),
     # 7 복귀 중 강한 적: 가까운 우호 도시로  8 적이 사라지면 다시 요새로  9 위협 거리 1이면 피하지 않음
-    ([*ref_prep, f'troop_get_slot :l53 {ST} 513', f'troop_get_slot :l54 {ST} 97', f'troop_get_slot :l55 {ST} 508', 'assign reg14 :l53', 'assign reg15 :l54'], ['gt :l53 0', 'eq :l53 :l54', 'eq :l55 2']),
-    ([*ref_clear, f'troop_get_slot :l55 {ST} 500', 'call_script oso_op_tick', f'troop_get_slot :l53 {ST} 513', 'assign reg14 :l53'], ['eq :l53 0', 'party_is_active :l55']),
-    ([f'call_script oso_op_clear 0', 'remove_party :l55', 'assign :l56 oso_c_op_threat', 'assign oso_c_op_threat 1', *ref_prep, f'troop_get_slot :l53 {ST} 513', 'assign oso_c_op_threat :l56', *ref_clear, 'remove_party :l2',
+    ([*ref_prep, f'troop_get_slot :l53 {PST} 13', f'troop_get_slot :l54 {ST} 97', f'troop_get_slot :l55 {PST} 8', 'assign reg14 :l53', 'assign reg15 :l54'], ['gt :l53 0', 'eq :l53 :l54', 'eq :l55 2']),
+    ([*ref_clear, f'troop_get_slot :l55 {PST} 0', 'call_script oso_op_tick', f'troop_get_slot :l53 {PST} 13', 'assign reg14 :l53'], ['eq :l53 0', 'party_is_active :l55']),
+    ([f'call_script oso_op_clear 0', 'remove_party :l55', 'assign :l56 oso_c_op_threat', 'assign oso_c_op_threat 1', *ref_prep, f'troop_get_slot :l53 {PST} 13', 'assign oso_c_op_threat :l56', *ref_clear, 'remove_party :l2',
       'call_script oso_op_clear 0', 'assign reg14 :l53', 'assign reg15 :l10'], ['eq :l53 0']),
 ]
 
@@ -242,20 +243,20 @@ T16 = [
       'call_script oso_op_weight trp_mercenary_armcrossbow 100', 'assign :l60 reg0', 'assign reg14 :l57', 'assign reg15 :l60'], ['eq :l57 :l59', 'eq :l60 110']),
     # 8 구출 병력 30명, 남은 자리 5명: 주둔군은 한도까지, 나머지는 순찰대에, 합계 보존  9 뒷정리
     (['call_script oso_validate 0', 'assign :l40 reg1', 'assign oso_lv_barracks 1', 'assign oso_lv_command 3', 'assign oso_funds 1000000', 'call_script oso_op_clear 0', f'party_add_members {SH} :l40 30',
-      'call_script oso_op_defaults 0', f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l40', f'troop_set_slot {ST} 702 10', f'troop_set_slot {ST} 501 10', 'call_script oso_op_form 0',
-      f'troop_get_slot :l41 {ST} 500', 'party_add_members :l41 trp_rav_recruit 30', 'party_wound_members :l41 trp_rav_recruit 8', f'party_get_num_companions :l42 {SH}', 'assign :l43 oso_c_barracks_limit1',
-      'store_add oso_c_barracks_limit1 :l42 5', f'troop_set_slot {ST} 508 2', 'call_script oso_op_home 0', f'party_get_num_companions :l44 {SH}', 'party_get_num_companions :l45 :l41', 'val_sub :l44 :l42',
+      'call_script oso_op_defaults 0', f'troop_set_slot {PST} 200 1', f'troop_set_slot {PST} 201 :l40', f'troop_set_slot {PST} 202 10', f'troop_set_slot {PST} 1 10', 'call_script oso_op_form 0',
+      f'troop_get_slot :l41 {PST} 0', 'party_add_members :l41 trp_rav_recruit 30', 'party_wound_members :l41 trp_rav_recruit 8', f'party_get_num_companions :l42 {SH}', 'assign :l43 oso_c_barracks_limit1',
+      'store_add oso_c_barracks_limit1 :l42 5', f'troop_set_slot {PST} 8 2', 'call_script oso_op_home 0', f'party_get_num_companions :l44 {SH}', 'party_get_num_companions :l45 :l41', 'val_sub :l44 :l42',
       'call_script oso_wounded :l41 trp_rav_recruit', 'assign :l46 reg0', 'assign reg14 :l44', 'assign reg15 :l45'], ['eq :l44 5', 'eq :l45 35', 'eq :l46 3']),
-    (['assign oso_c_barracks_limit1 100000', f'troop_set_slot {ST} 508 2', 'call_script oso_op_home 0', 'party_get_num_companions :l45 :l41', 'assign oso_c_barracks_limit1 :l43', f'troop_set_slot {ST} 508 3',
-      'call_script oso_op_home 0', f'troop_get_slot :l46 {ST} 500', 'assign reg14 :l45'], ['eq :l45 10', 'eq :l46 0']),
+    (['assign oso_c_barracks_limit1 100000', f'troop_set_slot {PST} 8 2', 'call_script oso_op_home 0', 'party_get_num_companions :l45 :l41', 'assign oso_c_barracks_limit1 :l43', f'troop_set_slot {PST} 8 3',
+      'call_script oso_op_home 0', f'troop_get_slot :l46 {PST} 0', 'assign reg14 :l45'], ['eq :l45 10', 'eq :l46 0']),
 ]
 
-XSTATE = [f'troop_get_slot reg11 {ST} 508', f'troop_get_slot reg12 {ST} 503', f'troop_get_slot :l20 {ST} 516', f'troop_get_slot :l21 {ST} 500', 'assign reg13 -1', 'assign reg15 0', 'str_clear 11',
+XSTATE = [f'troop_get_slot reg11 {PST} 8', f'troop_get_slot reg12 {PST} 3', f'troop_get_slot :l20 {PST} 16', f'troop_get_slot :l21 {PST} 0', 'assign reg13 -1', 'assign reg15 0', 'str_clear 11',
           'try_begin', 'gt :l20 0', 'str_store_party_name 11 :l20', 'try_begin', 'gt :l21 0', 'party_is_active :l21', 'store_distance_to_party_from_party reg13 :l21 :l20', 'end_try', 'end_try',
-          'try_begin', 'gt :l21 0', 'party_is_active :l21', 'party_get_num_companions reg15 :l21', 'end_try', f'troop_get_slot reg14 {ST} 515', 'store_current_hours :l22', 'val_sub reg14 :l22', 'display_message qstr_oso5_xp']
+          'try_begin', 'gt :l21 0', 'party_is_active :l21', 'party_get_num_companions reg15 :l21', 'end_try', f'troop_get_slot reg14 {PST} 15', 'store_current_hours :l22', 'val_sub reg14 :l22', 'display_message qstr_oso5_xp']
 OPREP = ['call_script oso_op_faction', 'assign :l39 reg0', 'set_relation :l39 fac_kingdom_1 -40', 'set_relation :l39 fac_kingdom_2 -40', 'call_script oso_validate 0', 'assign :l40 reg1', 'assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_barracks 5', 'assign oso_lv_command 3',
-         'call_script oso_op_clear 0', f'party_add_members {SH} :l40 60', 'call_script oso_op_defaults 0', f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l40', f'troop_set_slot {ST} 702 60', f'troop_set_slot {ST} 501 60',
-         f'troop_set_slot {ST} 516 0', f'troop_set_slot {ST} 514 0', 'call_script oso_op_form 0']
+         'call_script oso_op_clear 0', f'party_add_members {SH} :l40 60', 'call_script oso_op_defaults 0', f'troop_set_slot {PST} 200 1', f'troop_set_slot {PST} 201 :l40', f'troop_set_slot {PST} 202 60', f'troop_set_slot {PST} 1 60',
+         f'troop_set_slot {PST} 16 0', f'troop_set_slot {PST} 14 0', 'call_script oso_op_form 0']
 T17 = [
     # 1 무기고 목록: 상한별로 늘어남
     (['assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', *uset(lock=3, cap=2000, cat=0, uniq=0, hasq=0), 'call_script uis_count', 'assign :l40 reg0', *uset(cap=8000), 'call_script uis_count',
@@ -274,25 +275,25 @@ T17 = [
       f'call_script oso_stock_price {ST} :l51', 'assign :l54 reg0', f'troop_inventory_slot_get_item_max_amount :l55 {ST} :l51', 'val_div :l55 2', f'troop_inventory_slot_set_item_amount {ST} :l51 :l55',
       f'call_script oso_stock_price {ST} :l51', 'assign :l56 reg0', 'assign reg14 :l54', 'assign reg15 :l56', f'troop_clear_inventory {ST}'], ['gt :l51 0', 'gt :l54 :l56', 'gt :l56 0']),
     # 7 원정: 적 도시·성을 잡고 그 주변으로  8 다음 목표는 다른 곳  9 기간이 지나면 복귀, 임무는 순찰로
-    ([*OPREP, 'call_script oso_op_xset 0 0', 'assign :l57 reg0', 'call_script oso_op_set_ai 0', f'troop_get_slot :l58 {ST} 516', f'troop_get_slot :l59 {ST} 500', 'call_script oso_op_xover 0', 'assign :l60 reg0',
+    ([*OPREP, 'call_script oso_op_xset 0 0', 'assign :l57 reg0', 'call_script oso_op_set_ai 0', f'troop_get_slot :l58 {PST} 16', f'troop_get_slot :l59 {PST} 0', 'call_script oso_op_xover 0', 'assign :l60 reg0',
       'get_party_ai_object :l63 :l59', 'assign reg14 :l58', 'assign reg15 :l63'], ['eq :l57 1', 'is_between :l58 p_town_1 p_village_1', 'eq :l63 :l58', 'eq :l60 0']),
-    (['call_script oso_op_xset 0 1', f'troop_get_slot :l63 {ST} 516', 'assign reg14 :l63'], ['!eq :l63 :l58', 'is_between :l63 p_town_1 p_village_1']),
-    (['store_current_hours :l64', f'troop_set_slot {ST} 515 :l64', f'party_relocate_near_party :l59 {SH} 8', 'call_script oso_op_tick', f'troop_get_slot :l63 {ST} 508', f'troop_get_slot :l65 {ST} 503',
-      f'troop_set_slot {ST} 508 3', 'call_script oso_op_home 0', 'assign reg14 :l63', 'assign reg15 :l65'], ['eq :l63 2', 'eq :l65 0']),
+    (['call_script oso_op_xset 0 1', f'troop_get_slot :l63 {PST} 16', 'assign reg14 :l63'], ['!eq :l63 :l58', 'is_between :l63 p_town_1 p_village_1']),
+    (['store_current_hours :l64', f'troop_set_slot {PST} 15 :l64', f'party_relocate_near_party :l59 {SH} 8', 'call_script oso_op_tick', f'troop_get_slot :l63 {PST} 8', f'troop_get_slot :l65 {PST} 3',
+      f'troop_set_slot {PST} 8 3', 'call_script oso_op_home 0', 'assign reg14 :l63', 'assign reg15 :l65'], ['eq :l63 2', 'eq :l65 0']),
     # 10 부대 하사관 → 기사 3명
     (['call_script oso_validate 0', 'assign :l40 reg1', 'assign :l41 reg2', 'party_add_members p_main_party :l41 5', 'assign oso_pm_party 0', 'assign oso_funds 1000000', 'call_script oso_healthy p_main_party :l41', 'assign :l42 reg0',
       'call_script oso_healthy p_main_party :l40', 'assign :l43 reg0', 'call_script oso_squire_plan', 'store_mul :l44 reg33 3', 'call_script oso_squire_do 3', 'call_script oso_healthy p_main_party :l41', 'val_sub :l42 reg0',
       'call_script oso_healthy p_main_party :l40', 'store_sub :l43 reg0 :l43', 'store_sub :l45 1000000 oso_funds'], ['eq :l42 3', 'eq :l43 3', 'eq :l45 :l44']),
 ]
-# 저장·재로드: P13~P17 값. 슬롯은 순찰대 3(540~556)
+# 저장·재로드: P13~P17 값. 슬롯은 순찰대 3 기록(PST 40~56)
 SV = dict(oso_train_minlv=7, oso_ar_on=1, oso_ar_target=444, oso_ar_day=3, oso_ar_min=1234, oso_lv_armory=2, oso_funds=54321, oso_train_target=2, oso_lv_storage=2)
-SVS = {550: 3333, 551: 2222, 552: 2, 553: 0, 554: 11, 555: 4444, 556: 45, 553 + 0: 45}
-sset = [*[f'assign {k} {v}' for k, v in SV.items()], *[f'troop_set_slot {ST} {k} {v}' for k, v in SVS.items()], f'troop_set_slot {ST} 466 3', 'assign oso_tr_npc 0',
+SVS = {50: 3333, 51: 2222, 52: 2, 53: 0, 54: 11, 55: 4444, 56: 45, 53 + 0: 45}
+sset = [*[f'assign {k} {v}' for k, v in SV.items()], *[f'troop_set_slot {PST} {k} {v}' for k, v in SVS.items()], f'troop_set_slot {ST} 466 3', 'assign oso_tr_npc 0',
         'party_get_num_companion_stacks :l0 p_main_party', 'try_for_range :l1 0 :l0', 'party_stack_get_troop_id :l2 p_main_party :l1', 'troop_slot_eq :l2 2 5', 'assign oso_tr_npc :l2', 'end_try',
         f'troop_set_slot {ST} 99 oso_tr_npc', f'troop_clear_inventory {ST}', f'troop_add_item {ST} itm_sword_medieval_a 0', f'troop_add_item {ST} itm_sumpter_horse 0'] + day_state
-sget = [([], [f'eq {k} {v}']) for k, v in SV.items()] + [([], [f'troop_slot_eq {ST} {k} {v}']) for k, v in {**SVS, 466: 3}.items()] + \
+sget = [([], [f'eq {k} {v}']) for k, v in SV.items()] + [([], [f'troop_slot_eq {PST} {k} {v}']) for k, v in SVS.items()] + [([], [f'troop_slot_eq {ST} 466 3'])] + \
        [([], ['gt oso_tr_npc 0', f'troop_slot_eq {ST} 99 oso_tr_npc']), (['call_script oso_stock_count'], [f'troop_slot_eq {ST} 890 1', f'troop_slot_eq {ST} 896 1']),
-        ([], ['eq oso_version 3', 'eq oso_c_op_xdays 7', 'eq oso_c_armory_cap1 2000', 'eq oso_c_storage_sell 20', 'eq oso_c_op_cav 130', 'eq oso_c_stable_cap 3000'])]
+        ([], ['eq oso_version 4', 'eq oso_c_op_xdays 7', 'eq oso_c_armory_cap1 2000', 'eq oso_c_storage_sell 20', 'eq oso_c_op_cav 130', 'eq oso_c_stable_cap 3000'])]
 # 담당자 보너스 실측: 주둔군을 비우고 신병 200명에 하루 훈련을 20번씩, 승급 인원 합계를 비교
 def trn_sum(reg):
     return [f'assign {reg} 0', 'try_for_range :l8 0 20', f'party_clear {SH}', f'party_add_members {SH} trp_rav_recruit 200', 'call_script oso_train', f'call_script oso_healthy {SH} trp_rav_recruit',
@@ -306,9 +307,9 @@ trn = ['assign oso_lv_training 5', 'assign oso_suspended 0', 'assign oso_train_t
 
 # ---- P18: 단위 시험만 있던 항목의 엔진 안 판정. 주둔군을 비우는 항목이 있어 다른 판정보다 마지막에, 저장하지 않는 세션에서
 R2 = 'p_temp_casualties_2'
-one = [f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l40', f'troop_set_slot {ST} 702 10', f'troop_set_slot {ST} 501 10']
-wiped = ['call_script oso_op_form 0', f'troop_get_slot :l42 {ST} 500', 'assign :l45 0', 'try_begin', 'gt :l42 0', 'assign :l45 1', 'remove_party :l42', 'end_try', 'call_script oso_op_tick',
-         f'troop_get_slot :l43 {ST} 510', 'store_current_hours :l44', 'val_sub :l43 :l44', f'troop_get_slot :l46 {ST} 500', 'assign reg14 :l43', 'assign reg15 :l45']
+one = [f'troop_set_slot {PST} 200 1', f'troop_set_slot {PST} 201 :l40', f'troop_set_slot {PST} 202 10', f'troop_set_slot {PST} 1 10']
+wiped = ['call_script oso_op_form 0', f'troop_get_slot :l42 {PST} 0', 'assign :l45 0', 'try_begin', 'gt :l42 0', 'assign :l45 1', 'remove_party :l42', 'end_try', 'call_script oso_op_tick',
+         f'troop_get_slot :l43 {PST} 10', 'store_current_hours :l44', 'val_sub :l43 :l44', f'troop_get_slot :l46 {PST} 0', 'assign reg14 :l43', 'assign reg15 :l45']
 ref_castle = [x.replace('p_town_1 p_castle_1', 'p_castle_1 p_village_1') for x in ref_prep]
 
 
@@ -334,20 +335,20 @@ T18 = [
     (['assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_barracks 5', 'assign oso_lv_command 3', 'assign oso_c_op_rest 3', 'assign oso_c_op_avoid 150', 'assign oso_c_training_fee 0',
       'call_script oso_validate 0', 'assign :l40 reg1', 'assign :l41 reg2', 'call_script oso_op_clear 0', f'party_clear {R2}', 'assign :l42 0',
       'try_for_range :l43 trp_rav_recruit trp_dshar_djaha', '!ge :l42 25', '!troop_is_hero :l43', f'party_add_members {R2} :l43 10', 'val_add :l42 1', 'end_try',
-      f'call_script oso_op_save 0 {R2}', 'assign reg14 reg0', 'assign reg15 :l42'], ['eq :l42 25', 'eq reg14 200', 'eq reg1 1', f'troop_slot_eq {ST} 700 20', f'troop_slot_eq {ST} 501 200']),
-    ([f'party_clear {R2}', f'party_add_members {R2} :l40 600', f'call_script oso_op_save 0 {R2}', f'party_clear {R2}', 'assign reg14 reg0'], ['eq reg14 500', 'eq reg1 1', f'troop_slot_eq {ST} 700 1', f'troop_slot_eq {ST} 702 500']),
+      f'call_script oso_op_save 0 {R2}', 'assign reg14 reg0', 'assign reg15 :l42'], ['eq :l42 25', 'eq reg14 200', 'eq reg1 1', f'troop_slot_eq {PST} 200 20', f'troop_slot_eq {PST} 1 200']),
+    ([f'party_clear {R2}', f'party_add_members {R2} :l40 600', f'call_script oso_op_save 0 {R2}', f'party_clear {R2}', 'assign reg14 reg0'], ['eq reg14 500', 'eq reg1 1', f'troop_slot_eq {PST} 200 1', f'troop_slot_eq {PST} 202 500']),
     # 3 P11 세이브: 파티만 있고 기본 인원이 없으면 지금 병력이 기본 인원
-    (['call_script oso_op_clear 0', f'spawn_around_party {SH} pt_oso_patrol', 'assign :l42 reg0', 'party_add_members :l42 :l40 7', f'troop_set_slot {ST} 500 :l42', f'troop_set_slot {ST} 508 1', 'call_script oso_op_defaults 0'],
-     [f'troop_slot_eq {ST} 700 1', f'troop_slot_eq {ST} 701 :l40', f'troop_slot_eq {ST} 702 7', f'troop_slot_eq {ST} 501 7']),
+    (['call_script oso_op_clear 0', f'spawn_around_party {SH} pt_oso_patrol', 'assign :l42 reg0', 'party_add_members :l42 :l40 7', f'troop_set_slot {PST} 0 :l42', f'troop_set_slot {PST} 8 1', 'call_script oso_op_defaults 0'],
+     [f'troop_slot_eq {PST} 200 1', f'troop_slot_eq {PST} 201 :l40', f'troop_slot_eq {PST} 202 7', f'troop_slot_eq {PST} 1 7']),
     # 4~7 연속 전멸: 3일, 6일, 12일, 12일
     (['remove_party :l42', 'call_script oso_op_clear 0', f'party_add_members {SH} :l40 60', 'call_script oso_op_defaults 0', *one, *wiped], ['eq :l45 1', 'eq :l43 72', 'eq :l46 0']),
     (wiped, ['eq :l45 1', 'eq :l43 144', 'eq :l46 0']), (wiped, ['eq :l45 1', 'eq :l43 288', 'eq :l46 0']), (wiped, ['eq :l45 1', 'eq :l43 288', 'eq :l46 0']),
     # 8 성으로 대피, 9 그 성이 포위되면 고르지 않음, 10 포위가 풀리면 다시
-    (['call_script oso_op_clear 0', *ref_castle, f'troop_get_slot :l42 {ST} 513', f'troop_get_slot :l43 {ST} 97', 'assign reg14 :l42', 'assign reg15 :l43'], ['gt :l43 0', 'eq :l42 :l43']),
-    (['party_set_slot :l43 54 p_main_party', 'call_script oso_op_tick', f'troop_get_slot :l42 {ST} 513', 'party_set_slot :l43 54 -1', 'assign reg14 :l42'], ['!eq :l42 :l43']),
-    (['call_script oso_op_tick', f'troop_get_slot :l42 {ST} 513', 'assign reg14 :l42'], ['eq :l42 :l43']),
+    (['call_script oso_op_clear 0', *ref_castle, f'troop_get_slot :l42 {PST} 13', f'troop_get_slot :l43 {ST} 97', 'assign reg14 :l42', 'assign reg15 :l43'], ['gt :l43 0', 'eq :l42 :l43']),
+    (['party_set_slot :l43 54 p_main_party', 'call_script oso_op_tick', f'troop_get_slot :l42 {PST} 13', 'party_set_slot :l43 54 -1', 'assign reg14 :l42'], ['!eq :l42 :l43']),
+    (['call_script oso_op_tick', f'troop_get_slot :l42 {PST} 13', 'assign reg14 :l42'], ['eq :l42 :l43']),
     # 11 정지 중 자동 보충 없음
-    ([*ref_clear, f'troop_get_slot :l42 {ST} 500', 'try_begin', 'gt :l42 0', 'remove_party :l42', 'end_try', 'call_script oso_op_clear 0', 'assign oso_suspended 1', 'assign oso_ar_on 1', 'assign oso_ar_target 9999', 'assign oso_ar_day 20',
+    ([*ref_clear, f'troop_get_slot :l42 {PST} 0', 'try_begin', 'gt :l42 0', 'remove_party :l42', 'end_try', 'call_script oso_op_clear 0', 'assign oso_suspended 1', 'assign oso_ar_on 1', 'assign oso_ar_target 9999', 'assign oso_ar_day 20',
       'assign oso_ar_min 0', 'assign oso_funds 1000000', f'party_get_num_companions :l42 {SH}', 'call_script oso_auto_recruit', f'party_get_num_companions :l43 {SH}', 'assign oso_ar_on 0', 'assign oso_suspended 0'],
      ['eq :l42 :l43', 'eq oso_funds 1000000']),
     # 12 주둔군 하사관 변환(명성만) 4명, 13 주둔군 기사 변환(보석 1개)
@@ -382,15 +383,15 @@ T18 = [
       'party_add_members :l45 trp_mercenary_swordsman :l46', 'call_script oso_op_threat :l43 :l44', 'assign :l47 reg0', 'assign :l48 oso_c_op_cav', 'assign oso_c_op_cav 100', 'call_script oso_op_power :l43', 'call_script oso_op_threat :l43 reg0',
       'assign :l49 reg0', 'assign oso_c_op_cav :l48', 'remove_party :l43', 'remove_party :l45', 'troop_get_class :l50 :l40', 'store_mul reg14 :l47 10', 'val_add reg14 :l49', 'assign reg15 :l50'], ['eq :l47 0', 'eq :l49 1', 'eq :l50 2']),
     # 22 재편성 대기 중 원정 기간이 지나면 순찰 임무로(A90)
-    (['call_script oso_op_clear 0', 'call_script oso_op_faction', 'assign :l39 reg0', 'set_relation :l39 fac_kingdom_1 -40', 'set_relation :l39 fac_kingdom_2 -40', f'troop_set_slot {ST} 514 0', f'troop_set_slot {ST} 516 0', 'call_script oso_op_xset 0 0',
-      'assign :l42 reg0', 'store_current_hours :l43', f'troop_set_slot {ST} 515 :l43', f'troop_set_slot {ST} 508 4', 'call_script oso_op_tick', f'troop_get_slot :l44 {ST} 503', f'troop_get_slot :l45 {ST} 515', 'call_script oso_op_clear 0',
+    (['call_script oso_op_clear 0', 'call_script oso_op_faction', 'assign :l39 reg0', 'set_relation :l39 fac_kingdom_1 -40', 'set_relation :l39 fac_kingdom_2 -40', f'troop_set_slot {PST} 14 0', f'troop_set_slot {PST} 16 0', 'call_script oso_op_xset 0 0',
+      'assign :l42 reg0', 'store_current_hours :l43', f'troop_set_slot {PST} 15 :l43', f'troop_set_slot {PST} 8 4', 'call_script oso_op_tick', f'troop_get_slot :l44 {PST} 3', f'troop_get_slot :l45 {PST} 15', 'call_script oso_op_clear 0',
       'assign reg14 :l44', 'assign reg15 :l45'], ['eq :l42 1', 'eq :l44 0', 'eq :l45 0']),
 ]
 # 30일 휴식 준비: 무기고 실제 건설(7일), 훈련비(100명당 20) 훈련장 1, 원정 순찰대 300명(7일)
 X30 = ['call_script oso_op_faction', 'assign :l39 reg0', 'set_relation :l39 fac_kingdom_1 -40', 'call_script oso_validate 0', 'assign :l40 reg1', 'assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_lv_barracks 5',
        'assign oso_lv_command 1', 'assign oso_lv_training 1', 'assign oso_c_training_fee 20', 'assign oso_train_target 0', 'assign oso_train_minlv 0', 'assign oso_ap_on 0', 'assign oso_ar_on 0', 'assign oso_lv_armory 0', 'assign oso_build_fac 0',
-       'assign oso_funds 10000000', 'call_script oso_build_start 10', 'call_script oso_op_clear 0', f'party_add_members {SH} :l40 340', 'call_script oso_op_defaults 0', f'troop_set_slot {ST} 700 1', f'troop_set_slot {ST} 701 :l40',
-       f'troop_set_slot {ST} 702 300', f'troop_set_slot {ST} 501 300', f'troop_set_slot {ST} 514 0', f'troop_set_slot {ST} 516 0', 'call_script oso_op_xset 0 0', 'call_script oso_op_form 0', 'troop_add_gold trp_player 1000000']
+       'assign oso_funds 10000000', 'call_script oso_build_start 10', 'call_script oso_op_clear 0', f'party_add_members {SH} :l40 340', 'call_script oso_op_defaults 0', f'troop_set_slot {PST} 200 1', f'troop_set_slot {PST} 201 :l40',
+       f'troop_set_slot {PST} 202 300', f'troop_set_slot {PST} 1 300', f'troop_set_slot {PST} 14 0', f'troop_set_slot {PST} 16 0', 'call_script oso_op_xset 0 0', 'call_script oso_op_form 0', 'troop_add_gold trp_player 1000000']
 X30ST = ['store_current_day reg11', 'assign reg12 oso_funds', 'assign reg13 oso_lv_armory', f'party_get_num_companions reg14 {SH}', 'assign reg15 oso_wk_out', 'assign reg16 oso_lw_out', 'call_script oso_train_cost', 'assign reg17 reg0',
          'call_script oso_upkeep', 'assign reg18 reg0', 'assign reg19 oso_last_day', 'assign reg20 oso_suspended', 'display_message qstr_oso5_x30'] + XSTATE
 REST30 = ['assign auto_enter_town current_town', 'assign g_last_rest_center current_town', 'assign g_last_rest_payment_until -1', 'rest_for_hours_interactive 720 20 0', 'change_screen_return']
@@ -398,45 +399,47 @@ REST30 = ['assign auto_enter_town current_town', 'assign g_last_rest_center curr
 
 def bat(k, mission, setup, where, fac, troop):
     """실제 전투: 순찰대 k(60명) 옆에 제자리 적 25명(포로 20명 = 구출 대상)."""
-    b, r = 500 + 20 * k, 700 + 50 * k
-    return [f'call_script oso_op_clear {k}', f'troop_set_slot {ST} {b + 14} 2', f'troop_set_slot {ST} {b + 16} 0', f'call_script oso_op_defaults {k}', f'troop_set_slot {ST} {b + 3} {mission}', f'troop_set_slot {ST} {b + 5} 10',
-            f'troop_set_slot {ST} {r} 1', f'troop_set_slot {ST} {r + 1} :l40', f'troop_set_slot {ST} {r + 2} 60', f'troop_set_slot {ST} {b + 1} 60', *setup, f'call_script oso_op_form {k}',
-            f'troop_get_slot :l42 {ST} {b}', *where(b), 'party_relocate_near_party :l42 :l43 3', 'spawn_around_party :l42 pt_looters', 'assign :l45 reg0', f'party_set_faction :l45 {fac}', 'party_clear :l45', f'party_add_members :l45 {troop} 25',
+    b, r = 20 * k, 200 + 50 * k      # OSO_23: PST
+    return [f'call_script oso_op_clear {k}', f'troop_set_slot {PST} {b + 14} 2', f'troop_set_slot {PST} {b + 16} 0', f'call_script oso_op_defaults {k}', f'troop_set_slot {PST} {b + 3} {mission}', f'troop_set_slot {PST} {b + 5} 10',
+            f'troop_set_slot {PST} {r} 1', f'troop_set_slot {PST} {r + 1} :l40', f'troop_set_slot {PST} {r + 2} 60', f'troop_set_slot {PST} {b + 1} 60', *setup, f'call_script oso_op_form {k}',
+            f'troop_get_slot :l42 {PST} {b}', *where(b), 'party_relocate_near_party :l42 :l43 3', 'spawn_around_party :l42 pt_looters', 'assign :l45 reg0', f'party_set_faction :l45 {fac}', 'party_clear :l45', f'party_add_members :l45 {troop} 25',
             'party_add_prisoners :l45 trp_rav_militia 20', 'party_set_ai_behavior :l45 0', 'party_relocate_near_party :l45 :l42 3', f'troop_set_slot {ST} {950 + k} :l45']
 
 
 BAT = ['call_script oso_op_faction', 'assign :l39 reg0', 'set_relation :l39 fac_kingdom_1 -40', 'call_script oso_validate 0', 'assign :l40 reg1', 'assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_funds 1000000',
        'assign oso_lv_barracks 5', 'assign oso_lv_command 3', f'party_add_members {SH} :l40 260',
-       *bat(0, 1, [f'troop_set_slot {ST} 506 fac_outlaws'], lambda b: [f'troop_get_slot :l43 {ST} {b + 4}'], 'fac_outlaws', 'trp_looter'),
-       *bat(1, 2, [], lambda b: [f'troop_get_slot :l43 {ST} {b + 4}', 'party_set_faction :l43 :l39'], 'fac_kingdom_1', 'trp_rav_recruit'),
-       *bat(2, 4, ['call_script oso_op_xset 2 0'], lambda b: [f'troop_get_slot :l43 {ST} {b + 16}', 'store_faction_of_party :l46 :l43'], ':l46', 'trp_rav_recruit'),
+       *bat(0, 1, [f'troop_set_slot {PST} 6 fac_outlaws'], lambda b: [f'troop_get_slot :l43 {PST} {b + 4}'], 'fac_outlaws', 'trp_looter'),
+       *bat(1, 2, [], lambda b: [f'troop_get_slot :l43 {PST} {b + 4}', 'party_set_faction :l43 :l39'], 'fac_kingdom_1', 'trp_rav_recruit'),
+       *bat(2, 4, ['call_script oso_op_xset 2 0'], lambda b: [f'troop_get_slot :l43 {PST} {b + 16}', 'store_faction_of_party :l46 :l43'], ':l46', 'trp_rav_recruit'),
        'call_script oso_op_tick']
 BATST = [x for k in range(3) for x in (
-    f'assign reg11 {k + 1}', f'troop_get_slot :l20 {ST} {500 + 20 * k}', f'troop_get_slot reg12 {ST} {508 + 20 * k}', f'troop_get_slot reg17 {ST} {503 + 20 * k}', 'assign reg13 0', 'assign reg14 0', 'assign reg15 0', 'assign reg16 0',
+    f'assign reg11 {k + 1}', f'troop_get_slot :l20 {PST} {20 * k}', f'troop_get_slot reg12 {PST} {8 + 20 * k}', f'troop_get_slot reg17 {PST} {3 + 20 * k}', 'assign reg13 0', 'assign reg14 0', 'assign reg15 0', 'assign reg16 0',
     'assign reg18 -1', f'troop_get_slot :l21 {ST} {950 + k}', 'try_begin', 'gt :l20 0', 'party_is_active :l20', 'party_get_num_companions reg13 :l20', 'party_get_num_prisoners reg14 :l20',
     'party_count_companions_of_type reg15 :l20 trp_rav_militia', 'end_try', 'try_begin', 'gt :l21 0', 'party_is_active :l21', 'assign reg16 1', 'end_try',
     'try_begin', 'eq reg16 1', 'gt :l20 0', 'store_distance_to_party_from_party reg18 :l20 :l21', 'end_try', 'display_message qstr_oso5_bat')]
 
 
 # ---- P19: 고친 것의 엔진 안 판정(OSO_17 R1·R2·R3·R5·R6·R9·R19·R20·R21). 시작할 때 주둔군·OSO 변수(설정 포함)·슬롯 100~949·창고1·플레이어 위치를 치워 두고 끝에서 되돌린다.
-# 치워 두는 곳: 주둔군 = p_temp_killed, 값 = trp_oso_store_2의 슬롯(OSO는 이 병종의 슬롯을 쓰지 않는다). 되돌린 뒤 지운다
+# 치워 두는 곳: 주둔군 = p_temp_killed, 값 = trp_oso_store_2의 슬롯(순찰대 기록 PST 0~699는 3000~. OSO는 이 병종의 슬롯을 쓰지 않는다). 되돌린 뒤 지운다
 GT, ST2, TMP, CAP = 'p_temp_killed', 'trp_oso_store_2', 'p_temp_party', 1000000000
 SV19 = [v for v in N['var'] if v.startswith('oso_') and not v.startswith('oso_pad_') and v != 'oso_ui_open'] + ['order_stronghold_upgrade_days']
 GEAR = 10      # 인벤토리의 장비 칸 수. 창고 칸 k의 (아이템, 접두사, 남은 양) = store_2 슬롯 1000 + 3k
 inv19 = lambda body: ['troop_get_inventory_capacity :l34 ' + ST, f'try_for_range :l33 {GEAR} :l34', 'store_mul :l35 :l33 3', 'val_add :l35 1000', *body, 'end_try']  # noqa: E731
-wipe19 = ['try_for_range :l33 500 560', f'troop_set_slot {ST} :l33 0', 'end_try', 'try_for_range :l33 700 850', f'troop_set_slot {ST} :l33 0', 'end_try']
+wipe19 = ['try_for_range :l33 0 700', f'troop_set_slot {PST} :l33 0', 'end_try']
 empty19 = [f'call_script oso_xfer_all {SH} {TMP}', f'party_clear {TMP}']
-save19 = ['party_get_position 50 p_main_party', f'party_get_num_companions :l66 {SH}', f'party_get_num_prisoners :l67 {SH}', f'troop_get_slot :l68 {ST} 500', f'troop_get_slot :l69 {ST} 100', 'assign :l70 oso_funds',
+save19 = ['party_get_position 50 p_main_party', f'party_get_num_companions :l66 {SH}', f'party_get_num_prisoners :l67 {SH}', f'troop_get_slot :l68 {PST} 0', f'troop_get_slot :l69 {ST} 100', 'assign :l70 oso_funds',
           'store_troop_gold :l71 trp_player', 'assign :l72 0', *inv19([f'troop_get_inventory_slot :l36 {ST} :l33', f'troop_get_inventory_slot_modifier :l37 {ST} :l33', f'troop_inventory_slot_get_item_amount :l38 {ST} :l33',
           f'troop_set_slot {ST2} :l35 :l36', 'val_add :l35 1', f'troop_set_slot {ST2} :l35 :l37', 'val_add :l35 1', f'troop_set_slot {ST2} :l35 :l38', 'try_begin', 'gt :l36 0', 'val_add :l72 1', 'end_try']),
           'try_for_range :l33 100 950', f'troop_get_slot :l34 {ST} :l33', f'troop_set_slot {ST2} :l33 :l34', 'end_try', *[f'troop_set_slot {ST2} {2000 + i} {v}' for i, v in enumerate(SV19)],
+          'try_for_range :l33 0 700', f'troop_get_slot :l34 {PST} :l33', 'val_add :l33 3000', f'troop_set_slot {ST2} :l33 :l34', 'val_sub :l33 3000', 'end_try',
           f'party_clear {GT}', f'call_script oso_xfer_all {SH} {GT}', *wipe19, f'troop_set_slot {ST} 283 0', f'troop_set_slot {ST} 284 0', f'troop_set_slot {ST} 286 0']
 load19 = ['set_main_party p_main_party', 'party_set_position p_main_party 50', *empty19, f'call_script oso_xfer_all {GT} {SH}', f'party_clear {GT}', f'troop_clear_inventory {ST}',
           *inv19([f'troop_get_slot :l36 {ST2} :l35', 'try_begin', 'gt :l36 0', f'troop_set_inventory_slot {ST} :l33 :l36', 'val_add :l35 1', f'troop_get_slot :l37 {ST2} :l35',
                   f'troop_set_inventory_slot_modifier {ST} :l33 :l37', f'troop_inventory_slot_get_item_max_amount :l36 {ST} :l33', 'try_begin', 'gt :l36 1', 'val_add :l35 1', f'troop_get_slot :l38 {ST2} :l35',
                   f'troop_inventory_slot_set_item_amount {ST} :l33 :l38', 'end_try', 'end_try']),
           'try_for_range :l33 100 950', f'troop_get_slot :l34 {ST2} :l33', f'troop_set_slot {ST} :l33 :l34', 'end_try', *[f'troop_get_slot {v} {ST2} {2000 + i}' for i, v in enumerate(SV19)],
-          'try_for_range :l33 100 %d' % (2000 + len(SV19)), f'troop_set_slot {ST2} :l33 0', 'end_try']
+          'try_for_range :l33 0 700', 'store_add :l35 :l33 3000', f'troop_get_slot :l34 {ST2} :l35', f'troop_set_slot {PST} :l33 :l34', 'end_try',
+          'try_for_range :l33 100 3700', f'troop_set_slot {ST2} :l33 0', 'end_try']
 
 
 def src_block(f, head, at):
@@ -456,27 +459,27 @@ def cut(ops, first, until):
 R9_OPS = cut(src_block('presentations.txt', 'prsnt_oso_orderpatrol', 1), 'oso_op_allowed', 'create_text_overlay')
 LOAD_OPS = cut(src_block('scripts.txt', 'wse_savegame_loaded', 0), 'oso_cfg_load', None)
 ref19 = ref_prep[:-2]      # ref_prep에서 상태 2로 두고 판단하는 끝 두 줄을 뺀 것(:l2 순찰대, :l3 우호 도시, :l8 적, :l10 자리를 잡음)
-assert ref_prep[-2:] == [f'troop_set_slot {ST} 508 2', 'call_script oso_op_tick']
+assert ref_prep[-2:] == [f'troop_set_slot {PST} 8 2', 'call_script oso_op_tick']
 chase = ['party_set_ai_behavior :l8 4', 'party_set_ai_object :l8 :l2']
-rost = lambda k, trp, n: [f'troop_set_slot {ST} {700 + 50 * k} 1', f'troop_set_slot {ST} {701 + 50 * k} {trp}', f'troop_set_slot {ST} {702 + 50 * k} {n}', f'troop_set_slot {ST} {501 + 20 * k} {n}']  # noqa: E731
-get19 = [f'troop_get_slot :l20 {ST} 508', f'troop_get_slot :l21 {ST} 500', f'troop_get_slot :l22 {ST} 513', f'troop_get_slot :l23 {ST} 100']      # 상태, 파티, 대피 거점, 기록 수
+rost = lambda k, trp, n: [f'troop_set_slot {PST} {200 + 50 * k} 1', f'troop_set_slot {PST} {201 + 50 * k} {trp}', f'troop_set_slot {PST} {202 + 50 * k} {n}', f'troop_set_slot {PST} {1 + 20 * k} {n}']  # noqa: E731
+get19 = [f'troop_get_slot :l20 {PST} 8', f'troop_get_slot :l21 {PST} 0', f'troop_get_slot :l22 {PST} 13', f'troop_get_slot :l23 {ST} 100']      # 상태, 파티, 대피 거점, 기록 수
 T19 = [   # (준비, 판정). 실패 비트 = 1 << 순서
     # 비트 1 R1: 임무 중 후퇴가 이어져도(판단 두 번) 대피 거점 0, 기록 없음, 목적지 요새
-    ([*save19, *empty19, 'assign oso_lv_barracks 5', 'assign oso_c_op_avoid 150', 'assign oso_c_op_threat 8', 'assign oso_c_op_rest 0', 'assign oso_c_op_min 10', *ref19, f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 513 0', *chase,
-      f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_tick', f'troop_get_slot :l25 {ST} 508', 'call_script oso_op_tick', *get19, 'get_party_ai_object :l26 :l2'],
+    ([*save19, *empty19, 'assign oso_lv_barracks 5', 'assign oso_c_op_avoid 150', 'assign oso_c_op_threat 8', 'assign oso_c_op_rest 0', 'assign oso_c_op_min 10', *ref19, f'troop_set_slot {PST} 8 1', f'troop_set_slot {PST} 13 0', *chase,
+      f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_tick', f'troop_get_slot :l25 {PST} 8', 'call_script oso_op_tick', *get19, 'get_party_ai_object :l26 :l2'],
      ['eq :l10 1', 'eq :l25 7', 'eq :l20 7', 'eq :l22 0', 'eq :l23 :l24', f'eq :l26 {SH}']),
     # 비트 2 R1: 위협이 없어지면 임무 재개, 남아 있던 대피 거점·목표도 지움(위협 판정을 끄고 판단)
-    (['assign oso_c_op_avoid 0', f'troop_set_slot {ST} 513 :l3', f'troop_set_slot {ST} 509 :l8', 'call_script oso_op_tick', *get19, f'troop_get_slot :l26 {ST} 509'], ['eq :l20 1', 'eq :l22 0', 'eq :l26 0', 'eq :l23 :l24']),
+    (['assign oso_c_op_avoid 0', f'troop_set_slot {PST} 13 :l3', f'troop_set_slot {PST} 9 :l8', 'call_script oso_op_tick', *get19, f'troop_get_slot :l26 {PST} 9'], ['eq :l20 1', 'eq :l22 0', 'eq :l26 0', 'eq :l23 :l24']),
     # 비트 4 R2: 요새 옆에서 맞추다 비면 재편성 대기만(플레이어 부대를 강한 적 옆·우호 도시 근처에 두어도 대피 기록 없음)
     (['assign oso_c_op_avoid 1', 'call_script oso_validate 0', 'assign :l27 reg1', 'assign :l28 reg2', *empty19, *rost(0, ':l28', 10), 'party_get_position 51 :l2', 'party_set_position p_main_party 51',
       'assign :l29 0', 'try_for_range :l33 0 200', 'eq :l29 0', f'party_relocate_near_party :l2 {SH} 1', f'store_distance_to_party_from_party :l30 :l2 {SH}', '!ge :l30 2', 'assign :l29 1', 'end_try',
-      f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 509 0', f'party_get_num_companions :l31 {SH}', f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_tick', *get19, 'party_set_position p_main_party 50',
+      f'troop_set_slot {PST} 8 1', f'troop_set_slot {PST} 9 0', f'party_get_num_companions :l31 {SH}', f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_tick', *get19, 'party_set_position p_main_party 50',
       f'party_get_num_companions :l30 {SH}', 'val_sub :l30 :l31', 'assign :l26 0', 'try_begin', 'party_is_active :l2', 'assign :l26 1', 'end_try'],
      ['eq :l29 1', 'eq :l20 4', 'eq :l21 0', 'eq :l22 0', 'eq :l23 :l24', 'eq :l30 10', 'eq :l26 0']),
     # 비트 8 R3: 순찰대 3의 (방금 없앤) 파티 번호를 순찰대 1이 받으면 3은 전멸. 엔진이 번호를 바로 다시 쓰지 않으면 볼 수 없어 통과로 두고, 마지막 값 1이 본 것·0이 못 본 것
     ([*ref_clear, 'try_begin', 'party_is_active :l2', 'remove_party :l2', 'end_try', *wipe19, 'assign oso_c_op_rest 3', *empty19, f'party_get_num_companions :l74 {SH}', f'party_add_members {SH} :l27 30', 'call_script oso_op_defaults 0', 'call_script oso_op_defaults 2',
-      *rost(0, ':l27', 10), *rost(2, ':l27', 10), f'spawn_around_party {SH} pt_oso_patrol', 'assign :l40 reg0', 'remove_party :l40', f'troop_set_slot {ST} 540 :l40', f'troop_set_slot {ST} 548 1', 'store_current_hours :l41',
-      f'troop_set_slot {ST} 551 :l41', f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_form 0', *get19, f'troop_get_slot :l42 {ST} 540', f'troop_get_slot :l43 {ST} 548', f'troop_get_slot :l44 {ST} 552', f'troop_get_slot :l45 {ST} 550',
+      *rost(0, ':l27', 10), *rost(2, ':l27', 10), f'spawn_around_party {SH} pt_oso_patrol', 'assign :l40 reg0', 'remove_party :l40', f'troop_set_slot {PST} 40 :l40', f'troop_set_slot {PST} 48 1', 'store_current_hours :l41',
+      f'troop_set_slot {PST} 51 :l41', f'troop_get_slot :l24 {ST} 100', 'call_script oso_op_form 0', *get19, f'troop_get_slot :l42 {PST} 40', f'troop_get_slot :l43 {PST} 48', f'troop_get_slot :l44 {PST} 52', f'troop_get_slot :l45 {PST} 50',
       'val_sub :l45 :l41', 'val_sub :l23 :l24', 'assign :l46 0', 'try_begin', 'gt :l21 0', 'party_get_num_companions :l46 :l21', 'end_try', 'assign :l73 0', 'assign :l48 1',
       'try_begin', 'eq :l21 :l40', 'assign :l73 1', 'assign :l48 0', 'try_begin', 'eq :l42 0', 'eq :l43 4', 'eq :l44 1', 'eq :l45 72', 'eq :l23 2', 'assign :l48 1', 'end_try', 'end_try', f'party_get_num_companions :l49 {SH}', 'val_sub :l49 :l74',
       'try_begin', 'gt :l21 0', 'remove_party :l21', 'end_try'],
@@ -490,9 +493,9 @@ T19 = [   # (준비, 판정). 실패 비트 = 1 << 순서
      ['eq :l20 0', f'eq :l21 {CAP}', 'eq :l22 1', 'eq :l23 1', 'gt :l24 0', 'eq oso_funds :l24', 'eq oso_wk_in :l24', 'eq :l25 0']),
     # 비트 64 R6: 취소 환불은 자금 상한까지
     (['assign oso_build_fac 2', 'assign oso_build_lv 1', 'assign oso_build_paid 10000', f'assign oso_funds {CAP - 100}', 'call_script oso_build_cancel', 'assign :l20 reg0'], ['eq :l20 1', f'eq oso_funds {CAP}', 'eq oso_build_fac 0']),
-    # 비트 128 R9: 정지 중 화면 머리 줄의 최대 개수는 등급 기준(등급 3 x 1 = 3개, 2 x 2 = 3개까지), 허용 수는 0
-    (['assign oso_suspended 1', 'assign oso_lv_command 3', 'assign oso_c_command_per 1', *R9_OPS, 'assign :l20 reg1', 'assign :l21 reg2', 'assign :l22 :l32', 'assign oso_lv_command 2', 'assign oso_c_command_per 2', *R9_OPS, 'assign :l23 reg2',
-      'assign oso_lv_command 1', 'assign oso_c_command_per 1', *R9_OPS, 'assign :l24 reg2', 'assign oso_suspended 0', *R9_OPS, 'assign :l25 :l32'], ['eq :l20 3', 'eq :l21 3', 'eq :l22 0', 'eq :l23 3', 'eq :l24 1', 'eq :l25 1']),
+    # 비트 128 R9: 정지 중 화면 머리 줄의 최대 개수는 등급별 설정 기준(OSO_23: 등급 3 = 9, 2 = 5, 1 = 2로 둠), 허용 수는 0
+    (['assign oso_suspended 1', 'assign oso_c_command_n1 2', 'assign oso_c_command_n2 5', 'assign oso_c_command_n3 9', 'assign oso_lv_command 3', *R9_OPS, 'assign :l20 reg1', 'assign :l21 reg2', 'assign :l22 :l32', 'assign oso_lv_command 2', *R9_OPS, 'assign :l23 reg2',
+      'assign oso_lv_command 1', *R9_OPS, 'assign :l24 reg2', 'assign oso_suspended 0', *R9_OPS, 'assign :l25 :l32'], ['eq :l20 3', 'eq :l21 9', 'eq :l22 0', 'eq :l23 5', 'eq :l24 2', 'eq :l25 2']),
     # 비트 256 R20: 소지품에 없는 분류(없으면 있을 수 없는 분류 5)를 넣으면 0개, 창고 빈칸·자금·소지금 불변
     (['assign oso_funds 1000', f'troop_clear_inventory {ST}', 'assign :l20 5', 'troop_get_inventory_capacity :l21 trp_player', 'try_for_range :l22 0 4', 'assign :l23 0', f'try_for_range :l24 {GEAR} :l21', 'troop_get_inventory_slot :l25 trp_player :l24',
       'gt :l25 0', 'call_script oso_stock_class :l25', 'eq reg0 :l22', 'val_add :l23 1', 'end_try', 'eq :l23 0', 'assign :l20 :l22', 'end_try', f'store_free_inventory_capacity :l26 {ST}', 'store_free_inventory_capacity :l27 trp_player',
@@ -509,17 +512,17 @@ T19 = [   # (준비, 판정). 실패 비트 = 1 << 순서
     ([f'troop_set_slot {ST} 286 2', *LOAD_OPS], [f'troop_slot_eq {ST} 286 0']),
     # 비트 4096 R19: 인원 선택을 닫는 처리가 돌아갈 표시를 지우고(순찰대 화면만 연다) 고른 구성을 저장
     ([*wipe19, 'call_script oso_validate 0', 'assign :l27 reg1', 'call_script oso_op_defaults 0', 'party_clear p_temp_casualties_2', 'party_add_members p_temp_casualties_2 :l27 12', f'troop_set_slot {ST} 284 1', f'troop_set_slot {ST} 286 1',
-      'call_script oso_op_close'], [f'troop_slot_eq {ST} 286 0', f'troop_slot_eq {ST} 284 0', f'troop_slot_eq {ST} 702 12', f'troop_slot_eq {ST} 501 12']),
+      'call_script oso_op_close'], [f'troop_slot_eq {ST} 286 0', f'troop_slot_eq {ST} 284 0', f'troop_slot_eq {PST} 202 12', f'troop_slot_eq {PST} 1 12']),
     # 비트 8192 되돌림: 주둔군·포로·순찰대 기록·기록 수·자금·소지금·창고 물건 수가 시작과 같음
-    ([*load19, f'party_get_num_companions :l20 {SH}', f'party_get_num_prisoners :l21 {SH}', f'troop_get_slot :l22 {ST} 500', f'troop_get_slot :l23 {ST} 100', 'store_troop_gold :l24 trp_player', 'assign :l25 0',
+    ([*load19, f'party_get_num_companions :l20 {SH}', f'party_get_num_prisoners :l21 {SH}', f'troop_get_slot :l22 {PST} 0', f'troop_get_slot :l23 {ST} 100', 'store_troop_gold :l24 trp_player', 'assign :l25 0',
       *inv19([f'troop_get_inventory_slot :l36 {ST} :l33', 'gt :l36 0', 'val_add :l25 1']), 'assign reg14 :l73', 'assign reg15 :l20'],
      ['eq :l20 :l66', 'eq :l21 :l67', 'eq :l22 :l68', 'eq :l23 :l69', 'eq oso_funds :l70', 'eq :l24 :l71', 'eq :l25 :l72']),
 ]
 
 # P20 자동 판정(A92·A93·A96·A98). 준비·되돌림은 T19와 같다. 실패 비트 = 1 << 순서
 ready20 = [*empty19, f'party_add_members {SH} :l27 40', 'call_script oso_op_clear 0', 'call_script oso_op_defaults 0', *rost(0, ':l27', 10), 'assign oso_suspended 0', 'assign oso_lv_command 3', 'assign order_stronghold_upgrade_days 0',
-           f'troop_set_slot {ST} 508 4', 'call_script oso_op_form 0', f'troop_get_slot :l2 {ST} 500', 'party_add_members :l2 :l28 3', f'troop_set_slot {ST} 508 2']
-left20 = [f'party_get_num_companions :l30 {SH}', f'troop_get_slot :l20 {ST} 508', f'troop_get_slot :l21 {ST} 500']
+           f'troop_set_slot {PST} 8 4', 'call_script oso_op_form 0', f'troop_get_slot :l2 {PST} 0', 'party_add_members :l2 :l28 3', f'troop_set_slot {PST} 8 2']
+left20 = [f'party_get_num_companions :l30 {SH}', f'troop_get_slot :l20 {PST} 8', f'troop_get_slot :l21 {PST} 0']
 held20 = lambda how: ([*ready20, how, 'call_script oso_op_home 0', *left20], ['eq :l20 4', 'eq :l21 0', 'eq :l30 :l29'])  # noqa: E731
 T20 = [
     # 비트 1~4 A93: 정지·재건·지휘부 0등급이면 전부 넘기고 재편성 대기
@@ -529,11 +532,11 @@ T20 = [
     # 비트 8 A93: 조건이 풀리면 다음 판단에 출동
     (['assign oso_lv_command 3', 'assign order_stronghold_upgrade_days 0', 'call_script oso_op_tick', *left20], ['eq :l20 1', 'gt :l21 0']),
     # 비트 16 A93: 조건이 맞으면 전처럼 다시 편성(같은 파티)
-    (['assign :l2 :l21', f'troop_set_slot {ST} 508 2', 'call_script oso_op_home 0', *left20], ['eq :l20 1', 'eq :l21 :l2']),
+    (['assign :l2 :l21', f'troop_set_slot {PST} 8 2', 'call_script oso_op_home 0', *left20], ['eq :l20 1', 'eq :l21 :l2']),
     # 비트 32 A92: 순찰대 2가 나가 있고 운영비가 모자라면 재편성 대기 1은 운영비 대기
-    ([*empty19, 'call_script oso_op_clear 1', 'call_script oso_op_defaults 1', f'party_add_members {SH} :l27 40', *rost(1, ':l27', 10), f'troop_set_slot {ST} 528 4', 'call_script oso_op_form 1',
-      f'troop_get_slot :l21 {ST} 500', 'remove_party :l21', f'troop_set_slot {ST} 500 0', f'troop_set_slot {ST} 508 4', 'call_script oso_upkeep', 'assign oso_funds reg0', 'call_script oso_settle',
-      f'troop_get_slot :l20 {ST} 508', f'troop_get_slot :l22 {ST} 528', f'troop_get_slot :l23 {ST} 520'], ['eq :l20 5', 'eq :l22 6', 'gt :l23 0', 'eq oso_funds 0']),
+    ([*empty19, 'call_script oso_op_clear 1', 'call_script oso_op_defaults 1', f'party_add_members {SH} :l27 40', *rost(1, ':l27', 10), f'troop_set_slot {PST} 28 4', 'call_script oso_op_form 1',
+      f'troop_get_slot :l21 {PST} 0', 'remove_party :l21', f'troop_set_slot {PST} 0 0', f'troop_set_slot {PST} 8 4', 'call_script oso_upkeep', 'assign oso_funds reg0', 'call_script oso_settle',
+      f'troop_get_slot :l20 {PST} 8', f'troop_get_slot :l22 {PST} 28', f'troop_get_slot :l23 {PST} 20'], ['eq :l20 5', 'eq :l22 6', 'gt :l23 0', 'eq oso_funds 0']),
     # 비트 64 A92: 자금을 채워도 다음 정산 전에는 그대로
     (['assign oso_funds 1000000', 'call_script oso_op_tick', *left20], ['eq :l20 5']),
     # 비트 128 A92: 다음 정산에서 풀림
@@ -652,8 +655,8 @@ options = [
     # P9 엔진 안 자동 판정: 통과 수와 실패 비트(1 = 첫 항목). 값을 바꾸므로 저장하지 않는 세션에서만
     ('t9a', 'OSO측정 26. P9 자동 판정(식별·모집·변환·시설·정산)', t9(T9A)),
     ('t9b', 'OSO측정 27. P9 자동 판정(관리인 순찰대·기사단 순찰대)', t9(T9B)),
-    ('wipe', 'OSO측정 28. 순찰대1 없애기(전멸)', ['troop_get_slot :l0 trp_oso_store_1 500', 'try_begin', 'gt :l0 0', 'remove_party :l0', 'end_try'] + op_state),
-    ('hurt', 'OSO측정 29. 순찰대1 부상 5명·요새 옆으로', ['troop_get_slot :l0 trp_oso_store_1 500', 'try_begin', 'gt :l0 0',
+    ('wipe', 'OSO측정 28. 순찰대1 없애기(전멸)', ['troop_get_slot :l0 trp_oso_store_5 0', 'try_begin', 'gt :l0 0', 'remove_party :l0', 'end_try'] + op_state),
+    ('hurt', 'OSO측정 29. 순찰대1 부상 5명·요새 옆으로', ['troop_get_slot :l0 trp_oso_store_5 0', 'try_begin', 'gt :l0 0',
       'party_stack_get_troop_id :l1 :l0 0', 'party_wound_members :l0 :l1 5', 'party_relocate_near_party :l0 p_snake_stronghold 1', 'end_try'] + op_state),
     ('gadd', 'OSO측정 30. 주둔군에 계열 맨 아래 병종 120명', ['call_script oso_validate 1', 'call_script oso_lines reg1', 'troop_get_slot :l0 trp_oso_store_1 260',
       'val_sub :l0 1', 'val_mul :l0 2', 'val_add :l0 261', 'troop_get_slot :l1 trp_oso_store_1 :l0', 'party_add_members p_snake_stronghold :l1 120']),
@@ -682,27 +685,27 @@ options = [
     ('rest', 'OSO측정 53. 쉬기(30일, 빠르게)', REST30),
     ('bat', 'OSO측정 54. 실제 전투 3개 준비', BAT + BATST),
     ('batst', 'OSO측정 55. 실제 전투 상태', BATST),
-    ('refch', 'OSO측정 56. 순찰대1 복귀 중 쫓아오는 강한 적', ref_prep + [f'troop_get_slot :l21 {ST} 98', f'troop_get_slot :l20 {ST} 500', 'party_set_ai_behavior :l21 4', 'party_set_ai_object :l21 :l20'] + ref_state),
+    ('refch', 'OSO측정 56. 순찰대1 복귀 중 쫓아오는 강한 적', ref_prep + [f'troop_get_slot :l21 {ST} 98', f'troop_get_slot :l20 {PST} 0', 'party_set_ai_behavior :l21 4', 'party_set_ai_object :l21 :l20'] + ref_state),
     ('refpa', 'OSO측정 59. 같은 상황, 적이 거점 주변을 돌며 스스로 쫓음', ref_prep + [f'troop_get_slot :l21 {ST} 98', f'troop_get_slot :l20 {ST} 97', 'party_set_ai_behavior :l21 3', 'party_set_ai_object :l21 :l20',
       'party_set_ai_patrol_radius :l21 4', 'party_set_ai_initiative :l21 100', 'party_set_aggressiveness :l21 15', 'party_set_courage :l21 15'] + ref_state),
-    ('refini', 'OSO측정 61. 순찰대1 자동 판단 0으로(측정)', [f'troop_get_slot :l20 {ST} 500', 'party_set_ai_initiative :l20 0'] + ref_state),
+    ('refini', 'OSO측정 61. 순찰대1 자동 판단 0으로(측정)', [f'troop_get_slot :l20 {PST} 0', 'party_set_ai_initiative :l20 0'] + ref_state),
     # 임무 중인 순찰대를 쫓는 강한 적: 판단 한 번(상태 7), 그 뒤 step으로 시간을 흘려 본다
-    ('retch', 'OSO측정 70. 순찰대1 임무 중 쫓아오는 강한 적(상태 7 확인)', ref19 + [f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 513 0', *chase, 'call_script oso_op_tick'] + ref_state),
+    ('retch', 'OSO측정 70. 순찰대1 임무 중 쫓아오는 강한 적(상태 7 확인)', ref19 + [f'troop_set_slot {PST} 8 1', f'troop_set_slot {PST} 13 0', *chase, 'call_script oso_op_tick'] + ref_state),
     ('t19', 'OSO측정 71. P19 자동 판정', t9(T19)),
     # P20 뒤 게임 내 확인(OSO_16 4절)
-    ('w93', 'OSO측정 80. 정지 중 걸어서 돌아오는 순찰대1(A93)', [*OPREP, 'assign oso_c_op_avoid 0', f'troop_get_slot :l21 {ST} 500', 'assign :l22 0', 'try_for_range :l23 0 200', 'eq :l22 0', f'party_relocate_near_party :l21 {SH} 15',
-      f'store_distance_to_party_from_party :l24 :l21 {SH}', 'gt :l24 9', 'assign :l22 1', 'end_try', f'troop_set_slot {ST} 508 2', 'assign oso_suspended 1', 'call_script oso_op_set_ai 0'] + op_state),
-    ('x7', 'OSO측정 81. 기본 기간 원정 300명', [*[x.replace('60', '300') if x in (f'party_add_members {SH} :l40 60', f'troop_set_slot {ST} 702 60', f'troop_set_slot {ST} 501 60') else x for x in OPREP],
-      'assign oso_c_op_avoid 0', 'assign oso_c_op_pris 100000', 'assign oso_funds 100000000', f'troop_set_slot {ST} 507 1', 'call_script oso_op_xset 0 0', 'call_script oso_op_set_ai 0'] + XSTATE),
+    ('w93', 'OSO측정 80. 정지 중 걸어서 돌아오는 순찰대1(A93)', [*OPREP, 'assign oso_c_op_avoid 0', f'troop_get_slot :l21 {PST} 0', 'assign :l22 0', 'try_for_range :l23 0 200', 'eq :l22 0', f'party_relocate_near_party :l21 {SH} 15',
+      f'store_distance_to_party_from_party :l24 :l21 {SH}', 'gt :l24 9', 'assign :l22 1', 'end_try', f'troop_set_slot {PST} 8 2', 'assign oso_suspended 1', 'call_script oso_op_set_ai 0'] + op_state),
+    ('x7', 'OSO측정 81. 기본 기간 원정 300명', [*[x.replace('60', '300') if x in (f'party_add_members {SH} :l40 60', f'troop_set_slot {PST} 202 60', f'troop_set_slot {PST} 1 60') else x for x in OPREP],
+      'assign oso_c_op_avoid 0', 'assign oso_c_op_pris 100000', 'assign oso_funds 100000000', f'troop_set_slot {PST} 7 1', 'call_script oso_op_xset 0 0', 'call_script oso_op_set_ai 0'] + XSTATE),
     ('day1', 'OSO측정 82. 1일 쉬기', ['assign auto_enter_town current_town', 'assign g_town_visit_after_rest 0', 'assign g_last_rest_center current_town', 'assign g_last_rest_payment_until -1', 'rest_for_hours_interactive 24 20 0', 'change_screen_return']),
     ('found', 'OSO측정 83. 주둔군을 추대 직후 구성으로(임금 무료, R12)', ['call_script oso_validate 0', 'assign :l1 reg1', 'assign :l2 reg2', *empty19, f'party_add_members {SH} :l1 50', f'party_add_members {SH} :l2 80', f'party_add_members {SH} trp_mercenary_armcrossbow 100',
       f'party_add_members {SH} trp_mercenary_swordsman 100', 'assign order_stronghold_upgrade_days 0', 'assign oso_suspended 0', 'assign oso_funds 1000000', 'assign oso_lv_barracks 5', 'jump_to_menu menu_stronghold']),
     ('retgo', 'OSO측정 84. 쫓던 적을 먼 도시로 보냄(임무 재개, R1)', [f'troop_get_slot :l21 {ST} 98', 'assign :l22 0', 'assign :l23 0', 'try_for_range :l24 p_town_1 p_castle_1', 'store_distance_to_party_from_party :l25 :l21 :l24', 'gt :l25 :l23',
       'assign :l23 :l25', 'assign :l22 :l24', 'end_try', 'party_set_ai_initiative :l21 0', 'party_set_ai_behavior :l21 1', 'party_set_ai_object :l21 :l22'] + ref_state),
-    ('fast', 'OSO측정 85. 임무 중인 보병 순찰대를 쫓는 빠른 기병(R35)', [x.replace(':l1 30', 'trp_mercenary_swordsman 30') if x == f'party_add_members {SH} :l1 30' else f'troop_set_slot {ST} 701 trp_mercenary_swordsman' if x == f'troop_set_slot {ST} 701 :l1'
-      else 'party_add_members :l8 :l1 30' if x == 'party_add_members :l8 :l1 150' else x for x in ref19] + [f'troop_set_slot {ST} 508 1', f'troop_set_slot {ST} 513 0', *chase, 'party_set_ai_initiative :l8 0', 'call_script oso_op_tick'] + ref_state),
+    ('fast', 'OSO측정 85. 임무 중인 보병 순찰대를 쫓는 빠른 기병(R35)', [x.replace(':l1 30', 'trp_mercenary_swordsman 30') if x == f'party_add_members {SH} :l1 30' else f'troop_set_slot {PST} 201 trp_mercenary_swordsman' if x == f'troop_set_slot {PST} 201 :l1'
+      else 'party_add_members :l8 :l1 30' if x == 'party_add_members :l8 :l1 150' else x for x in ref19] + [f'troop_set_slot {PST} 8 1', f'troop_set_slot {PST} 13 0', *chase, 'party_set_ai_initiative :l8 0', 'call_script oso_op_tick'] + ref_state),
     ('bes', 'OSO측정 86. 실제로 포위된 거점의 대피 제외', [*OPREP, 'assign :l20 0', 'assign :l21 0', 'try_for_range :l22 p_town_1 p_village_1', 'party_get_slot :l23 :l22 54', 'gt :l23 0', 'party_is_active :l23', 'val_add :l20 1', 'assign :l21 :l22', 'end_try',
-      'assign reg13 -1', 'assign reg14 -1', 'try_begin', 'gt :l21 0', 'store_faction_of_party :l24 :l21', 'call_script oso_op_faction', 'party_set_faction :l21 reg0', f'troop_get_slot :l25 {ST} 500', 'party_relocate_near_party :l25 :l21 1',
+      'assign reg13 -1', 'assign reg14 -1', 'try_begin', 'gt :l21 0', 'store_faction_of_party :l24 :l21', 'call_script oso_op_faction', 'party_set_faction :l21 reg0', f'troop_get_slot :l25 {PST} 0', 'party_relocate_near_party :l25 :l21 1',
       'call_script oso_op_refuge 0 p_main_party', 'assign :l26 reg0', 'party_get_slot :l23 :l21 54', 'party_set_slot :l21 54 -1', 'call_script oso_op_refuge 0 p_main_party', 'assign :l27 reg0', 'party_set_slot :l21 54 :l23', 'party_set_faction :l21 :l24',
       'assign reg13 :l26', 'assign reg14 :l27', 'end_try', 'assign reg11 :l20', 'assign reg12 :l21', 'assign reg15 0', 'call_script oso_op_clear 0', 'display_message qstr_oso5_bes']),
     ('sie', 'OSO측정 87. 영주 부대에 성 포위를 명령', ['assign :l20 0', 'try_for_parties :l21', 'eq :l20 0', 'party_is_active :l21', 'party_slot_eq :l21 0 13', '!party_is_in_any_town :l21', 'party_get_battle_opponent :l27 :l21', '!ge :l27 0', 'store_faction_of_party :l22 :l21',

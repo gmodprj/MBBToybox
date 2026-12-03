@@ -81,10 +81,10 @@ def scripts():
     base = lambda dst: [f'store_mul {dst} :l0 {OP_W}', f'val_add {dst} {OP_BASE}']  # noqa: E731
     B['oso_pick_apply'] = ['store_script_param_1 :l0', *g(':l1', SEL), *g(':l2', PURPOSE), 'assign reg0 0', *base(':l3'),
                            'try_begin', 'gt :l1 0',
-                           'try_begin', 'eq :l2 1', f'store_add :l4 :l3 {F_ANCHOR}', f'troop_set_slot {STORE} :l4 :l1', 'assign reg0 1',
-                           ELSE, f'store_add :l4 :l3 {F_XC}', f'troop_set_slot {STORE} :l4 :l1', 'call_script oso_op_xset :l0 0', 'end_try',
-                           f'store_add :l4 :l3 {F_PARTY}', f'troop_get_slot :l5 {STORE} :l4', 'try_begin', 'gt :l5 0',
-                           f'store_add :l4 :l3 {F_TARGET}', f'troop_set_slot {STORE} :l4 0', 'call_script oso_op_set_ai :l0', 'end_try', 'end_try']
+                           'try_begin', 'eq :l2 1', f'store_add :l4 :l3 {F_ANCHOR}', f'troop_set_slot {OPS} :l4 :l1', 'assign reg0 1',
+                           ELSE, f'store_add :l4 :l3 {F_XC}', f'troop_set_slot {OPS} :l4 :l1', 'call_script oso_op_xset :l0 0', 'end_try',
+                           f'store_add :l4 :l3 {F_PARTY}', f'troop_get_slot :l5 {OPS} :l4', 'try_begin', 'gt :l5 0',
+                           f'store_add :l4 :l3 {F_TARGET}', f'troop_set_slot {OPS} :l4 0', 'call_script oso_op_set_ai :l0', 'end_try', 'end_try']
     return B
 
 

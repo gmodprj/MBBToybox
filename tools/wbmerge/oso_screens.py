@@ -334,51 +334,63 @@ def p11_presentation(cfg, mesh, text, place, keep):
     c0, c1 = CENTERS
     red = 'overlay_set_color reg20 %d' % 0xAA2200
     selb = [f'troop_get_slot :l30 {STORE} {OP_SEL_SLOT}', f'val_clamp :l30 0 {OP_MAX}', f'store_mul :l31 :l30 {OP_W}', f'val_add :l31 {OP_BASE}']
-    f_ = lambda fld, dst: [f'store_add {dst} :l31 {fld}', f'troop_get_slot {dst} {STORE} {dst}']  # noqa: E731
-    setf = lambda fld, val: ['store_add :l29 :l31 %d' % fld, f'troop_set_slot {STORE} :l29 {val}']  # noqa: E731
+    f_ = lambda fld, dst: [f'store_add {dst} :l31 {fld}', f'troop_get_slot {dst} {OPS} {dst}']  # noqa: E731
+    setf = lambda fld, val: ['store_add :l29 :l31 %d' % fld, f'troop_set_slot {OPS} :l29 {val}']  # noqa: E731
     mname = lambda src, s_: [x for m in range(5) for x in ('try_begin', f'eq {src} {m}', f'str_store_string {s_} qstr_oso_op_m{m}', 'end_try')]  # noqa: E731
-    ld = [*head('op_title'), *reset([sl(k) for k in range(0, 21)] + [ok_s, cancel_s]), *selb, 'call_script oso_op_defaults :l30',
-          # P19(R9): 정지 중에는 허용 수가 0이므로 머리 줄과 빈 줄은 지휘부 등급 기준(:l58), 편성 버튼만 허용 수(:l32). 정지 안내가 있으면 줄을 28 간격으로 내린다
-          'call_script oso_op_allowed', 'assign :l32 reg0', f'store_mul :l58 oso_lv_command {cfg["facilities"]["command"]["patrols_per_level"]}', f'val_min :l58 {OP_MAX}',
+    tile = lambda k: sl(OP_TILE + k)  # noqa: E731
+
+    def status(k, x, y, short, fl, sz):
+        """순찰대 k(숫자 또는 변수)의 상태 글: short = 칸(OSO_23 짧은 글), 아니면 고른 순찰대 줄(예전 목록 줄 글)."""
+        q = (lambda n: f'op_tile{n}') if short else (lambda n: f'op_row{n}')  # noqa: E731
+        st = 'op_ts' if short else 'op_st'
+        o = [f'store_mul :l33 {k} {OP_W}', f'val_add :l33 {OP_BASE}', f'troop_get_slot :l34 {OPS} :l33', f'store_add reg1 {k} 1',
+             'try_begin', 'gt :l34 0', *alive(':l34', ':l57'),
+             'store_add :l35 :l33 %d' % F_STATE, f'troop_get_slot :l35 {OPS} :l35',
+             *[x for s_ in (1, 2, 3, 6, 7) for x in ('try_begin', f'eq :l35 {s_}', f'str_store_string 2 qstr_oso_{st}{s_}', 'end_try')]]
+        if not short:
+            o += ['try_begin', 'ge :l35 2', f'!eq :l35 {ST_RETREAT}', 'store_add :l36 :l33 %d' % F_SAFE, f'troop_get_slot :l36 {OPS} :l36', 'gt :l36 0',
+                  'str_store_party_name 3 :l36', 'str_store_string 2 qstr_oso_op_stsafe', 'end_try',
+                  'store_add :l36 :l33 %d' % F_MISSION, f'troop_get_slot :l36 {OPS} :l36', *mname(':l36', 5)]
+        o += ['party_get_num_companions reg2 :l34', 'store_add :l37 :l33 %d' % F_SIZE, f'troop_get_slot reg3 {OPS} :l37',
+              'assign reg4 reg2', 'party_get_num_companion_stacks :l38 :l34',
+              'try_for_range :l39 0 :l38', 'party_stack_get_num_wounded :l40 :l34 :l39', 'val_sub reg4 :l40', 'end_try',
+              'party_get_num_prisoners reg5 :l34', *text(q(''), x, y, fl),
+              ELSE, f'store_add :l37 :l33 {F_SIZE}', f'troop_get_slot reg3 {OPS} :l37', 'gt reg3 0',
+              f'store_add :l35 :l33 {F_STATE}', f'troop_get_slot :l35 {OPS} :l35', 'assign :l37 reg3',
+              f'call_script oso_op_avail {k}', 'assign reg4 reg0', 'assign reg5 reg1', f'store_add reg1 {k} 1', 'assign reg3 :l37',
+              f'store_add :l35 :l33 {F_REST}', f'troop_get_slot :l36 {OPS} :l35', 'store_current_hours :l35', 'val_sub :l36 :l35',
+              f'store_add :l35 :l33 {F_STATE}', f'troop_get_slot :l35 {OPS} :l35',
+              'try_begin', f'eq :l35 {ST_WAIT}', 'gt :l36 0', 'assign reg4 :l36', *text(q('_rest'), x, y, fl),
+              ELSE, f'!eq :l35 {ST_UNPAID}', f'!ge reg3 {cfg["order_patrol"]["min_size"]}', f'assign reg4 {cfg["order_patrol"]["min_size"]}', *text(q('_small'), x, y, fl),
+              ELSE, f'eq :l35 {ST_WAIT}', *text(q('_wait'), x, y, fl),
+              ELSE, f'eq :l35 {ST_UNPAID}', *text(q('_unpaid'), x, y, fl),
+              ELSE, *text(q('_base'), x, y, fl), 'end_try',
+              ELSE, f'gt :l58 {k}', *text(q('_empty'), x, y, fl),
+              ELSE, *text(q('_locked'), x, y, fl), 'end_try', *size(sz)]
+        return o
+    ld = [*head('op_title'), *reset([sl(k) for k in range(0, 21)] + [tile(k) for k in range(OP_MAX)] + [ok_s, cancel_s]), *selb, 'call_script oso_op_defaults :l30',
+          # P19(R9): 정지 중에는 허용 수가 0이므로 머리 줄과 빈 칸은 지휘부 등급 기준(:l58), 편성 버튼만 허용 수(:l32)
+          'call_script oso_op_allowed', 'assign :l32 reg0', *op_allow(cfg['facilities']['command'], ':l58', 'oso_lv_command'),
           'assign reg1 oso_lv_command', 'assign reg2 :l58', f'assign reg3 {cfg["order_patrol"]["upkeep_pct"]}', *text('op_head', 60, 614),
           'try_begin', 'eq oso_confirm 0',
-          *list_well(mesh, place, 'l', 570, OP_MAX, 39),
+          *list_well(mesh, place, 'l', 574, 2, 42),
           *card(mesh, place, 50, 84, 900, 392),
           *rule(mesh, place, 70, 442, 860),
           *rule(mesh, place, 70, 216, 860),
           *icon(mesh, place, 'force', 770, 399, 32),
           *[x for m, ic in enumerate(('compass', 'attack', 'defend', 'follow', 'move')) for x in icon(mesh, place, ic, 114 + 166 * m, 316, 30)],
-          'assign :l59 570', 'assign :l60 39',
           'try_begin', '!eq oso_suspended 0', *text('op_susp', 460, 640), red, 'end_try']
+    # OSO_23(A132) 순찰대 칸 5 x 2: 칸 글은 짧은 상태, 고른 순찰대의 자세한 상태는 카드 첫 줄
     for k in range(OP_MAX):
-        ld += [f'store_add :l61 :l59 {ROW_DY}', *row_button(mesh, place, 'l', ':l61', [f'eq :l30 {k}']), *keep(sl(k)), f'store_mul :l33 {k} {OP_W}', f'val_add :l33 {OP_BASE}', f'troop_get_slot :l34 {STORE} :l33', f'assign reg1 {k + 1}',
-               'try_begin', 'gt :l34 0', *alive(':l34', ':l57'),
-               'store_add :l35 :l33 %d' % F_STATE, f'troop_get_slot :l35 {STORE} :l35',
-               *[x for st in (1, 2, 3, 6, 7) for x in ('try_begin', f'eq :l35 {st}', f'str_store_string 2 qstr_oso_op_st{st}', 'end_try')],
-               'try_begin', 'ge :l35 2', f'!eq :l35 {ST_RETREAT}', 'store_add :l36 :l33 %d' % F_SAFE, f'troop_get_slot :l36 {STORE} :l36', 'gt :l36 0',
-               'str_store_party_name 3 :l36', 'str_store_string 2 qstr_oso_op_stsafe', 'end_try',
-               'store_add :l36 :l33 %d' % F_MISSION, f'troop_get_slot :l36 {STORE} :l36', *mname(':l36', 5),
-               'party_get_num_companions reg2 :l34', 'store_add :l37 :l33 %d' % F_SIZE, f'troop_get_slot reg3 {STORE} :l37',
-               'assign reg4 reg2', 'party_get_num_companion_stacks :l38 :l34',
-               'try_for_range :l39 0 :l38', 'party_stack_get_num_wounded :l40 :l34 :l39', 'val_sub reg4 :l40', 'end_try',
-               'party_get_num_prisoners reg5 :l34', *text('op_row', ROW_CX['l'], ':l59', TF_CENTER),
-               ELSE, f'store_add :l37 :l33 {F_SIZE}', f'troop_get_slot reg3 {STORE} :l37', 'gt reg3 0',
-               f'store_add :l35 :l33 {F_STATE}', f'troop_get_slot :l35 {STORE} :l35', 'assign :l37 reg3',
-               f'call_script oso_op_avail {k}', 'assign reg4 reg0', 'assign reg5 reg1', f'assign reg1 {k + 1}', 'assign reg3 :l37',
-               f'store_add :l35 :l33 {F_REST}', f'troop_get_slot :l36 {STORE} :l35', 'store_current_hours :l35', 'val_sub :l36 :l35',
-               f'store_add :l35 :l33 {F_STATE}', f'troop_get_slot :l35 {STORE} :l35',
-               'try_begin', f'eq :l35 {ST_WAIT}', 'gt :l36 0', 'assign reg4 :l36', *text('op_row_rest', ROW_CX['l'], ':l59', TF_CENTER),
-               ELSE, f'!eq :l35 {ST_UNPAID}', f'!ge reg3 {cfg["order_patrol"]["min_size"]}', f'assign reg4 {cfg["order_patrol"]["min_size"]}', *text('op_row_small', ROW_CX['l'], ':l59', TF_CENTER),
-               ELSE, f'eq :l35 {ST_WAIT}', *text('op_row_wait', ROW_CX['l'], ':l59', TF_CENTER),
-               ELSE, f'eq :l35 {ST_UNPAID}', *text('op_row_unpaid', ROW_CX['l'], ':l59', TF_CENTER),
-               ELSE, *text('op_row_base', ROW_CX['l'], ':l59', TF_CENTER), 'end_try',
-               ELSE, f'gt :l58 {k}', *text('op_row_empty', ROW_CX['l'], ':l59', TF_CENTER),
-               ELSE, *text('op_row_locked', ROW_CX['l'], ':l59', TF_CENTER), 'end_try', *size(900),
-               'try_begin', f'eq :l30 {k}', f'overlay_set_color reg20 {ROW_SEL}', 'end_try', 'val_sub :l59 :l60']
+        x, y = 50 + 182 * (k % 5), 574 - 42 * (k // 5)
+        n, d = mesh['mesh_oso_row_c'], mesh['mesh_oso_row_c_down']
+        ld += ['try_begin', f'eq :l30 {k}', f'create_image_button_overlay reg20 {d} {d}', ELSE, f'create_image_button_overlay reg20 {n} {d}', 'end_try',
+               'position_set_x 1 1000', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(x, y + ROW_DY), *keep(tile(k)),
+               *status(k, x + 86, y, True, TF_CENTER, 800),
+               'try_begin', f'eq :l30 {k}', f'overlay_set_color reg20 {ROW_SEL}', 'end_try']
     # 고른 순찰대 설정
-    ld += ['store_add reg1 :l30 1', *text('op_sel', 70, 450),
-           'try_begin', 'ge :l30 :l58', *text('op_sel_locked', 930, 450, TF_RIGHT), *size(880), *color(RED), 'end_try',
-           *f_(F_SIZE, ':l46'), f'store_mul :l47 :l30 {RS_W}', f'val_add :l47 {RS_BASE}', f'troop_get_slot :l48 {STORE} :l47',
+    ld += [*status(':l30', 70, 450, False, TF_LEFT, 860),
+           *f_(F_SIZE, ':l46'), f'store_mul :l47 :l30 {RS_W}', f'val_add :l47 {RS_BASE}', f'troop_get_slot :l48 {OPS} :l47',
            'try_begin', 'gt :l46 0', 'assign reg1 :l46', 'assign reg2 :l48', *text('op_base', 70, 402), ELSE, *text('op_base_none', 70, 402), 'end_try',
            *tbutton('op_roster', 800, 402, sl(3), 130),
            *text('op_ret', 70, 360), 'create_number_box_overlay reg20 0 101', *place(348, 360), *keep(sl(5)), *f_(F_RET, ':l40'), 'overlay_set_val reg20 :l40',
@@ -399,8 +411,8 @@ def p11_presentation(cfg, mesh, text, place, keep):
            *f_(F_PARTY, ':l44'), *f_(F_STATE, ':l45')]
     # 기본 인원 앞 6개 병종: 현재/기본, 나머지는 '외 n개 병종'
     for i in range(6):
-        ld += ['try_begin', f'gt :l48 {i}', f'store_add :l49 :l47 {1 + 2 * i}', f'troop_get_slot :l50 {STORE} :l49', 'val_add :l49 1',
-               f'troop_get_slot :l51 {STORE} :l49', 'assign :l52 0',
+        ld += ['try_begin', f'gt :l48 {i}', f'store_add :l49 :l47 {1 + 2 * i}', f'troop_get_slot :l50 {OPS} :l49', 'val_add :l49 1',
+               f'troop_get_slot :l51 {OPS} :l49', 'assign :l52 0',
                'try_begin', 'gt :l44 0', *alive(':l44', ':l57'), 'call_script oso_healthy :l44 :l50', 'assign :l52 reg0',
                'call_script oso_wounded :l44 :l50', 'val_add :l52 reg0', 'end_try',
                'str_store_troop_name 1 :l50', 'assign reg1 :l52', 'assign reg2 :l51',
@@ -427,7 +439,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
                'assign :l53 :l54', 'end_try', 'end_try', *setf(F_FAC, ':l53')]
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', *selb,
           'try_begin', 'eq oso_confirm 0',
-          *[x for k in range(OP_MAX) for x in on(sl(k), [f'troop_set_slot {STORE} {OP_SEL_SLOT} {k}', me])],
+          *[x for k in range(OP_MAX) for x in on(tile(k), [f'troop_set_slot {STORE} {OP_SEL_SLOT} {k}', me])],
           *on(sl(3), ['store_add :l2 :l30 1', f'troop_set_slot {STORE} {RS_REQ} :l2', f'jump_to_menu {MENU}', 'presentation_set_duration 0']),
           *on(sl(5), [*setf(F_RET, ':l1')]),
           *on(sl(6), [*setf(F_RADIUS, ':l1'), *live]),
