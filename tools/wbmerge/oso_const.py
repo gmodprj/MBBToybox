@@ -49,7 +49,8 @@ EIMP = 'prsnt_oso_eximp'          # 성채 내보내기·가져오기(OSO_18)
 ORDERS = 'prsnt_oso_orders'       # 기사단(OSO_19, oso_orders.PRSNT)
 CHEAT = 'prsnt_oso_cheat'         # 치트(OSO_20, oso_cheat.PRSNT)
 SETS = 'prsnt_oso_sets'           # 설정 파일(OSO_20, oso_sets.PRSNT)
-NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS, CHEAT, SETS]
+GMQ = 'prsnt_oso_gmq'             # 기사단 관계와 기사단장 퀘스트(OSO_21, oso_gmq.PRSNT)
+NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS, CHEAT, SETS, GMQ]
 NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw',
                'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
@@ -72,7 +73,8 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_ord_list', 'oso_ord_ok', 'oso_ord_pick', 'oso_ord_next', 'oso_nb_troop', 'oso_nb_week',                                    # OSO_19(oso_orders.SCRIPTS)
                'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove', 'oso_ck_setcat', 'oso_ck_open', 'oso_ck_back',
                'oso_ch_gift',      # OSO_20 치트(oso_cheat)
-               'oso_set_write', 'oso_set_read', 'oso_set_ext_w', 'oso_set_ext_r', 'oso_set_name', 'oso_set_reg', 'oso_set_delete', 'oso_set_new']      # OSO_20 설정 파일(oso_sets.SCRIPTS)
+               'oso_set_write', 'oso_set_read', 'oso_set_ext_w', 'oso_set_ext_r', 'oso_set_name', 'oso_set_reg', 'oso_set_delete', 'oso_set_new',      # OSO_20 설정 파일(oso_sets.SCRIPTS)
+               'oso_gq_rel', 'oso_gq_pts', 'oso_gq_rank', 'oso_gq_join', 'oso_gq_leave', 'oso_gq_step', 'oso_gq_reset', 'oso_gq_rebuild']      # OSO_21(oso_gmq.SCRIPTS)
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines', 'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
          'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT, 'eximp': EIMP, 'orders': ORDERS}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
@@ -217,7 +219,7 @@ ELSE = 'else_try_begin'
 TF_CENTER, TF_LEFT, TF_OUTLINE = 16, 0, 65536
 FEATURES = [('recruit', '모집소'), ('promote', '승급소'), ('garrison', '주둔군'), ('training', '훈련'), ('facility', '시설'),
             ('finance', '재정'), ('storage', '창고'), ('stable', '마구간'), ('supply', '보급'), ('patrol', '관리인 순찰대'), ('report', '보고서'),
-            ('opatrol', '기사단 순찰대'), ('armory', '무기고'), ('eximp', '내보내기/가져오기'), ('orders', '기사단')]
+            ('opatrol', '기사단 순찰대'), ('armory', '무기고'), ('eximp', '내보내기/가져오기'), ('orders', '기사단 관리')]
 TEXTS = [
     ('opt_hq', '기사단 본부'),
     ('opt_garrison', '주둔군 관리 ({reg1}/{reg2})'),
@@ -245,7 +247,7 @@ TEXTS = [
     ('pm_title', '승급소'),
     ('pm_renown', '가용 명성 {reg1}'), ('pm_gems', '쿠알리스 보석 {reg1}개'),
     ('pm_tab_conv', '변환'), ('pm_tab_line', '원본 계열 승급'), ('pm_party', '부대'), ('pm_garrison', '주둔군'),
-    ('pm_where_party', '{s3} - 대상: 플레이어 부대'), ('pm_where_garrison', '{s3} - 대상: 요새 주둔군'),
+    ('pm_where_party', '{s3} - 대상: 플레이어 부대 ({s4})'), ('pm_where_garrison', '{s3} - 대상: 요새 주둔군 ({s4})'),
     ('pm_conv_row', '{s1} -> {s2}: 건강 {reg1}명, 1명 명성 {reg2}, 보석 1개 = {reg3}명'),
     ('pm_mode_gem', '보석 우선'), ('pm_mode_renown', '명성만'),
     ('pm_conv_plan', '보석 {reg1}개 -> {reg2}명, 명성 {reg3} -> {reg4}명, 미실행 {reg5}명'),

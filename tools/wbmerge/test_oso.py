@@ -720,7 +720,7 @@ def vm_tests(out):
         check(w in texts, f'본부 문구 없음: {w}')
     ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
     # 대분류(A79): 분류 5개 + 고른 분류의 기능만. 적어 둔 표와 비교
-    table = [('병력', ['모집소', '승급소', '주둔군', '훈련', '기사단']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대'])]
+    table = [('병력', ['모집소', '승급소', '주둔군', '훈련', '기사단 관리']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대'])]
     for c, (nm, items) in enumerate(table):
         vm.opened = []; vm.ops(P[O.HQ][2], ov(22 + c))
         if len(items) == 1:
@@ -1678,11 +1678,12 @@ def vm_p8_tests(out, cfg):
     setup(patrols=()); txts = load(); check('순찰 중인 관리인 순찰대가 없습니다.' in txts and '관리인 순찰대 0/3개 (새 순찰대는 요새 관리인과 대화해 만듭니다)' in txts, f'순찰대 없음 {txts}')
     ids = setup([(20, {bandit: 5}, 3, 9), (15, {}, 1, 9)]); vm.parties[ids[1]]['slots'][O.PATROL_TARGET_SLOT] = 0; txts = load()
     nm0, nm1, tn = f'party{ids[0]}' if ids[0] >= base else '', f'party{ids[1]}', vm.N['p'][town]
-    check(f'party{ids[0]}: 병력 20명, 포로 5명, {tn} 주변 순찰 중' in txts and f'{nm1}: 병력 15명, 포로 0명, 요새로 귀환 중 (도착하면 해산)' in txts
+    check(f'party{ids[0]}: 병력 20명, 포로 5명' in txts and f'{tn} 주변 순찰 중' in txts and f'{nm1}: 병력 15명, 포로 0명' in txts and '요새로 귀환 중 (도착하면 해산)' in txts      # 2줄 카드(OSO_21)
           and '관리인 순찰대 2/3개 (새 순찰대는 요새 관리인과 대화해 만듭니다)' in txts, f'순찰대 줄 {txts}')
     check(ov(pts(1)) != -1 and ov(pts(2)) == -1 and ov(pts(4)) != -1 and ov(pts(5)) != -1, '귀환 버튼은 귀환 중이 아닐 때만')
-    vm.parties[ids[0]]['beh'] = 1; txts = load(); check(f'party{ids[0]}: 병력 20명, 포로 5명, {tn}에 포로 인계하러 이동 중' in txts, '포로 인계 이동 상태')
-    vm.ops(P[O.PATROL][2], ov(pts(1))); check(vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] == 0 and vm.opened[-1:] == [O.PATROL], '귀환 버튼')
+    vm.parties[ids[0]]['beh'] = 1; txts = load(); check(f'{tn}에 포로 인계하러 이동 중' in txts, '포로 인계 이동 상태')
+    vm.ops(P[O.PATROL][2], ov(pts(1))); check(vm.g('oso_confirm') == 16 and vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] != 0, '귀환 → 확인 패널(OSO_21)')
+    load(); vm.ops(P[O.PATROL][2], ov(O.CONFIRM_SLOTS[0])); check(vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] == 0 and vm.g('oso_confirm') == 0 and vm.opened[-1:] == [O.PATROL], '귀환 확인')
     load(); vm.ops(P[O.PATROL][2], ov(pts(4))); check(vm.g('oso_confirm') == 9 and vm.tslots[(T[O.STORE], O.PATROL_SEL_SLOT)] == ids[0] and not vm.removed, '해산 → 확인 패널')
     txts = load(); check(f'party{ids[0]}: 해산합니다.^병력 20명은 사라지고 포로 5명은 요새로 넘어갑니다.' in txts and ov(pts(4)) == -1, f'해산 패널 {txts}')
     vm.ops(P[O.PATROL][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and not vm.removed, '패널 취소')
@@ -2670,10 +2671,14 @@ def boxes(vm):
         if not t:
             continue
         ls = t.split('^'); w = max(map(text_width, ls))
+        if kind == 'create_text_overlay' and sz:          # 글자 크기(OSO_21): 1000이 기본
+            w = w * sz[0] / 1000
         if kind == 'create_game_button_overlay':
             out.append((t, x - 85, x + 85, y, y + 30))
         elif vm.ovflag[k] & O.TF_CENTER:
             out.append((t, x - w / 2, x + w / 2, y - 24 * (len(ls) - 1), y + 24))
+        elif vm.ovflag[k] & 8:          # 오른쪽 정렬(OSO_21)
+            out.append((t, x - w, x, y - 24 * (len(ls) - 1), y + 24))
         else:
             out.append((t, x, x + w, y - 24 * (len(ls) - 1), y + 24))
     return out
@@ -2747,7 +2752,7 @@ def vm_p19_tests(src, out, cfg):
             ys = [at(note)[0][1], 608, *[at(r_)[0][1] for r_ in rows], 432]
             check(col(note) == [RED] and at(note)[0] == (460, 640) and min(x - y for x, y in zip(ys, ys[1:])) >= 28, f'R9 붉은 글씨·간격 {ys} {col(note)}')
         elif not susp:
-            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (568, 529, 490)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
+            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (570, 531, 492)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
         # 편성 조건은 그대로: 정지가 아니고 허용 수 안일 때만 편성 버튼
         vm.run('oso_op_allowed'); check(vm.regs[0] == (0 if susp else n_), f'R9 허용 수 {vm.regs[0]}')
         for k in range(3):
@@ -3040,11 +3045,11 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop', 'oso_ck_back'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS)      # OSO_18·OSO_19·OSO_20 문구는 그 뒤
+    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ)      # OSO_18·OSO_19·OSO_20·OSO_21 문구는 그 뒤
     check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-31 - tl:-23 - tl] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
-    n_ = len(O.OD.SCRIPTS) + 1 + len(O.SE.SCRIPTS)      # OSO_20 oso_ch_gift, 설정 파일이 맨 끝
+    n_ = len(O.OD.SCRIPTS) + 1 + len(O.SE.SCRIPTS) + len(O.GQ.SCRIPTS)      # OSO_20 oso_ch_gift, 설정 파일, OSO_21이 맨 끝
     check(O.NEW_SCRIPTS[-11 - n_:-7 - n_] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'] and O.NEW_SCRIPTS[-7 - n_:-n_] == ['oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import']
-          and O.NEW_SCRIPTS[-n_:] == O.OD.SCRIPTS + ['oso_ch_gift'] + O.SE.SCRIPTS, 'P19 새 스크립트는 목록 끝에만(OSO_18 7개, OSO_19, OSO_20은 그 뒤)')
+          and O.NEW_SCRIPTS[-n_:] == O.OD.SCRIPTS + ['oso_ch_gift'] + O.SE.SCRIPTS + O.GQ.SCRIPTS, 'P19 새 스크립트는 목록 끝에만(OSO_18 7개, OSO_19, OSO_20은 그 뒤)')
 
     # ---- R20 재고 넣기: 옮길 것이 없으면 알림
     items = {c: 101 + c for c in range(5)}; vm.items = {101: (2, 100, 0, 0), 102: (7, 100, 0, 0), 103: (1, 100, 0, 0), 104: (11, 100, O.UIS.ITP_FOOD, 5), 105: (14 + 100, 100, 0, 0), 106: (2, 0, 0, 0)}

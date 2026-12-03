@@ -240,10 +240,12 @@ def _build_main(K):
            *DS.tri(['gt :l15 0', *ic('swords', 340, 600, 20, O.RED)],
                    [*ic('swords', 340, 600, 20, O.MUTED)]),
            *O.card(mesh, place, 50, 240, 440, 346),
-           *O.rule(mesh, place, 58, 559, 424), *O.rule(mesh, place, 58, 536, 424),
+           *O.list_well(mesh, place, None, 500, 7, 40, x=58, w=424, dy=-6),
+           *O.rule(mesh, place, 58, 559, 424),
            *ic('map', 64, 563, 20, O.INK),
            *O.card(mesh, place, 510, 240, 440, 346),
-           *O.rule(mesh, place, 518, 559, 424), *O.rule(mesh, place, 518, 536, 424),
+           *O.list_well(mesh, place, None, 500, 6, 40, x=518, w=424, dy=-6),
+           *O.rule(mesh, place, 518, 559, 424),
            *ic('map', 524, 563, 20, O.INK),
            *O.card(mesh, place, 380, 90, 570, 142),
            *O.rule(mesh, place, 390, 196, 550),
@@ -281,7 +283,7 @@ def _build_main(K):
                  *DS.base(':l0', ':l3'),
                  *DS.tri(['!ge :l0 7', 'assign :l18 :l0', 'assign :l19 0'],
                          ['store_sub :l18 :l0 7', 'assign :l19 460']),
-                 'store_mul :l1 :l18 42', 'store_sub :l2 506 :l1',
+                 'store_mul :l1 :l18 40', 'store_sub :l2 500 :l1',
                  'store_sub :l20 :l2 6', 'store_add :l21 58 :l19',
                  f'create_image_button_overlay reg20 {row_btn} {row_dn}',
                  'position_set_x 1 1194', 'position_set_y 1 1000', 'overlay_set_size reg20 1',
@@ -298,7 +300,7 @@ def _build_main(K):
                  *DS.get(':l23', ':l3', HIST), *DS.get(':l24', ':l3', FDAY),
                  *DS.tri(['gt :l23 0', 'assign reg1 :l24', *row_text('v_day', 4)], [*row_text('v_dash', 4)]),
                  *DS.get(':l25', ':l3', D.HEAL), 'assign reg1 :l25', *row_text('v_num', 5)),
-        *dyn('r_hint', 730, 250, 800, O.TF_CENTER), *O.color(O.MUTED),
+        *dyn('r_hint', 730, 256, 800, O.TF_CENTER), *O.color(O.MUTED),
     ]
 
     # 4. 우하단 읽기 전용 규칙 요약(금지구역 x 20~360, y 85~190 완전 공백) + 하단 바 버튼

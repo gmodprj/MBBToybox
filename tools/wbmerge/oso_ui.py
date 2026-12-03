@@ -8,7 +8,13 @@ import re  # noqa: E402
 
 # A123 화면 장식(2026-12-01): 판·구분선·하단 바·아이콘. mesh_white_plane은 크기 1000 = 20단위. 장식 메시는 글자·버튼보다 먼저 만든다
 INK, INK_LINE, INK_CARD, INK_BAR = 0x0A0502, (0x5A4630, 0x90), (0x2B1D12, 0x1C), (0x2C2418, 0x70)      # 아이콘 색, (색, 불투명도)
+INK_WELL = (0x18120C, 0xD8)       # 어두운 목록 바탕(안 A): 그림자·검은 테 흡수
+INK_WELL_TOP = (0x0C0805, 0xE8)   # 위·왼쪽 음각 그림자 선
+INK_WELL_EDGE = (0x5A4630, 0xA0)  # 아래·오른쪽 테두리 선
+WELL_TEXT = 0xD4C4A8              # 어두운 바탕 위 빈 목록 안내 등 보조 글자색
+WELL_PAD = (6, 6, 6, 8)           # 좌, 우, 위, 아래 여백
 RED, MUTED, GREEN = 0xAA2200, 0x4E3D2C, 0x1D6A2E      # 고른 것·경고, 안내, 충족
+TF_RIGHT = 8
 FOOT = (36, 14, 928, 60)       # 하단 바: 왼쪽 아래 x·y, 너비, 높이. 하단 버튼 줄(y 24)이 이 위에 놓인다
 
 
@@ -36,9 +42,27 @@ def card(mesh, place, x, y, w, h):
     return [*plate(mesh, place, x, y, w, h), *rule(mesh, place, x, y, w), *rule(mesh, place, x, y + h - 2, w)]
 
 
+def list_well(mesh, place, k, y_top, n_rows, pitch=ROW_P, x=None, w=None, dy=ROW_DY, pad=WELL_PAD):
+    """목록 줄 버튼 뒤 어두운 홈(안 A). k='s'|'l'(커스텀 폭은 k=None, x=..., w=..., dy=...).
+    y_top은 맨 윗줄 글자의 y(row/row_button과 동일 기준). row_button·빈 안내 글자보다 먼저 둔다."""
+    rx = ROW_X[k] if x is None else x
+    rw = ROW_WIDTHS[k] if w is None else w
+    pl, pr, pt, pb = pad
+    wx, ww = rx - pl, rw + pl + pr
+    wy = y_top + dy - pitch * (n_rows - 1) - pb
+    wh = pitch * (n_rows - 1) + ROW_H + pt + pb
+    return [
+        *plate(mesh, place, wx, wy, ww, wh, INK_WELL),
+        *plate(mesh, place, wx, wy + wh - 2, ww, 2, INK_WELL_TOP),
+        *plate(mesh, place, wx, wy + 2, 2, wh - 4, INK_WELL_TOP),
+        *plate(mesh, place, wx, wy, ww, 2, INK_WELL_EDGE),
+        *plate(mesh, place, wx + ww - 2, wy + 2, 2, wh - 4, INK_WELL_EDGE),
+    ]
+
+
 # 화면 제목의 아이콘(A124): 모든 화면에 하나. 제목 문구 키 → 이름
 TITLE_ICON = dict(gs_title='force', tr_title='training', sto_title='storage', stk_title='load', pt_title='patrol', op_title='command', rp_title='report', fc_title='warhq',
-                  pm_title='promote', rc_title='recruit', fn_title='finance', ei_title='save')
+                  pm_title='promote', rc_title='recruit', fn_title='finance', ei_title='export_castle')
 
 
 def frame(mesh, place, ic):

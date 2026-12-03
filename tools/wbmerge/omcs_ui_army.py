@@ -57,11 +57,11 @@ def presentations(mesh, place, text, keep, hq):
     # ---- 군대 목록
     me = f'start_presentation {ARMIES}'
     ld = [*head, *reset([UA + k for k in range(ROWS + 6)]), 'call_script omcs_army_list', 'assign :l0 reg0', f'store_add :l1 :l0 {ROWS - 1}', f'val_div :l1 {ROWS}', 'val_max :l1 1', 'val_clamp omcs_al_page 0 :l1',
-          *O.frame(mesh, place, 'army'), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
+          *O.frame(mesh, place, 'army'), *O.card(mesh, place, 50, 616, 900, 54), *O.list_well(mesh, place, 'l', 570, ROWS),
           *O.icon(mesh, place, 'cmd', 214, 27, 36),
           *text('omcs_al_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           *names('omcs_al_flt', 1, 'omcs_al_f', len(A.A_FILTERS)), *text('omcs_al_flt', 66, 632), *tbutton('omcs_ls_next', 236, 632, UA + ROWS, 96), 'assign reg1 :l0', 'store_add reg2 omcs_al_page 1', 'assign reg3 :l1', *text('omcs_al_n', 720, 632),
-          'try_begin', 'eq :l0 0', *text('omcs_al_none', 500, 390, O.TF_CENTER), *O.color(O.MUTED), 'end_try', f'store_mul :l3 omcs_al_page {ROWS}']
+          'try_begin', 'eq :l0 0', *text('omcs_al_none', 500, 390, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try', f'store_mul :l3 omcs_al_page {ROWS}']
     for r in range(ROWS):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', f'val_add :l4 {A.AL_AT}', f'troop_get_slot :l5 {S3} :l4', 'call_script omcs_draft_load :l5', 'call_script omcs_plan :l5 0 0', slot(':l6', A.H), slot(':l7', A.H + 1), 'val_add :l6 :l7', slot(':l8', A.SIZE), slot(':l9', A.D_T),
                'call_script omcs_names :l5', 'call_script omcs_army_state :l5', 'assign reg1 :l8', 'assign reg2 :l9', 'store_mul reg3 :l6 100', 'val_max :l8 1', 'val_div reg3 :l8', *row('omcs_al_row', 'l', 570 - O.ROW_P * r, UA + r, [f'eq :l5 {i_}', 'eq 0 1']), 'end_try']

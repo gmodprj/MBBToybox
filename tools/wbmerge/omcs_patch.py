@@ -225,7 +225,7 @@ def add_features(src, out, N, asm, texts):
             if t[0] != iv or end != len(t):
                 raise PortError(f'{OSO.SETTINGS} 트리거 구조')
             L[k] = f'{iv}  ' + ' '.join(block_tokens(ops + asm(add, 'oso settings'))) + ' '
-        i = next(k for k, x in enumerate(L) if x.split()[:1] == [CH.PRSNT]); c_ld, c_ev = CH.omcs_entry()       # OSO_20 치트 화면의 예산 버튼
+        i = next(k for k, x in enumerate(L) if x.split()[:1] == [CH.PRSNT]); c_ld, c_ev = CH.omcs_entry(mesh)       # OSO_20 치트 화면의 예산 버튼
         for k, iv, add in ((i + 1, '-60.000000', c_ld), (i + 3, '-62.000000', c_ev)):
             t = L[k].split(); ops, end = parse_block(t, 1)
             if t[0] != iv or end != len(t):

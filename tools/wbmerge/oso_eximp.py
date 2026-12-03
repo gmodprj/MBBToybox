@@ -330,7 +330,7 @@ def ei_presentation(mesh, text, place):
           *text('ei_once', 560, 640), *color(MUTED),
           'try_begin', 'eq oso_confirm 0',
           *rule(mesh, place, 50, 626, 900),
-          *card(mesh, place, 50, 452, 900, 168), *card(mesh, place, 50, 372, 900, 72), *card(mesh, place, 50, 118, 900, 246),
+          *card(mesh, place, 40, 450, 920, 172), *list_well(mesh, place, 'l', 548, EI_FILES), *card(mesh, place, 50, 372, 900, 72), *card(mesh, place, 50, 118, 900, 246),
           *text('ei_files', 70, 592)]
     for n in range(1, EI_FILES + 1):
         y = rowy(n); sel = [f'eq :l30 {n}']
@@ -339,7 +339,7 @@ def ei_presentation(mesh, text, place):
                'str_clear 1', 'try_begin', 'gt :l34 0', 'store_faction_of_troop :l35 :l34', 'str_store_faction_name 1 :l35', 'end_try',
                f'troop_get_slot reg3 {S2} {hslot(n, "items")}', f'troop_get_slot reg4 {S2} {hslot(n, "men")}',
                f'troop_get_slot reg5 {S2} {hslot(n, "f1")}', f'troop_get_slot :l36 {S2} {hslot(n, "f2")}', 'val_add reg5 :l36', f'assign reg1 {n}',
-               *row('ei_f_ok', 'l', y, n - 1, sel),
+               *row('ei_f_ok', 'l', y, n - 1, sel), *size(920),
                ELSE, 'eq :l33 2', *row('ei_f_bad', 'l', y, n - 1, sel), ELSE, 'eq :l33 3', *row('ei_f_new', 'l', y, n - 1, sel),
                ELSE, *row('ei_f_none', 'l', y, n - 1, sel), 'end_try']
     ld += [*text('ei_cats', 70, 400)]
@@ -348,11 +348,12 @@ def ei_presentation(mesh, text, place):
                *bit(':l37', ':l31', k), 'overlay_set_val reg20 :l37', *bit(':l38', 'oso_ei_done', k),
                *text(f'ei_c_{c}', cx[k] + 74, 400), 'try_begin', 'eq :l38 1', *color(MUTED), 'end_try']
     ld += [*tbutton('ei_all', 826, 400, 14, 92)]
-    # 미리보기(가져오기 계획). 줄은 위에서부터 차례로(:l40 = 다음 줄 y)
-    nl = lambda q, cond=(): ['try_begin', *cond, *text(q, 70, ':l40'), 'val_sub :l40 30', 'end_try']  # noqa: E731
+    # 미리보기(가져오기 계획). 줄은 위에서부터 차례로(:l40 = 다음 줄 y, 간격 24로 10줄까지 카드 안에 수용)
+    nl = lambda q, cond=(): ['try_begin', *cond, *text(q, 70, ':l40'), *size(880), 'val_sub :l40 24', 'end_try']  # noqa: E731
     rg = lambda reg, k: f'troop_get_slot {reg} {S2} {EI_R + R[k]}'  # noqa: E731
-    ld += ['assign :l40 334', 'assign reg1 :l30',
+    ld += ['assign :l40 338', 'assign reg1 :l30',
            'try_begin', 'eq :l32 0', *nl('ei_pv_head'),
+           'try_begin', 'gt oso_ei_done 0', *text('ei_pv_done', 930, 338, TF_RIGHT), *size(860), *color(MUTED), 'end_try',
            rg(':l41', 'knight'), 'try_begin', 'gt :l41 0', '!eq :l41 :l22', 'store_faction_of_troop :l42 :l41', 'str_store_faction_name 1 :l42', *nl('ei_pv_order'), 'end_try',
            rg(':l43', 'allow'),
            *bit(':l44', ':l43', 0), 'try_begin', 'eq :l44 1', rg('reg1', 'bld'), *nl('ei_pv_bld'), rg(':l45', 'cancel'), *nl('ei_pv_cancel', ['eq :l45 1']), 'end_try',
@@ -360,7 +361,7 @@ def ei_presentation(mesh, text, place):
            *bit(':l44', ':l43', 2), 'try_begin', 'eq :l44 1', rg('reg1', 'same'), rg('reg2', 'mapped'), rg('reg3', 'gover'), *nl('ei_pv_gar'),
            rg('reg1', 'refund'), rg('reg2', 'rgold'), *nl('ei_pv_refund', ['gt reg1 0']), 'end_try',
            *bit(':l44', ':l43', 3), 'try_begin', 'eq :l44 1', rg('reg1', 'funds'), rg('reg2', 'budget'), *nl('ei_pv_fund'), 'end_try',
-           rg('reg1', 'fover'), *nl('ei_pv_fover', ['gt reg1 0']), rg('reg1', 'bad'), *nl('ei_pv_bad', ['gt reg1 0']), *nl('ei_pv_done', ['gt oso_ei_done 0']),
+           rg('reg1', 'fover'), *nl('ei_pv_fover', ['gt reg1 0']), rg('reg1', 'bad'), *nl('ei_pv_bad', ['gt reg1 0']),
            *[x for e in range(1, 6) for x in (ELSE, f'eq :l32 {e}', 'assign reg1 :l30', *nl(f'ei_e{e}'), *color(RED), *(nl('ei_pv_done', ['gt oso_ei_done 0']) if e == 5 else []))],
            'end_try',
            # 상태 줄과 아래 버튼
@@ -368,9 +369,11 @@ def ei_presentation(mesh, text, place):
            'try_begin', 'eq :l46 10', *text('ei_m_out', 500, 86, TF_CENTER), ELSE, 'eq :l46 11', *text('ei_e1', 500, 86, TF_CENTER), *color(RED), ELSE, 'eq :l46 12', *text('ei_m_none', 500, 86, TF_CENTER), *color(RED),
            ELSE, 'eq :l46 20', *text('ei_m_in', 500, 86, TF_CENTER), ELSE, 'gt :l46 20', *text('ei_m_fail', 500, 86, TF_CENTER), *color(RED),
            ELSE, *text('ei_m_help', 500, 86, TF_CENTER), *color(MUTED), 'end_try',
-           *gbutton('ei_out', 260, 24, 20, 190, 42), *gbutton('ei_in', 500, 24, 21, 190, 42), *gbutton('to_hq', 740, 24, 22, 190, 42),
-           ELSE, 'eq oso_confirm 1', *panel(['assign reg1 :l30', *ptext('ei_conf_out'), *ptext('ei_conf_out2', 500, 356)]),
-           ELSE, 'eq oso_confirm 2', *panel(['assign reg1 :l30', *ptext('ei_conf_in'), *ptext('ei_conf_in2', 500, 356)]),
+           *icon(mesh, place, 'save', 132, 27, 36), *gbutton('ei_out', 260, 24, 20, 190, 42),
+           *icon(mesh, place, 'load', 372, 27, 36), *gbutton('ei_in', 500, 24, 21, 190, 42), 'try_begin', '!eq :l32 0', *color(MUTED), 'end_try',
+           *gbutton('to_hq', 740, 24, 22, 190, 42),
+           ELSE, 'eq oso_confirm 1', *panel(['assign reg1 :l30', *ptext('ei_conf_out'), *ptext('ei_conf_out2', 500, 390), *color(RED)]),
+           ELSE, 'eq oso_confirm 2', *panel(['assign reg1 :l30', *ptext('ei_conf_in'), *ptext('ei_conf_in2', 500, 390), *color(RED)]),
            'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
     msg = lambda m: [f'troop_set_slot {S2} {EI_MSG} {m}']  # noqa: E731

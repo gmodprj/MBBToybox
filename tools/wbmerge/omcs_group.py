@@ -164,9 +164,9 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     # ---- 그룹 목록
     go_hq = [f'start_presentation {hq}']
     ld = [*head, *reset([UG + k for k in range(ROWS + 6)]), 'call_script omcs_gr_list 0', 'assign :l0 reg0', *pages(':l0', ROWS),
-          *O.frame(mesh, place, 'group'), *O.card(mesh, place, 50, 616, 900, 54), *O.card(mesh, place, 50, 180, 900, 426),
+          *O.frame(mesh, place, 'group'), *O.card(mesh, place, 50, 616, 900, 54), *O.list_well(mesh, place, 'l', 570, ROWS),
           *O.icon(mesh, place, 'add', 97, 27, 36), *O.icon(mesh, place, 'command', 377, 27, 36),
-          *text('omcs_gl_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 :l0', f'assign reg2 {C.N_GRP}', 'store_add reg3 omcs_gp_page 1', 'assign reg4 :l1', *text('omcs_gl_n', 670, 632), 'try_begin', 'eq :l0 0', *text('omcs_gl_none', 500, 390, O.TF_CENTER), *O.color(O.MUTED), 'end_try']
+          *text('omcs_gl_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 :l0', f'assign reg2 {C.N_GRP}', 'store_add reg3 omcs_gp_page 1', 'assign reg4 :l1', *text('omcs_gl_n', 670, 632), 'try_begin', 'eq :l0 0', *text('omcs_gl_none', 500, 390, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try']
     for r in range(ROWS):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', GL, ':l4'), 'call_script omcs_gr_info :l5', 'assign :l6 reg0', 'assign :l7 reg1', 'call_script omcs_gr_text :l5', 'call_script omcs_gr_name :l5', *C.addr(':l9', ':l5', C.GB, C.GW), *fget(':l10', S3, ':l9', C.G_LEADER), 'val_clamp :l10 0 %d' % C.N_CMD, f'store_add :l11 {C0} :l10', 'str_store_troop_name 2 :l11', 'assign reg1 :l6', 'assign reg2 :l7', *row('omcs_gl_row', 'l', 570 - O.ROW_P * r, UG + r, [':l5' and 'eq 0 1']), 'end_try']
     ld += [*nav(136, UG + ROWS), *text('omcs_gl_hint', 500, 92, O.TF_CENTER), *O.size(850), *O.color(O.MUTED), *keep(UG + ROWS + 5), *gbutton('omcs_gl_new', 220, 24, UG + ROWS + 2, 180, 42), *gbutton('omcs_gl_co', 500, 24, UG + ROWS + 3, 180, 42), *gbutton('omcs_gl_back', 780, 24, UG + ROWS + 4, 185, 42)]
@@ -179,14 +179,14 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     st = UD + MROWS + 11
     gd_icons = ('add', 'remove', 'leader', 'order', 'rally', 'cancel')
     ld = [*head, *reset([UD + k for k in range(MROWS + 12)] + [ok_s, cancel_s]), *gone, *O.frame(mesh, place, 'group'), 'try_begin', 'eq :l30 1', 'eq oso_confirm 0',
-          *O.card(mesh, place, 50, 584, 900, 88), *O.card(mesh, place, 50, 328, 900, 252),
+          *O.card(mesh, place, 50, 584, 900, 88), *O.list_well(mesh, place, 'l', 540, MROWS, 40),
           *[x for k, ic in enumerate(gd_icons) for x in O.icon(mesh, place, ic, 90 + 300 * (k % 3), 249 - 55 * (k // 3), 34)],
           *O.icon(mesh, place, 'clear', 57, 27, 36),
           'call_script omcs_gr_name omcs_gr_sel', *text('omcs_gd_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), *lead(':l10'), 'call_script omcs_names :l10', *text('omcs_gd_lead', 66, 644), 'call_script omcs_gr_info omcs_gr_sel', 'assign :l11 reg2', 'assign reg2 reg1', 'assign reg1 reg0', *text('omcs_gd_size', 520, 616),
           'call_script omcs_gr_bonus :l10', 'store_sub reg2 reg0 100', 'assign reg1 :l11', *text('omcs_gd_own', 520, 588), 'call_script omcs_gr_text omcs_gr_sel', *text('omcs_gd_mis', 66, 616), *text('omcs_gd_state', 66, 588), *O.icon(mesh, place, 'rename', 772, 638, 32), *tbutton('omcs_gd_name', 800, 639, UD + MROWS + 2, 136), 'call_script omcs_gr_list 1', 'assign :l0 reg0', *pages(':l0', MROWS)]
     mrow = lambda q, y, u, sel: ['call_script omcs_names :l5', 'call_script omcs_order_name :l5', 'str_store_string_reg 6 3', 'call_script omcs_army_state :l5', 'str_store_string_reg 3 6', 'call_script omcs_army_ok :l5', 'party_get_num_companions reg1 reg1', 'val_sub reg1 1', *row(q, 'l', y, u, [sel])]  # noqa: E731
     for r in range(MROWS):
-        ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', GM, ':l4'), *mrow('omcs_gd_row', 544 - O.ROW_P * r, UD + r, 'eq :l5 omcs_gr_mem'), 'end_try']
+        ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', GM, ':l4'), *mrow('omcs_gd_row', 540 - 40 * r, UD + r, 'eq :l5 omcs_gr_mem'), 'end_try']
     ld += [*nav(294, UD + MROWS), *text('omcs_gd_hint', 500, 130, O.TF_CENTER), *O.size(850), *O.color(O.MUTED), *keep(st),
            *[x for k, (b, _) in enumerate(BTN[:6]) for x in (*gbutton(f'omcs_gb_{b}', 216 + 300 * (k % 3), 247 - 55 * (k // 3), UD + MROWS + 3 + k, 188, 38), *(O.color(0xA01818) if b == 'stop' else []))],
            *gbutton('omcs_gb_off', 180, 24, UD + MROWS + 9, 180, 42), *O.color(0xA01818),
@@ -207,10 +207,10 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     # ---- 군대 고르기
     back = ['assign omcs_gp_page 0', 'try_begin', 'eq omcs_gr_new 1', me[GROUPS], ELSE, me[GROUP], 'end_try']; st = UP + PROWS + 3
     ld = [*head, *reset([UP + k for k in range(PROWS + 4)]), 'call_script omcs_gr_list 2', 'assign :l0 reg0', *pages(':l0', PROWS),
-          *O.frame(mesh, place, 'add'), *O.card(mesh, place, 50, 632, 900, 38), *O.card(mesh, place, 50, 166, 900, 458),
-          *text('omcs_gp_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 :l0', 'store_add reg2 omcs_gp_page 1', 'assign reg3 :l1', *text('omcs_gp_n', 66, 638), 'try_begin', 'eq :l0 0', *text('omcs_gp_none', 500, 390, O.TF_CENTER), *O.color(O.MUTED), 'end_try']
+          *O.frame(mesh, place, 'add'), *O.card(mesh, place, 50, 632, 900, 38), *O.list_well(mesh, place, 'l', 584, PROWS, 40),
+          *text('omcs_gp_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 :l0', 'store_add reg2 omcs_gp_page 1', 'assign reg3 :l1', *text('omcs_gp_n', 66, 638), 'try_begin', 'eq :l0 0', *text('omcs_gp_none', 500, 390, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try']
     for r in range(PROWS):
-        ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', GM, ':l4'), *mrow('omcs_gp_row', 588 - O.ROW_P * r, UP + r, 'eq 0 1'), 'end_try']
+        ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', GM, ':l4'), *mrow('omcs_gp_row', 584 - 40 * r, UP + r, 'eq 0 1'), 'end_try']
     ld += [*nav(130, UP + PROWS), *text('omcs_gp_hint', 500, 88, O.TF_CENTER), *O.size(850), *O.color(O.MUTED), *keep(st), *gbutton('omcs_gp_back', 500, 24, UP + PROWS + 2, 170, 42)]
     ev = ['store_trigger_param_1 :l0', *[x for r in range(PROWS) for x in on(UP + r, ['!eq :l2 -1', f'store_mul :l3 omcs_gp_page {PROWS}', f'val_add :l3 {r}', *A.at(':l4', GM, ':l3'), 'try_begin', 'eq omcs_gr_new 1', 'call_script omcs_gr_make :l4', 'assign :l6 reg0', 'assign :l7 reg1', 'try_begin', 'eq :l6 0', 'assign omcs_gr_sel :l7', 'assign omcs_gr_back 0', 'end_try', ELSE, 'call_script omcs_gr_add omcs_gr_sel :l4', 'assign :l6 reg0', 'end_try',
                                                                                                 'try_begin', 'eq :l6 0', 'assign omcs_gp_page 0', 'assign omcs_gr_mem -1', 'assign oso_confirm 0', me[GROUP], ELSE, *why(':l6', st), 'end_try'])], *turn(UP + PROWS, GPICK), *on(UP + PROWS + 2, back)]
@@ -238,10 +238,10 @@ def presentations(mesh, place, text, keep, hq, armies, army):
     # ---- 군사 회의
     st = UC + 7; go = ['assign omcs_gp_page 0', me[GROUPS]]
     ld = [*head, *reset([UC + k for k in range(8)]),
-          *O.frame(mesh, place, 'command'), *O.card(mesh, place, 50, 548, 900, 120), *O.card(mesh, place, 50, 344, 900, 192), *O.card(mesh, place, 50, 244, 900, 86),
+          *O.frame(mesh, place, 'command'), *O.card(mesh, place, 50, 548, 900, 120), *O.list_well(mesh, place, 'l', 484, 3, 50), *O.card(mesh, place, 50, 244, 900, 86),
           *O.icon(mesh, place, 'order', 222, 27, 36),
           *text('omcs_co_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'call_script omcs_summary', f'troop_get_slot reg1 {S3} {C.SUM + 1}', f'troop_get_slot reg2 {S3} {C.SUM + 2}', f'troop_get_slot reg3 {S3} {C.SUM + 5}', *text('omcs_co_sum', 66, 632), 'call_script omcs_gr_list 2', 'assign :l0 reg0', 'call_script omcs_gr_list 0', 'assign :l1 reg0', 'assign reg1 :l1', 'assign reg2 :l0', *text('omcs_co_grp', 66, 596), 'call_script omcs_council', 'assign :l2 reg0', 'assign :l3 reg1', 'assign reg1 :l3', *text('omcs_co_op', 66, 560),
-          'try_begin', 'eq :l3 0', *text('omcs_co_none', 500, 430, O.TF_CENTER), *O.color(O.MUTED), ELSE, 'eq :l2 0', *text('omcs_co_no', 500, 430, O.TF_CENTER), *O.color(O.MUTED), 'end_try']
+          'try_begin', 'eq :l3 0', *text('omcs_co_none', 500, 448, O.TF_CENTER), *O.color(O.WELL_TEXT), ELSE, 'eq :l2 0', *text('omcs_co_no', 500, 448, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try']
     for r in range(3):
         ld += ['try_begin', f'gt :l2 {r}', f'troop_get_slot :l4 {S3} {CP + CPW * r}', f'troop_get_slot :l5 {S3} {CP + CPW * r + 1}', f'troop_get_slot :l6 {S3} {CP + CPW * r + 2}', f'troop_get_slot :l7 {S3} {CP + CPW * r + 3}', f'store_add :l8 {C0} :l7', *[x for c in (C.CMD_SIEGE, C.CMD_DEFEND, C.CMD_ATTACK) for x in ('try_begin', f'eq :l4 {c}', 'str_store_troop_name 1 :l8', 'str_store_party_name 2 :l5', 'assign reg1 :l6', *row(f'omcs_co_{c}', 'l', 484 - 50 * r, UC + r, [f'eq omcs_co_sel {r}']), 'end_try')], 'end_try']
     ld += ['try_begin', 'gt :l1 0', 'val_clamp omcs_co_grp 0 :l1', *A.at(':l9', GL, 'omcs_co_grp'), 'call_script omcs_gr_power :l9', 'assign :l10 reg0', 'call_script omcs_gr_name :l9', 'assign reg1 :l10', *text('omcs_co_to', 66, 276), *tbutton('omcs_ls_next', 620, 276, UC + 3, 96), ELSE, *text('omcs_co_nogrp', 66, 276), 'end_try', *text('omcs_co_hint', 500, 130, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(st), *gbutton('omcs_co_go', 340, 24, UC + 4, 170, 42), *gbutton('omcs_co_back', 660, 24, UC + 5, 170, 42)]
