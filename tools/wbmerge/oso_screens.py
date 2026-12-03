@@ -389,9 +389,9 @@ def p11_presentation(cfg, mesh, text, place, keep):
     ld += [*f_(F_ANCHOR, ':l42'), 'str_store_string 3 qstr_oso_op_fac_none', 'try_begin', 'gt :l42 0', 'str_store_party_name 3 :l42', 'end_try',
            'try_begin', 'eq :l41 4', *f_(F_XC, ':l42'), 'try_begin', 'gt :l42 0', 'str_store_party_name 3 :l42', 'end_try',
            *f_(F_XDAYS, ':l53'), 'assign reg1 :l53', *f_(F_XEND, ':l54'), 'try_begin', 'gt :l54 0', 'store_current_hours :l55', 'val_sub :l54 :l55', 'val_add :l54 23', 'val_div :l54 24', 'val_max :l54 0',
-           'assign reg1 :l54', 'end_try', *text('op_xrow', 70, 274), *tbutton('op_next', 800, 274, sl(18), 130),
+           'assign reg1 :l54', 'end_try', *text('op_xrow', 70, 274), *tbutton('op_pick', 800, 274, sl(18), 130),      # OSO_22 목록에서 고르기
            *text('op_xdays', 70, 230), 'create_number_box_overlay reg20 1 61', *place(348, 230), *keep(sl(19)), 'overlay_set_val reg20 :l53', ELSE,
-           *text('op_anchor', 70, 274), *tbutton('op_next', 800, 274, sl(11), 130), 'end_try',
+           *text('op_anchor', 70, 274), *tbutton('op_pick', 800, 274, sl(11), 130), 'end_try',
            'try_begin', 'eq :l41 1', *f_(F_FAC, ':l43'), 'str_store_string 4 qstr_oso_op_fac_none', 'try_begin', 'gt :l43 0', 'str_store_faction_name 4 :l43', 'end_try',
            *text('op_fac', 70, 230), *tbutton('op_next', 800, 230, sl(12), 130), 'end_try',
            *text('op_note', 70, 190), *size(920), *color(MUTED),
@@ -419,13 +419,6 @@ def p11_presentation(cfg, mesh, text, place, keep):
     rn = ['try_begin', 'key_clicked 1',
           'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
     live = [*f_(F_PARTY, ':l44'), 'try_begin', 'gt :l44 0', *setf(F_TARGET, 0), 'call_script oso_op_set_ai :l30', 'end_try']
-    # 기준 거점 다음: 요새에서 지금 거점보다 먼(같으면 번호가 큰) 거점 중 가장 가까운 것, 없으면 가장 가까운 것
-    nxt_anchor = [*f_(F_ANCHOR, ':l42'), f'store_distance_to_party_from_party :l46 :l42 {SH}', 'assign :l47 -1', 'assign :l48 1000000',
-                  f'try_for_range :l49 {c0} {c1}', f'store_distance_to_party_from_party :l50 :l49 {SH}',
-                  'assign :l51 0', 'try_begin', 'gt :l50 :l46', 'assign :l51 1', ELSE, 'eq :l50 :l46', 'gt :l49 :l42', 'assign :l51 1', 'end_try',
-                  'eq :l51 1', '!ge :l50 :l48', 'assign :l48 :l50', 'assign :l47 :l49', 'end_try',
-                  'try_begin', 'eq :l47 -1', f'try_for_range :l49 {c0} {c1}', f'store_distance_to_party_from_party :l50 :l49 {SH}',
-                  '!ge :l50 :l48', 'assign :l48 :l50', 'assign :l47 :l49', 'end_try', 'end_try', *setf(F_ANCHOR, ':l47')]
     # 추적 세력 다음: 지금 번호보다 큰 적대 세력, 없으면 처음부터
     nxt_fac = [*f_(F_FAC, ':l43'), 'call_script oso_op_faction', 'assign :l52 reg0', 'assign :l53 0',
                'try_for_range :l54 1 fac_noble_refugees', 'eq :l53 0', 'gt :l54 :l43', '!eq :l54 :l52', 'store_relation :l55 :l52 :l54', '!ge :l55 0',
@@ -439,9 +432,9 @@ def p11_presentation(cfg, mesh, text, place, keep):
           *on(sl(5), [*setf(F_RET, ':l1')]),
           *on(sl(6), [*setf(F_RADIUS, ':l1'), *live]),
           *[x for m in range(4) for x in on(sl(7 + m), [*setf(F_MISSION, m), *setf(F_XEND, 0), *live, me])],
-          *on(sl(17), ['call_script oso_op_xset :l30 0', *live, me]), *on(sl(18), ['call_script oso_op_xset :l30 1', *live, me]),
+          *on(sl(17), ['call_script oso_op_xset :l30 0', *live, me]), *on(sl(18), [*f_(F_XC, ':l42'), 'call_script oso_pick_open 2 :l42']),      # OSO_22
           *on(sl(19), [*setf(F_XDAYS, ':l1'), 'call_script oso_op_xset :l30 0', *live, me]),
-          *on(sl(11), [*nxt_anchor, *live, me]), *on(sl(12), [*nxt_fac, *live, me]),
+          *on(sl(11), [*f_(F_ANCHOR, ':l42'), 'call_script oso_pick_open 1 :l42']), *on(sl(12), [*nxt_fac, *live, me]),      # OSO_22: 기준 거점은 목록에서 고르기
           *on(sl(13), ['call_script oso_op_form :l30', me]),
           *on(sl(14), [*setf(F_STATE, ST_REFILL), 'call_script oso_op_set_ai :l30', 'store_add reg1 :l30 1', 'display_message qstr_oso_op_returning 4474111', me]),
           *on(sl(15), ['assign oso_confirm 10', me]),

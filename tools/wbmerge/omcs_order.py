@@ -14,6 +14,8 @@ LORD_PARTY, ACCOMPANY = 13, 11                    # 원본 파티 종류(영주 
 NEAR, ATTACK_DIST = 3, 40
 RADII = [5, 10, 15, 20]
 OD_N, OD_AT, OD_KEY, OD_MAX = 899, 900, 970, 60   # store_3: 목표 목록
+OD_OWN = 1035                  # store_3: 목표 소유 필터(OSO_22: 0 전체, 1 우리 나라, 2 내 영지, 3 다른 나라)
+OWNS_ = ['전체', '우리 나라', '내 영지', '다른 나라']
 KINDS_ = ['전체', '도시', '성', '마을']
 VARS = ['omcs_od_cmd', 'omcs_od_kind', 'omcs_od_page', 'omcs_od_sel', 'omcs_od_rad']
 JOIN_SCRIPT = 'let_nearby_parties_join_current_battle'
@@ -115,6 +117,9 @@ def scripts():
         'try_begin', f'is_between omcs_od_cmd {C.CMD_MOVE} {C.CMD_DEFEND + 1}',
         f'try_for_range :l3 {tc[0]} {tc[1]}', 'assign :l4 3', 'try_begin', f'!ge :l3 {CASTLE_FROM}', 'assign :l4 1', ELSE, f'!ge :l3 {O.VILLAGE_FROM}', 'assign :l4 2', 'end_try',
         'assign :l5 1', 'try_begin', 'gt omcs_od_kind 0', '!eq omcs_od_kind :l4', 'assign :l5 0', 'end_try',
+        # 소유 필터(OSO_22): :l13 2 내 영지, 1 우리 나라(군대 세력), 0 다른 나라
+        f'troop_get_slot :l12 {S3} {OD_OWN}', 'assign :l13 0', 'try_begin', f'party_slot_eq :l3 {O.LORD_SLOT} trp_player', 'assign :l13 2', ELSE, 'store_faction_of_party :l6 :l3', 'eq :l6 :l2', 'assign :l13 1', 'end_try',
+        'try_begin', 'eq :l12 1', '!ge :l13 1', 'assign :l5 0', ELSE, 'eq :l12 2', '!eq :l13 2', 'assign :l5 0', ELSE, 'eq :l12 3', '!eq :l13 0', 'assign :l5 0', 'end_try',
         'try_begin', f'eq omcs_od_cmd {C.CMD_DEFEND}', 'store_faction_of_party :l6 :l3', '!eq :l6 :l2', 'store_relation :l7 :l2 :l6', '!ge :l7 1', 'assign :l5 0', 'end_try',
         'eq :l5 1', 'store_distance_to_party_from_party :l8 :l1 :l3', 'call_script omcs_od_add :l3 :l8', 'end_try',
         ELSE, f'is_between omcs_od_cmd {C.CMD_SIEGE} {C.CMD_JOIN + 1}', f'try_for_range :l3 {tc[0]} {O.VILLAGE_FROM}', 'call_script omcs_sg_ok :l1 omcs_od_cmd :l3', 'eq reg0 1', 'store_distance_to_party_from_party :l8 :l1 :l3', 'call_script omcs_od_add :l3 :l8', 'end_try',

@@ -21,6 +21,8 @@ sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
 import test_oso as TO  # noqa: E402
 import test_oso_orders as TT  # noqa: E402
 import test_oso_gmq as TG  # noqa: E402
+import test_oso_pick as TPK  # noqa: E402
+import oso_pick as PK  # noqa: E402
 import oso_patch as O  # noqa: E402
 import oso_gmq as GQ  # noqa: E402
 import oso_orders as OD  # noqa: E402
@@ -85,7 +87,12 @@ def main():
                 vm.fslots[(f, 72)] = 7; vm.s(O.REBUILD_VAR, 42)
             vm.tslots[(S3, GQ.SEL)] = sel; vm.tslots[(S3, GQ.CONFIRM)] = confirm; vm.tslots[(S3, GQ.PAGE)] = sel // GQ.PER_PAGE
 
-        cases = [('gmq_stage0', GQ.PRSNT, lambda: gq(0)), ('gmq_stage0_other', GQ.PRSNT, lambda: gq(0, sel=12)),
+        def pk(purpose, own=0):
+            T_, P_, pl, *_ = TPK.setup(vm); vm.tslots[(T_[PK.P], PK.PURPOSE)] = purpose; vm.tslots[(T_[PK.P], PK.OWN)] = own
+            vm.tslots[(T_[PK.P], PK.SEL)] = pl('p_town_1' if purpose == 1 else 'p_town_2')
+
+        cases = [('pick_anchor', PK.PRSNT, lambda: pk(1)), ('pick_anchor_all', PK.PRSNT, lambda: pk(1, 1)), ('pick_exp', PK.PRSNT, lambda: pk(2)),
+                 ('gmq_stage0', GQ.PRSNT, lambda: gq(0)), ('gmq_stage0_other', GQ.PRSNT, lambda: gq(0, sel=12)),
                  ('gmq_nomember', GQ.PRSNT, lambda: gq(0, member=0)), ('gmq_stage3', GQ.PRSNT, lambda: gq(3)),
                  ('gmq_stage6', GQ.PRSNT, lambda: gq(6)), ('gmq_confirm_step', GQ.PRSNT, lambda: gq(2, confirm=GQ.CF_STEP)),
                  ('gmq_confirm_reset', GQ.PRSNT, lambda: gq(2, confirm=GQ.CF_RESET)), ('gmq_confirm_join', GQ.PRSNT, lambda: gq(0, sel=3, confirm=GQ.CF_JOIN))]

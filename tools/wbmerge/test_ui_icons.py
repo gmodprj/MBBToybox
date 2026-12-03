@@ -27,6 +27,7 @@ NEED = {
 }
 ALL = ui_icons.NAMES + ui_icons.NAMES_OD
 mesh = [x.split()[0] for x in read_lines(os.path.join(M, 'meshes.txt')) if x.startswith('mesh_')]
+BRANCH_TITLE = {'prsnt_oso_pick', 'prsnt_omcs_target'}      # OSO_22: 용도·명령에 따라 제목 아이콘
 L = read_lines(os.path.join(M, 'presentations.txt')); bad, used, n = [], set(), 0
 OP = lambda o: o[0] & 0x3FFFFFFF  # noqa: E731
 for k, x in enumerate(L):
@@ -41,15 +42,15 @@ for k, x in enumerate(L):
         elif OP(o) == OPC['overlay_set_position'] and cur:
             icons.append((cur, at.get(OPC['position_set_x']), at.get(OPC['position_set_y']))); cur = None
     name = x.split()[0]; title = [i for i in icons if i[2] == 682]; have = [i[0] for i in icons if i[2] != 682]; used |= {i[0] for i in icons}
-    if len(title) != 1:
+    if len(title) != 1 and not (name in BRANCH_TITLE and title):      # 상태별로 제목 아이콘 하나를 고르는 화면(분기마다 하나, 실행 때 하나)
         bad.append(f'{name}: 제목 아이콘 {len(title)}개')
     miss = [w for w in NEED.get(name, '').split() if w not in have]
     if miss:
         bad.append(f'{name}: 빠진 아이콘 {miss}')
     if any(i[0] not in ALL for i in icons):
         bad.append(f'{name}: 없는 아이콘')
-if n != 56:   # 2026-12-02 OSO_18 prsnt_oso_eximp 51 -> 52, OSO_19 prsnt_oso_orders 52 -> 53, OSO_20 prsnt_oso_cheat·prsnt_oso_sets 53 -> 55, OSO_21 prsnt_oso_gmq 55 -> 56
-    bad.append(f'화면 수 {n} != 56')
+if n != 57:   # OSO_22 prsnt_oso_pick 56 -> 57. 2026-12-02 OSO_18 prsnt_oso_eximp 51 -> 52, OSO_19 prsnt_oso_orders 52 -> 53, OSO_20 prsnt_oso_cheat·prsnt_oso_sets 53 -> 55, OSO_21 prsnt_oso_gmq 55 -> 56
+    bad.append(f'화면 수 {n} != 57')
 print('\n'.join('  실패: ' + b for b in bad)); print(f'화면 {n}개, 쓴 그림 {len(used)}/{len(ALL)}, 안 쓴 것 {sorted(set(ALL) - used)}')
 if set(ALL) - used:
     bad.append(f'안 쓴 그림 {sorted(set(ALL) - used)}')

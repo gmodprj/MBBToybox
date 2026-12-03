@@ -38,6 +38,7 @@ import oso_eximp as EI  # noqa: E402
 import oso_orders as OD  # noqa: E402
 import oso_cheat as CH  # noqa: E402
 import oso_gmq as GQ  # noqa: E402
+import oso_pick as PK  # noqa: E402
 import oso_sets as SE  # noqa: E402
 
 
@@ -79,7 +80,7 @@ def build(src, out, cfg, layout=None):
     N = load_names(out)
     cats = OD.categories(out, N, dict(KINDS))          # OSO_19 장비 갈래(문구는 빠른 문자열을 쓰기 전에)
     texts += OD.cat_texts(OD.cat_labels(src, cats))
-    texts += CH.TEXTS_CH + SE.TEXTS_SETS + GQ.TEXTS_GQ       # OSO_20 치트, 설정 파일, OSO_21 관계·퀘스트
+    texts += CH.TEXTS_CH + SE.TEXTS_SETS + GQ.TEXTS_GQ + PK.TEXTS_PK       # OSO_20 치트, 설정 파일, OSO_21 관계·퀘스트, OSO_22 거점 고르기
     if any(x in N['script'] for x in NEW_SCRIPTS) or any(x in N['trp'] for x in STORES) or any(v.startswith('oso_') for v in N['var']):
         raise PortError('이미 OSO가 적용된 입력이다')
     need = [('menu', MENU), ('script', 'game_start'), ('script', 'wse_savegame_loaded'), ('script', 'get_knighthood_order_info'),
@@ -199,6 +200,7 @@ def build(src, out, cfg, layout=None):
     CH.oso_hooks(bodies)       # OSO_20 치트(od_hooks 뒤)
     bodies.update(SE.scripts(P))       # OSO_20 설정 파일
     bodies.update(GQ.scripts())        # OSO_21 기사단 관계와 기사단장 퀘스트
+    bodies.update(PK.scripts())        # OSO_22 순찰대 거점 고르기
     bodies['oso_open_omcs'] = ['str_store_string 0 qstr_oso_no_omcs', 'assign reg0 1']      # reg0 0 열림, 1 못 엶(사유 s0)
     # 상점 열기: UIS 진입 인자(분류 고정·할인)를 넣고 상점 화면. UIS가 없으면 이 분기가 실패해 reg0 = 3(상점 없음)
     sh_ = bodies['oso_open_shop']; k_ = sh_.index('@UIS_OPEN')
@@ -448,8 +450,9 @@ def build(src, out, cfg, layout=None):
     chp = CH.presentation(mesh, text, place, keep)
     sep = SE.presentation(mesh, text, place, keep)
     gqp = GQ.presentation(mesh, text, place)
+    pkp = PK.presentation(mesh, text, place)
     for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm),
-                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp), (CHEAT, chp), (SETS, sep), (GMQ, gqp)):
+                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp), (CHEAT, chp), (SETS, sep), (GMQ, gqp), (PICK, pkp)):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)
