@@ -198,7 +198,7 @@ def presentations(mesh, place, text, keep, hq, armies, army):
            'del': [*need, 'try_begin', 'eq :l6 0', 'call_script omcs_gr_del omcs_gr_mem', 'assign omcs_gr_mem -1', me[GROUP], ELSE, *why(':l6', st), 'end_try'],
            'lead': [*need, 'try_begin', 'eq :l6 0', 'call_script omcs_gr_lead omcs_gr_sel omcs_gr_mem', me[GROUP], ELSE, *why(':l6', st), 'end_try'],
            'order': [me[GORDER]],
-           'rally': [*C.addr(':l7', 'omcs_gr_sel', C.GB, C.GW), *fget(':l8', S3, ':l7', G_RALLY), 'try_begin', 'gt :l8 0', 'call_script omcs_gr_rally omcs_gr_sel -1', f'display_message qstr_oso_omcs_gd_norally {A.MG}', me[GROUP], ELSE, *lead('omcs_sel'), f'assign omcs_od_cmd {C.CMD_MOVE}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', 'assign omcs_od_kind 0', 'assign omcs_gr_mode 2', f'start_presentation {TARGET}', 'end_try'],
+           'rally': [*C.addr(':l7', 'omcs_gr_sel', C.GB, C.GW), *fget(':l8', S3, ':l7', G_RALLY), 'try_begin', 'gt :l8 0', 'call_script omcs_gr_rally omcs_gr_sel -1', f'display_message qstr_oso_omcs_gd_norally {A.MG}', me[GROUP], ELSE, *lead('omcs_sel'), f'assign omcs_od_cmd {C.CMD_MOVE}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', 'assign omcs_od_kind 0', f'troop_set_slot {S3} {D.OD_OWN} 0', 'assign omcs_gr_mode 2', f'start_presentation {TARGET}', 'end_try'],
            'stop': [*C.addr(':l7', 'omcs_gr_sel', C.GB, C.GW), *fget(':l8', S3, ':l7', G_CMD), 'try_begin', 'gt :l8 0', 'call_script omcs_gr_stop omcs_gr_sel', name1, f'display_message qstr_oso_omcs_gd_stopped {A.MG}', me[GROUP], ELSE, *bad(16, st), 'end_try'],
            'off': [f'assign oso_confirm {CF_OFF}', me[GROUP]], 'back': leave}
     ev = ['store_trigger_param_1 :l0', 'try_begin', 'eq oso_confirm 0', *[x for r in range(MROWS) for x in on(UD + r, ['!eq :l2 -1', f'store_mul :l3 omcs_gp_page {MROWS}', f'val_add :l3 {r}', *A.at('omcs_gr_mem', GM, ':l3'), me[GROUP]])], *turn(UD + MROWS, GROUP), *on(UD + MROWS + 2, ['!eq :l2 -1', 'call_script omcs_gr_rename omcs_gr_sel', me[GROUP]]), *[x for k, (b, _) in enumerate(BTN) for x in on(UD + MROWS + 3 + k, ['!eq :l2 -1', *act[b]])],
@@ -230,7 +230,7 @@ def presentations(mesh, place, text, keep, hq, armies, army):
         if n == 0:
             a = [me[GROUP]]
         elif n in range(2, 8):
-            a = ['call_script omcs_mode', 'assign :l7 reg0', 'assign :l6 0', *(['try_begin', f'!eq :l7 {C.MODE_KING}', 'assign :l6 8', 'end_try'] if n == 6 else ['try_begin', f'gt :l7 {C.MODE_VASSAL}', 'assign :l6 9', 'end_try'] if n == 7 else []), 'try_begin', '!eq :l6 0', *why(':l6', st), ELSE, *lead('omcs_sel'), f'assign omcs_od_cmd {n}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', 'assign omcs_od_kind 0', 'assign omcs_gr_mode 1', f'start_presentation {TARGET}', 'end_try']
+            a = ['call_script omcs_mode', 'assign :l7 reg0', 'assign :l6 0', *(['try_begin', f'!eq :l7 {C.MODE_KING}', 'assign :l6 8', 'end_try'] if n == 6 else ['try_begin', f'gt :l7 {C.MODE_VASSAL}', 'assign :l6 9', 'end_try'] if n == 7 else []), 'try_begin', '!eq :l6 0', *why(':l6', st), ELSE, *lead('omcs_sel'), f'assign omcs_od_cmd {n}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', 'assign omcs_od_kind 0', f'troop_set_slot {S3} {D.OD_OWN} 0', 'assign omcs_gr_mode 1', f'start_presentation {TARGET}', 'end_try']
         else:
             a = [f'call_script omcs_gr_order omcs_gr_sel {n} 0 0', 'assign :l6 reg0', 'try_begin', 'eq :l6 0', *say(n), ELSE, *why(':l6', st), 'end_try']
         ev += on(UE + k, ['!eq :l2 -1', *a])
