@@ -17,7 +17,8 @@ NAMES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin
          'cmd', 'army', 'order', 'group', 'lord', 'budget', 'tree', 'workshop', 'promote', 'recruit', 'check', 'settings', 'preset', 'help', 'equip', 'siege',
          'follow', 'move', 'compass', 'defend', 'attack', 'ladder', 'join', 'home', 'idle', 'reinforce', 'retreat', 'auto', 'cancel', 'add', 'remove', 'leader',
          'rally', 'edit', 'rename', 'active', 'copy', 'reset', 'clear', 'link', 'unlink', 'root', 'stats', 'preview', 'checklist', 'save', 'load', 'loyal']
-NAMES_OD = ['cko', 'improve', 'gender', 'noble', 'switch_order', 'cheat']      # OSO_20(sheet6.jpg 4x4 앞 6칸, Antigravity CLI, 2026-12-03)
+NAMES_OD = ['cko', 'improve', 'gender', 'noble', 'switch_order', 'cheat',
+            'grandmaster', 'quest', 'quest_step', 'relation', 'rebuild', 'export_castle']      # OSO_20(sheet6.jpg) + OSO_21(sheet7.jpg)
 CELL, COLS, ROWS = 128, 8, 8
 W, H = 70, 100
 TEX, MAT, INK = 'ic_ui', 'ic_ui', (42, 26, 14)

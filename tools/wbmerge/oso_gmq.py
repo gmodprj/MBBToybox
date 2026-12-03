@@ -33,19 +33,19 @@ REL_STEPS = (-10, -1, 1, 10)
 PTS_STEP = 50
 Q = GM_QUEST
 K0, K_END, D0 = 'trp_dragon_knight', 'trp_player_knight', 'trp_dragon_drake'
-CF_STEP, CF_RESET, CF_JOIN, CF_LEAVE = 1, 2, 3, 4
+CF_STEP, CF_RESET, CF_JOIN, CF_LEAVE, CF_FIN = 1, 2, 3, 4, 5
 OPEN_SLOT = 50                           # 치트 화면(trp_oso_store_1 화면 슬롯)의 이 화면 버튼: 치트 40~48, OMCS 예산 49
 SCRIPTS = ['oso_gq_rel', 'oso_gq_pts', 'oso_gq_rank', 'oso_gq_join', 'oso_gq_leave', 'oso_gq_step', 'oso_gq_reset', 'oso_gq_rebuild']
 STAGES = ['퀘스트 없음', '회관에서 기사와 이야기', '술집 여행자에게 묻기', '기사에게 보고', '뱀 요새 공격', '점령 보고', '기사단장(완료)']
 TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사단 관계와 기사단장 퀘스트'),
             ('gq_page', '{reg1}/{reg2}쪽'), ('gq_prev', '이전'), ('gq_next', '다음'),
-            ('gq_row_name', '{!}{s1}'), ('gq_row_info', '관계 {reg1}, 계급 {reg2}'),
+            ('gq_row_name', '{!}{s1}'), ('gq_row_info', '관계 {reg1} / {reg2}급'),
             ('gq_name', '{!}{s1}'), ('gq_member', '소속 기사단'), ('gq_nomember', '소속 아님'),
             ('gq_rel', '관계 {reg1}'), *[(f'gq_rel{i}', f'{d:+d}') for i, d in enumerate(REL_STEPS)],
             ('gq_rank', '계급 {s2} ({reg1})'), ('gq_none', '없음'), ('gq_rank_dn', '-1'), ('gq_rank_up', '+1'),
-            ('gq_pts', '계급 점수 {reg1}, 다음 계급 {reg2}'), ('gq_pts_max', '계급 점수 {reg1}'), ('gq_pts_dn', f'-{PTS_STEP}'), ('gq_pts_up', f'+{PTS_STEP}'),
+            ('gq_pts', '계급 점수 {reg1} (다음까지 {reg2})'), ('gq_pts_max', '계급 점수 {reg1}'), ('gq_pts_dn', f'-{PTS_STEP}'), ('gq_pts_up', f'+{PTS_STEP}'),
             ('gq_chap', '지부 거점 {reg1}곳'), ('gq_join', '소속으로 정하기'), ('gq_leave', '소속 해제'),
-            ('gq_lock', '퀘스트가 있으면 소속을 바꿀 수 없음'), ('gq_rel_note', '관계가 0보다 낮으면 소속 기사단이 제명함'),
+            ('gq_lock', '퀘스트 진행 중: 소속 변경 불가'), ('gq_rel_note', '관계가 0보다 낮으면 소속 기사단이 제명함'),
             ('gq_q_head', '기사단장 퀘스트(게임 전체에 하나)'),
             ('gq_stage', '{reg1}/6단계: {s3}'), *[(f'gq_st{i}', t) for i, t in enumerate(STAGES)],
             ('gq_giver', '맡긴 기사단: {s4}'), ('gq_giver0', '맡긴 기사단: 없음'),
@@ -54,7 +54,7 @@ TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사�
             ('gq_need', '다음 단계는 소속 기사단이 있어야 함'),
             ('gq_step', '다음 단계로'), ('gq_reset', '처음으로'), ('gq_fin', '재건 끝내기'), ('gq_back', '돌아가기'),
             ('gq_cf_step', '기사단장 퀘스트를 {reg1}단계로 진행합니다: {s3}'), ('gq_cf_step2', '대화와 전투 없이 그 단계의 결과만 적용합니다'),
-            ('gq_cf_reset', '기사단장 퀘스트를 처음(0단계)으로 되돌립니다'), ('gq_cf_reset2', '퀘스트 기록이 지워지고, 요새 위치는 그대로입니다'),
+            ('gq_cf_reset', '기사단장 퀘스트를 처음(0단계)으로 되돌립니다'), ('gq_cf_reset2', '진행 중인 퀘스트가 취소되고 0단계로 돌아갑니다'),
             ('gq_cf_join', '{s1}을 소속 기사단으로 정합니다'), ('gq_cf_join2', '원본 가입 시험과 관계 변화는 없습니다'),
             ('gq_cf_leave', '소속 기사단에서 나옵니다'), ('gq_cf_leave2', '원본 탈퇴의 명예와 관계 감소는 없습니다'),
             ('gq_m_rel', '{s1} 관계 {reg1} -> {reg2}'), ('gq_m_pts', '{s1} 계급 점수 {reg1} -> {reg2}'), ('gq_m_rank', '{s1} 계급 {reg1} -> {reg2}'),
@@ -63,9 +63,20 @@ TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사�
             ('gq_m_busy', '기사단장 퀘스트가 진행 중이거나 끝나 소속을 바꿀 수 없습니다'),
             ('gq_m_step', '기사단장 퀘스트 {reg1}단계: {s3}'), ('gq_m_nomem', '소속 기사단이 없어 진행할 수 없습니다'),
             ('gq_m_reset', '기사단장 퀘스트를 처음으로 되돌렸습니다'), ('gq_m_noreset', '5단계부터는 되돌릴 수 없습니다'),
-            ('gq_m_fin', '요새 재건을 끝냈습니다')]
+            ('gq_m_fin', '요새 재건을 끝냈습니다'),
+            ('gq_list_head', '기사단 목록'), ('gq_row_name_mem', '* {s1}'), ('gq_mem_legend', '* 표시: 현재 소속 기사단'),
+            ('gq_top_mem', '현재 소속: {s7}'), ('gq_top_mem0', '현재 소속: 없음'), ('gq_top_q', '퀘스트 {reg1}/6단계: {s3}'),
+            ('gq_rank_gm', '기사단장 계급 고정'), ('gq_lock_done', '기사단장 완료: 소속 변경 불가'),
+            ('gq_target_same', '현재 소속(진행 대상): {s7}'), ('gq_target_diff', '진행 대상(소속): {s7} (선택과 다름)'),
+            ('gq_target_none', '현재 소속 기사단: 없음'), ('gq_next_st', '다음({reg2}단계): {s8}'),
+            ('gq_next_s4_same', '다음(5단계): {s7} 점령'), ('gq_next_s4_diff', '다음(5단계): {s7} 점령 (선택과 다름)'),
+            ('gq_all_done', '퀘스트와 요새 재건이 모두 끝났습니다.'),
+            ('gq_cf_step_mem', '현재 소속 기사단: {s7}'), ('gq_cf_step_diff', '진행 기사단(현재 소속): {s7} (고른 기사단과 다름)'),
+            ('gq_cf_step_nomem', '현재 소속 기사단: 없음'),
+            ('gq_cf_reset2_s4', '진행 기록이 지워지고 요새가 다시 숨겨집니다'),
+            ('gq_cf_fin', '요새 재건을 즉시 끝냅니다 ({reg1}일 남음)'), ('gq_cf_fin2', '장면이 완공 상태로 바뀌며 되돌릴 수 없습니다')]
 TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_GQ})
-TITLE_ICON['gq_title'] = 'cheat'
+TITLE_ICON['gq_title'] = 'grandmaster'
 MSG = 4474111
 TF_RIGHT = 8
 RANK_PTS = 71                            # 세력 슬롯: 계급 점수
@@ -172,71 +183,118 @@ def presentation(mesh, text, place):
           f'troop_get_slot :l30 {S3} {SEL}', f'val_clamp :l30 0 {N_ORD}', f'troop_get_slot :l31 {S3} {PAGE}', f'val_clamp :l31 0 {(N_ORD - 1) // PER_PAGE + 1}',
           f'troop_get_slot :l32 {S3} {CONFIRM}', f'quest_get_slot :l33 {Q} 11', 'val_clamp :l33 0 7', f'troop_get_slot :l34 trp_player {SLOT_ORDER}',
           f'store_add :l35 {K0} :l30', 'store_faction_of_troop :l36 :l35',
+          'assign :l25 0', 'try_begin', f'is_between :l34 {K0} {K_END}', 'store_faction_of_troop :l26 :l34', 'str_store_faction_name 7 :l26', 'assign :l25 1', 'end_try',
           'try_begin', 'eq :l32 0',
+          # 상단 요약 띠: 현재 소속 기사단과 퀘스트 단계 상시 표시
+          'try_begin', 'eq :l25 1', *text('gq_top_mem', 60, 648), *size(920), *color(GREEN),
+          ELSE, *text('gq_top_mem0', 60, 648), *size(920), *color(MUTED), 'end_try',
+          'assign reg1 :l33', *stage_text(3, ':l33'), *text('gq_top_q', 940, 648, TF_RIGHT), *size(920),
+          'try_begin', 'eq :l33 6', *color(GREEN), ELSE, 'gt :l33 0', *color(RED), ELSE, *color(MUTED), 'end_try',
+          *rule(mesh, place, 50, 636, 900),
           # 왼쪽: 기사단 목록(쪽 넘김)
-          *card(mesh, place, 44, 214, 392, 426),
-          f'store_add reg1 :l31 1', f'assign reg2 {(N_ORD - 1) // PER_PAGE + 1}', *text('gq_page', 60, 604), *color(MUTED), *size(900),
-          'try_begin', 'gt :l31 0', *tbutton('gq_prev', 236, 604, 1, 84), 'end_try',
-          'try_begin', f'!ge :l31 {(N_ORD - 1) // PER_PAGE}', *tbutton('gq_next', 336, 604, 2, 84), 'end_try',
-          *rule(mesh, place, 56, 588, 368)]
+          *card(mesh, place, 50, 204, 375, 422),
+          *text('gq_list_head', 64, 590), *color(MUTED), *size(900),
+          'store_add reg1 :l31 1', f'assign reg2 {(N_ORD - 1) // PER_PAGE + 1}', *text('gq_page', 172, 590), *color(MUTED), *size(900),
+          'try_begin', 'gt :l31 0', *tbutton('gq_prev', 242, 590, 1, 80), 'end_try',
+          'try_begin', f'!ge :l31 {(N_ORD - 1) // PER_PAGE}', *tbutton('gq_next', 330, 590, 2, 80), 'end_try',
+          *rule(mesh, place, 60, 578, 355)]
     for i in range(PER_PAGE):
-        y = 556 - 34 * i
+        y = 540 - 36 * i
         ld += [f'store_mul :l37 :l31 {PER_PAGE}', f'val_add :l37 {i}', 'try_begin', f'!ge :l37 {N_ORD}',
                f'store_add :l38 {K0} :l37', 'store_faction_of_troop :l39 :l38', 'str_store_faction_name 1 :l39',
                'store_relation reg1 :l39 fac_player_supporters_faction', f'faction_get_slot reg2 :l39 {SLOT_RANK}',
                *row_button(mesh, place, 's', y, ['eq :l30 :l37']), *keep3(10 + i),
-               *text('gq_row_name', 68, y), *size(850), 'try_begin', 'eq :l30 :l37', f'overlay_set_color reg20 {ROW_SEL}', ELSE, 'eq :l34 :l38', f'overlay_set_color reg20 {GREEN}', 'end_try',      # 소속 기사단은 초록
-               *text('gq_row_info', 404, y, TF_RIGHT), *size(800),
+               'try_begin', 'eq :l34 :l38', *text('gq_row_name_mem', 88, y), ELSE, *text('gq_row_name', 88, y), 'end_try', *size(840),
+               'try_begin', 'eq :l30 :l37', f'overlay_set_color reg20 {ROW_SEL}', ELSE, 'eq :l34 :l38', f'overlay_set_color reg20 {GREEN}', 'end_try',      # 소속 기사단은 초록
+               *text('gq_row_info', 387, y, TF_RIGHT), *size(800),
                'try_begin', 'eq :l30 :l37', f'overlay_set_color reg20 {ROW_SEL}', ELSE, 'eq :l34 :l38', f'overlay_set_color reg20 {GREEN}', 'end_try',
                'end_try']
+    # 왼쪽 아래 범례(알림 구역 위쪽, 버튼 없음)
+    ld += [*text('gq_mem_legend', 54, 152), *size(850), *color(MUTED)]
     # 오른쪽 위: 고른 기사단
-    x0, xb = 470, 936           # 글자 왼쪽, 버튼 줄 오른쪽 끝
-    bw = 70
-    bx = lambda k, n: xb - (n - k) * (bw + 6)  # noqa: E731     (n개 버튼 중 k번째의 왼쪽 끝)
-    ld += [*card(mesh, place, 452, 374, 504, 266),
-           'str_store_faction_name 1 :l36', *text('gq_name', x0, 604), *size(1100),
-           'try_begin', 'eq :l34 :l35', *text('gq_member', xb, 606, TF_RIGHT), *color(GREEN), ELSE, *text('gq_nomember', xb, 606, TF_RIGHT), *color(MUTED), 'end_try', *size(900),
-           *rule(mesh, place, 466, 590, 476),
-           'store_relation reg1 :l36 fac_player_supporters_faction', *text('gq_rel', x0, 556), *size(950),
-           *[x for k in range(len(REL_STEPS)) for x in tbutton(f'gq_rel{k}', bx(k, 4), 556, 20 + k, bw)],
+    x0, xb = 462, 930           # 글자 왼쪽, 버튼 줄 오른쪽 끝
+    bw = 68
+    bx = lambda k, n: xb - (n - k) * bw - (n - 1 - k) * 6  # noqa: E731     (n개 버튼 중 k번째의 왼쪽 끝)
+    ld += [*card(mesh, place, 442, 374, 508, 252),
+           *icon(mesh, place, 'order', x0, 586, 30),
+           'str_store_faction_name 1 :l36', *text('gq_name', 490, 590), *size(1050),
+           'try_begin', 'eq :l34 :l35', *text('gq_member', xb, 592, TF_RIGHT), *color(GREEN), ELSE, *text('gq_nomember', xb, 592, TF_RIGHT), *color(MUTED), 'end_try', *size(900),
+           *rule(mesh, place, x0, 578, 468),
+           *icon(mesh, place, 'relation', x0, 536, 28),
+           'store_relation reg1 :l36 fac_player_supporters_faction', 'assign :l24 reg1', *text('gq_rel', 488, 540), *size(950),
+           'try_begin', '!ge :l24 0', *color(RED), ELSE, 'ge :l24 10', *color(GREEN), 'end_try',
+           *[x for k in range(len(REL_STEPS)) for x in tbutton(f'gq_rel{k}', bx(k, 4), 540, 20 + k, bw)],
            f'faction_get_slot reg1 :l36 {SLOT_RANK}', 'store_sub :l29 reg1 1', 'val_clamp :l29 0 7', 'val_add :l29 str_order_rank_1', 'str_store_string 2 :l29',
            'try_begin', 'eq reg1 0', 'str_store_string 2 qstr_oso_gq_none', 'end_try',
-           *text('gq_rank', x0, 516), *size(950),
-           'try_begin', '!ge reg1 7', *tbutton('gq_rank_dn', bx(2, 4), 516, 24, bw), *tbutton('gq_rank_up', bx(3, 4), 516, 25, bw), 'end_try',
+           *text('gq_rank', x0, 498), *size(950),
+           'try_begin', '!ge reg1 7', *tbutton('gq_rank_dn', bx(2, 4), 498, 24, bw), *tbutton('gq_rank_up', bx(3, 4), 498, 25, bw),
+           ELSE, *text('gq_rank_gm', xb, 498, TF_RIGHT), *size(860), *color(MUTED), 'end_try',
            f'faction_get_slot reg1 :l36 {RANK_PTS}', 'assign reg2 -1',
            *[x for b in (300, 220, 150, 100, 60, 30) for x in ('try_begin', f'!ge reg1 {b}', f'store_sub reg2 {b} reg1', 'end_try')],
-           'try_begin', 'ge reg2 0', *text('gq_pts', x0, 476), ELSE, *text('gq_pts_max', x0, 476), 'end_try', *size(950),
-           *tbutton('gq_pts_dn', bx(2, 4), 476, 26, bw), *tbutton('gq_pts_up', bx(3, 4), 476, 27, bw),
+           'try_begin', 'ge reg2 0', *text('gq_pts', x0, 456), ELSE, *text('gq_pts_max', x0, 456), 'end_try', *size(920),
+           *tbutton('gq_pts_dn', bx(2, 4), 456, 26, bw), *tbutton('gq_pts_up', bx(3, 4), 456, 27, bw),
            'assign reg1 0', f'try_for_range :l29 {CENTERS[0]} {VILLAGE_FROM}', 'party_slot_eq :l29 289 :l35', 'val_add reg1 1', 'end_try',
-           *text('gq_chap', x0, 436), *size(950),
+           *text('gq_chap', x0, 416), *size(920),
            'try_begin', 'eq :l33 0',
-           'try_begin', 'eq :l34 :l35', *gbutton('gq_leave', 846, 424, 28, 180, 38), ELSE, *gbutton('gq_join', 846, 424, 28, 180, 38), 'end_try',
-           ELSE, *text('gq_lock', xb, 436, TF_RIGHT), *size(850), *color(MUTED), 'end_try',
-           *text('gq_rel_note', x0, 392), *size(850), *color(MUTED),
+           'try_begin', 'eq :l34 :l35', *gbutton('gq_leave', 840, 406, 28, 180, 38), *color(RED), ELSE, *gbutton('gq_join', 840, 406, 28, 180, 38), 'end_try',
+           ELSE, 'eq :l33 6', *text('gq_lock_done', xb, 416, TF_RIGHT), *size(840), *color(MUTED),
+           ELSE, *text('gq_lock', xb, 416, TF_RIGHT), *size(840), *color(MUTED), 'end_try',
+           *text('gq_rel_note', x0, 378), *size(840),
+           'try_begin', 'eq :l34 :l35', '!ge :l24 0', *color(RED), ELSE, *color(MUTED), 'end_try',
            # 오른쪽 아래: 기사단장 퀘스트
-           *card(mesh, place, 452, 96, 504, 268),
-           *text('gq_q_head', x0, 330), *size(950), *rule(mesh, place, 466, 318, 476),
+           *card(mesh, place, 442, 96, 508, 266),
+           *icon(mesh, place, 'quest', x0, 324, 30),
+           *text('gq_q_head', 490, 328), *size(950), *rule(mesh, place, x0, 316, 468),
            'assign reg1 :l33', *stage_text(3, ':l33'), *text('gq_stage', x0, 286), *size(950),
+           'try_begin', 'eq :l33 6', *color(GREEN), 'end_try',
            f'quest_get_slot :l29 {Q} 6',
-           'try_begin', 'ge :l33 1', f'is_between :l29 {K0} {K_END}', 'store_faction_of_troop :l28 :l29', 'str_store_faction_name 4 :l28', *text('gq_giver', x0, 252),
-           ELSE, *text('gq_giver0', x0, 252), 'end_try', *size(900),
-           'try_begin', 'ge :l33 1', f'quest_get_slot :l29 {Q} 12', f'is_between :l29 {CENTERS[0]} {CENTERS[1]}', 'str_store_party_name 5 :l29',
-           'try_begin', 'ge :l33 3', f'quest_get_slot :l28 {Q} 1', f'is_between :l28 {CENTERS[0]} {CENTERS[1]}', 'str_store_party_name 6 :l28', *text('gq_where', x0, 218),
-           ELSE, *text('gq_where1', x0, 218), 'end_try', *size(900), 'end_try',
-           'try_begin', 'eq :l33 6', f'assign reg1 {REBUILD_VAR}', 'try_begin', 'gt reg1 0', *text('gq_rebuild', x0, 184), ELSE, *text('gq_rebuilt', x0, 184), 'end_try', *size(900), 'end_try',
-           # 버튼 줄: 쓸 수 있는 것만 보인다
+           'try_begin', 'eq :l33 0',
+           'try_begin', 'eq :l25 1', 'eq :l34 :l35', *text('gq_target_same', x0, 256), *size(900), *color(GREEN),
+           ELSE, 'eq :l25 1', *text('gq_target_diff', x0, 256), *size(840), *color(RED),
+           ELSE, *text('gq_target_none', x0, 256), *size(900), *color(RED), 'end_try',
+           ELSE,
+           'try_begin', f'is_between :l29 {K0} {K_END}', 'store_faction_of_troop :l28 :l29', 'str_store_faction_name 4 :l28', *text('gq_giver', x0, 256),
+           ELSE, *text('gq_giver0', x0, 256), 'end_try', *size(900),
+           'end_try',
            'try_begin', '!ge :l33 6',
-           'assign :l27 0', 'try_begin', f'is_between :l34 {K0} {K_END}', 'assign :l27 1', ELSE, 'is_between :l33 1 4', 'assign :l27 1', ELSE, 'eq :l33 5', 'assign :l27 1', 'end_try',
-           'try_begin', 'eq :l27 0', *text('gq_need', x0, 130), *size(850), *color(MUTED),
-           ELSE, *gbutton('gq_step', 548, 116, 30, 150, 40), 'end_try', 'end_try',
-           'try_begin', 'is_between :l33 1 5', *gbutton('gq_reset', 704, 116, 31, 150, 40), 'end_try',
-           'try_begin', 'eq :l33 6', f'gt {REBUILD_VAR} 0', *gbutton('gq_fin', 860, 116, 32, 150, 40), 'end_try',
+           'try_begin', 'eq :l33 4', 'eq :l25 1', 'eq :l34 :l35', *text('gq_next_s4_same', x0, 226), *size(880), *color(GREEN),
+           ELSE, 'eq :l33 4', 'eq :l25 1', *text('gq_next_s4_diff', x0, 226), *size(840), *color(RED),
+           ELSE, 'store_add reg2 :l33 1', *stage_text(8, 'reg2'), *text('gq_next_st', x0, 226), *size(880), *color(MUTED), 'end_try',
+           ELSE, f'assign reg1 {REBUILD_VAR}', 'try_begin', 'gt reg1 0', *text('gq_rebuild', x0, 226), *size(900),
+           ELSE, *text('gq_rebuilt', x0, 226), *size(900), *color(GREEN), 'end_try', 'end_try',
+           'try_begin', 'eq :l33 0', *text('gq_giver0', x0, 196), *size(880), *color(MUTED),
+           ELSE, f'quest_get_slot :l29 {Q} 12', f'is_between :l29 {CENTERS[0]} {CENTERS[1]}', 'str_store_party_name 5 :l29',
+           'try_begin', 'ge :l33 3', f'quest_get_slot :l28 {Q} 1', f'is_between :l28 {CENTERS[0]} {CENTERS[1]}', 'str_store_party_name 6 :l28', *text('gq_where', x0, 196),
+           ELSE, *text('gq_where1', x0, 196), 'end_try', *size(880), *color(MUTED), 'end_try',
+           *rule(mesh, place, x0, 174, 468),
+           # 버튼 줄: 동적 중앙 배치(1버튼/2버튼), 아이콘·경고색
+           'assign :l27 0', 'try_begin', 'eq :l25 1', 'assign :l27 1', ELSE, 'is_between :l33 1 4', 'assign :l27 1', ELSE, 'eq :l33 5', 'assign :l27 1', 'end_try',
+           'try_begin', 'is_between :l33 1 5',
+           'try_begin', 'eq :l27 1',
+           *icon(mesh, place, 'quest_step', 476, 117, 34), *gbutton('gq_step', 596, 114, 30, 176, 42),
+           *icon(mesh, place, 'reset', 696, 117, 34, RED), *gbutton('gq_reset', 816, 114, 31, 176, 42), *color(RED),
+           ELSE,
+           *text('gq_need', x0, 126), *size(800), *color(RED),
+           *icon(mesh, place, 'reset', 736, 117, 34, RED), *gbutton('gq_reset', 848, 114, 31, 164, 42), *color(RED), 'end_try',
+           ELSE, '!ge :l33 6',
+           'try_begin', 'eq :l27 0', *text('gq_need', 696, 126, TF_CENTER), *size(880), *color(RED),
+           ELSE, *icon(mesh, place, 'quest_step', 569, 117, 34), *gbutton('gq_step', 696, 114, 30, 190, 42), 'end_try',
+           ELSE,
+           'try_begin', f'gt {REBUILD_VAR} 0', *icon(mesh, place, 'rebuild', 569, 117, 34), *gbutton('gq_fin', 696, 114, 32, 190, 42),
+           ELSE, *text('gq_all_done', 696, 126, TF_CENTER), *size(900), *color(GREEN), 'end_try', 'end_try',
            *gbutton('gq_back', 500, 24, 33, 190, 42),
            ELSE,
            # 확인 패널
-           *panel(['try_begin', f'eq :l32 {CF_STEP}', 'store_add reg1 :l33 1', *stage_text(3, 'reg1'), *ptext('gq_cf_step'), *ptext('gq_cf_step2', 500, POPUP_TEXT_Y - 40),
-                   ELSE, f'eq :l32 {CF_RESET}', *ptext('gq_cf_reset'), *ptext('gq_cf_reset2', 500, POPUP_TEXT_Y - 40), *color(RED),
+           *panel(['try_begin', f'eq :l32 {CF_STEP}', 'store_add reg1 :l33 1', *stage_text(3, 'reg1'),
+                   *ptext('gq_cf_step', 500, 446), *size(920),
+                   'try_begin', 'eq :l25 1', 'eq :l34 :l35', *ptext('gq_cf_step_mem', 500, 404), *size(920), *color(GREEN),
+                   ELSE, 'eq :l25 1', *ptext('gq_cf_step_diff', 500, 404), *size(920), *color(RED),
+                   ELSE, *ptext('gq_cf_step_nomem', 500, 404), *size(920), *color(MUTED), 'end_try',
+                   *ptext('gq_cf_step2', 500, 362), *size(900), *color(MUTED),
+                   ELSE, f'eq :l32 {CF_RESET}', *ptext('gq_cf_reset'),
+                   'try_begin', 'eq :l33 4', *ptext('gq_cf_reset2_s4', 500, POPUP_TEXT_Y - 40), ELSE, *ptext('gq_cf_reset2', 500, POPUP_TEXT_Y - 40), 'end_try', *color(RED),
                    ELSE, f'eq :l32 {CF_JOIN}', 'str_store_faction_name 1 :l36', *ptext('gq_cf_join'), *ptext('gq_cf_join2', 500, POPUP_TEXT_Y - 40),
+                   ELSE, f'eq :l32 {CF_FIN}', f'assign reg1 {REBUILD_VAR}', *ptext('gq_cf_fin'), *ptext('gq_cf_fin2', 500, POPUP_TEXT_Y - 40), *color(RED),
                    ELSE, *ptext('gq_cf_leave'), *ptext('gq_cf_leave2', 500, POPUP_TEXT_Y - 40), *color(RED), 'end_try']),
            'end_try']
     run = ['try_begin', 'key_clicked 1', f'troop_get_slot :l0 {S3} {CONFIRM}',
@@ -252,19 +310,21 @@ def presentation(mesh, text, place):
           *on3(26, [f'call_script oso_gq_pts :l36 -{PTS_STEP}', me]), *on3(27, [f'call_script oso_gq_pts :l36 {PTS_STEP}', me]),
           *on3(28, ['try_begin', f'troop_slot_eq trp_player {SLOT_ORDER} :l35', *st(CONFIRM, CF_LEAVE), ELSE, *st(CONFIRM, CF_JOIN), 'end_try', me]),
           *on3(30, [*st(CONFIRM, CF_STEP), me]), *on3(31, [*st(CONFIRM, CF_RESET), me]),
-          *on3(32, ['call_script oso_gq_rebuild', me]), *on3(33, [back]),
+          *on3(32, [*st(CONFIRM, CF_FIN), me]), *on3(33, [back]),
           *on3(ok_s, [*st(CONFIRM, 0),
                       'try_begin', f'eq :l32 {CF_STEP}', 'call_script oso_gq_step',
                       ELSE, f'eq :l32 {CF_RESET}', 'call_script oso_gq_reset',
                       ELSE, f'eq :l32 {CF_JOIN}', 'call_script oso_gq_join :l35',
+                      ELSE, f'eq :l32 {CF_FIN}', 'call_script oso_gq_rebuild',
                       ELSE, f'eq :l32 {CF_LEAVE}', 'call_script oso_gq_leave', 'end_try', me]),
           *on3(cancel_s, [*st(CONFIRM, 0), me])]
     return ld, run, ev
 
 
-def cheat_button(gbutton):
+def cheat_button(gbutton, mesh=None, place=None):
     """치트 화면의 이 화면 버튼: (불러오기 끝에 더할 연산, 이벤트 끝에 더할 연산). 들어갈 때 확인 대기를 비운다."""
-    from oso_cheat import BTN_Y
-    ld = [*gbutton('gq_open', 500, BTN_Y, OPEN_SLOT, 240, 42)]
+    from oso_cheat import BTN_Y, BTN_W
+    ic = icon(mesh, place, 'grandmaster', 354, BTN_Y + 3, 32) if mesh is not None and place is not None else []
+    ld = [*ic, *gbutton('gq_open', 500, BTN_Y, OPEN_SLOT, BTN_W, 42)]
     ev = [f'troop_get_slot :l2 {STORE} {UI_SLOT + OPEN_SLOT}', 'try_begin', 'eq :l0 :l2', f'troop_set_slot {S3} {CONFIRM} 0', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev

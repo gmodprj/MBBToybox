@@ -9,6 +9,7 @@ import re  # noqa: E402
 # A123 화면 장식(2026-12-01): 판·구분선·하단 바·아이콘. mesh_white_plane은 크기 1000 = 20단위. 장식 메시는 글자·버튼보다 먼저 만든다
 INK, INK_LINE, INK_CARD, INK_BAR = 0x0A0502, (0x5A4630, 0x90), (0x2B1D12, 0x1C), (0x2C2418, 0x70)      # 아이콘 색, (색, 불투명도)
 RED, MUTED, GREEN = 0xAA2200, 0x4E3D2C, 0x1D6A2E      # 고른 것·경고, 안내, 충족
+TF_RIGHT = 8
 FOOT = (36, 14, 928, 60)       # 하단 바: 왼쪽 아래 x·y, 너비, 높이. 하단 버튼 줄(y 24)이 이 위에 놓인다
 
 
@@ -38,7 +39,7 @@ def card(mesh, place, x, y, w, h):
 
 # 화면 제목의 아이콘(A124): 모든 화면에 하나. 제목 문구 키 → 이름
 TITLE_ICON = dict(gs_title='force', tr_title='training', sto_title='storage', stk_title='load', pt_title='patrol', op_title='command', rp_title='report', fc_title='warhq',
-                  pm_title='promote', rc_title='recruit', fn_title='finance', ei_title='save')
+                  pm_title='promote', rc_title='recruit', fn_title='finance', ei_title='export_castle')
 
 
 def frame(mesh, place, ic):

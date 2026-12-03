@@ -720,7 +720,7 @@ def vm_tests(out):
         check(w in texts, f'본부 문구 없음: {w}')
     ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
     # 대분류(A79): 분류 5개 + 고른 분류의 기능만. 적어 둔 표와 비교
-    table = [('병력', ['모집소', '승급소', '주둔군', '훈련', '기사단']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대'])]
+    table = [('병력', ['모집소', '승급소', '주둔군', '훈련', '기사단 관리']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대'])]
     for c, (nm, items) in enumerate(table):
         vm.opened = []; vm.ops(P[O.HQ][2], ov(22 + c))
         if len(items) == 1:
@@ -1678,11 +1678,12 @@ def vm_p8_tests(out, cfg):
     setup(patrols=()); txts = load(); check('순찰 중인 관리인 순찰대가 없습니다.' in txts and '관리인 순찰대 0/3개 (새 순찰대는 요새 관리인과 대화해 만듭니다)' in txts, f'순찰대 없음 {txts}')
     ids = setup([(20, {bandit: 5}, 3, 9), (15, {}, 1, 9)]); vm.parties[ids[1]]['slots'][O.PATROL_TARGET_SLOT] = 0; txts = load()
     nm0, nm1, tn = f'party{ids[0]}' if ids[0] >= base else '', f'party{ids[1]}', vm.N['p'][town]
-    check(f'party{ids[0]}: 병력 20명, 포로 5명, {tn} 주변 순찰 중' in txts and f'{nm1}: 병력 15명, 포로 0명, 요새로 귀환 중 (도착하면 해산)' in txts
+    check(f'party{ids[0]}: 병력 20명, 포로 5명' in txts and f'{tn} 주변 순찰 중' in txts and f'{nm1}: 병력 15명, 포로 0명' in txts and '요새로 귀환 중 (도착하면 해산)' in txts      # 2줄 카드(OSO_21)
           and '관리인 순찰대 2/3개 (새 순찰대는 요새 관리인과 대화해 만듭니다)' in txts, f'순찰대 줄 {txts}')
     check(ov(pts(1)) != -1 and ov(pts(2)) == -1 and ov(pts(4)) != -1 and ov(pts(5)) != -1, '귀환 버튼은 귀환 중이 아닐 때만')
-    vm.parties[ids[0]]['beh'] = 1; txts = load(); check(f'party{ids[0]}: 병력 20명, 포로 5명, {tn}에 포로 인계하러 이동 중' in txts, '포로 인계 이동 상태')
-    vm.ops(P[O.PATROL][2], ov(pts(1))); check(vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] == 0 and vm.opened[-1:] == [O.PATROL], '귀환 버튼')
+    vm.parties[ids[0]]['beh'] = 1; txts = load(); check(f'{tn}에 포로 인계하러 이동 중' in txts, '포로 인계 이동 상태')
+    vm.ops(P[O.PATROL][2], ov(pts(1))); check(vm.g('oso_confirm') == 16 and vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] != 0, '귀환 → 확인 패널(OSO_21)')
+    load(); vm.ops(P[O.PATROL][2], ov(O.CONFIRM_SLOTS[0])); check(vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] == 0 and vm.g('oso_confirm') == 0 and vm.opened[-1:] == [O.PATROL], '귀환 확인')
     load(); vm.ops(P[O.PATROL][2], ov(pts(4))); check(vm.g('oso_confirm') == 9 and vm.tslots[(T[O.STORE], O.PATROL_SEL_SLOT)] == ids[0] and not vm.removed, '해산 → 확인 패널')
     txts = load(); check(f'party{ids[0]}: 해산합니다.^병력 20명은 사라지고 포로 5명은 요새로 넘어갑니다.' in txts and ov(pts(4)) == -1, f'해산 패널 {txts}')
     vm.ops(P[O.PATROL][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and not vm.removed, '패널 취소')

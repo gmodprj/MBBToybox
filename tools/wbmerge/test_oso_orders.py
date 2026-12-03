@@ -134,7 +134,7 @@ def vm_tests(out):
     check(any(x[0] == N['itm'].index(O.GEM) for (t, _), x in vm.inv.items() if t == T['trp_player']), '취소하면 보석을 돌려줌')
     world(vm); vm.s('player_honor', 0); vm.gems = 0; vm.run('oso_build_start', ix); check(vm.regs[0] == 0 and vm.g('oso_build_fac') == 0, '조건 없으면 못 지음')
     world(vm, cko=1); vm.run('oso_fac_info', ix); check(vm.regs[0] == 1 and vm.regs[4] == 1, '지은 뒤에는 조건 검사 없음')
-    vm.run('oso_fac_effect', ix, 1); check('개인 기사단 모집' in vm.strs.get(4, '') and '명예 30' in vm.strs.get(4, ''), f'효과 {vm.strs.get(4)}')
+    vm.run('oso_fac_effect', ix, 1); check('개인 기사단 모집' in vm.strs.get(4, ''), f'효과 {vm.strs.get(4)}')
     # 원본 계열: 왕국 문화로
     kf = F.index('fac_kingdom_1'); world(vm, cko=1); vm.s('players_kingdom', kf)
     got = {}
@@ -232,7 +232,7 @@ def screen_tests(out):
     # 본부 병력 분류
     HQ = PR[O.HQ]; world(vm); TO.hq_cat(vm, [k for k, _ in O.FEATURES].index('orders')); load(HQ)
     bt = [o[1] for o in vm.overlays.values() if o[0] == 'create_game_button_overlay']
-    check(all(x in bt for x in ('모집소', '승급소', '주둔군', '훈련', '기사단')) and not TO.overlaps(vm), f'본부 {bt} {TO.overlaps(vm)}')
+    check(all(x in bt for x in ('모집소', '승급소', '주둔군', '훈련', '기사단 관리')) and not TO.overlaps(vm), f'본부 {bt} {TO.overlaps(vm)}')
     vm.opened = []; vm.ops(HQ[2], vm.tslots[(T[O.STORE], O.UI_SLOT + [k for k, _ in O.FEATURES].index('orders'))]); check(vm.opened == [O.ORDERS], '본부 → 기사단 화면')
     # 시설 화면 13줄
     FC = PR[O.FACILITY]; world(vm); vm.s('oso_fc_sel', O.FACILITIES.index('cko') + 1); tx = load(FC)

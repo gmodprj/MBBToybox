@@ -332,9 +332,9 @@ def build(src, out, cfg, layout=None):
     cat_ic = {'force': 'force', 'build': 'workshop', 'money': 'finance', 'supplies': 'storage', 'scout': 'patrol', 'war': 'cmd'}
     feat_ic = {'recruit': 'recruit', 'promote': 'promote', 'garrison': 'army', 'training': 'training', 'facility': 'workshop',
                'finance': 'finance', 'report': 'report', 'storage': 'storage', 'stable': 'stable', 'supply': 'supply',
-               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'save', 'orders': 'order'}
-    fsp = lambda n_: 216 if n_ <= 4 else 178  # noqa: E731  OSO_19: 병력 분류는 버튼 5개
-    fw = lambda n_: 194 if n_ <= 4 else 168  # noqa: E731
+               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'export_castle', 'orders': 'order'}
+    fsp = lambda n_: 224 if n_ <= 3 else 216 if n_ == 4 else 178  # noqa: E731  OSO_19: 병력 분류는 버튼 5개
+    fw = lambda n_: 204 if n_ <= 3 else 194 if n_ == 4 else 168  # noqa: E731
     fx = lambda n_, j_: 500 - fsp(n_) * (n_ - 1) // 2 + fsp(n_) * j_  # noqa: E731
     hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *DONE_CHECK,
           'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
@@ -359,14 +359,14 @@ def build(src, out, cfg, layout=None):
           'assign reg1 oso_funds', *text('hq_funds', 70, 604),
           f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1',
           *text('hq_garrison', 560, 604),
-          'str_store_troop_name 2 :l10', 'str_store_troop_name 3 :l11', *text('hq_troops', 70, 552),
-          'str_store_troop_name 4 :l13', 'str_store_troop_name 5 :l14', *text('hq_convert', 70, 520),
+          'str_store_troop_name 2 :l10', 'str_store_troop_name 3 :l11', *text('hq_troops', 70, 552), *size(920),
+          'str_store_troop_name 4 :l13', 'str_store_troop_name 5 :l14', *text('hq_convert', 70, 520), *size(920),
           'try_begin', 'gt oso_build_fac 0',
           *[x for i, f in enumerate(FACILITIES, 1) for x in ('try_begin', f'eq oso_build_fac {i}', f'str_store_string 1 qstr_oso_fn_{f}', 'end_try')],
           'assign reg1 oso_build_lv', 'store_current_hours :l3', 'store_sub reg2 oso_build_done :l3', 'val_max reg2 0', *text('hq_build', 70, 488),
           ELSE, *text('hq_build_none', 70, 488), 'end_try',
           'store_num_parties_of_template :l2 pt_stronghold_patrol', 'assign reg1 :l2', f'assign reg2 {cfg["patrol_max"]}',
-          *text('hq_patrol', 640, 552),
+          *text('hq_patrol', 560, 552),
           'try_begin', 'eq oso_suspended 0', *text('hq_ok', 560, 488), ELSE, *text('hq_suspended', 560, 488), *color(RED), 'end_try']
     # P15 대분류 5개(A79) + 군사 지휘 + 고른 분류의 기능 버튼
     hqb = lambda q_, c_, s_: gbutton(q_, cat_x[c_], 382, s_, 136, 40)  # noqa: E731
@@ -406,20 +406,21 @@ def build(src, out, cfg, layout=None):
     # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
     st_load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
                *frame(mesh, place, 'settings'),
-               *card(mesh, place, 60, 170, 880, 450),       # OSO_20: 아래쪽 설정 파일·치트 버튼까지
-               *rule(mesh, place, 90, 462, 820),
-               *icon(mesh, place, 'settings', 100, 558, 36),
-               *icon(mesh, place, 'settings', 357, 403, 36),
+               *card(mesh, place, 50, 170, 900, 450),       # OSO_20: 아래쪽 설정 파일·치트 버튼까지
+               *rule(mesh, place, 70, 462, 860),
+               *icon(mesh, place, 'check', 100, 558, 36),
+               *icon(mesh, place, 'stats', 357, 395, 36),
                *text('set_title', 500, 690, TF_CENTER | TF_OUTLINE),
                f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(144, 566), *keep(30),
                'store_sub :l0 1 oso_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
                *text('set_on', 180, 562),
                *text('set_note', 100, 520), *size(900), *color(MUTED),
                *text('set_note2', 100, 484), *size(900), *color(MUTED),      # P20(A94)
-               *gbutton('set_cfg', 500, 400, 32, 220, 42),
+               *gbutton('set_cfg', 500, 392, 32, 220, 42),      # 설정 버튼 4개 62 간격: 392·330(군사 지휘, 17단계)·268·206
+               *text('set_cfg_desc', 632, 401), *size(860), *color(MUTED),
                *gbutton('set_done', 500, 24, 31, 190, 42)]
-    ch_ld, ch_ev = CH.settings_button(mesh, place, gbutton)       # OSO_20 치트 버튼
-    se_ld, se_ev = SE.settings_button(mesh, place, gbutton)       # OSO_20 설정 파일 버튼
+    ch_ld, ch_ev = CH.settings_button(mesh, place, gbutton, text)       # OSO_20 치트 버튼
+    se_ld, se_ev = SE.settings_button(mesh, place, gbutton, text)       # OSO_20 설정 파일 버튼
     st_load += ch_ld + se_ld
     back = f'start_presentation {HOOK_PRSNT}'
     st_run = ['try_begin', 'key_clicked 1', back, 'end_try']

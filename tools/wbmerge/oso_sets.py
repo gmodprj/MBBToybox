@@ -35,7 +35,8 @@ TEXTS_SETS = [*[(f'sf{i}', '{!}ososet%d' % i) for i in range(N_FILES)], *[(f'sk{
               ('fs_saved', '설정을 {s3} 파일(자리 {reg1})에 저장했습니다.'), ('fs_loaded', '{s3} 파일의 설정을 불러왔습니다.'),
               ('fs_bad', '{s3} 파일을 읽지 못했습니다(파일이 없거나 형식이 다름).'), ('fs_deleted', '{s3} 파일을 지웠습니다.'),
               ('fs_full', '빈 자리가 없습니다. 지우거나 덮어쓰십시오.'), ('fs_noname', '이름을 먼저 입력하십시오.'), ('fs_dname', '설정 {reg2}'),
-              ('fs_none', '파일을 먼저 고르십시오.'), ('fs_cur', '고른 자리: {reg1}. {s3}')]
+              ('fs_none', '파일을 먼저 고르십시오.'), ('fs_cur', '고른 자리: {reg1}. {s3}'),
+              ('fs_files_desc', '공용 설정과 치트 저장, 불러오기')]
 TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_SETS})
 TITLE_ICON['fs_title'] = 'save'
 
@@ -112,18 +113,24 @@ def presentation(mesh, text, place, keep):
           *text('fs_title', 500, 690, TF_CENTER | TF_OUTLINE), sel, f'val_clamp :l30 -1 {N_FILES}',
           *[f'troop_set_slot {STORE} {UI_SLOT + UI0 + k} -1' for k in range(16)], f'troop_set_slot {STORE} {ok_s} -1', f'troop_set_slot {STORE} {cancel_s} -1',
           'try_begin', 'eq oso_confirm 0',
-          *text('fs_note', 60, 640), *size(850), *color(MUTED),
-          *card(mesh, place, 50, 200, 900, 420)]
+          *text('fs_note', 50, 650), *size(860), *color(MUTED),
+          *card(mesh, place, 50, 588, 900, 54),
+          *text('fs_newname', 70, 604), 'create_simple_text_box_overlay reg20', 'position_set_x 1 320', 'position_set_y 1 1000', 'overlay_set_size reg20 1',
+          *place(176, 602), *keep(UI0 + 10), f'str_store_troop_name_plural 1 {S3}', 'overlay_set_text reg20 1',
+          *icon(mesh, place, 'save', 540, 597, 34), *gbutton('fs_new', 682, 594, UI0 + 11, 220, 42),
+          *card(mesh, place, 44, 198, 912, 380)]
     for i in range(N_FILES):
-        ld += ['call_script oso_set_name %d' % i, f'assign reg1 {i + 1}', *row('fs_row', 'l', 584 - 38 * i, UI0 + i, [f'eq :l30 {i}'])]
-    ld += [*text('fs_newname', 70, 158), 'create_simple_text_box_overlay reg20', 'position_set_x 1 300', 'position_set_y 1 1000', 'overlay_set_size reg20 1',
-           *place(180, 155), *keep(UI0 + 10), f'str_store_troop_name_plural 1 {S3}', 'overlay_set_text reg20 1',
-           *icon(mesh, place, 'save', 556, 151, 34), *gbutton('fs_new', 700, 148, UI0 + 11, 260, 42),
-           'try_begin', 'ge :l30 0',
-           *icon(mesh, place, 'load', 92, 27, 36), *gbutton('fs_load', 220, 24, UI0 + 12, 190, 42),
-           *icon(mesh, place, 'save', 312, 27, 36), *gbutton('fs_over', 440, 24, UI0 + 13, 190, 42),
-           *icon(mesh, place, 'remove', 532, 27, 36), *gbutton('fs_del', 660, 24, UI0 + 14, 190, 42), *color(RED),
-           'end_try', *gbutton('fs_done', 860, 24, UI0 + 15, 160, 42),
+        ld += ['call_script oso_set_name %d' % i, f'assign reg1 {i + 1}', *row('fs_row', 'l', 538 - 36 * i, UI0 + i, [f'eq :l30 {i}'])]
+    ld += ['try_begin', 'ge :l30 0', 'call_script oso_set_name :l30',
+           'try_begin', 'eq reg0 1',
+           *icon(mesh, place, 'load', 68, 27, 36), *gbutton('fs_load', 186, 24, UI0 + 12, 172, 42),
+           *icon(mesh, place, 'save', 300, 27, 36), *gbutton('fs_over', 418, 24, UI0 + 13, 172, 42),
+           *icon(mesh, place, 'remove', 532, 27, 36, RED), *gbutton('fs_del', 650, 24, UI0 + 14, 172, 42), *color(RED),
+           *gbutton('fs_done', 850, 24, UI0 + 15, 172, 42),
+           ELSE,
+           *icon(mesh, place, 'save', 224, 27, 36), *gbutton('fs_over', 350, 24, UI0 + 13, 190, 42),
+           *gbutton('fs_done', 650, 24, UI0 + 15, 190, 42), 'end_try',
+           ELSE, *gbutton('fs_done', 500, 24, UI0 + 15, 190, 42), 'end_try',
            ELSE, 'call_script oso_set_name :l30',
            'try_begin', f'eq oso_confirm {CF_LOAD}', *panel(ptext('fs_cf_load')),
            ELSE, f'eq oso_confirm {CF_SAVE}', *panel(ptext('fs_cf_save')),
@@ -155,8 +162,9 @@ def presentation(mesh, text, place, keep):
     return ld, run, ev
 
 
-def settings_button(mesh, place, gbutton):
-    ld = [*icon(mesh, place, 'save', 357, 263, 36), *gbutton('fs_files', 500, 260, SET_SLOT, 220, 42)]
+def settings_button(mesh, place, gbutton, text=None):
+    desc = [*text('fs_files_desc', 632, 277), *size(860), *color(MUTED)] if text is not None else []
+    ld = [*icon(mesh, place, 'save', 357, 271, 36), *gbutton('fs_files', 500, 268, SET_SLOT, 220, 42), *desc]
     ev = [f'troop_get_slot :l5 {STORE} {UI_SLOT + SET_SLOT}', 'try_begin', 'eq :l0 :l5', f'troop_set_slot {S3} {SEL_SLOT} -1', 'str_clear 0', f'troop_set_plural_name {S3} 0',
           'assign oso_confirm 0', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev

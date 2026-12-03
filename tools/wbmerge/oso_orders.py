@@ -85,7 +85,7 @@ TEXTS_OD = [
     ('rc_nb_pool', '귀족 신병 인원 {reg1}명 (매주 +{reg2}명, 최대 {reg3}명, 훈련장 등급에 따름)'),
     ('rc_max_noble', '모집 가능 최대 {reg1}명 (제한: 귀족 신병 인원)'),
     ('nb_week', '귀족 신병 {reg1}명이 기사단 요새를 찾아왔습니다(모두 {reg2}명).'),
-    ('fx_cko', '개인 기사단 모집, 변환, 장비 (명예 {reg1}, 보석 {reg2}개)'),
+    ('fx_cko', '개인 기사단 모집, 변환, 장비 개선'),
     ('rp_47', '{reg1}일: 귀족 신병 {reg2}명이 찾아옴 (모두 {reg3}명)'),
     ('rp_48', '{reg1}일: {s1} 전투력 강화 {reg2}단계, {reg3} 디나르'),
     ('rp_49', '{reg1}일: {s1} 장비 주문 ({reg2}일 뒤 교체), {reg3} 디나르'),
@@ -106,6 +106,15 @@ TEXTS_OD = [
     ('fc_why_cko_gems', '쿠알리스 보석이 모자랍니다.'),
     ('rc_nb_pool_none', '귀족 신병 인원 {reg1}명 (훈련장 미건설, 주간 증가 없음)'),
     ('rc_nb_pool_susp', '귀족 신병 인원 {reg1}명 (시설 효과 정지 중, 주간 증가 없음)'),
+    ('cfg_pg_cko', '개인 기사단 지부, 귀족 신병'),
+    ('fc_cf_funds', '기사단 자금 {reg4} -> {reg5} 디나르'),
+    ('fc_cf_cko_gem', '쿠알리스 보석 {reg4}개 추가 소모'),
+    ('fc_cf_cancel_gem', '쿠알리스 보석 {reg3}개도 함께 돌려받습니다.'),
+    ('pt_row_top', '{s1}: 병력 {reg1}명, 포로 {reg2}명'),
+    ('pt_row_st', '{s2}'),
+    ('pt_cf_return', '{s1}: 요새로 귀환합니다 (도착 시 해산).^병력 {reg1}명은 사라지고 포로 {reg2}명은 요새로 넘어갑니다.'),
+    ('op_sel_locked', '지휘부 등급 부족으로 편성할 수 없습니다'),
+    ('set_cfg_desc', '모든 세이브 공용 수치 조정'),
 ]
 TEXT_OF.update(dict(TEXTS_OD))
 TITLE_ICON['od_title'] = 'order'

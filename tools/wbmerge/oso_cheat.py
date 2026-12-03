@@ -27,7 +27,7 @@ GIFT = 1000000                  # 자금·예산 버튼 한 번
 SLOT0 = 40                      # trp_oso_store_1 화면 슬롯 40~: 체크박스 40~46, 자금 47, 완료 48, (OMCS) 예산 49
 BUDGET_SLOT = SLOT0 + 9
 SET_SLOT = 33                   # 설정 화면의 '치트' 버튼
-BTN_Y, BTN_W = 170, 220         # 아래 버튼 줄: 자금(x 250)·관계와 퀘스트(x 500, OSO_21)·예산(x 750)
+BTN_Y, BTN_W = 220, 232         # 아래 버튼 줄(알림 구역 y 85~190 밖): 자금(x 216)·관계와 퀘스트(x 500, OSO_21)·예산(x 784)
 ROWS = [('oso', 'oso_ch_build', '즉시 건설', '시설 공사를 시작하면 바로 완공'),
         ('oso', 'oso_ch_allord', '모든 기사단 모집', '지부와 상관없이 모든 기사단과 개인 기사단을 기사단 바꾸기로'),
         ('oso', 'oso_ch_free', '비용 무료', '모집, 승급, 변환, 하사관 -> 기사, 전투력 강화, 장비 개선'),
@@ -39,7 +39,7 @@ TEXTS_CH = [('ch_title', '치트'), ('ch_open', '치트'), ('ch_oso', '기사단
             *[(f'ch_r{i}', f'{a}: {b}') for i, (_, _, a, b) in enumerate(ROWS)],
             ('ch_gift', '기사단 자금 +100만'), ('ch_gifted', '기사단 자금 {reg1} 디나르를 더했습니다.'),
             ('ch_note', '이 세이브에만 적용, 끄면 원래 규칙(지은 시설, 모집한 병력, 더한 자금은 남음)'),
-            ('ch_done', '완료')]
+            ('ch_done', '완료'), ('ch_open_desc', '이 세이브 전용 치트와 퀘스트')]
 OMCS_TEXTS = [('ch_budget', '군사 예산 +100만'), ('ch_budgeted', '군사 예산 {reg1} 디나르를 더했습니다.')]
 TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_CH})
 TITLE_ICON['ch_title'] = 'cheat'
@@ -112,21 +112,27 @@ def omcs_hooks(B):
 
 def presentation(mesh, text, place, keep):
     """치트 화면(load, run, event). 체크박스는 세이브 변수를 바로 바꾼다."""
-    _, _, _, gbutton, _, _, _ = ui_kit(mesh, text, place, keep)
+    reset, _, _, gbutton, _, _, _ = ui_kit(mesh, text, place, keep)
+    import oso_gmq as GQ
     back = f'start_presentation {SETTINGS}'
-    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['ch_title']),
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
+          *reset(list(range(SLOT0, SLOT0 + 10)) + [GQ.OPEN_SLOT]),
+          *frame(mesh, place, TITLE_ICON['ch_title']),
           *text('ch_title', 500, 690, TF_CENTER | TF_OUTLINE)]
-    y = {'oso': 600, 'omcs': 400}
-    ld += [*card(mesh, place, 50, 440, 900, 200), *text('ch_oso', 70, 604), *rule(mesh, place, 70, 596, 860),
-           *card(mesh, place, 50, 236, 900, 200), *text('ch_omcs', 70, 400), *rule(mesh, place, 70, 392, 860)]
+    y = {'oso': 616, 'omcs': 412}
+    ld += [*card(mesh, place, 50, 470, 900, 192), *text('ch_oso', 70, 628),
+           'assign reg1 oso_funds', *text('hq_funds', 930, 630, TF_RIGHT), *size(900), *color(MUTED),
+           *rule(mesh, place, 70, 616, 860),
+           *card(mesh, place, 50, 300, 900, 158), *text('ch_omcs', 70, 424), *rule(mesh, place, 70, 412, 860),
+           *card(mesh, place, 50, 194, 900, 94)]
     k = {'oso': 0, 'omcs': 0}
     for i, (grp, var, _, _) in enumerate(ROWS):
-        yy = y[grp] - 36 - 34 * k[grp]; k[grp] += 1
+        yy = y[grp] - 34 - 34 * k[grp]; k[grp] += 1
         ld += [f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(84, yy + 4), *keep(SLOT0 + i),
                f'overlay_set_val reg20 {var}', *text(f'ch_r{i}', 116, yy), *size(900)]
-    import oso_gmq as GQ
-    g_ld, g_ev = GQ.cheat_button(gbutton)       # OSO_21 기사단 관계와 퀘스트
-    ld += [*gbutton('ch_gift', 250, BTN_Y, SLOT0 + 7, BTN_W, 42), *g_ld, *text('ch_note', 116, 250), *size(850), *color(MUTED),      # 왼쪽 아래 알림 구역(y 85~190) 밖, 군사 지휘 카드 빈자리
+    g_ld, g_ev = GQ.cheat_button(gbutton, mesh, place)       # OSO_21 기사단 관계와 퀘스트
+    ld += [*icon(mesh, place, 'finance', 70, BTN_Y + 3, 32), *gbutton('ch_gift', 216, BTN_Y, SLOT0 + 7, BTN_W, 42), *g_ld,
+           *text('ch_note', 500, 134, TF_CENTER), *size(880), *color(MUTED),
            *gbutton('ch_done', 500, 24, SLOT0 + 8, 190, 42)]
     run = ['try_begin', 'key_clicked 1', back, 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1']
@@ -137,9 +143,10 @@ def presentation(mesh, text, place, keep):
     return ld, run, ev
 
 
-def settings_button(mesh, place, gbutton):
+def settings_button(mesh, place, gbutton, text=None):
     """설정 화면(prsnt_oso_settings)의 '치트' 버튼: 불러오기 끝, 이벤트 분기."""
-    ld = [*icon(mesh, place, 'cheat', 357, 193, 36), *gbutton('ch_open', 500, 190, SET_SLOT, 220, 42)]
+    desc = [*text('ch_open_desc', 632, 215), *size(860), *color(MUTED)] if text is not None else []
+    ld = [*icon(mesh, place, 'cheat', 357, 209, 36), *gbutton('ch_open', 500, 206, SET_SLOT, 220, 42), *desc]
     ev = [f'troop_get_slot :l5 {STORE} {UI_SLOT + SET_SLOT}', 'try_begin', 'eq :l0 :l5', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev
 
@@ -147,6 +154,6 @@ def settings_button(mesh, place, gbutton):
 def omcs_entry():
     """OMCS가 치트 화면에 넣는 예산 버튼(17단계): (불러오기 끝에 더할 연산, 이벤트 끝에 더할 연산)."""
     ld = ['create_game_button_overlay reg20 qstr_omcs_ch_budget', f'position_set_x 1 {BTN_W}', 'position_set_y 1 42', 'overlay_set_size reg20 1',
-          'position_set_x 1 750', f'position_set_y 1 {BTN_Y}', 'overlay_set_position reg20 1', f'troop_set_slot {STORE} {UI_SLOT + BUDGET_SLOT} reg20']
+          'position_set_x 1 784', f'position_set_y 1 {BTN_Y}', 'overlay_set_position reg20 1', f'troop_set_slot {STORE} {UI_SLOT + BUDGET_SLOT} reg20']
     ev = [f'troop_get_slot :l2 {STORE} {UI_SLOT + BUDGET_SLOT}', 'try_begin', 'eq :l0 :l2', 'call_script omcs_ch_budget', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev

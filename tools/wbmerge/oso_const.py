@@ -219,7 +219,7 @@ ELSE = 'else_try_begin'
 TF_CENTER, TF_LEFT, TF_OUTLINE = 16, 0, 65536
 FEATURES = [('recruit', '모집소'), ('promote', '승급소'), ('garrison', '주둔군'), ('training', '훈련'), ('facility', '시설'),
             ('finance', '재정'), ('storage', '창고'), ('stable', '마구간'), ('supply', '보급'), ('patrol', '관리인 순찰대'), ('report', '보고서'),
-            ('opatrol', '기사단 순찰대'), ('armory', '무기고'), ('eximp', '내보내기/가져오기'), ('orders', '기사단')]
+            ('opatrol', '기사단 순찰대'), ('armory', '무기고'), ('eximp', '내보내기/가져오기'), ('orders', '기사단 관리')]
 TEXTS = [
     ('opt_hq', '기사단 본부'),
     ('opt_garrison', '주둔군 관리 ({reg1}/{reg2})'),
@@ -247,7 +247,7 @@ TEXTS = [
     ('pm_title', '승급소'),
     ('pm_renown', '가용 명성 {reg1}'), ('pm_gems', '쿠알리스 보석 {reg1}개'),
     ('pm_tab_conv', '변환'), ('pm_tab_line', '원본 계열 승급'), ('pm_party', '부대'), ('pm_garrison', '주둔군'),
-    ('pm_where_party', '{s3} - 대상: 플레이어 부대'), ('pm_where_garrison', '{s3} - 대상: 요새 주둔군'),
+    ('pm_where_party', '{s3} - 대상: 플레이어 부대 ({s4})'), ('pm_where_garrison', '{s3} - 대상: 요새 주둔군 ({s4})'),
     ('pm_conv_row', '{s1} -> {s2}: 건강 {reg1}명, 1명 명성 {reg2}, 보석 1개 = {reg3}명'),
     ('pm_mode_gem', '보석 우선'), ('pm_mode_renown', '명성만'),
     ('pm_conv_plan', '보석 {reg1}개 -> {reg2}명, 명성 {reg3} -> {reg4}명, 미실행 {reg5}명'),

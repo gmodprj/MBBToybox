@@ -186,12 +186,12 @@ def screen_tests(out):
     T, P, q = world(vm, member='trp_dragon_knight', stage=0)
     df = fac(vm, 'trp_dragon_knight'); vm.fslots[(df, 72)] = 3; vm.fslots[(df, 71)] = 80
     tx = load(S)
-    for w in ('기사단 관계와 기사단장 퀘스트', '1/2쪽', '다음', '소속 기사단', '관계 0', '+10', '-1', '계급 점수 80, 다음 계급 20', '지부 거점 1곳',
+    for w in ('기사단 관계와 기사단장 퀘스트', '1/2쪽', '다음', '소속 기사단', '관계 0', '+10', '-1', '계급 점수 80 (다음까지 20)', '지부 거점 1곳',
               '소속 해제', '0/6단계: 퀘스트 없음', '맡긴 기사단: 없음', '다음 단계로', '돌아가기', '관계가 0보다 낮으면 소속 기사단이 제명함'):
         check(w in tx, f'문구 없음: {w}')
-    check(sum(1 for t in tx if t.startswith('관계 ') and '계급' in t) == GQ.PER_PAGE, f'목록 줄 수 {[t for t in tx if "계급" in t]}')
+    check(sum(1 for t in tx if t.startswith('관계 ') and '급' in t) == GQ.PER_PAGE, f'목록 줄 수 {[t for t in tx if "계급" in t]}')
     vm.tslots[(S3, GQ.SEL)] = 1; load(S)       # 소속(드래곤)이 고른 줄이 아니면 초록
-    mine = [k for k, o in vm.overlays.items() if o[1] == '가나다 라마바 사아자' and vm.ovcol.get(k) == O.GREEN]
+    mine = [k for k, o in vm.overlays.items() if o[1] == '* 가나다 라마바 사아자' and vm.ovcol.get(k) == O.GREEN]
     check(len(mine) == 1, f'소속 기사단 줄은 초록 {len(mine)}')
     vm.tslots[(S3, GQ.SEL)] = 0; tx = load(S)
     check('처음으로' not in tx and '재건 끝내기' not in tx, '단계 0: 되돌리기·재건 버튼 없음')
@@ -199,7 +199,7 @@ def screen_tests(out):
     # 줄 고르기·쪽 넘김
     vm.ops(S[2], ov(10 + 1)); check(vm.tslots[(S3, GQ.SEL)] == 1 and vm.opened[-1] == GQ.PRSNT, '줄 고르기')
     load(S); vm.ops(S[2], ov(2)); check(vm.tslots[(S3, GQ.PAGE)] == 1, '다음 쪽')
-    tx = load(S); check('2/2쪽' in tx and sum(1 for t in tx if t.startswith('관계 ') and '계급' in t) == GQ.N_ORD - GQ.PER_PAGE, '2쪽 줄 수')
+    tx = load(S); check('2/2쪽' in tx and sum(1 for t in tx if t.startswith('관계 ') and '급' in t) == GQ.N_ORD - GQ.PER_PAGE, '2쪽 줄 수')
     check('다음' not in tx and '이전' in tx, '마지막 쪽 버튼')
     vm.ops(S[2], ov(10)); check(vm.tslots[(S3, GQ.SEL)] == 10, '2쪽 첫 줄 = 11번째 기사단')
     # 관계 버튼(고른 기사단)
@@ -214,7 +214,7 @@ def screen_tests(out):
     vm.tslots[(S3, GQ.SEL)] = 1; load(S); vm.ops(S[2], ov(30)); tx = load(S)
     check(any('1단계로 진행합니다: 회관에서 기사와 이야기' in t for t in tx), f'단계 확인 패널 {[t for t in tx if "진행" in t]}')
     vm.ops(S[2], ov(O.CONFIRM_SLOTS[0])); tx = load(S)
-    check('1/6단계: 회관에서 기사와 이야기' in tx and '처음으로' in tx and '퀘스트가 있으면 소속을 바꿀 수 없음' in tx and any(t.startswith('맡긴 기사단: ') and '없음' not in t for t in tx), '1단계 화면')
+    check('1/6단계: 회관에서 기사와 이야기' in tx and '처음으로' in tx and '퀘스트 진행 중: 소속 변경 불가' in tx and any(t.startswith('맡긴 기사단: ') and '없음' not in t for t in tx), '1단계 화면')
     check(not TO.overlaps(vm), f'1단계 겹침 {TO.overlaps(vm)}')
     # 6단계 화면: 재건 버튼, 다음 단계 없음
     vm.qslots[(q, 11)] = 6; vm.s(O.REBUILD_VAR, 30); tx = load(S)
