@@ -124,6 +124,8 @@ rv7의 전체 시험은 16/40이었다. group·growth 24건은 시험이 도는 
 - `../dfes/DFES_05_RECHECK.md`: 중립 세력 국가화 재검수(2026-12-02)
 - `FIREARM_2026-12-02.md`: PCTF·OMCS 화기 숙련, PCTF 복제 능력치 수정, OMCS 지휘관 상세 숙련 표시(2026-12-02)
 - `../oso/OSO_20_ORDERS_RECHECK.md`: 기사단 확장 재검수, 화면 개선(Antigravity 리뷰 전문 `antigravity/review_od_ui.md`), 요새 치트, 설정 파일(2026-12-03)
+- `../oso/OSO_21_ORDER_QUEST_CHEAT.md`: 기사단 관계·기사단장 퀘스트 치트, OSO 전체 화면 리뷰(`antigravity/review_gq_ui.md`·`changes_gq_fix.md`), 목록 줄 어두운 바탕(`review_rows.md`·`changes_rows.md`)(2026-12-03)
+- `../oso/OSO_22_PATROL_BASE_PICK.md`: 순찰대 거점 고르기 화면과 군사 명령 목표 소유 필터(`antigravity/review_pick.md`·`changes_pick.md`)(2026-12-03)
 
 ## 출처
 
