@@ -2670,10 +2670,14 @@ def boxes(vm):
         if not t:
             continue
         ls = t.split('^'); w = max(map(text_width, ls))
+        if kind == 'create_text_overlay' and sz:          # 글자 크기(OSO_21): 1000이 기본
+            w = w * sz[0] / 1000
         if kind == 'create_game_button_overlay':
             out.append((t, x - 85, x + 85, y, y + 30))
         elif vm.ovflag[k] & O.TF_CENTER:
             out.append((t, x - w / 2, x + w / 2, y - 24 * (len(ls) - 1), y + 24))
+        elif vm.ovflag[k] & 8:          # 오른쪽 정렬(OSO_21)
+            out.append((t, x - w, x, y - 24 * (len(ls) - 1), y + 24))
         else:
             out.append((t, x, x + w, y - 24 * (len(ls) - 1), y + 24))
     return out
