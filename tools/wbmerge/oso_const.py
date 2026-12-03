@@ -51,7 +51,8 @@ CHEAT = 'prsnt_oso_cheat'         # 치트(OSO_20, oso_cheat.PRSNT)
 SETS = 'prsnt_oso_sets'           # 설정 파일(OSO_20, oso_sets.PRSNT)
 GMQ = 'prsnt_oso_gmq'             # 기사단 관계와 기사단장 퀘스트(OSO_21, oso_gmq.PRSNT)
 PICK = 'prsnt_oso_pick'           # 순찰대 거점 고르기(OSO_22, oso_pick.PRSNT)
-NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS, CHEAT, SETS, GMQ, PICK]
+PRESETS, PEDIT = 'prsnt_oso_presets', 'prsnt_oso_preset_edit'      # 순찰대·군대 프리셋 목록·구성(OSO_23, oso_preset)
+NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS, CHEAT, SETS, GMQ, PICK, PRESETS, PEDIT]
 NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw',
                'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
@@ -76,10 +77,12 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_ch_gift',      # OSO_20 치트(oso_cheat)
                'oso_set_write', 'oso_set_read', 'oso_set_ext_w', 'oso_set_ext_r', 'oso_set_name', 'oso_set_reg', 'oso_set_delete', 'oso_set_new',      # OSO_20 설정 파일(oso_sets.SCRIPTS)
                'oso_gq_rel', 'oso_gq_pts', 'oso_gq_rank', 'oso_gq_join', 'oso_gq_leave', 'oso_gq_step', 'oso_gq_reset', 'oso_gq_rebuild',      # OSO_21(oso_gmq.SCRIPTS)
-               'oso_pick_add', 'oso_pick_list', 'oso_pick_open', 'oso_pick_apply']      # OSO_22(oso_pick.SCRIPTS)
+               'oso_pick_add', 'oso_pick_list', 'oso_pick_open', 'oso_pick_apply',      # OSO_22(oso_pick.SCRIPTS)
+               'oso_ps_prep', 'oso_ps_price', 'oso_ps_check', 'oso_ps_load', 'oso_ps_write', 'oso_ps_name', 'oso_ps_cands', 'oso_ps_add',      # OSO_23(oso_preset.SCRIPTS)
+               'oso_ps_open', 'oso_ps_edit', 'oso_ps_apply_op', 'oso_ps_opcan', 'oso_ps_opfill', 'oso_ps_ext']
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines', 'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
-         'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT, 'eximp': EIMP, 'orders': ORDERS}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
+         'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT, 'eximp': EIMP, 'orders': ORDERS, 'presets': PRESETS}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
 WAGE_SRC = 'game_get_troop_wage'
 # 원본 주급 공식 구간에 허용하는 연산(값 계산·조회만). 다른 연산이 섞이면 생성기가 멈춘다
 WAGE_OPS = {'try_begin', 'else_try_begin', 'end_try', 'eq', 'gt', 'ge', 'is_between', 'assign', 'store_character_level', 'val_add', 'val_mul',
@@ -92,7 +95,7 @@ LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_g
              'op_refuge': 26, 'auto_recruit': 27, 'shop': 28, 'sell': 29, 'op_xend': 30,
              'cmd_recruit': 31, 'cmd_disband': 32, 'cmd_order': 33, 'cmd_settle': 34, 'cmd_rank': 35, 'cmd_lord': 36, 'cmd_loyal': 37, 'cmd_retire': 38, 'bg_in': 39, 'bg_out': 40,
              'army_new': 41, 'army_fill': 42, 'army_unpaid': 43, 'cmd_escape': 44,
-             'ei_out': 45, 'ei_in': 46, 'noble': 47, 'improve': 48, 'ck_order': 49}   # P24: OMCS(17단계)가 쓰는 종류
+             'ei_out': 45, 'ei_in': 46, 'noble': 47, 'improve': 48, 'ck_order': 49, 'op_preset': 50, 'op_recruit': 51}   # P24: OMCS(17단계)가 쓰는 종류
 # P6 주간 정산: 게임 날짜가 7의 배수가 될 때마다(A38). 정지 중 교환 화면은 연 때 인원(+1, 0 = 기록 없음)을 슬롯에 두고 그만큼만 허용(A39)
 WEEK_DAYS = 7
 PRE_EXCHANGE_SLOT = 281
@@ -163,7 +166,7 @@ GEM, POUCH = 'itm_qualis', 'itm_qualis_pouch'
 F_XDAYS, F_XEND, F_XC = 14, 15, 16
 F_PRESET = 17                      # OSO_23(A136): 1 = 기본 인원이 프리셋에서 옴(모자란 병종을 모집한다)
 CATS = [('force', '병력', ('recruit', 'promote', 'garrison', 'training', 'orders')), ('build', '시설', ('facility',)), ('money', '재정', ('finance', 'report', 'eximp')),
-        ('supplies', '군수', ('storage', 'stable', 'supply', 'armory')), ('scout', '순찰', ('patrol', 'opatrol'))]
+        ('supplies', '군수', ('storage', 'stable', 'supply', 'armory')), ('scout', '순찰', ('patrol', 'opatrol', 'presets'))]
 WAR_UI = HQ_CAT_UI + len(CATS)     # P24 여섯째 대분류 '군사 지휘'(슬롯 27): oso_open_omcs를 부른다. 17단계가 이 스크립트를 바꾼다
 REP_UI, REP_PAGE, REP_ROWS = 860, 467, 15     # P9 보고서: 오버레이 860~862, 쪽 번호
 OP_UI, OP_SEL_SLOT = 560, 468      # 화면 오버레이 560~580(OSO_23: 581~ 순찰대 칸 10개, 591 프리셋), 고른 순찰대 번호
@@ -233,7 +236,7 @@ ELSE = 'else_try_begin'
 TF_CENTER, TF_LEFT, TF_OUTLINE = 16, 0, 65536
 FEATURES = [('recruit', '모집소'), ('promote', '승급소'), ('garrison', '주둔군'), ('training', '훈련'), ('facility', '시설'),
             ('finance', '재정'), ('storage', '창고'), ('stable', '마구간'), ('supply', '보급'), ('patrol', '관리인 순찰대'), ('report', '보고서'),
-            ('opatrol', '기사단 순찰대'), ('armory', '무기고'), ('eximp', '내보내기/가져오기'), ('orders', '기사단 관리')]
+            ('opatrol', '기사단 순찰대'), ('armory', '무기고'), ('eximp', '내보내기/가져오기'), ('orders', '기사단 관리'), ('presets', '기사단 순찰대 프리셋')]
 TEXTS = [
     ('opt_hq', '기사단 본부'),
     ('opt_garrison', '주둔군 관리 ({reg1}/{reg2})'),
@@ -490,7 +493,7 @@ TEXTS = [
     ('fn_cf_zero', '옮길 금액이 없습니다.'),
     ('fn_done_in', '기사단 자금에 {reg1} 디나르를 입금했습니다.'),
     ('fn_done_out', '기사단 자금에서 {reg1} 디나르를 인출했습니다.'),
-] + [(f'f_{k}', v) for k, v in FEATURES if k not in ('eximp', 'orders')] + [(f'fn_{f}', FAC_NAMES[f]) for f in FACILITIES if f != 'cko'] + \
+] + [(f'f_{k}', v) for k, v in FEATURES if k not in ('eximp', 'orders', 'presets')] + [(f'fn_{f}', FAC_NAMES[f]) for f in FACILITIES if f != 'cko'] + \
     [(f'grade_{i}', g) for i, g in enumerate(GRADE_NAMES)] + [(f'amt_{a}', f'{a:,}') for a in AMOUNTS] + [(f'qty_{q}', str(q)) for q in QTYS]
 
 # P19·P20에서 더한 문구. 문구 번호가 밀리지 않게 목록 맨 끝(설정 문구 뒤)에 둔다

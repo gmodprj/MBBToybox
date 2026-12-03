@@ -658,11 +658,12 @@ def p11_scripts(cfg):
             'try_begin', 'gt :l8 :l9', 'assign :l8 :l9', 'assign :l11 1', 'end_try',
             'gt :l8 0', 'store_mul :l10 :l3 2', 'val_add :l10 :l2', 'val_add :l10 1', f'troop_set_slot {OPS} :l10 :l7',
             'val_add :l10 1', f'troop_set_slot {OPS} :l10 :l8', 'val_add :l3 1', 'val_add :l4 :l8', 'end_try',
-            f'troop_set_slot {OPS} :l2 :l3', *base(':l0', ':l12'), *put(':l12', F_SIZE, ':l4', ':l13'), 'assign reg0 :l4', 'assign reg1 :l11']
+            f'troop_set_slot {OPS} :l2 :l3', *base(':l0', ':l12'), *put(':l12', F_SIZE, ':l4', ':l13'), *put(':l12', F_PRESET, 0, ':l13'), 'assign reg0 :l4', 'assign reg1 :l11']      # OSO_23: 손으로 고르면 프리셋 표시를 지움
     # <번호> → reg0 지금 주둔군으로 채울 수 있는 인원, reg1 출동에 필요한 인원(기본 인원 x 복귀 기준 %, 1 이상)
     avail = ['store_script_param_1 :l0', *rs(':l0', ':l1'), f'troop_get_slot :l2 {OPS} :l1', 'assign :l3 0',
              'try_for_range :l4 0 :l2', *ent(':l1', ':l4', ':l5', ':l6', ':l7'), f'call_script oso_healthy {SH} :l5', 'val_min :l6 reg0', 'val_add :l3 :l6', 'end_try',
              *base(':l0', ':l8'), *get(':l8', F_SIZE, ':l9'), *get(':l8', F_RET, ':l10'), 'val_mul :l9 :l10', 'val_div :l9 100', 'val_max :l9 1',
+             'call_script oso_ps_opcan :l0 0', 'val_add :l3 reg0',      # OSO_23: 프리셋 순찰대는 모집할 수 있는 인원도 센다
              'assign reg0 :l3', 'assign reg1 :l9']
     # <번호> <파티>: 병종마다 기본 인원까지 주둔군 건강 병력으로 채움(다른 병종으로 대신하지 않음). 같은 병종 포로를 세지 않게 스택으로 센다
     pick = ['store_script_param :l0 1', 'store_script_param :l1 2', *rs(':l0', ':l2'), f'troop_get_slot :l3 {OPS} :l2', 'assign :l11 0',
@@ -689,12 +690,12 @@ def p11_scripts(cfg):
             'assign :l9 :l8', 'val_min :l9 :l16', 'gt :l9 0',
             'call_script oso_healthy :l2 :l6', 'store_add :l7 reg0 :l8', f'call_script oso_wounded {SH} :l6', 'assign :l17 reg0', 'val_add :l16 :l17',
             'val_sub :l8 :l9', 'val_add :l17 :l9', *redo(':l2', ':l6', ':l7', ':l7', ':l8'), *redo(SH, ':l6', ':l16', ':l16', ':l17'), 'end_try',
-            'call_script oso_op_pick :l0 :l2',
+            'call_script oso_op_pick :l0 :l2', 'call_script oso_ps_opfill :l0 :l2',
             'try_begin', 'party_get_num_companions :l18 :l2', 'eq :l18 0', f'call_script oso_xfer_all :l2 {SH}', 'remove_party :l2',
             *put(':l1', F_PARTY, 0, ':l3'), *put(':l1', F_STATE, ST_WAIT, ':l3'), 'end_try', 'end_try']
     # <번호>: 완전 해체 — 기본 인원·상태를 지움
     clear = ['store_script_param_1 :l0', *base(':l0', ':l1'), *rs(':l0', ':l2'), f'troop_set_slot {OPS} :l2 0',
-             *[x for f_ in (F_SIZE, F_PARTY, F_STATE, F_TARGET, F_REST, F_FORMED, F_STREAK, F_SAFE, F_XEND) for x in put(':l1', f_, 0, ':l3')],
+             *[x for f_ in (F_SIZE, F_PARTY, F_STATE, F_TARGET, F_REST, F_FORMED, F_STREAK, F_SAFE, F_XEND, F_PRESET) for x in put(':l1', f_, 0, ':l3')],
              f'call_script oso_log {LOG_KINDS["op_disband"]} 0 0 0', 'store_add reg1 :l0 1', 'display_message qstr_oso_op_disbanded 4474111']
     # <번호> → reg0 기본 인원의 한 주 운영비
     rcost = ['store_script_param_1 :l0', *rs(':l0', ':l1'), f'troop_get_slot :l2 {OPS} :l1', 'assign :l3 0',
@@ -733,7 +734,7 @@ def p11_scripts(cfg):
             'call_script oso_op_avail :l0', 'ge reg0 reg1',
             f'spawn_around_party {SH} {OP_PT}', 'assign :l3 reg0', 'call_script oso_op_faction', 'party_set_faction :l3 reg0', 'party_set_slot :l3 0 0', f'party_set_slot :l3 {LORD_SLOT} -1', f'party_set_slot :l3 {PATROL_TARGET_SLOT} 0', f'store_faction_of_party :l4 {SH}',
             'str_store_faction_name 1 :l4', 'store_add reg1 :l0 1', 'str_store_string 2 qstr_oso_op_pname', 'party_set_name :l3 2',
-            'call_script oso_op_pick :l0 :l3', 'assign :l5 reg0',
+            'call_script oso_op_pick :l0 :l3', 'assign :l5 reg0', 'call_script oso_ps_opfill :l0 :l3', 'val_add :l5 reg0',
             'try_begin', 'eq :l5 0', 'remove_party :l3',
             ELSE, *put(':l1', F_PARTY, ':l3', ':l6'), *put(':l1', F_STATE, ST_ACTIVE, ':l6'), *put(':l1', F_TARGET, 0, ':l6'),
             # P19(R3): 없어진 순찰대의 번호를 새 파티가 받았으면 그 기록은 전멸(두 기록이 한 파티를 가리키지 않게)

@@ -71,7 +71,7 @@ def build(src, out, cfg, layout=None):
             + ['oso_ei_done']       # OSO_18 가져온 갈래(비트)
             + OD.VARS_OD + [f'oso_c_{k}' for k in late19]      # OSO_19
             + CH.VARS_CH      # OSO_20 치트(세이브별, 0 = 꺼짐). OSO_23 oso_ch_preset은 이 목록 끝
-            + [f'oso_c_{k}' for k in late23])      # OSO_23
+            + [f'oso_c_{k}' for k in late23] + ['oso_ch_preset'])      # OSO_23 (oso_ch_preset = 치트 프리셋 제한 없음)
     sk = [x.split()[0] for x in read_lines(os.path.join(src, 'skills.txt')) if x.startswith('skl_')]
     if sk.count(TRAINER_SKILL) != 1:
         raise PortError(f'skills.txt에 {TRAINER_SKILL}가 하나가 아니다')
@@ -204,6 +204,7 @@ def build(src, out, cfg, layout=None):
     bodies.update(SE.scripts(P))       # OSO_20 설정 파일
     bodies.update(GQ.scripts())        # OSO_21 기사단 관계와 기사단장 퀘스트
     bodies.update(PK.scripts())        # OSO_22 순찰대 거점 고르기
+    bodies.update(PS.scripts(cfg, len(T) + len(STORES)))      # OSO_23 프리셋
     bodies['oso_open_omcs'] = ['str_store_string 0 qstr_oso_no_omcs', 'assign reg0 1']      # reg0 0 열림, 1 못 엶(사유 s0)
     # 상점 열기: UIS 진입 인자(분류 고정·할인)를 넣고 상점 화면. UIS가 없으면 이 분기가 실패해 reg0 = 3(상점 없음)
     sh_ = bodies['oso_open_shop']; k_ = sh_.index('@UIS_OPEN')
@@ -337,7 +338,7 @@ def build(src, out, cfg, layout=None):
     cat_ic = {'force': 'force', 'build': 'workshop', 'money': 'finance', 'supplies': 'storage', 'scout': 'patrol', 'war': 'cmd'}
     feat_ic = {'recruit': 'recruit', 'promote': 'promote', 'garrison': 'army', 'training': 'training', 'facility': 'workshop',
                'finance': 'finance', 'report': 'report', 'storage': 'storage', 'stable': 'stable', 'supply': 'supply',
-               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'export_castle', 'orders': 'order'}
+               'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'export_castle', 'orders': 'order', 'presets': 'preset'}
     fsp = lambda n_: 224 if n_ <= 3 else 216 if n_ == 4 else 178  # noqa: E731  OSO_19: 병력 분류는 버튼 5개
     fw = lambda n_: 204 if n_ <= 3 else 194 if n_ == 4 else 168  # noqa: E731
     fx = lambda n_, j_: 500 - fsp(n_) * (n_ - 1) // 2 + fsp(n_) * j_  # noqa: E731
@@ -390,7 +391,7 @@ def build(src, out, cfg, layout=None):
                        *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0'] if key == 'garrison' else []),      # P19(R22)
                        *([f'troop_set_slot {EI.S2} {EI.EI_FILE} 1', f'troop_set_slot {EI.S2} {EI.EI_MASK} 15', f'troop_set_slot {EI.S2} {EI.EI_MSG} 0'] if key == 'eximp' else []),   # OSO_18
                        *(['assign oso_od_tab 0', 'assign oso_od_row 0'] if key == 'orders' else []),   # OSO_19
-                       f'start_presentation {OPENS[key]}'])
+                       *(['call_script oso_ps_open 1 0 0'] if key == 'presets' else [f'start_presentation {OPENS[key]}'])])
     hq_ev = ['store_trigger_param_1 :l0',
              *[x for c, (_, _, ks) in enumerate(CATS) for x in (
                  f'troop_get_slot :l6 {STORE} {UI_SLOT + HQ_CAT_UI + c}', 'try_begin', 'eq :l0 :l6',
@@ -454,8 +455,9 @@ def build(src, out, cfg, layout=None):
     sep = SE.presentation(mesh, text, place, keep)
     gqp = GQ.presentation(mesh, text, place)
     pkp = PK.presentation(mesh, text, place)
+    psp = PS.presentations(mesh, text, place)
     for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm),
-                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp), (CHEAT, chp), (SETS, sep), (GMQ, gqp), (PICK, pkp)):
+                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp), (CHEAT, chp), (SETS, sep), (GMQ, gqp), (PICK, pkp), (PRESETS, psp[PRESETS]), (PEDIT, psp[PEDIT])):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)

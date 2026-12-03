@@ -368,7 +368,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
               ELSE, f'gt :l58 {k}', *text(q('_empty'), x, y, fl),
               ELSE, *text(q('_locked'), x, y, fl), 'end_try', *size(sz)]
         return o
-    ld = [*head('op_title'), *reset([sl(k) for k in range(0, 21)] + [tile(k) for k in range(OP_MAX)] + [ok_s, cancel_s]), *selb, 'call_script oso_op_defaults :l30',
+    ld = [*head('op_title'), *reset([sl(k) for k in range(0, 21)] + [tile(k) for k in range(OP_MAX)] + [sl(OP_TILE + OP_MAX), ok_s, cancel_s]), *selb, 'call_script oso_op_defaults :l30',
           # P19(R9): 정지 중에는 허용 수가 0이므로 머리 줄과 빈 칸은 지휘부 등급 기준(:l58), 편성 버튼만 허용 수(:l32)
           'call_script oso_op_allowed', 'assign :l32 reg0', *op_allow(cfg['facilities']['command'], ':l58', 'oso_lv_command'),
           'assign reg1 oso_lv_command', 'assign reg2 :l58', f'assign reg3 {cfg["order_patrol"]["upkeep_pct"]}', *text('op_head', 60, 614),
@@ -392,7 +392,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
     ld += [*status(':l30', 70, 450, False, TF_LEFT, 860),
            *f_(F_SIZE, ':l46'), f'store_mul :l47 :l30 {RS_W}', f'val_add :l47 {RS_BASE}', f'troop_get_slot :l48 {OPS} :l47',
            'try_begin', 'gt :l46 0', 'assign reg1 :l46', 'assign reg2 :l48', *text('op_base', 70, 402), ELSE, *text('op_base_none', 70, 402), 'end_try',
-           *tbutton('op_roster', 800, 402, sl(3), 130),
+           *tbutton('op_roster', 800, 402, sl(3), 130), *tbutton('op_preset', 660, 402, sl(OP_TILE + OP_MAX), 130),      # OSO_23 프리셋 고르기
            *text('op_ret', 70, 360), 'create_number_box_overlay reg20 0 101', *place(348, 360), *keep(sl(5)), *f_(F_RET, ':l40'), 'overlay_set_val reg20 :l40',
            *text('op_radius', 504, 360), 'create_number_box_overlay reg20 1 51', *place(620, 360), *keep(sl(6)), *f_(F_RADIUS, ':l40'), 'overlay_set_val reg20 :l40',
            *text('op_mission', 70, 318), *size(920), *f_(F_MISSION, ':l41')]
@@ -451,6 +451,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
           *on(sl(14), [*setf(F_STATE, ST_REFILL), 'call_script oso_op_set_ai :l30', 'store_add reg1 :l30 1', 'display_message qstr_oso_op_returning 4474111', me]),
           *on(sl(15), ['assign oso_confirm 10', me]),
           *on(sl(16), [f'start_presentation {HQ}']),
+          *on(sl(OP_TILE + OP_MAX), ['call_script oso_ps_open 1 1 :l30']),
           ELSE,
           *on(ok_s, [*f_(F_PARTY, ':l44'), 'try_begin', 'gt :l44 0', *alive(':l44', ':l57'),
                      *setf(F_STATE, ST_DISBAND), 'call_script oso_op_set_ai :l30',

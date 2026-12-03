@@ -1,0 +1,233 @@
+"""OSO_23 순찰대·군대 프리셋 시험(oso_preset.py). 16단계 생성 결과를 test_oso.py의 해석기로 실행한다.
+
+실행: py -I -X utf8 tools/wbmerge/test_oso_preset.py [15단계 출력(기본 build\\fa4\\base15)]
+
+1. 저장소: 공용 파일(osopreset) 쓰기·읽기 왕복, 종류별 키, 이름(정한 이름·자동 이름·지우기), 이 빌드에 없는 병종 빼기.
+2. 판정: 모집 범위(소속·지부 기사단의 기사·하사관, 원본 계열 레벨 10 이상, 귀족 신병), 줄 판정(주둔군·모집·일부·불가), 사용 불가, 치트.
+3. 순찰대: 적용(기본 인원 복사·프리셋 표시·기록), 출동 가능 인원에 모집 몫, 모집 보충(자금·귀족 신병 한도·비용 무료), 손으로 고르면 표시 지움, 편성.
+4. 화면: 목록(줄·카드·쪽·새로 만들기·복제·삭제), 구성(후보·더하기·인원·빼기·저장·이름), 고르기(적용 → 순찰대 화면), 순찰대 화면 버튼, 치트 후보·검색.
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
+import test_oso as TO  # noqa: E402
+import test_oso_orders as TT  # noqa: E402
+import test_oso_sets as TS  # noqa: E402
+import oso_patch as O  # noqa: E402
+import oso_preset as PS  # noqa: E402
+import phase0_audit as pa  # noqa: E402
+
+fails = TT.fails
+check = TT.check
+
+
+class VMP(TS.VMS):
+    def extra_cond(self, n, a, v):
+        if n == 'str_contains':
+            return self.strs.get(v(1), '').lower() in self.strs.get(v(0), '').lower()
+        return super().extra_cond(n, a, v)
+
+
+def setup(vm, funds=10 ** 6, chapters=()):
+    T = TT.world(vm, funds=funds, chapters=chapters, command=3, barracks=3)
+    vm.files = {}; vm.pnames = {}
+    N = vm.N; sh, mp = N['p'].index(O.SH), N['p'].index('p_main_party')
+    vm.members = {sh: {}, mp: {}}; vm.companions = {sh: 0, mp: 0}; vm.wounded = {}; vm.free = {mp: 1000}
+    return T, sh, mp
+
+
+def slots(vm, t, b, n=None):
+    """(병종, 인원) 목록."""
+    n = vm.tslots.get((t, b), 0) if n is None else n
+    return [(vm.tslots.get((t, b + 1 + 2 * j), 0), vm.tslots.get((t, b + 2 + 2 * j), 0)) for j in range(n)]
+
+
+def put(vm, t, b, rows):
+    vm.tslots[(t, b)] = len(rows)
+    for j, (x, c) in enumerate(rows):
+        vm.tslots[(t, b + 1 + 2 * j)] = x; vm.tslots[(t, b + 2 + 2 * j)] = c
+
+
+def wage(vm, t):
+    vm.run('oso_troop_wage', t); return max(vm.regs[0], 1)
+
+
+def lineage(vm, kn):
+    vm.run('oso_lines', kn); T = vm.trp; n = vm.tslots.get((T[O.STORE], O.LINE_SLOT), 0)
+    return [vm.tslots[(T[O.STORE], O.LINE_SLOT + 1 + k)] for k in range(2 * n)]
+
+
+def vm_tests(out):
+    vm = VMP(out); T = vm.trp; N = vm.N; E, P1, P2 = T[PS.E], T[PS.PT[1]], T[PS.PT[2]]
+    pk, ps_, dk = T['trp_phoenix_knight'], T['trp_phoenix_squire'], T['trp_dragon_knight']
+    other = T['trp_sarleon_footman'] if 'trp_sarleon_footman' in T else T['trp_rav_recruit']
+    print('[1] 저장소')
+    setup(vm); put(vm, P1, 0, [(pk, 10), (other, 5)]); vm.strs[PS.NS] = '정찰대'; vm.run('oso_ps_write', 1, 0, 1)
+    f = vm.files.get('osopreset', {})
+    check(f.get('magic') == PS.MAGIC and f.get('k1p0n') == 2 and (f.get('k1p0t0'), f.get('k1p0c0'), f.get('k1p0t1'), f.get('k1p0c1')) == (pk, 10, other, 5)
+          and f.get('k1p0a0') == N['trp'][pk] and f.get('k1p0m') == '정찰대', f'파일 {f}')
+    put(vm, P2, 3 * PS.PW, [(dk, 40)]); vm.run('oso_ps_write', 2, 3, 0)
+    f = vm.files['osopreset']; check(f.get('k2p3n') == 1 and f.get('k1p0n') == 2 and 'k2p3m' not in f, '종류 2는 따로, 다른 자리는 그대로')
+    for k in range(PS.NP * PS.PW):
+        vm.tslots.pop((P1, k), None); vm.tslots.pop((P2, k), None)
+    vm.run('oso_ps_load', 1); vm.run('oso_ps_load', 2)
+    check(slots(vm, P1, 0) == [(pk, 10), (other, 5)] and slots(vm, P2, 3 * PS.PW) == [(dk, 40)] and vm.tslots.get((P1, PS.MISS)) == 0, '읽기 왕복')
+    vm.run('oso_ps_name', 1, 0); check(vm.strs[1] == '정찰대' and vm.regs[0] == 1, '정한 이름')
+    vm.run('oso_ps_name', 1, 4); check(vm.strs[1] == '프리셋 5' and vm.regs[0] == 0, f'자동 이름 {vm.strs[1]}')
+    vm.files['osopreset']['k1p0a1'] = 'nobody'; vm.files['osopreset']['k1p0c0'] = 9999; vm.run('oso_ps_load', 1)
+    check(slots(vm, P1, 0) == [(pk, PS.LIM[1])] and vm.tslots.get((P1, PS.MISS)) == 1, f'이름이 다른 병종은 빼고 인원은 한도로 {slots(vm, P1, 0)}')
+    vm.run('oso_ps_write', 1, 0, 2); vm.run('oso_ps_name', 1, 0); check(vm.strs[1] == '프리셋 1', '이름 지우기')
+    vm.files['osopreset']['magic'] = 1; vm.run('oso_ps_load', 1); check(vm.tslots.get((P1, 0)) == 0, '형식이 다른 파일은 비어 있음')
+
+    print('[2] 판정')
+    T, sh, mp = setup(vm, chapters=[('p_town_1', 'trp_player', 'trp_dragon_knight')])
+    vm.run('oso_ps_prep'); kn = [vm.tslots[(E, PS.P_K + 1 + i)] for i in range(vm.tslots[(E, PS.P_K)])]
+    check(kn == [pk, dk], f'기사단 목록 {kn}')
+    price = lambda t: (vm.run('oso_ps_price', t), (vm.regs[0], vm.regs[1]))[1]  # noqa: E731
+    mk, ms, pm = vm.g('oso_c_rc_knight'), vm.g('oso_c_rc_sergeant'), vm.g('oso_c_ps_mul')
+    check(price(pk) == (wage(vm, pk) * mk, -1) and price(dk) == (wage(vm, dk) * mk, -1), '기사 = 주급 x 기사 배수')
+    check(price(ps_) == (wage(vm, ps_) * ms, -1) and price(T['trp_dragon_drake'])[0] == wage(vm, T['trp_dragon_drake']) * ms, '하사관 = 주급 x 하사관 배수')
+    lin = [t for t in lineage(vm, pk) + lineage(vm, dk) if not vm.flags.get(t, 0) & 16]
+    hi = [t for t in lin if vm.level.get(t, 0) >= 10 and t not in (pk, dk, ps_)]; lo = [t for t in lin if vm.level.get(t, 0) < 10]
+    check(hi and price(hi[0]) == (wage(vm, hi[0]) * pm, -1), f'원본 계열 레벨 10 이상 {hi[:3]}')
+    check(not lo or price(lo[0])[0] == -1, '원본 계열 레벨 10 미만은 모집 불가')
+    vm.run('oso_nb_troop'); nb = vm.regs[0]; vm.s('oso_nb_pool', 7); vm.run('oso_ps_prep')
+    check(price(nb) == (vm.g('oso_c_nb_price'), 7), f'귀족 신병 {price(nb)}')
+    far = next(t for t in range(1, len(N['trp'])) if t not in lin + [pk, dk, ps_, nb, T['trp_dragon_drake']] and not vm.flags.get(t, 0) & 16 and vm.level.get(t, 0) >= 1)
+    check(price(far)[0] == -1, '범위 밖 병종은 모집 불가'); check(price(T['trp_player'])[0] == -1, '영웅은 불가')
+    vm.s('oso_ch_preset', 1); check(price(far)[0] == wage(vm, far) * pm, '치트: 모든 일반 병종 모집'); vm.s('oso_ch_preset', 0)
+    vm.s('oso_off', 1); vm.run('oso_ps_prep'); check(price(pk)[0] == -1, '성채를 못 쓰면 모집 불가'); vm.s('oso_off', 0); vm.run('oso_ps_prep')
+    # 줄 판정: pk 10(주둔군 0, 모집) / far 5(주둔군 3, 모집 불가 → 일부) / ps_ 4(주둔군 9, 충분)
+    put(vm, P1, 0, [(pk, 10), (far, 5), (ps_, 4)]); vm.members[sh] = {far: 3, ps_: 9}; vm.companions[sh] = 12
+    vm.run('oso_ps_check', 1, 0); r = (vm.regs[0], vm.regs[1], vm.regs[2], vm.regs[3])
+    code = [vm.tslots[(E, PS.SRC + j)] for j in range(3)]
+    check(r == (1, 19, 10 * wage(vm, pk) * mk, 3) and code == [2, 3, 1], f'판정 {r} {code}')
+    vm.members[sh] = {ps_: 9}; vm.run('oso_ps_check', 1, 0); check(vm.regs[0] == 0 and vm.tslots[(E, PS.SRC + 1)] == 0, '주둔군에도 없고 모집도 안 되면 사용 불가')
+    vm.s('oso_ch_preset', 1); vm.run('oso_ps_prep'); vm.run('oso_ps_check', 1, 0); check(vm.regs[0] == 1, '치트: 사용 불가 없음'); vm.s('oso_ch_preset', 0)
+    vm.run('oso_ps_check', 1, 7); check(vm.regs[0] == 0 and vm.regs[3] == 0, '빈 자리는 사용 불가')
+    put(vm, P1, 0, [(nb, 10)]); vm.s('oso_nb_pool', 3); vm.run('oso_ps_prep'); vm.run('oso_ps_check', 1, 0)
+    check(vm.regs[2] == 3 * vm.g('oso_c_nb_price'), '귀족 신병 비용은 남은 인원까지')
+
+    print('[3] 순찰대')
+    T, sh, mp = setup(vm, funds=10 ** 6); b, rb = O.OP_BASE, O.RS_BASE
+    OPS = T[O.OPS]; put(vm, P1, 2 * PS.PW, [(pk, 10), (ps_, 5)]); vm.members[sh] = {ps_: 5}; vm.companions[sh] = 5
+    vm.run('oso_ps_apply_op', 3, 2); b3, r3 = b + 3 * O.OP_W, rb + 3 * O.RS_W
+    check(slots(vm, OPS, r3) == [(pk, 10), (ps_, 5)] and vm.tslots.get((OPS, b3 + O.F_SIZE)) == 15 and vm.tslots.get((OPS, b3 + O.F_PRESET)) == 1, '적용 = 기본 인원 복사')
+    check(any('기사단 순찰대 4에 프리셋을 적용' in m for m in vm.msgs), '적용 알림')
+    vm.run('oso_op_avail', 3); check(vm.regs[0] == 15, f'출동 가능 = 주둔군 5 + 모집 10 {vm.regs[0]}')
+    vm.s('oso_funds', wage(vm, pk) * mk * 4 + 1); vm.run('oso_op_avail', 3); check(vm.regs[0] == 9, f'모집 몫은 자금 한도 {vm.regs[0]}')
+    q = 1500; vm.parties[q] = dict(pt=-1, slots={}, pris={}); vm.members[q] = {ps_: 5}; vm.companions[q] = 5
+    f0 = vm.g('oso_funds'); vm.run('oso_ps_opfill', 3, q)
+    check(vm.members[q] == {ps_: 5, pk: 4} and vm.g('oso_funds') == f0 - 4 * wage(vm, pk) * mk and vm.g('oso_wk_out') == 4 * wage(vm, pk) * mk, f'보충 모집(자금 한도) {vm.members[q]}')
+    check(any('모자란 인원 4명을 모집' in m for m in vm.msgs), '모집 알림')
+    vm.s('oso_ch_free', 1); vm.s('oso_funds', 0); vm.run('oso_ps_opfill', 3, q); check(vm.members[q][pk] == 10 and vm.g('oso_funds') == 0, '비용 무료 치트'); vm.s('oso_ch_free', 0)
+    vm.run('oso_nb_troop'); nb = vm.regs[0]; put(vm, P1, 0, [(nb, 8)]); vm.run('oso_ps_apply_op', 1, 0); vm.s('oso_nb_pool', 3); vm.s('oso_funds', 10 ** 6)
+    q2 = 1501; vm.parties[q2] = dict(pt=-1, slots={}, pris={}); vm.members[q2] = {}; vm.companions[q2] = 0
+    vm.run('oso_ps_opfill', 1, q2); check(vm.members[q2] == {nb: 3} and vm.g('oso_nb_pool') == 0, f'귀족 신병은 남은 인원까지 {vm.members[q2]}')
+    vm.tslots[(OPS, b3 + O.F_PRESET)] = 0; vm.run('oso_ps_opfill', 3, q); vm.run('oso_op_avail', 3); check(vm.regs[0] == 5, '손으로 고른 순찰대는 모집하지 않음')
+    vm.tslots[(OPS, b3 + O.F_PRESET)] = 1; vm.run('oso_op_save', 3, q); check(vm.tslots[(OPS, b3 + O.F_PRESET)] == 0, '인원 선택으로 고치면 프리셋 표시 지움')
+    # 편성: 주둔군 5 + 모집 10
+    T, sh, mp = setup(vm, funds=10 ** 6); TO.world(vm, pk); vm.files = {}
+    vm.s('oso_version', O.VERSION); vm.s('oso_funds', 10 ** 6); vm.s('oso_lv_command', 3); vm.s('oso_lv_barracks', 3)
+    vm.members = {sh: {ps_: 5}, mp: {}}; vm.companions = {sh: 5, mp: 0}; vm.wounded = {}
+    put(vm, P1, 0, [(pk, 10), (ps_, 5)]); vm.run('oso_op_defaults', 0); vm.run('oso_ps_apply_op', 0, 0); vm.run('oso_op_form', 0)
+    q = vm.tslots.get((OPS, b + O.F_PARTY), 0)
+    check(q > 0 and vm.members.get(q) == {ps_: 5, pk: 10} and not vm.members[sh].get(ps_), f'편성: 주둔군 + 모집 {vm.members.get(q)}')
+
+
+def screen_tests(out):
+    print('[4] 화면')
+    vm = VMP(out); T = vm.trp; E, P1 = T[PS.E], T[PS.PT[1]]
+    PR = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations':
+            PR.setdefault(w, []).append(ops)
+    L, ED = PR[PS.PRESETS], PR[PS.PEDIT]
+    T, sh, mp = setup(vm); pk, ps_ = T['trp_phoenix_knight'], T['trp_phoenix_squire']
+    vm.members = {sh: {ps_: 30}, mp: {pk: 4}}; vm.companions = {sh: 30, mp: 4}
+
+    def load(ops):
+        vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.ovcol.clear(); vm.next_ov = 0; vm.fpm = 1000; vm.ops(ops[0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    ov = lambda k: vm.tslots[(E, k)]  # noqa: E731
+    put(vm, P1, 0, [(pk, 10), (ps_, 5)]); vm.strs[PS.NS] = '정찰대'; vm.run('oso_ps_write', 1, 0, 1)
+    vm.opened = []; vm.run('oso_ps_open', 1, 0, 0); check(vm.opened == [PS.PRESETS], '관리 화면 열기')
+    tx = load(L)
+    for w in ('기사단 순찰대 프리셋', '1. 정찰대 (15명)', '2. (빈 자리)', '1/2쪽', '새로 만들기', '구성', '복제', '삭제', '뒤로', '왼쪽 목록에서 프리셋을 고르십시오.'):
+        check(w in tx, f'목록 문구 없음: {w} {tx[:12]}')
+    check(not TO.overlaps(vm), f'목록 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), '목록 글자 폭')
+    vm.ops(L[2], ov(0)); check(vm.tslots[(E, PS.SEL)] == 0, '줄 고르기'); tx = load(L)
+    for w in ('{!}정찰대', '총 15명, 병종 2종', '사용 가능', 'trp_phoenix_knight 10명', 'trp_phoenix_squire 5명'):
+        check(w in tx, f'카드 문구 없음: {w}')
+    col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}
+    check(col.get('trp_phoenix_squire 5명') == O.GREEN and col.get('trp_phoenix_knight 10명') is None, f'줄 색 {col.get("trp_phoenix_squire 5명")}')
+    check(not TO.overlaps(vm), f'카드 겹침 {TO.overlaps(vm)}')
+    vm.ops(L[2], ov(21)); check(vm.tslots[(E, PS.PAGE)] == 1, '다음 쪽'); tx = load(L); check('11. (빈 자리)' in tx and '2/2쪽' in tx, '둘째 쪽'); vm.ops(L[2], ov(20))
+    # 복제·삭제
+    load(L); vm.ops(L[2], ov(25)); check(slots(vm, P1, PS.PW) == [(pk, 10), (ps_, 5)] and vm.tslots[(E, PS.SEL)] == 1, '복제 = 첫 빈 자리')
+    vm.run('oso_ps_name', 1, 1); check(vm.strs[1] == '정찰대', '복제는 이름도')
+    load(L); vm.ops(L[2], ov(26)); check(vm.g('oso_confirm') == PS.CF_DEL, '삭제 확인'); tx = load(L); check('정찰대 프리셋을 지웁니다.' in tx, f'삭제 패널 {tx}')
+    vm.ops(L[2], ov(O.CONFIRM_SLOTS[0])); check(vm.tslots[(P1, PS.PW)] == 0 and vm.files['osopreset']['k1p1n'] == 0 and vm.g('oso_confirm') == 0, '삭제')
+    # 새로 만들기 → 구성
+    vm.opened = []; load(L); vm.ops(L[2], ov(23)); check(vm.opened[-1:] == [PS.PEDIT] and vm.tslots[(E, PS.EIDX)] == 1 and vm.tslots[(E, PS.COMP)] == 0, '새로 만들기 → 구성 화면')
+    cands = [vm.tslots[(E, PS.CAND + i)] for i in range(vm.tslots[(E, PS.CN)])]
+    check(sorted(cands) == sorted([pk, ps_]) and vm.level.get(cands[0], 0) >= vm.level.get(cands[1], 0), f'후보 = 내 부대 + 주둔군(레벨 순) {cands}')
+    tx = load(ED)
+    for w in ('기사단 순찰대 프리셋 구성', '이름', '후보: 내 부대와 주둔군의 병종', '구성 0/20종', '총 0/500명', '병종을 하나 이상 넣으십시오.', '저장', '취소'):
+        check(w in tx, f'구성 문구 없음: {w} {tx}')
+    check(not TO.overlaps(vm), f'구성 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), '구성 글자 폭')
+    i_pk = cands.index(pk); vm.ops(ED[2], ov(2 + i_pk)); vm.ops(ED[2], ov(2 + i_pk)); check(slots(vm, E, PS.COMP) == [(pk, 2)], '후보를 누르면 1명씩')
+    load(ED); vm.ops(ED[2], ov(14), 900); check(slots(vm, E, PS.COMP) == [(pk, 500)], '인원은 종류 한도로')
+    load(ED); vm.ops(ED[2], ov(14), 7); vm.ops(ED[2], ov(2 + cands.index(ps_))); tx = load(ED)
+    check('총 8/500명' in tx and '구성 2/20종' in tx and '사용 가능' in tx and not TO.overlaps(vm), f'구성 화면 {tx}')
+    vm.ops(ED[2], ov(24 + 1)); check(slots(vm, E, PS.COMP) == [(pk, 7)], '빼기')
+    load(ED); vm.ops(ED[2], ov(0), '돌격대'); vm.opened = []; load(ED); vm.ops(ED[2], ov(36))
+    check(slots(vm, P1, PS.PW) == [(pk, 7)] and vm.files['osopreset'].get('k1p1m') == '돌격대' and vm.opened[-1:] == [PS.PRESETS] and vm.tslots[(E, PS.SEL)] == 1, '저장')
+    load(L); vm.ops(L[2], ov(22)); tx = load(ED); check(vm.pnames.get(E) == '돌격대' and '돌격대' in tx, '구성 화면에 이름')
+    load(ED); vm.ops(ED[2], ov(0), ''); vm.ops(ED[2], ov(36)); vm.run('oso_ps_name', 1, 1); check(vm.strs[1] == '프리셋 2', '이름을 비우면 자동 이름')
+    load(L); vm.ops(L[2], ov(22)); load(ED); vm.ops(ED[2], ov(24)); vm.opened = []; vm.ops(ED[2], ov(36)); check(vm.opened == [] and vm.tslots[(P1, PS.PW)] == 1, '빈 구성은 저장 안 함')
+    vm.ops(ED[2], ov(37)); check(vm.opened[-1:] == [PS.PRESETS], '취소')
+    # 고르기 → 적용
+    vm.run('oso_ps_open', 1, 1, 2); tx = load(L); check('기사단 순찰대 3에 적용할 프리셋을 고릅니다.' in tx and '적용' in tx and '새로 만들기' not in tx, '고르기 화면')
+    vm.ops(L[2], ov(0)); load(L); vm.opened = []; vm.ops(L[2], ov(27))
+    check(vm.opened[-1:] == [O.OPATROL] and slots(vm, T[O.OPS], O.RS_BASE + 2 * O.RS_W) == [(pk, 10), (ps_, 5)], f'적용 → 순찰대 화면 {vm.opened}')
+    put(vm, P1, 0, [(T['trp_player'], 3)]); load(L); vm.opened = []; vm.ops(L[2], ov(27)); check(vm.opened == [] and any('쓸 수 없습니다' in m for m in vm.msgs), '사용 불가는 적용 안 함')
+    vm.ops(L[2], ov(24)); check(vm.opened[-1:] == [O.OPATROL], '고르기 뒤로 = 순찰대 화면')
+    vm.run('oso_ps_open', 1, 0, 0); load(L); vm.ops(L[2], ov(24)); check(vm.opened[-1:] == [O.HQ], '관리 뒤로 = 본부')
+    # 순찰대 화면 버튼
+    Q = PR[O.OPATROL]; vm.tslots[(T[O.STORE], O.OP_SEL_SLOT)] = 4; tx = load(Q); check('프리셋' in tx and not TO.overlaps(vm), f'순찰대 화면 프리셋 버튼 {TO.overlaps(vm)}')
+    vm.opened = []; vm.ops(Q[2], vm.tslots[(T[O.STORE], O.UI_SLOT + O.OP_UI + O.OP_TILE + O.OP_MAX)])
+    check(vm.opened == [PS.PRESETS] and (vm.tslots[(E, PS.MODE)], vm.tslots[(E, PS.TGT)]) == (1, 4), '순찰대 화면 → 고르기')
+    # 치트: 후보는 모든 일반 병종, 이름 검색
+    vm.s('oso_ch_preset', 1); vm.run('oso_ps_edit', 1, 5); n_all = vm.tslots[(E, PS.CN)]
+    check(n_all > 100 and all(not vm.flags.get(vm.tslots[(E, PS.CAND + i)], 0) & 16 for i in range(n_all)), f'치트 후보 {n_all}')
+    tx = load(ED); check('후보: 모든 병종 (이름 검색)' in tx and not TO.overlaps(vm), f'치트 구성 화면 {TO.overlaps(vm)}')
+    vm.ops(ED[2], ov(1), 'phoenix'); c2 = [vm.N['trp'][vm.tslots[(E, PS.CAND + i)]] for i in range(vm.tslots[(E, PS.CN)])]
+    check(c2 and all('phoenix' in c for c in c2) and vm.tslots[(E, PS.SRCH)] == 1, f'이름 검색 {c2[:4]}')
+    vm.s('oso_ch_preset', 0)
+
+
+def main():
+    src = os.path.abspath(TT.SRC)
+    with open(O.DEF_CONFIG, encoding='utf-8') as f:
+        cfg = json.load(f)
+    tmp = tempfile.mkdtemp(prefix='oso_ps_test_')
+    try:
+        out = os.path.join(tmp, 'out')
+        O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
+        vm_tests(out)
+        screen_tests(out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f'결과: {"통과" if not fails else f"실패 {len(fails)}건"}')
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == '__main__':
+    main()
