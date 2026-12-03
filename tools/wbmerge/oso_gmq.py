@@ -74,7 +74,8 @@ TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사�
             ('gq_cf_step_mem', '현재 소속 기사단: {s7}'), ('gq_cf_step_diff', '진행 기사단(현재 소속): {s7} (고른 기사단과 다름)'),
             ('gq_cf_step_nomem', '현재 소속 기사단: 없음'),
             ('gq_cf_reset2_s4', '진행 기록이 지워지고 요새가 다시 숨겨집니다'),
-            ('gq_cf_fin', '요새 재건을 즉시 끝냅니다 ({reg1}일 남음)'), ('gq_cf_fin2', '장면이 완공 상태로 바뀌며 되돌릴 수 없습니다')]
+            ('gq_cf_fin', '요새 재건을 즉시 끝냅니다 ({reg1}일 남음)'), ('gq_cf_fin2', '장면이 완공 상태로 바뀌며 되돌릴 수 없습니다'),
+            ('gq_list_head_mem', '기사단 목록 (* 소속)')]
 TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_GQ})
 TITLE_ICON['gq_title'] = 'grandmaster'
 MSG = 4474111
@@ -193,9 +194,9 @@ def presentation(mesh, text, place):
           *rule(mesh, place, 50, 636, 900),
           # 왼쪽: 기사단 목록(쪽 넘김)
           *card(mesh, place, 50, 204, 375, 422),
-          *text('gq_list_head', 64, 590), *color(MUTED), *size(900),
-          'store_add reg1 :l31 1', f'assign reg2 {(N_ORD - 1) // PER_PAGE + 1}', *text('gq_page', 172, 590), *color(MUTED), *size(900),
-          'try_begin', 'gt :l31 0', *tbutton('gq_prev', 242, 590, 1, 80), 'end_try',
+          *text('gq_list_head_mem', 62, 590), *color(MUTED), *size(880),
+          'store_add reg1 :l31 1', f'assign reg2 {(N_ORD - 1) // PER_PAGE + 1}', *text('gq_page', 320, 590, TF_RIGHT), *color(MUTED), *size(880),
+          'try_begin', 'gt :l31 0', *tbutton('gq_prev', 330, 590, 1, 80), 'end_try',
           'try_begin', f'!ge :l31 {(N_ORD - 1) // PER_PAGE}', *tbutton('gq_next', 330, 590, 2, 80), 'end_try',
           *rule(mesh, place, 60, 578, 355)]
     for i in range(PER_PAGE):
@@ -209,8 +210,7 @@ def presentation(mesh, text, place):
                *text('gq_row_info', 387, y, TF_RIGHT), *size(800),
                'try_begin', 'eq :l30 :l37', f'overlay_set_color reg20 {ROW_SEL}', ELSE, 'eq :l34 :l38', f'overlay_set_color reg20 {GREEN}', 'end_try',
                'end_try']
-    # 왼쪽 아래 범례(알림 구역 위쪽, 버튼 없음)
-    ld += [*text('gq_mem_legend', 54, 152), *size(850), *color(MUTED)]
+    # 범례는 알림 구역(x 0~380, y 85~190)을 피해 목록 카드 머리줄(gq_list_head_mem)에 둔다
     # 오른쪽 위: 고른 기사단
     x0, xb = 462, 930           # 글자 왼쪽, 버튼 줄 오른쪽 끝
     bw = 68
@@ -324,7 +324,7 @@ def presentation(mesh, text, place):
 def cheat_button(gbutton, mesh=None, place=None):
     """치트 화면의 이 화면 버튼: (불러오기 끝에 더할 연산, 이벤트 끝에 더할 연산). 들어갈 때 확인 대기를 비운다."""
     from oso_cheat import BTN_Y, BTN_W
-    ic = icon(mesh, place, 'grandmaster', 354, BTN_Y + 3, 32) if mesh is not None and place is not None else []
-    ld = [*ic, *gbutton('gq_open', 500, BTN_Y, OPEN_SLOT, BTN_W, 42)]
+    ic = icon(mesh, place, 'grandmaster', 358, BTN_Y + 5, 30) if mesh is not None and place is not None else []
+    ld = [*ic, *gbutton('gq_open', 514, BTN_Y, OPEN_SLOT, BTN_W, 42)]
     ev = [f'troop_get_slot :l2 {STORE} {UI_SLOT + OPEN_SLOT}', 'try_begin', 'eq :l0 :l2', f'troop_set_slot {S3} {CONFIRM} 0', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev

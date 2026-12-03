@@ -39,7 +39,8 @@ TEXTS = [
     ('clean_done', '군사 지휘를 모두 정리했습니다.'), ('clean_left', '전투 중인 지휘관 {reg1}명이 남았습니다. 전투가 끝난 뒤 다시 하세요.'),
     ('cfg_common', '공용'), ('hq_pend', '보충 승인을 기다리는 군대 {reg1}개'),
     ('cfg_title', '군사 지휘 수치 설정'), ('cfg_note', '바꾼 값은 바로 저장됩니다(모든 세이브 공용).'), ('cfg_file', '{!}omcsconfig'),
-    *[(f'b_{k}', v) for k, v, _ in BUTTONS], *[(f'm_{i}', v) for i, v in enumerate(MODES)]]
+    *[(f'b_{k}', v) for k, v, _ in BUTTONS], *[(f'm_{i}', v) for i, v in enumerate(MODES)],
+    ('open_set_desc', '지휘관 모집, 승급, 예산 수치 조정')]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in TEXTS})
 
 
@@ -152,6 +153,6 @@ def presentations(P, mesh, sk):
     out.update(GR.presentations(mesh, place, text, keep, HQ, KA.ARMIES, KA.ARMY))
     out.update(GW.presentations(mesh, place, text, keep, K.DETAIL, K.LIST))
     # ---- OSO 설정 화면의 버튼
-    entry_ld = [*O.icon(mesh, place, 'cmd', 357, 333, 36), *gbutton('omcs_open_set', 500, 330, ENTRY_SLOT, 220, 42)]
+    entry_ld = [*O.icon(mesh, place, 'cmd', 357, 333, 36), *gbutton('omcs_open_set', 500, 330, ENTRY_SLOT, 220, 42), *text('omcs_open_set_desc', 632, 339), *O.size(860), *O.color(O.MUTED)]
     entry_ev = on(ENTRY_SLOT, ['assign oso_confirm 0', me])
     return {k: tuple(fix(x) for x in v) for k, v in out.items()}, fix(entry_ld), fix(entry_ev)
