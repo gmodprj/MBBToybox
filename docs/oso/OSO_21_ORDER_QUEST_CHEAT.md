@@ -14,8 +14,8 @@ OSO_20 치트 화면에 기사단별 관계(친밀도)·계급 조정과 기사�
 | 2-3 | 새 게임에서 퀘스트 완료·요새 열기·전체 기능 시험 | 완료 | 6절 |
 | 2-4 | 여러 기사단 퀘스트 동시 진행 확인 | 완료(동시 진행 불가) | 2-3절, 6절 |
 | 2-5 | Antigravity UI/UX 전체 화면 리뷰·개선 | 완료 | 4절 |
-| 3 | 게임 시험 뒤 추가 시험·수정(하위 세션·Antigravity) | 진행 중 | 7절 |
-| 4 | 문서 | 진행 중 | 이 문서, HANDOFF 5-14절 |
+| 3 | 게임 시험 뒤 추가 시험·수정(하위 세션·Antigravity) | 완료(Antigravity 3회: 후속 결함 3건, 목록 바탕 리뷰·구현) | 7절 |
+| 4 | 문서 | 완료 | 이 문서, HANDOFF 5-14절 |
 
 ## 1. 기준
 
@@ -102,7 +102,7 @@ OSO_20 치트 화면에 기사단별 관계(친밀도)·계급 조정과 기사�
 
 ## 5. 설치
 
-2026-12-03 사용자 허락 뒤 설치. 설치본 `build\gq3`(`od8`과 다른 txt: menus·meshes·presentations·quick_strings·scripts·simple_triggers, 아이콘 `Resource\ic_od.brf`·`Textures\ic_od.dds`). `module.ini`는 설치본 그대로(`ic_od` 줄이 이미 있음, 체인 출력은 쓰지 않음). 백업 `backup\gq_2026-12-03`(바뀐 txt 6개·아이콘 2개·module.ini·세이브 3개·WSE json·해시). 시험: `gq3` 전체 47건 통과(`runall` 40 + OSO 개별 5 + 아이콘 + DFES).
+2026-12-03 사용자 허락 뒤 설치. 처음 설치본 `build\gq3`(이어서 `gq4`·`gq5` 후속 결함, `gq6` 목록 바탕, 마지막 설치본 `gq6`)(`od8`과 다른 txt: menus·meshes·presentations·quick_strings·scripts·simple_triggers, 아이콘 `Resource\ic_od.brf`·`Textures\ic_od.dds`). `module.ini`는 설치본 그대로(`ic_od` 줄이 이미 있음, 체인 출력은 쓰지 않음). 백업 `backup\gq_2026-12-03`(바뀐 txt 6개·아이콘 2개·module.ini·세이브 3개·WSE json·해시). 시험: `gq3` 전체 47건 통과(`runall` 40 + OSO 개별 5 + 아이콘 + DFES).
 
 menus·simple_triggers가 `od8`과 다른 것은 OSO 스크립트 8개·화면 1개가 늘어 뒤 단계(쿠알리스 이후가 아니라 OMCS·DFES) 스크립트·화면 번호가 밀린 것이다(세이브에 저장되지 않는 번호).
 
@@ -152,7 +152,11 @@ menus·simple_triggers가 `od8`과 다른 것은 OSO 스크립트 8개·화면 1
 
 파티 창 목록 줄(`party_member_button`, 텍스처 `interface.dds` 재질 `ui_new`)을 밝은 양피지 화면에 쓰니 가장자리가 잘려 보인다는 지적. 텍스처 측정: 아래 5픽셀 검은 그림자 번짐(알파 153 -> 17), 오른쪽 5픽셀 번짐, 둥근 끝 1~2픽셀 검은 외곽선과 짙은 나무 테(밝기 0~76). 원래 파티 창의 어두운 목록 바탕에서는 묻히지만 양피지 위에서는 둥근 끝의 검은 초승달과 줄 사이 두꺼운 검은 띠로 드러난다(줄 간격 36이 그림자를 포함한 높이보다 좁음).
 
-비교 그림 `docs/ui/row_edge_options.png`(실제 텍스처로 합성): 안 A 어두운 목록 바탕(판 메시 색만, 텍스처 그대로), A2 반투명 갈색 바탕, B 새 텍스처(번짐 제거·바깥 테 밤색, 새 dds·재질 필요), C B + 줄 여백 4(한 화면 줄 수 감소), D A2 + B. 적용 대상은 줄 버튼을 쓰는 생성기 13개(OSO·OMCS·DFES, PCTF는 확인 필요). **사용자 선택 대기.**
+비교 그림 `docs/ui/row_edge_options.png`(실제 텍스처로 합성): 안 A 어두운 목록 바탕(판 메시 색만, 텍스처 그대로), A2 반투명 갈색 바탕, B 새 텍스처(번짐 제거·바깥 테 밤색, 새 dds·재질 필요), C B + 줄 여백 4(한 화면 줄 수 감소), D A2 + B. 적용 대상은 줄 버튼을 쓰는 생성기 12개(OSO·OMCS·DFES. PCTF의 `row`는 문서 표라 해당 없음).
+
+사용자 선택: **안 A**(2026-12-03). Antigravity 리뷰(`build\rw_review`, 전문 `docs/review/antigravity/review_rows.md`): 22개 목록을 목록 전용 카드(10, 카드를 바탕으로 대체)·복합 카드(7, 카드 안 줄 영역에만)·카드 없음(5, 새로 추가)으로 나누고 공통 도우미 `list_well()`을 제안. 구현도 Antigravity(`build\rw_impl`, 변경표 `docs/review/antigravity/changes_rows.md`): 줄 간격 조정(시설·설정 파일 36 -> 37, 주둔군 42 -> 40, OMCS 일부 42 -> 40·41), 빈 목록 안내 `WELL_TEXT`. 이 세션이 차이를 읽어 좌표·간격·글자색만 바뀐 것을 확인하고 반영, 시험 기대값 1곳(기사단 순찰대 줄 y) 수정. 설치본 `gq6`, 전체 시험 47건 통과.
+
+게임 확인(2026-12-03 `p23`, 저장 안 함): 관계와 퀘스트·설정 파일·시설·OMCS 지휘관 관리 목록에서 둥근 끝과 줄 사이 그림자가 바탕에 묻혀 원본 파티 창처럼 보임. 쪽 넘김 목록은 줄이 적으면 아래가 빈 어두운 칸으로 남는다(최대 줄 수 고정 높이, 리뷰의 의도). DFES와 나머지 목록 화면은 해석기 시험만.
 
 ## 출처
 
