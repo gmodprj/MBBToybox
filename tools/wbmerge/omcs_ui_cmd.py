@@ -59,17 +59,17 @@ def presentations(mesh, place, text, keep, sk, hq):
     # ---- 목록
     R = M.LIST_ROWS
     ld = [*head, *reset([UL + k for k in range(R + 12)]), 'call_script omcs_list', 'assign :l0 reg0', f'store_add :l1 :l0 {R - 1}', f'val_div :l1 {R}', 'val_max :l1 1', 'val_clamp omcs_ls_page 0 :l1',
-          *O.frame(mesh, place, 'cmd'), *O.card(mesh, place, 50, 588, 900, 84), *O.card(mesh, place, 50, 162, 900, 420),
+          *O.frame(mesh, place, 'cmd'), *O.card(mesh, place, 50, 588, 900, 84), *O.list_well(mesh, place, 'l', 545, R, 41),
           *text('omcs_ls_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           *text('omcs_ls_q', 64, 638), *box(126, 638, 210, UL + R), 'str_clear 1', 'try_begin', 'eq omcs_ls_q 1', f'str_store_troop_name_plural 1 {M.QTRP}', 'end_try', 'overlay_set_text reg20 1',
           *tbutton('omcs_ls_clear', 350, 638, UL + R + 1, 96), 'assign reg1 :l0', 'store_add reg2 omcs_ls_page 1', 'assign reg3 :l1', *text('omcs_ls_n', 720, 638),
           'str_store_string 1 qstr_oso_omcs_ls_all', 'try_begin', 'gt omcs_ls_rank 0', 'store_sub :l2 omcs_ls_rank 1', *names(':l2', 1, 'rank_', len(C.RANKS)), 'end_try', *text('omcs_ls_rank', 64, 598), *tbutton('omcs_ls_next', 240, 598, UL + R + 2, 96),
           *names('omcs_ls_state', 1, 'omcs_lst_', len(M.STATES)), *text('omcs_ls_state', 364, 598), *tbutton('omcs_ls_next', 544, 598, UL + R + 3, 96),
           *names('omcs_ls_sort', 1, 'omcs_lso_', len(M.SORTS)), *text('omcs_ls_sort', 668, 598), *tbutton('omcs_ls_next', 844, 598, UL + R + 4, 96),
-          'try_begin', 'eq :l0 0', *text('omcs_ls_none', 500, 360, O.TF_CENTER), *O.color(O.MUTED), 'end_try', f'store_mul :l3 omcs_ls_page {R}']
+          'try_begin', 'eq :l0 0', *text('omcs_ls_none', 500, 360, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try', f'store_mul :l3 omcs_ls_page {R}']
     for r in range(R):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', f'val_add :l4 {M.LS_AT}', f'troop_get_slot :l5 {C.S3} :l4', 'call_script omcs_army_ok :l5', 'assign :l6 0', 'try_begin', 'eq reg0 1', 'party_get_num_companions :l6 reg1', 'val_sub :l6 1', 'end_try',
-               'call_script omcs_names :l5', *C.addr(':l7', ':l5', C.CB, C.CW), *C.fget('reg2', C.S1, ':l7', M.C_LOYAL), 'assign reg1 :l6', *row('omcs_ls_row', 'l', 548 - O.ROW_P * r, UL + r, ['eq :l5 omcs_sel', 'eq 0 1']), 'end_try']
+               'call_script omcs_names :l5', *C.addr(':l7', ':l5', C.CB, C.CW), *C.fget('reg2', C.S1, ':l7', M.C_LOYAL), 'assign reg1 :l6', *row('omcs_ls_row', 'l', 545 - 41 * r, UL + r, ['eq :l5 omcs_sel', 'eq 0 1']), 'end_try']
     ld += ['try_begin', 'gt omcs_ls_page 0', *tbutton('gs_prev', 365, 126, UL + R + 5, 92), 'end_try', 'store_sub :l8 :l1 1', 'try_begin', '!ge omcs_ls_page :l8', *tbutton('gs_next', 543, 126, UL + R + 6, 92), 'end_try',
            *text('omcs_ls_hint', 500, 88, O.TF_CENTER), *O.size(850), *O.color(O.MUTED),
            'try_begin', 'eq omcs_remote 0', *O.icon(mesh, place, 'recruit', 222, 27, 36), *gbutton('omcs_ls_recruit', 340, 24, UL + R + 7, 170, 42), 'end_try', *gbutton('omcs_ls_back', 660, 24, UL + R + 8, 185, 42)]
@@ -92,8 +92,8 @@ def presentations(mesh, place, text, keep, sk, hq):
           *O.frame(mesh, place, 'recruit'), *text('omcs_rc_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 omcs_budget', *text('omcs_bg_now', 60, 646),
           'call_script omcs_rc_find omcs_rc_rank', f'assign reg2 {C.N_CMD}', *text('omcs_rc_free', 560, 646),
           'try_begin', 'eq oso_confirm 0',
-          *O.card(mesh, place, 50, 152, 434, 262), *O.card(mesh, place, 500, 152, 450, 474),
-          *[x for i in range(len(C.RANKS)) for x in (f'str_store_string 1 qstr_oso_rank_{i}', f'assign reg1 omcs_c_r{i}_cost', 'try_begin', 'eq oso_ch_mfree 1', 'assign reg1 0', 'end_try', *row('omcs_rc_row', 's', 594 - O.ROW_P * i, UR + i, [f'eq omcs_rc_rank {i}']))],
+          *O.card(mesh, place, 50, 152, 434, 260), *O.card(mesh, place, 500, 152, 450, 474), *O.list_well(mesh, place, 's', 588, len(C.RANKS), 40),
+          *[x for i in range(len(C.RANKS)) for x in (f'str_store_string 1 qstr_oso_rank_{i}', f'assign reg1 omcs_c_r{i}_cost', 'try_begin', 'eq oso_ch_mfree 1', 'assign reg1 0', 'end_try', *row('omcs_rc_row', 's', 588 - 40 * i, UR + i, [f'eq omcs_rc_rank {i}']))],
           *val('reg1', 'base'), *val(':l1', 'extra'), 'val_mul :l1 reg1', 'store_div reg2 :l1 100', *text('omcs_rc_d1', 62, 382), *val('reg1', 'elite'), *val('reg2', 'level'), *text('omcs_rc_d2', 62, 352),
           'call_script omcs_rank_wage omcs_rc_rank', 'assign reg1 reg0', *text('omcs_rc_d3', 62, 322), *val('reg1', 'equip'), 'try_begin', 'gt reg1 0', *text('omcs_rc_d4', 62, 292), ELSE, *text('omcs_rc_d4n', 62, 292), 'end_try',
           'store_add reg1 omcs_rc_rank 1', *text('omcs_rc_d5', 62, 262),

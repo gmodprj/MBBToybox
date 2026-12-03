@@ -330,7 +330,7 @@ def ei_presentation(mesh, text, place):
           *text('ei_once', 560, 640), *color(MUTED),
           'try_begin', 'eq oso_confirm 0',
           *rule(mesh, place, 50, 626, 900),
-          *card(mesh, place, 44, 452, 912, 168), *card(mesh, place, 50, 372, 900, 72), *card(mesh, place, 50, 118, 900, 246),
+          *card(mesh, place, 40, 450, 920, 172), *list_well(mesh, place, 'l', 548, EI_FILES), *card(mesh, place, 50, 372, 900, 72), *card(mesh, place, 50, 118, 900, 246),
           *text('ei_files', 70, 592)]
     for n in range(1, EI_FILES + 1):
         y = rowy(n); sel = [f'eq :l30 {n}']

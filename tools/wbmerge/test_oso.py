@@ -2752,7 +2752,7 @@ def vm_p19_tests(src, out, cfg):
             ys = [at(note)[0][1], 608, *[at(r_)[0][1] for r_ in rows], 432]
             check(col(note) == [RED] and at(note)[0] == (460, 640) and min(x - y for x, y in zip(ys, ys[1:])) >= 28, f'R9 붉은 글씨·간격 {ys} {col(note)}')
         elif not susp:
-            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (568, 529, 490)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
+            check([at(r_)[0] for r_ in rows] == [(O.ROW_CX['l'], y_) for y_ in (570, 531, 492)], f'R9 정지가 아니면 줄 자리 그대로 {lv}')
         # 편성 조건은 그대로: 정지가 아니고 허용 수 안일 때만 편성 버튼
         vm.run('oso_op_allowed'); check(vm.regs[0] == (0 if susp else n_), f'R9 허용 수 {vm.regs[0]}')
         for k in range(3):

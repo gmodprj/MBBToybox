@@ -113,14 +113,14 @@ def presentation(mesh, text, place, keep):
           *text('fs_title', 500, 690, TF_CENTER | TF_OUTLINE), sel, f'val_clamp :l30 -1 {N_FILES}',
           *[f'troop_set_slot {STORE} {UI_SLOT + UI0 + k} -1' for k in range(16)], f'troop_set_slot {STORE} {ok_s} -1', f'troop_set_slot {STORE} {cancel_s} -1',
           'try_begin', 'eq oso_confirm 0',
-          *text('fs_note', 50, 650), *size(860), *color(MUTED),
           *card(mesh, place, 50, 588, 900, 54),
+          *list_well(mesh, place, 'l', 540, N_FILES, 37),
+          *text('fs_note', 50, 650), *size(860), *color(MUTED),
           *text('fs_newname', 70, 604), 'create_simple_text_box_overlay reg20', 'position_set_x 1 320', 'position_set_y 1 1000', 'overlay_set_size reg20 1',
           *place(176, 602), *keep(UI0 + 10), f'str_store_troop_name_plural 1 {S3}', 'overlay_set_text reg20 1',
-          *icon(mesh, place, 'save', 540, 597, 34), *gbutton('fs_new', 682, 594, UI0 + 11, 220, 42),
-          *card(mesh, place, 44, 198, 912, 380)]
+          *icon(mesh, place, 'save', 540, 597, 34), *gbutton('fs_new', 682, 594, UI0 + 11, 220, 42)]
     for i in range(N_FILES):
-        ld += ['call_script oso_set_name %d' % i, f'assign reg1 {i + 1}', *row('fs_row', 'l', 538 - 36 * i, UI0 + i, [f'eq :l30 {i}'])]
+        ld += ['call_script oso_set_name %d' % i, f'assign reg1 {i + 1}', *row('fs_row', 'l', 540 - 37 * i, UI0 + i, [f'eq :l30 {i}'])]
     ld += ['try_begin', 'ge :l30 0', 'call_script oso_set_name :l30',
            'try_begin', 'eq reg0 1',
            *icon(mesh, place, 'load', 68, 27, 36), *gbutton('fs_load', 186, 24, UI0 + 12, 172, 42),

@@ -193,14 +193,14 @@ def presentation(mesh, text, place):
           'try_begin', 'eq :l33 6', *color(GREEN), ELSE, 'gt :l33 0', *color(RED), ELSE, *color(MUTED), 'end_try',
           *rule(mesh, place, 50, 636, 900),
           # 왼쪽: 기사단 목록(쪽 넘김)
-          *card(mesh, place, 50, 204, 375, 422),
+          *card(mesh, place, 50, 192, 375, 434),
+          *list_well(mesh, place, 's', 540, PER_PAGE, 37),
           *text('gq_list_head_mem', 62, 590), *color(MUTED), *size(880),
           'store_add reg1 :l31 1', f'assign reg2 {(N_ORD - 1) // PER_PAGE + 1}', *text('gq_page', 320, 590, TF_RIGHT), *color(MUTED), *size(880),
           'try_begin', 'gt :l31 0', *tbutton('gq_prev', 330, 590, 1, 80), 'end_try',
-          'try_begin', f'!ge :l31 {(N_ORD - 1) // PER_PAGE}', *tbutton('gq_next', 330, 590, 2, 80), 'end_try',
-          *rule(mesh, place, 60, 578, 355)]
+          'try_begin', f'!ge :l31 {(N_ORD - 1) // PER_PAGE}', *tbutton('gq_next', 330, 590, 2, 80), 'end_try']
     for i in range(PER_PAGE):
-        y = 540 - 36 * i
+        y = 540 - 37 * i
         ld += [f'store_mul :l37 :l31 {PER_PAGE}', f'val_add :l37 {i}', 'try_begin', f'!ge :l37 {N_ORD}',
                f'store_add :l38 {K0} :l37', 'store_faction_of_troop :l39 :l38', 'str_store_faction_name 1 :l39',
                'store_relation reg1 :l39 fac_player_supporters_faction', f'faction_get_slot reg2 :l39 {SLOT_RANK}',
