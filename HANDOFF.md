@@ -4,7 +4,7 @@
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 한글화·이관의 단계별 기록은 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 
-## 1. 현재 상태 (2026-12-02)
+## 1. 현재 상태 (2026-12-03)
 
 | 항목 | 내용 |
 | --- | --- |
