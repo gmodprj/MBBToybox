@@ -14,6 +14,7 @@ import omcs_siege as SG
 import omcs_lord as LD
 import omcs_group as GR
 import omcs_growth as GW
+import omcs_preset as PSO
 
 HQ, SETTINGS, CONFIG = 'prsnt_omcs_hq', 'prsnt_omcs_settings', 'prsnt_omcs_config'
 NEW_PRSNT = [HQ, SETTINGS, CONFIG] + K.NEW_PRSNT + KA.NEW_PRSNT + KO.NEW_PRSNT + [AI.SCREEN, G.SCREEN] + LD.NEW_PRSNT + GR.NEW_PRSNT + GW.NEW_PRSNT
@@ -66,7 +67,7 @@ def cfg_scripts(P):
 
 
 def all_texts(P):
-    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS + AI.TEXTS + AI.UTEXTS + G.TEXTS + G.UTEXTS + SG.TEXTS + LD.TEXTS + LD.UTEXTS + GR.TEXTS + GR.UTEXTS + GW.TEXTS + GW.UTEXTS
+    return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS + AI.TEXTS + AI.UTEXTS + G.TEXTS + G.UTEXTS + SG.TEXTS + LD.TEXTS + LD.UTEXTS + GR.TEXTS + GR.UTEXTS + GW.TEXTS + GW.UTEXTS + PSO.TEXTS
 
 
 def presentations(P, mesh, sk):
@@ -95,8 +96,8 @@ def presentations(P, mesh, sk):
           *O.frame(mesh, place, 'cmd'),
           *O.card(mesh, place, 50, 586, 900, 82),
           *O.card(mesh, place, 50, 420, 435, 154), *O.card(mesh, place, 515, 420, 435, 154),
-          *O.card(mesh, place, 50, 204, 900, 164),
-          *[x for i, (k, _, _) in enumerate(BUTTONS) for x in O.icon(mesh, place, k, 86 + 300 * (i % 3), 301 - 70 * (i // 3), 38)],
+          *O.card(mesh, place, 50, 134, 900, 234),
+          *[x for i, (k, _, _) in enumerate(BUTTONS) for x in O.icon(mesh, place, k, 86 + 300 * (i % 3), 301 - 70 * (i // 3), 38)], *O.icon(mesh, place, 'preset', 86, 161, 38),
           *text('omcs_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'str_store_faction_name 1 :l10', *text('omcs_head', 66, 634), *names(':l11', 1, 'omcs_m_', 4), *text('omcs_mode', 530, 634),
           'assign :l12 oso_lv_warhq', 'val_sub :l12 1', f'val_clamp :l12 0 {len(C.RANKS)}', *names(':l12', 1, 'rank_', len(C.RANKS)), 'assign reg1 oso_lv_warhq', *text('omcs_lv', 66, 600),
           'assign reg1 oso_lv_quarters', *text('omcs_quarters', 530, 600),
@@ -104,9 +105,9 @@ def presentations(P, mesh, sk):
           sm(4), *text('omcs_n_act', 531, 538), sm(5), *text('omcs_n_wait', 531, 504), 'assign reg1 omcs_budget', *text('omcs_budget', 531, 470), 'assign reg1 oso_funds', *text('omcs_funds', 531, 436),
           'try_begin', '!eq oso_suspended 0', *text('omcs_susp', 60, 384), *red, 'end_try',
           'call_script omcs_pending', 'try_begin', 'gt reg0 0', 'assign reg1 reg0', *text('omcs_hq_pend', 530, 384), *red, 'end_try',
-          *[x for i, (k, _, _) in enumerate(BUTTONS) for x in gbutton(f'omcs_b_{k}', 214 + 300 * (i % 3), 298 - 70 * (i // 3), U + i, 186, 44)],
-          'try_begin', 'eq omcs_remote 0', *text('omcs_status', 500, 115, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(U + 6), *gbutton('omcs_back', 500, 24, U + 7, 190, 42),
-          ELSE, *text('omcs_status_r', 500, 115, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(U + 6), *gbutton('omcs_back_r', 500, 24, U + 7, 190, 42), 'end_try']
+          *[x for i, (k, _, _) in enumerate(BUTTONS) for x in gbutton(f'omcs_b_{k}', 214 + 300 * (i % 3), 298 - 70 * (i // 3), U + i, 186, 44)], *gbutton('omcs_ps_hq', 214, 158, U + 8, 186, 44),
+          'try_begin', 'eq omcs_remote 0', *text('omcs_status', 500, 96, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(U + 6), *gbutton('omcs_back', 500, 24, U + 7, 190, 42),
+          ELSE, *text('omcs_status_r', 500, 96, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(U + 6), *gbutton('omcs_back_r', 500, 24, U + 7, 190, 42), 'end_try']
     leave = ['try_begin', 'eq omcs_remote 0', f'start_presentation {O.HQ}', ELSE, 'presentation_set_duration 0', 'end_try']
     rn = ['try_begin', 'key_clicked 1', *leave, 'end_try']
     ev = ['store_trigger_param_1 :l0', f'troop_get_slot :l5 {O.STORE} {U + 6}']
@@ -119,6 +120,7 @@ def presentations(P, mesh, sk):
         ev += on(U + i, [*act, *(['try_begin', 'eq :l6 0', 'assign oso_confirm 0', *(['assign omcs_ls_page 0'] if k == 'cmd' else ['assign omcs_al_page 0', 'assign omcs_cp_back 0'] if k in ('army', 'order') else ['assign omcs_ld_page 0'] if k == 'lord' else ['assign omcs_gp_page 0'] if k == 'group' else []), f'start_presentation {OPEN[k]}', ELSE, 'overlay_set_text :l5 0', 'end_try'] if k in OPEN else
                                 ['try_begin', 'eq :l6 0', 'str_store_string 0 qstr_omcs_soon', 'end_try', 'overlay_set_text :l5 0'])])
     ev += on(U + 7, leave)
+    ev += on(U + 8, ['assign oso_confirm 0', 'call_script oso_ps_open 2 0 0'])       # OSO_23 군대 프리셋
     out = {HQ: (ld, rn, ev)}
     # ---- 설정
     s = SET_UI

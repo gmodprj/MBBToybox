@@ -221,6 +221,11 @@
   "oso_ch_limit",
   "oso_ch_rank",
   "oso_ch_mfree",
-  "oso_ch_state"
+  "oso_ch_state",
+  "oso_c_command_n1",
+  "oso_c_command_n2",
+  "oso_c_command_n3",
+  "oso_c_ps_mul",
+  "oso_ch_preset"
  ]
 }

@@ -3047,7 +3047,7 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop', 'oso_ck_back'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS)      # OSO_18~OSO_23 문구는 그 뒤
+    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS) + len(O.CH.TEXTS_CH23) + len(O.SE.TEXTS_SETS23)      # OSO_18~OSO_23 문구는 그 뒤
     check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-31 - tl:-23 - tl] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
     n_ = len(O.OD.SCRIPTS) + 1 + len(O.SE.SCRIPTS) + len(O.GQ.SCRIPTS) + len(O.PK.SCRIPTS) + len(O.PS.SCRIPTS)      # OSO_20 oso_ch_gift, 설정 파일, OSO_21·OSO_22·OSO_23이 맨 끝
     check(O.NEW_SCRIPTS[-11 - n_:-7 - n_] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'] and O.NEW_SCRIPTS[-7 - n_:-n_] == ['oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import']

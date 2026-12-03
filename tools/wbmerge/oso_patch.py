@@ -83,7 +83,7 @@ def build(src, out, cfg, layout=None):
     N = load_names(out)
     cats = OD.categories(out, N, dict(KINDS))          # OSO_19 장비 갈래(문구는 빠른 문자열을 쓰기 전에)
     texts += OD.cat_texts(OD.cat_labels(src, cats))
-    texts += CH.TEXTS_CH + SE.TEXTS_SETS + GQ.TEXTS_GQ + PK.TEXTS_PK + PS.TEXTS_PS       # OSO_20 치트, 설정 파일, OSO_21 관계·퀘스트, OSO_22 거점 고르기, OSO_23 프리셋
+    texts += CH.TEXTS_CH + SE.TEXTS_SETS + GQ.TEXTS_GQ + PK.TEXTS_PK + PS.TEXTS_PS + CH.TEXTS_CH23 + SE.TEXTS_SETS23       # OSO_20 치트, 설정 파일, OSO_21 관계·퀘스트, OSO_22 거점 고르기, OSO_23 프리셋
     if any(x in N['script'] for x in NEW_SCRIPTS) or any(x in N['trp'] for x in STORES) or any(v.startswith('oso_') for v in N['var']):
         raise PortError('이미 OSO가 적용된 입력이다')
     need = [('menu', MENU), ('script', 'game_start'), ('script', 'wse_savegame_loaded'), ('script', 'get_knighthood_order_info'),
