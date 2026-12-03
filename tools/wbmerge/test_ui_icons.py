@@ -48,8 +48,8 @@ for k, x in enumerate(L):
         bad.append(f'{name}: 빠진 아이콘 {miss}')
     if any(i[0] not in ALL for i in icons):
         bad.append(f'{name}: 없는 아이콘')
-if n != 55:   # 2026-12-02 OSO_18 prsnt_oso_eximp 51 -> 52, OSO_19 prsnt_oso_orders 52 -> 53, OSO_20 prsnt_oso_cheat·prsnt_oso_sets 53 -> 55
-    bad.append(f'화면 수 {n} != 55')
+if n != 56:   # 2026-12-02 OSO_18 prsnt_oso_eximp 51 -> 52, OSO_19 prsnt_oso_orders 52 -> 53, OSO_20 prsnt_oso_cheat·prsnt_oso_sets 53 -> 55, OSO_21 prsnt_oso_gmq 55 -> 56
+    bad.append(f'화면 수 {n} != 56')
 print('\n'.join('  실패: ' + b for b in bad)); print(f'화면 {n}개, 쓴 그림 {len(used)}/{len(ALL)}, 안 쓴 것 {sorted(set(ALL) - used)}')
 if set(ALL) - used:
     bad.append(f'안 쓴 그림 {sorted(set(ALL) - used)}')
