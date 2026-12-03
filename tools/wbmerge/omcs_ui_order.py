@@ -20,7 +20,8 @@ TARGETED = (2, 3, 4, 5, 6, 7, 8)
 TEXTS = [('od_title', '군사 명령'), ('od_now', '현재 명령: {s3}, 목표: {s5}'), ('od_size', '병력: {reg1}/{reg2}명'), ('od_set', '{s1}: {s3} 명령을 내렸습니다.'), ('od_stop', '{s1}: 명령을 취소했습니다.'), ('od_nocmd', '내린 명령이 없습니다.'),
          ('od_hint', '직접 명령은 자율 작전보다 우선합니다.'), *[(f'ob_{k}', LABEL[n]) for k, n in BTN], *[(f'ow_{k}', v) for k, v in WHY.items()],
          ('ot_title', '목표 고르기: {s3}'), ('ot_kindl', '종류'), ('ot_ownl', '소유'), *[(f'oo_{i}', s) for i, s in enumerate(D.OWNS_)], ('ot_kind', '보기: {s1}'), ('ot_rad', '순찰 반경: {reg1}'), ('ot_n', '{reg1}개 ({reg2}/{reg3}쪽), 가까운 순서'), ('ot_row', '{s1} ({s2}), 거리 {reg1}'), ('ot_rowp', '{s1} ({s2}), 병력 {reg2}명, 거리 {reg1}'),
-         ('ot_rows', '{s1} ({s2}), 수비 {reg2}명, 거리 {reg1}'), ('ot_pow', '전투력 {reg1}, 포위에 필요 {reg2}, 강습에 필요 {reg3}'), ('ot_none', '고를 수 있는 목표가 없습니다.'), ('ot_pick', '목표를 고르고 명령을 누릅니다.'), ('ot_go', '명령'), ('ot_back', '뒤로'), ('ot_sel', '목표: {s1}'), *[(f'ok_{i}', s) for i, s in enumerate(D.KINDS_)]]
+         ('ot_rows', '{s1} ({s2}), 수비 {reg2}명, 거리 {reg1}'), ('ot_pow', '전투력 {reg1}, 포위에 필요 {reg2}, 강습에 필요 {reg3}'), ('ot_none', '고를 수 있는 목표가 없습니다.'), ('ot_pick', '목표를 고르고 명령을 누릅니다.'), ('ot_go', '명령'), ('ot_back', '뒤로'), ('ot_sel', '고른 목표: {s1}'), *[(f'ok_{i}', s) for i, s in enumerate(D.KINDS_)],
+         ('ot_nsiege', '공성 명령은 적 도시와 성만 나옵니다.'), ('ot_natt', '적군 공격은 가까운 적 부대만 나옵니다.'), ('ot_nreg', '합류 명령은 아군 부대만 나옵니다.')]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in TEXTS})
 
 
@@ -73,21 +74,37 @@ def presentations(mesh, place, text, keep, army):
     back = ['try_begin', 'gt omcs_gr_mode 0', 'try_begin', 'eq omcs_gr_mode 1', 'start_presentation prsnt_omcs_gorder', ELSE, 'start_presentation prsnt_omcs_group', 'end_try', 'assign omcs_gr_mode 0', ELSE, f'start_presentation {ORDERS}', 'end_try']
     town = [f'is_between omcs_od_cmd {C.CMD_MOVE} {C.CMD_DEFEND + 1}']; siege = [f'is_between omcs_od_cmd {C.CMD_SIEGE} {C.CMD_JOIN + 1}']
     ld = [*head, *reset([UT + k for k in range(ROWS + 7)] + [TAB + k for k in range(8)]), *gone, f'call_script omcs_od_list {i_}', 'assign :l0 reg0', f'store_add :l1 :l0 {ROWS - 1}', f'val_div :l1 {ROWS}', 'val_max :l1 1', 'val_clamp omcs_od_page 0 :l1',
-          *O.frame(mesh, place, 'move'), *O.card(mesh, place, 50, 566, 900, 104), *O.list_well(mesh, place, 'l', 512, ROWS),
+          'try_begin', f'eq omcs_od_cmd {C.CMD_PATROL}', *O.frame(mesh, place, 'compass'),
+          ELSE, f'eq omcs_od_cmd {C.CMD_DEFEND}', *O.frame(mesh, place, 'defend'),
+          ELSE, f'eq omcs_od_cmd {C.CMD_ATTACK}', *O.frame(mesh, place, 'attack'),
+          ELSE, f'eq omcs_od_cmd {C.CMD_SIEGE}', *O.frame(mesh, place, 'siege'),
+          ELSE, f'eq omcs_od_cmd {C.CMD_JOIN}', *O.frame(mesh, place, 'ladder'),
+          ELSE, f'eq omcs_od_cmd {C.CMD_REGROUP}', *O.frame(mesh, place, 'join'),
+          ELSE, *O.frame(mesh, place, 'move'), 'end_try',
+          *O.card(mesh, place, 50, 574, 900, 96),
+          'try_begin', f'eq omcs_od_cmd {C.CMD_PATROL}', *O.rule(mesh, place, 634, 582, 2, 36), 'end_try',
+          *O.list_well(mesh, place, 'l', 498, ROWS, 38),
+          *O.card(mesh, place, 394, 88, 556, 72),
           'str_store_string 3 qstr_omcs_oc_0', *A.disp('omcs_od_cmd', len(D.NAMES_CMD), lambda n: [f'str_store_string 3 qstr_omcs_oc_{n}']), 'try_begin', 'eq omcs_gr_mode 2', *text('omcs_rally_t', 500, 690, O.TF_CENTER | O.TF_OUTLINE), ELSE, *text('omcs_ot_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'end_try',
           # OSO_22: 종류·소유는 넘기기 대신 탭(고른 탭은 붉은 글자)
-          'try_begin', *town, f'troop_get_slot :l9 {S3} {D.OD_OWN}', *text('omcs_ot_kindl', 66, 632), *O.size(920), *O.color(O.MUTED),
-          *[x for k in range(len(D.KINDS_)) for x in (*tbutton(f'omcs_ok_{k}', 140 + 104 * k, 632, TAB + k, 96), 'try_begin', f'eq omcs_od_kind {k}', f'overlay_set_color reg20 {O.RED}', 'end_try')],
-          *text('omcs_ot_ownl', 66, 588), *O.size(920), *O.color(O.MUTED),
-          *[x for k in range(len(D.OWNS_)) for x in (*tbutton(f'omcs_oo_{k}', 140 + 118 * k, 588, TAB + 4 + k, 110), 'try_begin', f'eq :l9 {k}', f'overlay_set_color reg20 {O.RED}', 'end_try')], 'end_try',
-          'try_begin', f'eq omcs_od_cmd {C.CMD_PATROL}', f'val_clamp omcs_od_rad 0 {len(D.RADII)}', *A.disp('omcs_od_rad', len(D.RADII), lambda k: [f'assign reg1 {D.RADII[k]}']), *text('omcs_ot_rad', 640, 588), *tbutton('omcs_ls_next', 800, 588, UT + ROWS + 1, 92), 'end_try',
-          'assign reg1 :l0', 'store_add reg2 omcs_od_page 1', 'assign reg3 :l1', *text('omcs_ot_n', 936, 632, 8), 'try_begin', 'eq :l0 0', *text('omcs_ot_none', 500, 390, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try', f'store_mul :l4 omcs_od_page {ROWS}']
+          'try_begin', *town, f'troop_get_slot :l9 {S3} {D.OD_OWN}', *text('omcs_ot_kindl', 66, 631), *O.size(920), *O.color(O.MUTED),
+          *[x for k in range(len(D.KINDS_)) for x in (*tbutton(f'omcs_ok_{k}', 128 + 122 * k, 631, TAB + k, 114), 'try_begin', f'eq omcs_od_kind {k}', f'overlay_set_color reg20 {O.RED}', 'end_try')],
+          *text('omcs_ot_ownl', 66, 587), *O.size(920), *O.color(O.MUTED),
+          *[x for k in range(len(D.OWNS_)) for x in (*tbutton(f'omcs_oo_{k}', 128 + 122 * k, 587, TAB + 4 + k, 114), 'try_begin', f'eq :l9 {k}', f'overlay_set_color reg20 {O.RED}', 'end_try')],
+          ELSE, 'try_begin', *siege, *text('omcs_ot_nsiege', 66, 609), ELSE, f'eq omcs_od_cmd {C.CMD_ATTACK}', *text('omcs_ot_natt', 66, 609), ELSE, *text('omcs_ot_nreg', 66, 609), 'end_try', *O.size(920), *O.color(O.MUTED), 'end_try',
+          'try_begin', f'eq omcs_od_cmd {C.CMD_PATROL}', f'val_clamp omcs_od_rad 0 {len(D.RADII)}', *A.disp('omcs_od_rad', len(D.RADII), lambda k: [f'assign reg1 {D.RADII[k]}']), *text('omcs_ot_rad', 830, 587, 8), *O.size(920), *tbutton('omcs_ls_next', 844, 587, UT + ROWS + 1, 92), 'end_try',
+          'assign reg1 :l0', 'store_add reg2 omcs_od_page 1', 'assign reg3 :l1', *text('omcs_ot_n', 946, 544, 8), *O.size(880), *O.color(O.MUTED), 'try_begin', 'eq :l0 0', *text('omcs_ot_none', 500, 366, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try', f'store_mul :l4 omcs_od_page {ROWS}']
     for r in range(ROWS):
         ld += ['try_begin', f'store_add :l5 :l4 {r}', '!ge :l5 :l0', *A.at(':l6', D.OD_AT, ':l5'), *A.at('reg1', D.OD_KEY, ':l5'), 'str_store_party_name 1 :l6', 'store_faction_of_party :l7 :l6', 'str_store_faction_name 2 :l7',
-               'try_begin', *town, *row('omcs_ot_row', 'l', 512 - O.ROW_P * r, UT + r, ['eq :l6 omcs_od_sel']), ELSE, *siege, 'call_script omcs_sg_def :l6', 'assign reg2 reg1', *A.at('reg1', D.OD_KEY, ':l5'), *row('omcs_ot_rows', 'l', 512 - O.ROW_P * r, UT + r, ['eq :l6 omcs_od_sel']), ELSE, 'party_get_num_companions reg2 :l6', *row('omcs_ot_rowp', 'l', 512 - O.ROW_P * r, UT + r, ['eq :l6 omcs_od_sel']), 'end_try', 'end_try']
-    ld += ['try_begin', 'gt omcs_od_page 0', *tbutton('gs_prev', 410, 186, UT + ROWS + 2, 92), 'end_try', 'store_sub :l8 :l1 1', 'try_begin', '!ge omcs_od_page :l8', *tbutton('gs_next', 516, 186, UT + ROWS + 3, 92), 'end_try',
-           'str_store_string 1 qstr_oso_omcs_ot_pick', 'try_begin', 'gt omcs_od_sel 0', 'party_is_active omcs_od_sel', 'str_store_party_name 1 omcs_od_sel', 'str_store_string 1 qstr_oso_omcs_ot_sel', *O.icon(mesh, place, 'order', 222, 27, 36), *gbutton('omcs_ot_go', 340, 24, UT + ROWS + 4, 170, 42), 'try_begin', *siege, f'call_script omcs_od_siege {i_} omcs_od_sel', 'try_begin', 'eq omcs_gr_mode 1', 'assign :l31 reg2', 'assign :l32 reg3', 'call_script omcs_gr_power omcs_gr_sel', 'assign reg1 reg0', 'assign reg2 :l31', 'assign reg3 :l32', 'end_try', *text('omcs_ot_pow', 500, 80, O.TF_CENTER), *O.size(850), 'end_try', 'str_store_party_name 1 omcs_od_sel', 'str_store_string 1 qstr_oso_omcs_ot_sel', 'end_try',
-           'create_text_overlay reg20 1 16', *place(500, 106), *O.size(850), *keep(st), *gbutton('omcs_ot_back', 660, 24, UT + ROWS + 5, 170, 42)]
+               'try_begin', *town, *row('omcs_ot_row', 'l', 498 - 38 * r, UT + r, ['eq :l6 omcs_od_sel']), ELSE, *siege, 'call_script omcs_sg_def :l6', 'assign reg2 reg1', *A.at('reg1', D.OD_KEY, ':l5'), *row('omcs_ot_rows', 'l', 498 - 38 * r, UT + r, ['eq :l6 omcs_od_sel']), ELSE, 'party_get_num_companions reg2 :l6', *row('omcs_ot_rowp', 'l', 498 - 38 * r, UT + r, ['eq :l6 omcs_od_sel']), 'end_try', *O.size(920), 'end_try']
+    ld += ['try_begin', 'gt omcs_od_page 0', *tbutton('gs_prev', 394, 178, UT + ROWS + 2, 96), 'end_try', 'store_sub :l8 :l1 1', 'try_begin', '!ge omcs_od_page :l8', *tbutton('gs_next', 510, 178, UT + ROWS + 3, 96), 'end_try',
+           'assign :l10 0', 'str_store_string 1 qstr_oso_omcs_ot_pick',
+           'try_begin', 'gt omcs_od_sel 0', 'party_is_active omcs_od_sel', 'assign :l10 1',
+           *O.icon(mesh, place, 'order', 222, 27, 36), *gbutton('omcs_ot_go', 350, 24, UT + ROWS + 4, 190, 42), *gbutton('omcs_ot_back', 650, 24, UT + ROWS + 5, 190, 42),
+           'try_begin', *siege, f'call_script omcs_od_siege {i_} omcs_od_sel', 'try_begin', 'eq omcs_gr_mode 1', 'assign :l31 reg2', 'assign :l32 reg3', 'call_script omcs_gr_power omcs_gr_sel', 'assign reg1 reg0', 'assign reg2 :l31', 'assign reg3 :l32', 'end_try', *text('omcs_ot_pow', 412, 96), *O.size(880), *O.color(O.MUTED), 'end_try',
+           'str_store_party_name 1 omcs_od_sel', 'str_store_string 1 qstr_oso_omcs_ot_sel',
+           ELSE, *gbutton('omcs_ot_back', 500, 24, UT + ROWS + 5, 190, 42), 'end_try',
+           'create_text_overlay reg20 1 0', 'try_begin', 'eq :l10 1', 'try_begin', *siege, *place(412, 126), ELSE, *place(412, 114), 'end_try', *O.size(920), ELSE, *place(412, 114), *O.size(900), *O.color(O.MUTED), 'end_try', *keep(st)]
     ev = ['store_trigger_param_1 :l0', *[x for k in range(len(D.KINDS_)) for x in on(TAB + k, ['!eq :l2 -1', f'assign omcs_od_kind {k}', 'assign omcs_od_page 0', me])],
           *[x for k in range(len(D.OWNS_)) for x in on(TAB + 4 + k, ['!eq :l2 -1', f'troop_set_slot {S3} {D.OD_OWN} {k}', 'assign omcs_od_page 0', me])], *on(UT + ROWS + 1, ['!eq :l2 -1', 'val_add omcs_od_rad 1', f'val_mod omcs_od_rad {len(D.RADII)}', me]),
           *on(UT + ROWS + 2, ['!eq :l2 -1', 'val_sub omcs_od_page 1', me]), *on(UT + ROWS + 3, ['!eq :l2 -1', 'val_add omcs_od_page 1', me]),

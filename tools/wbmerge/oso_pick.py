@@ -25,7 +25,7 @@ SCRIPTS = ['oso_pick_add', 'oso_pick_list', 'oso_pick_open', 'oso_pick_apply']
 TEXTS_PK = [('pk_t1', '기준 거점 고르기'), ('pk_t2', '원정 대상 고르기'), ('pk_kind', '종류'), ('pk_own', '소유'),
             *[(f'pk_k{i}', t) for i, t in enumerate(KINDS)], *[(f'pk_o{i}', t) for i, t in enumerate(OWNS)],
             ('pk_enemy', '원정 대상은 적 도시와 성만 나옵니다'),
-            ('pk_n', '{reg1}개 ({reg2}/{reg3}쪽), 요새에서 가까운 순서'), ('pk_n60', '가까운 60개 ({reg2}/{reg3}쪽), 요새에서 가까운 순서'),
+            ('pk_n', '{reg1}개 ({reg2}/{reg3}쪽), 요새에서 가까운 순서'), ('pk_n60', '가까운 60개 ({reg2}/{reg3}쪽), 요새 기준'),
             ('pk_row', '{s1} ({s2}), 거리 {reg1}'), ('pk_none', '조건에 맞는 거점이 없습니다.'),
             ('pk_sel', '고른 거점: {s1}'), ('pk_pick', '거점을 고르고 정하기를 누릅니다.'),
             ('pk_set', '정하기'), ('pk_back', '뒤로'), ('pk_prev', '이전'), ('pk_next', '다음'), ('op_pick', '고르기')]
@@ -100,35 +100,35 @@ def presentation(mesh, text, place):
           'call_script oso_pick_list', 'assign :l10 reg0', *g(':l11', PURPOSE), *g(':l12', KIND), *g(':l13', OWN), 'val_sub :l13 1',
           'try_begin', '!ge :l13 0', f'assign :l13 {OWN_DEFAULT}', 'end_try',
           f'store_add :l14 :l10 {ROWS - 1}', f'val_div :l14 {ROWS}', 'val_max :l14 1', *g(':l15', PAGE), 'store_sub :l16 :l14 1', 'val_clamp :l15 0 :l14', 'val_min :l15 :l16', *s(PAGE, ':l15'),
-          *frame(mesh, place, TITLE_ICON['pk_t1']),
+          'try_begin', 'eq :l11 2', *frame(mesh, place, 'move'), ELSE, *frame(mesh, place, TITLE_ICON['pk_t1']), 'end_try',
           'try_begin', 'eq :l11 2', *text('pk_t2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('pk_t1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
-          *card(mesh, place, 50, 566, 900, 104),
+          *card(mesh, place, 50, 574, 900, 96),
+          *list_well(mesh, place, 'l', 498, ROWS, 38),
+          *card(mesh, place, 394, 88, 556, 72),
           # 종류 탭(원정은 마을 없음)
-          *text('pk_kind', 66, 632), *size(920), *color(MUTED)]
+          *text('pk_kind', 66, 631), *size(920), *color(MUTED)]
     for i in range(len(KINDS)):
         cond = ['eq :l11 2'] if i == 3 else []
-        ld += ['try_begin', *(['!eq :l11 2'] if cond else []), *tbutton(f'pk_k{i}', 140 + 104 * i, 632, i, 96), 'try_begin', f'eq :l12 {i}', *red, 'end_try', 'end_try']
-    ld += ['try_begin', 'eq :l11 2', *text('pk_enemy', 66, 588), *size(900), *color(MUTED), ELSE, *text('pk_own', 66, 588), *size(920), *color(MUTED)]
+        ld += ['try_begin', *(['!eq :l11 2'] if cond else []), *tbutton(f'pk_k{i}', 128 + 122 * i, 631, i, 114), 'try_begin', f'eq :l12 {i}', *red, 'end_try', 'end_try']
+    ld += ['try_begin', 'eq :l11 2', *text('pk_enemy', 66, 587), *size(900), *color(MUTED), ELSE, *text('pk_own', 66, 587), *size(920), *color(MUTED)]
     for i in range(len(OWNS)):
-        ld += [*tbutton(f'pk_o{i}', 140 + 118 * i, 588, 4 + i, 110), 'try_begin', f'eq :l13 {i}', *red, 'end_try']
+        ld += [*tbutton(f'pk_o{i}', 128 + 122 * i, 587, 4 + i, 114), 'try_begin', f'eq :l13 {i}', *red, 'end_try']
     ld += ['end_try',
            'assign reg1 :l10', 'store_add reg2 :l15 1', 'assign reg3 :l14',
-           'try_begin', f'ge :l10 {MAX}', *text('pk_n60', 936, 632, TF_RIGHT), ELSE, *text('pk_n', 936, 632, TF_RIGHT), 'end_try', *size(880), *color(MUTED),
-           *list_well(mesh, place, 'l', 512, ROWS),
-           'try_begin', 'eq :l10 0', *text('pk_none', 500, 380, TF_CENTER), *color(WELL_TEXT), 'end_try',
+           'try_begin', f'ge :l10 {MAX}', *text('pk_n60', 946, 544, TF_RIGHT), ELSE, *text('pk_n', 946, 544, TF_RIGHT), 'end_try', *size(880), *color(MUTED),
+           'try_begin', 'eq :l10 0', *text('pk_none', 500, 366, TF_CENTER), *color(WELL_TEXT), 'end_try',
            *g(':l17', SEL), f'store_mul :l18 :l15 {ROWS}']
     for r in range(ROWS):
-        y = 512 - ROW_P * r
+        y = 498 - 38 * r
         ld += ['try_begin', f'store_add :l19 :l18 {r}', 'gt :l10 :l19', f'store_add :l20 :l19 {C_SLOT}', f'troop_get_slot :l21 {P} :l20',
                f'store_add :l20 :l19 {D_SLOT}', f'troop_get_slot reg1 {P} :l20', 'str_store_party_name 1 :l21', 'store_faction_of_party :l22 :l21', 'str_store_faction_name 2 :l22',
                *row_button(mesh, place, 'l', y, ['eq :l17 :l21']), *keep3(10 + r), *text('pk_row', ROW_CX['l'], y, TF_CENTER), *size(920),
                'try_begin', 'eq :l17 :l21', f'overlay_set_color reg20 {ROW_SEL}', 'end_try', 'end_try']
-    ld += ['try_begin', 'gt :l15 0', *tbutton('pk_prev', 410, 186, 20, 92), 'end_try',
-           'try_begin', '!ge :l15 :l16', *tbutton('pk_next', 516, 186, 21, 92), 'end_try',
-           'try_begin', 'gt :l17 0', 'party_is_active :l17', 'str_store_party_name 1 :l17', *text('pk_sel', 500, 140, TF_CENTER), *size(920),
-           *icon(mesh, place, 'check', 222, 27, 36), *gbutton('pk_set', 340, 24, 22, 170, 42),
-           ELSE, *text('pk_pick', 500, 140, TF_CENTER), *size(900), *color(MUTED), 'end_try',
-           *gbutton('pk_back', 660, 24, 23, 170, 42)]
+    ld += ['try_begin', 'gt :l15 0', *tbutton('pk_prev', 394, 178, 20, 96), 'end_try',
+           'try_begin', '!ge :l15 :l16', *tbutton('pk_next', 510, 178, 21, 96), 'end_try',
+           'try_begin', 'gt :l17 0', 'party_is_active :l17', 'str_store_party_name 1 :l17', *text('pk_sel', 412, 114), *size(920),
+           *icon(mesh, place, 'check', 222, 27, 36), *gbutton('pk_set', 350, 24, 22, 190, 42), *gbutton('pk_back', 650, 24, 23, 190, 42),
+           ELSE, *text('pk_pick', 412, 114), *size(900), *color(MUTED), *gbutton('pk_back', 500, 24, 23, 190, 42), 'end_try']
     run = ['try_begin', 'key_clicked 1', back, 'end_try']
     ev = ['store_trigger_param_1 :l0', *g(':l15', PAGE),
           *[x for i in range(len(KINDS)) for x in on3(i, [*s(KIND, i), *s(PAGE, 0), me])],

@@ -209,12 +209,23 @@ def ui_tests(out):
         vm.parties.setdefault(i, dict(pt=-1, slots={}, pris={})); vm.pos[i] = i; vm.party_fac[i] = g.w.psf
     g.out(0); vm.s('players_kingdom', g.w.psf); vm.fslots[(g.w.psf, 11)] = g.w.player; vm.fslots[(g.w.psf, 21)] = 0
     for n in KO.TARGETED:
-        load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.TARGET] and vm.g('omcs_od_cmd') == n and vm.g('omcs_od_sel') == -1, f'목표 화면 {n}'); t = load(KO.TARGET); check(f'목표 고르기: {D.NAMES_CMD[n]}' in t and ov(X + 14) == -1, f'목표 제목 {n}'); check((ov(X + 11) != -1) == (n == 3) and (ov(X + 10) != -1) == (n in (2, 3, 4)), f'목표 버튼 {n}')
-    vm.s('omcs_od_cmd', 3); t = load(KO.TARGET); check('60개 (1/6쪽), 가까운 순서' in t and f'순찰 반경: {D.RADII[vm.g("omcs_od_rad")]}' in t, f'목표 쪽 {t[:6]}'); click(KO.TARGET, X + 13); check(vm.g('omcs_od_page') == 1, '다음 쪽'); load(KO.TARGET); click(KO.TARGET, X + 2); check(vm.g('omcs_od_sel') == p0 + 12 and vm.opened == [KO.TARGET], '줄 고르기'); t = load(KO.TARGET); check(f'목표: {p[p0 + 12]}' in t and ov(X + 14) != -1, '고른 목표')
+        load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.TARGET] and vm.g('omcs_od_cmd') == n and vm.g('omcs_od_sel') == -1, f'목표 화면 {n}'); t = load(KO.TARGET); check(f'목표 고르기: {D.NAMES_CMD[n]}' in t and ov(X + KO.ROWS + 4) == -1, f'목표 제목 {n}'); check((ov(X + KO.ROWS + 1) != -1) == (n == 3) and (ov(KO.TAB) != -1) == (n in (2, 3, 4)), f'목표 버튼 {n}')
+    vm.s('omcs_od_cmd', 3); t = load(KO.TARGET); check(f'60개 (1/{-(-60 // KO.ROWS)}쪽)' in ' '.join(t) and f'순찰 반경: {D.RADII[vm.g("omcs_od_rad")]}' in t, f'목표 쪽 {t[:6]}'); click(KO.TARGET, X + KO.ROWS + 3); check(vm.g('omcs_od_page') == 1, '다음 쪽'); load(KO.TARGET); click(KO.TARGET, X + 12 - KO.ROWS); check(vm.g('omcs_od_sel') == p0 + 12 and vm.opened == [KO.TARGET], '줄 고르기'); t = load(KO.TARGET); check(f'고른 목표: {p[p0 + 12]}' in t and ov(X + KO.ROWS + 4) != -1, '고른 목표')
     for _ in range(4):
-        load(KO.TARGET); b = vm.g('omcs_od_rad'); click(KO.TARGET, X + 11); check(vm.g('omcs_od_rad') == (b + 1) % 4, '반경')
-    load(KO.TARGET); click(KO.TARGET, X + 10); check(vm.g('omcs_od_kind') == 1 and vm.g('omcs_od_page') == 0, '보기'); vm.s('omcs_od_rad', 2); load(KO.TARGET); click(KO.TARGET, X + 14); check(g.rec() == (3, p0 + 12, 15, 3) and vm.opened == [KO.ORDERS], f'명령 실행 {g.rec()}'); t = load(KO.ORDERS); check(f'현재 명령: 지역 순찰, 목표: {p[p0 + 12]}' in t, '순찰 표시')
-    vm.s('omcs_od_cmd', 4); vm.party_fac[p0 + 12] = FOE; load(KO.TARGET); click(KO.TARGET, X + 14); check(say(X + 16) == KO.WHY[7] and g.rec()[0] == 3, '그 사이 무효'); click(KO.TARGET, X + 15); check(vm.opened[-1:] == [KO.ORDERS], '뒤로'); vm.s('omcs_od_cmd', 5); t = load(KO.TARGET); check('고를 수 있는 목표가 없습니다.' in t, '빈 목록'); e = g.foe(12); t = load(KO.TARGET); check(any('병력 40명, 거리 12' in x for x in t), f'적 줄 {t}')
+        load(KO.TARGET); b = vm.g('omcs_od_rad'); click(KO.TARGET, X + KO.ROWS + 1); check(vm.g('omcs_od_rad') == (b + 1) % 4, '반경')
+    load(KO.TARGET); click(KO.TARGET, KO.TAB + 1); check(vm.g('omcs_od_kind') == 1 and vm.g('omcs_od_page') == 0, '보기'); vm.s('omcs_od_rad', 2); load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 4); check(g.rec() == (3, p0 + 12, 15, 3) and vm.opened == [KO.ORDERS], f'명령 실행 {g.rec()}'); t = load(KO.ORDERS); check(f'현재 명령: 지역 순찰, 목표: {p[p0 + 12]}' in t, '순찰 표시')
+    vm.s('omcs_od_cmd', 4); vm.party_fac[p0 + 12] = FOE; load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 4); check(say(X + KO.ROWS + 6) == KO.WHY[7] and g.rec()[0] == 3, '그 사이 무효'); click(KO.TARGET, X + KO.ROWS + 5); check(vm.opened[-1:] == [KO.ORDERS], '뒤로'); vm.s('omcs_od_cmd', 5); t = load(KO.TARGET); check('고를 수 있는 목표가 없습니다.' in t, '빈 목록'); e = g.foe(12); t = load(KO.TARGET); check(any('병력 40명, 거리 12' in x for x in t), f'적 줄 {t}')
+    # ---- 목표 소유 필터(OSO_22): 1 우리 나라, 2 내 영지, 3 다른 나라. 빈 영주는 -1(trp_player = 0)
+    s3 = vm.trp[C.S3]; g = G(vm); vm.s('omcs_sel', 0)
+    for i in range(p0, en):
+        vm.parties.setdefault(i, dict(pt=-1, slots={}, pris={}))['slots'][O.LORD_SLOT] = -1; vm.pos[i] = i; vm.party_fac[i] = g.w.psf
+    vm.party_fac[p0 + 3] = FOE; vm.parties[p0 + 4]['slots'][O.LORD_SLOT] = vm.trp['trp_player']; vm.s('omcs_od_cmd', 2); vm.s('omcs_od_kind', 0)
+    got = lambda: [vm.tslots[(s3, D.OD_AT + k)] for k in range(vm.tslots.get((s3, D.OD_N), 0))]  # noqa: E731
+    vm.tslots[(s3, D.OD_OWN)] = 3; vm.run('omcs_od_list', 0); check(got() == [p0 + 3], f'소유 필터: 다른 나라 {got()[:4]}')
+    vm.tslots[(s3, D.OD_OWN)] = 2; vm.run('omcs_od_list', 0); check(got() == [p0 + 4], f'소유 필터: 내 영지 {got()[:4]}')
+    vm.tslots[(s3, D.OD_OWN)] = 1; vm.run('omcs_od_list', 0); check(p0 + 3 not in got() and p0 + 4 in got() and len(got()) == D.OD_MAX, '소유 필터: 우리 나라')
+    vm.tslots[(s3, D.OD_OWN)] = 0; vm.run('omcs_od_list', 0); check(p0 + 3 in got(), '소유 필터: 전체')
+    load(KO.TARGET); click(KO.TARGET, KO.TAB + 4 + 3); check(vm.tslots.get((s3, D.OD_OWN)) == 3 and vm.g('omcs_od_page') == 0, '소유 탭')
     # ---- 들어오는 길
     g = G(vm); vm.s('omcs_sel', 0); load(KA.ARMY); click(KA.ARMY, KA.UM + [b for b, _ in KA.BTN].index('order')); check(vm.opened == [KO.ORDERS], '군대 상세 → 명령'); load(K.DETAIL); click(K.DETAIL, K.UD + 3); check(vm.opened == [KO.ORDERS], '지휘관 상세 → 명령'); g.cmd(1); vm.s('omcs_sel', 1); load(K.DETAIL); click(K.DETAIL, K.UD + 3); check(say(K.UD + 11) == KO.WHY[1], '군대 없는 지휘관')
     g = G(vm); vm.s('omcs_remote', 1); load(U.HQ); click(U.HQ, U.U + 2); check(vm.opened == [KA.ARMIES], '야영 본부 → 명령'); vm.s('omcs_sel', 0); vm.s('omcs_remote', 1); load(KO.ORDERS); click(KO.ORDERS, B[1]); check(g.rec()[0] == 1, '야영지에서도 명령')
