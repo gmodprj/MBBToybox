@@ -37,7 +37,8 @@ TEXTS_SETS = [*[(f'sf{i}', '{!}ososet%d' % i) for i in range(N_FILES)], *[(f'sk{
               ('fs_full', '빈 자리가 없습니다. 지우거나 덮어쓰십시오.'), ('fs_noname', '이름을 먼저 입력하십시오.'), ('fs_dname', '설정 {reg2}'),
               ('fs_none', '파일을 먼저 고르십시오.'), ('fs_cur', '고른 자리: {reg1}. {s3}'),
               ('fs_files_desc', '공용 설정과 치트 저장, 불러오기')]
-TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_SETS})
+TEXTS_SETS23 = [('sk_oso_ch_preset', '{!}osochpreset')]        # OSO_23: OSO 문구 목록 끝
+TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_SETS + TEXTS_SETS23})
 TITLE_ICON['fs_title'] = 'save'
 
 
@@ -55,7 +56,7 @@ def scripts(P):
     B = {}
     B['oso_set_write'] = ['store_script_param_1 :l0', 'dict_create :l1', f'dict_set_int :l1 qstr_oso_sf_magic {MAGIC}',
                           *[f'dict_set_int :l1 qstr_oso_ck_{k} oso_c_{k}' for k, *_ in P],
-                          *[f'dict_set_int :l1 qstr_oso_sk_{v} {v}' for v in CH.VARS_CH],
+                          *[f'dict_set_int :l1 qstr_oso_sk_{v} {v}' for v in CH.VARS_FILE],
                           'call_script oso_set_ext_w :l1',
                           *slot_branch(':l0', lambda i: [f'dict_save_json :l1 qstr_oso_sf{i}']), 'dict_free :l1']
     # 읽기 → reg0 1 적용, 0 파일 없음·형식 다름(아무것도 바꾸지 않음). 없는 키는 지금 값 그대로
@@ -63,7 +64,7 @@ def scripts(P):
           'dict_get_int :l2 :l1 qstr_oso_sf_magic 0', 'try_begin', f'eq :l2 {MAGIC}']
     for k, _d, lo, hi, *_ in P:
         rd += [f'dict_get_int oso_c_{k} :l1 qstr_oso_ck_{k} oso_c_{k}', f'val_clamp oso_c_{k} {lo} {hi + 1}']
-    for v in CH.VARS_CH:
+    for v in CH.VARS_FILE:
         rd += [f'dict_get_int {v} :l1 qstr_oso_sk_{v} {v}', f'val_clamp {v} 0 2']
     rd += ['call_script oso_set_ext_r :l1', 'call_script oso_cfg_save', 'assign :l9 1', 'end_try', 'dict_free :l1', 'assign reg0 :l9']
     B['oso_set_read'] = rd

@@ -54,11 +54,11 @@ def vm_tests(out, P):
     vm = VMS(out); T = vm.trp; S3 = T[SE.S3]
     k0, lo0, hi0 = P[0][0], P[0][2], P[0][3]
     print('[1] 쓰기·읽기')
-    world(vm); vm.files = {}; vm.s(f'oso_c_{k0}', lo0 + 1); vm.s('oso_ch_free', 1); vm.run('oso_set_write', 2)
+    world(vm); vm.files = {}; vm.s(f'oso_c_{k0}', lo0 + 1); vm.s('oso_ch_free', 1); vm.s('oso_ch_preset', 1); vm.run('oso_set_write', 2)
     f = vm.files.get('ososet2', {}); check(f.get('magic') == SE.MAGIC and any(x.replace(' ', '_') == k0 and y == lo0 + 1 for x, y in f.items()), f'파일 {list(f)[:4]}')
     check(f.get('osochfree') == 1, f'치트 키 {[k for k in f if "ch" in k]}')
-    vm.s(f'oso_c_{k0}', hi0); vm.s('oso_ch_free', 0); vm.run('oso_set_read', 2)
-    check(vm.regs[0] == 1 and vm.g(f'oso_c_{k0}') == lo0 + 1 and vm.g('oso_ch_free') == 1, '읽으면 되돌아옴')
+    vm.s(f'oso_c_{k0}', hi0); vm.s('oso_ch_free', 0); vm.s('oso_ch_preset', 0); vm.run('oso_set_read', 2)
+    check(vm.regs[0] == 1 and vm.g(f'oso_c_{k0}') == lo0 + 1 and vm.g('oso_ch_free') == 1 and vm.g('oso_ch_preset') == 1, '읽으면 되돌아옴')
     check('osoconfig' in vm.files, '읽으면 공용 자동 파일 갱신')
     print('[2] 없는 파일·범위')
     vm.s(f'oso_c_{k0}', hi0); vm.run('oso_set_read', 5); check(vm.regs[0] == 0 and vm.g(f'oso_c_{k0}') == hi0, '없는 파일은 무변경')

@@ -84,11 +84,12 @@ def screen_tests(out):
     world(vm); vm.s('oso_ch_free', 1); tx = load(S)
     for w in ('치트', '기사단 요새', '군사 지휘', '기사단 자금 +100만', '완료'):
         check(w in tx, f'문구 없음: {w}')
-    check(sum(1 for o in vm.overlays.values() if o[0] == 'create_check_box_overlay') == len(CH.ROWS), '체크박스 수')
+    check(sum(1 for o in vm.overlays.values() if o[0] == 'create_check_box_overlay') == len(CH.ROWS) + 1, '체크박스 수')
     check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 880 for t in tx), f'폭 {[t for t in tx if TO.text_width(t) >= 880]}')
     ov = lambda k: vm.tslots[(T[O.STORE], O.UI_SLOT + k)]  # noqa: E731
     vm.ops(S[2], ov(CH.SLOT0 + 0), 1); check(vm.g('oso_ch_build') == 1, '체크박스 켬')
     vm.ops(S[2], ov(CH.SLOT0 + 0), 0); check(vm.g('oso_ch_build') == 0, '체크박스 끔')
+    vm.ops(S[2], ov(CH.PRESET_SLOT), 1); check(vm.g('oso_ch_preset') == 1, '프리셋 제한 없음 켬'); vm.ops(S[2], ov(CH.PRESET_SLOT), 0); check(vm.g('oso_ch_preset') == 0, '프리셋 제한 없음 끔')
     f0 = vm.g('oso_funds'); vm.ops(S[2], ov(CH.SLOT0 + 7)); check(vm.g('oso_funds') == min(O.FUNDS_CAP, f0 + CH.GIFT), '자금 버튼')
     vm.opened = []; vm.ops(S[2], ov(CH.SLOT0 + 8)); check(vm.opened == [O.SETTINGS], f'완료 → 설정 {vm.opened}')
     ST = PR[O.SETTINGS]; world(vm); tx = load(ST); check('치트' in tx and not TO.overlaps(vm), f'설정 화면 치트 버튼 {TO.overlaps(vm)}')

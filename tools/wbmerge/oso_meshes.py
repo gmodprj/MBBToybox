@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import brfmesh  # noqa: E402
 from brf import wlp  # noqa: E402
 
-ROW_WIDTHS = {'s': 355, 'l': 900}      # 시설(왼쪽 열), 나머지 목록
+ROW_WIDTHS = {'s': 355, 'l': 900, 'c': 172}      # 시설(왼쪽 열), 나머지 목록, 순찰대 칸(OSO_23, 5칸 x 172 + 간격 10 = 900)
 ROW_H = 34
 SRC, SRC_DOWN = 'party_member_button', 'party_member_button_pressed'
 BODY_H = 0.058                         # 원본 줄 몸통 높이(게임 내 실측 2026-11-30)
