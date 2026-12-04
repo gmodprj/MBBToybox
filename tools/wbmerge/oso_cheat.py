@@ -27,7 +27,7 @@ GIFT = 1000000                  # 자금·예산 버튼 한 번
 SLOT0 = 40                      # trp_oso_store_1 화면 슬롯 40~: 체크박스 40~46, 자금 47, 완료 48, (OMCS) 예산 49
 BUDGET_SLOT = SLOT0 + 9
 SET_SLOT = 33                   # 설정 화면의 '치트' 버튼
-BTN_Y, BTN_W = 220, 256         # 아래 버튼 줄(알림 구역 y 85~190 밖): 자금(x 218)·관계와 퀘스트(x 514, OSO_21)·예산(x 810), 각 왼쪽 아이콘(h 30, 간격 7)
+BTN_Y, BTN_W = 228, 256         # 아래 버튼 줄(알림 구역 y 85~190 밖): 자금(x 218)·관계와 퀘스트(x 514, OSO_21)·예산(x 810), 각 왼쪽 아이콘(h 30, 간격 7)
 ROWS = [('oso', 'oso_ch_build', '즉시 건설', '시설 공사를 시작하면 바로 완공'),
         ('oso', 'oso_ch_allord', '모든 기사단 모집', '지부와 상관없이 모든 기사단과 개인 기사단을 기사단 바꾸기로'),
         ('oso', 'oso_ch_free', '비용 무료', '모집, 승급, 변환, 하사관 -> 기사, 전투력 강화, 장비 개선'),
@@ -137,7 +137,7 @@ def presentation(mesh, text, place, keep):
            'assign reg1 oso_funds', *text('hq_funds', 930, 630, TF_RIGHT), *size(900), *color(MUTED),
            *rule(mesh, place, 70, 616, 860),
            *card(mesh, place, 50, 300, 900, 136), *text('ch_omcs', 70, 414), *rule(mesh, place, 70, 402, 860),
-           *card(mesh, place, 50, 194, 900, 94)]
+           *card(mesh, place, 50, 190, 900, 98)]
     k = {'oso': 0, 'omcs': 0}
     rows = [(grp, var, SLOT0 + i, f'ch_r{i}') for i, (grp, var, _, _) in enumerate(ROWS)]
     rows.insert(4, (PRESET_ROW[0], PRESET_ROW[1], PRESET_SLOT, 'ch_r_preset'))      # OSO 줄 끝
@@ -147,7 +147,7 @@ def presentation(mesh, text, place, keep):
                f'overlay_set_val reg20 {var}', *text(q, 116, yy), *size(900)]
     g_ld, g_ev = GQ.cheat_button(gbutton, mesh, place)       # OSO_21 기사단 관계와 퀘스트
     ld += [*icon(mesh, place, 'finance', 62, BTN_Y + 5, 30), *gbutton('ch_gift', 218, BTN_Y, SLOT0 + 7, BTN_W, 42), *g_ld,
-           *text('ch_note', 500, 134, TF_CENTER), *size(880), *color(MUTED),
+           *text('ch_note', 500, 196, TF_CENTER), *size(880), *color(MUTED),      # DSN-06: 버튼 줄 바로 아래(구역 위)
            *gbutton('ch_done', 500, 24, SLOT0 + 8, 190, 42)]
     run = ['try_begin', 'key_clicked 1', back, 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1']

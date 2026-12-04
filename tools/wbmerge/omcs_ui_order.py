@@ -51,7 +51,7 @@ def presentations(mesh, place, text, keep, army):
           *C.addr(':l4', i_, C.AB, C.AW), 'party_get_num_companions :l5 :l3', 'store_sub reg1 :l5 1', *C.fget('reg2', C.S2, ':l4', A.A_TARGET_N), *text('omcs_od_size', 600, 556),
           *[x for k, (b, _) in enumerate(BTN[:12]) for x in (*gbutton(f'omcs_ob_{b}', bx[k % 4], 470 - 84 * (k // 4), UO + k, 172, 44), *(O.color(0xA01818) if b == 'retreat' else []))],
           *gbutton('omcs_ob_ai', 340, 210, UO + 12, 200, 44), *gbutton('omcs_ob_cancel', 660, 210, UO + 13, 190, 44), *O.color(0xA01818),
-          *text('omcs_od_hint', 500, 126, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(st),
+          *text('omcs_od_hint', O.NOTE_X, 126), *O.size(880), *O.color(O.MUTED), *keep(st),
           *gbutton('omcs_ob_back', 500, 24, UO + 14, 170, 42), 'end_try']
     ev = ['store_trigger_param_1 :l0']
     for k, (b, n) in enumerate(BTN):

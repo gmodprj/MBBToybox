@@ -318,7 +318,7 @@ def main():
     parts = [loyal_tests, battle_tests, player_tests, rank_tests, heal_tests, up_msg_tests]
     for k, (n, f) in enumerate(zip(('충성도', '자동 전투', '플레이어 전투와 경험', '승급과 강등', '부상 회복', '능력 상승 알림'), parts), 1):
         print(f'[{k}] {n}'); f(vmof(out))
-    print('[7] 화면'); ui_tests(out); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = W.scripts(TC.SRC, ids); n = 0; jobs = []; EQI = eq_index(full); rk0 = ('omcs_rk_stats', full['omcs_rk_stats'].index('eq :l1 0'))
+    print('[7] 화면'); ui_tests(out); TO.zone_sweep(check, 'test_omcs_growth'); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = W.scripts(TC.SRC, ids); n = 0; jobs = []; EQI = eq_index(full); rk0 = ('omcs_rk_stats', full['omcs_rk_stats'].index('eq :l1 0'))
     where = {'omcs_loyal': 0, 'omcs_gw_act': 0, 'omcs_gw_gear': 0, 'omcs_bt_see': 1, 'omcs_bt_round': 1, 'omcs_bt_settle': 1, 'omcs_bt_end': 1, 'omcs_gw_siege': 1, 'omcs_bt_tick': 1, 'omcs_pb_start': 2, 'omcs_pb_end': 2, 'omcs_exp': 2, 'omcs_rk_cond': 3, 'omcs_rk_check': 3, 'omcs_rk_stats': 3, 'omcs_rk_up': 3, 'omcs_dn_check': 3, 'omcs_rk_down': 3, 'omcs_gw_daily': 3, 'omcs_heal': 4}
     for k, part in where.items():
         for i, op in enumerate(full[k]):

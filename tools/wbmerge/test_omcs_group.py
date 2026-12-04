@@ -377,7 +377,7 @@ def main():
     parts = [member_tests, order_tests, rally_tests, extra_tests, more_tests, long_tests]
     for k, (n, f) in enumerate(zip(('구성원', '임무', '집결', '효과·회의', '나머지', '연속'), parts), 1):
         print(f'[{k}] {n}'); f(vmof(out))
-    print('[7] 화면'); ui_tests(out); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = {**C.scripts(), **A.scripts(TC.SRC, N0), **D.scripts(), **AI.scripts(ids['skl_tactics']), **GR.scripts(ids['skl_tactics'], ids['skl_leadership'])}; n = 0
+    print('[7] 화면'); ui_tests(out); TO.zone_sweep(check, 'test_omcs_group'); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = {**C.scripts(), **A.scripts(TC.SRC, N0), **D.scripts(), **AI.scripts(ids['skl_tactics']), **GR.scripts(ids['skl_tactics'], ids['skl_leadership'])}; n = 0
     names = {'omcs_gr_on': 0, 'omcs_gr_info': 0, 'omcs_gr_text': 2, 'omcs_gr_bonus': 3, 'omcs_gr_fix': 0, 'omcs_gr_check': 0, 'omcs_gr_add': 1, 'omcs_gr_make': 0, 'omcs_gr_used': 0, 'omcs_gr_rename': 0, 'omcs_gr_free': 1, 'omcs_gr_del': 1, 'omcs_gr_lead': 0, 'omcs_gr_stop': 2, 'omcs_gr_off': 0, 'omcs_gr_order': 1, 'omcs_gr_rally': 2, 'omcs_gr_run': 1, 'omcs_gr_tick': 1, 'omcs_council': 3}
     muts = []
     for k, part in names.items():

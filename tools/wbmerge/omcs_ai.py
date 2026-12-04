@@ -147,7 +147,7 @@ def presentation(mesh, place, text, keep, back):
     for j, (k, slot, n) in enumerate(LINES):
         y = 480 - 54 * j
         ld += [*fget(':l5', S2, ':l4', slot), f'val_clamp :l5 0 {n}', *[x for v in range(n) for x in ('try_begin', f'eq :l5 {v}', f'str_store_string 1 qstr_oso_omcs_au_{k}{v}', 'end_try')], *text(f'omcs_au_{k}', 93, y), *tbutton('omcs_ls_next', 398, y, UI + j, 96)]
-    ld += [*fget(':l5', S2, ':l4', A_STANCE), *[x for v in range(4) for x in ('try_begin', f'eq :l5 {v}', *text(f'omcs_au_d{v}', 738, 360 if v == 1 else 370, O.TF_CENTER), *O.color(O.MUTED), 'end_try')], *text('omcs_au_note', 500, 130, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(UI + len(LINES)), *gbutton('omcs_ot_back', 500, 24, UI + len(LINES) + 1, 170, 42), 'end_try']
+    ld += [*fget(':l5', S2, ':l4', A_STANCE), *[x for v in range(4) for x in ('try_begin', f'eq :l5 {v}', *text(f'omcs_au_d{v}', 738, 360 if v == 1 else 370, O.TF_CENTER), *O.color(O.MUTED), 'end_try')], *text('omcs_au_note', 500, 198, O.TF_CENTER), *O.size(880), *O.color(O.MUTED), *keep(UI + len(LINES)), *gbutton('omcs_ot_back', 500, 24, UI + len(LINES) + 1, 170, 42), 'end_try']
     ev = ['store_trigger_param_1 :l0', *arm]
     for j, (k, slot, n) in enumerate(LINES):
         body = [*fget(':l5', S2, ':l4', slot), 'val_add :l5 1', f'val_mod :l5 {n}', *fset(S2, ':l4', slot, ':l5')]

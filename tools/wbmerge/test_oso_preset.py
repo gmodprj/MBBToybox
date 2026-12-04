@@ -313,6 +313,25 @@ def screen_tests(out):
     check(c2 and all('phoenix' in c for c in c2) and vm.tslots[(E, PS.SRCH)] == 1, f'이름 검색 {c2[:4]}')
     vm.s('oso_ch_preset', 0)
 
+    # 최종 검수 수정 지시서 3 DSN-01: 목록·구성 x 순찰대·군대 프리셋 네 경우 모두 알림 구역(x 20~360, y 85~190) 밖. 쪽 줄은 왼쪽 목록 위 머리줄(y 606)
+    def zone(what):
+        h = TO.zone_hits(vm); check(not h, f'{what}: 알림 구역 침범 {h[:3]}'); x_ = TO.overlaps(vm); check(not x_, f'{what}: 겹침 {x_[:3]}')
+    pos = lambda t: [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] == t]  # noqa: E731
+    tb = lambda x_: (x_ + 96 // 2, 606 + 13 - O.TB_H // 2)  # noqa: E731  작은 버튼(tbutton x, y = 왼쪽 끝, 글자 줄)의 오버레이 자리
+    for kind in (1, 2):
+        for mode in (0, 1):
+            vm.run('oso_ps_open', kind, mode, 0)
+            for pg in (0, 1):
+                vm.tslots[(E, PS.PAGE)] = pg; tx = load(L); zone(f'DSN-01 목록 종류 {kind} 모드 {mode} {pg + 1}쪽')
+                check(pos(f'{pg + 1}/2쪽') == [(237, 606)] and pos('이전' if pg else '다음') == [tb(60 if pg else 319)], f'DSN-01 목록 쪽 줄 자리 {kind} {mode} {pg}: {tx[:8]}')
+        vm.s('oso_ch_preset', 1); vm.run('oso_ps_edit', kind, 7)      # 치트 후보(모든 병종)라 왼쪽 쪽 줄에 이전·다음이 함께 보인다
+        put(vm, E, PS.COMP, [(pk + i, 3) for i in range(PS.NR)])       # 구성 20종: 오른쪽도 2쪽
+        for cp, rp in ((0, 0), (1, 0), (1, 1)):
+            vm.tslots[(E, PS.CPAGE)] = cp; vm.tslots[(E, PS.RPAGE)] = rp; tx = load(ED); zone(f'DSN-01 구성 종류 {kind} 후보 {cp + 1}쪽 구성 {rp + 1}쪽')
+            tot = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and str(o_[1]).startswith('총 ')]
+            check((pos('이전').count(tb(60)), pos('다음').count(tb(319))) == (int(cp > 0), 1) and tot == [(640, 604)], f'DSN-01 구성 쪽 줄·총 인원 자리 {kind} {cp} {rp}: {pos("이전")} {pos("다음")} {tot}')
+        vm.s('oso_ch_preset', 0)
+
 
 def main():
     src = os.path.abspath(TT.SRC)
@@ -327,6 +346,7 @@ def main():
         measure(out)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    TO.zone_sweep(check, 'test_oso_preset')
     print(f'결과: {"통과" if not fails else f"실패 {len(fails)}건"}')
     sys.exit(1 if fails else 0)
 

@@ -344,7 +344,7 @@ def main():
     print('[1] 항등'); P.build(SRC, base, lay and dict(base=lay['base'], vars=lay['vars'][:1]), features=False); P.build(SRC, out, lay); identity_tests(base, out)
     print('[2] 기반'); core_tests(out)
     print('[2] 화면'); ui_tests(out); cfg_page_tests()
-    print('[3] 변이'); quiet[0] = True; n0 = len(bad); keep = {k: list(v) for k, v in P.BODIES.items()}
+    TO.zone_sweep(check, 'test_omcs_core'); print('[3] 변이'); quiet[0] = True; n0 = len(bad); keep = {k: list(v) for k, v in P.BODIES.items()}
     muts = [('omcs_validate', 'assign :l10 1', 'assign :l10 0'), ('omcs_validate', 'call_script omcs_center_back :l1', 'assign :l99 0'), ('omcs_validate', 'call_script omcs_party_home :l1', 'assign :l99 0'),
             ('omcs_validate', 'call_script omcs_order_clear :l1', 'assign :l99 0'), ('omcs_validate', 'party_get_battle_opponent :l3 :l1', 'assign :l3 -1'), ('omcs_validate', 'troop_slot_ge :l2 8 0', 'eq 0 1'),
             ('omcs_validate', 'troop_is_wounded :l2', 'eq 0 1'), ('omcs_validate', 'gt :l12 :l8', 'ge 0 :l12'), ('omcs_army_ok', f'party_slot_eq :l2 {C.BORN_SLOT} :l3', 'eq 0 0'), ('omcs_army_ok', 'eq :l8 :l4', 'eq 0 0'),

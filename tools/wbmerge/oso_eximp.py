@@ -366,11 +366,11 @@ def ei_presentation(mesh, text, place):
            rg('reg1', 'fover'), *nl('ei_pv_fover', ['gt reg1 0']), rg('reg1', 'bad'), *nl('ei_pv_bad', ['gt reg1 0']),
            *[x for e in range(1, 6) for x in (ELSE, f'eq :l32 {e}', 'assign reg1 :l30', *nl(f'ei_e{e}'), *color(RED), *(nl('ei_pv_done', ['gt oso_ei_done 0']) if e == 5 else []))],
            'end_try',
-           # 상태 줄과 아래 버튼
+           # 상태 줄(DSN-06: 파일 머리줄 가운데, 알림 구역 위)과 아래 버튼
            f'troop_get_slot :l46 {S2} {EI_MSG}', 'assign reg1 :l30',
-           'try_begin', 'eq :l46 10', *text('ei_m_out', 500, 86, TF_CENTER), ELSE, 'eq :l46 11', *text('ei_e1', 500, 86, TF_CENTER), *color(RED), ELSE, 'eq :l46 12', *text('ei_m_none', 500, 86, TF_CENTER), *color(RED),
-           ELSE, 'eq :l46 20', *text('ei_m_in', 500, 86, TF_CENTER), ELSE, 'gt :l46 20', *text('ei_m_fail', 500, 86, TF_CENTER), *color(RED),
-           ELSE, *text('ei_m_help', 500, 86, TF_CENTER), *color(MUTED), 'end_try',
+           'try_begin', 'eq :l46 10', *text('ei_m_out', 500, 592, TF_CENTER), ELSE, 'eq :l46 11', *text('ei_e1', 500, 592, TF_CENTER), *color(RED), ELSE, 'eq :l46 12', *text('ei_m_none', 500, 592, TF_CENTER), *color(RED),
+           ELSE, 'eq :l46 20', *text('ei_m_in', 500, 592, TF_CENTER), ELSE, 'gt :l46 20', *text('ei_m_fail', 500, 592, TF_CENTER), *color(RED),
+           ELSE, *text('ei_m_help', 500, 592, TF_CENTER), *color(MUTED), 'end_try',
            *icon(mesh, place, 'save', 132, 27, 36), *gbutton('ei_out', 260, 24, 20, 190, 42),
            *icon(mesh, place, 'load', 372, 27, 36), *gbutton('ei_in', 500, 24, 21, 190, 42), 'try_begin', '!eq :l32 0', *color(MUTED), 'end_try',
            *gbutton('to_hq', 740, 24, 22, 190, 42),

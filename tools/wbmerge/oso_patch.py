@@ -350,14 +350,14 @@ def build(src, out, cfg, layout=None):
           *frame(mesh, place, 'barracks'),
           *card(mesh, place, 50, 594, 900, 74),
           *card(mesh, place, 50, 476, 900, 108),
-          *card(mesh, place, 50, 178, 900, 186),
+          *card(mesh, place, 50, 218, 900, 152),      # DSN-06: 상태 줄(y 192)을 알림 구역 위에 두려고 기능 묶음을 올렸다
           *[x for c, (ck, _, _) in enumerate(CATS) for x in (
               'try_begin', f'eq :l4 {c}', *icon(mesh, place, cat_ic[ck], cat_x[c] - 12, 428, 34, RED),
               ELSE, *icon(mesh, place, cat_ic[ck], cat_x[c] - 12, 428, 34), 'end_try')],
           *icon(mesh, place, cat_ic['war'], cat_x[len(CATS)] - 12, 428, 34),
           *[x for c, (_, _, ks) in enumerate(CATS) for x in (
               'try_begin', f'eq :l4 {c}',
-              *[y_ for j, key in enumerate(ks) for y_ in icon(mesh, place, feat_ic[key], fx(len(ks), j) - 17, 256, 48)],
+              *[y_ for j, key in enumerate(ks) for y_ in icon(mesh, place, feat_ic[key], fx(len(ks), j) - 17, 278, 48)],
               'end_try')],
           # 머리·요약 글자
           *text('hq_title', 500, 690, TF_CENTER | TF_OUTLINE),
@@ -380,11 +380,11 @@ def build(src, out, cfg, layout=None):
     for c, (ck, _, ks) in enumerate(CATS):
         hq += [*hqb(f'cat_{ck}', c, HQ_CAT_UI + c),
                'try_begin', f'eq :l4 {c}', *color(RED), 'end_try',
-               'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 70, 330), *color(MUTED)]
+               'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 70, 340), *color(MUTED)]
         for j, key in enumerate(ks):
-            hq += gbutton(f'f_{key}', fx(len(ks), j), 200, fidx[key], fw(len(ks)), 44)
+            hq += gbutton(f'f_{key}', fx(len(ks), j), 226, fidx[key], fw(len(ks)), 44)
         hq += ['end_try']
-    hq += [*text('hq_status', 500, 114, TF_CENTER), *keep(20), *color(MUTED),
+    hq += [*text('hq_status', 500, 192, TF_CENTER), *keep(20), *color(MUTED),
            *gbutton('hq_back', 500, 24, 21, 190, 42)]
     hq_run = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
     go = lambda key: (['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'troop_set_slot {STORE} {REP_PAGE} 0',  # noqa: E731

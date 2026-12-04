@@ -168,7 +168,7 @@ F_PRESET = 17                      # OSO_23(A136): 1 = 기본 인원이 프리�
 CATS = [('force', '병력', ('recruit', 'promote', 'garrison', 'training', 'orders')), ('build', '시설', ('facility',)), ('money', '재정', ('finance', 'report', 'eximp')),
         ('supplies', '군수', ('storage', 'stable', 'supply', 'armory')), ('scout', '순찰', ('patrol', 'opatrol', 'presets'))]
 WAR_UI = HQ_CAT_UI + len(CATS)     # P24 여섯째 대분류 '군사 지휘'(슬롯 27): oso_open_omcs를 부른다. 17단계가 이 스크립트를 바꾼다
-REP_UI, REP_PAGE, REP_ROWS = 860, 467, 15     # P9 보고서: 오버레이 860~862, 쪽 번호
+REP_UI, REP_PAGE, REP_ROWS = 860, 467, 14     # P9 보고서: 오버레이 860~862, 쪽 번호. 한 쪽 14줄(마지막 줄 y 205, 알림 구역 위. DSN-30)
 OP_UI, OP_SEL_SLOT = 560, 468      # 화면 오버레이 560~580(OSO_23: 581~ 순찰대 칸 10개, 591 프리셋), 고른 순찰대 번호
 OP_TILE = 21                       # OSO_23: 순찰대 칸 오버레이 = OP_UI + 21 + 번호
 OP_TICK_HOURS = 1                  # 임무 판단 단순 트리거(목록 끝, 매일 처리 뒤)

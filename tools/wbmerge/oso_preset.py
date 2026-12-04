@@ -300,6 +300,7 @@ def presentations(mesh, text, place):
     def code_color(j):
         return [f'store_add :l60 {j} {SRC}', f'troop_get_slot :l60 {E} :l60', *[x for c, col in CODE_COLORS for x in ('try_begin', f'eq :l60 {c}', f'overlay_set_color reg20 {col}', 'end_try')]]
 
+    PAGE_Y = 606        # DSN-01: 왼쪽 목록의 쪽 줄(이전·쪽·다음)은 목록 바탕 위 머리줄. 알림 구역(x 20~360, y 85~190) 밖
     clear = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *[f'troop_set_slot {E} {k} -1' for k in range(80)], *s(ok_s, -1), *s(cancel_s, -1)]
     # ---- 목록
     me = f'start_presentation {PRESETS}'
@@ -310,7 +311,7 @@ def presentations(mesh, text, place):
     ld = [*clear, *st, *troop_of(':l30', ':l35'), *frame(mesh, place, 'preset'),
           'try_begin', 'eq :l30 2', *text('ps_t2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('ps_t1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
           'try_begin', 'eq :l30 2', 'call_script oso_ps_ext 3', 'assign reg1 reg0', *text('ps_budget', 60, 640), ELSE, 'assign reg1 oso_funds', *text('hq_funds', 60, 640), 'end_try',
-          'try_begin', 'eq :l31 1', 'try_begin', 'eq :l30 2', *text('ps_pick2', 500, 610, TF_CENTER), ELSE, 'store_add reg1 :l32 1', *text('ps_pick1', 500, 610, TF_CENTER), 'end_try',
+          'try_begin', 'eq :l31 1', 'try_begin', 'eq :l30 2', *text('ps_pick2', 695, 610, TF_CENTER), ELSE, 'store_add reg1 :l32 1', *text('ps_pick1', 695, 610, TF_CENTER), 'end_try',
           *size(900), *color(MUTED), 'end_try',
           'try_begin', 'eq oso_confirm 0',
           *list_well(mesh, place, 's', 560, ROWS, 40), *card(mesh, place, 440, 100, 510, 500),
@@ -323,8 +324,8 @@ def presentations(mesh, text, place):
                'try_begin', 'eq :l44 0', *text('ps_row_empty', ROW_CX['s'], y, TF_CENTER), *color(MUTED),
                ELSE, 'eq :l42 1', *text('ps_row', ROW_CX['s'], y, TF_CENTER), ELSE, *text('ps_row_bad', ROW_CX['s'], y, TF_CENTER), *red, 'end_try', *size(800),
                'try_begin', 'eq :l33 :l37', f'overlay_set_color reg20 {ROW_SEL}', 'end_try']
-    ld += ['store_add reg1 :l34 1', 'assign reg2 2', *text('ps_page', 237, 150, TF_CENTER), *size(860),
-           'try_begin', 'gt :l34 0', *tbutton('ps_prev', 60, 150, 20, 96), 'end_try', 'try_begin', 'eq :l34 0', *tbutton('ps_next', 319, 150, 21, 96), 'end_try',
+    ld += ['store_add reg1 :l34 1', 'assign reg2 2', *text('ps_page', 237, PAGE_Y, TF_CENTER), *size(860),
+           'try_begin', 'gt :l34 0', *tbutton('ps_prev', 60, PAGE_Y, 20, 96), 'end_try', 'try_begin', 'eq :l34 0', *tbutton('ps_next', 319, PAGE_Y, 21, 96), 'end_try',
            # 고른 프리셋 카드
            'try_begin', 'ge :l33 0', 'call_script oso_ps_check :l30 :l33', 'assign :l42 reg0', 'assign :l43 reg1', 'assign :l45 reg2', 'assign :l44 reg3',
            'try_begin', 'gt :l44 0', *name_of(':l33'), *text('ps_name1', 460, 566),
@@ -389,13 +390,13 @@ def presentations(mesh, text, place):
     ld2 = [*clear, *st2, *s(CPAGE, ':l31'), *s(RPAGE, ':l32'), *frame(mesh, place, 'preset'),
            'try_begin', 'eq :l30 2', *text('ps_et2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('ps_et1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
            *list_well(mesh, place, 's', 560, ROWS, 40), *card(mesh, place, 456, 136, 494, 438),
-           *text('ps_name', 60, 640), 'create_simple_text_box_overlay reg20', 'position_set_x 1 320', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(130, 639), *keepE(0),
+           *text('ps_name', 470, 640), 'create_simple_text_box_overlay reg20', 'position_set_x 1 250', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(530, 639), *keepE(0),
            f'str_store_troop_name_plural 1 {E}', 'overlay_set_text reg20 1',
-           *text('ps_name_note', 470, 640), *size(860), *color(MUTED),
-           'try_begin', 'eq oso_ch_preset 1', *text('ps_cand_all', 60, 604), *size(860),
-           'create_simple_text_box_overlay reg20', 'position_set_x 1 120', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(310, 603), *keepE(1),
+           *text('ps_name_note', 790, 640), *size(860), *color(MUTED),
+           'try_begin', 'eq oso_ch_preset 1', *text('ps_cand_all', 60, 640), *size(860),
+           'create_simple_text_box_overlay reg20', 'position_set_x 1 120', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(310, 639), *keepE(1),
            f'str_store_troop_name_plural 1 {SRCH_T}', 'overlay_set_text reg20 1',
-           ELSE, *text('ps_cand', 60, 604), *size(860), 'end_try',
+           ELSE, *text('ps_cand', 60, 640), *size(860), 'end_try',
            'try_begin', 'eq :l33 0', *text('ps_cnone', ROW_CX['s'], 380, TF_CENTER), *color(WELL_TEXT), 'end_try',
            f'store_mul :l40 :l31 {ROWS}']
     for r in range(ROWS):
@@ -404,8 +405,8 @@ def presentations(mesh, text, place):
                 f'troop_get_slot reg2 {E} :l42', 'str_store_troop_name 1 :l43', 'store_character_level reg1 :l43',
                 *row_button(mesh, place, 's', y, ['eq 0 1']), *keepE(2 + r),
                 'try_begin', 'eq oso_ch_preset 1', *text('ps_crow_all', ROW_CX['s'], y, TF_CENTER), ELSE, *text('ps_crow', ROW_CX['s'], y, TF_CENTER), 'end_try', *size(800), 'end_try']
-    ld2 += ['store_add reg1 :l31 1', 'assign reg2 :l36', *text('ps_page', 237, 150, TF_CENTER), *size(860),
-            'try_begin', 'gt :l31 0', *tbutton('ps_prev', 60, 150, 12, 96), 'end_try', 'try_begin', '!ge :l31 :l37', *tbutton('ps_next', 319, 150, 13, 96), 'end_try',
+    ld2 += ['store_add reg1 :l31 1', 'assign reg2 :l36', *text('ps_page', 237, PAGE_Y, TF_CENTER), *size(860),
+            'try_begin', 'gt :l31 0', *tbutton('ps_prev', 60, PAGE_Y, 12, 96), 'end_try', 'try_begin', '!ge :l31 :l37', *tbutton('ps_next', 319, PAGE_Y, 13, 96), 'end_try',
             'call_script oso_ps_prep', 'call_script oso_ps_check :l30 -1', 'assign :l44 reg0', 'assign :l45 reg1', 'assign reg1 :l34', f'assign reg2 {NR}', *text('ps_comp', 470, 604), *size(900),
             f'store_mul :l46 :l32 {ROWS}']      # 숫자 상자 상한은 두 종류의 큰 한도, 이벤트에서 종류 한도로 자름
     for r in range(ROWS):
@@ -416,7 +417,7 @@ def presentations(mesh, text, place):
                 *tbutton('ps_remove', 846, y, 24 + r, 90), 'end_try']
     ld2 += ['store_add reg1 :l32 1', 'assign reg2 :l38', *text('ps_page', 640, 150, TF_CENTER), *size(860),
             'try_begin', 'gt :l32 0', *tbutton('ps_prev', 470, 150, 34, 96), 'end_try', 'try_begin', '!ge :l32 :l39', *tbutton('ps_next', 714, 150, 35, 96), 'end_try',
-            'assign reg1 :l45', 'assign reg2 :l35', *text('ps_total', 60, 100),
+            'assign reg1 :l45', 'assign reg2 :l35', *text('ps_total', 640, 604),
             'try_begin', 'eq :l34 0', *text('ps_e_empty', 470, 100), *red,
             ELSE, 'gt :l45 :l35', *text('ps_e_over', 470, 100), *red,
             ELSE, 'eq :l44 1', *text('ps_ok', 470, 100), *color(GREEN),
