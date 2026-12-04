@@ -2,7 +2,7 @@
 
 Dec 04, 2026 · @claude
 
-수정 지시서를 하위 작업자에게 넘기고 이 세션이 다시 확인한 기록이다. 기준 빌드 `build\ps3`, 기준일 2026-12-04. 지시서 1(코드 결함 44건)과 지시서 5(남긴 코드 지적 36건)는 재확인을 통과해 `docs/final-audit`에 병합했고, 지시서 4·3·2는 차례로 진행한다.
+수정 지시서를 하위 작업자에게 넘기고 이 세션이 다시 확인한 기록이다. 기준 빌드 `build\ps3`, 기준일 2026-12-04. 지시서 1(코드 결함 44건), 지시서 5(남긴 코드 지적 36건), 지시서 4(PCTF·상점·보석 주머니·pandol 기능·Pendor Tweaks·DFES 화면 16건)는 재확인을 통과해 `docs/final-audit`에 병합했고, 지시서 3·2는 차례로 진행한다.
 
 ## 1. 시간순 기록
 
@@ -14,6 +14,7 @@ Dec 04, 2026 · @claude
 | 2026-12-04 | 같은 지시를 코드 검수의 남김 34건에도 적용(이 세션의 해석). 31건을 `FIX_ORDER_5.md`로, 3건은 까닭을 적어 그대로 둠(2절) |
 | 2026-12-04 | `FIX_ORDER_1.md` 결과 수령(`FIX_REPORT_1.md`), 재확인 통과(3절), `docs/final-audit`에 `--no-ff` 병합 |
 | 2026-12-04 | `FIX_ORDER_5.md` 위임, 결과 수령(`FIX_REPORT_5.md`). 재확인에서 PF-N03 한 건을 더해 같은 작업자에게 되돌림, 다시 확인해 통과(3-2절), `docs/final-audit`에 `--no-ff` 병합(`3f1f118`) |
+| 2026-12-04 | `FIX_ORDER_4.md` 위임, 결과 수령(`FIX_REPORT_4.md`, 수정 15 + `NEEDS_CONTEXT` 1). 재확인에서 DSN-34의 명세를 바꾸고 병종 기본 이름 한 건을 더해 같은 작업자에게 되돌림, 다시 확인해 통과(3-3절), `docs/final-audit`에 `--no-ff` 병합(`df7b305`) |
 
 ## 2. 재판정 (2026-12-04 사용자 지시)
 
@@ -103,7 +104,36 @@ Dec 04, 2026 · @claude
 
 ### 3-3. FIX_ORDER_4 (PCTF·상점·보석 주머니·pandol 기능·Pendor Tweaks·DFES 화면)
 
-(대기)
+| 확인 | 방법 | 결과 |
+| --- | --- | --- |
+| 커밋 범위 | `git log 35597bc..fix/final-audit-4` | 커밋 10개(절마다 1개씩 6, 보고서 1, 추가 수정 2, 보고서 갱신 1). 바뀐 파일은 `tools/` 17개와 `FIX_REPORT_4.md`. 지시서 범위 안(OSO·OMCS 파일은 건드리지 않음) |
+| 인접 저장소 | `E:\Toybox's\MB2B Toybox`의 `git branch`·`git log`·`git status` | 작업 트리 깨끗함. 새 브랜치 `feat/m4e-hq-screen`과 최근 커밋은 그 저장소의 별도 세션 것(배너로드 작업) |
+| 빌드 재현 | 이 세션이 `chain.py`로 `build\finv3`을 새로 만듦(소스 트리 `32f40b0`, 시험 전후 같음) | 작업자 빌드 `build\fin3`과 213개 파일 모두 동일 |
+| 레코드 불변 | `build\fin2b`와 파일 목록, 레코드 이름 순서, `variables.txt` 비교 | 8개 파일만 다름(`menus.txt`, `presentations.txt`, `quick_strings.txt`, `scripts.txt`, `languages\en`·`ko`의 `game_menus.csv`·`quick_strings.csv`). 이름 순서와 줄 수 동일, `variables.txt` 바이트 동일. 새 레코드·변수·슬롯 없음 |
+| 전체 시험 | `bash tools/wbmerge/runall.sh build/finv3/logs build/finv3` | 54건, 실패 0건 |
+| 묶음 밖 시험 | `test_port_features.py build\finv3\09_pctf`, `test_build_tools.py` | 둘 다 통과 |
+| diff 검토 | 읽기 전용 검토 에이전트(git 객체로만 읽음, 이 세션의 판단과 독립) | 문제 0건, 세이브 호환 위반 0건, 범위 밖 변경 0건 |
+| 추가 수정 2건 | `build\fin3b`(작업자)와 `build\finv3`의 `module` 대조, 이 세션이 `build\fin3b`에서 `tools/pctf/test_core.py`와 `test_dfes.py` 4조각 실행 | 다른 파일은 둘뿐: `presentations.txt`(`prsnt_dfes_detail`의 색 값 두 곳 5127468 → 2825490, 토큰 수 5163 그대로)와 `troops.txt`(1,081줄의 이름·복수형 칸만, 그 밖 칸 차이 0). 두 시험 모두 종료 코드 0. 작업자가 `build\fin3b`에서 돌린 전체 시험은 54건 실패 0건, `test_port_features`·`test_build_tools` 통과 |
+
+판정: 통과. 항목별로는 수정 16(처음 보고의 수정 15 + `NEEDS_CONTEXT`였다가 명세를 바꿔 고친 DSN-34), 재확인 중 더한 병종 기본 이름 1.
+
+재확인에서 판정한 것:
+
+| 항목 | 내용 | 판정 |
+| --- | --- | --- |
+| DSN-34 | 작업자가 `NEEDS_CONTEXT`로 돌려보냄: 지시서의 통과 조건("두 아이콘의 색 값이 같다")은 고치기 전부터 참이었다. 모래시계가 옅어 보이는 것은 그림이 가는 선이기 때문 | 지시서의 글이 틀렸다. 그림은 그대로 두고 세력 상세의 대기 모래시계 두 곳만 한 단계 짙은 색 `THIN_MUTED`(`0x2B1D12`)로 바꾸게 되돌림(커밋 `29dd856`). 실제 짙기는 게임에서 본다 |
+| 병종 기본 이름(새로 더함) | DSN-40으로 모드 이름을 `병종 공방`으로 바꿨는데 PCTF 보조 병종 1,081개의 한국어 기본 이름에 `PCTF`가 남아 있었다 | 같은 작업자에게 되돌려 수정(커밋 `2b6743b`): `병종 공방 전용 승급 화면`, `병종 공방 승급`, `병종 공방 병종`. `troops.txt`의 이름 칸만 바뀌고 ID·순서·다른 칸은 그대로라 세이브에 영향이 없다 |
+| DSN-25의 전제 | 지시서는 099를 pandol에서 옮긴 화면이라고 했지만 PoP 3.9.5 원본 레코드(`prsnt_set_vassal_title`)다 | 작업자의 방법이 타당: 기능 `lord_title`을 고른 빌드에서만 그 레코드의 불러오기 트리거를 제자리에서 고쳐 쓰고(번호·이벤트 트리거 그대로), 문구는 원본 레코드 4개의 한국어 번역 줄만 바꾼다. 번역 csv가 없는 언어에서는 제목 자리에 원본 영어 물음이 나온다(알려진 제한) |
+| 제목 아이콘 자리 | 지시서의 글("제목 글자 바로 왼쪽")과 참고 구현(왼쪽 위 54, 682)이 다름 | 참고 구현을 따른 것이 타당. 여섯 화면이 같은 자리다 |
+| 새 문구가 필요한 곳 세 군데 | DSN-36 (다) 슬롯 문구는 안 쓰던 레코드 `t_page`를 다시 씀, DSN-24 소지금 줄은 `after` 레코드를 조건 치환으로 두 곳에 씀, DSN-25는 원본 레코드의 번역 줄을 바꿈 | 타당. 새 레코드를 더하면 뒤 단계의 문구 번호가 밀린다 |
+| 5등급제 메뉴의 `작위` | `menu_lord_new_title_module`과 `mno_set_lord_title_1`~`5`는 그대로 | 그대로 둠. 등급(공작~남작)을 가리키는 말이라 `칭호`와 뜻이 다르다 |
+| 긴 병종 이름 | 한글 12자부터 목록 버튼(폭 254)의 안쪽 폭을 넘는다. 입력칸에 글자 수 상한이 없다 | 그대로 둠. 알려진 제한으로 `docs/FEATURES.md`에 적는다 |
+| 옛 장비 메뉴의 `이전 쪽 열기`·`다음 쪽 열기` | 메뉴 선택지 문장이라 버튼 이름 통일 대상이 아니다 | 그대로 둠 |
+| `qstr_oso_ei_pv_refund`의 `PCTF 병종` | OSO 파일(`oso_eximp.py`)이라 지시서 4의 범위 밖 | `FIX_ORDER_3.md` 4절에 한 줄을 더함(DSN-40a) |
+
+게임에서 볼 것(`INGAME_CHECK.md` 3-4절): 바뀐 화면 064~082·084·086·087·089·090·091·099의 재캡처. 특히 추정값으로 정한 곳인 상점 격자 5행 아래 끝(y 191, 구역까지 여유 1), 장비 착용 칸 5행(y 192, 여유 2), 091 소제목의 왼쪽 끝(x 262)과 색, 090 목록 가운데 정렬, 089 `Pendor Tweaks` 버튼 글자, 099 버튼 글자 여백과 입력·버튼 동작, 086 모래시계 짙기.
+
+설치 목록(지시서 4까지, `build\fin3b` 기준): txt 8개(앞의 7개 + `troops.txt`)와 `languages\en`·`ko`의 `quick_strings.csv`·`dialogs.csv`·`game_menus.csv`. 최종 빌드에서 `install_plan.ps1`로 다시 만든다.
 
 ### 3-4. FIX_ORDER_3 (OSO·OMCS 화면)
 
@@ -121,4 +151,4 @@ Dec 04, 2026 · @claude
 
 - 지시서와 보고서: 이 폴더의 `FIX_ORDER_<n>.md`, `FIX_REPORT_<n>.md`
 - 판정: 단위별 `../<단위>/3_PROGRESS.md`, `../10_design/3_PROGRESS.md`
-- 시험 기록: `build\finv1\logs\summary.txt`, `build\finv2\logs\summary.txt`, `build\fin2b\logs\summary.txt`
+- 시험 기록: `build\finv1\logs\summary.txt`, `build\finv2\logs\summary.txt`, `build\fin2b\logs\summary.txt`, `build\finv3\logs\summary.txt`, `build\fin3b\logs\summary.txt`
