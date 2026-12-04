@@ -2243,6 +2243,16 @@ def build_tests():
             C.patch(tmp)
         trp = [l.split()[0] for l in open(os.path.join(tmp, 'troops.txt'), encoding='utf-8') if l.startswith('trp_')]
         holder = str(tagged('trp', trp.index('trp_pctf_status')))
+        # 한국어로 적는 보조 병종의 기본 이름은 모드의 한글 이름 '병종 공방'을 쓴다(DSN-40). 영문 내부 이름(PCTF_Name_000 등)과 레코드 ID는 그대로
+        tname = {l.split()[0]: l.split()[1:3] for l in open(os.path.join(tmp, 'troops.txt'), encoding='utf-8') if l.startswith('trp_pctf_')}
+        want = {'trp_pctf_upgrade_hint': '병종_공방_전용_승급_화면', 'trp_pctf_up000_a': '병종_공방_승급', f'trp_pctf_up{C.POOL - 1:03d}_b': '병종_공방_승급',
+                'trp_pctf_leaf_000': '병종_공방_병종', f'trp_pctf_one_{C.POOL - 1:03d}': '병종_공방_병종'}
+        assert {k: tname[k] for k in want} == {k: [v, v] for k, v in want.items()}, {k: tname[k] for k in want}
+        left = sorted({n for v in tname.values() for n in v if 'PCTF' in n and any(ord(ch) > 127 for ch in n)})
+        assert not left, ('한글 이름에 PCTF가 남음', left)
+        for v in want.values():                         # 게임 글꼴(한글 완성형 2,350자 + ASCII)
+            assert all(ord(ch) < 128 or ('가' <= ch <= '힣' and len(ch.encode('euc-kr', 'ignore')) == 2) for ch in v), v
+        assert tname['trp_pctf_name_000'] == ['PCTF_Name_000'] * 2 and tname['trp_pctf_wardrobe'] == ['PCTF_Items'] * 2, '영문 내부 이름은 그대로'
         lines = open(os.path.join(tmp, 'presentations.txt'), encoding='utf-8').read().split(chr(10))
         names = [k for k, l in enumerate(lines) if l.startswith('prsnt_pctf_')]
         assert len(names) == 13

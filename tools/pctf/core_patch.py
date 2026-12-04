@@ -103,7 +103,7 @@ def patch(d):
     strong[4] = ' '.join(['2863311530'] * 5 + ['170'])
     for tid, label in (('trp_pctf_wardrobe', 'PCTF_Items'), ('trp_pctf_dummy', 'PCTF_Dummy')):
         records.append(troop_record(tid, label, label, 16, 0, (0, 0), pairs, (63, 63, 63, 63, 60), strong, []))
-    hint_name = txt('PCTF 전용 승급 화면')
+    hint_name = txt('병종 공방 전용 승급 화면')
     records.append(troop_record('trp_pctf_upgrade_hint', hint_name, hint_name, 0, 1, (0, 0), pairs, TIER_STATS[0], tpl, starter))
     tree_names = holders + POOL + 3
     for t in range(TREES):                      # v4까지의 트리 이름(세이브 위치 유지용, v5에서 새 구역으로 복사)
@@ -129,7 +129,7 @@ def patch(d):
         records.append(troop_record(tid, 'PCTF_Search', 'PCTF_Search', 16, 0, (0, 0), pairs, (5, 5, 5, 5, 1), tpl, []))
     if base + len(records) != up_first:
         raise SystemExit('연결 병종 위치 계산이 맞지 않는다.')
-    up_label = txt('PCTF 승급')
+    up_label = txt('병종 공방 승급')
     for p in range(POOL):
         for k in 'ab':
             records.append(troop_record(f'trp_pctf_up{p:03d}_{k}', up_label, up_label, 0, 1, (0, 0), pairs,
@@ -141,7 +141,7 @@ def patch(d):
     leaf_first = base + len(records)
     for kind in ('leaf', 'one'):
         for p in range(POOL):
-            label = txt('PCTF 병종')
+            label = txt('병종 공방 병종')
             upg = (0, 0) if kind == 'leaf' else (up_first + 2 * p, 0)
             records.append(troop_record(f'trp_pctf_{kind}_{p:03d}', label, label, POOL_FLAGS, 1, upg, pairs,
                                         TIER_STATS[0][:4] + (1,), tpl, starter))
