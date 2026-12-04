@@ -218,7 +218,7 @@ def core_tests(out):
 def ui_tests(out):
     vm = VM(out); w = W(vm); S = {}
     for f, name, ops in pa.walk(out):
-        if f == 'presentations' and (name in U.NEW_PRSNT or name in (O.SETTINGS, O.HQ)):
+        if f == 'presentations' and (name in U.NEW_PRSNT or name in (O.SETTINGS, O.HQ, O.CH.PRSNT)):
             S.setdefault(name, []).append(ops)
     ov = lambda k: vm.tslots[(vm.trp[O.STORE], k)]  # noqa: E731
 
@@ -280,11 +280,18 @@ def ui_tests(out):
     w.new(); vm.files = {}; vm.tslots[(vm.trp[O.STORE], O.CFG_PAGE_SLOT)] = 0
     for pg in range(5):
         t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/10쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
+        # 수정 지시서 3 DSN-28: OSO 수치 설정과 같은 배치(기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 알림 구역 오른쪽)
+        sym, fb = TO.foot_sym(vm); nt = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and o_[1].startswith('바꾼 값은')]
+        check(sym and [b[0] for b in fb] == ['이 쪽 기본값', '완료', '모두 기본값'] and not TO.zone_hits(vm) and nt == [(O.NOTE_X, 140)], f'DSN-28 군사 지휘 수치 설정 {pg + 1}쪽: 하단 바 {fb}, 안내 {nt}, 구역 {TO.zone_hits(vm)[:2]}')
         vm.ops(S[U.CONFIG][2], ov(O.CFG_UI), 33); check(vm.g(f'omcs_c_r{pg}_base') == 33 and vm.files['omcsconfig'][f'r{pg} base'] == 33, '설정 값 저장')
         if pg < 4:
             vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 21))
-    vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 22)); load(U.CONFIG); vm.ops(S[U.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('omcs_c_r4_base') == 500 and vm.g('omcs_c_r3_base') == 33, '이 쪽 기본값')
-    load(U.CONFIG); vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 24)); check(vm.opened == [U.SETTINGS], '설정 완료')
+    vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 22)); load(U.CONFIG); check(TO.popup_up(vm) and TO.foot_band(vm) == 0, f'DSN-29 수치 설정 확인 패널: 하단 바 띠가 보인다({TO.foot_band(vm)})'); vm.ops(S[U.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('omcs_c_r4_base') == 500 and vm.g('omcs_c_r3_base') == 33, '이 쪽 기본값')
+    load(U.CONFIG); check(TO.foot_band(vm) == O.INK_BAR[1], 'DSN-29 평소에는 하단 바 띠가 보인다'); vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 24)); check(vm.opened == [U.SETTINGS], '설정 완료')
+    # 수정 지시서 3 DSN-12: 치트 화면의 아래 버튼 줄(자금·관계와 퀘스트·예산): 문구 양옆 여백(넓힌 '기사단 관계와 퀘스트'는 10 이상, 그 밖은 8 이상), 버튼과 아이콘이 서로 겹치지 않고 상자(50~950) 안
+    load(O.CH.PRSNT); row = TO.game_buttons(vm, O.CH.BTN_Y); ic = [b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘 ') and b[3] == O.CH.BTN_Y + 5]; seq = sorted(row + ic, key=lambda b: b[1])
+    check([b[0] for b in row] == ['기사단 자금 +100만', '기사단 관계와 퀘스트', '군사 예산 +100만'] and len(ic) == 3 and all(TO.btn_slack(b[0], b[2] - b[1]) >= (10 if '퀘스트' in b[0] else 8) for b in row)
+          and all(p[2] <= q[1] for p, q in zip(seq, seq[1:])) and seq[0][1] >= 50 and seq[-1][2] <= 950, f'DSN-12 치트 버튼 줄 {[(b[0], b[1], b[2], round(TO.btn_slack(b[0], b[2] - b[1]), 1)) for b in row]} 아이콘 {[(b[1], round(b[2], 1)) for b in ic]}')
     check('osoconfig' not in vm.files, 'OSO 설정 파일을 건드리지 않음')
 
 

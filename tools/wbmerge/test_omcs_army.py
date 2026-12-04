@@ -325,6 +325,10 @@ def ui_tests(out):
     load(KA.ARMY); click(KA.ARMY, B['disband']); t = load(KA.ARMY); check(any('병력 500명은 주둔군' in y for y in t), '해산 문구'); vm.key = 1; vm.ops(S[KA.ARMY][1]); vm.key = None; check(vm.g('oso_confirm') == 0 and vm.parties[p].get('active', True), 'Esc = 취소'); vm.s('oso_confirm', KA.CF_DISBAND); load(KA.ARMY); click(KA.ARMY, ok); check(not vm.parties[p]['active'] and vm.opened == [KA.ARMIES], '해산 실행'); load(KA.ARMY); check(KA.ARMIES in vm.opened, '없는 군대')
     # ---- 편성: 새 군대
     Q = KA.UC; g = G(vm); g.cmd(0, 1); vm.s('omcs_sel', 0); load(K.DETAIL); click(K.DETAIL, K.UD + 2); check(vm.opened == [KA.COMPOSE] and g.d(A.D_CMD) == 0, '상세 → 편성'); t = load(KA.COMPOSE); check('합계 0/100명' in t and '비율 합계 100%' in t and '목표 병력 (최대 200)' in t and '정예 비율 % (20~30)' in t, f'편성 문구 {t}')
+    # 수정 지시서 3 DSN-35: 오른쪽 위 상자(위 끝 636)·아래 상자(위 끝 274)의 첫 줄 위 여백 = 왼쪽 상자(위 끝 636)의 첫 줄(목표 병력) 위 여백
+    yof = lambda f_: [vm.ovpos[k][1] for k, o_ in vm.overlays.items() if o_[1] and k in vm.ovpos and f_(o_[1])]  # noqa: E731
+    y0, y1, y2 = yof(lambda s: s.startswith('목표 병력 (')), yof(lambda s: ': ' in s and '/' in s and s.split(': ')[-1].replace('/', '').isdigit()), yof(lambda s: s.startswith('합계 '))
+    check(len(y0) == 1 and y1 and len(y2) == 1 and max(y1) == y0[0] == 600 and 274 - (y2[0] + 24) == 636 - (y0[0] + 24), f'DSN-35 편성 화면 첫 줄 자리: 왼쪽 {y0} 오른쪽 위 {sorted(y1)[-2:]} 오른쪽 아래 {y2}')
     check((ov(Q + 2 + 3) == -1) == (not UN[15][2][3]), '없는 병과에는 숫자 상자가 없음'); click(KA.COMPOSE, Q, 150); click(KA.COMPOSE, Q + 1, 30); check((g.d(A.D_T), g.d(A.D_E)) == (150, 30), '숫자 상자'); click(KA.COMPOSE, Q + 13); t = load(KA.COMPOSE); check('합계 0/150명' in t, '미리보기')
     click(KA.COMPOSE, Q + 2, 5); click(KA.COMPOSE, Q + 11); check(say(Q + 15) == '비율 합계가 100%가 아닙니다.' and vm.g('oso_confirm') == 0, '비율 합계'); click(KA.COMPOSE, Q + 12); load(KA.COMPOSE); check(sum(g.d(A.D_R + c) for c in range(5)) == 100 and g.d(A.D_E) == 25, '비율 초기화')
     for j, (k, n) in enumerate(((A.D_SRC, 3), (A.D_AUTO, 3), (A.D_PRI, 4))):

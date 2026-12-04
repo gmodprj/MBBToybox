@@ -331,6 +331,17 @@ def screen_tests(out):
             tot = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and str(o_[1]).startswith('총 ')]
             check((pos('이전').count(tb(60)), pos('다음').count(tb(319))) == (int(cp > 0), 1) and tot == [(640, 604)], f'DSN-01 구성 쪽 줄·총 인원 자리 {kind} {cp} {rp}: {pos("이전")} {pos("다음")} {tot}')
         vm.s('oso_ch_preset', 0)
+    # DSN-10 구성 화면: 오른쪽 구성 상자(456, 136, 494 x 438 → 위 경계 574) 첫 줄의 빼기 버튼·숫자 상자가 위 경계에서 6 이상, 마지막 줄은 상자 안이고 쪽 줄(y 150) 위
+    for kind in (1, 2):
+        vm.run('oso_ps_edit', kind, 7); put(vm, E, PS.COMP, [(pk + i, 3) for i in range(PS.NR)]); vm.tslots[(E, PS.RPAGE)] = 0; load(ED); bx = TO.boxes(vm)
+        rows_ = [b for b in bx if b[0] == '빼기' or (b[0].startswith('숫자 상자') and b[1] >= 456)]; pg_top = max(b[4] for b in bx if b[0] in ('이전', '다음') and b[1] >= 456)
+        check(len(rows_) == 2 * PS.ROWS and 574 - max(b[4] for b in rows_) >= 6 and min(b[3] for b in rows_) >= max(136 + 6, pg_top), f'DSN-10 구성 줄 위 끝 {max(b[4] for b in rows_)}, 아래 끝 {min(b[3] for b in rows_)}, 쪽 줄 위 끝 {pg_top} (종류 {kind})')
+    # DSN-14 관리 모드 하단 바(버튼 5개·아이콘 4개): 아이콘은 자기 버튼 왼쪽 7, 앞 버튼과 16 이상. 버튼 사이 간격은 서로 같다(오차 4). 글자가 줄지 않는다(여백 10 이상)
+    for kind in (1, 2):
+        vm.run('oso_ps_open', kind, 0, 0); vm.tslots[(E, PS.PAGE)] = 0; load(L); fb = TO.game_buttons(vm, 24); ic = sorted((b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘 ') and b[4] < 74), key=lambda b: b[1])
+        gaps = [round(q[1] - p[2], 1) for p, q in zip(fb, fb[1:])]; own = [round(min(b[1] for b in fb if b[1] >= i_[1]) - i_[2], 1) for i_ in ic]; prev = [round(i_[1] - max((b[2] for b in fb if b[1] < i_[1]), default=-99), 1) for i_ in ic]
+        check(len(fb) == 5 and len(ic) == 4 and max(gaps) - min(gaps) <= 4 and all(6 <= d <= 8 for d in own) and all(d >= 16 for d in prev) and all(TO.btn_slack(b[0], b[2] - b[1]) >= 10 for b in fb)
+              and ic[0][1] >= O.FOOT[0] and fb[-1][2] <= O.FOOT[0] + O.FOOT[2], f'DSN-14 관리 모드 하단 바(종류 {kind}): 버튼 간격 {gaps}, 아이콘-자기 버튼 {own}, 앞 버튼-아이콘 {prev}, 버튼 {[(b[0], b[1], b[2]) for b in fb]}')
 
 
 def main():

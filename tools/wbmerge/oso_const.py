@@ -401,7 +401,7 @@ TEXTS = [
     ('cfg_page', '{s1} ({reg1}/{reg2}쪽)'),
     ('cfg_range', '현재 {reg4} (기본 {reg1}, {reg2}~{reg3})'),
     ('cfg_prev', '이전 쪽'), ('cfg_next', '다음 쪽'), ('cfg_def_page', '이 쪽 기본값'), ('cfg_def_all', '모두 기본값'),
-    ('cfg_note', '바꾼 값은 바로 적용되고, 모든 세이브가 함께 쓰는 파일(osoconfig)에 저장됩니다.'),
+    ('cfg_note', '바꾼 값은 바로 적용되고,^모든 세이브가 함께 쓰는 파일(osoconfig)에 저장됩니다.'),
     ('cfg_file', '{!}osoconfig'),
     ('cfg_pg0', '일반 (모집, 변환, 환불, 자동 승급)'),
     # P11 지휘부·기사단 순찰대

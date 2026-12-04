@@ -339,9 +339,10 @@ def build(src, out, cfg, layout=None):
     feat_ic = {'recruit': 'recruit', 'promote': 'promote', 'garrison': 'army', 'training': 'training', 'facility': 'workshop',
                'finance': 'finance', 'report': 'report', 'storage': 'storage', 'stable': 'stable', 'supply': 'supply',
                'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'export_castle', 'orders': 'order', 'presets': 'preset'}
-    fsp = lambda n_: 224 if n_ <= 3 else 216 if n_ == 4 else 178  # noqa: E731  OSO_19: 병력 분류는 버튼 5개
-    fw = lambda n_: 204 if n_ <= 3 else 194 if n_ == 4 else 168  # noqa: E731
-    fx = lambda n_, j_: 500 - fsp(n_) * (n_ - 1) // 2 + fsp(n_) * j_  # noqa: E731
+    # 기능 버튼의 (간격, 폭). DSN-12: 문구가 긴 재정(내보내기/가져오기)·순찰(기사단 순찰대 프리셋) 줄은 같은 줄 버튼을 함께 넓힌다(글자가 줄지 않는 폭)
+    FWIDE = {'money': (264, 244), 'scout': (300, 290)}
+    fsw = lambda ck_, n_: FWIDE.get(ck_) or ((224, 204) if n_ <= 3 else (216, 194) if n_ == 4 else (178, 168))  # noqa: E731  OSO_19: 병력 분류는 버튼 5개
+    fx = lambda ck_, n_, j_: 500 - fsw(ck_, n_)[0] * (n_ - 1) // 2 + fsw(ck_, n_)[0] * j_  # noqa: E731
     hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *DONE_CHECK,
           'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
           *[f'troop_set_slot {STORE} {UI_SLOT + n} -1' for n in range(len(FEATURES))],
@@ -355,9 +356,9 @@ def build(src, out, cfg, layout=None):
               'try_begin', f'eq :l4 {c}', *icon(mesh, place, cat_ic[ck], cat_x[c] - 12, 428, 34, RED),
               ELSE, *icon(mesh, place, cat_ic[ck], cat_x[c] - 12, 428, 34), 'end_try')],
           *icon(mesh, place, cat_ic['war'], cat_x[len(CATS)] - 12, 428, 34),
-          *[x for c, (_, _, ks) in enumerate(CATS) for x in (
+          *[x for c, (ck, _, ks) in enumerate(CATS) for x in (
               'try_begin', f'eq :l4 {c}',
-              *[y_ for j, key in enumerate(ks) for y_ in icon(mesh, place, feat_ic[key], fx(len(ks), j) - 17, 278, 48)],
+              *[y_ for j, key in enumerate(ks) for y_ in icon(mesh, place, feat_ic[key], fx(ck, len(ks), j) - 17, 278, 48)],
               'end_try')],
           # 머리·요약 글자
           *text('hq_title', 500, 690, TF_CENTER | TF_OUTLINE),
@@ -382,7 +383,7 @@ def build(src, out, cfg, layout=None):
                'try_begin', f'eq :l4 {c}', *color(RED), 'end_try',
                'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 70, 340), *color(MUTED)]
         for j, key in enumerate(ks):
-            hq += gbutton(f'f_{key}', fx(len(ks), j), 226, fidx[key], fw(len(ks)), 44)
+            hq += gbutton(f'f_{key}', fx(ck, len(ks), j), 226, fidx[key], fsw(ck, len(ks))[1], 44)
         hq += ['end_try']
     hq += [*text('hq_status', 500, 192, TF_CENTER), *keep(20), *color(MUTED),
            *gbutton('hq_back', 500, 24, 21, 190, 42)]

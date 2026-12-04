@@ -16,6 +16,7 @@ N_WPN, N_SLOT = 9, 9
 SLOTS = ['무기 1', '무기 2', '무기 3', '무기 4', '투구', '갑옷', '신발', '장갑', '군마']
 TAB_N, TAB, LIST_N, LIST = 199, 200, 1499, 1500          # tmp_1 슬롯: 묶음의 아이템 수와 값이 큰 순서, 지금 쪽의 후보 수와 후보
 COLS, ROWS = 6, 4
+GRID_Y, CELL_H = 482, 77       # 후보 격자 맨 윗줄 칸의 아래 y, 칸 높이(inv_slot 크기 780의 게임 내 실측. 줄 간격은 74)
 SEL, GOLD = 0xFFB01010, 0xFFE0B040                       # 고른 칸 글자, 고른 후보 테두리
 PAGE = COLS * ROWS
 IMOD = [0] + list(reversed(IM.AUTO_ORDER))               # 고를 수 있는 접두사(나쁜 것 제외), 값 배율이 낮은 것부터
@@ -180,7 +181,7 @@ def presentation(mesh, place, text, keep, back):
           *O.frame(mesh, place, 'equip'), *text('omcs_gr_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', 'eq :l30 1', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 606, 900, 64), *O.card(mesh, place, 46, 236, 418, 362), *O.rule(mesh, place, 54, 439, 402), *O.rule(mesh, place, 54, 281, 402),
-          'call_script omcs_gear_item omcs_gr_pick', 'try_begin', 'gt reg0 0', *O.card(mesh, place, 480, 134, 468, 82), 'end_try',
+          'call_script omcs_gear_item omcs_gr_pick', 'try_begin', 'gt reg0 0', *O.card(mesh, place, 480, 130, 468, 82), 'end_try',
           *O.icon(mesh, place, 'remove', 50, 196, 30), *O.icon(mesh, place, 'equip', 247, 196, 30),
           f'call_script omcs_names {i_}', *text('omcs_gr_head', 64, 642), 'assign reg1 omcs_budget', *text('omcs_bg_now', 540, 642), f'call_script omcs_gear_check {i_}', 'try_begin', 'gt reg1 0', *text('omcs_gr_cap', 64, 614), ELSE, *text('omcs_gr_cap0', 64, 614), 'end_try',
           f'call_script omcs_gear_rate {i_}', 'assign :l5 reg0', 'assign :l6 reg1', *names(':l6', 1, 'gr_r', len(RATES)), 'assign reg1 :l5', *text('omcs_gr_rate', 540, 614)]
@@ -189,18 +190,20 @@ def presentation(mesh, place, text, keep, back):
         y = slot_y[k]
         ld += [*tbutton(f'omcs_gr_s{k}', 54, y, UI + k, 102), 'try_begin', f'eq omcs_gr_slot {k}', f'overlay_set_color reg20 {SEL}', 'end_try', f'troop_get_inventory_slot :l7 :l31 {k}', 'assign :l8 0', 'try_begin', 'gt :l7 0', f'troop_get_inventory_slot_modifier :l8 :l31 {k}', 'end_try', 'call_script omcs_gear_name :l7 :l8', 'try_begin', 'gt :l7 0', 'create_mesh_overlay_with_item_id reg20 :l7', *small(330), *place(178, y + 12), *keep(U_ROW + k), 'end_try', *text('omcs_gr_name', 202, y + 2), *small(), 'try_begin', f'eq omcs_gr_slot {k}', f'overlay_set_color reg20 {SEL}', 'end_try']
     ld += [*tbutton('omcs_gr_off', 79, 198, U_BTN, 96), *O.color(0xA01818), *tbutton('omcs_gr_auto', 276, 198, U_BTN + 1, 186),
-           'try_begin', 'eq omcs_gr_src 0', *text('omcs_gr_src0', 480, 568), ELSE, *text('omcs_gr_src1', 480, 568), 'end_try', *tbutton('omcs_ls_next', 608, 568, U_BTN + 2, 92),
-           f'call_script omcs_gear_list {i_}', 'assign :l10 reg0', 'assign :l11 reg1', *names('omcs_gr_kind', 1, 'gr_g', len(GN)), *text('omcs_gr_kind', 724, 568), 'try_begin', '!ge omcs_gr_slot 4', *tbutton('omcs_ls_next', 855, 568, U_BTN + 3, 92), 'end_try',
+           'try_begin', 'eq omcs_gr_src 0', *text('omcs_gr_src0', 480, 570), ELSE, *text('omcs_gr_src1', 480, 570), 'end_try', *tbutton('omcs_ls_next', 608, 570, U_BTN + 2, 92),      # DSN-15: 바꾸기 버튼(아래 끝 565)과 격자 위 끝(482 + 77) 사이 6
+           f'call_script omcs_gear_list {i_}', 'assign :l10 reg0', 'assign :l11 reg1', *names('omcs_gr_kind', 1, 'gr_g', len(GN)), *text('omcs_gr_kind', 724, 570), 'try_begin', '!ge omcs_gr_slot 4', *tbutton('omcs_ls_next', 855, 570, U_BTN + 3, 92), 'end_try',
            'try_begin', 'eq :l10 0', *text('omcs_gr_empty', 714, 410, O.TF_CENTER), *O.color(O.MUTED), 'end_try',
            f'try_for_range :l12 0 {PAGE}', f'store_add :l13 :l12 {LIST}', f'troop_get_slot :l14 {KTRP} :l13', 'ge :l14 0', 'call_script omcs_gear_item :l14', 'gt reg0 0', 'assign :l15 reg0', 'assign :l16 reg1', 'try_begin', 'eq omcs_gr_src 0', 'assign :l16 0', 'end_try',
-           f'store_mod :l17 :l12 {COLS}', 'val_mul :l17 78', 'val_add :l17 480', f'store_div :l18 :l12 {COLS}', 'val_mul :l18 -74', 'val_add :l18 486',
+           f'store_mod :l17 :l12 {COLS}', 'val_mul :l17 78', 'val_add :l17 480', f'store_div :l18 :l12 {COLS}', 'val_mul :l18 -74', f'val_add :l18 {GRID_Y}',
            f'create_image_button_overlay reg20 {cell_m} {cell_m}', *small(780), *put(':l17', ':l18'), f'store_add :l19 :l12 {O.UI_SLOT + U_CELL}', f'troop_set_slot {O.STORE} :l19 reg20', 'try_begin', 'eq :l14 omcs_gr_pick', *hl(0, 0, 77, 69, 0x50), *hl(0, 0, 77, 3), *hl(0, 66, 77, 3), *hl(0, 0, 3, 69), *hl(74, 0, 3, 69), 'end_try',
            'create_mesh_overlay_with_item_id reg20 :l15', *small(620), 'store_add :l20 :l17 37', 'store_add :l21 :l18 40', *put(':l20', ':l21'), f'store_add :l19 :l12 {O.UI_SLOT + U_ICON}', f'troop_set_slot {O.STORE} :l19 reg20',
            'call_script omcs_gear_price :l15 :l16', 'assign reg1 reg0', *text('omcs_gr_num', 500, 500, O.TF_CENTER), *small(600), f'overlay_set_color reg20 {0xFFFFF0B8}', 'store_add :l21 :l18 2', *put(':l20', ':l21'), 'end_try',
-           'try_begin', 'gt omcs_gr_page 0', *tbutton('gs_prev', 480, 228, U_BTN + 4, 92), 'end_try', 'store_add reg1 omcs_gr_page 1', 'assign reg2 :l11', 'assign reg3 :l10', *text('omcs_gr_page', 714, 228, O.TF_CENTER), 'store_sub :l22 :l11 1', 'try_begin', '!ge omcs_gr_page :l22', *tbutton('gs_next', 855, 228, U_BTN + 5, 92), 'end_try',
+           'try_begin', 'gt omcs_gr_page 0', *tbutton('gs_prev', 480, 224, U_BTN + 4, 92), 'end_try', 'store_add reg1 omcs_gr_page 1', 'assign reg2 :l11', 'assign reg3 :l10', *text('omcs_gr_page', 714, 224, O.TF_CENTER), 'store_sub :l22 :l11 1', 'try_begin', '!ge omcs_gr_page :l22', *tbutton('gs_next', 855, 224, U_BTN + 5, 92), 'end_try',
            f'call_script omcs_gear_try {i_}', 'assign :l23 reg0', 'assign :l24 reg1', 'call_script omcs_gear_item omcs_gr_pick', 'assign :l25 reg0', 'assign :l26 reg1',
-           'try_begin', 'gt :l25 0', 'call_script omcs_gear_name :l25 :l26', *text('omcs_gr_name', 490, 186), 'try_begin', 'eq omcs_gr_src 0', *pre1('omcs_gr_mod'), *text('omcs_gr_mod', 490, 146), *tbutton('omcs_ls_next', 664, 146, U_BTN + 6, 92), 'assign reg1 :l24', *text('omcs_gr_cost', 766, 146), ELSE, *text('omcs_gr_free', 490, 146), 'end_try', 'end_try',
-           'try_begin', 'eq :l23 0', *O.icon(mesh, place, 'budget', 222, 27, 36), *text('omcs_gr_ready', O.NOTE_X, 92), *O.size(850), *keep(st), 'try_begin', 'eq omcs_gr_src 0', *gbutton('omcs_gr_buy', 340, 24, U_BTN + 7, 170, 42), ELSE, *gbutton('omcs_gr_give', 340, 24, U_BTN + 7, 170, 42), 'end_try', ELSE, *why(':l23', lambda w: [*text(f'omcs_grw_{w}', O.NOTE_X, 92), *O.size(850), *keep(st)]), 'end_try', *gbutton('omcs_ot_back', 660, 24, U_BTN + 8, 170, 42),
+           'try_begin', 'gt :l25 0', 'call_script omcs_gear_name :l25 :l26', *text('omcs_gr_name', 490, 182), 'try_begin', 'eq omcs_gr_src 0', *pre1('omcs_gr_mod'), *text('omcs_gr_mod', 490, 142), *tbutton('omcs_ls_next', 664, 142, U_BTN + 6, 92), 'assign reg1 :l24', *text('omcs_gr_cost', 766, 142), ELSE, *text('omcs_gr_free', 490, 142), 'end_try', 'end_try',
+           # DSN-13: 구매·지급 버튼은 늘 보인다(하단 바 두 버튼이 x 500 기준 대칭). 할 수 없을 때 누르면 상태 줄에 사유만 띄운다
+           *O.icon(mesh, place, 'budget', 222, 27, 36), 'try_begin', 'eq :l23 0', *text('omcs_gr_ready', O.NOTE_X, 92), *O.size(850), *keep(st), ELSE, *why(':l23', lambda w: [*text(f'omcs_grw_{w}', O.NOTE_X, 92), *O.size(850), *keep(st)]), 'end_try',
+           'try_begin', 'eq omcs_gr_src 0', *gbutton('omcs_gr_buy', 340, 24, U_BTN + 7, 170, 42), ELSE, *gbutton('omcs_gr_give', 340, 24, U_BTN + 7, 170, 42), 'end_try', *gbutton('omcs_ot_back', 660, 24, U_BTN + 8, 170, 42),
            ELSE, 'eq :l30 1', f'eq oso_confirm {CF_GEAR}', f'call_script omcs_gear_try {i_}', 'assign :l24 reg1', f'troop_get_inventory_slot :l7 :l31 omcs_gr_slot', 'assign :l8 0', 'try_begin', 'gt :l7 0', 'troop_get_inventory_slot_modifier :l8 :l31 omcs_gr_slot', 'end_try', 'call_script omcs_gear_name :l7 :l8', 'str_store_string_reg 6 5', 'call_script omcs_gear_item omcs_gr_pick', 'call_script omcs_gear_name reg0 reg1',
            'str_store_troop_name 1 :l31', 'assign reg1 omcs_budget', 'store_sub reg2 omcs_budget :l24', 'str_clear 7', 'try_begin', 'gt :l7 0', 'str_store_string 7 qstr_oso_omcs_gr_cfb', 'end_try', *panel(['try_begin', 'eq omcs_gr_src 0', *ptext('omcs_gr_cf'), ELSE, *ptext('omcs_gr_cfg'), 'end_try']),
            ELSE, 'eq :l30 1', f'eq oso_confirm {CF_AUTO}', f'call_script omcs_gear_auto {i_} 0', 'assign :l24 reg1', 'assign :l26 reg2', 'assign :l27 reg3', 'str_store_troop_name 1 :l31', 'assign reg1 omcs_budget', 'store_sub reg2 omcs_budget :l24', 'assign reg3 :l26', 'assign reg4 :l27', *panel(ptext('omcs_gr_cfa')), 'end_try']
@@ -212,7 +215,7 @@ def presentation(mesh, place, text, keep, back):
           *on(U_BTN + 1, ['!eq :l2 -1', f'call_script omcs_gear_auto {i_} 0', 'assign :l6 reg0', 'try_begin', 'eq :l6 0', f'assign oso_confirm {CF_AUTO}', me, ELSE, *tell(':l6'), 'end_try']),
           *on(U_BTN + 2, ['!eq :l2 -1', 'store_sub omcs_gr_src 1 omcs_gr_src', 'val_clamp omcs_gr_src 0 2', *fresh, me]), *on(U_BTN + 3, ['!eq :l2 -1', 'val_add omcs_gr_kind 1', f'val_mod omcs_gr_kind {N_WPN}', *fresh, me]),
           *on(U_BTN + 4, ['!eq :l2 -1', 'val_sub omcs_gr_page 1', me]), *on(U_BTN + 5, ['!eq :l2 -1', 'val_add omcs_gr_page 1', me]), *on(U_BTN + 6, ['!eq :l2 -1', 'call_script omcs_gear_next', me]),
-          *on(U_BTN + 7, ['!eq :l2 -1', f'call_script omcs_gear_try {i_}', 'try_begin', 'eq reg0 0', f'assign oso_confirm {CF_GEAR}', 'end_try', me]), *on(U_BTN + 8, [f'start_presentation {back}']),
+          *on(U_BTN + 7, ['!eq :l2 -1', f'call_script omcs_gear_try {i_}', 'assign :l6 reg0', 'try_begin', 'eq :l6 0', f'assign oso_confirm {CF_GEAR}', me, ELSE, *tell(':l6'), 'end_try']), *on(U_BTN + 8, [f'start_presentation {back}']),
           f'try_for_range :l8 0 {PAGE}', f'store_add :l9 :l8 {O.UI_SLOT + U_CELL}', f'troop_get_slot :l10 {O.STORE} :l9', '!eq :l10 -1', 'eq :l10 :l0', f'store_add :l11 :l8 {LIST}', f'troop_get_slot omcs_gr_pick {KTRP} :l11', 'assign omcs_gr_mod 0', me, 'end_try',
           ELSE, *on(ok_s, ['try_begin', f'eq oso_confirm {CF_AUTO}', f'call_script omcs_gear_auto {i_} 1', ELSE, f'call_script omcs_gear_do {i_}', 'end_try', 'assign oso_confirm 0', me]), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     # 마우스 올림: 게임 기본 정보창(왼쪽 칸은 낀 장비, 오른쪽은 후보)

@@ -16,6 +16,7 @@ def cfg_presentation(P, mesh, text, place, keep):
     U_ = CFG_UI - UI_SLOT
     sl = lambda k: U_ + k  # noqa: E731
     me = f'start_presentation {CONFIG}'; ok_s, cancel_s = CONFIRM_SLOTS
+    CFG_P = 32        # 줄 간격(DSN-28): 14줄의 마지막 줄 바탕(y - 2)이 190
     P = [x for x in P if x[5] >= 0]
     pages = sorted({pg for *_, pg in P}); n = len(pages)
     rows = {pg: [x for x in P if x[5] == pg] for pg in pages}
@@ -30,19 +31,20 @@ def cfg_presentation(P, mesh, text, place, keep):
     for pg in pages:
         ld += ['try_begin', f'eq :l0 {pg}']
         for j in range(0, len(rows[pg]), 2):
-            ld += plate(mesh, place, 50, 608 - 31 * j - 2, 900, 29)
+            ld += plate(mesh, place, 50, 608 - CFG_P * j - 2, 900, 29)
         ld += [title(pg), f'assign reg1 {pg + 1}', f'assign reg2 {n}', *text('cfg_page', 500, 646, TF_CENTER)]
         for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
-            y = 608 - 31 * j
+            y = 608 - CFG_P * j
             ld += [*text(f'cl_{k}', 60, y), *size(920), *num(lo, hi + 1, 475, y, sl(j), f'oso_c_{k}', 125),
                    f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}',
                    *text('cfg_range', 610, y), *keep(CFG_RANGE + j), *size(880)]
         ld += ['end_try']
     ld += ['try_begin', 'gt :l0 0', *tbutton('cfg_prev', 60, 646, sl(20), 104), 'end_try',
            'try_begin', f'!ge :l0 {n - 1}', *tbutton('cfg_next', 836, 646, sl(21), 104), 'end_try',
-           *icon(mesh, place, 'reset', 506, 95, 32), *gbutton('cfg_def_page', 628, 92, sl(22), 180, 38),
-           *icon(mesh, place, 'clear', 734, 95, 32, RED), *gbutton('cfg_def_all', 856, 92, sl(23), 180, 38), *color(0xA01818),
-           *text('cfg_note', 500, 158, TF_CENTER), *size(920), *color(MUTED),
+           # DSN-28: 기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 알림 구역 오른쪽(x 370~). 14줄(y 192까지)이 구역 위에 든다
+           *icon(mesh, place, 'reset', 138, 27, 36), *gbutton('cfg_def_page', 260, 24, sl(22), 190, 42),
+           *icon(mesh, place, 'clear', 618, 27, 36, RED), *gbutton('cfg_def_all', 740, 24, sl(23), 190, 42), *color(0xA01818),
+           *text('cfg_note', NOTE_X, 140), *size(920), *color(MUTED),
            *gbutton('set_done', 500, 24, sl(24), 190, 42),
            # P19(R18) 기본값 확인 패널: 14 이 쪽, 15 모두. 떠 있는 동안 본문(숫자 상자 포함)을 만들지 않는다
            ELSE, 'eq oso_confirm 14', *panel(ptext('cfg_cf_page')), ELSE, 'eq oso_confirm 15', *panel([f'assign reg1 {n}', *ptext('cfg_cf_all'), *color(RED)]), 'end_try']
@@ -405,7 +407,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
     ld += [*status(':l30', 70, 450, False, TF_LEFT, 860),
            *f_(F_SIZE, ':l46'), f'store_mul :l47 :l30 {RS_W}', f'val_add :l47 {RS_BASE}', f'troop_get_slot :l48 {OPS} :l47',
            'try_begin', 'gt :l46 0', 'assign reg1 :l46', 'assign reg2 :l48', *text('op_base', 70, 404), ELSE, *text('op_base_none', 70, 404), 'end_try',
-           *tbutton('op_roster', 800, 404, sl(3), 130), *tbutton('op_preset', 660, 404, sl(OP_TILE + OP_MAX), 130),      # OSO_23 프리셋 고르기
+           *tbutton('op_roster', 800, 404, sl(3), 130), *tbutton('op_preset', 624, 404, sl(OP_TILE + OP_MAX), 130),      # OSO_23 프리셋 고르기
            *text('op_ret', 70, 365), 'create_number_box_overlay reg20 0 101', *place(348, 365), *keep(sl(5)), *f_(F_RET, ':l40'), 'overlay_set_val reg20 :l40',
            *text('op_radius', 504, 365), 'create_number_box_overlay reg20 1 51', *place(620, 365), *keep(sl(6)), *f_(F_RADIUS, ':l40'), 'overlay_set_val reg20 :l40',
            *text('op_mission', 70, 326), *size(920), *f_(F_MISSION, ':l41')]
@@ -500,8 +502,10 @@ def p9_presentation(cfg, mesh, text, place, keep):
                ELSE, 'gt :l9 0', 'str_store_troop_name 1 :l9', 'end_try',
                'assign reg1 :l7', 'assign reg2 :l10', 'assign reg3 :l11',
                *[x for k in LOG_KINDS.values() for x in ('try_begin', f'eq :l8 {k}', *text(f'rp_{k}', 72, 582 - 29 * r), 'end_try')], 'end_try']
-    ld += ['try_begin', 'gt :l3 0', *tbutton('gs_prev', 394, 104, U_, 96), 'end_try',
-           'store_sub :l12 :l2 1', 'try_begin', '!ge :l3 :l12', *tbutton('gs_next', 510, 104, U_ + 1, 96), 'end_try',
+    # DSN-31: 이전·쪽 표시·다음을 한 묶음으로(가운데 x 500 = 목록 가운데). 1쪽에서 이전이 없어도 나머지 자리는 그대로
+    ld += ['try_begin', 'gt :l3 0', *tbutton('gs_prev', 364, 104, U_, 96), 'end_try',
+           'store_add reg1 :l3 1', 'assign reg2 :l2', *text('gs_page', 500, 104, TF_CENTER),
+           'store_sub :l12 :l2 1', 'try_begin', '!ge :l3 :l12', *tbutton('gs_next', 540, 104, U_ + 1, 96), 'end_try',
            *gbutton('to_hq', 500, 24, U_ + 2, 190, 42)]
     rn = ['try_begin', 'key_clicked 1', f'start_presentation {HQ}', 'end_try']
     step = lambda d: [f'troop_get_slot :l3 {STORE} {REP_PAGE}', f'val_add :l3 {d}', f'troop_set_slot {STORE} {REP_PAGE} :l3', me]  # noqa: E731
@@ -638,7 +642,7 @@ def p3_presentation(cfg, mesh, text, place, keep):
             *gbutton('pm_party', 657, 582, sl(2), 186, 40), *sel(['eq oso_pm_party 0']), *gbutton('pm_garrison', 857, 582, sl(3), 186, 40), *sel(['eq oso_pm_party 1']),
             'store_faction_of_troop :l9 :l22', 'str_store_faction_name 4 :l9',
             'str_store_string 3 qstr_oso_pm_tab_conv', 'try_begin', 'eq oso_pm_tab 1', 'str_store_string 3 qstr_oso_pm_tab_line', 'end_try',
-            'try_begin', 'eq oso_pm_party 0', *text('pm_where_party', 60, 550), ELSE, *text('pm_where_garrison', 60, 550), 'end_try',
+            'try_begin', 'eq oso_pm_party 0', *text('pm_where_party', 60, 546), ELSE, *text('pm_where_garrison', 60, 546), 'end_try',
             'try_begin', 'eq oso_pm_tab 0',
             # 변환 줄 2개(기사·하사관)
             'assign :l30 oso_pm_row',

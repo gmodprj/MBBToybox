@@ -16,6 +16,7 @@ WELL_PAD = (6, 6, 6, 8)           # 좌, 우, 위, 아래 여백
 RED, MUTED, GREEN = 0xAA2200, 0x4E3D2C, 0x1D6A2E      # 고른 것·경고, 안내, 충족
 TF_RIGHT = 8
 FOOT = (36, 14, 928, 60)       # 하단 바: 왼쪽 아래 x·y, 너비, 높이. 하단 버튼 줄(y 24)이 이 위에 놓인다
+FOOT_L = ':l89'                # 하단 바 띠의 오버레이 번호를 두는 지역 변수(불러오기 블록 안에서만 쓴다. 화면들이 쓰는 :l0~:l70·:l90·:l91과 겹치지 않는다)
 NOTE_X = 370                   # 왼쪽 아래 엔진 알림 구역(x 20~360, y 85~190) 오른쪽: y 190 아래에 놓는 안내·상태 줄은 왼쪽 정렬로 여기서 시작한다(수정 지시서 3)
 
 
@@ -67,8 +68,8 @@ TITLE_ICON = dict(gs_title='force', tr_title='training', sto_title='storage', st
 
 
 def frame(mesh, place, ic):
-    """화면 틀: 제목 아래 선, 하단 바, 왼쪽 위 제목 아이콘."""
-    return [*rule(mesh, place, 50, 678, 900), *plate(mesh, place, *FOOT, INK_BAR), *icon(mesh, place, ic, 54, 682, 38)]
+    """화면 틀: 제목 아래 선, 하단 바, 왼쪽 위 제목 아이콘. 하단 바 띠의 오버레이 번호를 FOOT_L에 둔다(확인 패널이 뜨면 panel이 띠를 숨긴다, DSN-29)."""
+    return [*rule(mesh, place, 50, 678, 900), *plate(mesh, place, *FOOT, INK_BAR), f'assign {FOOT_L} reg20', *icon(mesh, place, ic, 54, 682, 38)]
 
 
 def icon(mesh, place, name, x, y, h=40, c=INK):
@@ -111,7 +112,9 @@ def ui_kit(mesh, text, place, keep):
     def panel(body, ok=True):
         # A121: 원본 예/아니오 팝업과 같은 판(message_window)·긴 버튼(longer_button). 글자·버튼이 판 위에 그려지도록 본문은 만들지 않는다
         x, y, w, h = POPUP
-        return [f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}', f'position_set_x 1 {w * 1000 // 693}', f'position_set_y 1 {h * 1000 // 436}',
+        # DSN-29: 본문과 하단 버튼을 그리지 않으므로 빈 하단 바 띠도 숨긴다(frame이 FOOT_L에 번호를 둔다. 모든 화면이 frame 뒤에 panel을 부른다)
+        return [f'overlay_set_alpha {FOOT_L} 0',
+                f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}', f'position_set_x 1 {w * 1000 // 693}', f'position_set_y 1 {h * 1000 // 436}',
                 'overlay_set_size reg20 1', *place(x, y), *body,
                 *(pbutton('ok', POPUP_OK_Y, ok_s) if ok else []), *pbutton('cancel', POPUP_CANCEL_Y, cancel_s)]
 

@@ -327,8 +327,8 @@ def presentation(mesh, text, place):
 
 def cheat_button(gbutton, mesh=None, place=None):
     """치트 화면의 이 화면 버튼: (불러오기 끝에 더할 연산, 이벤트 끝에 더할 연산). 들어갈 때 확인 대기를 비운다."""
-    from oso_cheat import BTN_Y, BTN_W
-    ic = icon(mesh, place, 'grandmaster', 358, BTN_Y + 5, 30) if mesh is not None and place is not None else []
-    ld = [*ic, *gbutton('gq_open', 514, BTN_Y, OPEN_SLOT, BTN_W, 42)]
+    from oso_cheat import BTN_Y, BTN_X, GQ_W
+    ic = icon(mesh, place, 'grandmaster', BTN_X[1] - GQ_W // 2 - 28, BTN_Y + 5, 30) if mesh is not None and place is not None else []
+    ld = [*ic, *gbutton('gq_open', BTN_X[1], BTN_Y, OPEN_SLOT, GQ_W, 42)]
     ev = [f'troop_get_slot :l2 {STORE} {UI_SLOT + OPEN_SLOT}', 'try_begin', 'eq :l0 :l2', f'troop_set_slot {S3} {CONFIRM} 0', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev

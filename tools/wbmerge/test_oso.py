@@ -114,7 +114,7 @@ class VM:
         self.vars, self.regs, self.strs = {}, {}, {}
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None; self.fpm = 1000
-        self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovmesh = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
+        self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovmesh = {}; self.ovflag = {}; self.ovcol = {}; self.ovalpha = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
         self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True; self.stackxp = {}   # 엔진이 부상자부터 지운다고 보는 엄한 모형
@@ -523,7 +523,7 @@ class VM:
             elif n.startswith('create_'):
                 # 문구는 결과 레지스터에 번호를 넣은 '뒤' 만든다고 본다(더 엄한 쪽): 문구 레지스터와 결과 레지스터가 겹치면 시험이 잡는다
                 ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
-                self.ovpos.pop(ov, None); self.ovsize.pop(ov, None); self.ovcol.pop(ov, None); self.ovflag[ov] = v(2) if n == 'create_text_overlay' else 0
+                self.ovpos.pop(ov, None); self.ovsize.pop(ov, None); self.ovcol.pop(ov, None); self.ovalpha.pop(ov, None); self.ovflag[ov] = v(2) if n == 'create_text_overlay' else 0
                 self.ovmesh[ov] = self.meshn[v(1) & IDX_MASK] if n == 'create_mesh_overlay' else None      # 판·아이콘 메시 이름(알림 구역 검사)
                 if n == 'create_image_button_overlay':
                     self.ovrow[ov] = {'oso_row_s': 's', 'oso_row_l': 'l', 'oso_row_c': 'c'}.get(self.meshn[v(1) & IDX_MASK].removesuffix('_down'))
@@ -551,7 +551,9 @@ class VM:
                 self.ovsize[v(0)] = (self.posreg[(v(1), 'x')] * 1000 // self.fpm, self.posreg[(v(1), 'y')] * 1000 // self.fpm)
             elif n == 'set_fixed_point_multiplier':
                 self.fpm = v(0)
-            elif n in ('set_background_mesh', 'store_encountered_party', 'check_quest_active', 'overlay_set_alpha'):
+            elif n == 'overlay_set_alpha':      # 판의 불투명도(DSN-29: 확인 패널이 뜨면 하단 바 띠를 0으로 숨긴다)
+                self.ovalpha[v(0)] = v(1)
+            elif n in ('set_background_mesh', 'store_encountered_party', 'check_quest_active'):
                 pass
             elif self.extra(n, a, v, loc):
                 pass
@@ -1819,6 +1821,12 @@ def vm_p10_tests(out, cfg):
     for pg in pages:
         vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; txts = load()
         check(len([t for t in txts if t.startswith('현재 ') and '(기본 ' in t]) == len([x for x in P_ if x[5] == pg]), f'{pg}쪽 줄 수')
+        # 최종 검수 수정 지시서 3 DSN-28: 줄 간격 32(위아래 입력칸 사이 4 이상), 14줄 모두 알림 구역 위. 기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 구역 오른쪽
+        h = zone_hits(vm); ys = sorted({vm.ovpos[k][1] for k, o in vm.overlays.items() if o[1] and o[1].startswith('현재 ') and '(기본 ' in o[1]}, reverse=True)
+        inp = sorted((b for b in boxes(vm) if b[0].startswith(('숫자 상자', '글자 상자'))), key=lambda b: -b[3]); sym, fb = foot_sym(vm); gap = [round(p[3] - q[4]) for p, q in zip(inp, inp[1:])]
+        check(not h and ys[0] == 608 and all(a - b == 32 for a, b in zip(ys, ys[1:])) and ys[-1] >= 192, f'DSN-28 수치 설정 {pg}쪽: 줄 자리 {ys}, 구역 침범 {h[:2]}')
+        check(len(inp) == len(ys) and all(g_ >= 4 for g_ in gap), f'DSN-28 수치 설정 {pg}쪽: 입력칸 세로 간격 {gap}')
+        check(sym and [b[0] for b in fb] == ['이 쪽 기본값', '완료', '모두 기본값'], f'DSN-28 수치 설정 {pg}쪽: 하단 바 {fb}')
 
 
 # ---------------------------------------------------------------- 3-P11. 지휘부·기사단 순찰대
@@ -2763,8 +2771,7 @@ def zone_note(vm):
 
 
 # 구역 검사에서 빼는 화면(제목): 까닭을 적는다
-ZONE_SKIP = {'시설': 'DSN-02 NEEDS_CONTEXT: 13줄을 모두 y 190 이상에 두려면 줄 간격 33 이하(줄 높이 34)나 화면 구조 변경이 필요하다. FIX_REPORT_3 0절',
-             '수치 설정': 'DSN-28(2절)에서 고친다'}
+ZONE_SKIP = {'시설': 'DSN-02 NEEDS_CONTEXT: 13줄을 모두 y 190 이상에 두려면 줄 간격 33 이하(줄 높이 34)나 화면 구조 변경이 필요하다. FIX_REPORT_3 0절'}
 
 
 def zone_sweep(check_, what):
@@ -2778,6 +2785,39 @@ def zone_sweep(check_, what):
 def overlaps(vm):
     b = boxes(vm)
     return [(p[0], q[0]) for i, p in enumerate(b) for q in b[i + 1:] if p[1] < q[2] and q[1] < p[2] and p[3] < q[4] and q[3] < p[4] and not label_in(p, q)]
+
+
+def btn_slack(t, w, h=42):
+    """게임 버튼(폭 w, 높이 h) 안에서 문구 한쪽에 남는 여백. 게임 캡처에서 잰 모형(tools/pctf/test_core.py의 btn_margin과 같다): 안쪽 폭 0.78 x w,
+    글자 폭은 높이 38에서 한글 17·빈칸 12·그 밖 10(높이에 비례). 10 이상이면 글자가 줄지 않고 테두리에 닿지 않는다."""
+    return (0.78 * w - sum(17 if ord(c) > 127 else 12 if c == ' ' else 10 for c in t) * h / 38) / 2
+
+
+def game_buttons(vm, y=None):
+    """크기를 정한 게임 버튼의 상자 [(문구, x0, x1, y0, y1)], 왼쪽부터. y를 주면 아래 끝이 그 값인 것만(하단 바의 버튼 줄은 24)."""
+    out = [(o[1], vm.ovpos[k][0] - vm.ovsize[k][0] / 2, vm.ovpos[k][0] + vm.ovsize[k][0] / 2, vm.ovpos[k][1], vm.ovpos[k][1] + vm.ovsize[k][1])
+           for k, o in vm.overlays.items() if o[0] == 'create_game_button_overlay' and k in vm.ovpos and k in vm.ovsize]
+    return sorted((b for b in out if y is None or b[3] == y), key=lambda b: b[1])
+
+
+def foot_sym(vm):
+    """하단 바(y 24)의 버튼 상자가 x 500 기준으로 대칭인가: (대칭 여부, [(문구, x0, x1)]). 수정 지시서 3 DSN-13."""
+    b = game_buttons(vm, 24)
+    return bool(b) and all(abs(p[1] + q[2] - 1000) <= 1 for p, q in zip(b, reversed(b))), [(x[0], x[1], x[2]) for x in b]
+
+
+def right_end(vm, sub):
+    """문구에 sub가 든 글자의 오른쪽 끝 x 목록. 오른쪽 정렬(TF_RIGHT)이 아니면 None을 넣는다. 수정 지시서 3 DSN-35(목록 머리의 건수 표시)."""
+    return [vm.ovpos[k][0] if vm.ovflag.get(k, 0) & O.TF_RIGHT else None for k, o in vm.overlays.items() if o[0] == 'create_text_overlay' and o[1] and sub in o[1] and k in vm.ovpos]
+
+
+def foot_band(vm):
+    """하단 바 띠(frame이 그리는 FOOT 판)의 불투명도. 띠가 없으면 None. 수정 지시서 3 DSN-29."""
+    x, y, w, h = O.FOOT
+    for k, o in vm.overlays.items():
+        if o[0] == 'create_mesh_overlay' and vm.ovmesh.get(k) == 'white_plane' and vm.ovpos.get(k) == (x, y) and vm.ovsize.get(k) == (w * 50, h * 50):
+            return vm.ovalpha.get(k)
+    return None
 
 
 def oso_strings(out):
@@ -2922,8 +2962,12 @@ def vm_p19_tests(src, out, cfg):
             check(n_ != 'create_number_box_overlay' or (a[2] >> TAG_SHIFT == 0 and a[2] <= 10000), f'A120 {w}: 다섯 자리 숫자 상자')
     hi = {f: fac[f]['max'] for f in O.FACILITIES}
 
+    popped = set()
+
     def popup(what):
         x_, y_, w_, h_ = O.POPUP
+        if popup_up(vm):        # 모집소는 자금이 0이면 수량이 0이라 확인 패널이 뜨지 않는다(그 상태는 게임에서 나오지 않는다)
+            popped.add(what); check(foot_band(vm) == 0, f'DSN-29 {what}: 확인 패널이 떠 있는데 하단 바 띠가 보인다(불투명도 {foot_band(vm)})')
         for b in boxes(vm):
             check(b[0] in ('모집소',) or not (b[3] < y_ + h_ and b[4] > y_) or (b[1] >= x_ + 8 and b[2] <= x_ + w_ - 8), f'A121 {what}: 팝업 밖으로 나간 글자 {b}')
     for lv in ({}, hi):
@@ -2943,6 +2987,7 @@ def vm_p19_tests(src, out, cfg):
                 vm.s('oso_confirm', 0)
             for pg in range(O.CFG_ROWS):
                 vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; load(O.CONFIG); clean(f'A120 수치 설정 {pg}쪽')
+    check(len(popped) == 11, f'DSN-29 확인 패널을 띄워 본 화면·종류 {sorted(popped)}')
     # 글자 상자: 숫자가 아니면 그대로, 범위 밖이면 자름, 상자 글자도 고침
     setup(); vm.s('oso_ar_min', 10000); load(O.RECRUIT)
     for x_, want in ((1234567, 1234567), ('abc', 1234567), ('', 1234567), (99999999, 10000000), (-5, 0)):
@@ -3030,6 +3075,27 @@ def vm_p19_tests(src, out, cfg):
     for q in ('shop_need', 'shop_closed', 'shop_no_uis', 'hq_soon', 'hq_status'):
         vm.overlays[ov(20)] = type(o_)((o_[0], Q[q].replace('{s0}', long_), *o_[2:])); zone(f'DSN-06 본부 상태 줄 {q}')
     vm.overlays[ov(20)] = o_
+
+    # ---- 최종 검수 수정 지시서 3, 2절: 배치와 겹침
+    named = lambda t_: [b for b in boxes(vm) if b[0] == t_]  # noqa: E731
+    icons = lambda nm: [b for b in mesh_boxes(vm) if b[0].startswith(f'아이콘 {nm} ')]  # noqa: E731
+    apart = lambda p, q: p[2] <= q[1] or q[2] <= p[1] or p[4] <= q[3] or q[4] <= p[3]  # noqa: E731
+    # DSN-11 기사단 순찰대: 프리셋 버튼의 오른쪽 끝을 옆의 병력 아이콘이 덮지 않는다. 인원 선택 버튼과 8 이상 떨어지고 폭은 tb_width 이상
+    setup(command=1); vm.run('oso_op_defaults', 0); load(O.OPATROL); pb, rb, ic = named(Q['op_preset']), named(Q['op_roster']), icons('force')
+    check(len(pb) == 1 and len(rb) == 1 and ic and all(apart(pb[0], i_) for i_ in ic) and min(i_[1] for i_ in ic) - pb[0][2] >= 8 and rb[0][1] - pb[0][2] >= 8
+          and pb[0][2] - pb[0][1] >= O.tb_width('op_preset'), f'DSN-11 프리셋 버튼 {pb} 인원 선택 {rb} 아이콘 {ic}')
+    # DSN-12 본부 기능 버튼: 같은 줄의 버튼은 폭이 같고, 문구 양옆 여백이 10 이상(글자가 줄지 않는다), 이웃과 겹치지 않고 상자(x 50~950) 안
+    for c, (ck, _, ks) in enumerate(O.CATS):
+        setup(**hi); vm.tslots[(T[O.STORE], O.HQ_CAT_SLOT)] = c; load(O.HQ); fb = game_buttons(vm, 226); sl_ = [(b[0], b[2] - b[1], round(btn_slack(b[0], b[2] - b[1], 44), 1)) for b in fb]
+        check(len(fb) == len(ks) and len({b[2] - b[1] for b in fb}) == 1 and all(p[2] <= q[1] for p, q in zip(fb, fb[1:])) and fb[0][1] >= 50 and fb[-1][2] <= 950, f'DSN-12 본부 기능 버튼 줄 {ck}: {sl_}')
+        check(all(s_ >= (10 if ck in ('money', 'scout') else 9) for *_, s_ in sl_), f'DSN-12 본부 기능 버튼 문구 여백 {ck}: {sl_}')
+    # DSN-29 평소 화면의 하단 바 띠는 보인다(확인 패널 상태는 위 popup이 본다)
+    setup(**hi); vm.s('oso_confirm', 0); load(O.HQ); check(foot_band(vm) == O.INK_BAR[1], f'DSN-29 평소 하단 바 띠 {foot_band(vm)}')
+    # DSN-31 승급소: 변환·승급 버튼 줄(아래 끝 582)과 그 아래 설명 줄 사이. 글자 상자 모형으로 10 이상(게임에서는 2~3 덜 떨어져 보인다. 고치기 전 8)
+    for dest in (0, 1):
+        setup(**hi); vm.s('oso_pm_party', dest); vm.s('oso_pm_tab', 0); vm.s('oso_pm_row', 0); vm.s('oso_confirm', 0); load(O.PROMOTE)
+        wb = [b for b in boxes(vm) if ' - 대상: ' in b[0]]; tabs = [b for b in game_buttons(vm) if b[3] == 582]; well = [b for b in mesh_boxes(vm) if b[0].startswith('목록 바탕')]
+        check(len(wb) == 1 and len(tabs) >= 2 and min(t_[3] for t_ in tabs) - wb[0][4] >= 10 and well and wb[0][3] >= max(b[4] for b in well), f'DSN-31 승급소 설명 줄 {wb} 버튼 {tabs} 대상 {dest}')
 
 
 # ---------------------------------------------------------------- 3-P19. UX 흐름(묶음 다, R18~R22)
@@ -3390,6 +3456,14 @@ def vm_p9_tests(out, cfg):
     check(f'최근 {n}건 (2/3쪽)' in tx and '5일: trp_phoenix_knight 400명 변환에 보석 3개 사용' in tx and ov(0) != -1 and ov(1) != -1 and len([x for x in tx if re.match(r'\d+일: ', x)]) == 14, f'2쪽 {tx}')
     vm.ops(P[2], ov(1)); tx = load(); check(f'최근 {n}건 (3/3쪽)' in tx and '1일: trp_phoenix_knight 3명 모집, 400 디나르' in tx and '2일: 입금 400 디나르' in tx and ov(1) == -1 and len([x for x in tx if re.match(r'\d+일: ', x)]) == 2, f'3쪽 {tx}')
     vm.ops(P[2], ov(0)); load(); vm.ops(P[2], ov(0)); check(f'최근 {n}건 (1/3쪽)' in load() and '24일: 주둔군 trp_phoenix_knight 3명 해산' in load(), '이전 쪽')
+    # DSN-31: 이전·쪽 표시·다음은 한 묶음으로 고정 자리(묶음 가운데 x 500 = 목록 가운데). 1쪽·가운데 쪽·마지막 쪽에서 자리가 같다
+    tbp = lambda x_: (x_ + 96 // 2, 104 + 13 - O.TB_H // 2); posd = lambda t_: [vm.ovpos[k] for k, o in vm.overlays.items() if o[1] == t_]  # noqa: E731
+    for pg_, (pv, nx) in enumerate(((0, 1), (1, 1), (1, 0))):
+        vm.tslots[(T[O.STORE], O.REP_PAGE)] = pg_; load()
+        check(posd(f'{pg_ + 1}/3쪽') == [(500, 104)] and posd('이전') == [tbp(364)] * pv and posd('다음') == [tbp(540)] * nx and not zone_hits(vm) and not overlaps(vm),
+              f'DSN-31 보고서 쪽 줄 묶음 {pg_ + 1}쪽: 쪽 표시 {posd(f"{pg_ + 1}/3쪽")} 이전 {posd("이전")} 다음 {posd("다음")}')
+    check(364 + (540 + 96) == 2 * (50 + 900 // 2), 'DSN-31 묶음 가운데 = 목록(상자 50~950) 가운데')
+    vm.tslots[(T[O.STORE], O.REP_PAGE)] = 0; load()
     ov2 = ov(2)
     for k in range(31, 41):      # P24 OMCS 기록
         vm.day = k; vm.run('oso_log', k, pk, 3, 400)

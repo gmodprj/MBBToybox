@@ -204,7 +204,9 @@ def ui_tests(out):
         load(K.RECRUIT); click(K.RECRUIT, R + r); check(vm.g('omcs_rc_rank') == r and vm.opened == [K.RECRUIT], f'계급 줄 {r}'); t = load(K.RECRUIT); check('모집할 수 있습니다.' in t if r < 2 else '군사 예산이 모자랍니다 (군사 예산에서 배정).' in t, f'모집 상태 {r}')
         check(f'기본 병력 {[50, 100, 180, 300, 500][r]}명, 증원 한도 {[50, 100, 180, 300, 500][r]}명' in t and f'군사 본부 {r + 1}등급 필요' in t and '빈 자리 60/60' in t and vm.portrait == w.c0 + vm.g('omcs_rc_slot'), f'모집 문구 {r}')
         check((ov(R + 9) != -1) == (r < 2), '모집 버튼')
-    vm.s('omcs_rc_rank', 1); load(K.RECRUIT); i = vm.g('omcs_rc_slot'); typed(K.RECRUIT, R + 5, '새 이름'); check(vm.tnames[w.c0 + i] == '새 이름' and vm.g('omcs_rc_name') == -1, '이름 상자'); typed(K.RECRUIT, R + 5, ''); check(vm.tnames[w.c0 + i] == '새 이름' and vm.overlays[ov(R + 11)][1] == '쓸 수 없는 이름입니다.' and vm.overlays[ov(R + 5)][1] == '새 이름', '빈 이름 거부')
+    vm.s('omcs_rc_rank', 1); load(K.RECRUIT); bx = TO.boxes(vm); nb = [b for b in bx if b[0].startswith('글자 상자')]; sb = [b for b in bx if b[0] == '바꾸기' and b[3] > 500]
+    check(len(nb) == 1 and len(sb) == 1 and sb[0][2] == nb[0][2] == 806, f'DSN-35 성별 바꾸기 버튼의 오른쪽 끝 = 이름 입력칸의 오른쪽 끝 {sb} {nb}')
+    i = vm.g('omcs_rc_slot'); typed(K.RECRUIT, R + 5, '새 이름'); check(vm.tnames[w.c0 + i] == '새 이름' and vm.g('omcs_rc_name') == -1, '이름 상자'); typed(K.RECRUIT, R + 5, ''); check(vm.tnames[w.c0 + i] == '새 이름' and vm.overlays[ov(R + 11)][1] == '쓸 수 없는 이름입니다.' and vm.overlays[ov(R + 5)][1] == '새 이름', '빈 이름 거부')
     s0 = vm.g('omcs_rc_sex'); click(K.RECRUIT, R + 6); check(vm.g('omcs_rc_sex') == 1 - s0 and vm.ttype[w.c0 + i] == 1 - s0 and vm.opened == [K.RECRUIT], '성별 바꾸기')
     load(K.RECRUIT); typed(K.RECRUIT, R + 5, '가나'); click(K.RECRUIT, R + 8); check(vm.tnames[w.c0 + i] == '가나', '얼굴만 다시'); load(K.RECRUIT); check(vm.tnames[w.c0 + i] == '가나', '화면을 다시 열어도 이름 유지')
     click(K.RECRUIT, R + 9); check(vm.g('oso_confirm') == K.CF_RECRUIT, '모집 확인'); t = load(K.RECRUIT); check(any('군사 예산 60000 -> 0 디나르' in x for x in t) and '모집' not in t, f'확인 문구 {t}'); vm.key = 1; vm.ops(S[K.RECRUIT][1]); vm.key = None; check(vm.g('oso_confirm') == 0 and w.c(i, 0) == 0, 'Esc = 취소')

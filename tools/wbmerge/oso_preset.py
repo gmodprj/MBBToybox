@@ -347,11 +347,12 @@ def presentations(mesh, text, place):
            *icon(mesh, place, 'check', 140, 27, 36), *gbutton('ps_apply', 260, 24, 27, 190, 42),
            *icon(mesh, place, 'edit', 380, 27, 36), *gbutton('ps_edit', 500, 24, 22, 190, 42), *gbutton('ps_back', 740, 24, 24, 190, 42),
            ELSE,
-           *icon(mesh, place, 'add', 48, 27, 34), *gbutton('ps_new', 150, 24, 23, 160, 42),
-           *icon(mesh, place, 'edit', 228, 27, 34), *gbutton('ps_edit', 330, 24, 22, 160, 42),
-           *icon(mesh, place, 'copy', 408, 27, 34), *gbutton('ps_copy', 510, 24, 25, 160, 42),
-           *icon(mesh, place, 'remove', 588, 27, 34, RED), *gbutton('ps_del', 690, 24, 26, 160, 42), *red,
-           *gbutton('ps_back', 870, 24, 24, 160, 42), 'end_try',
+           # DSN-14: 아이콘(너비 23.8)은 자기 버튼 왼쪽 7, 앞 버튼과 16. 버튼 사이는 모두 47. 짧은 문구 버튼 셋만 폭 110으로 줄인다
+           *icon(mesh, place, 'add', 62, 27, 34), *gbutton('ps_new', 175, 24, 23, 164, 42),
+           *icon(mesh, place, 'edit', 273, 27, 34), *gbutton('ps_edit', 359, 24, 22, 110, 42),
+           *icon(mesh, place, 'copy', 430, 27, 34), *gbutton('ps_copy', 516, 24, 25, 110, 42),
+           *icon(mesh, place, 'remove', 587, 27, 34, RED), *gbutton('ps_del', 673, 24, 26, 110, 42), *red,
+           *gbutton('ps_back', 857, 24, 24, 164, 42), 'end_try',
            ELSE, 'call_script oso_ps_name :l30 :l33', *panel([*ptext('ps_cf_del'), *ptext('ps_cf_del2', 500, POPUP_TEXT_Y - 40)]), 'end_try']
     run = ['try_begin', 'key_clicked 1', *st, 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, *back, 'end_try', 'end_try']
     empty_slot = ['assign :l50 -1', f'try_for_range :l51 0 {NP}', 'eq :l50 -1', f'store_mul :l52 :l51 {PW}', 'troop_slot_eq :l35 :l52 0', 'assign :l50 :l51', 'end_try']
@@ -410,7 +411,7 @@ def presentations(mesh, text, place):
             'call_script oso_ps_prep', 'call_script oso_ps_check :l30 -1', 'assign :l44 reg0', 'assign :l45 reg1', 'assign reg1 :l34', f'assign reg2 {NR}', *text('ps_comp', 470, 604), *size(900),
             f'store_mul :l46 :l32 {ROWS}']      # 숫자 상자 상한은 두 종류의 큰 한도, 이벤트에서 종류 한도로 자름
     for r in range(ROWS):
-        y = 548 - 36 * r
+        y = 536 - 36 * r      # DSN-10: 첫 줄 버튼 위 끝(y + 31 = 567)과 구성 상자 위 경계(574) 사이 7
         ld2 += ['try_begin', f'store_add :l47 :l46 {r}', 'gt :l34 :l47', *pair(E, COMP, ':l47', ':l48', ':l49', ':l50'), 'str_store_troop_name 1 :l48',
                 *text('ps_cname', 470, y), *size(800), *code_color(':l47'),
                 f'create_number_box_overlay reg20 0 {LIM[2] + 1}', *place(740, y), *keepE(14 + r), 'overlay_set_val reg20 :l49',

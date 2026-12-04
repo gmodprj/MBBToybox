@@ -102,7 +102,7 @@ def presentations(mesh, place, text, keep, sk, hq):
           'try_begin', 'ge omcs_rc_slot 0', f'store_add :l2 {C.C0} omcs_rc_slot',
           *O.icon(mesh, place, 'rename', 514, 500, 30), *O.icon(mesh, place, 'reset', 732, 500, 30),
           *text('omcs_rc_name', 516, 590), *box(576, 590, 230, UR + 5), 'str_store_troop_name 1 :l2', 'overlay_set_text reg20 1',
-          'str_store_string 1 qstr_oso_omcs_rc_m', 'try_begin', 'eq omcs_rc_sex 1', 'str_store_string 1 qstr_oso_omcs_rc_f', 'end_try', *text('omcs_rc_sex', 516, 548), *tbutton('omcs_ls_next', 660, 548, UR + 6, 96),
+          'str_store_string 1 qstr_oso_omcs_rc_m', 'try_begin', 'eq omcs_rc_sex 1', 'str_store_string 1 qstr_oso_omcs_rc_f', 'end_try', *text('omcs_rc_sex', 516, 548), *tbutton('omcs_ls_next', 710, 548, UR + 6, 96),      # DSN-35: 오른쪽 끝을 이름 입력칸(576 + 230)에 맞춘다
           *tbutton('omcs_rc_r1', 542, 502, UR + 7, 176), *tbutton('omcs_rc_r2', 760, 502, UR + 8, 176), *portrait(':l2', 560, 166, 940), 'end_try',
           'call_script omcs_rc_army', 'try_begin', 'eq reg0 0', *O.icon(mesh, place, 'recruit', 222, 27, 36), *text('omcs_rc_ready', O.NOTE_X, 102), *O.size(880), *keep(UR + 11), *gbutton('omcs_rc_go', 340, 24, UR + 9, 170, 42), ELSE, 'assign :l3 reg0',
           *[x for k in RC_WHY for x in ('try_begin', f'eq :l3 {k}', *text(f'omcs_rcw_{k}', O.NOTE_X, 102), *O.size(880), *keep(UR + 11), RED, 'end_try')], 'end_try', *gbutton('omcs_rc_back', 660, 24, UR + 10, 170, 42),
