@@ -429,7 +429,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
            *text('op_xdays', 70, 250), 'create_number_box_overlay reg20 1 61', *place(348, 250), *keep(sl(19)), 'overlay_set_val reg20 :l53', ELSE,
            *text('op_anchor', 70, 288), *tbutton('op_pick', 800, 288, sl(11), 130), 'end_try',
            'try_begin', 'eq :l41 1', *f_(F_FAC, ':l43'), 'str_store_string 4 qstr_oso_op_fac_none', 'try_begin', 'gt :l43 0', 'str_store_faction_name 4 :l43', 'end_try',
-           *text('op_fac', 70, 250), *tbutton('op_next', 800, 250, sl(12), 130), 'end_try',
+           *text('op_fac', 70, 246), *tbutton('op_next', 800, 246, sl(12), 130), 'end_try',      # 수정 지시서 7 추가 작업 DSN-64: 추적 세력 줄 y 250 -> 246(고르기 버튼 아래 끝 283과 이 버튼 위 끝 277 사이 6. 앞 2)
            *text('op_note', 70, 216), *size(920), *color(MUTED),
            'call_script oso_garrison_wage', 'try_begin', 'eq reg1 0', *text('op_wage', 70, 192), *size(920), *color(RED), 'end_try',
            *f_(F_PARTY, ':l44'), *f_(F_STATE, ':l45')]

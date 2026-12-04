@@ -2956,6 +2956,13 @@ def vm_p19_tests(src, out, cfg):
         if gap is None or gap < 6 or overlaps(vm) or zone_hits(vm) or hit or len(mi) != 5 or {round(i_[3] - b[3]) for b, i_ in zip(ms, mi)} != {3}:
             bad47.append((m, gap, overlaps(vm)[:2], zone_hits(vm)[:2], hit[:2], [(b[0], b[3], b[4]) for b in ms + pb]))
     check(not bad47, f'DSN-47 임무 버튼과 고르기 버튼 사이 6 이상: 어긋난 임무 {len(bad47)}개 {bad47[:1]}')
+    # 수정 지시서 7 추가 작업 DSN-64: 임무 1(약탈군 추적)의 추적 세력 줄(글과 다음 버튼). 고르기 버튼의 아래 끝과 다음 버튼의 위 끝 사이 6, 그 줄과 아래 요소 사이 5 이상
+    setup(command=3); vm.s('oso_confirm', 0); vm.run('oso_op_defaults', 0); put(0, O.F_SIZE, 20); put(0, O.F_MISSION, 1); vm.tslots[(T[O.STORE], O.OP_SEL_SLOT)] = 0; load(O.OPATROL)
+    gb = game_buttons(vm); pb = [b for b in gb if b[0] == Q47['op_pick']]; nb = [b for b in gb if b[0] == Q47['op_next']]; bx64 = boxes(vm)
+    row64 = [b for b in bx64 if nb and b[3] < nb[0][4] and b[4] > nb[0][3]]
+    under = [round(e[3] - b[4], 1) for e in row64 for b in bx64 if b not in row64 and b[3] < e[3] and b[4] > e[3] - 60 and b[1] < e[2] and e[1] < b[2]]
+    check(len(pb) == len(nb) == 1 and len(row64) == 2 and pb[0][3] - nb[0][4] == 6 and under and min(under) >= 5 and not overlaps(vm) and not zone_hits(vm),
+          f'DSN-64 추적 세력 줄: 고르기와 다음 사이 {pb[0][3] - nb[0][4] if pb and nb else None}(6), 줄 {[(b[0], b[3], b[4]) for b in row64]}, 아래 요소와의 틈 {sorted(under)[:3]}')
     setup(command=3); vm.s('oso_suspended', 1); vm.s('oso_confirm', 10); tx = load(O.OPATROL)
     check(note not in tx and '순찰대 1: 완전히 해산합니다.^병력과 포로는 요새로 돌아오고 기본 인원은 지워집니다.' in tx, f'해산 패널 {tx}'); clean('해산 패널')
 
