@@ -2,11 +2,13 @@
 
 Nov 24, 2026 · @claude
 
-기준: Warband 1.174, WSE2 x64, PoP Complete, 2026-11-24. 현재 구현은 `tools/pctf/core_patch.py` 기준이다.
+기준: Warband 1.174, WSE2 x64, PoP Complete, 2026-11-24. 아래 표의 상태는 그날의 `tools/pctf/core_patch.py` 기준이다.
+
+**이 문서는 2026-11-24 분석 시점의 기록이다.** 그때는 저장 데이터 v3, 화면 대부분이 구현 전이었고 시험 메뉴가 있었다. 그 뒤 Presentation 13개(`prsnt_pctf_main`·`trees`·`editor`·`workshop`·`stats`·`equip`·`preview`·`recruit`·`upgrade`·`presets`·`check`·`settings`·`help`)를 만들었고, 시험 메뉴는 없앴으며(`08-implementation-tracking.md` 8.7단계), 저장 데이터는 v5(`tools/pctf/pctf_const.py`의 `VERSION`), 트리는 1~20개다(빌드 `build\fin5` 기준). 지금 상태는 `08-implementation-tracking.md`의 '화면별 상태'를 본다.
 
 상태 표기: `부분`은 기능 일부가 있음, `없음`은 `NOT IMPLEMENTED`를 뜻한다.
 
-| ID | 화면 | 구현 수단 | 현재 상태 | 참고 화면 | 구현 단계 |
+| ID | 화면 | 구현 수단 | 2026-11-24 상태 | 참고 화면 | 구현 단계 |
 | --- | --- | --- | --- | --- | --- |
 | S00 | 캠프 진입 | Game Menu | 부분: `mno_action_pctf`, `menu_pctf_main`(시험 메뉴 포함) | `menu_camp_action` | 3 |
 | S01 | 메인 | Presentation | 없음 | `prsnt_mod_options` | 3 |
@@ -36,11 +38,13 @@ Nov 24, 2026 · @claude
 
 ## 시험 메뉴 처리
 
-`menu_pctf_main`의 시험 항목(시험 병종 편집, 오류 데이터 넣기)은 S01 완성 뒤 일반 메뉴에서 뺀다. 개발 확인이 필요하면 S60의 개발자 항목으로 옮긴다.
+`menu_pctf_main`의 시험 항목(시험 병종 편집, 오류 데이터 넣기)은 S01 완성 뒤 일반 메뉴에서 뺀다. 개발 확인이 필요하면 S60의 개발자 항목으로 옮긴다. (2026-11-24 계획. 시험 메뉴는 8.7단계에서 없앴고 S60에 개발자 항목은 만들지 않았다.)
 
-## 현재 데이터 자원
+## 데이터 자원 (2026-11-24 당시)
 
-| 자원 | 값 |
+지금 값은 트리 1~20개(설정에서 고름), 저장 데이터 v5다. Pool 270개는 그대로다.
+
+| 자원 | 2026-11-24 값 |
 | --- | --- |
 | 트리 슬롯 | 8개 |
 | 트리당 고정 노드 | 31개(1-2-4-8-16) |
