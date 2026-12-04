@@ -275,7 +275,9 @@ def ei_scripts(n_itm, n_trp, fac_max, pc):
            'try_for_range :l20 0 :l19', *dget(':l21', ':l3', 'xk_gt', ':l20'), *dget(':l22', ':l3', 'xk_gc', ':l20'), 'gt :l22 0',
            *dget(':l23', ':l3', 'xk_gw', ':l20'), *dget(':l24', ':l3', 'xk_gx', ':l20'), *dget(':l36', ':l3', 'xk_gp', ':l20'),
            'assign :l34 :l21', 'assign :l35 1',
-           'try_begin', 'eq :l36 1',
+           # 병종 번호가 이 빌드의 범위 밖이면 없는 병종으로 센다(최종 검수 OSX-C08: 아이템과 같은 검사, 손으로 고친 파일)
+           'try_begin', f'!is_between :l21 1 {n_trp}', 'assign :l34 0',
+           ELSE, 'eq :l36 1',
            *key('xk_gn', ':l20'), f'str_clear {VAL_S}', f'dict_get_str {VAL_S} :l3 {KEY_S}', *key('xk_ga', ':l20'), f'str_clear {CMP_S}', f'dict_get_str {CMP_S} :l3 {KEY_S}',
            *dget(':l37', ':l3', 'xk_gd', ':l20', -1), *dget(':l38', ':l3', 'xk_gy', ':l20', -1),
            f'store_sub :l39 :l21 {pc["pool0"] if pc else 0}', 'call_script oso_ei_pmatch :l39 :l37 :l38', 'assign :l35 3',

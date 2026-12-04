@@ -180,6 +180,11 @@ def vm_tests(out):
     vm.files['osoexport3'] = dict(files['osoexport1'], nitm=len(vm.N['itm']) - 5, ntrp=len(vm.N['trp']) - 5); vm.run('oso_ei_import', 3, 15, 0); check(vm.regs[0] == 0, '옛 빌드 파일은 받는다')
     vm.run('oso_ei_import', 2, 3, 0); check(vm.regs[0] == 5, '사유 5(파일에 없는 갈래)')
     vm.s('oso_lv_storage', 1); vm.files['osoexport3'] = dict(files['osoexport1'], i0=999999); vm.run('oso_ei_import', 3, 2, 0); r = res(vm); check(r['bad'] == 1 and r['items'] == 2, f'없는 아이템 건너뜀 {r}')
+    # 최종 검수 OSX-C08: 주둔군 병종 번호도 아이템처럼 범위를 검사한다(손으로 고친 파일)
+    f1_ = files['osoexport1']; ntr_ = len(vm.N['trp']); k_ = next(k for k in range(f1_['stacks']) if f1_[f'gt{k}'] == T['trp_rav_footman'])
+    for no_ in (ntr_, 10 ** 7):
+        new('trp_dragon_knight'); vm.files['osoexport3'] = dict(f1_, **{f'gt{k_}': no_}); vm.run('oso_ei_import', 3, 4, 1); r = res(vm)
+        check(vm.regs[0] == 0 and r['bad'] == 1 and no_ not in vm.members[W.sh], f'OSX-C08: 범위 밖 병종 번호 {no_}를 받음 {r}')
     # 파일 머리
     for n, want in ((1, 1), (2, 1), (3, 1)):
         vm.run('oso_ei_head', n); check(slot(vm, EI.EI_H + EI.H_STRIDE * (n - 1)) == want, f'머리 {n}')

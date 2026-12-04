@@ -131,8 +131,9 @@ def presentation(mesh, text, place):
            ELSE, *text('pk_pick', 412, 114), *size(900), *color(MUTED), *gbutton('pk_back', 500, 24, 23, 190, 42), 'end_try']
     run = ['try_begin', 'key_clicked 1', back, 'end_try']
     ev = ['store_trigger_param_1 :l0', *g(':l15', PAGE),
-          *[x for i in range(len(KINDS)) for x in on3(i, [*s(KIND, i), *s(PAGE, 0), me])],
-          *[x for i in range(len(OWNS)) for x in on3(4 + i, [*s(OWN, i + 1), *s(PAGE, 0), me])],
+          # 탭을 바꾸면 고른 거점을 비운다(최종 검수 OSX-C11: 바뀐 목록에 없는 거점이 '정하기'로 정해지지 않게)
+          *[x for i in range(len(KINDS)) for x in on3(i, [*s(KIND, i), *s(PAGE, 0), *s(SEL, 0), me])],
+          *[x for i in range(len(OWNS)) for x in on3(4 + i, [*s(OWN, i + 1), *s(PAGE, 0), *s(SEL, 0), me])],
           *[x for r in range(ROWS) for x in on3(10 + r, [f'store_mul :l3 :l15 {ROWS}', f'val_add :l3 {r + C_SLOT}', f'troop_get_slot :l4 {P} :l3', *s(SEL, ':l4'), me])],
           *on3(20, ['val_sub :l15 1', *s(PAGE, ':l15'), me]), *on3(21, ['val_add :l15 1', *s(PAGE, ':l15'), me]),
           *on3(22, [f'troop_get_slot :l5 {STORE} {OP_SEL_SLOT}', f'val_clamp :l5 0 {OP_MAX}', 'call_script oso_pick_apply :l5', back]),

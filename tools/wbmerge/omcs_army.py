@@ -192,7 +192,8 @@ def compose_scripts(U, known):
         *at(':l28', W, ':l16'), *at(':l29', H, ':l16'), 'val_sub :l28 :l29', 'val_min :l28 :l15', 'gt :l28 0', 'assign :l30 0',
         'try_begin', '!eq :l5 2', 'call_script omcs_avail_row :l16', 'assign :l30 reg0', 'val_min :l30 :l28', 'end_try',
         'store_sub :l31 :l28 :l30', 'try_begin', 'eq :l5 1', 'assign :l31 0', 'end_try', 'try_begin', '!eq oso_suspended 0', 'assign :l31 0', 'end_try',
-        'try_begin', 'eq :l1 0', 'store_div :l32 :l23 :l33', 'val_max :l32 0', 'val_min :l31 :l32', 'end_try',
+        # 1명 값이 0(치트 '비용, 유지비 면제')이면 예산으로 줄이지 않는다(최종 검수 OSX-C01 = OMCS-C01: 0으로 나누지 않게)
+        'try_begin', 'eq :l1 0', 'gt :l33 0', 'store_div :l32 :l23 :l33', 'val_max :l32 0', 'val_min :l31 :l32', 'end_try',
         *put(G, ':l16', ':l30'), *put(R, ':l16', ':l31'), 'store_mul :l34 :l31 :l33', 'val_sub :l23 :l34', 'val_add :l22 :l34', 'val_add :l20 :l30', 'val_add :l21 :l31', 'val_sub :l15 :l30', 'val_sub :l15 :l31', 'end_try',
         *ss(SUM_G, ':l20'), *ss(SUM_R, ':l21'), *ss(SUM_C, ':l22')]
     return B

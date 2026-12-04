@@ -116,7 +116,12 @@ def screen_tests(out):
     vm.ops(S[2], ov(4 + 3)); check(vm.tslots[(T[PK.P], PK.OWN)] == 4 and vm.opened[-1] == PK.PRSNT, '소유 탭: 다른 나라')
     load(S); vm.ops(S[2], ov(10)); check(vm.tslots[(T[PK.P], PK.SEL)] == pl('p_town_2'), '줄 고르기')
     vm.ops(S[2], ov(4 + 0)); tx = load(S); check(any('가까운 60개 (1/8쪽)' in t for t in tx), f'전체 60개 8쪽 {[t for t in tx if "쪽" in t]}')
-    vm.ops(S[2], ov(21)); check(vm.tslots[(T[PK.P], PK.PAGE)] == 1, '다음 쪽')
+    # 최종 검수 OSX-C11: 탭을 바꾸면 고른 거점을 비운다(카드와 정하기도 사라짐)
+    check(vm.tslots[(T[PK.P], PK.SEL)] <= 0 and '정하기' not in tx and ov(22) == -1, f'OSX-C11: 소유 탭을 바꿔도 고른 거점이 남음 {vm.tslots[(T[PK.P], PK.SEL)]}')
+    vm.ops(S[2], ov(10)); check(vm.tslots[(T[PK.P], PK.SEL)] == pl('p_village_1'), '다시 고르기'); load(S)
+    vm.ops(S[2], ov(1)); tx = load(S); check(vm.tslots[(T[PK.P], PK.SEL)] <= 0 and '정하기' not in tx, 'OSX-C11: 종류 탭을 바꿔도 고른 거점이 남음')
+    vm.ops(S[2], ov(0)); load(S); vm.ops(S[2], ov(11)); check(vm.tslots[(T[PK.P], PK.SEL)] == pl('p_town_2'), '전체에서 둘째 줄 고르기'); load(S)
+    vm.ops(S[2], ov(21)); check(vm.tslots[(T[PK.P], PK.PAGE)] == 1 and vm.tslots[(T[PK.P], PK.SEL)] == pl('p_town_2'), '다음 쪽(고른 거점은 그대로)')
     load(S); vm.opened = []; vm.ops(S[2], ov(22)); check(vm.opened[-1:] == [O.OPATROL] and vm.tslots.get((T[O.OPS], O.OP_BASE + O.F_ANCHOR)) == pl('p_town_2'), '정하기 → 적용·순찰대 화면')
     vm.tslots[(T[PK.P], PK.PURPOSE)] = 2; tx = load(S); check('원정 대상 고르기' in tx and '원정 대상은 적 도시와 성만 나옵니다' in tx and '마을' not in tx and not TO.overlaps(vm), '원정 화면')
     # 순찰대 화면의 고르기
