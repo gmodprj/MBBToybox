@@ -2,6 +2,10 @@
 from dfes_dsl import *  # noqa: F401,F403
 import dfes_data as D
 
+# 부대 틀의 세력이 국가 세력과 다른 영웅 부대(틀 → 틀의 세력). 건국 때 국가 세력이 된 부대를 재중립화 때 되돌린다(최종 검수 DFES-C01).
+# 입력 party_templates.txt와 맞는지는 test_dfes.py가 본다
+TEMPLATE_FAC = {'pt_barclay_rufio': 'fac_outlaws'}
+
 
 def scripts(banner0):
     B = {}
@@ -58,7 +62,9 @@ def scripts(banner0):
                          'troop_get_slot :l4 :l0 10',
                          *iff(*alive_party(':l4'), 'party_get_battle_opponent :l5 :l4', 'party_get_attached_to :l6 :l4', *iff('!ge :l5 0', 'ge :l6 0', 'party_detach :l4'),
                               *tri(['eq :l1 1', '!ge :l5 0', 'party_clear :l4', 'remove_party :l4', 'troop_set_slot :l0 10 -1'],
-                                   ['party_set_slot :l4 0 0', 'party_set_slot :l4 4 0', 'party_set_slot :l4 5 -1', 'party_set_marshall :l4 0', 'party_set_ai_behavior :l4 2', 'party_set_ai_initiative :l4 100', 'party_set_flags :l4 65536 0'])),
+                                   ['party_set_slot :l4 0 0', 'party_set_slot :l4 4 0', 'party_set_slot :l4 5 -1', 'party_set_marshall :l4 0', 'party_set_ai_behavior :l4 2', 'party_set_ai_initiative :l4 100', 'party_set_flags :l4 65536 0',
+                                    # 틀의 세력이 국가 세력과 다른 부대는 틀의 세력으로 되돌린다(최종 검수 DFES-C01)
+                                    'party_get_template_id :l9 :l4', *[x for pt_, f_ in TEMPLATE_FAC.items() for x in iff(f'eq :l9 {pt_}', f'party_set_faction :l4 {f_}')]])),
                          'troop_set_note_available :l0 0']
     # 플레이어의 부대나 성·도시 감옥에 갇힌 곳 <병종> → reg0(-1 없음)
     B['dfes_cell'] = ['store_script_param_1 :l0', 'assign :l1 -1', *loop(':l2', P0, P1, 'party_count_prisoners_of_type :l3 :l2 :l0', 'gt :l3 0', 'assign :l1 :l2'),
@@ -135,6 +141,8 @@ def scripts(banner0):
                       # 플레이어가 풀어 준 영웅(원본 보석·장비 대화는 포로 칸을 지우지 않는다)
                       *loop(':l9', 0, ':l5', *arr(':l10', ':l3', H, ':l9'), 'eq :l6 0', 'troop_slot_eq :l10 2 2', 'troop_slot_eq :l10 8 p_main_party', 'party_count_prisoners_of_type :l12 p_main_party :l10', '!gt :l12 0', 'call_script dfes_cell :l10', *tri(['ge reg0 0', 'troop_set_slot :l10 8 reg0'], ['troop_set_slot :l10 8 -1', 'troop_set_slot :l10 10 -1'])),
                       'faction_get_slot :l13 :l4 11', 'assign :l14 1', *iff('gt :l13 0', 'troop_slot_eq :l13 2 2', 'store_faction_of_troop :l15 :l13', 'eq :l15 :l4', 'assign :l14 0'), *iff('eq :l14 1', 'call_script dfes_king :l0 -1'),
+                      # 주인이 있는 거점은 주인 없이 지난 시간을 0으로(최종 검수 DFES-C05): 72시간이 차기 전에 다른 경로로 주인이 생긴 경우
+                      *loop(':l16', P0, P1, f'party_slot_ge :l16 {D.EMPTY} 1', 'store_faction_of_party :l17 :l16', 'eq :l17 :l4', 'party_get_slot :l18 :l16 7', 'ge :l18 0', f'party_set_slot :l16 {D.EMPTY} 0'),
                       *loop(':l16', P0, P1, 'store_faction_of_party :l17 :l16', 'eq :l17 :l4', '!party_slot_eq :l16 7 trp_player', 'party_get_slot :l18 :l16 7', '!gt :l18 0',
                             'assign :l27 1', *iff('eq players_kingdom :l4', f'party_get_slot :l28 :l16 {D.EMPTY}', 'val_add :l28 1', f'party_set_slot :l16 {D.EMPTY} :l28', f'!ge :l28 {D.WAIT_GRANT}', 'assign :l27 0'), 'eq :l27 1', f'party_set_slot :l16 {D.EMPTY} 0',
                             # 거점이 가장 적은 영웅·가신에게
