@@ -304,7 +304,8 @@ def ui_tests(out):
     check(len(QM) > 300 and not badm('세요'), f'DSN-22b OMCS 문구의 -세요 {badm("세요")}')
     check(not badm('이전 쪽', '다음 쪽') and QM['ps_pg'] == '다음', f'DSN-21e 쪽 넘김 버튼 이름 {badm("이전 쪽", "다음 쪽")}')
     check(QM['mb_home'] == QM['ob_home'] == QM['ge_9'] == QM['oc_9'] == '요새로 복귀' and not badm('요새로 귀환'), f"DSN-21a 군대 상세·군사 명령·그룹 명령의 버튼 이름 {QM['mb_home']} / {QM['ob_home']} / {QM['ge_9']}")
-    check((QM['au_re0'], QM['au_re1']) == (QM['au_au2'], QM['au_au0']) == ('자동', '끔'), f"DSN-21b 자동 후퇴의 켜기/끄기 표기 {QM['au_re0']} / {QM['au_re1']}")
+    check((QM['au_re0'], QM['au_re1'], QM['au_au2'], QM['au_au0']) == ('켬', '끔', '자동', '끔'), f"DSN-54(수정 지시서 7. 앞 DSN-21b) 자동 후퇴의 켜기/끄기 표기 {QM['au_re0']} / {QM['au_re1']}")
+    check(QM['ob_ai'] == QM['au_title'] == '자율 작전' and not [k for k in QM if k.startswith('ob_') and 'AI' in QM[k]], f"DSN-53 군사 명령의 자율 작전 버튼 이름 {QM['ob_ai']}")
     check('저장됩니다 (모든' in QM['cfg_note'], f"DSN-22d {QM['cfg_note']}")
     rows_ = {k: QM[k] for k in ('gl_row', 'al_row', 'gd_row', 'gp_row', 'ld_row', 'ls_row', 'ot_rowp')}
     check(QM['db_equip'] == QM['gr_title'] == '지휘관 장비' and QM['db_lord'] == '영주 신분' and QM['rk_now'].startswith('현재 계급') and '(현재 ' in QM['rk_hq'] and not badm('지금 계급', '(지금 ')

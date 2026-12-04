@@ -247,6 +247,16 @@ def ui_tests(out):
     gb = {b[0]: b for b in TO.game_buttons(vm)}
     check('지휘관 장비' in gb and '영주 신분' in gb and '장비 관리' not in gb and '영주 관리' not in gb and all(TO.btn_slack(n_, gb[n_][2] - gb[n_][1], gb[n_][4] - gb[n_][3]) >= 10 for n_ in ('지휘관 장비', '영주 신분') if n_ in gb),
           f'DSN-39 상세 버튼 이름과 여백 {sorted(gb)}')
+    # 수정 지시서 7 DSN-51: 행동 버튼 2행 3열. 2·3열의 아이콘은 앞 열 버튼보다 자기 버튼에 가깝다: (앞 버튼 끝~아이콘) >= 1.5 x (아이콘~자기 버튼).
+    # 게임 캡처에서 잰 틈(자기 버튼 약 16, 앞 버튼 약 9)은 상자로 잰 틈(7.2, 2)보다 8.8·7 크므로, 그만큼 더한 값으로도 1.5배가 되게 한다.
+    # 가장 왼쪽 아이콘은 x 362 이상(알림 구역 밖), 버튼은 x 950 안, 버튼 글 여백 10 이상, 겹침·구역 침범 없음
+    ib = sorted((b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘') and 120 < b[3] < 200 and b[1] >= 300), key=lambda b: (-b[3], b[1]))
+    bb = sorted((gb[v_] for _, v_ in K.DETAIL_BTN[:6] if v_ in gb), key=lambda b: (-b[3], b[1])); g51 = []
+    for k_, (i_, b_) in enumerate(zip(ib, bb)):
+        own_ = b_[1] - i_[2]; prev_ = i_[1] - bb[k_ - 1][2] if k_ % 3 else None
+        g51.append((b_[0], round(own_, 1), None if prev_ is None else round(prev_, 1), own_ > 0 and (prev_ is None or (prev_ >= 1.5 * own_ and prev_ + 7 >= 1.5 * (own_ + 8.8)))))
+    check(len(ib) == len(bb) == 6 and all(x[3] for x in g51) and min(b[1] for b in ib) >= 362 and max(b[2] for b in bb) <= 950 and all(TO.btn_slack(b[0], b[2] - b[1], b[4] - b[3]) >= 10 for b in bb)
+          and not TO.zone_hits(vm) and not TO.overlaps(vm), f'DSN-51 상세 행동 버튼의 아이콘 틈(버튼, 자기 버튼과의 틈, 앞 버튼과의 틈, 통과) {g51}, 아이콘 {[(b[1], b[3]) for b in ib]}, 구역 {TO.zone_hits(vm)[:2]}, 겹침 {TO.overlaps(vm)[:2]}')
     check(vm.portrait == w.c0 + 1, '초상'); click(K.DETAIL, D + 9); check(vm.g('omcs_sel') == 2, '이전'); vm.opened = []; load(K.DETAIL); check(ov(D + 9) == -1, '첫 지휘관'); click(K.DETAIL, D + 10); check(vm.g('omcs_sel') == 1, '다음')
     for lo, s in ((0, '이탈 위험'), (30, '불안정'), (50, '보통'), (75, '충성'), (90, '절대 충성')):
         w.c(1, M.C_LOYAL, lo); check(f'충성도: {lo} ({s})' in load(K.DETAIL), f'충성 {lo}')

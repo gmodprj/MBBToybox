@@ -196,6 +196,7 @@ def ui_tests(out):
     say = lambda s: vm.overlays[ov(s)][1]  # noqa: E731
     B = {n: KO.UO + k for k, (_, n) in enumerate(KO.BTN)}; st = KO.UO + len(KO.BTN)
     g = G(vm); vm.s('omcs_sel', 0); t = load(KO.ORDERS); check('현재 명령: 없음, 목표: -' in t and '병력: 50/50명' in t and len([b for b in KO.BTN if KO.LABEL[b[1]] in t]) == 15, f'명령 화면 {t}')
+    check('자율 작전' in t and not [x for x in t if 'AI' in x], f'DSN-53 군사 명령 화면의 버튼 이름에 AI가 없다(수정 지시서 7) {[x for x in t if "AI" in x or "자율" in x]}')
     for n, beh in ((1, 10), (13, 0)):
         g = G(vm); g.out(); vm.s('omcs_sel', 0); load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.ORDERS] and g.rec()[0] == n and any('명령을 내렸습니다' in m for m in vm.msgs), f'버튼 {n}')
     t = load(KO.ORDERS); check('현재 명령: 긴급 후퇴, 목표: -' in t and '상태: 후퇴' in t, '명령 표시'); click(KO.ORDERS, B[0]); check(g.rec()[0] == 0 and vm.opened == [KO.ORDERS], '취소'); load(KO.ORDERS); click(KO.ORDERS, B[0]); check(say(st) == '내린 명령이 없습니다.', '취소할 것 없음')
