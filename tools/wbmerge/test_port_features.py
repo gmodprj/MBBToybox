@@ -40,6 +40,7 @@ def check(ok, msg):
 
 def names(d):
     n = pi.names_of(d); n['mesh'] = pf.mesh_names(d)
+    n['qstr'] = pf.qstr_compiled(n['qstr'])      # pandol 이름표만 컴파일 번호 순서로 바뀐다(PF-C01)
     return n
 
 
@@ -185,6 +186,23 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                 else:
                     res.append([opc, args])
             return res
+        def listed(ops, where):
+            """기대값에도 범위 비교 -> 이름 목록 바꾸기를 적용한다(PF-C04·C07, range_lists에 든 레코드)."""
+            if where not in opt['range_lists']:
+                return ops
+            res = []
+            for opc, args in ops:
+                tg_ = [a >> TAG_SHIFT if a > 0 else 0 for a in args[1:3]]
+                if pi.op_name(opc) != 'is_between' or tg_ not in ([4, 4], [5, 5]):
+                    res.append([opc, args]); continue
+                k = 'itm' if tg_[0] == 4 else 'trp'; x, y = args[1] & IDX_MASK, args[2] & IDX_MASK; S, D = NP[k], NO[k]
+                if S[x] in D and S[y] in D and set(S[x:y]) == set(D[D.index(S[x]):D.index(S[y])]):
+                    res.append([opc, args]); continue
+                keep = [i for i in range(x, y) if S[i] in D]
+                res += [[pi.OPC['eq'] | (0x40000000 if (opc & 0x40000000 or i != keep[-1]) else 0), [args[0], (tg_[0] << TAG_SHIFT) | i]] for i in keep]
+                if not keep:
+                    res.append([(opc & ~0x3FFFFFFF) | pi.OPC['eq'], [0, 1]])
+            return res
         sp = {n: r for n, r in zip(NP['script'], src_tab['script'])}
         import pf_hooks
         drops = {h['script']: set(h['drop']) for k in keys for h in cat[k].get('hooks', []) if h['type'] == 'script_drop'}
@@ -203,7 +221,7 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                         if h['type'] == 'script_insert' and h['script'] == orig:
                             at = pf_hooks.find(src_ops, h['anchor'], psym.N, psym.kinds, 'test')
                             src_ops = src_ops[:at] + pf_hooks.assemble(h['ops'], psym, 'test') + src_ops[at:]
-                a_, b_ = sym_ops(ops, NO), sym_ops(nulled(src_ops), NP, smap, rename, gated)
+                a_, b_ = sym_ops(ops, NO), sym_ops(nulled(listed(src_ops, f'script {orig}')), NP, smap, rename, gated)
                 if a_ != b_ and os.environ.get('PF_TEST_DEBUG'):
                     dd = [(i, x, y) for i, (x, y) in enumerate(zip(a_, b_)) if x != y][:6]
                     print('   DEBUG', name, len(a_), len(b_), dd)
@@ -347,8 +365,129 @@ def t0_tests(cat, src_tab, NP, base_tab, NB):
     print('  T0', '통과' if not fails else '실패')
 
 
+# 최종 검수 PF-C01: pandol 컴파일 파일이 한 칸 밀린 번호로 가리키던 문자열(앞)과 문맥에 맞는 문자열(뒤). 이식 코드에 닿는 7개
+QSTR_PAIRS = (('qstr_popg_A_dying_knight_1', 'qstr_popg_soldier_add'), ('qstr_popg_npc_leave_player_party', 'qstr_popg_npc_leave_c'),
+              ('qstr_popg_player_add_strength', 'qstr_popg_npc_add'), ('qstr_popg_give_chicken', 'qstr_popg_player_add_skill_24'),
+              ('qstr_Gregory', 'qstr_barclay_culture_unlock'), ('qstr_mercenary_broadcast2_{s1}_{s2}', 'qstr_mercenary_broadcast_{s1}_{s2}'),
+              ('qstr_Wendeere2', 'qstr_mercenary_broadcast2_{s1}_{s2}'))
+LANG_BASE = os.path.join(HERE, '..', '..', 'build', 'pandol_overlay', 'files', 'languages', 'en')     # 8단계 상태의 번역 csv(10단계 입력)
+
+
+def audit_tests(cat, selected):
+    """최종 검수(2026-12-04) PF-C01·C02·C03·C04·C07·C12·C13: 빌드 선택 목록을 번역 csv가 있는 입력에 이식해 생성 결과를 본다."""
+    import re
+    import pf_hooks
+    import pf_settings
+    print('7. 최종 검수 결함(PF-C01~C13)')
+    # PF-C01 이름표: pandol은 3555번부터 컴파일 번호가 파일 줄 번호보다 1 크다. Complete 이름표는 그대로
+    fn = getattr(pf, 'qstr_compiled', None)
+    check(fn is not None, 'PF-C01: 번호 밀림 보정 함수 없음')
+    if fn:
+        raw = pi.names_of(pf.DEF_SRC)['qstr']; c = fn(raw)
+        check(len(c) == len(raw) + 1 and c[3553] == raw[3553] and c[3555] == raw[3554] and c[len(raw)] == raw[-1] and c[3554] not in raw, 'PF-C01: pandol 이름표 보정이 다름')
+        base = pi.names_of(DST)['qstr']
+        check(fn(base) == base, 'PF-C01: 대상 모듈 이름표가 바뀜')
+    # PF-C02 치환표
+    fx = getattr(pf, 'fix_glyphs', None)
+    check(fx is not None, 'PF-C02: 글꼴 치환 함수 없음')
+    if fx:
+        check(fx('가 · 나【다】——라', 't') == '가, 나[다]--라', f"PF-C02: 치환 결과 {fx('가 · 나【다】——라', 't')}")
+        try:
+            fx('가★나', 't'); check(False, 'PF-C02: 치환표에 없는 글자가 통과함')
+        except pi.PortError:
+            pass
+    # PF-C13 문구
+    check('미연결' not in pf_settings.label(dict(name='시험', key='x')), 'PF-C13: 훅 없는 기능 이름에 (미연결)')
+    if not os.path.isdir(LANG_BASE):
+        check(False, f'번역 csv 입력 없음: {LANG_BASE}'); return
+    tmp = tempfile.mkdtemp(prefix='pf_test_'); dst = os.path.join(tmp, 'in'); out = os.path.join(tmp, 'out')
+    try:
+        os.makedirs(dst)
+        for f in os.listdir(DST):
+            if f.endswith('.txt'):
+                shutil.copyfile(os.path.join(DST, f), os.path.join(dst, f))
+        shutil.copytree(LANG_BASE, os.path.join(dst, 'languages', 'en'))
+        try:
+            log = pf.port(pf.DEF_SRC, dst, out, selected, cat, layout=pf.load_layout(pf.DEF_LAYOUT))
+        except pi.PortError as e:
+            check(False, f'검수 시험 이식 실패 {str(e)[:300]}'); return
+        NO = names(out); M = pf_hooks.Module(out, NO); NP = names(pf.DEF_SRC); MP = pf_hooks.Module(pf.DEF_SRC, NP)
+        added_dlg = set(log['added'].get('dlg', []))
+        dsym = {did: [M.sym(h['cond']), M.sym(h['cons'])] for did, hits in M.dialogs().items() for h in hits if did in added_dlg}
+        refs = lambda q: sum(s.split().count(q) for a, b in dsym.values() for s in a + b)
+        ssym = {n: M.sym(r[2]) for n, r in M.scripts().items() if n.startswith(pf.PREFIX)}
+        uses = lambda n, q: any(q in s.split() for s in ssym.get(n, []))
+        # PF-C01: 동료 합류 24곳·병사 합류 61곳이 문맥에 맞는 문자열을 가리키고, 밀린 이름은 그 자리에 남지 않는다
+        check(refs('qstr_popg_npc_add') == 24 and refs('qstr_popg_player_add_strength') == 0, f"PF-C01: 동료 합류 문구 참조 {refs('qstr_popg_npc_add')}/24, 밀린 참조 {refs('qstr_popg_player_add_strength')}")
+        check(refs('qstr_popg_soldier_add') == 61 and refs('qstr_popg_A_dying_knight_1') == 0, f"PF-C01: 병사 합류 문구 참조 {refs('qstr_popg_soldier_add')}/61, 밀린 참조 {refs('qstr_popg_A_dying_knight_1')}")
+        check(refs('qstr_barclay_culture_unlock') == 1 and refs('qstr_Gregory') == 0, 'PF-C01: 바클레이 문화 해금 문구')
+        check(uses('pf_blood_inc', 'qstr_popg_player_add_skill_24') and not uses('pf_blood_inc', 'qstr_popg_give_chicken'), 'PF-C01: 강인함 체력 회복 문구')
+        loop = 'pf_tavern_hero_party_loop'
+        check(uses(loop, 'qstr_popg_npc_leave_c') and uses(loop, 'qstr_mercenary_broadcast_{s1}_{s2}') and uses(loop, 'qstr_mercenary_broadcast2_{s1}_{s2}')
+              and not uses(loop, 'qstr_popg_npc_leave_player_party') and not uses(loop, 'qstr_Wendeere2'), 'PF-C01: 용병 영웅 알림 문구')
+        aq = log['added'].get('qstr', [])
+        new_only = [b for a, b in QSTR_PAIRS if b not in aq]; old_left = [a for a, b in QSTR_PAIRS if a in aq and a not in [y for _, y in QSTR_PAIRS]]
+        check(not new_only and not old_left, f'PF-C01: 추가 문자열 목록에 없는 새 이름 {new_only}, 남은 밀린 이름 {old_left}')
+        # PF-C02: 붙인 번역 줄 전부가 글꼴 검사를 통과한다
+        for f in pf.CSV_FILES.values():
+            op_ = os.path.join(out, 'languages', 'en', f)
+            if not os.path.exists(op_):
+                continue
+            have = {ln.split('|', 1)[0] for ln in open(os.path.join(dst, 'languages', 'en', f), encoding='utf-8-sig').read().split('\n') if '|' in ln}
+            new = [ln for ln in open(op_, encoding='utf-8-sig').read().split('\n') if '|' in ln and ln.split('|', 1)[0] not in have]
+            bad = [ln[:60] for ln in new if not pf_settings.font_ok(ln.split('|', 1)[1])]
+            check(new and not bad, f'PF-C02: {f} 이식 줄 {len(new)}개 중 글꼴 밖 글자 {len(bad)}줄 {bad[:3]}')
+        # PF-C03: 무기 2세트 동료 대화는 설정에서 켰을 때만
+        tw = dsym.get('dlga_member_talk:member_toggle_weapons')
+        check(bool(tw) and tw[0][:1] == ['!eq pf_on_weapon_sets 0'], f'PF-C03: 동료 대화 조건 첫 연산 {tw[0][:1] if tw else None}')
+        # PF-C04: 장비 강화 대화의 제외 아이템 집합이 pandol과 같다(대상에 없는 아이템 제외). 범위 경고 없음
+        hz = 'dlga_lord_talk:npc_Hazeldine3_1_Y'
+        isub = {k: v for key in selected for k, v in cat[key].get('subst', {}).get('itm', {}).items()}
+
+        def excluded(ops, N):
+            """조건 첫 try 블록(연산 6~70)의 or 사슬이 가리키는 아이템 이름 집합."""
+            k0 = next(i for i, (o, _) in enumerate(ops) if pi.op_name(o) == 'try_begin'); got = set()
+            for o, a in ops[k0 + 1:]:
+                nm = pi.op_name(o)
+                if nm == 'is_between':
+                    got |= set(N['itm'][a[1] & IDX_MASK:a[2] & IDX_MASK])
+                elif nm == 'eq':
+                    got.add(N['itm'][a[1] & IDX_MASK])
+                else:
+                    break
+            return got
+        want = {isub.get(n, n) for n in excluded(MP.dialog(hz)['cond'], NP)}; gone = sorted(n for n in want if n not in NO['itm'])
+        got = excluded(M.dialog(hz)['cond'], NO)
+        check(got == want - set(gone), f'PF-C04: 강화 제외 아이템 집합 다름(빠짐 {len(want - set(gone) - got)}, 더 들어감 {len(got - want)})')
+        check(gone == ['itm_Demon_food'], f'PF-C04: 대상에 없어 뺀 아이템 {gone}')
+        rw = [x for x in log['range_warnings'] if x[0] == f'dlg {hz}']
+        check(not rw, f'PF-C04: 범위 경고 {len(rw)}건')
+        # PF-C07: 자동 판매가 이식 동료를 목록으로 비교한다. 범위 경고 없음, 쓰지 않는 대체표 없음
+        comp = [n for n in NP['trp'][NP['trp'].index('trp_npc_azrael'):NP['trp'].index('trp_quick_battle_troops_end')] if n in NO['trp']]
+        sell = ssym.get('pf_auto_sell_all', [])
+        check(len(comp) == 10 and all(f'or:eq :l9 {n}' in sell for n in comp), f'PF-C07: 자동 판매의 동료 목록 비교 {sum(1 for n in comp if f"or:eq :l9 {n}" in sell)}/{len(comp)}')
+        check(not [x for x in log['range_warnings'] if x[0] == 'script auto_sell_all'], 'PF-C07: 자동 판매 범위 경고가 남음')
+        check('subst' not in cat['auto_sell'], 'PF-C07: auto_sell의 쓰지 않는 대체표가 남음')
+        print('   남은 범위 경고:', [x[0] for x in log['range_warnings']])
+        # PF-C12: 단순 트리거 간격 형식
+        T = pf.raw_lines(os.path.join(out, 'simple_triggers.txt')); n = int(T[1])
+        bad = [x.split()[0] for x in T[2:2 + n] if not re.fullmatch(r'-?\d+\.\d{6}', x.split()[0])]
+        check(not bad, f'PF-C12: 간격 형식이 다른 단순 트리거 {bad}')
+        # PF-C13: 설정 화면 안내
+        with open(os.path.join(out, 'quick_strings.txt'), 'rb') as fh:
+            note = next(x for x in fh.read().decode('utf-8', 'replace').split('\n') if x.startswith('qstr_pf_note '))
+        check('미연결' not in note, 'PF-C13: 설정 화면 안내에 (미연결)')
+        check(not any('미연결' in r['label'] for r in log['settings']['rows']), 'PF-C13: 설정 줄 이름에 (미연결)')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     cat = pf.load_catalog(pf.DEF_CATALOG)
+    if '--audit' in sys.argv:      # 최종 검수 시험만
+        audit_tests(cat, pf.read_select(pf.DEF_SELECT, cat))
+        print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
+        sys.exit(1 if fails else 0)
     print('1. 항등')
     out = tempfile.mkdtemp(prefix='pf_test_')
     try:
@@ -398,6 +537,7 @@ def main():
         finally:
             shutil.rmtree(out, ignore_errors=True)
     t0_tests(cat, src_tab, NP, base_tab, NB)
+    audit_tests(cat, selected)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

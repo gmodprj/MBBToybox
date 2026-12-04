@@ -117,11 +117,9 @@
     }
    ],
    "toggles": [],
-   "subst": {
-    "trp": {
-     "trp_npc_azrael": "trp_quick_battle_troops_end"
-    }
-   },
+   "range_lists": [
+    "script auto_sell_all"
+   ],
    "note": "2026-11-28 T3: 도시 시장(또는 마을)에서 부대의 동료 영웅 소지품(장착 칸 제외)을 상인별 종류에 맞춰 상인 소지금 안에서 판다(auto_sell_all, 판 돈은 플레이어에게). 진입은 시장 메뉴(pandol과 같음, 설정에서 켰을 때만). pandol 동료 범위 trp_npc_azrael~trp_quick_battle_troops_end는 시작을 끝으로 대체해 빈 범위로, pandol 전용 동료 비교는 기존 규칙대로 꺼진다. 전투 뒤 자동 판매(loot_auto_sell)는 pandol에서도 호출되지 않아 옮기지 않는다."
   },
   {
@@ -759,6 +757,10 @@
      "src_menu": "menu_siege_started_defender",
      "src_option": "mno_member_toggle_weapons",
      "before_last": true
+    },
+    {
+     "type": "dialog_guard",
+     "dialog": "dlga_member_talk:member_toggle_weapons"
     }
    ],
    "toggles": [],
@@ -1609,6 +1611,9 @@
    "seeds": [],
    "toggles": [],
    "no_setting": true,
+   "range_lists": [
+    "dlg dlga_lord_talk:npc_Hazeldine3_1_Y"
+   ],
    "troops": [
     "trp_npc_elris",
     "trp_npc_vakr",

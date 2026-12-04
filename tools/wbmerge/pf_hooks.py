@@ -9,6 +9,7 @@ features.json의 hooks 항목 종류:
   pandol 연산은 src·src_part에서 src_from으로 시작하는 try 블록 blocks개. fresh_locals_from 이상 지역 변수는
   대상의 빈 번호로 바꾸고, 그보다 작은 번호는 대상과 같은 뜻으로 보고 그대로 둔다.
 - script_insert: 이식한 pandol 스크립트의 anchor 앞에 기호 연산을 끼운다(optional이면 그 스크립트가 없을 때 건너뜀).
+- dialog_guard: 이식한 pandol 대화 줄(dialog)의 조건 맨 앞에 '토글 변수 != 0'을 둔다(설정에서 꺼 두면 그 줄이 나오지 않는다).
 - replace_record: pandol 레코드가 대상 레코드에 연산을 '끼워 넣기만' 한 경우(기호 비교로 확인) pandol 레코드로 바꾼다.
 
 연산 기호: '[!][or:]연산이름 인수…'. 인수는 레코드 이름, regN, :lN(지역 변수), 정수.
@@ -319,6 +320,15 @@ def collect(p, keys, catalog):
                 j, head, ops = lines[k]
                 lines[k] = (j, head, ops[:at] + p.remap(assemble(h['ops'], src, w), w) + ops[at:])
                 edits.append(dict(kind='script_insert', key=key, script=name, at=at, n=len(h['ops'])))
+            elif t == 'dialog_guard':
+                # 이식한 대화 줄의 조건 맨 앞에 '토글 != 0'(최종 검수 PF-C03). 토글 변수는 그 기능의 메뉴 선택지가 쓰는 것과 같다
+                ks = [k for k, n in enumerate(p.added['dlg']) if n == h['dialog']]
+                if len(ks) != 1:
+                    raise pi.PortError(f'{w}: 이식된 대화 {h["dialog"]} {len(ks)}줄(1줄이어야 함)')
+                tk = p.dlg_lines[ks[0]].split(); cond, i = parse_block(tk, 3)
+                guard = [pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | toggle_var(p, catalog[key]), 0]]
+                p.dlg_lines[ks[0]] = ' '.join(tk[:3] + block_tokens([guard] + cond) + tk[i:]) + ' '
+                edits.append(dict(kind='dialog_guard', key=key, dialog=h['dialog']))
             elif t == 'menu_option':
                 if 'ops' in h:          # 기호로 쓴 새 결과(pandol에 진입점이 없는 기능)
                     cond, cons = [], p.remap(assemble(h['ops'], src, w), w)
@@ -473,7 +483,7 @@ def apply(out, edits, simple_layout=None, trigger_layout=None):
     if add:
         body, tail = pi.split_tail(T); n = int(body[1].strip())
         body[1] = body[1].replace(body[1].strip(), str(n + len(add)))
-        body += [f'{e["interval"]}  ' + _ops_line(e['ops']) + ' ' for e in add]
+        body += [f'{float(e["interval"]):.6f}  ' + _ops_line(e['ops']) + ' ' for e in add]      # 다른 줄과 같은 소수 6자리(최종 검수 PF-C12)
         T = body + [''] * max(tail, 1); changed = True
     if changed:
         write_lines(os.path.join(out, 'simple_triggers.txt'), T)
