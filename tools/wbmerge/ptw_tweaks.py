@@ -33,7 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens, TAG_SHIFT  # noqa: E402
 from port_items import OPC, split_tail, PortError  # noqa: E402
-from pf_settings import txt, font_ok  # noqa: E402
+from pf_settings import txt, font_ok, frame_ops, text_w, TEXT_REAL, RED  # noqa: E402
 from port_items import KINDS  # noqa: E402
 from pf_hooks import assemble, wrap_locals, WRAP_LOCAL  # noqa: E402
 
@@ -48,8 +48,16 @@ NEW_SCRIPTS = ('ptw_validate', 'ptw_reset')
 COMMON_VARS = ('ptw_cfg_version', 'ptw_ui_open', 'ptw_ui_done', 'ptw_ui_reset')
 TAG = dict(reg=1, var=2, str=3, local=17, mesh=20, prsnt=21, qstr=22, script=13)
 TF_CENTER, TF_LEFT, TF_RIGHT, TF_SCROLL = 16, 0, 8, 8192
-ROW_H, HEAD_H = 34, 30
-BUTTON_X, BUTTON_Y = 800, 24     # 모드 옵션: 'pandol 기능'(200, 24), '완료'(500, 24)
+ROW_H, HEAD_H = 34, 34           # 줄 간격은 하나로(최종 검수 DSN-27: 스크롤 영역 높이 = 줄 간격의 정수 배)
+# 모드 옵션(089)의 버튼: 'pandol 기능'(200, 24)·'완료'(500, 24)는 크기를 정하지 않은 게임 버튼(138 x 41, y 22~63).
+# 'Pendor Tweaks'는 그 폭에서 글자가 줄어들므로(캡처 089) 높이는 같게 두고 폭만 넓힌다: [692, 908] x [22, 63]
+BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H = 800, 22, 216, 41
+TITLE_POS, TITLE_ICON = (500, 690), 'settings'
+VIEW_ROWS = 13
+AREA = (50, 198, 900, ROW_H * VIEW_ROWS)       # 스크롤 영역 왼쪽 아래 x·y, 너비, 높이(442 = 34 x 13). 위 끝 640, 아래 끝 198(알림 구역 y 85~190 위)
+LABEL_X, BOX_X = 680, 700                      # 영역 안 x: 항목 라벨의 오른쪽 끝, 입력 상자의 왼쪽 끝
+HEAD_DY = 8                                    # 소제목은 줄의 y보다 조금 위에(아래 항목과 띄우고, 영역 위 끝 여백을 입력 상자 높이에 맞춘다)
+HEAD_COLOR = 0x600000                          # 소제목 글자: 어두운 적갈색(oso_ui.icon이 붉은 아이콘에 쓰는 값)
 BOX_MIN, BOX_MAX = -999, 9999    # 숫자 상자가 잘리지 않고 보여 주는 값(네 자리). 이 밖의 값이 들어갈 수 있는 설정은 글자 상자
 TEXT_BOX_W, TEXT_BOX_H = 100, 1000    # 글자 상자 너비, 높이 배율(게임에서 모양을 확인한 OSO 수치 입력 oso_ui.py num과 같은 값. 수정 지시서 5 PTW-N01)
 MUL_LIMIT = 2000000000                # 배율을 곱한 값의 한계(32비트 정수 범위 안. 수정 지시서 5 PTW-C07)
@@ -301,9 +309,22 @@ def var_list(keys, catalog=None):
 
 
 def label(s):
-    rng = f'{s["min"]}~{s["max"]}'
-    t = f'{s["name"]} (기본 {s["default"]}, {rng}, {s["apply"]})'
-    return t if s.get('hooks') else t + ' (미연결)'
+    """항목 라벨: 이름 (기본값, 범위, 적용 시점). 괄호는 하나만 쓴다(최종 검수 DSN-27).
+    이름 끝에 괄호 글이 있으면 그 안의 글을 같은 괄호의 앞쪽으로 옮기고, '원본 n'의 n이 기본값과 같으면 뺀다(기본값과 같은 말)."""
+    name, parts = s['name'], []
+    m = re.fullmatch(r'(.*?)\s*\(([^()]*)\)', name)
+    if m:
+        name = m.group(1); parts = [p.strip() for p in m.group(2).split(',') if p.strip() != f'원본 {s["default"]}']
+    parts += [f'기본 {s["default"]}', f'{s["min"]}~{s["max"]}', s['apply']] + ([] if s.get('hooks') else ['미연결'])
+    t = f'{name} ({", ".join(parts)})'
+    if t.count('(') != 1 or t.count(')') != 1:
+        raise PortError(f'{s["key"]}: 라벨에 괄호가 둘 이상이다: {t}')
+    return t
+
+
+def head_x(sets):
+    """소제목과 안내 줄의 왼쪽 끝(영역 안 x) = 항목 열의 왼쪽 끝(가장 긴 라벨이 시작하는 곳)."""
+    return max(20, round(LABEL_X - TEXT_REAL * max(text_w(label(s), 850) for s in sets)))
 
 
 def copy_txt(src, out):
@@ -345,7 +366,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
 
     # ---- 빠른 문자열
     texts = [('ptw_title', '{!}Pendor Tweaks 설정'),
-             ('ptw_note', '{!}저장 0은 기본값(원본 동작)입니다.'),
+             ('ptw_note', '{!}기본값은 원본 게임과 같은 동작입니다.'),
              ('ptw_open', '{!}Pendor Tweaks'), ('ptw_reset', '{!}기본값으로')]
     cats = []
     for s in sets:
@@ -582,43 +603,45 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     if any(wide(s) for s in sets) and 'str_reg1' not in Sx:
         raise PortError('글자 상자에 쓸 str_reg1({reg1})이 입력 모듈에 없다')
     num_text = tg('str', Sx.get('str_reg1', 0))
-    load = [op('presentation_set_duration', 999999), op('set_fixed_point_multiplier', 1000),
-            op('create_text_overlay', r1, q['ptw_title'], TF_CENTER), op('position_set_x', 0, 500), op('position_set_y', 0, 685),
+    hx = head_x(sets)
+    ix = max(20, min(hx, int(AREA[2] - 0.82 * max(text_w(t, 800) for t in info))))      # 안내 줄: 소제목과 같은 왼쪽 끝, 영역 너비를 넘으면 그만큼 왼쪽으로
+    load = [op('presentation_set_duration', 999999), op('set_fixed_point_multiplier', 1000), *frame_ops(mesh, TITLE_ICON),
+            op('create_text_overlay', r1, q['ptw_title'], TF_CENTER), op('position_set_x', 0, TITLE_POS[0]), op('position_set_y', 0, TITLE_POS[1]),
             op('overlay_set_position', r1, 0),
             op('create_text_overlay', r1, q['ptw_note'], TF_CENTER), op('position_set_x', 1, 800), op('position_set_y', 1, 800),
             op('overlay_set_size', r1, 1), op('position_set_x', 0, 500), op('position_set_y', 0, 660), op('overlay_set_position', r1, 0),
-            op('str_clear', 0), op('create_text_overlay', r1, 0, TF_SCROLL), op('position_set_x', 1, 50), op('position_set_y', 1, 100),
-            op('overlay_set_position', r1, 1), op('position_set_x', 1, 900), op('position_set_y', 1, 540), op('overlay_set_area_size', r1, 1),
+            op('str_clear', 0), op('create_text_overlay', r1, 0, TF_SCROLL), op('position_set_x', 1, AREA[0]), op('position_set_y', 1, AREA[1]),
+            op('overlay_set_position', r1, 1), op('position_set_x', 1, AREA[2]), op('position_set_y', 1, AREA[3]), op('overlay_set_area_size', r1, 1),
             op('set_container_overlay', r1)]
     y = ROW_H * len(sets) + HEAD_H * (len(cats) + 1) + ROW_H * len(info) + 10
-    for j, c in enumerate(cats):
+    for j, c in enumerate(cats):      # 묶음마다 소제목 줄 하나(항목 열의 왼쪽 끝에 맞춘다), 그 아래 항목 줄
         y -= HEAD_H
-        load += [op('create_text_overlay', r1, q[f'ptw_cat_{j}'], TF_LEFT), op('position_set_x', 0, 20), op('position_set_y', 0, y),
-                 op('overlay_set_position', r1, 0), op('overlay_set_color', r1, 0xFFDD8800)]
+        load += [op('create_text_overlay', r1, q[f'ptw_cat_{j}'], TF_LEFT), op('position_set_x', 0, hx), op('position_set_y', 0, y + HEAD_DY),
+                 op('overlay_set_position', r1, 0), op('overlay_set_color', r1, HEAD_COLOR)]
         for s in [s for s in sets if s['cat'] == c]:
             y -= ROW_H
             nb = var(f'ptw_ui_{s["key"]}')
             load += [op('create_text_overlay', r1, q[f'ptw_{s["key"]}'], TF_RIGHT), op('position_set_x', 1, 850), op('position_set_y', 1, 850),
-                     op('overlay_set_size', r1, 1), op('position_set_x', 0, 680), op('position_set_y', 0, y), op('overlay_set_position', r1, 0)]
+                     op('overlay_set_size', r1, 1), op('position_set_x', 0, LABEL_X), op('position_set_y', 0, y), op('overlay_set_position', r1, 0)]
             if wide(s):      # 글자 상자: 지금 값을 글자로 넣는다(str_reg1 = '{reg1}')
                 load += [op('create_simple_text_box_overlay', nb), op('position_set_x', 1, TEXT_BOX_W), op('position_set_y', 1, TEXT_BOX_H),
-                         op('overlay_set_size', nb, 1), op('position_set_x', 0, 700), op('position_set_y', 0, y + 1), op('overlay_set_position', nb, 0),
+                         op('overlay_set_size', nb, 1), op('position_set_x', 0, BOX_X), op('position_set_y', 0, y + 1), op('overlay_set_position', nb, 0),
                          op('assign', r1, var(f'ptw_{s["key"]}')), op('overlay_set_text', nb, num_text)]
             else:
                 load += [op('create_number_box_overlay', nb, s['min'], s['max'] + 1),
-                         op('position_set_x', 0, 700), op('position_set_y', 0, y), op('overlay_set_position', nb, 0),
+                         op('position_set_x', 0, BOX_X), op('position_set_y', 0, y), op('overlay_set_position', nb, 0),
                          op('overlay_set_val', nb, var(f'ptw_{s["key"]}'))]
     y -= HEAD_H
-    load += [op('create_text_overlay', r1, q['ptw_info_head'], TF_LEFT), op('position_set_x', 0, 20), op('position_set_y', 0, y),
-             op('overlay_set_position', r1, 0), op('overlay_set_color', r1, 0xFFDD8800)]
+    load += [op('create_text_overlay', r1, q['ptw_info_head'], TF_LEFT), op('position_set_x', 0, hx), op('position_set_y', 0, y + HEAD_DY),
+             op('overlay_set_position', r1, 0), op('overlay_set_color', r1, HEAD_COLOR)]
     for j in range(len(info)):
         y -= ROW_H
         load += [op('create_text_overlay', r1, q[f'ptw_info_{j}'], TF_LEFT), op('position_set_x', 1, 800), op('position_set_y', 1, 800),
-                 op('overlay_set_size', r1, 1), op('position_set_x', 0, 40), op('position_set_y', 0, y), op('overlay_set_position', r1, 0)]
+                 op('overlay_set_size', r1, 1), op('position_set_x', 0, ix), op('position_set_y', 0, y), op('overlay_set_position', r1, 0)]
     done, rst = var('ptw_ui_done'), var('ptw_ui_reset')
     load += [op('set_container_overlay', -1),
              op('create_game_button_overlay', rst, q['ptw_reset']), op('position_set_x', 1, 250), op('position_set_y', 1, 24),
-             op('overlay_set_position', rst, 1),
+             op('overlay_set_position', rst, 1), op('overlay_set_color', rst, RED),      # 기본값으로: 위험 버튼은 붉은 글자(DSN-19)
              op('create_game_button_overlay', done, tg('str', Sx['str_done'])), op('position_set_x', 1, 750), op('position_set_y', 1, 24),
              op('overlay_set_position', done, 1)]
     back = op('start_presentation', tg('prsnt', P.index(HOOK_PRSNT)))
@@ -651,8 +674,9 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
         if end != len(t):
             raise PortError(f'{HOOK_PRSNT} 트리거 구조가 예상과 다르다')
         if float(iv) == -60.0:
-            ops += [op('create_game_button_overlay', openv, q['ptw_open']), op('position_set_x', 1, BUTTON_X),
-                    op('position_set_y', 1, BUTTON_Y), op('overlay_set_position', openv, 1)]
+            ops += [op('create_game_button_overlay', openv, q['ptw_open']),
+                    op('position_set_x', 1, BUTTON_W), op('position_set_y', 1, BUTTON_H), op('overlay_set_size', openv, 1),
+                    op('position_set_x', 1, BUTTON_X), op('position_set_y', 1, BUTTON_Y), op('overlay_set_position', openv, 1)]
         elif float(iv) == -62.0:
             if [o[0] for o in ops[:2]] != [OPC['store_trigger_param_1'], OPC['store_trigger_param_2']] or ops[0][1] != [l0]:
                 raise PortError(f'{HOOK_PRSNT} 이벤트 트리거 시작이 예상과 다르다')

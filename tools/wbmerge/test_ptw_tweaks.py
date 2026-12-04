@@ -586,6 +586,111 @@ def audit5(cat, keys, tmp, No, So, blocks):
         check('지역 변수' in str(e), f'PTW-C06·OMCS-C06: 다른 이유로 막힘 {e}')
 
 
+def screen(ops, N):
+    """불러오기 트리거를 따라가 만든 겹침 목록을 돌려준다: [dict(op, args(기호), x, y, size, area, color, inside(스크롤 영역 안인지))]."""
+    K = dict(pi.KINDS); K[20] = 'mesh'
+    pos, out, by, inside = {}, [], {}, False
+    for o in ops:
+        s = ph.sym(o, N, K).split(); n, a = s[0], s[1:]
+        if n.startswith('create_'):
+            by[a[0]] = dict(op=n, args=a[1:], x=None, y=None, size=None, area=None, color=None, inside=inside); out.append(by[a[0]])
+        elif n in ('position_set_x', 'position_set_y'):
+            pos.setdefault(a[0], [0, 0])[n[-1] == 'y'] = int(a[1]) if a[1].lstrip('-').isdigit() else None      # 변수로 정한 자리(원본 화면)는 모른다
+        elif n == 'overlay_set_position':
+            by[a[0]]['x'], by[a[0]]['y'] = pos[a[1]]
+        elif n == 'overlay_set_size':
+            by[a[0]]['size'] = tuple(pos[a[1]])
+        elif n == 'overlay_set_area_size':
+            by[a[0]]['area'] = tuple(pos[a[1]])
+        elif n == 'overlay_set_color':
+            by[a[0]]['color'] = int(a[1])
+        elif n == 'set_container_overlay':
+            inside = a[0] != '-1'
+    return out
+
+
+def design(cat, keys, o1, No, Po):
+    """최종 검수 DSN-27(091 Pendor Tweaks 설정, 089의 Pendor Tweaks 버튼)·DSN-19(기본값으로 붉은 글자)."""
+    import pf_settings as ps
+    N = dict(No); N['mesh'] = pf.mesh_names(o1)
+    with open(os.path.join(o1, 'quick_strings.txt'), 'rb') as fh:
+        Q = {x.split(' ', 1)[0]: x.split(' ', 1)[1].strip().replace('_', ' ').replace('{!}', '') for x in fh.read().decode('utf-8', 'replace').split('\n') if x.startswith('qstr_ptw_')}
+    sets = [cat[k] for k in keys]
+    sc = screen(parse_block(Po[pt.PRSNT][1].split(), 1)[0], N)
+    # (바) 스크롤 영역: 높이 = 줄 간격 x 정수, 아래 끝은 알림 구역(y 85~190) 위
+    area = [o for o in sc if o['area']]
+    check(len(area) == 1 and (area[0]['x'], area[0]['y']) + area[0]['area'] == pt.AREA, f'스크롤 영역 {[(o["x"], o["y"], o["area"]) for o in area]}')
+    ax, ay, aw, ah = pt.AREA
+    check(ah % pt.ROW_H == 0 and ah // pt.ROW_H == pt.VIEW_ROWS and pt.HEAD_H == pt.ROW_H, f'영역 높이 {ah} = 줄 간격 {pt.ROW_H} x 정수, 소제목 줄 간격 {pt.HEAD_H}')
+    check(ay >= 190 and ay + ah <= 650 and ax >= 0 and ax + aw <= 1000, f'영역 아래 끝 {ay}(190 이상), 위 끝 {ay + ah}')
+    inner = [o for o in sc if o['inside']]
+    heads = [o for o in inner if o['op'] == 'create_text_overlay' and o['color'] is not None]
+    labels = [o for o in inner if o['op'] == 'create_text_overlay' and o['args'][1] == '8']
+    infos = [o for o in inner if o['op'] == 'create_text_overlay' and o['args'][0].startswith('qstr_ptw_info_') and o['color'] is None]
+    boxes = [o for o in inner if o['op'] in ('create_number_box_overlay', 'create_simple_text_box_overlay')]
+    lines = sorted({o['y'] for o in labels + infos} | {o['y'] - pt.HEAD_DY for o in heads}, reverse=True)
+    check(len(lines) == len(sets) + len(heads) + len(infos) and {a - b for a, b in zip(lines, lines[1:])} == {pt.ROW_H}, f'모든 줄이 한 간격({pt.ROW_H})으로 놓인다 {sorted({a - b for a, b in zip(lines, lines[1:])})}')
+    # 처음 위치: 맨 위 줄은 소제목. 영역 위 끝 = 맨 위 요소의 위 끝(글자 높이 20 x 크기). 그 아래로 줄 간격마다 한 줄이라, 영역 아래 끝에 걸치는 줄이 없다
+    top = max(o['y'] + 20 for o in heads); cut = []
+    for o in inner:
+        lo, hi = (o['y'] + 5, o['y'] + 17) if o['op'] == 'create_text_overlay' else (o['y'], o['y'] + 26)      # 글자의 획 범위, 입력 상자 높이
+        if top - hi < ah < top - lo:
+            cut.append((o['op'], o['args'][:1], o['y']))
+    check(not cut, f'처음 위치에서 영역 아래 끝에 걸쳐 잘리는 요소 {cut[:4]}')
+    # (마) 소제목: 묶음 바로 위 줄, 항목 열의 왼쪽 끝, 어두운 적갈색
+    cats = []
+    for s in sets:
+        if s['cat'] not in cats:
+            cats.append(s['cat'])
+    hx = round(pt.LABEL_X - ps.TEXT_REAL * max(ps.text_w(pt.label(s), 850) for s in sets))
+    check([Q[o['args'][0]] for o in heads] == cats + ['최대값(빌드 설정)'] and all(o['x'] == hx == pt.head_x(sets) and o['color'] == pt.HEAD_COLOR == 0x600000 for o in heads),
+          f'소제목 자리·색 {[(Q[o["args"][0]], o["x"], hex(o["color"])) for o in heads][:3]} 기대 x {hx}')
+    first = {c: next(o['y'] for o, s in zip(labels, [s for c2 in cats for s in sets if s['cat'] == c2]) if s['cat'] == c) for c in cats}      # 화면은 묶음 순서로 그린다
+    check(all(o['y'] - pt.HEAD_DY - pt.ROW_H == first[Q[o['args'][0]]] for o in heads[:-1]), '소제목은 그 묶음 첫 항목의 바로 윗줄')
+    check(all(o['x'] == pt.LABEL_X and o['size'] == (850, 850) for o in labels) and all(o['x'] == pt.BOX_X for o in boxes) and len(boxes) == len(labels) == len(sets), '항목 라벨·입력 상자 열')
+    check(all(o['x'] >= 20 and o['x'] + 0.82 * ps.text_w(Q[o['args'][0]], 800) <= aw for o in infos) and all(o['x'] + 0.82 * ps.text_w(Q[o['args'][0]], 1000) <= aw for o in heads),
+          f'안내 줄이 영역 너비 안 {[(o["x"], round(0.82 * ps.text_w(Q[o["args"][0]], 800))) for o in infos]}')
+    # (사)(아) 문구
+    check(Q['qstr_ptw_note'] == '기본값은 원본 게임과 같은 동작입니다.' and not [k for k, v in Q.items() if '저장 0' in v], f"안내 문구 {Q['qstr_ptw_note']}")
+    lab = {k: Q[f'qstr_ptw_{k}'] for k in keys}
+    bad = [v for k, v in lab.items() if v.count('(') != 1 or v.count(')') != 1 or f'원본 {cat[k]["default"]}' in v.replace(f'기본 {cat[k]["default"]}', '')]
+    check(not bad, f'라벨의 괄호는 하나, 기본값과 같은 (원본 n)은 없다 {bad[:3]}')
+    check(lab.get('party_base') == '기본 부대 규모 (기본 15, 1~1500, 다음 계산)', f"라벨 꼴 {lab.get('party_base')}")
+    check(lab.get('food_limit_pct') == '영지 식량 저장 한도 % (원본 도시 10000, 마을 350, 기본 100, 1~40000, 다음 계산)', f"기본값과 다른 원본 값은 한 괄호 안에 {lab.get('food_limit_pct')}")
+    check('1 미만은 쌓아서 반영' in lab.get('prosperity_pct', ''), f"번영도 설정의 괄호 글은 남는다 {lab.get('prosperity_pct')}")
+    check(all(pt.label(dict(cat[k], hooks=[])).endswith(', 미연결)') and pt.label(dict(cat[k], hooks=[])).count('(') == 1 for k in keys[:3]), '연결되지 않은 설정의 표시도 같은 괄호 안')
+    # (라) 제목과 틀, (자) 기본값으로 붉은 글자
+    outer = [o for o in sc if not o['inside']]
+    title = [o for o in outer if o['args'][:1] == ['qstr_ptw_title']]; icon = [o for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0].startswith('mesh_ic_')]
+    plates = sorted((o['x'], o['y'], o['size'][0] // 50, o['size'][1] // 50) for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0] == 'mesh_white_plane')
+    check(len(title) == 1 and (title[0]['x'], title[0]['y']) == (500, 690) and title[0]['args'][1] == '16', f'제목 위쪽 가운데 {[(o["x"], o["y"]) for o in title]}')
+    if 'mesh_ic_barracks' in N['mesh']:
+        tw = ps.text_w(Q['qstr_ptw_title'])
+        check([(o['args'][0], o['x'], o['y'], o['size']) for o in icon] == [('mesh_ic_settings', 54, 682, (380, 380))] and 54 + 27 <= 500 - tw / 2, f'제목 왼쪽 아이콘 {[(o["args"][0], o["x"], o["y"]) for o in icon]}')
+    else:
+        check(not icon, '아이콘 메시가 없는 입력에서는 아이콘을 그리지 않는다')
+    check(plates == [(36, 14, 928, 60), (50, 678, 900, 2)], f'틀(하단 바, 제목 아래 선) {plates}')
+    rst = [o for o in outer if o['args'][:1] == ['qstr_ptw_reset']]; done = [o for o in outer if o['args'][:1] == ['str_done']]
+    check(len(rst) == 1 and rst[0]['color'] == 0xAA2200 and done and done[0]['color'] is None, f'기본값으로 버튼의 글자색 {[o["color"] for o in rst]}')
+    # 알림 구역(x 20~360, y 85~190): 영역은 위, 하단 버튼(크기 없는 게임 버튼 138 x 41, [y - 2, y + 39])은 아래
+    check(all(o['y'] + 39 <= 85 for o in rst + done) and ay >= 190, '알림 구역 침범 없음')
+    # (차) 089: Pendor Tweaks 버튼은 글자가 줄지 않는 폭, pandol 기능·완료와 같은 높이, 서로 겹치지 않는다
+    hook = next(x for x in Po[pt.HOOK_PRSNT][1:] if float(x.split()[0]) == -60.0)
+    hs = {o['args'][0]: o for o in screen(parse_block(hook.split(), 1)[0], N) if o['op'] == 'create_game_button_overlay'}
+    b = hs['qstr_ptw_open']; bw, bh = b['size'] or (0, 0)
+    need = sum(17 if ord(c) > 127 else 12 if c == ' ' else 10 for c in Q['qstr_ptw_open']) * bh / 38      # 버튼 글자 폭(높이 38에서 한글 17, 빈칸 12, 나머지 10)
+    check(bh == 41 and (0.78 * bw - need) / 2 >= 10, f'Pendor Tweaks 버튼 {bw} x {bh}: 글자 여백 {(0.78 * bw - need) / 2:.1f}(10 이상이어야 글자가 줄지 않는다)')
+    spans = {'ptw': (b['x'] - bw / 2, b['x'] + bw / 2, b['y'], b['y'] + bh)}
+    for k, o in hs.items():
+        if k != 'qstr_ptw_open' and o['size'] is None and o['y'] is not None and o['y'] < 100:
+            spans[k] = (o['x'] - 69, o['x'] + 69, o['y'] - 2, o['y'] + 39)      # 크기를 정하지 않은 게임 버튼(캡처 089 실측)
+    others = [v for k, v in spans.items() if k != 'ptw']
+    check(len(others) >= 1 and all(v[2:] == spans['ptw'][2:] for v in others), f'같은 줄 버튼과 높이·세로 자리가 같다(글자 크기는 버튼 높이를 따른다) {spans}')
+    check(spans['ptw'][1] <= 960 and all(v[1] <= spans['ptw'][0] or v[0] >= spans['ptw'][1] for v in others), f'버튼이 서로 겹치지 않는다 {spans}')
+    if 'qstr_pf_open' in hs:
+        check(hs['qstr_pf_open']['size'] is None and (hs['qstr_pf_open']['x'], hs['qstr_pf_open']['y']) == (200, 24), 'pandol 기능 버튼은 그대로(크기 없음: 캡처 089에서 글자가 줄지 않았다)')
+
+
 def main():
     cat = pt.load_catalog(pt.DEF_CATALOG); keys = pt.read_select(pt.DEF_SELECT, cat)
     check(keys, '빌드 선택 목록이 비어 있다')
@@ -696,7 +801,7 @@ def main():
             sa = [ph.sym(o, Ns, K) for o in oa]; sb = [ph.sym(o, No, K) for o in ob]
             extra = len(sb) - len(sa)
             if float(ta[0]) == -60.0:
-                check(sb[:len(sa)] == sa and extra == 4 and sb[len(sa)] == 'create_game_button_overlay ptw_ui_open qstr_ptw_open', '모드 옵션 로드 훅')
+                check(sb[:len(sa)] == sa and extra == 7 and sb[len(sa)] == 'create_game_button_overlay ptw_ui_open qstr_ptw_open', '모드 옵션 로드 훅')      # 버튼 + 크기 3 + 자리 3(DSN-27)
             elif float(ta[0]) == -62.0:
                 check(sb[:2] == sa[:2] and sb[6:] == sa[2:] and sb[2:6] == ['try_begin', 'eq :l0 ptw_ui_open', 'start_presentation prsnt_ptw_settings', 'end_try'], '모드 옵션 이벤트 훅')
             else:
@@ -892,6 +997,9 @@ def main():
         # 9. 수정 지시서 5
         print('9. 수정 지시서 5(PTW-C05·C06·C07·C10·C11)')
         audit5(cat, keys, tmp, No, So, blocks)
+        # 10. 디자인 검수
+        print('10. 화면 배치와 문구(최종 검수 DSN-27·19)')
+        design(cat, keys, o1, No, Po)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

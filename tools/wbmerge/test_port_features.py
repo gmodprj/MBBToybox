@@ -120,6 +120,141 @@ def tables(d):
     return dict(script=pi.script_table(d), prsnt=pf.presentation_table(d), menu=pf.menu_table(d))
 
 
+def screen(ops, N):
+    """불러오기 트리거를 따라가 만든 겹침 목록을 돌려준다: [dict(i(연산 번호), op, dest, args(기호), x, y, size, area, color, inside(스크롤 영역 안))]."""
+    import pf_hooks
+    pos, out, by, inside = {}, [], {}, False
+    for i, o in enumerate(ops):
+        s = pf_hooks.sym(o, N, KINDS).split(); n, a = s[0], s[1:]
+        if n.startswith('create_'):
+            by[a[0]] = dict(i=i, op=n, dest=a[0], args=a[1:], x=None, y=None, size=None, area=None, color=None, inside=inside); out.append(by[a[0]])
+        elif n in ('position_set_x', 'position_set_y'):
+            pos.setdefault(a[0], [0, 0])[n[-1] == 'y'] = int(a[1]) if a[1].lstrip('-').isdigit() else None
+        elif n == 'overlay_set_position':
+            by[a[0]]['x'], by[a[0]]['y'] = pos[a[1]]
+        elif n == 'overlay_set_size':
+            by[a[0]]['size'] = tuple(pos[a[1]])
+        elif n == 'overlay_set_area_size':
+            by[a[0]]['area'] = tuple(pos[a[1]])
+        elif n == 'overlay_set_color':
+            by[a[0]]['color'] = int(a[1])
+        elif n == 'set_container_overlay':
+            inside = a[0] != '-1'
+    return out
+
+
+ZONE = (20, 360, 85, 190)      # 왼쪽 아래 알림 구역 x 20~360, y 85~190
+zone_hit = lambda b: not (b[0] >= ZONE[1] or b[2] >= ZONE[3] or b[3] <= ZONE[2])      # noqa: E731  상자 (x0, x1, y0, y1)
+
+
+def vassal_checks(keys, a, b, NO):
+    """최종 검수 DSN-25(099 봉신 칭호 설정): 다시 쓴 불러오기 트리거가 원본(b)의 동작을 지키고 공통 틀을 따르는지."""
+    import pf_hooks
+    import pf_settings as ps
+    sy = lambda ops: [pf_hooks.sym(o, NO, KINDS) for o in ops]      # noqa: E731
+    new, old = sy(a[3][0][1]), sy(b[3][0][1])
+    is_layout = lambda s: s.split()[0] in ('position_set_x', 'position_set_y', 'overlay_set_position', 'overlay_set_size', 'overlay_set_color', 'overlay_set_alpha')      # noqa: E731
+    logic = lambda L: [s for s in L if not is_layout(s) and not s.startswith(('create_text_overlay', 'create_button_overlay', 'create_game_button_overlay', 'create_mesh_overlay', 'assign reg'))]      # noqa: E731
+    check(logic(new) == logic(old), f'{keys}: 봉신 칭호 화면의 입력칸·칭호 읽기 연산이 원본과 다름')
+    sc = screen(a[3][0][1], NO); so = screen(b[3][0][1], NO)
+    # 이벤트 트리거는 입력칸 2개와 버튼 2개를 만든 순서(연속한 겹침 번호)로 가린다: 남성 입력칸(전역 변수에 보관) -> 여성 입력칸 -> 버튼 1 -> 버튼 2
+    tail = lambda S: [(o['op'].replace('create_game_button_overlay', 'create_button_overlay'), o['dest'], o['args'][:1]) for o in S[-4:]]      # noqa: E731
+    check(tail(sc) == tail(so) and [o['op'] for o in sc[-4:]] == ['create_simple_text_box_overlay'] * 2 + ['create_game_button_overlay'] * 2
+          and sc[-4]['dest'] == 'g_presentation_obj_name_kingdom_1', f'{keys}: 입력칸 2개·버튼 2개를 만드는 순서와 문구가 원본과 다름 {tail(sc)}')
+    check(not [o for o in sc if o['op'] == 'create_button_overlay'], f'{keys}: 봉신 칭호 화면에 글자 버튼이 남음')
+    b1, b2 = sc[-2], sc[-1]; B = ps.VASSAL_BTN
+    box = lambda o: (o['x'] - o['size'][0] / 2, o['x'] + o['size'][0] / 2, o['y'], o['y'] + o['size'][1])      # noqa: E731  크기를 정한 게임 버튼
+    check(b1['size'] == b2['size'] == (B['w'], B['h']) and b1['y'] == b2['y'] == 24 and b1['x'] + b2['x'] == 1000 and box(b1)[1] < box(b2)[0],
+          f'{keys}: 버튼 2개는 맨 아래 줄에 x 500 기준 대칭 {box(b1)} {box(b2)}')
+    check(b1['args'][0] == ps.VASSAL_Q[2] and b1['color'] is None and b2['args'][0] == ps.VASSAL_Q[3] and b2['color'] == 0xAA2200, f'{keys}: 되돌리는 버튼만 붉은 글자 {b1["color"]} {b2["color"]}')
+    for t_, o in (('지정한 칭호 사용', b1), ('문화권 기본 칭호 사용', b2)):      # 글자 폭(높이 38에서 한글 17, 빈칸 12)이 버튼 안쪽 폭(0.78배) 안, 여백 각 10 이상
+        m = (0.78 * B['w'] - sum(17 if ord(c) > 127 else 12 for c in t_) * B['h'] / 38) / 2
+        check(m >= 10, f'{keys}: 버튼 {t_} 여백 {m:.1f}')
+    texts = [o for o in sc if o['op'] == 'create_text_overlay']
+    check([(o['args'][0], o['x'], o['y'], o['args'][1]) for o in texts] == [(ps.VASSAL_Q[1], 500, 690, '16'), (ps.VASSAL_Q[0], 500, ps.VASSAL_Y['m_prompt'], '16'),
+                                                                          (ps.VASSAL_Q[0], 500, ps.VASSAL_Y['f_prompt'], '16')], f'{keys}: 제목·물음 글자 {[(o["args"][0], o["x"], o["y"]) for o in texts]}')
+    regs = [new[o['i'] - 1] for o in texts[1:]]
+    check(regs == [f'assign reg{ps.VASSAL_REG} 0', f'assign reg{ps.VASSAL_REG} 1'], f'{keys}: 물음 문구의 남성·여성 값 {regs}')
+    plates = sorted((o['x'], o['y'], o['size'][0] // 50, o['size'][1] // 50) for o in sc if o['op'] == 'create_mesh_overlay' and o['args'][0] == 'mesh_white_plane')
+    check(plates == [(36, 14, 928, 60), (50, 678, 900, 2)], f'{keys}: 틀(하단 바, 제목 아래 선) {plates}')
+    icon = [(o['args'][0], o['x'], o['y']) for o in sc if o['op'] == 'create_mesh_overlay' and o['args'][0].startswith('mesh_ic_')]
+    check(icon == ([('mesh_ic_' + ps.VASSAL_ICON, 54, 682)] if 'mesh_ic_barracks' in NO['mesh'] else []), f'{keys}: 제목 왼쪽 아이콘 {icon}')
+    # 상자: 글자(가운데 정렬, 넉넉한 폭), 입력칸 200 x 25, 버튼. 알림 구역 밖이고 서로 겹치지 않는다
+    wide = {ps.VASSAL_Q[1]: ps.text_w('봉신 칭호 설정'), ps.VASSAL_Q[0]: ps.text_w('여성 봉신의 칭호를 무엇으로 하시겠습니까?')}
+    bx = [(o['args'][0], (o['x'] - wide[o['args'][0]] / 2, o['x'] + wide[o['args'][0]] / 2, o['y'] + 6, o['y'] + 19)) for o in texts]
+    bx += [('box', (o['x'], o['x'] + 200, o['y'], o['y'] + 25)) for o in sc if o['op'] == 'create_simple_text_box_overlay'] + [('b1', box(b1)), ('b2', box(b2))]
+    check(not [n for n, v in bx if zone_hit(v)] and not [n for n, v in bx if v[0] < 0 or v[1] > 1000 or v[2] < 0 or v[3] > 750], f'{keys}: 봉신 칭호 화면의 알림 구역 침범·화면 밖 {[(n, v) for n, v in bx if zone_hit(v)]}')
+    clash = [(p[0], q[0]) for i, p in enumerate(bx) for q in bx[i + 1:] if not (p[1][0] >= q[1][1] or q[1][0] >= p[1][1] or p[1][2] >= q[1][3] or q[1][2] >= p[1][3])]
+    check(not clash and all(abs((v[0] + v[1]) / 2 - 500) < 1 for n, v in bx if n not in ('b1', 'b2')), f'{keys}: 겹침 {clash}, 입력칸·물음은 가운데')
+
+
+def design_tests(cat, selected):
+    """최종 검수 디자인 수정(DSN-25·27·41): 빌드 선택 목록을 번역 csv가 있는 입력에 이식해 090·099 화면과 문구를 본다."""
+    import pf_settings as ps
+    print('9. 화면 배치와 문구(최종 검수 DSN-25·27·41)')
+    check(cat['inventory_sort']['name'] == '소지품 정렬' and cat['lord_title']['name'] == '칭호·봉신', '기능 이름(소지품 정렬, 칭호·봉신)')
+    shown = [ps.label(cat[k]) for k in selected if not cat[k].get('no_setting')]
+    check(not [t for t in shown if any(w in t for w in ('인벤토리', '파티', '캠프', '작위', '호칭'))], f"090에 보이는 기능 이름의 낱말 {[t for t in shown if any(w in t for w in ('인벤토리', '파티', '캠프', '작위', '호칭'))]}")
+    if not os.path.isdir(LANG_BASE):
+        check(False, f'번역 csv 입력 없음: {LANG_BASE}'); return
+    tmp = tempfile.mkdtemp(prefix='pf_test_'); dst = os.path.join(tmp, 'in'); out = os.path.join(tmp, 'out')
+    try:
+        os.makedirs(dst)
+        for f in os.listdir(DST):
+            if f.endswith('.txt'):
+                shutil.copyfile(os.path.join(DST, f), os.path.join(dst, f))
+        shutil.copytree(LANG_BASE, os.path.join(dst, 'languages', 'en'))
+        try:
+            log = pf.port(pf.DEF_SRC, dst, out, selected, cat, layout=pf.load_layout(pf.DEF_LAYOUT))
+        except pi.PortError as e:
+            check(False, f'디자인 시험 이식 실패 {str(e)[:300]}'); return
+        NO = names(out); NB = names(dst); P = {r[0]: r for r in pf.presentation_table(out)}; PB = {r[0]: r for r in pf.presentation_table(dst)}
+        # ---- 090 pandol 기능 설정(DSN-27 가·나·다)
+        sc = screen(P[ps.PRSNT][3][0][1], NO)
+        area = [o for o in sc if o['area']]; ax, ay, aw, ah = ps.AREA
+        check(len(area) == 1 and (area[0]['x'], area[0]['y']) + area[0]['area'] == ps.AREA, f'090 스크롤 영역 {[(o["x"], o["y"], o["area"]) for o in area]}')
+        check(ah % ps.ROW_H == 0 and ah // ps.ROW_H == ps.VIEW_ROWS and ay >= 190 and ay + ah <= 650, f'090 영역 높이 {ah} = 줄 간격 {ps.ROW_H} x 정수, 아래 끝 {ay}')
+        rows = [o for o in sc if o['inside'] and o['op'] == 'create_text_overlay']; cbs = [o for o in sc if o['op'] == 'create_check_box_overlay']
+        check(len(rows) == len(cbs) == len(shown) and {p['y'] - q['y'] for p, q in zip(rows, rows[1:])} == {ps.ROW_H} and all(c['y'] == r['y'] + 4 for r, c in zip(rows, cbs)), '090 줄 간격')
+        # 처음 위치: 영역 위 끝 = 맨 위 줄 체크 상자의 위 끝(y + 4 + 22). 그 아래로 줄 간격마다 한 줄이라 영역 아래 끝에 걸치는 줄이 없다
+        top = max(c['y'] + 22 for c in cbs)
+        cut = [r['args'][0] for r, c in zip(rows, cbs) if top - (c['y'] + 22) < ah < top - min(r['y'] + 5, c['y'])]
+        check(not cut, f'090 처음 위치에서 영역 아래 끝에 걸쳐 잘리는 줄 {cut}')
+        lx = {r['x'] for r in rows}; cx = {c['x'] for c in cbs}; wmax = ps.TEXT_REAL * max(ps.text_w(t, 900) for t in shown)
+        mid = ax + (min(lx) - wmax + min(cx) + ps.CHECK_W) / 2 if len(lx) == len(cx) == 1 else None
+        check(mid is not None and abs(mid - 500) <= 1 and cx == {min(lx) + ps.CHECK_GAP}, f'090 체크 목록 묶음의 가운데 x {mid}(500이어야 한다), 라벨 끝 {lx}, 체크 상자 {cx}')
+        outer = [o for o in sc if not o['inside']]
+        title = [(o['x'], o['y'], o['args'][1]) for o in outer if o['args'][:1] == ['qstr_pf_title']]
+        plates = sorted((o['x'], o['y'], o['size'][0] // 50, o['size'][1] // 50) for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0] == 'mesh_white_plane')
+        icon = [(o['args'][0], o['x'], o['y'], o['size']) for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0].startswith('mesh_ic_')]
+        check(title == [(500, 690, '16')] and plates == [(36, 14, 928, 60), (50, 678, 900, 2)], f'090 제목 {title}, 틀 {plates}')
+        check(icon == ([('mesh_ic_checklist', 54, 682, (380, 380))] if 'mesh_ic_barracks' in NO['mesh'] else []) and 54 + 27 <= 500 - ps.text_w('pandol 기능 설정') / 2, f'090 제목 왼쪽 아이콘 {icon}')
+        done = [o for o in outer if o['op'] == 'create_game_button_overlay']
+        check(len(done) == 1 and (done[0]['x'], done[0]['y']) == (500, 24) and not zone_hit((431, 569, 22, 63)) and ay >= ZONE[3], '090 알림 구역 침범 없음')
+        # ---- 099 봉신 칭호 설정(DSN-25): 화면 구조는 vassal_checks, 여기서는 문구(번역 줄)와 다른 레코드 불변
+        vassal_checks('선택 목록', P[ps.VASSAL_PRSNT], PB[ps.VASSAL_PRSNT], NO)
+        check(log.get('vassal_title', {}).get('prsnt') == ps.VASSAL_PRSNT and sorted(log['ko_terms']['fixed']) == sorted(k for rows_ in ps.VASSAL_KO.values() for k in rows_), f"099 로그 {log.get('ko_terms')}")
+        check([r[0] for r in pf.presentation_table(out)][:len(PB)] == [r[0] for r in pf.presentation_table(dst)] and NO['qstr'][:len(NB['qstr'])] == NB['qstr'], '099 화면·문자열 레코드의 수와 순서가 그대로')
+        for f, rows_ in ps.VASSAL_KO.items():
+            got = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(out, 'languages', 'en', f), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
+            old = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(dst, 'languages', 'en', f), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
+            check(all(got.get(k) == v[1] and ps.font_ok(v[1]) for k, v in rows_.items()), f'099 번역 줄 {f}: {[(k, got.get(k)) for k in rows_ if got.get(k) != rows_[k][1]]}')
+            other = [k for k in old if k not in rows_ and got.get(k) != old[k]]
+            check(not other and all(old.get(k) == v[0] for k, v in rows_.items()), f'099 {f}: 표에 없는 줄이 바뀜 {other[:3]}')
+        words = [v[1] for rows_ in ps.VASSAL_KO.values() for v in rows_.values()]
+        check(words == ['{reg10?여성:남성} 봉신의 칭호를 무엇으로 하시겠습니까?', '봉신 칭호 설정', '지정한 칭호 사용', '문화권 기본 칭호 사용', '귀족 봉신들의 칭호를 설정한다.']
+              and not [w for w in words if '작위' in w or '호칭' in w], f'099 문구 {words}')
+        # 번역 줄이 예상과 다르면 중단한다(다시 쓴 화면이 그 문구에 기댄다)
+        bad_in = os.path.join(tmp, 'bad'); shutil.copytree(dst, bad_in); p_ = os.path.join(bad_in, 'languages', 'en', 'quick_strings.csv')
+        raw = open(p_, 'rb').read(); open(p_, 'wb').write(raw.replace('여성 봉신의 호칭을'.encode('utf-8'), '여성 봉신의 이름을'.encode('utf-8')))
+        try:
+            pf.port(pf.DEF_SRC, bad_in, os.path.join(tmp, 'bad_out'), selected, cat, layout=pf.load_layout(pf.DEF_LAYOUT)); check(False, '099: 번역 줄이 달라도 중단하지 않음')
+        except pi.PortError as e:
+            check('번역 줄이 예상과 다르다' in str(e), f'099: 중단 사유 {str(e)[:120]}')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def check_port(keys, cat, src_tab, NP, base_tab, NB):
     out = tempfile.mkdtemp(prefix='pf_test_')
     try:
@@ -138,6 +273,11 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
         import pf_settings
         skeys = [k for k in keys if not cat[k].get('no_setting')]
         for a, b in zip(out_tab['prsnt'][:len(base_tab['prsnt'])], base_tab['prsnt']):
+            if b[0] == pf_settings.VASSAL_PRSNT and pf_settings.VASSAL_FEATURE in keys:
+                # 선언된 예외(최종 검수 DSN-25): 봉신 칭호 설정 화면은 불러오기 트리거의 배치만 다시 쓴다. 머리와 이벤트 트리거는 그대로
+                check(a[:3] == b[:3] and len(a[3]) == len(b[3]) == 2 and a[3][1] == b[3][1] and a[3][0][0] == b[3][0][0] and a[3][0][1] != b[3][0][1],
+                      f'{keys}: {b[0]}이 불러오기 트리거 말고도 바뀜')
+                vassal_checks(keys, a, b, NO); continue
             if b[0] != pf_settings.HOOK_PRSNT or not skeys:     # 설정 없는 기능만이면 모드 옵션 화면도 그대로
                 check(a == b, f'{keys}: 기존 화면 {b[0]} 바뀜'); continue
             trig = []
@@ -649,6 +789,10 @@ def main():
         audit5_tests(cat, pf.read_select(pf.DEF_SELECT, cat))
         print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
         sys.exit(1 if fails else 0)
+    if '--design' in sys.argv:     # 디자인 수정 시험만
+        design_tests(cat, pf.read_select(pf.DEF_SELECT, cat))
+        print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
+        sys.exit(1 if fails else 0)
     if '--audit' in sys.argv:      # 최종 검수 시험만
         audit_tests(cat, pf.read_select(pf.DEF_SELECT, cat))
         print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
@@ -704,6 +848,7 @@ def main():
     t0_tests(cat, src_tab, NP, base_tab, NB)
     audit_tests(cat, selected)
     audit5_tests(cat, selected)
+    design_tests(cat, selected)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 
