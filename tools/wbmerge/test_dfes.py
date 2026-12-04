@@ -1632,7 +1632,18 @@ def screen(vm, d):
     check(vm.g('dfes_day') == 60 and [g.get(k, D.HEAL) for k in range(D.N)] == [1] * D.N and vm.tslots[(g.S, U.POP_SLOT)] == 0, '기본값 적용')
     show(SET)
     check(vm.overlays[slot(h)][2] == 1, '기본값 뒤의 일괄 보충 상자')
-    check(press(SET, 14) == [MAIN], '현황으로')
+    check(press(SET, 14) == [MAIN], '세력 목록으로')
+    # 최종 검수 DSN-21c: 085로 돌아가는 버튼 이름은 086·087 모두 '세력 목록으로', Esc 안내도 같은 낱말
+    T = dict(U.TEXTS)
+    check(T['btn_back'] == T['btn_list'] == '세력 목록으로' and T['esc_back'] == 'Esc: 목록으로', '복귀 버튼 이름 통일(DSN-21c)')
+    check(not [k for k, v in U.TEXTS if '현황으로' in v], "화면 문구에 '현황으로'가 남지 않는다(DSN-21c)")
+    qs = [x for x in read_lines(os.path.join(d, 'quick_strings.txt')) if x.startswith('qstr_dfes_')]
+    check(len(qs) == len(P.TEXTS) and not [x for x in qs if P.txt('현황으로') in x] and sum(x.endswith(' ' + P.txt('세력 목록으로')) for x in qs) == 2, "생성된 문구에도 없다(DSN-21c)")
+    # DSN-34: 상세 화면의 대기 모래시계(영웅·가신)와 회색 왕관(가신)은 같은 색 값으로 그린다
+    import inspect
+    src = inspect.getsource(U)
+    hg = [ln for ln in src.split(chr(10)) if "ic('hourglass', 68," in ln or "ic('hourglass', 514," in ln or ("ic('lord', 514, ':l22'" in ln and 'GREEN' not in ln)]
+    check(len(hg) == 3 and all(ln.rstrip().endswith('O.MUTED)],') or ln.rstrip().endswith('O.MUTED)])),') for ln in hg), '대기 모래시계와 회색 왕관의 색 값이 같다(DSN-34)')
     show(SET)
     press(SET, 15)
     check(vm.closed, '설정 닫기')
