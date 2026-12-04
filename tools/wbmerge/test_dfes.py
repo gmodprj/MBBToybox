@@ -1637,8 +1637,11 @@ def screen(vm, d):
     T = dict(U.TEXTS)
     check(T['btn_back'] == T['btn_list'] == '세력 목록으로' and T['esc_back'] == 'Esc: 목록으로', '복귀 버튼 이름 통일(DSN-21c)')
     check(not [k for k, v in U.TEXTS if '현황으로' in v], "화면 문구에 '현황으로'가 남지 않는다(DSN-21c)")
+    # 수정 지시서 7 DSN-63: 085의 안내 문구도 다른 안내처럼 -십시오
+    check(T['r_hint'] == '국왕, 가신, 목표와 보충 수정은 줄을 누르십시오' and not [k for k, v in U.TEXTS if '누르세요' in v], f"DSN-63 안내 문구의 어미 {T['r_hint']}")
     qs = [x for x in read_lines(os.path.join(d, 'quick_strings.txt')) if x.startswith('qstr_dfes_')]
     check(len(qs) == len(P.TEXTS) and not [x for x in qs if P.txt('현황으로') in x] and sum(x.endswith(' ' + P.txt('세력 목록으로')) for x in qs) == 2, "생성된 문구에도 없다(DSN-21c)")
+    check(not [x for x in qs if P.txt('누르세요') in x] and sum(x.endswith(' ' + P.txt('국왕, 가신, 목표와 보충 수정은 줄을 누르십시오')) for x in qs) == 1, '생성된 문구에도 누르세요가 없다(DSN-63)')
     # DSN-34: 세력 상세의 처지 아이콘. 대기 모래시계(영웅 칸 x 68, 가신 칸 x 514)는 가는 선 그림이라 한 단계 짙은 색(U.THIN_MUTED)으로,
     # 같은 칸의 면이 채워진 흐린 아이콘(해골, 기사, 왕관)은 O.MUTED 그대로 그린다. 생성된 화면의 연산에서 읽는다
     mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(os.path.join(d, 'meshes.txt')) if x.startswith('mesh_'))}
