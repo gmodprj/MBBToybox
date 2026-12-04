@@ -253,6 +253,18 @@ DSN-53 (나)와 DSN-60은 고치지 않았으므로 검사를 넣지 않았다.
 - 글 여백은 시험의 글 폭 계산(한글 17, 빈칸 12, 그 밖 10에 높이 / 38을 곱한 값)으로 잰 것이다. 게임 글꼴의 실제 폭과는 다를 수 있다.
 - 091의 걸쳐 잘림은 처음 위치(스크롤하지 않은 상태)에서만 검사한다. 스크롤한 위치에서는 줄이 영역 끝에 걸칠 수 있고, 이것은 앞 판(높이 442)에서도 같다.
 
+## 7. 추가 작업 (Task 7-B)
+
+2026-12-05, 같은 브랜치에서 이어서 했다. 시험의 기대값 한 줄만 고쳤다. 생성기는 고치지 않았고 다시 빌드하지 않았다(마지막 통과 빌드는 그대로 `build\fin6a`).
+
+| 구분 | 내용 |
+| --- | --- |
+| 실패 | 전체 시험에서 `test_ui_icons.py` 1건(`build\fin6a\logs\ui_icons.log`): `prsnt_pctf_editor: 빠진 아이콘 ['edit']` |
+| 원인 | DSN-55가 068(`prsnt_pctf_editor`)의 `병종 편집` 버튼 아이콘을 `edit` → `workshop`으로 바꿨는데(`tools/pctf/pctf_screens.py` 773줄 `k.icon('workshop', 754, 216, 32)`), 이 시험의 기대표가 옛 값이었다. 지시서 7의 시험 목록에 이 시험이 없어 1-1에서 돌리지 않았다 |
+| 고친 줄 | `tools/wbmerge/test_ui_icons.py` 17줄(앞 16줄): `'prsnt_pctf_editor': 'add link unlink root edit remove check save'` → `'… root workshop remove check save'`. 바로 위 16줄에 까닭을 적은 주석 한 줄을 더했다. 다른 화면의 기대값은 그대로다 |
+| 다시 돌린 결과 | `py -I -X utf8 tools/wbmerge/test_ui_icons.py "E:\Toybox's\MBB Toybox\build\fin6a\module"` 통과: 화면 59개, 쓴 그림 76/76, 안 쓴 것 없음. 다른 실패는 없다 |
+| 커밋 | 이 절을 담은 커밋 하나(시험 + 보고서). `fix/final-audit-7`에만 있다 |
+
 ## 출처
 
 - `docs/final/11_fix/FIX_ORDER_7.md`(수정 지시서 7)
