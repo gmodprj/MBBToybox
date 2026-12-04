@@ -206,6 +206,13 @@ def ui_tests(out):
         check((ov(R + 9) != -1) == (r < 2), '모집 버튼')
     vm.s('omcs_rc_rank', 1); load(K.RECRUIT); bx = TO.boxes(vm); nb = [b for b in bx if b[0].startswith('글자 상자')]; sb = [b for b in bx if b[0] == '바꾸기' and b[3] > 500]
     check(len(nb) == 1 and len(sb) == 1 and sb[0][2] == nb[0][2] == 806, f'DSN-35 성별 바꾸기 버튼의 오른쪽 끝 = 이름 입력칸의 오른쪽 끝 {sb} {nb}')
+    # 수정 지시서 3 DSN-35(추가 작업 D): 계급 목록의 바탕은 아래 설명 상자와 같은 좌우 끝(50~484). 줄 5개(메시 폭 355 고정)와 그 글자는 바탕 가운데
+    mb = TO.mesh_boxes(vm); well = [b for b in mb if b[0].startswith('목록 바탕')]; dc = [b for b in mb if b[0].startswith('판 (50, 182, ') and b[4] - b[3] > 100]; rws = [b for b in bx if b[0] == TO.IMG and b[2] - b[1] == 355]
+    check(len(well) == 1 and len(dc) == 1 and (dc[0][1], dc[0][2]) == (50, 484) and abs(well[0][1] - dc[0][1]) <= 2 and abs(well[0][2] - dc[0][2]) <= 2, f'DSN-35 계급 목록 바탕의 좌우 끝 = 설명 상자의 좌우 끝 {well} {dc}')
+    check(len(rws) == 5 and len({(b[1], b[2]) for b in rws}) == 1 and well and abs((rws[0][1] - well[0][1]) - (well[0][2] - rws[0][2])) <= 2, f'DSN-35 계급 줄은 바탕 가운데 {rws[:1]} {well}')
+    lab = [(t_[1] + t_[2]) / 2 for r_ in rws for t_ in bx if t_[0] != TO.IMG and TO.label_in(r_, t_)]
+    check(len(lab) == 5 and rws and all(abs(c_ - (rws[0][1] + rws[0][2]) / 2) <= 1 for c_ in lab), f'DSN-35 계급 줄의 글자는 줄 가운데 {lab}')
+    check(min(b[1] for b in mb if b[0].startswith('판 (500, 152, ')) - well[0][2] == 16, f'DSN-35 오른쪽 패널과의 간격은 설명 상자와 같다 {well}')
     i = vm.g('omcs_rc_slot'); typed(K.RECRUIT, R + 5, '새 이름'); check(vm.tnames[w.c0 + i] == '새 이름' and vm.g('omcs_rc_name') == -1, '이름 상자'); typed(K.RECRUIT, R + 5, ''); check(vm.tnames[w.c0 + i] == '새 이름' and vm.overlays[ov(R + 11)][1] == '쓸 수 없는 이름입니다.' and vm.overlays[ov(R + 5)][1] == '새 이름', '빈 이름 거부')
     s0 = vm.g('omcs_rc_sex'); click(K.RECRUIT, R + 6); check(vm.g('omcs_rc_sex') == 1 - s0 and vm.ttype[w.c0 + i] == 1 - s0 and vm.opened == [K.RECRUIT], '성별 바꾸기')
     load(K.RECRUIT); typed(K.RECRUIT, R + 5, '가나'); click(K.RECRUIT, R + 8); check(vm.tnames[w.c0 + i] == '가나', '얼굴만 다시'); load(K.RECRUIT); check(vm.tnames[w.c0 + i] == '가나', '화면을 다시 열어도 이름 유지')

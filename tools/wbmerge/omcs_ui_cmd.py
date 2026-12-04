@@ -88,12 +88,13 @@ def presentations(mesh, place, text, keep, sk, hq):
     # ---- 모집
     me = f'start_presentation {RECRUIT}'
     val = lambda reg, f: [x for i in range(len(C.RANKS)) for x in ('try_begin', f'eq omcs_rc_rank {i}', f'assign {reg} omcs_c_r{i}_{f}', 'end_try')]  # noqa: E731
+    rc_x = 50 + (434 - O.ROW_WIDTHS['s']) // 2      # DSN-35(추가 작업 D): 계급 목록의 바탕은 아래 설명 상자와 같은 좌우 끝(50~484), 줄(메시 폭 355 고정)은 그 가운데(왼쪽 끝 89)
     ld = [*head, *reset([UR + k for k in range(14)] + [ok_s, cancel_s]), 'call_script omcs_rc_prep',
           *O.frame(mesh, place, 'recruit', foot=True), *text('omcs_rc_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 omcs_budget', *text('omcs_bg_now', 60, 646),
           'call_script omcs_rc_find omcs_rc_rank', f'assign reg2 {C.N_CMD}', *text('omcs_rc_free', 560, 646),
           'try_begin', 'eq oso_confirm 0',
-          *O.card(mesh, place, 50, 182, 434, 230), *O.card(mesh, place, 500, 152, 450, 474), *O.list_well(mesh, place, 's', 588, len(C.RANKS), 40),
-          *[x for i in range(len(C.RANKS)) for x in (f'str_store_string 1 qstr_oso_rank_{i}', f'assign reg1 omcs_c_r{i}_cost', 'try_begin', 'eq oso_ch_mfree 1', 'assign reg1 0', 'end_try', *row('omcs_rc_row', 's', 588 - 40 * i, UR + i, [f'eq omcs_rc_rank {i}']))],
+          *O.card(mesh, place, 50, 182, 434, 230), *O.card(mesh, place, 500, 152, 450, 474), *O.list_well(mesh, place, 's', 588, len(C.RANKS), 40, x=50 + O.WELL_PAD[0], w=434 - O.WELL_PAD[0] - O.WELL_PAD[1]),
+          *[x for i in range(len(C.RANKS)) for x in (f'str_store_string 1 qstr_oso_rank_{i}', f'assign reg1 omcs_c_r{i}_cost', 'try_begin', 'eq oso_ch_mfree 1', 'assign reg1 0', 'end_try', *row('omcs_rc_row', 's', 588 - 40 * i, UR + i, [f'eq omcs_rc_rank {i}'], rc_x))],
           *val('reg1', 'base'), *val(':l1', 'extra'), 'val_mul :l1 reg1', 'store_div reg2 :l1 100', *text('omcs_rc_d1', 62, 384), *val('reg1', 'elite'), *val('reg2', 'level'), *text('omcs_rc_d2', 62, 356),
           'call_script omcs_rank_wage omcs_rc_rank', 'assign reg1 reg0', *text('omcs_rc_d3', 62, 328), *val('reg1', 'equip'), 'try_begin', 'gt reg1 0', *text('omcs_rc_d4', 62, 300), ELSE, *text('omcs_rc_d4n', 62, 300), 'end_try',
           'store_add reg1 omcs_rc_rank 1', *text('omcs_rc_d5', 62, 272),
