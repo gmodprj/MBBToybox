@@ -4,6 +4,7 @@
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
 사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes]
+-NoOverlay와 -NoTweaks는 지금 지원하지 않는다: 주면 빌드를 시작하기 전에 오류로 끝난다(14단계 고정 수정의 기준선이 두 단계가 든 빌드다).
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
 9단계에서 PCTF 생성기(tools\pctf\core_patch.py)를 적용한다. -NoPctf는 9단계를 건너뛴다(PCTF 미적용 원본이 필요할 때).
 10단계에서 tools\wbmerge\features_selected.txt에 적은 pandol 기능을 이식한다(비어 있으면 그대로).
@@ -19,6 +20,8 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 #>
 param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes)
 $ErrorActionPreference = 'Stop'
+# 14단계(latefix.py)의 기준선은 오버레이와 Pendor Tweaks가 든 빌드다. 두 단계를 빼면 14단계에서 뜻 모를 중단이 나므로 아무것도 만들기 전에 멈춘다(수정 지시서 5 BLD-C02)
+if ($NoOverlay -or $NoTweaks) { throw '중단: 이 스위치는 14단계(후기 고정 수정)의 기준선 때문에 지원하지 않는다 (-NoOverlay, -NoTweaks)' }
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $buildRoot = Join-Path $repoRoot 'build'
 $dlRoot = Join-Path $repoRoot 'download'
