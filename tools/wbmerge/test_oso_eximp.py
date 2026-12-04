@@ -228,6 +228,10 @@ def screen_tests(out, files):
     fsz = {t[:5]: vm.ovsize.get(k) for k, (kind, t, _) in vm.overlays.items() if kind == 'create_text_overlay' and t and TO.re.match(r'파일 \d: ', t)}
     filled = [k for k, (kind, t, _) in vm.overlays.items() if t and TO.re.match(r'파일 \d: \d+일, ', t)]
     check(len(fsz) == EI.EI_FILES and filled and '파일 3: (빈 자리)' in tx and len(set(fsz.values())) == 1, f'DSN-31 파일 줄의 글자 크기가 같다(채워진 줄 {len(filled)}개) {fsz}')
+    # 수정 지시서 7 DSN-46: 빈 파일 줄은 고르지 않은 상태에서 흐린 색(프리셋 목록·설정 파일의 빈 자리와 같다). 채워진 줄은 기본색, 고른 줄은 고른 색
+    fc = {t[:5]: vm.ovcol.get(k) for k, (kind, t, _) in vm.overlays.items() if kind == 'create_text_overlay' and t and TO.re.match(r'파일 \d: ', t)}
+    emp = {t[:5] for t in tx if TO.re.fullmatch(r'파일 \d: \(빈 자리\)', t)}
+    check('파일 3:' in emp and fc.get('파일 1:') == O.ROW_SEL and all(fc[k] == (O.MUTED if k in emp else None) for k in fc if k != '파일 1:'), f'DSN-46 빈 파일 줄의 색(파일 1 고름) {fc}, 빈 줄 {sorted(emp)}')
     long_ = TO.oso_strings(out)['ei_f_ok']
     for a_, b_ in (('{reg1}', '3'), ('{reg2}', '9999'), ('{s1}', '광휘의 십자가 기사단'), ('{reg3}', '9999'), ('{reg4}', '99999'), ('{reg5}', '9999999999')):
         long_ = long_.replace(a_, b_)
@@ -239,6 +243,7 @@ def screen_tests(out, files):
     # 파일 고르기·체크·전체
     vm.ops(P[2], ov(2)); check(slot(vm, EI.EI_FILE) == 3 and vm.opened[-1] == O.EIMP, '파일 3 고르기')
     tx = load(); check('3번 파일이 비어 있습니다. 먼저 내보내기를 하십시오.' in tx, '빈 파일 사유')
+    check(TO.text_color(vm, '파일 3: (빈 자리)') == [O.ROW_SEL], f'DSN-46 고른 빈 파일 줄은 고른 색 그대로 {TO.text_color(vm, "파일 3: (빈 자리)")}')
     vm.ops(P[2], ov(0)); load()
     vm.ops(P[2], ov(12), 0); check(slot(vm, EI.EI_MASK) == 11, '주둔군 끄기')
     vm.ops(P[2], ov(12), 1); check(slot(vm, EI.EI_MASK) == 15, '주둔군 켜기')

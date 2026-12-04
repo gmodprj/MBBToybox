@@ -324,20 +324,42 @@ def screen_tests(out):
     def zone(what):
         h = TO.zone_hits(vm); check(not h, f'{what}: 알림 구역 침범 {h[:3]}'); x_ = TO.overlaps(vm); check(not x_, f'{what}: 겹침 {x_[:3]}')
     pos = lambda t: [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] == t]  # noqa: E731
-    tb = lambda x_: (x_ + 96 // 2, 606 + 13 - O.TB_H // 2)  # noqa: E731  작은 버튼(tbutton x, y = 왼쪽 끝, 글자 줄)의 오버레이 자리
+    PY = 608      # 수정 지시서 7 DSN-48: 쪽 줄을 2 올렸다(앞 606). 버튼 아래 끝(PY - 5)과 목록 판 위 끝(598) 사이 5
+    tb = lambda x_: (x_ + 96 // 2, PY + 13 - O.TB_H // 2)  # noqa: E731  작은 버튼(tbutton x, y = 왼쪽 끝, 글자 줄)의 오버레이 자리
+    bad48, bad49 = [], []
+
+    def page_gap(what):
+        """DSN-48: 왼쪽 목록 위 쪽 버튼(이전·다음)의 아래 끝과 목록 판 위 끝 사이 5 이상, 버튼 위 끝과 그 위의 글·입력칸 사이는 올리기 전과 같은 2 이상."""
+        bx = TO.boxes(vm); pb = [b for b in bx if b[0] in ('이전', '다음') and b[2] <= 440]; well = [b for b in TO.mesh_boxes(vm) if b[0].startswith('목록 바탕') and b[2] <= 440]
+        up = [b for b in bx if b not in pb and any(b[3] > p[3] + 10 and b[1] < p[2] and p[1] < b[2] for p in pb)]
+        g1 = min(b[3] for b in pb) - max(b[4] for b in well) if pb and well else None; g2 = min((b[3] for b in up), default=999) - max((p[4] for p in pb), default=0)
+        if g1 is None or g1 < 5 or g2 < 2:
+            bad48.append((what, g1, g2, [(b[0], b[3], b[4]) for b in pb], [(b[0], b[3]) for b in up][:2]))
     for kind in (1, 2):
         for mode in (0, 1):
             vm.run('oso_ps_open', kind, mode, 0)
             for pg in (0, 1):
                 vm.tslots[(E, PS.PAGE)] = pg; tx = load(L); zone(f'DSN-01 목록 종류 {kind} 모드 {mode} {pg + 1}쪽')
-                check(pos(f'{pg + 1}/2쪽') == [(237, 606)] and pos('이전' if pg else '다음') == [tb(60 if pg else 319)], f'DSN-01 목록 쪽 줄 자리 {kind} {mode} {pg}: {tx[:8]}')
+                check(pos(f'{pg + 1}/2쪽') == [(237, PY)] and pos('이전' if pg else '다음') == [tb(60 if pg else 319)], f'DSN-01 목록 쪽 줄 자리 {kind} {mode} {pg}: {tx[:8]}')
+                page_gap(f'목록 종류 {kind} 모드 {mode} {pg + 1}쪽')
         vm.s('oso_ch_preset', 1); vm.run('oso_ps_edit', kind, 7)      # 치트 후보(모든 병종)라 왼쪽 쪽 줄에 이전·다음이 함께 보인다
         put(vm, E, PS.COMP, [(pk + i, 3) for i in range(PS.NR)])       # 구성 20종: 오른쪽도 2쪽
         for cp, rp in ((0, 0), (1, 0), (1, 1)):
             vm.tslots[(E, PS.CPAGE)] = cp; vm.tslots[(E, PS.RPAGE)] = rp; tx = load(ED); zone(f'DSN-01 구성 종류 {kind} 후보 {cp + 1}쪽 구성 {rp + 1}쪽')
             tot = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and str(o_[1]).startswith('총 ')]
             check((pos('이전').count(tb(60)), pos('다음').count(tb(319))) == (int(cp > 0), 1) and tot == [(640, 604)], f'DSN-01 구성 쪽 줄·총 인원 자리 {kind} {cp} {rp}: {pos("이전")} {pos("다음")} {tot}')
+            page_gap(f'구성 종류 {kind} 후보 {cp + 1}쪽 구성 {rp + 1}쪽')
+            # 수정 지시서 7 DSN-49: 구성 머리 줄의 두 글(구성 n/20종, 총 n/m명)은 같은 크기. 오른쪽 쪽 표시는 구성 상자(456~950)의 가로 가운데(차이 2 이하), 이전·다음은 그 좌우 같은 거리
+            card_ = [b for b in TO.mesh_boxes(vm) if b[0].startswith('판 (456, 136, ')]; cx = (card_[0][1] + card_[0][2]) / 2 if card_ else None
+            sz_ = {t_[:1]: vm.ovsize.get(k) for k, (kd, t_, _) in vm.overlays.items() if kd == 'create_text_overlay' and t_ and re.fullmatch(r'구성 \d+/\d+종|총 \d+/\d+명', t_)}
+            rpg = [vm.ovpos[k][0] for k, (kd, t_, _) in vm.overlays.items() if kd == 'create_text_overlay' and t_ and re.fullmatch(r'\d+/\d+쪽', t_) and vm.ovpos[k][0] > 456 and vm.ovflag[k] & O.TF_CENTER]
+            rb_ = {b[0]: (b[1] + b[2]) / 2 for b in TO.boxes(vm) if b[0] in ('이전', '다음') and b[1] >= 456}
+            if not (len(sz_) == 2 and len(set(sz_.values())) == 1 and cx is not None and len(rpg) == 1 and abs(rpg[0] - cx) <= 2 and rb_
+                    and all(abs(abs(x_ - cx) - 122) <= 2 and (x_ < cx) == (t_ == '이전') for t_, x_ in rb_.items())):
+                bad49.append((kind, cp, rp, sz_, rpg, rb_, cx))
         vm.s('oso_ch_preset', 0)
+    check(not bad48, f'DSN-48 쪽 버튼과 목록 판 사이 5 이상, 위의 글과 2 이상: 어긋난 상태 {len(bad48)}개 {bad48[:2]}')
+    check(not bad49, f'DSN-49 구성 머리 줄의 글 크기, 오른쪽 쪽 줄의 가운데: 어긋난 상태 {len(bad49)}개 {bad49[:1]}')
     # DSN-10 구성 화면: 오른쪽 구성 상자(456, 136, 494 x 438 → 위 경계 574) 첫 줄의 빼기 버튼·숫자 상자가 위 경계에서 6 이상, 마지막 줄은 상자 안이고 쪽 줄(y 150) 위
     for kind in (1, 2):
         vm.run('oso_ps_edit', kind, 7); put(vm, E, PS.COMP, [(pk + i, 3) for i in range(PS.NR)]); vm.tslots[(E, PS.RPAGE)] = 0; load(ED); bx = TO.boxes(vm)

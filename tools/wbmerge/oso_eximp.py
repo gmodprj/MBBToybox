@@ -343,7 +343,7 @@ def ei_presentation(mesh, text, place):
                f'troop_get_slot reg5 {S2} {hslot(n, "f1")}', f'troop_get_slot :l36 {S2} {hslot(n, "f2")}', 'val_add reg5 :l36', f'assign reg1 {n}',
                *row('ei_f_ok', 'l', y, n - 1, sel),      # DSN-31(추가 작업 C): 빈 줄과 같은 글자 크기(가장 긴 경우도 줄 안에 든다. 시험이 폭을 본다)
                ELSE, 'eq :l33 2', *row('ei_f_bad', 'l', y, n - 1, sel), ELSE, 'eq :l33 3', *row('ei_f_new', 'l', y, n - 1, sel),
-               ELSE, *row('ei_f_none', 'l', y, n - 1, sel), 'end_try']
+               ELSE, *row('ei_f_none', 'l', y, n - 1, sel), 'try_begin', f'!eq :l30 {n}', *color(MUTED), 'end_try', 'end_try']      # 수정 지시서 7 DSN-46: 빈 파일 줄은 흐린 색(고른 줄은 고른 색 그대로)
     ld += [*text('ei_cats', 70, 400)]
     for k, (c, _) in enumerate(CATS_EI):
         ld += [f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(cx[k] + 40, 404), *keep2(10 + k),

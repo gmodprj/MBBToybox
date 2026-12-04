@@ -42,11 +42,12 @@ def cfg_presentation(P, mesh, text, place, keep, ic='stats'):
         ld += ['end_try']
     ld += ['try_begin', 'gt :l0 0', *tbutton('cfg_prev', 60, 646, sl(20), 104), 'end_try',
            'try_begin', f'!ge :l0 {n - 1}', *tbutton('cfg_next', 836, 646, sl(21), 104), 'end_try',
-           # DSN-28: 기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 알림 구역 오른쪽(x 370~). 14줄(y 192까지)이 구역 위에 든다
+           # DSN-28: 기본값 두 버튼은 하단 바, 안내문은 알림 구역 오른쪽(x 370~). 14줄(y 192까지)이 구역 위에 든다
+           # 수정 지시서 7 DSN-50: 닫는 버튼(완료)이 맨 오른쪽. 이 쪽 기본값(260), 모두 기본값(500), 완료(740). 붉은 아이콘은 자기 버튼 왼쪽
            *icon(mesh, place, 'reset', 138, 27, 36, RED), *gbutton('cfg_def_page', 260, 24, sl(22), 190, 42), *danger,      # DSN-19: 이 쪽 기본값도 값을 되돌리는 위험 버튼(모두 기본값과 같은 색)
-           *icon(mesh, place, 'clear', 618, 27, 36, RED), *gbutton('cfg_def_all', 740, 24, sl(23), 190, 42), *danger,
+           *icon(mesh, place, 'clear', 378, 27, 36, RED), *gbutton('cfg_def_all', 500, 24, sl(23), 190, 42), *danger,
            *text('cfg_note', NOTE_X, 140), *size(920), *color(MUTED),
-           *gbutton('set_done', 500, 24, sl(24), 190, 42),
+           *gbutton('set_done', 740, 24, sl(24), 190, 42),
            # P19(R18) 기본값 확인 패널: 14 이 쪽, 15 모두. 떠 있는 동안 본문(숫자 상자 포함)을 만들지 않는다
            ELSE, 'eq oso_confirm 14', *panel(ptext('cfg_cf_page')), ELSE, 'eq oso_confirm 15', *panel([f'assign reg1 {n}', *ptext('cfg_cf_all'), *color(RED)]), 'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {SETTINGS}', 'end_try', 'end_try']
@@ -151,7 +152,10 @@ def p4_presentation(cfg, mesh, text, place, keep):
           *on(sl(7), [f'troop_set_slot {STORE} {EXCHANGE_REQ_SLOT} 1', f'jump_to_menu {MENU}', 'presentation_set_duration 0']),
           *on(sl(8), [f'start_presentation {HQ}']),
           ELSE,
-          *on(ok_s, [*pickd, 'call_script oso_dismiss :l20 :l23', 'assign oso_confirm 0', me]),
+          # 수정 지시서 7 DSN-45: 해산은 스택을 통째로 빼고 남은 인원을 다시 넣어 그 병종이 맨 뒤로 간다. 정렬 표시(1~3)가 남아 있으면 그 기준으로 다시 정렬해 순서와 표시를 맞춘다
+          *on(ok_s, [*pickd, 'call_script oso_dismiss :l20 :l23',
+                     f'troop_get_slot :l3 {STORE} {GS_SORT_SLOT}', 'try_begin', 'is_between :l3 1 4', 'val_sub :l3 1', 'call_script oso_sort_garrison :l3', 'end_try',
+                     'assign oso_confirm 0', me]),
           *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     return load, run, ev
 
@@ -312,7 +316,7 @@ def p8_presentation(cfg, mesh, text, place, keep):
                'end_try',
                *text('pt_row_top', 70, y + 12), *size(940),
                *text('pt_row_st', 70, y - 14), *size(880), *color(MUTED),
-               'try_begin', 'gt :l6 0', *icon(mesh, place, 'home', 684, y - 4, 32), *tbutton('pt_return', 714, y - 1, sl(1 + k), 88), *color(0xA01818), 'end_try',      # DSN-33: 귀환도 병력이 사라지는 동작
+               'try_begin', 'gt :l6 0', *icon(mesh, place, 'home', 684, y - 4, 32, RED), *tbutton('pt_return', 714, y - 1, sl(1 + k), 88), *color(0xA01818), 'end_try',      # DSN-33: 귀환도 병력이 사라지는 동작. 수정 지시서 7 DSN-44: 아이콘도 붉은색
                *tbutton('pt_disband', 848, y - 1, sl(4 + k), 88), *color(0xA01818), 'end_try']
     ld += [*text('pt_note', 70, 258), *size(940), *color(MUTED), *gbutton('to_hq', 500, 24, sl(10), 190, 42),
            ELSE, 'eq oso_confirm 9',
@@ -383,8 +387,9 @@ def p11_presentation(cfg, mesh, text, place, keep):
               ELSE, f'eq :l35 {ST_WAIT}', *text(q('_wait'), x, y, fl),
               ELSE, f'eq :l35 {ST_UNPAID}', *text(q('_unpaid'), x, y, fl),
               ELSE, *text(q('_base'), x, y, fl), 'end_try',
-              ELSE, f'gt :l58 {k}', *text(q('_empty'), x, y, fl),
-              ELSE, *text(q('_locked'), x, y, fl), 'end_try', *size(sz)]
+              # 수정 지시서 7 DSN-46: 칸의 짧은 글 (빈 자리)·잠김은 흐린 색(고른 칸은 부르는 쪽이 뒤에서 고른 색으로 덮는다). 아래 상세 줄(op_row_*)은 그대로
+              ELSE, f'gt :l58 {k}', *text(q('_empty'), x, y, fl), *(color(MUTED) if short else []),
+              ELSE, *text(q('_locked'), x, y, fl), *(color(MUTED) if short else []), 'end_try', *size(sz)]
         return o
     ld = [*head('op_title'), *reset([sl(k) for k in range(0, 21)] + [tile(k) for k in range(OP_MAX)] + [sl(OP_TILE + OP_MAX), ok_s, cancel_s]), *selb, 'call_script oso_op_defaults :l30',
           # P19(R9): 정지 중에는 허용 수가 0이므로 머리 줄과 빈 칸은 지휘부 등급 기준(:l58), 편성 버튼만 허용 수(:l32)
@@ -396,7 +401,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
           *rule(mesh, place, 70, 442, 860),
           *rule(mesh, place, 70, 242, 860),
           *icon(mesh, place, 'force', 770, 401, 32),
-          *[x for m, ic in enumerate(('compass', 'attack', 'defend', 'follow', 'move')) for x in icon(mesh, place, ic, 114 + 166 * m, 324, 30)],
+          *[x for m, ic in enumerate(('compass', 'attack', 'defend', 'follow', 'move')) for x in icon(mesh, place, ic, 114 + 166 * m, 328, 30)],      # 수정 지시서 7 DSN-47: 임무 줄과 함께 4 위로
           'try_begin', '!eq oso_suspended 0', *text('op_susp', 460, 640), red, 'end_try']
     # OSO_23(A132) 순찰대 칸 5 x 2: 칸 글은 짧은 상태, 고른 순찰대의 자세한 상태는 카드 첫 줄
     for k in range(OP_MAX):
@@ -413,9 +418,10 @@ def p11_presentation(cfg, mesh, text, place, keep):
            *tbutton('op_roster', 800, 404, sl(3), 130), *tbutton('op_preset', 624, 404, sl(OP_TILE + OP_MAX), 130),      # OSO_23 프리셋 고르기
            *text('op_ret', 70, 365), 'create_number_box_overlay reg20 0 101', *place(348, 365), *keep(sl(5)), *f_(F_RET, ':l40'), 'overlay_set_val reg20 :l40',
            *text('op_radius', 504, 365), 'create_number_box_overlay reg20 1 51', *place(620, 365), *keep(sl(6)), *f_(F_RADIUS, ':l40'), 'overlay_set_val reg20 :l40',
-           *text('op_mission', 70, 326), *size(920), *f_(F_MISSION, ':l41')]
+           # 수정 지시서 7 DSN-47: 임무 줄(라벨·버튼·아이콘)을 4 올렸다(앞 y 326). 버튼 아래 끝 325와 아래 줄 고르기 버튼의 위 끝 319 사이 6
+           *text('op_mission', 70, 330), *size(920), *f_(F_MISSION, ':l41')]
     for m in range(5):
-        ld += [*tbutton(f'op_m{m}', 140 + 166 * m, 326, sl(7 + m if m < 4 else 17), 128), 'try_begin', f'eq :l41 {m}', red, 'end_try']
+        ld += [*tbutton(f'op_m{m}', 140 + 166 * m, 330, sl(7 + m if m < 4 else 17), 128), 'try_begin', f'eq :l41 {m}', red, 'end_try']
     ld += [*f_(F_ANCHOR, ':l42'), 'str_store_string 3 qstr_oso_op_fac_none', 'try_begin', 'gt :l42 0', 'str_store_party_name 3 :l42', 'end_try',
            'try_begin', 'eq :l41 4', *f_(F_XC, ':l42'), 'try_begin', 'gt :l42 0', 'str_store_party_name 3 :l42', 'end_try',
            *f_(F_XDAYS, ':l53'), 'assign reg1 :l53', *f_(F_XEND, ':l54'), 'try_begin', 'gt :l54 0', 'store_current_hours :l55', 'val_sub :l54 :l55', 'val_add :l54 23', 'val_div :l54 24', 'val_max :l54 0',
@@ -583,7 +589,8 @@ def p5_presentation(cfg, mesh, text, place, keep):
             ELSE, *text('fc_why_req', dx, 248), *color(RED), 'end_try',
             ELSE, '!ge oso_funds :l12', *text('fc_why_funds', dx, 248), *color(RED),
             ELSE, *icon(mesh, place, 'workshop', dx, by + 4, 36), *gbutton('fc_build', dx + 126, by, sl(10), 184, 44), 'end_try',
-            'try_begin', 'gt oso_build_fac 0', *icon(mesh, place, 'cancel', dx + 232, by + 4, 36), *gbutton('fc_cancel', dx + 358, by, sl(11), 184, 44), *color(0xA01818), 'end_try',
+            # 수정 지시서 7 DSN-43: 공사 중에는 건설 버튼이 그려지지 않는다(위 사유 분기의 fc_why_max·fc_why_busy가 먼저 걸린다). 공사 취소는 건설과 같은 자리, 아이콘도 붉은색
+            'try_begin', 'gt oso_build_fac 0', *icon(mesh, place, 'cancel', dx, by + 4, 36, RED), *gbutton('fc_cancel', dx + 126, by, sl(11), 184, 44), *color(0xA01818), 'end_try',
             *gbutton('to_hq', 500, 24, sl(12), 190, 42),
             ELSE, 'eq oso_confirm 7',
             *panel(['call_script oso_fac_info oso_fc_sel', 'assign :l20 reg0', 'val_add :l20 1', 'assign :l21 reg2', 'assign :l22 reg3',

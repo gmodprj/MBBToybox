@@ -283,7 +283,7 @@ def ui_tests(out):
         t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/10쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
         # 수정 지시서 3 DSN-28: OSO 수치 설정과 같은 배치(기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 알림 구역 오른쪽)
         sym, fb = TO.foot_sym(vm); nt = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and o_[1].startswith('바꾼 값은')]
-        check(sym and [b[0] for b in fb] == ['이 쪽 기본값', '완료', '모두 기본값'] and not TO.zone_hits(vm) and nt == [(O.NOTE_X, 140)], f'DSN-28 군사 지휘 수치 설정 {pg + 1}쪽: 하단 바 {fb}, 안내 {nt}, 구역 {TO.zone_hits(vm)[:2]}')
+        check(sym and [(b[0], (b[1] + b[2]) / 2) for b in fb] == [('이 쪽 기본값', 260), ('모두 기본값', 500), ('완료', 740)] and not TO.zone_hits(vm) and nt == [(O.NOTE_X, 140)], f'DSN-28 군사 지휘 수치 설정 {pg + 1}쪽: 하단 바 {fb}, 안내 {nt}, 구역 {TO.zone_hits(vm)[:2]}')
         vm.ops(S[U.CONFIG][2], ov(O.CFG_UI), 33); check(vm.g(f'omcs_c_r{pg}_base') == 33 and vm.files['omcsconfig'][f'r{pg} base'] == 33, '설정 값 저장')
         if pg < 4:
             vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 21))

@@ -300,7 +300,8 @@ def presentations(mesh, text, place):
     def code_color(j):
         return [f'store_add :l60 {j} {SRC}', f'troop_get_slot :l60 {E} :l60', *[x for c, col in CODE_COLORS for x in ('try_begin', f'eq :l60 {c}', f'overlay_set_color reg20 {col}', 'end_try')]]
 
-    PAGE_Y = 606        # DSN-01: 왼쪽 목록의 쪽 줄(이전·쪽·다음)은 목록 바탕 위 머리줄. 알림 구역(x 20~360, y 85~190) 밖
+    PAGE_Y = 608        # DSN-01: 왼쪽 목록의 쪽 줄(이전·쪽·다음)은 목록 바탕 위 머리줄. 알림 구역(x 20~360, y 85~190) 밖
+    HEAD_Y = 642        # 수정 지시서 7 DSN-48: 쪽 줄을 2 올려(앞 606) 버튼 아래 끝(603)과 목록 판 위 끝(598) 사이 5. 그 위 머리 줄(자금·후보·이름, 입력칸은 HEAD_Y - 1)도 같은 만큼 올려(앞 640) 버튼 위 끝(639)과의 사이를 그대로 둔다
     clear = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *[f'troop_set_slot {E} {k} -1' for k in range(80)], *s(ok_s, -1), *s(cancel_s, -1)]
     # ---- 목록
     me = f'start_presentation {PRESETS}'
@@ -310,7 +311,7 @@ def presentations(mesh, text, place):
                            'try_begin', 'str_is_empty 1', f'store_add reg1 {idx} 1', 'str_store_string 1 qstr_oso_ps_auto', 'end_try']
     ld = [*clear, *st, *troop_of(':l30', ':l35'), *frame(mesh, place, 'preset', foot=True),
           'try_begin', 'eq :l30 2', *text('ps_t2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('ps_t1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
-          'try_begin', 'eq :l30 2', 'call_script oso_ps_ext 3', 'assign reg1 reg0', *text('ps_budget', 60, 640), ELSE, 'assign reg1 oso_funds', *text('hq_funds', 60, 640), 'end_try',
+          'try_begin', 'eq :l30 2', 'call_script oso_ps_ext 3', 'assign reg1 reg0', *text('ps_budget', 60, HEAD_Y), ELSE, 'assign reg1 oso_funds', *text('hq_funds', 60, HEAD_Y), 'end_try',
           'try_begin', 'eq :l31 1', 'try_begin', 'eq :l30 2', *text('ps_pick2', 695, 610, TF_CENTER), ELSE, 'store_add reg1 :l32 1', *text('ps_pick1', 695, 610, TF_CENTER), 'end_try',
           *size(900), *color(MUTED), 'end_try',
           'try_begin', 'eq oso_confirm 0',
@@ -392,13 +393,13 @@ def presentations(mesh, text, place):
     ld2 = [*clear, *st2, *s(CPAGE, ':l31'), *s(RPAGE, ':l32'), *frame(mesh, place, 'preset', foot=True),
            'try_begin', 'eq :l30 2', *text('ps_et2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('ps_et1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
            *list_well(mesh, place, 's', 560, ROWS, 40), *card(mesh, place, 456, 136, 494, 438),
-           *text('ps_name', 470, 640), 'create_simple_text_box_overlay reg20', 'position_set_x 1 250', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(530, 639), *keepE(0),
+           *text('ps_name', 470, HEAD_Y), 'create_simple_text_box_overlay reg20', 'position_set_x 1 250', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(530, HEAD_Y - 1), *keepE(0),
            f'str_store_troop_name_plural 1 {E}', 'overlay_set_text reg20 1',
-           *text('ps_name_note', 790, 640), *size(860), *color(MUTED),
-           'try_begin', 'eq oso_ch_preset 1', *text('ps_cand_all', 60, 640), *size(860),
-           'create_simple_text_box_overlay reg20', 'position_set_x 1 120', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(310, 639), *keepE(1),
+           *text('ps_name_note', 790, HEAD_Y), *size(860), *color(MUTED),
+           'try_begin', 'eq oso_ch_preset 1', *text('ps_cand_all', 60, HEAD_Y), *size(860),
+           'create_simple_text_box_overlay reg20', 'position_set_x 1 120', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(310, HEAD_Y - 1), *keepE(1),
            f'str_store_troop_name_plural 1 {SRCH_T}', 'overlay_set_text reg20 1',
-           ELSE, *text('ps_cand', 60, 640), *size(860), 'end_try',
+           ELSE, *text('ps_cand', 60, HEAD_Y), *size(860), 'end_try',
            'try_begin', 'eq :l33 0', *text('ps_cnone', ROW_CX['s'], 380, TF_CENTER), *color(WELL_TEXT), 'end_try',
            f'store_mul :l40 :l31 {ROWS}']
     for r in range(ROWS):
@@ -417,9 +418,10 @@ def presentations(mesh, text, place):
                 *text('ps_cname', 470, y), *size(800), *code_color(':l47'),
                 f'create_number_box_overlay reg20 0 {LIM[2] + 1}', *place(740, y), *keepE(14 + r), 'overlay_set_val reg20 :l49',
                 *tbutton('ps_remove', 846, y, 24 + r, 90), 'end_try']
-    ld2 += ['store_add reg1 :l32 1', 'assign reg2 :l38', *text('ps_page', 640, 150, TF_CENTER), *size(860),
-            'try_begin', 'gt :l32 0', *tbutton('ps_prev', 470, 150, 34, 96), 'end_try', 'try_begin', '!ge :l32 :l39', *tbutton('ps_next', 714, 150, 35, 96), 'end_try',
-            'assign reg1 :l45', 'assign reg2 :l35', *text('ps_total', 640, 604),
+    # 수정 지시서 7 DSN-49: 오른쪽 쪽 줄은 구성 상자(x 456~950)의 가로 가운데 703 기준(앞 640). 이전·다음은 그 좌우 같은 거리(버튼 가운데 581·825). 총 인원 글은 옆의 구성 n/20종과 같은 크기(900)
+    ld2 += ['store_add reg1 :l32 1', 'assign reg2 :l38', *text('ps_page', 703, 150, TF_CENTER), *size(860),
+            'try_begin', 'gt :l32 0', *tbutton('ps_prev', 533, 150, 34, 96), 'end_try', 'try_begin', '!ge :l32 :l39', *tbutton('ps_next', 777, 150, 35, 96), 'end_try',
+            'assign reg1 :l45', 'assign reg2 :l35', *text('ps_total', 640, 604), *size(900),
             'try_begin', 'eq :l34 0', *text('ps_e_empty', 470, 100), *red,
             ELSE, 'gt :l45 :l35', *text('ps_e_over', 470, 100), *red,
             ELSE, 'eq :l44 1', *text('ps_ok', 470, 100), *color(GREEN),
