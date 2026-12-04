@@ -214,7 +214,7 @@ def presentation(mesh, text, place):
                *text('gq_row_info', 387, y, TF_RIGHT), *size(800),
                'try_begin', 'eq :l30 :l37', f'overlay_set_color reg20 {ROW_SEL}', ELSE, 'eq :l34 :l38', f'overlay_set_color reg20 {GREEN}', 'end_try',
                'end_try']
-    # 범례는 알림 구역(x 0~380, y 85~190)을 피해 목록 카드 머리줄(gq_list_head_mem)에 둔다
+    # 범례는 알림 구역(x 20~360, y 85~190)을 피해 목록 카드 머리줄(gq_list_head_mem)에 둔다
     # 오른쪽 위: 고른 기사단
     x0, xb = 462, 930           # 글자 왼쪽, 버튼 줄 오른쪽 끝
     bw = 68

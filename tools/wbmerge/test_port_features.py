@@ -195,6 +195,12 @@ def design_tests(cat, selected):
     check(cat['inventory_sort']['name'] == '소지품 정렬' and cat['lord_title']['name'] == '칭호·봉신', '기능 이름(소지품 정렬, 칭호·봉신)')
     shown = [ps.label(cat[k]) for k in selected if not cat[k].get('no_setting')]
     check(not [t for t in shown if any(w in t for w in ('인벤토리', '파티', '캠프', '작위', '호칭'))], f"090에 보이는 기능 이름의 낱말 {[t for t in shown if any(w in t for w in ('인벤토리', '파티', '캠프', '작위', '호칭'))]}")
+    # 수정 지시서 6(DSN-41b·PF-D09): 번역 csv를 거치지 않는 훅 글의 낱말, 시작 주둔군 안내의 병종 이름(게임 표기는 languages\ko\troops.csv)
+    left = [(k, h['text']) for k in selected for h in cat[k].get('hooks', []) if 'text' in h and any(w in h['text'] for w in ('인벤토리', '파티', '캠프'))]
+    check(not left, f'선택된 기능의 훅 글에 남은 낱말 {left}')
+    ko = cat['start_choice'].get('ko', {}); garrison = ko.get('menu_start_game_open_ammo_decrease_or_not', '')
+    check(not [k for k, v in ko.items() if '용병 저격수' in v or '용병 하사관' in v] and '용병 석궁 명사수' in garrison and '용병 미늘창병' in garrison,
+          f'start_choice 시작 주둔군 안내의 병종 이름 {garrison[:110]}')
     if not os.path.isdir(LANG_BASE):
         check(False, f'번역 csv 입력 없음: {LANG_BASE}'); return
     tmp = tempfile.mkdtemp(prefix='pf_test_'); dst = os.path.join(tmp, 'in'); out = os.path.join(tmp, 'out')
@@ -209,6 +215,10 @@ def design_tests(cat, selected):
         except pi.PortError as e:
             check(False, f'디자인 시험 이식 실패 {str(e)[:300]}'); return
         NO = names(out); NB = names(dst); P = {r[0]: r for r in pf.presentation_table(out)}; PB = {r[0]: r for r in pf.presentation_table(dst)}
+        # ---- 야영 행동 메뉴의 소지품 정렬 선택지(DSN-41b): 090의 기능 이름과 같은 글
+        back = {v: k for k, v in pf._PROTECT.items()}      # menu_table은 latin-1로 읽는다. 한글로 되돌려 견준다
+        sort_opt = [o[2].translate(back).encode('latin-1').decode('utf-8') for m in pf.menu_table(out) for o in m[5] if o[0] == 'mno_pf_sort_inventory']
+        check(sort_opt == ['{!}소지품_정렬'], f'야영 행동 메뉴의 소지품 정렬 선택지 글 {sort_opt}')
         # ---- 090 pandol 기능 설정(DSN-27 가·나·다)
         sc = screen(P[ps.PRSNT][3][0][1], NO)
         area = [o for o in sc if o['area']]; ax, ay, aw, ah = ps.AREA
