@@ -136,7 +136,7 @@ RANK, LOYAL_P = 'prsnt_omcs_rank', 'prsnt_omcs_loyal'
 NEW_PRSNT = [RANK, LOYAL_P]
 UK, UL, CF_UP, CF_DOWN = 1840, 1870, 36, 37
 AUTO = ['끔', '승인 후', '자동']
-UTEXTS = [('rk_title', '계급 관리'), ('rk_now', '지금 계급: {s2}'), ('rk_next', '다음 계급: {s1}, 승급 비용 {reg1} 디나르'), ('rk_top', '가장 높은 계급입니다.'), *[(f'rk_c{j}', lab + ' {reg1}/{reg2}: {s1}') for j, (_, lab, *_r) in enumerate(CONDS)], ('rk_ok', '충족'), ('rk_no', '부족'), ('rk_hq', '군사 본부 {reg1}등급 필요 (지금 {reg2}등급): {s1}'), ('rk_bud', '군사 예산 {reg1} 디나르: {s1}'),
+UTEXTS = [('rk_title', '계급 관리'), ('rk_now', '현재 계급: {s2}'), ('rk_next', '다음 계급: {s1}, 승급 비용 {reg1} 디나르'), ('rk_top', '가장 높은 계급입니다.'), *[(f'rk_c{j}', lab + ' {reg1}/{reg2}: {s1}') for j, (_, lab, *_r) in enumerate(CONDS)], ('rk_ok', '충족'), ('rk_no', '부족'), ('rk_hq', '군사 본부 {reg1}등급 필요 (현재 {reg2}등급): {s1}'), ('rk_bud', '군사 예산 {reg1} 디나르: {s1}'),
           ('rk_auto', '자동 승급: {s1}'), *[(f'rk_a{i}', s) for i, s in enumerate(AUTO)], ('rk_anote', '승인 후: 조건을 채우면 알립니다.^자동: 군사 예산에서 바로 승급합니다.'), ('rk_up', '승급'), ('rk_dn', '강등'), ('rk_back', '뒤로'), ('rk_cf1', '{s1}: {s2}(으)로 승급합니다.^군사 예산 {reg1} -> {reg2} 디나르'), ('rk_cf2', '{s1}: {s2}(으)로 강등합니다. 승급 비용은 돌려받지 않습니다.^병력 한도 {reg1}명, 넘는 {reg2}명은 요새로 갑니다.^충성도가 {reg3} 내려갑니다.'), ('rk_fit', '승급할 수 있습니다.'), *[(f'rkw_{k}', v) for k, v in UP_WHY.items()],
           ('ly_title', '충성도 정보'), ('ly_now', '충성도 {reg1} ({s1})'), ('ly_exp', '지휘 경험 {reg1}, 승리 {reg2}회, 공성 {reg3}회, 오른 능력 {reg4}개'), ('ly_act', '마지막 명령이나 전투: {reg1}일 전'), ('ly_head', '모집한 뒤 원인별로 바뀐 충성도'), *[(f'ly_c{i}', s + ': {reg1}') for i, s in enumerate(CAUSE)], ('ly_note', '충성도는 승급 조건에만 쓰이고 명령 수행에는 영향이 없습니다.'), ('ly_back', '뒤로')]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in UTEXTS})
@@ -151,17 +151,17 @@ def presentations(mesh, place, text, keep, detail, lst):
     yes = lambda cond: ['assign :l25 0', 'str_store_string 1 qstr_oso_omcs_rk_no', 'try_begin', cond, 'assign :l25 1', 'str_store_string 1 qstr_oso_omcs_rk_ok', 'end_try']  # noqa: E731
     st = UK + 4
     why = lambda reg: [x for k in UP_WHY for x in ('try_begin', f'eq {reg} {k}', f'troop_get_slot :l5 {O.STORE} {st}', f'overlay_set_text :l5 qstr_oso_omcs_rkw_{k}', 'end_try')]  # noqa: E731
-    ld = [*head, *reset([UK + k for k in range(5)] + [ok_s, cancel_s]), *O.frame(mesh, place, 'promote'), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
+    ld = [*head, *reset([UK + k for k in range(5)] + [ok_s, cancel_s]), *O.frame(mesh, place, 'promote', foot=True), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 452, 430, 216), *O.rule(mesh, place, 66, 548, 398),
           *O.card(mesh, place, 50, 240, 430, 198), *O.card(mesh, place, 495, 240, 455, 428),
-          *O.icon(mesh, place, 'remove', 57, 27, 36), *O.icon(mesh, place, 'promote', 372, 27, 36),
+          *O.icon(mesh, place, 'remove', 57, 27, 36, O.RED), *O.icon(mesh, place, 'promote', 372, 27, 36),      # DSN-33: 강등(위험 버튼)의 아이콘은 붉은색
           *text('omcs_rk_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_names {i_}', *text('omcs_am_cmd', 66, 628), f'call_script omcs_names {i_}', *text('omcs_rk_now', 66, 580), f'call_script omcs_rk_check {i_} 0', 'assign :l13 reg0', 'assign :l14 reg1',
           'try_begin', f'ge :l11 {NR - 1}', *text('omcs_rk_top', 66, 496), ELSE, 'store_add :l15 :l11 1', *rname(':l15', 1), 'assign reg1 :l14', *text('omcs_rk_next', 66, 496)]
     for j in range(len(CONDS)):
         ld += [f'call_script omcs_rk_cond {i_} {j}', 'assign :l16 reg0', 'assign :l17 reg1', *yes('ge :l16 :l17'), 'assign reg1 :l16', 'assign reg2 :l17', *text(f'omcs_rk_c{j}', 515, 616 - 52 * j), *lack]
     ld += ['store_add :l18 :l11 2', *yes('ge oso_lv_warhq :l18'), 'assign reg1 :l18', 'assign reg2 oso_lv_warhq', *text('omcs_rk_hq', 515, 356), *lack, *yes('ge omcs_budget :l14'), 'assign reg1 omcs_budget', *text('omcs_rk_bud', 515, 304), *lack, 'end_try',
            *fget(':l19', S1, ':l7', C_AUTO), 'val_clamp :l19 0 3', *[x for i in range(3) for x in ('try_begin', f'eq :l19 {i}', f'str_store_string 1 qstr_oso_omcs_rk_a{i}', 'end_try')], *text('omcs_rk_auto', 66, 388), *tbutton('omcs_ls_next', 280, 388, UK + 3, 96), *text('omcs_rk_anote', 66, 320), *O.size(850), *O.color(O.MUTED),
-           'str_store_string 1 qstr_oso_omcs_rk_fit', *[x for k in UP_WHY for x in ('try_begin', f'eq :l13 {k}', f'str_store_string 1 qstr_oso_omcs_rkw_{k}', 'end_try')], 'create_text_overlay reg20 1 16', *place(500, 140), *O.size(900), *keep(st),
+           'str_store_string 1 qstr_oso_omcs_rk_fit', *[x for k in UP_WHY for x in ('try_begin', f'eq :l13 {k}', f'str_store_string 1 qstr_oso_omcs_rkw_{k}', 'end_try')], 'create_text_overlay reg20 1 16', *place(500, 200), *O.size(900), *keep(st),
            *gbutton('omcs_rk_dn', 175, 24, UK + 1, 170, 42), *O.color(0xA01818), *gbutton('omcs_rk_up', 500, 24, UK, 190, 42), *gbutton('omcs_rk_back', 845, 24, UK + 2, 170, 42),
            ELSE, 'gt :l9 0', 'try_begin', f'eq oso_confirm {CF_UP}', f'call_script omcs_rk_check {i_} 0', 'assign :l14 reg1', 'str_store_troop_name 1 :l12', 'store_add :l15 :l11 1', *rname(':l15', 2), 'assign reg1 omcs_budget', 'store_sub reg2 omcs_budget :l14', *panel(ptext('omcs_rk_cf1')), ELSE, f'call_script omcs_dn_check {i_}', 'assign :l14 reg1', 'assign :l16 reg2', 'str_store_troop_name 1 :l12', 'store_sub :l15 :l11 1', *rname(':l15', 2), 'assign reg1 :l14', 'assign reg2 :l16', 'assign reg3 omcs_c_lo_down', *panel(ptext('omcs_rk_cf2')), 'end_try', 'end_try']
     ask = lambda scr, c: ['!eq :l2 -1', *scr, 'assign :l6 reg0', 'try_begin', 'eq :l6 0', f'assign oso_confirm {c}', me, ELSE, *why(':l6'), 'end_try']  # noqa: E731
@@ -170,13 +170,14 @@ def presentations(mesh, place, text, keep, detail, lst):
     out[RANK] = (ld, ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, *back, 'end_try', 'end_try'], ev)
     lcol = ['try_begin', 'gt reg1 0', *O.color(O.GREEN), ELSE, '!ge reg1 0', *O.color(0xA01818), ELSE, *O.color(O.MUTED), 'end_try']
     pos_c, neg_c = (0, 1, 2, 4, 5, 6, 11), (3, 7, 8, 9, 10)
-    ld = [*head, *reset([UL]), *O.frame(mesh, place, 'loyal'), 'try_begin', 'gt :l9 0',
+    ld = [*head, *reset([UL]), *O.frame(mesh, place, 'loyal', foot=True), 'try_begin', 'gt :l9 0',
           *O.card(mesh, place, 50, 558, 435, 110), *O.card(mesh, place, 515, 558, 435, 110),
           *O.card(mesh, place, 50, 188, 435, 312), *O.card(mesh, place, 515, 188, 435, 312),
           *text('omcs_ly_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_names {i_}', *text('omcs_am_cmd', 66, 626), *fget('reg1', S1, ':l7', M.C_LOYAL), 'assign :l4 0', *[x for k, v in ((1, 30), (2, 50), (3, 75), (4, 90)) for x in ('try_begin', f'ge reg1 {v}', f'assign :l4 {k}', 'end_try')], *[x for i in range(5) for x in ('try_begin', f'eq :l4 {i}', f'str_store_string 1 qstr_oso_omcs_lo_{i}', 'end_try')], *text('omcs_ly_now', 66, 582),
           *fget('reg1', S1, ':l7', M.C_EXP), *fget('reg2', S1, ':l7', M.C_WIN), *fget('reg3', S1, ':l7', M.C_SIEGE), *fget('reg4', S1, ':l7', C_UPS), *text('omcs_ly_exp', 531, 626), *fget(':l5', S1, ':l7', C_ACT), 'store_current_day :l6', 'try_begin', 'eq :l5 0', 'assign :l5 :l6', 'end_try', 'store_sub reg1 :l6 :l5', *text('omcs_ly_act', 531, 582), *text('omcs_ly_head', 500, 514, O.TF_CENTER),
+          *text('omcs_am_order', 66, 514), *text('omcs_ot_kind', 934, 514, O.TF_RIGHT),      # DSN-37: 좌우 두 상자의 소제목(증가 요인·감소 요인). 쓰지 않던 문구 레코드 둘을 다시 쓴다
           *[x for row_i, i in enumerate(pos_c) for x in (*fget('reg1', S1, ':l7', C_SUM + i), *text(f'omcs_ly_c{i}', 74, 456 - 40 * row_i), *lcol)],
           *[x for row_i, i in enumerate(neg_c) for x in (*fget('reg1', S1, ':l7', C_SUM + i), *text(f'omcs_ly_c{i}', 539, 456 - 40 * row_i), *lcol)],
-          *text('omcs_ly_note', 500, 120, O.TF_CENTER), *O.size(850), *O.color(O.MUTED), *gbutton('omcs_ly_back', 500, 24, UL, 170, 42), 'end_try']
+          *text('omcs_ly_note', O.NOTE_X, 120), *O.size(850), *O.color(O.MUTED), *gbutton('omcs_ly_back', 500, 24, UL, 170, 42), 'end_try']
     out[LOYAL_P] = (ld, ['try_begin', 'key_clicked 1', *back, 'end_try'], ['store_trigger_param_1 :l0', *on(UL, back)])
     return out

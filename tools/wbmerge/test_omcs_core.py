@@ -3,6 +3,7 @@
 1 항등: 구간 변환만 한 출력과 비교해 바뀐 블록이 정해진 훅뿐. 2 해석기: 초기화, 설정 파일, 국가 상태, 열기 조건, 무결성(일부러 깨뜨린 상태마다),
 동결·해제, 요약, 정리, 화면(문구·버튼·겹침·이동). 3 변이: 무결성 검사를 하나씩 빼면 2가 잡는다."""
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -218,7 +219,7 @@ def core_tests(out):
 def ui_tests(out):
     vm = VM(out); w = W(vm); S = {}
     for f, name, ops in pa.walk(out):
-        if f == 'presentations' and (name in U.NEW_PRSNT or name in (O.SETTINGS, O.HQ)):
+        if f == 'presentations' and (name in U.NEW_PRSNT or name in (O.SETTINGS, O.HQ, O.CH.PRSNT)):
             S.setdefault(name, []).append(ops)
     ov = lambda k: vm.tslots[(vm.trp[O.STORE], k)]  # noqa: E731
 
@@ -280,12 +281,36 @@ def ui_tests(out):
     w.new(); vm.files = {}; vm.tslots[(vm.trp[O.STORE], O.CFG_PAGE_SLOT)] = 0
     for pg in range(5):
         t = load(U.CONFIG); check(f'{O.CMD_RANKS[pg]} ({pg + 1}/10쪽)' in t and '군사 지휘 수치 설정' in t and all(lab in t for *_, lab in C.FIELDS), f'설정 {pg + 1}쪽')
+        # 수정 지시서 3 DSN-28: OSO 수치 설정과 같은 배치(기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 알림 구역 오른쪽)
+        sym, fb = TO.foot_sym(vm); nt = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and o_[1].startswith('바꾼 값은')]
+        check(sym and [b[0] for b in fb] == ['이 쪽 기본값', '완료', '모두 기본값'] and not TO.zone_hits(vm) and nt == [(O.NOTE_X, 140)], f'DSN-28 군사 지휘 수치 설정 {pg + 1}쪽: 하단 바 {fb}, 안내 {nt}, 구역 {TO.zone_hits(vm)[:2]}')
         vm.ops(S[U.CONFIG][2], ov(O.CFG_UI), 33); check(vm.g(f'omcs_c_r{pg}_base') == 33 and vm.files['omcsconfig'][f'r{pg} base'] == 33, '설정 값 저장')
         if pg < 4:
             vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 21))
-    vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 22)); load(U.CONFIG); vm.ops(S[U.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('omcs_c_r4_base') == 500 and vm.g('omcs_c_r3_base') == 33, '이 쪽 기본값')
-    load(U.CONFIG); vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 24)); check(vm.opened == [U.SETTINGS], '설정 완료')
+    vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 22)); load(U.CONFIG); check(TO.popup_up(vm) and TO.foot_band(vm) == 0, f'DSN-29 수치 설정 확인 패널: 하단 바 띠가 보인다({TO.foot_band(vm)})'); vm.ops(S[U.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('omcs_c_r4_base') == 500 and vm.g('omcs_c_r3_base') == 33, '이 쪽 기본값')
+    load(U.CONFIG); check(TO.foot_band(vm) == O.INK_BAR[1], 'DSN-29 평소에는 하단 바 띠가 보인다')
+    # 수정 지시서 3 DSN-19: 이 쪽 기본값도 모두 기본값과 같은 위험 버튼 색(왼쪽 아이콘도 붉은색). DSN-34: 제목 아이콘 = 군사 지휘 설정의 '수치 설정' 버튼 아이콘
+    check(TO.text_color(vm, '이 쪽 기본값') == [TO.DANGER] and TO.text_color(vm, '모두 기본값') == [TO.DANGER] and sorted((n_, c_) for n_, _, _, c_ in TO.icons(vm) if n_ in ('reset', 'clear')) == [('clear', TO.ICON_RED), ('reset', TO.ICON_RED)],
+          f"DSN-19 OMCS 수치 설정의 기본값 버튼 색 {TO.text_color(vm, '이 쪽 기본값')} {TO.text_color(vm, '모두 기본값')}")
+    ti = TO.title_icon(vm); load(U.SETTINGS); bi = [n_ for n_, x_, y_, _ in TO.icons(vm) if (x_, y_) == (357, 344)]; check(ti == bi == ['settings'], f'DSN-34 OMCS 수치 설정의 제목 아이콘 {ti} = 진입 버튼 아이콘 {bi}'); load(U.CONFIG)
+    vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 24)); check(vm.opened == [U.SETTINGS], '설정 완료')
+    # 수정 지시서 3 DSN-12: 치트 화면의 아래 버튼 줄(자금·관계와 퀘스트·예산): 문구 양옆 여백(넓힌 '기사단 관계와 퀘스트'는 10 이상, 그 밖은 8 이상), 버튼과 아이콘이 서로 겹치지 않고 상자(50~950) 안
+    load(O.CH.PRSNT); row = TO.game_buttons(vm, O.CH.BTN_Y); ic = [b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘 ') and b[3] == O.CH.BTN_Y + 5]; seq = sorted(row + ic, key=lambda b: b[1])
+    check([b[0] for b in row] == ['기사단 자금 +100만', '기사단 관계와 퀘스트', '군사 예산 +100만'] and len(ic) == 3 and all(TO.btn_slack(b[0], b[2] - b[1]) >= (10 if '퀘스트' in b[0] else 8) for b in row)
+          and all(p[2] <= q[1] for p, q in zip(seq, seq[1:])) and seq[0][1] >= 50 and seq[-1][2] <= 950, f'DSN-12 치트 버튼 줄 {[(b[0], b[1], b[2], round(TO.btn_slack(b[0], b[2] - b[1]), 1)) for b in row]} 아이콘 {[(b[1], round(b[2], 1)) for b in ic]}')
     check('osoconfig' not in vm.files, 'OSO 설정 파일을 건드리지 않음')
+    # 수정 지시서 3의 4절: OMCS 문구. g_ = 지휘관 이름 표(이름 '파티마'는 용어가 아니다)
+    QM = TO.oso_strings(out, 'qstr_omcs_'); badm = lambda *ws: sorted(k for k, v in QM.items() if not k.startswith('g_') and any(w in v for w in ws))  # noqa: E731
+    check(len(QM) > 300 and not badm('세요'), f'DSN-22b OMCS 문구의 -세요 {badm("세요")}')
+    check(not badm('이전 쪽', '다음 쪽') and QM['ps_pg'] == '다음', f'DSN-21e 쪽 넘김 버튼 이름 {badm("이전 쪽", "다음 쪽")}')
+    check(QM['mb_home'] == QM['ob_home'] == QM['ge_9'] == QM['oc_9'] == '요새로 복귀' and not badm('요새로 귀환'), f"DSN-21a 군대 상세·군사 명령·그룹 명령의 버튼 이름 {QM['mb_home']} / {QM['ob_home']} / {QM['ge_9']}")
+    check((QM['au_re0'], QM['au_re1']) == (QM['au_au2'], QM['au_au0']) == ('자동', '끔'), f"DSN-21b 자동 후퇴의 켜기/끄기 표기 {QM['au_re0']} / {QM['au_re1']}")
+    check('저장됩니다 (모든' in QM['cfg_note'], f"DSN-22d {QM['cfg_note']}")
+    rows_ = {k: QM[k] for k in ('gl_row', 'al_row', 'gd_row', 'gp_row', 'ld_row', 'ls_row', 'ot_rowp')}
+    check(QM['db_equip'] == QM['gr_title'] == '지휘관 장비' and QM['db_lord'] == '영주 신분' and QM['rk_now'].startswith('현재 계급') and '(현재 ' in QM['rk_hq'] and not badm('지금 계급', '(지금 ')
+          and QM['s_idle'] == '대기' and '강습에 필요한 전투력' in QM['co_6'] and all(re.search(r', 병력 \{reg\d\}(/\{reg\d\})?,', v) for v in rows_.values()),
+          f"DSN-39 OMCS 이름과 서식 {QM['db_equip']} / {QM['db_lord']} / {QM['rk_now']} / {QM['rk_hq']} / {QM['s_idle']} / {QM['co_6']} / {rows_}")
+    check(not badm('인벤토리', '파티', '캠프', 'PCTF 병종', '성채', '돌아가기'), f'DSN-41·40a·21 OMCS 문구의 용어 {badm("인벤토리", "파티", "캠프", "PCTF 병종", "성채", "돌아가기")}')
 
 
 def cfg_page_tests():
@@ -344,7 +369,7 @@ def main():
     print('[1] 항등'); P.build(SRC, base, lay and dict(base=lay['base'], vars=lay['vars'][:1]), features=False); P.build(SRC, out, lay); identity_tests(base, out)
     print('[2] 기반'); core_tests(out)
     print('[2] 화면'); ui_tests(out); cfg_page_tests()
-    print('[3] 변이'); quiet[0] = True; n0 = len(bad); keep = {k: list(v) for k, v in P.BODIES.items()}
+    TO.zone_sweep(check, 'test_omcs_core', danger=('군사 지휘 정리',)); print('[3] 변이'); quiet[0] = True; n0 = len(bad); keep = {k: list(v) for k, v in P.BODIES.items()}
     muts = [('omcs_validate', 'assign :l10 1', 'assign :l10 0'), ('omcs_validate', 'call_script omcs_center_back :l1', 'assign :l99 0'), ('omcs_validate', 'call_script omcs_party_home :l1', 'assign :l99 0'),
             ('omcs_validate', 'call_script omcs_order_clear :l1', 'assign :l99 0'), ('omcs_validate', 'party_get_battle_opponent :l3 :l1', 'assign :l3 -1'), ('omcs_validate', 'troop_slot_ge :l2 8 0', 'eq 0 1'),
             ('omcs_validate', 'troop_is_wounded :l2', 'eq 0 1'), ('omcs_validate', 'gt :l12 :l8', 'ge 0 :l12'), ('omcs_army_ok', f'party_slot_eq :l2 {C.BORN_SLOT} :l3', 'eq 0 0'), ('omcs_army_ok', 'eq :l8 :l4', 'eq 0 0'),

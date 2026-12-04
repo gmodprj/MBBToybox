@@ -286,7 +286,7 @@ def build(src, out, cfg, layout=None):
     ret = [f'troop_get_slot :l8 {STORE} {RET_SLOT}', f'troop_set_slot {STORE} {RET_SLOT} 0',
            'try_begin', 'gt :l8 0', *[f'troop_slot_eq {STORE} {s_} 0' for s_ in (EXCHANGE_REQ_SLOT, RS_REQ, HQ_REQ, LOOT_REQ_SLOT)],
            'call_script oso_validate 0', 'eq reg0 0',
-           'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'start_presentation {GARRISON}',
+           'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0', f'start_presentation {GARRISON}',      # DSN-20: 교환 화면에서 돌아오면 정렬 표시를 지운다
            ELSE, f'eq :l8 {RET_STORAGE}', 'assign oso_confirm 0', f'start_presentation {STORAGE}',
            ELSE, f'eq :l8 {RET_HQ}', 'assign oso_confirm 0', f'start_presentation {HQ}',
            ELSE, f'eq :l8 {OD.RET_ORDERS}', f'start_presentation {OD.PRSNT}', 'end_try', 'end_try']      # OSO_19: 확인 패널을 띄운 채로
@@ -309,7 +309,8 @@ def build(src, out, cfg, layout=None):
     hq_cons = blk([f'start_presentation {HQ}'], 'hq cons')
     g_cond = blk(['call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', 'eq :l0 6', 'assign :l0 0', 'end_try', 'eq :l0 0',
                   f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1'], 'garrison cond')
-    g_cons = blk([f'troop_set_slot {STORE} {RET_SLOT} 0', *pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
+    # DSN-20: 교환 화면에서 순서를 바꿀 수 있으므로 주둔군 화면의 정렬 표시(GS_SORT_SLOT)를 지운다
+    g_cons = blk([f'troop_set_slot {STORE} {RET_SLOT} 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0', *pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
                  'garrison cons')
     opts = (f'mno_oso_hq {hq_cond} {txt(TEXTS[0][1])} {hq_cons} . '
             f'mno_oso_garrison {g_cond} {txt(TEXTS[1][1])} {g_cons} . ')
@@ -339,25 +340,26 @@ def build(src, out, cfg, layout=None):
     feat_ic = {'recruit': 'recruit', 'promote': 'promote', 'garrison': 'army', 'training': 'training', 'facility': 'workshop',
                'finance': 'finance', 'report': 'report', 'storage': 'storage', 'stable': 'stable', 'supply': 'supply',
                'armory': 'armory', 'patrol': 'patrol', 'opatrol': 'command', 'eximp': 'export_castle', 'orders': 'order', 'presets': 'preset'}
-    fsp = lambda n_: 224 if n_ <= 3 else 216 if n_ == 4 else 178  # noqa: E731  OSO_19: 병력 분류는 버튼 5개
-    fw = lambda n_: 204 if n_ <= 3 else 194 if n_ == 4 else 168  # noqa: E731
-    fx = lambda n_, j_: 500 - fsp(n_) * (n_ - 1) // 2 + fsp(n_) * j_  # noqa: E731
+    # 기능 버튼의 (간격, 폭). DSN-12: 문구가 긴 재정(내보내기/가져오기)·순찰(기사단 순찰대 프리셋) 줄은 같은 줄 버튼을 함께 넓힌다(글자가 줄지 않는 폭)
+    FWIDE = {'money': (264, 244), 'scout': (300, 290)}
+    fsw = lambda ck_, n_: FWIDE.get(ck_) or ((224, 204) if n_ <= 3 else (216, 194) if n_ == 4 else (178, 168))  # noqa: E731  OSO_19: 병력 분류는 버튼 5개
+    fx = lambda ck_, n_, j_: 500 - fsw(ck_, n_)[0] * (n_ - 1) // 2 + fsw(ck_, n_)[0] * j_  # noqa: E731
     hq = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *DONE_CHECK,
           'call_script oso_validate 1', 'assign :l10 reg1', 'assign :l11 reg2', 'assign :l12 reg3', 'assign :l13 reg4', 'assign :l14 reg5',
           *[f'troop_set_slot {STORE} {UI_SLOT + n} -1' for n in range(len(FEATURES))],
           f'troop_get_slot :l4 {STORE} {HQ_CAT_SLOT}', f'val_clamp :l4 0 {len(CATS)}',
           # 장식 메시·아이콘(글자·버튼보다 먼저)
-          *frame(mesh, place, 'barracks'),
+          *frame(mesh, place, 'barracks', foot=True),
           *card(mesh, place, 50, 594, 900, 74),
           *card(mesh, place, 50, 476, 900, 108),
-          *card(mesh, place, 50, 178, 900, 186),
+          *card(mesh, place, 50, 218, 900, 152),      # DSN-06: 상태 줄(y 192)을 알림 구역 위에 두려고 기능 묶음을 올렸다
           *[x for c, (ck, _, _) in enumerate(CATS) for x in (
               'try_begin', f'eq :l4 {c}', *icon(mesh, place, cat_ic[ck], cat_x[c] - 12, 428, 34, RED),
               ELSE, *icon(mesh, place, cat_ic[ck], cat_x[c] - 12, 428, 34), 'end_try')],
           *icon(mesh, place, cat_ic['war'], cat_x[len(CATS)] - 12, 428, 34),
-          *[x for c, (_, _, ks) in enumerate(CATS) for x in (
+          *[x for c, (ck, _, ks) in enumerate(CATS) for x in (
               'try_begin', f'eq :l4 {c}',
-              *[y_ for j, key in enumerate(ks) for y_ in icon(mesh, place, feat_ic[key], fx(len(ks), j) - 17, 256, 48)],
+              *[y_ for j, key in enumerate(ks) for y_ in icon(mesh, place, feat_ic[key], fx(ck, len(ks), j) - 17, 278, 48)],
               'end_try')],
           # 머리·요약 글자
           *text('hq_title', 500, 690, TF_CENTER | TF_OUTLINE),
@@ -380,15 +382,17 @@ def build(src, out, cfg, layout=None):
     for c, (ck, _, ks) in enumerate(CATS):
         hq += [*hqb(f'cat_{ck}', c, HQ_CAT_UI + c),
                'try_begin', f'eq :l4 {c}', *color(RED), 'end_try',
-               'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 70, 330), *color(MUTED)]
+               'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 70, 340), *color(MUTED)]
         for j, key in enumerate(ks):
-            hq += gbutton(f'f_{key}', fx(len(ks), j), 200, fidx[key], fw(len(ks)), 44)
+            hq += gbutton(f'f_{key}', fx(ck, len(ks), j), 226, fidx[key], fsw(ck, len(ks))[1], 44)
+            if key in SHOP_LOCK:      # DSN-32: 시설이 없어 잠긴 상점 버튼(누르면 shop_need 안내)은 글자를 흐리게. 누르는 동작은 그대로
+                hq += ['try_begin', f'eq oso_lv_{key} 0', *color(MUTED), 'end_try']
         hq += ['end_try']
-    hq += [*text('hq_status', 500, 114, TF_CENTER), *keep(20), *color(MUTED),
+    hq += [*text('hq_status', 500, 192, TF_CENTER), *keep(20), *color(MUTED),
            *gbutton('hq_back', 500, 24, 21, 190, 42)]
     hq_run = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
     go = lambda key: (['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'troop_set_slot {STORE} {REP_PAGE} 0',  # noqa: E731
-                       *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0'] if key == 'garrison' else []),      # P19(R22)
+                       *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0'] if key == 'garrison' else []),      # P19(R22), DSN-20(정렬 표시)
                        *([f'troop_set_slot {EI.S2} {EI.EI_FILE} 1', f'troop_set_slot {EI.S2} {EI.EI_MASK} 15', f'troop_set_slot {EI.S2} {EI.EI_MSG} 0'] if key == 'eximp' else []),   # OSO_18
                        *(['assign oso_od_tab 0', 'assign oso_od_row 0'] if key == 'orders' else []),   # OSO_19
                        *(['call_script oso_ps_open 1 0 0'] if key == 'presets' else [f'start_presentation {OPENS[key]}'])])
@@ -411,7 +415,7 @@ def build(src, out, cfg, layout=None):
                  'end_try')]]
     # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
     st_load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
-               *frame(mesh, place, 'settings'),
+               *frame(mesh, place, 'settings', foot=True),
                *card(mesh, place, 50, 170, 900, 450),       # OSO_20: 아래쪽 설정 파일·치트 버튼까지
                *rule(mesh, place, 70, 462, 860),
                *icon(mesh, place, 'check', 100, 558, 36),

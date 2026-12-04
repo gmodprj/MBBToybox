@@ -9,6 +9,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -259,8 +260,8 @@ def screen_tests(out):
     ov = lambda k: vm.tslots[(E, k)]  # noqa: E731
     put(vm, P1, 0, [(pk, 10), (ps_, 5)]); vm.strs[PS.NS] = '정찰대'; vm.run('oso_ps_write', 1, 0, 1)
     vm.opened = []; vm.run('oso_ps_open', 1, 0, 0); check(vm.opened == [PS.PRESETS], '관리 화면 열기')
-    tx = load(L)
-    for w in ('기사단 순찰대 프리셋', '1. 정찰대 (15명)', '2. (빈 자리)', '1/2쪽', '새로 만들기', '구성', '복제', '삭제', '뒤로', '왼쪽 목록에서 프리셋을 고르십시오.'):
+    tx = load(L); check(TO.title_icon(vm) == ['preset'], f'DSN-34 프리셋 화면의 제목 아이콘 = 본부 프리셋 버튼의 아이콘 {TO.title_icon(vm)}')
+    for w in ('기사단 순찰대 프리셋', '1. 정찰대 (15명)', '2. (빈 자리)', '1/2쪽', '새로 만들기', '구성', '복제', '삭제', '본부로', '왼쪽 목록에서 프리셋을 고르십시오.'):
         check(w in tx, f'목록 문구 없음: {w} {tx[:12]}')
     check(not TO.overlaps(vm), f'목록 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), '목록 글자 폭')
     vm.ops(L[2], ov(0)); check(vm.tslots[(E, PS.SEL)] == 0, '줄 고르기'); tx = load(L)
@@ -280,7 +281,7 @@ def screen_tests(out):
     cands = [vm.tslots[(E, PS.CAND + i)] for i in range(vm.tslots[(E, PS.CN)])]
     check(sorted(cands) == sorted([pk, ps_]) and vm.level.get(cands[0], 0) >= vm.level.get(cands[1], 0), f'후보 = 내 부대 + 주둔군(레벨 순) {cands}')
     tx = load(ED)
-    for w in ('기사단 순찰대 프리셋 구성', '이름', '후보: 내 부대와 주둔군의 병종', '구성 0/20종', '총 0/500명', '병종을 하나 이상 넣으십시오.', '저장', '취소'):
+    for w in ('기사단 순찰대 프리셋 구성', '이름:', '후보: 내 부대와 주둔군의 병종', '구성 0/20종', '총 0/500명', '병종을 하나 이상 넣으십시오.', '저장', '취소'):
         check(w in tx, f'구성 문구 없음: {w} {tx}')
     check(not TO.overlaps(vm), f'구성 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), '구성 글자 폭')
     i_pk = cands.index(pk); vm.ops(ED[2], ov(2 + i_pk)); vm.ops(ED[2], ov(2 + i_pk)); check(slots(vm, E, PS.COMP) == [(pk, 2)], '후보를 누르면 1명씩')
@@ -299,6 +300,12 @@ def screen_tests(out):
     vm.ops(L[2], ov(0)); load(L); vm.opened = []; vm.ops(L[2], ov(27))
     check(vm.opened[-1:] == [O.OPATROL] and slots(vm, T[O.OPS], O.RS_BASE + 2 * O.RS_W) == [(pk, 10), (ps_, 5)], f'적용 → 순찰대 화면 {vm.opened}')
     put(vm, P1, 0, [(T['trp_player'], 3)]); load(L); vm.opened = []; vm.ops(L[2], ov(27)); check(vm.opened == [] and any('쓸 수 없습니다' in m for m in vm.msgs), '사용 불가는 적용 안 함')
+    # 수정 지시서 3 DSN-32: 쓸 수 없는 프리셋 줄은 빈 자리 줄과 같은 흐린 색(고른 줄만 고른 색). '사용 불가' 표기는 그대로
+    sel_ = vm.tslots[(E, PS.SEL)]; vm.tslots[(E, PS.SEL)] = 5; tx = load(L); col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}
+    bad_ = [t for t in tx if re.fullmatch(r'\d+\. .* \(사용 불가\)', t)]; emp_ = [t for t in tx if re.fullmatch(r'\d+\. \(빈 자리\)', t) and not t.startswith('6.')]
+    check(bad_ and emp_ and all(col[t] == O.MUTED for t in bad_ + emp_), f'DSN-32 쓸 수 없는 줄과 빈 자리 줄의 색 {[(t, col[t]) for t in bad_ + emp_[:2]]}')
+    vm.tslots[(E, PS.SEL)] = 0; load(L); col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}; check(bad_ and all(col[t] == O.ROW_SEL for t in bad_ if t.startswith('1.')), f'DSN-32 고른 줄은 고른 색 {[(t, col[t]) for t in bad_]}')
+    vm.tslots[(E, PS.SEL)] = sel_; load(L)
     vm.ops(L[2], ov(24)); check(vm.opened[-1:] == [O.OPATROL], '고르기 뒤로 = 순찰대 화면')
     vm.run('oso_ps_open', 1, 0, 0); load(L); vm.ops(L[2], ov(24)); check(vm.opened[-1:] == [O.HQ], '관리 뒤로 = 본부')
     # 순찰대 화면 버튼
@@ -312,6 +319,40 @@ def screen_tests(out):
     vm.ops(ED[2], ov(1), 'phoenix'); c2 = [vm.N['trp'][vm.tslots[(E, PS.CAND + i)]] for i in range(vm.tslots[(E, PS.CN)])]
     check(c2 and all('phoenix' in c for c in c2) and vm.tslots[(E, PS.SRCH)] == 1, f'이름 검색 {c2[:4]}')
     vm.s('oso_ch_preset', 0)
+
+    # 최종 검수 수정 지시서 3 DSN-01: 목록·구성 x 순찰대·군대 프리셋 네 경우 모두 알림 구역(x 20~360, y 85~190) 밖. 쪽 줄은 왼쪽 목록 위 머리줄(y 606)
+    def zone(what):
+        h = TO.zone_hits(vm); check(not h, f'{what}: 알림 구역 침범 {h[:3]}'); x_ = TO.overlaps(vm); check(not x_, f'{what}: 겹침 {x_[:3]}')
+    pos = lambda t: [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] == t]  # noqa: E731
+    tb = lambda x_: (x_ + 96 // 2, 606 + 13 - O.TB_H // 2)  # noqa: E731  작은 버튼(tbutton x, y = 왼쪽 끝, 글자 줄)의 오버레이 자리
+    for kind in (1, 2):
+        for mode in (0, 1):
+            vm.run('oso_ps_open', kind, mode, 0)
+            for pg in (0, 1):
+                vm.tslots[(E, PS.PAGE)] = pg; tx = load(L); zone(f'DSN-01 목록 종류 {kind} 모드 {mode} {pg + 1}쪽')
+                check(pos(f'{pg + 1}/2쪽') == [(237, 606)] and pos('이전' if pg else '다음') == [tb(60 if pg else 319)], f'DSN-01 목록 쪽 줄 자리 {kind} {mode} {pg}: {tx[:8]}')
+        vm.s('oso_ch_preset', 1); vm.run('oso_ps_edit', kind, 7)      # 치트 후보(모든 병종)라 왼쪽 쪽 줄에 이전·다음이 함께 보인다
+        put(vm, E, PS.COMP, [(pk + i, 3) for i in range(PS.NR)])       # 구성 20종: 오른쪽도 2쪽
+        for cp, rp in ((0, 0), (1, 0), (1, 1)):
+            vm.tslots[(E, PS.CPAGE)] = cp; vm.tslots[(E, PS.RPAGE)] = rp; tx = load(ED); zone(f'DSN-01 구성 종류 {kind} 후보 {cp + 1}쪽 구성 {rp + 1}쪽')
+            tot = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and str(o_[1]).startswith('총 ')]
+            check((pos('이전').count(tb(60)), pos('다음').count(tb(319))) == (int(cp > 0), 1) and tot == [(640, 604)], f'DSN-01 구성 쪽 줄·총 인원 자리 {kind} {cp} {rp}: {pos("이전")} {pos("다음")} {tot}')
+        vm.s('oso_ch_preset', 0)
+    # DSN-10 구성 화면: 오른쪽 구성 상자(456, 136, 494 x 438 → 위 경계 574) 첫 줄의 빼기 버튼·숫자 상자가 위 경계에서 6 이상, 마지막 줄은 상자 안이고 쪽 줄(y 150) 위
+    for kind in (1, 2):
+        vm.run('oso_ps_edit', kind, 7); put(vm, E, PS.COMP, [(pk + i, 3) for i in range(PS.NR)]); vm.tslots[(E, PS.RPAGE)] = 0; load(ED); bx = TO.boxes(vm)
+        rows_ = [b for b in bx if b[0] == '빼기' or (b[0].startswith('숫자 상자') and b[1] >= 456)]; pg_top = max(b[4] for b in bx if b[0] in ('이전', '다음') and b[1] >= 456)
+        check(len(rows_) == 2 * PS.ROWS and 574 - max(b[4] for b in rows_) >= 6 and min(b[3] for b in rows_) >= max(136 + 6, pg_top), f'DSN-10 구성 줄 위 끝 {max(b[4] for b in rows_)}, 아래 끝 {min(b[3] for b in rows_)}, 쪽 줄 위 끝 {pg_top} (종류 {kind})')
+    # DSN-14 관리 모드 하단 바(버튼 5개·아이콘 4개): 아이콘은 자기 버튼 왼쪽 7, 앞 버튼과 16 이상. 버튼 사이 간격은 서로 같다(오차 4). 글자가 줄지 않는다(여백 10 이상)
+    for kind in (1, 2):
+        vm.run('oso_ps_open', kind, 0, 0); vm.tslots[(E, PS.PAGE)] = 0; load(L); fb = TO.game_buttons(vm, 24); ic = sorted((b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘 ') and b[4] < 74), key=lambda b: b[1])
+        gaps = [round(q[1] - p[2], 1) for p, q in zip(fb, fb[1:])]; own = [round(min(b[1] for b in fb if b[1] >= i_[1]) - i_[2], 1) for i_ in ic]; prev = [round(i_[1] - max((b[2] for b in fb if b[1] < i_[1]), default=-99), 1) for i_ in ic]
+        check(len(fb) == 5 and len(ic) == 4 and max(gaps) - min(gaps) <= 4 and all(6 <= d <= 8 for d in own) and all(d >= 16 for d in prev) and all(TO.btn_slack(b[0], b[2] - b[1]) >= 10 for b in fb)
+              and ic[0][1] >= O.FOOT[0] and fb[-1][2] <= O.FOOT[0] + O.FOOT[2], f'DSN-14 관리 모드 하단 바(종류 {kind}): 버튼 간격 {gaps}, 아이콘-자기 버튼 {own}, 앞 버튼-아이콘 {prev}, 버튼 {[(b[0], b[1], b[2]) for b in fb]}')
+        # 수정 지시서 3 DSN-21d: 본부에서 바로 여는 관리 모드의 복귀 버튼은 목적지 이름(순찰대 = 본부로, 군대 = 지휘 본부로), 고르기 모드는 뒤로
+        check(fb[-1][0] == ('본부로' if kind == 1 else '지휘 본부로') and '뒤로' not in [b[0] for b in fb], f'DSN-21d 관리 모드의 복귀 버튼 이름(종류 {kind}) {[b[0] for b in fb]}')
+        vm.run('oso_ps_open', kind, 1, 0); vm.tslots[(E, PS.PAGE)] = 0; load(L); fp = [b[0] for b in TO.game_buttons(vm, 24)]
+        check(fp[-1:] == ['뒤로'] and '본부로' not in fp and '지휘 본부로' not in fp, f'DSN-21d 고르기 모드의 복귀 버튼은 뒤로(종류 {kind}) {fp}'); vm.run('oso_ps_open', kind, 0, 0)
 
 
 def main():
@@ -327,6 +368,7 @@ def main():
         measure(out)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    TO.zone_sweep(check, 'test_oso_preset')
     print(f'결과: {"통과" if not fails else f"실패 {len(fails)}건"}')
     sys.exit(1 if fails else 0)
 

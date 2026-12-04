@@ -249,7 +249,7 @@ def main():
         vm = VM(out); TM.load_items(out, vm); vm.skill_of = {}; return vm
     print('[1] 시나리오 A 봉신', flush=True); scenario_a(vmof()); print('[2] 시나리오 B 독립 왕국', flush=True); scenario_b(vmof())
     print('[3] 60명 60일', flush=True); soak(vmof(), int(os.environ.get('DAYS', '60')), int(os.environ.get('SEED', '34')))
-    shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
+    TO.zone_sweep(check, 'test_omcs_final'); shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
 
 
 if __name__ == '__main__':

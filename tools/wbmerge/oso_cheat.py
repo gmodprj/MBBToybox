@@ -27,7 +27,8 @@ GIFT = 1000000                  # 자금·예산 버튼 한 번
 SLOT0 = 40                      # trp_oso_store_1 화면 슬롯 40~: 체크박스 40~46, 자금 47, 완료 48, (OMCS) 예산 49
 BUDGET_SLOT = SLOT0 + 9
 SET_SLOT = 33                   # 설정 화면의 '치트' 버튼
-BTN_Y, BTN_W = 220, 256         # 아래 버튼 줄(알림 구역 y 85~190 밖): 자금(x 218)·관계와 퀘스트(x 514, OSO_21)·예산(x 810), 각 왼쪽 아이콘(h 30, 간격 7)
+BTN_Y, BTN_W = 228, 256         # 아래 버튼 줄(알림 구역 y 85~190 밖): 자금·관계와 퀘스트(OSO_21)·예산, 각 왼쪽 아이콘(h 30 = 너비 21, 간격 7)
+BTN_X, GQ_W = (210, 514, 818), 290      # 버튼 가운데 x, 가운데 버튼 폭(DSN-12: 문구가 길어 넓힌다. 옆 버튼은 아이콘 자리를 내려고 바깥으로 8씩)
 ROWS = [('oso', 'oso_ch_build', '즉시 건설', '시설 공사를 시작하면 바로 완공'),
         ('oso', 'oso_ch_allord', '모든 기사단 모집', '지부와 상관없이 모든 기사단과 개인 기사단을 기사단 바꾸기로'),
         ('oso', 'oso_ch_free', '비용 무료', '모집, 승급, 변환, 하사관 -> 기사, 전투력 강화, 장비 개선'),
@@ -130,14 +131,14 @@ def presentation(mesh, text, place, keep):
     back = f'start_presentation {SETTINGS}'
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
           *reset(list(range(SLOT0, SLOT0 + 10)) + [GQ.OPEN_SLOT, PRESET_SLOT]),
-          *frame(mesh, place, TITLE_ICON['ch_title']),
+          *frame(mesh, place, TITLE_ICON['ch_title'], foot=True),
           *text('ch_title', 500, 690, TF_CENTER | TF_OUTLINE)]
     y = {'oso': 616, 'omcs': 402}
     ld += [*card(mesh, place, 50, 446, 900, 216), *text('ch_oso', 70, 628),
            'assign reg1 oso_funds', *text('hq_funds', 930, 630, TF_RIGHT), *size(900), *color(MUTED),
            *rule(mesh, place, 70, 616, 860),
            *card(mesh, place, 50, 300, 900, 136), *text('ch_omcs', 70, 414), *rule(mesh, place, 70, 402, 860),
-           *card(mesh, place, 50, 194, 900, 94)]
+           *card(mesh, place, 50, 190, 900, 98)]
     k = {'oso': 0, 'omcs': 0}
     rows = [(grp, var, SLOT0 + i, f'ch_r{i}') for i, (grp, var, _, _) in enumerate(ROWS)]
     rows.insert(4, (PRESET_ROW[0], PRESET_ROW[1], PRESET_SLOT, 'ch_r_preset'))      # OSO 줄 끝
@@ -146,8 +147,8 @@ def presentation(mesh, text, place, keep):
         ld += [f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(84, yy + 4), *keep(sl),
                f'overlay_set_val reg20 {var}', *text(q, 116, yy), *size(900)]
     g_ld, g_ev = GQ.cheat_button(gbutton, mesh, place)       # OSO_21 기사단 관계와 퀘스트
-    ld += [*icon(mesh, place, 'finance', 62, BTN_Y + 5, 30), *gbutton('ch_gift', 218, BTN_Y, SLOT0 + 7, BTN_W, 42), *g_ld,
-           *text('ch_note', 500, 134, TF_CENTER), *size(880), *color(MUTED),
+    ld += [*icon(mesh, place, 'finance', BTN_X[0] - BTN_W // 2 - 28, BTN_Y + 5, 30), *gbutton('ch_gift', BTN_X[0], BTN_Y, SLOT0 + 7, BTN_W, 42), *g_ld,
+           *text('ch_note', 500, 196, TF_CENTER), *size(880), *color(MUTED),      # DSN-06: 버튼 줄 바로 아래(구역 위)
            *gbutton('ch_done', 500, 24, SLOT0 + 8, 190, 42)]
     run = ['try_begin', 'key_clicked 1', back, 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1']
@@ -170,8 +171,8 @@ def omcs_entry(mesh):
     """OMCS가 치트 화면에 넣는 예산 버튼과 그 왼쪽 아이콘(17단계): (불러오기 끝에 더할 연산, 이벤트 끝에 더할 연산).
     아이콘은 OMCS가 있을 때만 그린다(OSO 단계에서 숨겨 두었다 되살리는 방식은 게임에서 보이지 않았다, 2026-12-03)."""
     place = lambda x, y: [f'position_set_x 1 {x}', f'position_set_y 1 {y}', 'overlay_set_position reg20 1']  # noqa: E731
-    ld = [*icon(mesh, place, 'budget', 654, BTN_Y + 5, 30),
+    ld = [*icon(mesh, place, 'budget', BTN_X[2] - BTN_W // 2 - 28, BTN_Y + 5, 30),
           'create_game_button_overlay reg20 qstr_omcs_ch_budget', f'position_set_x 1 {BTN_W}', 'position_set_y 1 42', 'overlay_set_size reg20 1',
-          'position_set_x 1 810', f'position_set_y 1 {BTN_Y}', 'overlay_set_position reg20 1', f'troop_set_slot {STORE} {UI_SLOT + BUDGET_SLOT} reg20']
+          f'position_set_x 1 {BTN_X[2]}', f'position_set_y 1 {BTN_Y}', 'overlay_set_position reg20 1', f'troop_set_slot {STORE} {UI_SLOT + BUDGET_SLOT} reg20']
     ev = [f'troop_get_slot :l2 {STORE} {UI_SLOT + BUDGET_SLOT}', 'try_begin', 'eq :l0 :l2', 'call_script omcs_ch_budget', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev

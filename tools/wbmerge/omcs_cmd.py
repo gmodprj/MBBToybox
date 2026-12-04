@@ -230,6 +230,6 @@ def scripts(src, N):
 
 NAMES = ['omcs_order', 'omcs_given', 'omcs_names', 'omcs_wage', 'omcs_rank_wage', 'omcs_rc_find', 'omcs_rc_roll', 'omcs_rc_equip', 'omcs_rc_stats', 'omcs_rc_prep', 'omcs_rc_open', 'omcs_rc_check', 'omcs_recruit', 'omcs_rename', 'omcs_retire_check', 'omcs_items_back', 'omcs_retire', 'omcs_list', 'omcs_bg_plan', 'omcs_bg_move']
 NEEDS = ['trp_kingdom_1_lady_1', 'trp_knight_1_1', 'tab_troop_note_mesh']
-TEXTS = [('title_fmt', '{s3} {s4}'), ('name_fmt', '{s3} {s5}'), ('s_none', '군대 없음'), ('s_pris', '포로'), ('s_hurt', '부상'), ('s_ret', '퇴역 처리 중'), ('s_idle', '대기 중'), ('s_act', '작전 중'), ('s_free', '스스로 활동 중'), ('s_lord', '{s4} (영주)'),
+TEXTS = [('title_fmt', '{s3} {s4}'), ('name_fmt', '{s3} {s5}'), ('s_none', '군대 없음'), ('s_pris', '포로'), ('s_hurt', '부상'), ('s_ret', '퇴역 처리 중'), ('s_idle', '대기'), ('s_act', '작전 중'), ('s_free', '스스로 활동 중'), ('s_lord', '{s4} (영주)'),
          ('rc_done', '{s1} ({s2}): 지휘관으로 모집했습니다. (군사 예산 -{reg1} 디나르)'), ('ret_done', '{s1}: 퇴역했습니다.'), ('bg_done1', '군사 예산에 {reg1} 디나르를 배정했습니다.'), ('bg_done2', '군사 예산에서 {reg1} 디나르를 회수했습니다.'),
          *[(f'o_{i}', n) for i, (n, _, _) in enumerate(NM.ORDERS)], *[(f'g_{i}', n) for i, n in NM.NAMES]]

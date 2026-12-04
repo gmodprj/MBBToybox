@@ -263,7 +263,14 @@ def ui_tests(out):
             cells = [o for o, x in vm.overlays.items() if x[0] == 'create_image_button_overlay' and vm.ovsize.get(o, (0, 0))[0] == 780]; pos = {o: vm.ovpos[o] for o in cells}
             nums = [o for o, x in vm.overlays.items() if vm.ovsize.get(o, (0, 0))[0] == 600]
             for a in cells:
-                x, y = pos[a]; check(480 <= x and x + 77 <= 960 and 262 <= y and y + 69 <= 570, f'칸 자리 {x} {y}'); check(all(a == b or abs(pos[b][0] - x) >= 77 or abs(pos[b][1] - y) >= 69 for b in cells), '칸 겹침')
+                x, y = pos[a]; check(480 <= x and x + 77 <= 960 and 258 <= y and y + 77 <= 570, f'칸 자리 {x} {y}'); check(all(a == b or abs(pos[b][0] - x) >= 77 or abs(pos[b][1] - y) >= 69 for b in cells), '칸 겹침')
+            # 수정 지시서 3 DSN-15: 격자 위의 바꾸기 버튼 2개의 아래 끝(y - 5)과 격자 위 끝(맨 윗줄 칸의 y + 77, 칸 높이는 게임 캡처 실측) 사이 6 이상
+            sw = [b for b in TO.boxes(vm) if b[0] == '바꾸기' and b[1] >= 480 and b[3] > 500]; top = max(pos[a][1] for a in cells) + 77 if cells else 0
+            check(not cells or (sw and min(b[3] for b in sw) - top >= 6), f'DSN-15 바꾸기 버튼 아래 끝 {[b[3] for b in sw]}, 격자 위 끝 {top}')
+            if not TO.popup_up(vm) and not vm.opened:      # DSN-13: 구입(지급)·뒤로 두 버튼은 늘 보이고 x 500 기준 대칭
+                sym, fb = TO.foot_sym(vm); check(sym and len(fb) == 2 and fb[1][0] == '뒤로', f'DSN-13 장비 하단 바 {fb}')
+            elif TO.popup_up(vm):
+                check(TO.foot_band(vm) == 0, f'DSN-29 장비: 확인 패널 상태에 하단 바 띠가 보인다({TO.foot_band(vm)})')
             drop = cells + nums + [o for o, x in vm.overlays.items() if x[0] == 'create_mesh_overlay_with_item_id']; keep = {o: vm.ovpos.pop(o) for o in drop if o in vm.ovpos}
             x = TO.overlaps(vm); check(not x, f'겹침 {x[:4]}')
             for b in TO.boxes(vm):
@@ -272,7 +279,7 @@ def ui_tests(out):
         return [o[1].replace('{!}', '') for o in vm.overlays.values() if o[1]]
     click = lambda k, n=G.SCREEN: vm.ops(S[n][2], ov(k), 0)  # noqa: E731
     B, X = G.U_BTN, G.UI; g = new(vm, 1); vm.s('omcs_sel', 0); vm.run('omcs_rc_equip', 0, 1); show(K.DETAIL); k = [b for b, _ in K.DETAIL_BTN].index('equip'); g.s(slot=7, src=1); click(K.UD + k, K.DETAIL); check(vm.opened == [G.SCREEN] and vm.g('omcs_gr_slot') == 0 and vm.g('omcs_gr_src') == 0, '상세 → 장비')
-    t = show(); check('장비 값 상한 8000 디나르' in t and f'군사 예산 {vm.g("omcs_budget")} 디나르' in t and '출처: 구입' in t and any('장비 평가: ' in x for x in t) and '후보에서 장비를 고르세요.' in t and all(s in t for s in G.SLOTS), f'화면 {t[:12]}')
+    t = show(); check('장비 값 상한 8000 디나르' in t and f'군사 예산 {vm.g("omcs_budget")} 디나르' in t and '출처: 구입' in t and any('장비 평가: ' in x for x in t) and '후보에서 장비를 고르십시오.' in t and all(s in t for s in G.SLOTS), f'화면 {t[:12]}')
     for s in range(9):
         show(); click(X + s); check(vm.g('omcs_gr_slot') == s and vm.opened[-1:] == [G.SCREEN], f'칸 {s}'); t = show(); check((ov(B + 3) != -1) == (s < 4), f'종류 버튼 {s}')
     show(); click(X); show(); kind = vm.g('omcs_gr_kind'); click(B + 3); check(vm.g('omcs_gr_kind') == (kind + 1) % 9, '종류'); g.s(kind=8); show(); click(B + 3); check(vm.g('omcs_gr_kind') == 0, '종류 한 바퀴'); show(); check(ov(B + 4) == -1 and ov(B + 5) != -1, '쪽'); click(B + 5); check(vm.g('omcs_gr_page') == 1, '다음'); show(); click(B + 4); check(vm.g('omcs_gr_page') == 0, '이전')
@@ -289,6 +296,7 @@ def ui_tests(out):
     for nm, fn, why in [('야영', lambda: vm.s('omcs_remote', 1), 1), ('먼 군대', lambda: g.w.army(0), 3)]:
         g = new(vm, 1); fn(); t = show(); check(G.WHY[why] in t, f'안내 {nm}')
         click(B + 1); check(vm.overlays[ov(B + 9)][1] == G.WHY[why], f'계급 장비 안내 {nm}')
+        show(); check(ov(B + 7) != -1, f'DSN-13 할 수 없을 때도 구입 버튼이 보인다 {nm}'); click(B + 7); check(vm.g('oso_confirm') == 0 and vm.opened == [] and vm.overlays[ov(B + 9)][1] == G.WHY[why], f'DSN-13 할 수 없을 때 구입: 사유만 {nm}')
     vm.s('omcs_remote', 0); g = new(vm, 4); t = show(); check('장비 값 상한 없음' in t, '상한 없음'); click(B + 8); check(vm.opened[-1:] == [K.DETAIL], '뒤로'); vm.key = 1; vm.opened = []; vm.ops(S[G.SCREEN][1]); check(vm.opened == [K.DETAIL], 'Esc'); vm.s('oso_confirm', G.CF_GEAR); vm.opened = []; vm.ops(S[G.SCREEN][1]); vm.key = None; check(vm.opened == [G.SCREEN] and vm.g('oso_confirm') == 0, 'Esc는 패널부터')
     g.w.c(0, 0, 0); show(); check(K.DETAIL in vm.opened, '없는 지휘관')
 
@@ -325,7 +333,7 @@ def main():
         del bad[n0:]; shutil.rmtree(d, ignore_errors=True)
         if not caught:
             print('  변이를 잡지 못함:', k, a); bad.append(f'변이 {k} {a}'); n0 += 1
-    shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
+    TO.zone_sweep(check, 'test_omcs_gear', danger=('벗기기',)); shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
 
 
 if __name__ == '__main__':

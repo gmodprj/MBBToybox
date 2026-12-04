@@ -189,6 +189,8 @@ def ui_tests(out):
         vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.ovrow.clear(); vm.next_ov = 0; vm.opened = []; vm.closed = False; vm.ops(S[n][0]); x = TO.overlaps(vm); check(not x, f'{n} 겹침 {x[:4]}')
         for b in TO.boxes(vm):
             check(b[1] >= 0 and b[2] <= 1000 and b[3] >= 0 and b[4] <= 750, f'{n} 화면 밖 {b}')
+        if n == KO.TARGET and not vm.opened:      # 수정 지시서 3 DSN-13: 목표를 고르기 전에도 명령·뒤로 두 버튼이 x 500 기준 대칭으로 보인다
+            sym, fb = TO.foot_sym(vm); check(sym and [b[0] for b in fb] == ['명령', '뒤로'], f'DSN-13 목표 고르기 하단 바 {fb}')
         return [o[1] for o in vm.overlays.values() if o[1]]
     click = lambda n, k, p2=0: vm.ops(S[n][2], ov(k), p2)  # noqa: E731
     say = lambda s: vm.overlays[ov(s)][1]  # noqa: E731
@@ -209,16 +211,20 @@ def ui_tests(out):
         vm.parties.setdefault(i, dict(pt=-1, slots={}, pris={})); vm.pos[i] = i; vm.party_fac[i] = g.w.psf
     g.out(0); vm.s('players_kingdom', g.w.psf); vm.fslots[(g.w.psf, 11)] = g.w.player; vm.fslots[(g.w.psf, 21)] = 0
     for n in KO.TARGETED:
-        load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.TARGET] and vm.g('omcs_od_cmd') == n and vm.g('omcs_od_sel') == -1, f'목표 화면 {n}'); t = load(KO.TARGET); check(f'목표 고르기: {D.NAMES_CMD[n]}' in t and ov(X + KO.ROWS + 4) == -1, f'목표 제목 {n}'); check((ov(X + KO.ROWS + 1) != -1) == (n == 3) and (ov(KO.TAB) != -1) == (n in (2, 3, 4)), f'목표 버튼 {n}')
-    vm.s('omcs_od_cmd', 3); t = load(KO.TARGET); check(f'60개 (1/{-(-60 // KO.ROWS)}쪽)' in ' '.join(t) and f'순찰 반경: {D.RADII[vm.g("omcs_od_rad")]}' in t, f'목표 쪽 {t[:6]}'); click(KO.TARGET, X + KO.ROWS + 3); check(vm.g('omcs_od_page') == 1, '다음 쪽'); load(KO.TARGET); click(KO.TARGET, X + 12 - KO.ROWS); check(vm.g('omcs_od_sel') == p0 + 12 and vm.opened == [KO.TARGET], '줄 고르기'); t = load(KO.TARGET); check(f'고른 목표: {p[p0 + 12]}' in t and ov(X + KO.ROWS + 4) != -1, '고른 목표')
+        load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.TARGET] and vm.g('omcs_od_cmd') == n and vm.g('omcs_od_sel') == -1, f'목표 화면 {n}'); t = load(KO.TARGET); check(f'목표 고르기: {D.NAMES_CMD[n]}' in t and ov(X + KO.ROWS + 4) != -1, f'목표 제목 {n}')
+        r0 = g.rec(); click(KO.TARGET, X + KO.ROWS + 4); check(g.rec() == r0 and vm.opened == [] and '목표를 고르' in say(X + KO.ROWS + 6), f'DSN-13 고르지 않고 명령 {n}: {g.rec()} {say(X + KO.ROWS + 6)}'); load(KO.TARGET); check((ov(X + KO.ROWS + 1) != -1) == (n == 3) and (ov(KO.TAB) != -1) == (n in (2, 3, 4)), f'목표 버튼 {n}')
+    vm.s('omcs_od_cmd', 3); t = load(KO.TARGET); check(f'60개 (1/{-(-60 // KO.ROWS)}쪽)' in ' '.join(t) and f'순찰 반경: {D.RADII[vm.g("omcs_od_rad")]}' in t, f'목표 쪽 {t[:6]}')
+    nn = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and '가까운 순서' in o_[1]]; check(TO.right_end(vm, '가까운 순서') == [934] and nn == [(934, 631)], f'DSN-35 목표 건수는 필터 상자 안 오른쪽 위에 오른쪽 정렬 {nn}')
+    click(KO.TARGET, X + KO.ROWS + 3); check(vm.g('omcs_od_page') == 1, '다음 쪽'); load(KO.TARGET); click(KO.TARGET, X + 12 - KO.ROWS); check(vm.g('omcs_od_sel') == p0 + 12 and vm.opened == [KO.TARGET], '줄 고르기'); t = load(KO.TARGET); check(f'고른 목표: {p[p0 + 12]}' in t and ov(X + KO.ROWS + 4) != -1, '고른 목표')
     for _ in range(4):
         load(KO.TARGET); b = vm.g('omcs_od_rad'); click(KO.TARGET, X + KO.ROWS + 1); check(vm.g('omcs_od_rad') == (b + 1) % 4, '반경')
     load(KO.TARGET); click(KO.TARGET, KO.TAB + 1); check(vm.g('omcs_od_kind') == 1 and vm.g('omcs_od_page') == 0, '보기')
     # 최종 검수 OMCS-C04: 종류·소유 탭을 바꾸면 선택도 비운다(바뀐 목록에 없는 목표로 명령이 나가지 않게)
-    t = load(KO.TARGET); check(vm.g('omcs_od_sel') == -1 and ov(X + KO.ROWS + 4) == -1 and not any('고른 목표' in x for x in t), f'OMCS-C04: 종류 탭을 바꿔도 선택이 남음 {vm.g("omcs_od_sel")}')
+    t = load(KO.TARGET); check(vm.g('omcs_od_sel') == -1 and not any('고른 목표' in x for x in t), f'OMCS-C04: 종류 탭을 바꿔도 선택이 남음 {vm.g("omcs_od_sel")}')
+    r0 = g.rec(); click(KO.TARGET, X + KO.ROWS + 4); check(g.rec() == r0 and vm.opened == [] and '목표를 고르' in say(X + KO.ROWS + 6), f'OMCS-C04·DSN-13: 탭을 바꾼 뒤 고르지 않고 명령 {g.rec()}')
     click(KO.TARGET, KO.TAB + 0); load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 3); load(KO.TARGET); click(KO.TARGET, X + 12 - KO.ROWS); check(vm.g('omcs_od_sel') == p0 + 12, '다시 고르기')
     vm.s('omcs_od_rad', 2); load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 4); check(g.rec() == (3, p0 + 12, 15, 3) and vm.opened == [KO.ORDERS], f'명령 실행 {g.rec()}'); t = load(KO.ORDERS); check(f'현재 명령: 지역 순찰, 목표: {p[p0 + 12]}' in t, '순찰 표시')
-    vm.s('omcs_od_cmd', 4); vm.party_fac[p0 + 12] = FOE; load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 4); check(say(X + KO.ROWS + 6) == KO.WHY[7] and g.rec()[0] == 3, '그 사이 무효'); click(KO.TARGET, X + KO.ROWS + 5); check(vm.opened[-1:] == [KO.ORDERS], '뒤로'); vm.s('omcs_od_cmd', 5); t = load(KO.TARGET); check('고를 수 있는 목표가 없습니다.' in t, '빈 목록'); e = g.foe(12); t = load(KO.TARGET); check(any('병력 40명, 거리 12' in x for x in t), f'적 줄 {t}')
+    vm.s('omcs_od_cmd', 4); vm.party_fac[p0 + 12] = FOE; load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 4); check(say(X + KO.ROWS + 6) == KO.WHY[7] and g.rec()[0] == 3, '그 사이 무효'); click(KO.TARGET, X + KO.ROWS + 5); check(vm.opened[-1:] == [KO.ORDERS], '뒤로'); vm.s('omcs_od_cmd', 5); t = load(KO.TARGET); check('고를 수 있는 목표가 없습니다.' in t, '빈 목록'); e = g.foe(12); t = load(KO.TARGET); check(any('병력 40, 거리 12' in x for x in t), f'적 줄 {t}')
     # ---- 목표 소유 필터(OSO_22): 1 우리 나라, 2 내 영지, 3 다른 나라. 빈 영주는 -1(trp_player = 0)
     s3 = vm.trp[C.S3]; g = G(vm); vm.s('omcs_sel', 0)
     for i in range(p0, en):
@@ -267,7 +273,7 @@ def main():
         del bad[n0:]; shutil.rmtree(d, ignore_errors=True)
         if not caught:
             print('  변이를 잡지 못함:', k, a); bad.append(f'변이 {k} {a}'); n0 += 1
-    shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
+    TO.zone_sweep(check, 'test_omcs_order', danger=('명령 취소', '긴급 후퇴')); shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
 
 
 if __name__ == '__main__':

@@ -37,7 +37,7 @@ CF_STEP, CF_RESET, CF_JOIN, CF_LEAVE, CF_FIN = 1, 2, 3, 4, 5
 OPEN_SLOT = 50                           # 치트 화면(trp_oso_store_1 화면 슬롯)의 이 화면 버튼: 치트 40~48, OMCS 예산 49
 SCRIPTS = ['oso_gq_rel', 'oso_gq_pts', 'oso_gq_rank', 'oso_gq_join', 'oso_gq_leave', 'oso_gq_step', 'oso_gq_reset', 'oso_gq_rebuild']
 STAGES = ['퀘스트 없음', '회관에서 기사와 이야기', '술집 여행자에게 묻기', '기사에게 보고', '뱀 요새 공격', '점령 보고', '기사단장(완료)']
-TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사단 관계와 기사단장 퀘스트'),
+TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사단 관계와 퀘스트'),
             ('gq_page', '{reg1}/{reg2}쪽'), ('gq_prev', '이전'), ('gq_next', '다음'),
             ('gq_row_name', '{!}{s1}'), ('gq_row_info', '관계 {reg1} / {reg2}급'),
             ('gq_name', '{!}{s1}'), ('gq_member', '소속 기사단'), ('gq_nomember', '소속 아님'),
@@ -52,7 +52,7 @@ TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사�
             ('gq_where', '시작 거점 {s5}, 요새 근처 {s4}'), ('gq_where1', '시작 거점 {s5}'),
             ('gq_rebuild', '요새 재건 {reg1}일 남음'), ('gq_rebuilt', '요새 재건 끝'),
             ('gq_need', '다음 단계는 소속 기사단이 있어야 함'),
-            ('gq_step', '다음 단계로'), ('gq_reset', '처음으로'), ('gq_fin', '재건 끝내기'), ('gq_back', '돌아가기'),
+            ('gq_step', '다음 단계로'), ('gq_reset', '처음으로'), ('gq_fin', '재건 끝내기'), ('gq_back', '뒤로'),
             ('gq_cf_step', '기사단장 퀘스트를 {reg1}단계로 진행합니다: {s3}'), ('gq_cf_step2', '대화와 전투 없이 그 단계의 결과만 적용합니다'),
             ('gq_cf_reset', '기사단장 퀘스트를 처음(0단계)으로 되돌립니다'), ('gq_cf_reset2', '진행 중인 퀘스트가 취소되고 0단계로 돌아갑니다'),
             ('gq_cf_join', '{s1}을 소속 기사단으로 정합니다'), ('gq_cf_join2', '원본 가입 시험과 관계 변화는 없습니다'),
@@ -179,7 +179,7 @@ def presentation(mesh, text, place):
     def on3(slot, acts):
         return [f'troop_get_slot :l2 {S3} {slot}', 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
     st = lambda k, v: [f'troop_set_slot {S3} {k} {v}']  # noqa: E731
-    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['gq_title']),
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['gq_title'], foot=True),
           *text('gq_title', 500, 690, TF_CENTER | TF_OUTLINE),
           *[f'troop_set_slot {S3} {k} -1' for k in range(80)], f'troop_set_slot {S3} {ok_s} -1', f'troop_set_slot {S3} {cancel_s} -1',
           f'troop_get_slot :l30 {S3} {SEL}', f'val_clamp :l30 0 {N_ORD}', f'troop_get_slot :l31 {S3} {PAGE}', f'val_clamp :l31 0 {(N_ORD - 1) // PER_PAGE + 1}',
@@ -327,8 +327,8 @@ def presentation(mesh, text, place):
 
 def cheat_button(gbutton, mesh=None, place=None):
     """치트 화면의 이 화면 버튼: (불러오기 끝에 더할 연산, 이벤트 끝에 더할 연산). 들어갈 때 확인 대기를 비운다."""
-    from oso_cheat import BTN_Y, BTN_W
-    ic = icon(mesh, place, 'grandmaster', 358, BTN_Y + 5, 30) if mesh is not None and place is not None else []
-    ld = [*ic, *gbutton('gq_open', 514, BTN_Y, OPEN_SLOT, BTN_W, 42)]
+    from oso_cheat import BTN_Y, BTN_X, GQ_W
+    ic = icon(mesh, place, 'grandmaster', BTN_X[1] - GQ_W // 2 - 28, BTN_Y + 5, 30) if mesh is not None and place is not None else []
+    ld = [*ic, *gbutton('gq_open', BTN_X[1], BTN_Y, OPEN_SLOT, GQ_W, 42)]
     ev = [f'troop_get_slot :l2 {STORE} {UI_SLOT + OPEN_SLOT}', 'try_begin', 'eq :l0 :l2', f'troop_set_slot {S3} {CONFIRM} 0', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev

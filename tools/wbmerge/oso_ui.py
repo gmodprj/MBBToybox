@@ -16,6 +16,8 @@ WELL_PAD = (6, 6, 6, 8)           # 좌, 우, 위, 아래 여백
 RED, MUTED, GREEN = 0xAA2200, 0x4E3D2C, 0x1D6A2E      # 고른 것·경고, 안내, 충족
 TF_RIGHT = 8
 FOOT = (36, 14, 928, 60)       # 하단 바: 왼쪽 아래 x·y, 너비, 높이. 하단 버튼 줄(y 24)이 이 위에 놓인다
+FOOT_L = ':l89'                # 하단 바 띠의 오버레이 번호를 두는 지역 변수(불러오기 블록 안에서만 쓴다. 화면들이 쓰는 :l0~:l70·:l90·:l91과 겹치지 않는다)
+NOTE_X = 370                   # 왼쪽 아래 엔진 알림 구역(x 20~360, y 85~190) 오른쪽: y 190 아래에 놓는 안내·상태 줄은 왼쪽 정렬로 여기서 시작한다(수정 지시서 3)
 
 
 def color(c, ov='reg20'):
@@ -61,13 +63,14 @@ def list_well(mesh, place, k, y_top, n_rows, pitch=ROW_P, x=None, w=None, dy=ROW
 
 
 # 화면 제목의 아이콘(A124): 모든 화면에 하나. 제목 문구 키 → 이름
-TITLE_ICON = dict(gs_title='force', tr_title='training', sto_title='storage', stk_title='load', pt_title='patrol', op_title='command', rp_title='report', fc_title='warhq',
+# DSN-34: 그 화면으로 들어가는 버튼의 아이콘과 같은 그림(주둔군·시설 = 본부의 기능 버튼, 창고 재고 = 창고 화면의 재고 버튼)
+TITLE_ICON = dict(gs_title='army', tr_title='training', sto_title='storage', stk_title='checklist', pt_title='patrol', op_title='command', rp_title='report', fc_title='workshop',
                   pm_title='promote', rc_title='recruit', fn_title='finance', ei_title='export_castle')
 
 
-def frame(mesh, place, ic):
-    """화면 틀: 제목 아래 선, 하단 바, 왼쪽 위 제목 아이콘."""
-    return [*rule(mesh, place, 50, 678, 900), *plate(mesh, place, *FOOT, INK_BAR), *icon(mesh, place, ic, 54, 682, 38)]
+def frame(mesh, place, ic, foot=False):
+    """화면 틀: 제목 아래 선, 하단 바, 왼쪽 위 제목 아이콘. foot=True(OSO·OMCS 화면)면 하단 바 띠의 오버레이 번호를 FOOT_L에 둔다(확인 패널이 뜨면 panel이 띠를 숨긴다, DSN-29). 같은 틀을 쓰는 DFES·보석 꺼내기 화면은 panel을 쓰지 않으므로 켜지 않는다(생성 결과 그대로)."""
+    return [*rule(mesh, place, 50, 678, 900), *plate(mesh, place, *FOOT, INK_BAR), *([f'assign {FOOT_L} reg20'] if foot else []), *icon(mesh, place, ic, 54, 682, 38)]
 
 
 def icon(mesh, place, name, x, y, h=40, c=INK):
@@ -97,7 +100,7 @@ def ui_kit(mesh, text, place, keep):
         return ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
                 'call_script oso_validate 1', *(['call_script oso_ord_pick'] if pick else []), 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
                 'assign :l20 reg4', 'assign :l21 reg5', 'assign :l22 reg1', 'assign :l23 reg2',
-                *frame(mesh, place, TITLE_ICON[title]), *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
+                *frame(mesh, place, TITLE_ICON[title], foot=True), *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
 
     def tbutton(q, x, y, slot, w=None):  # 작은 버튼: 게임 버튼을 글자 길이에 맞춰 줄인 것(x = 왼쪽 끝, y = 같은 줄 글자의 y). 글자만 있는 버튼은 쓰지 않는다(A120)
         w = w or tb_width(q)
@@ -110,7 +113,9 @@ def ui_kit(mesh, text, place, keep):
     def panel(body, ok=True):
         # A121: 원본 예/아니오 팝업과 같은 판(message_window)·긴 버튼(longer_button). 글자·버튼이 판 위에 그려지도록 본문은 만들지 않는다
         x, y, w, h = POPUP
-        return [f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}', f'position_set_x 1 {w * 1000 // 693}', f'position_set_y 1 {h * 1000 // 436}',
+        # DSN-29: 본문과 하단 버튼을 그리지 않으므로 빈 하단 바 띠도 숨긴다(frame이 FOOT_L에 번호를 둔다. panel을 쓰는 화면은 모두 frame(..., foot=True) 뒤에 panel을 부른다)
+        return [f'overlay_set_alpha {FOOT_L} 0',
+                f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}', f'position_set_x 1 {w * 1000 // 693}', f'position_set_y 1 {h * 1000 // 436}',
                 'overlay_set_size reg20 1', *place(x, y), *body,
                 *(pbutton('ok', POPUP_OK_Y, ok_s) if ok else []), *pbutton('cancel', POPUP_CANCEL_Y, cancel_s)]
 
@@ -126,11 +131,12 @@ def ui_kit(mesh, text, place, keep):
     return reset, head, tbutton, gbutton, panel, on, ptext
 
 
-def row_button(mesh, place, k, y, cond):
-    """목록 줄(A122): 파티 화면 부대 목록과 같은 줄. 고른 줄(cond)은 눌린 모양. y는 같은 줄 글자의 y(지역 변수면 ROW_DY를 더해 넣는다)."""
+def row_button(mesh, place, k, y, cond, x=None):
+    """목록 줄(A122): 파티 화면 부대 목록과 같은 줄. 고른 줄(cond)은 눌린 모양. y는 같은 줄 글자의 y(지역 변수면 ROW_DY를 더해 넣는다).
+    x는 줄 왼쪽 끝(주지 않으면 ROW_X[k]. 목록을 다른 열에 둘 때만 준다)."""
     n, d = mesh[f'mesh_oso_row_{k}'], mesh[f'mesh_oso_row_{k}_down']
     return ['try_begin', *cond, f'create_image_button_overlay reg20 {d} {d}', ELSE, f'create_image_button_overlay reg20 {n} {d}', 'end_try',
-            'position_set_x 1 1000', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(ROW_X[k], y + ROW_DY if isinstance(y, int) else y)]
+            'position_set_x 1 1000', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(ROW_X[k] if x is None else x, y + ROW_DY if isinstance(y, int) else y)]
 
 
 def image_button(mesh, place, x, y, w, h):
@@ -143,8 +149,8 @@ def image_button(mesh, place, x, y, w, h):
 def ui_ext(mesh, text, place, keep):
     """목록 줄 버튼과 숫자 입력칸(A120). row: 긴 버튼 + 왼쪽 정렬 글자(끝의 reg20 = 글자, 선택 색을 칠하는 곳).
     num: 다섯 자리 이상이 들어갈 수 있으면 글자 상자(숫자 상자는 폭을 못 바꿔 네 자리까지만 보임), 아니면 숫자 상자. on_num: 그 이벤트."""
-    def row(q, k, y, slot, cond):
-        return [*row_button(mesh, place, k, y, cond), *keep(slot), *text(q, ROW_CX[k], y, TF_CENTER), 'try_begin', *cond, f'overlay_set_color reg20 {ROW_SEL}', 'end_try']
+    def row(q, k, y, slot, cond, x=None):      # x = 줄 왼쪽 끝(주지 않으면 ROW_X[k]). 글자는 줄 가운데
+        return [*row_button(mesh, place, k, y, cond, x), *keep(slot), *text(q, ROW_CX[k] if x is None else x + ROW_WIDTHS[k] // 2, y, TF_CENTER), 'try_begin', *cond, f'overlay_set_color reg20 {ROW_SEL}', 'end_try']
 
     def num(lo, hi, x, y, slot, val, w=100):
         if isinstance(hi, int) and hi <= 10000:

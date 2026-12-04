@@ -87,6 +87,10 @@ def screen_tests(out):
         check(w in tx, f'문구 없음: {w}')
     check(sum(1 for o in vm.overlays.values() if o[0] == 'create_check_box_overlay') == len(CH.ROWS) + 1, '체크박스 수')
     check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 880 for t in tx), f'폭 {[t for t in tx if TO.text_width(t) >= 880]}')
+    # 최종 검수 수정 지시서 3 DSN-12: 아래 버튼 줄의 문구 양옆 여백(넓힌 '기사단 관계와 퀘스트'는 10 이상, 검수 지적이 없는 옆 버튼은 지금 값 8 이상), 버튼과 아이콘이 서로 겹치지 않는다
+    row = TO.game_buttons(vm, CH.BTN_Y); ic = [b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘 ') and b[3] == CH.BTN_Y + 5]; seq = sorted(row + ic, key=lambda b: b[1])
+    check([b[0] for b in row] == ['기사단 자금 +100만', '기사단 관계와 퀘스트'] and len(ic) == 2 and all(TO.btn_slack(b[0], b[2] - b[1]) >= (10 if '퀘스트' in b[0] else 8) for b in row) and all(p[2] <= q[1] for p, q in zip(seq, seq[1:])) and seq[0][1] >= 50,
+          f'DSN-12 치트 버튼 줄 {[(b[0], b[1], b[2], round(TO.btn_slack(b[0], b[2] - b[1]), 1)) for b in row]} 아이콘 {[(b[1], round(b[2], 1)) for b in ic]}')
     ov = lambda k: vm.tslots[(T[O.STORE], O.UI_SLOT + k)]  # noqa: E731
     vm.ops(S[2], ov(CH.SLOT0 + 0), 1); check(vm.g('oso_ch_build') == 1, '체크박스 켬')
     vm.ops(S[2], ov(CH.SLOT0 + 0), 0); check(vm.g('oso_ch_build') == 0, '체크박스 끔')
@@ -143,6 +147,7 @@ def main():
         end_hook_tests(*saved[0])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    TO.zone_sweep(check, 'test_oso_cheat')
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

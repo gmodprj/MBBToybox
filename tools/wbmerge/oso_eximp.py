@@ -22,7 +22,7 @@ H = dict(state=0, day=1, knight=2, items=3, men=4, f1=5, f2=6, mask=7)
 EI_LV = 170
 EI_DEPTH = 200
 MAGIC, EVER = 26121, 1
-CATS_EI = [('bld', '건물(등급)'), ('sto', '창고 물품'), ('gar', '주둔군'), ('fund', '자금')]
+CATS_EI = [('bld', '시설(등급)'), ('sto', '창고 물품'), ('gar', '주둔군'), ('fund', '자금')]
 KEY_S, VAL_S, CMP_S, FN_S, TMP_S, TMP2_S = 20, 21, 23, 22, 24, 25      # 문자열 레지스터: 키, 값(병종 이름), 값(트리 이름), 파일 이름, 비교용 2개
 SCRIPTS = ['oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import']
 
@@ -34,10 +34,10 @@ KEYS = [('xk_file', '{!}osoexport{reg1}'), ('xk_magic', '{!}magic'), ('xk_ver', 
         ('xk_gp', '{!}gp{reg1}'), ('xk_gn', '{!}gn{reg1}'), ('xk_ga', '{!}ga{reg1}'), ('xk_gd', '{!}gd{reg1}'), ('xk_gy', '{!}gy{reg1}'), ('xk_gv', '{!}gv{reg1}')]
 TEXTS_EI = KEYS + [
     ('f_eximp', dict(FEATURES)['eximp']),      # 본부 기능 버튼(문구 번호가 밀리지 않게 여기서 목록 끝에)
-    ('ei_title', '성채 내보내기/가져오기'),
+    ('ei_title', '내보내기/가져오기'),
     ('ei_once', '가져오기는 갈래마다 한 게임에 한 번입니다.'),
     ('ei_files', '파일'),
-    ('ei_f_none', '파일 {reg1}: 비어 있음'),
+    ('ei_f_none', '파일 {reg1}: (빈 자리)'),
     ('ei_f_ok', '파일 {reg1}: {reg2}일, {s1}, 아이템 {reg3}개, 병력 {reg4}명, 자금 {reg5}'),
     ('ei_f_bad', '파일 {reg1}: 읽을 수 없는 파일'),
     ('ei_f_new', '파일 {reg1}: 더 새 빌드에서 만든 파일'),
@@ -46,16 +46,16 @@ TEXTS_EI = KEYS + [
     ('ei_pv_done', '회색 갈래는 이 게임에서 이미 가져왔습니다.'),
     ('ei_all', '전체'),
     ('ei_pv_head', '{reg1}번 파일을 가져오면'),
-    ('ei_pv_bld', '건물: 시설 {reg1}개의 등급이 오릅니다.'),
-    ('ei_pv_cancel', '건물: 진행 중인 공사는 취소되고 일부만 환불됩니다.'),
+    ('ei_pv_bld', '시설: {reg1}개의 등급이 오릅니다.'),
+    ('ei_pv_cancel', '시설: 진행 중인 공사는 취소되고 일부만 환불됩니다.'),
     ('ei_pv_items', '창고: 물품 {reg1}개를 넣습니다. 자리가 없어 버리는 물품 {reg2}개'),
     ('ei_pv_gar', '주둔군: 그대로 {reg1}명, 바꿔 넣음 {reg2}명, 한도 초과로 버림 {reg3}명'),
-    ('ei_pv_refund', '맞는 병종이 없는 PCTF 병종 {reg1}명은 {reg2} 디나르로 환급합니다.'),
+    ('ei_pv_refund', '맞는 병종이 없는 병종 공방 병종 {reg1}명은 {reg2} 디나르로 환급합니다.'),
     ('ei_pv_order', '다른 기사단({s1})의 기록입니다. 기사단 병종은 같은 단계로 바꿉니다.'),
     ('ei_pv_fund', '자금: 기사단 자금 +{reg1}, 군사 예산 +{reg2} 디나르'),
     ('ei_pv_fover', '자금 상한을 넘는 {reg1} 디나르는 버립니다.'),
     ('ei_pv_bad', '이 빌드에 없는 항목 {reg1}개는 건너뜁니다.'),
-    ('ei_e1', '지금은 기사단 성채를 쓸 수 없습니다.'),
+    ('ei_e1', '지금은 기사단 요새를 쓸 수 없습니다.'),
     ('ei_e2', '{reg1}번 파일이 비어 있습니다. 먼저 내보내기를 하십시오.'),
     ('ei_e3', '{reg1}번 파일을 읽을 수 없습니다(형식이 다름).'),
     ('ei_e4', '{reg1}번 파일은 이 빌드보다 새 빌드에서 만들어 가져올 수 없습니다.'),
@@ -70,8 +70,8 @@ TEXTS_EI = KEYS + [
     ('ei_m_none', '고른 갈래가 없습니다.'),
     ('ei_m_in', '파일 {reg1}에서 가져왔습니다.'),
     ('ei_m_fail', '가져오지 못했습니다. 미리보기의 사유를 보십시오.'),
-    ('rp_45', '{reg1}일: 성채 기록을 파일 {reg2}에 내보냄'),
-    ('rp_46', '{reg1}일: 파일 {reg2}에서 성채 기록을 가져옴, 자금 {reg3} 디나르'),
+    ('rp_45', '{reg1}일: 요새 기록을 파일 {reg2}에 내보냄'),
+    ('rp_46', '{reg1}일: 파일 {reg2}에서 요새 기록을 가져옴, 자금 {reg3} 디나르'),
 ]
 
 
@@ -341,7 +341,7 @@ def ei_presentation(mesh, text, place):
                'str_clear 1', 'try_begin', 'gt :l34 0', 'store_faction_of_troop :l35 :l34', 'str_store_faction_name 1 :l35', 'end_try',
                f'troop_get_slot reg3 {S2} {hslot(n, "items")}', f'troop_get_slot reg4 {S2} {hslot(n, "men")}',
                f'troop_get_slot reg5 {S2} {hslot(n, "f1")}', f'troop_get_slot :l36 {S2} {hslot(n, "f2")}', 'val_add reg5 :l36', f'assign reg1 {n}',
-               *row('ei_f_ok', 'l', y, n - 1, sel), *size(920),
+               *row('ei_f_ok', 'l', y, n - 1, sel),      # DSN-31(추가 작업 C): 빈 줄과 같은 글자 크기(가장 긴 경우도 줄 안에 든다. 시험이 폭을 본다)
                ELSE, 'eq :l33 2', *row('ei_f_bad', 'l', y, n - 1, sel), ELSE, 'eq :l33 3', *row('ei_f_new', 'l', y, n - 1, sel),
                ELSE, *row('ei_f_none', 'l', y, n - 1, sel), 'end_try']
     ld += [*text('ei_cats', 70, 400)]
@@ -366,11 +366,11 @@ def ei_presentation(mesh, text, place):
            rg('reg1', 'fover'), *nl('ei_pv_fover', ['gt reg1 0']), rg('reg1', 'bad'), *nl('ei_pv_bad', ['gt reg1 0']),
            *[x for e in range(1, 6) for x in (ELSE, f'eq :l32 {e}', 'assign reg1 :l30', *nl(f'ei_e{e}'), *color(RED), *(nl('ei_pv_done', ['gt oso_ei_done 0']) if e == 5 else []))],
            'end_try',
-           # 상태 줄과 아래 버튼
+           # 상태 줄(DSN-06: 파일 머리줄 가운데, 알림 구역 위)과 아래 버튼
            f'troop_get_slot :l46 {S2} {EI_MSG}', 'assign reg1 :l30',
-           'try_begin', 'eq :l46 10', *text('ei_m_out', 500, 86, TF_CENTER), ELSE, 'eq :l46 11', *text('ei_e1', 500, 86, TF_CENTER), *color(RED), ELSE, 'eq :l46 12', *text('ei_m_none', 500, 86, TF_CENTER), *color(RED),
-           ELSE, 'eq :l46 20', *text('ei_m_in', 500, 86, TF_CENTER), ELSE, 'gt :l46 20', *text('ei_m_fail', 500, 86, TF_CENTER), *color(RED),
-           ELSE, *text('ei_m_help', 500, 86, TF_CENTER), *color(MUTED), 'end_try',
+           'try_begin', 'eq :l46 10', *text('ei_m_out', 500, 592, TF_CENTER), ELSE, 'eq :l46 11', *text('ei_e1', 500, 592, TF_CENTER), *color(RED), ELSE, 'eq :l46 12', *text('ei_m_none', 500, 592, TF_CENTER), *color(RED),
+           ELSE, 'eq :l46 20', *text('ei_m_in', 500, 592, TF_CENTER), ELSE, 'gt :l46 20', *text('ei_m_fail', 500, 592, TF_CENTER), *color(RED),
+           ELSE, *text('ei_m_help', 500, 592, TF_CENTER), *color(MUTED), 'end_try',
            *icon(mesh, place, 'save', 132, 27, 36), *gbutton('ei_out', 260, 24, 20, 190, 42),
            *icon(mesh, place, 'load', 372, 27, 36), *gbutton('ei_in', 500, 24, 21, 190, 42), 'try_begin', '!eq :l32 0', *color(MUTED), 'end_try',
            *gbutton('to_hq', 740, 24, 22, 190, 42),

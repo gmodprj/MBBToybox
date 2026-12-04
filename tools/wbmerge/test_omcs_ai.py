@@ -229,11 +229,15 @@ def ui_tests(out):
         return [o[1] for o in vm.overlays.values() if o[1]]
     click = lambda n, k: vm.ops(S[n][2], ov(k), 0)  # noqa: E731
     X = AI.UI; g = G(vm); vm.s('omcs_sel', 0); load(KO.ORDERS); click(KO.ORDERS, KO.UO + [n for _, n in KO.BTN].index(-1)); check(vm.opened == [AI.SCREEN], '명령 화면 → 자율 작전')
-    lab = [('작전 성향', AI.STANCES), ('작전 우선순위', AI.PRIOS), ('병력 손실 허용', AI.LOSSES), ('자동 보충', ['끔', '승인 후', '자동']), ('자동 후퇴', ['사용', '미사용'])]
+    lab = [('작전 성향', AI.STANCES), ('작전 우선순위', AI.PRIOS), ('병력 손실 허용', AI.LOSSES), ('자동 보충', ['끔', '승인 후', '자동']), ('자동 후퇴', ['자동', '끔'])]      # 수정 지시서 3 DSN-21b: 켜기/끄기 표기는 자동 보충과 같은 낱말(자동·끔)
     for j, ((k, slot, n), (nm, vals)) in enumerate(zip(AI.LINES, lab)):
         for _ in range(n):
             t = load(AI.SCREEN); v = g.w.a(0, slot); check(f'{nm}: {vals[v]}' in t, f'{nm} {v}'); click(AI.SCREEN, X + j); check(g.w.a(0, slot) == (v + 1) % n and vm.opened == [AI.SCREEN], f'{nm} 바꾸기')
     g.st(2); e = g.foe(8); g.hours(1); t = load(KO.ORDERS); check(f'현재 명령: 자율 작전 (균형형), 목표: party{e}' in t and '상태: 방어' in t, f'명령 화면 표시 {t}'); g.st(3); load(AI.SCREEN); click(AI.SCREEN, X); check(g.w.a(0, AI.A_STANCE) == 0 and g.goal()[0] == 0, '끄면 멈춤'); t = load(AI.SCREEN); check('스스로 움직이지 않습니다.' in t, '끔 설명')
+    # 수정 지시서 3 DSN-37: 오른쪽 설명 상자의 소제목 = 설명하는 줄의 표시 문구(작전 성향: ...). 성향마다 그 이름으로 바뀌고 상자(525~950, 232~526) 안, 설명과 겹치지 않는다
+    for v_ in (1, 2, 3, 0):
+        g.st(v_); t = load(AI.SCREEN); hd = [b for b in TO.boxes(vm) if b[0] == f'작전 성향: {AI.STANCES[v_]}']
+        check(len(hd) == 2 and sorted(round((b[1] + b[2]) / 2) for b in hd)[1] == 738 and all(b[3] == 480 for b in hd) and max(b[2] for b in hd) <= 950 and not TO.overlaps(vm), f'DSN-37 자율 작전 설명 소제목 {v_}: {hd} {TO.overlaps(vm)}')
     vm.parties[g.p]['battle'] = 3; load(AI.SCREEN); click(AI.SCREEN, X); check(g.w.a(0, AI.A_STANCE) == 1, '전투 중에도 설정'); vm.parties[g.p]['battle'] = -1; g.w.lord(0); load(AI.SCREEN); click(AI.SCREEN, X); check(g.w.a(0, AI.A_STANCE) == 1 and vm.overlays[ov(X + 5)][1] == '이 군대에는 바꿀 수 없습니다.', '영주'); click(AI.SCREEN, X + 6); check(vm.opened[-1:] == [KO.ORDERS], '뒤로'); vm.key = 1; vm.opened = []; vm.ops(S[AI.SCREEN][1]); vm.key = None; check(vm.opened == [KO.ORDERS], 'Esc')
     vm.parties[g.p]['active'] = False; load(AI.SCREEN); check(KO.ORDERS in vm.opened, '군대 없음')
 
@@ -272,7 +276,7 @@ def main():
         del bad[n0:]; shutil.rmtree(d, ignore_errors=True)
         if not caught:
             print('  변이를 잡지 못함:', k, a); bad.append(f'변이 {k} {a}'); n0 += 1
-    shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
+    TO.zone_sweep(check, 'test_omcs_ai'); shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
 
 
 if __name__ == '__main__':
