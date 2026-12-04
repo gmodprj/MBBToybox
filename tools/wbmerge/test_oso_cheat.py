@@ -8,6 +8,7 @@
 4. 화면: 치트 화면 문구·겹침·체크박스가 변수를 바꿈, 설정 화면의 치트 버튼.
 OMCS 훅은 17단계 빌드(splice가 표식 개수를 검사)와 test_omcs_* 해석기 시험으로 본다.
 """
+import copy
 import json
 import os
 import shutil
@@ -96,16 +97,50 @@ def screen_tests(out):
     vm.opened = []; vm.ops(ST[2], ov(CH.SET_SLOT)); check(vm.opened == [CH.PRSNT], f'설정 → 치트 {vm.opened}')
 
 
+def end_hook_tests(B0, args):
+    """최종 검수 OSX-C05: 스크립트 끝에 끼우는 치트 훅(OSO 쪽 3곳)은 끝 연산이 기대한 표식일 때만 끼운다.
+    지금 입력에서는 고치기 전과 같은 결과가 나오고, 대상 스크립트의 끝을 바꾼 가짜 입력에서는 멈춘다. OMCS 쪽 3곳은 test_omcs_preset.py."""
+    print('[5] 끝에 끼우는 훅(OSX-C05)')
+    B = copy.deepcopy(B0); CH.oso_hooks(B, *args)
+    on = lambda v: ['try_begin', f'eq {v} 1']  # noqa: E731
+    st = list(B0['oso_build_start']); k = st.index('assign oso_build_done :l4'); st[k + 1:k + 1] = [*on('oso_ch_build'), 'store_current_hours oso_build_done', 'end_try']
+    st[-1:-1] = [*on('oso_ch_build'), 'eq :l9 1', 'call_script oso_build_check', 'end_try']
+    lim = [*on('oso_ch_limit'), f'assign reg0 {CH.LIMIT}', 'end_try']
+    want = {'oso_build_start': st, 'oso_barracks_limit': B0['oso_barracks_limit'] + lim, 'oso_garrison_limit': B0['oso_garrison_limit'] + lim}
+    for n, w in want.items():
+        check(B[n] == w, f'OSX-C05: {n}의 훅 결과가 고치기 전과 다르다 {B[n][-8:]}')
+    fakes = [(n, lambda x: x + ['assign reg0 1'], '끝에 연산이 더 붙음') for n in want]
+    fakes += [('oso_build_start', lambda x: x[:-1] + ['assign reg0 :l8'], '결과 연산이 바뀜'), ('oso_barracks_limit', lambda x: x[:-1], '끝 연산이 빠짐'),
+              ('oso_garrison_limit', lambda x: x[:-2] + ['assign reg0 1', 'end_try'], '정지 중 한도가 바뀜')]
+    for n, f, why in fakes:
+        B = copy.deepcopy(B0); B[n] = f(B[n])
+        try:
+            CH.oso_hooks(B, *args); stopped = False
+        except O.PortError:
+            stopped = True
+        check(stopped, f'OSX-C05: {n}의 끝을 바꾼 가짜 입력({why})에서 멈추지 않는다')
+
+
 def main():
     src = os.path.abspath(TT.SRC)
     with open(O.DEF_CONFIG, encoding='utf-8') as f:
         cfg = json.load(f)
     tmp = tempfile.mkdtemp(prefix='oso_ch_test_')
+    saved = []; orig = CH.oso_hooks
+
+    def capture(B, *a):          # 훅을 끼우기 직전의 스크립트 본문을 받아 둔다(OSX-C05)
+        saved.append((copy.deepcopy(B), a))
+        return orig(B, *a)
     try:
         out = os.path.join(tmp, 'out')
-        O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
+        CH.oso_hooks = capture
+        try:
+            O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
+        finally:
+            CH.oso_hooks = orig
         vm_tests(out)
         screen_tests(out)
+        end_hook_tests(*saved[0])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

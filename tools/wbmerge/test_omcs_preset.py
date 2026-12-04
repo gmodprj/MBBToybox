@@ -180,8 +180,43 @@ def ui_tests(out):
     click(KA.COMPOSE, KA.UC + 12); check(x.e(PSO.DP) == 0, '자동 편성으로')
 
 
+def end_hook_tests(B0):
+    """최종 검수 OSX-C05: 스크립트 끝에 끼우는 치트 훅(OMCS 쪽 3곳: omcs_price, omcs_rank_wage, omcs_upkeep)은 끝 연산이 기대한 표식일 때만 끼운다.
+    지금 입력에서는 고치기 전과 같은 결과, 대상 스크립트의 끝을 바꾼 가짜 입력에서는 멈춘다."""
+    import copy
+    from port_items import PortError
+    CH = P.CH; B = copy.deepcopy(B0); CH.omcs_hooks(B)
+    on = ['try_begin', 'eq oso_ch_mfree 1']
+    want = {'omcs_price': B0['omcs_price'][:-1] + [*on, 'assign :l2 0', 'end_try'] + B0['omcs_price'][-1:],
+            'omcs_rank_wage': B0['omcs_rank_wage'] + [*on, 'assign reg0 0', 'end_try'], 'omcs_upkeep': B0['omcs_upkeep'] + [*on, 'assign reg0 0', 'end_try']}
+    for n, w in want.items():
+        check(B[n] == w, f'OSX-C05: {n}의 훅 결과가 고치기 전과 다르다 {B[n][-8:]}')
+    fakes = [(n, lambda x: x + ['val_max reg0 1'], '끝에 연산이 더 붙음') for n in want]
+    fakes += [('omcs_price', lambda x: x[:-1] + ['assign reg0 :l3'], '결과 연산이 바뀜'), ('omcs_rank_wage', lambda x: x[:-1] + ['assign reg0 :l2'], '결과 연산이 바뀜'),
+              ('omcs_upkeep', lambda x: x[:-2] + ['assign reg0 :l1', 'end_try'], '끝 순서가 바뀜')]
+    for n, f, why in fakes:
+        B = copy.deepcopy(B0); B[n] = f(B[n])
+        try:
+            CH.omcs_hooks(B); stopped = False
+        except PortError:
+            stopped = True
+        check(stopped, f'OSX-C05: {n}의 끝을 바꾼 가짜 입력({why})에서 멈추지 않는다')
+
+
 def main():
-    tmp = tempfile.mkdtemp(prefix='omcs_ps_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay)
+    import copy
+    tmp = tempfile.mkdtemp(prefix='omcs_ps_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8'))
+    saved = []; orig = P.CH.omcs_hooks
+
+    def capture(B):              # 치트 훅을 끼우기 직전의 스크립트 본문을 받아 둔다(OSX-C05)
+        saved.append(copy.deepcopy(B))
+        return orig(B)
+    P.CH.omcs_hooks = capture
+    try:
+        P.build(TC.SRC, out, lay)
+    finally:
+        P.CH.omcs_hooks = orig
+    print('[0] 끝에 끼우는 치트 훅(OSX-C05)'); end_hook_tests(saved[0])
     N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
 
     def vmof(d):

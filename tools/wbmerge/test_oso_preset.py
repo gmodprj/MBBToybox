@@ -34,6 +34,30 @@ class VMP(TS.VMS):
         return super().extra_cond(n, a, v)
 
 
+class Counted(list):
+    """실행한 연산 수를 세는 연산 목록(최종 검수 OSX-C13 측정). 해석기가 연산을 하나 꺼낼 때마다 센다(짝 찾기 match는 세지 않는다)."""
+    def __init__(self, ops, box):
+        super().__init__(ops); self.raw = list(ops); self.box = box
+
+    def __getitem__(self, i):
+        self.box[0] += 1
+        return self.raw[i]
+
+
+class VMC(VMP):
+    """연산 수를 세는 해석기: 모든 스크립트를 Counted로 바꾼다. count(이름, 인자...) = 그 호출 한 번이 실행한 연산 수(부른 스크립트 포함)."""
+    def __init__(self, d):
+        super().__init__(d); self.box = [0]
+        self.scripts = {k: Counted(v, self.box) for k, v in self.scripts.items()}
+
+    def match(self, ops, i):
+        return super().match(getattr(ops, 'raw', ops), i)
+
+    def count(self, name, *args):
+        self.box[0] = 0; self.run(name, *args)
+        return self.box[0]
+
+
 def setup(vm, funds=10 ** 6, chapters=()):
     T = TT.world(vm, funds=funds, chapters=chapters, command=3, barracks=3)
     vm.files = {}; vm.pnames = {}
@@ -113,6 +137,40 @@ def vm_tests(out):
     vm.run('oso_ps_check', 1, 7); check(vm.regs[0] == 0 and vm.regs[3] == 0, '빈 자리는 사용 불가')
     put(vm, P1, 0, [(nb, 10)]); vm.s('oso_nb_pool', 3); vm.run('oso_ps_prep'); vm.run('oso_ps_check', 1, 0)
     check(vm.regs[2] == 3 * vm.g('oso_c_nb_price'), '귀족 신병 비용은 남은 인원까지')
+    # 최종 검수 OSX-C07: 카드의 예상 비용은 실제 모집과 같은 판정. 순찰대(종류 1)는 치트 '비용 무료', 군대(종류 2)는 치트 '비용, 유지비 면제'가 켜져 있으면 0
+    put(vm, P1, 0, [(pk, 10), (ps_, 4)]); put(vm, P2, 0, [(pk, 10), (ps_, 4)]); vm.members[sh] = {ps_: 1}; vm.companions[sh] = 1; vm.run('oso_ps_prep')
+    cost = lambda kind: (vm.run('oso_ps_check', kind, 0), vm.regs[2])[1]  # noqa: E731
+    c0 = 10 * wage(vm, pk) * mk + 3 * wage(vm, ps_) * ms
+    check(cost(1) == c0 and cost(2) == c0 and c0 > 0, f'OSX-C07: 치트를 끈 상태의 카드 비용 {cost(1)} {cost(2)} != {c0}')
+    vm.s('oso_ch_free', 1); check((cost(1), cost(2)) == (0, c0), f'OSX-C07: 비용 무료 치트면 순찰대 카드 비용 0(군대 카드는 그대로) {(cost(1), cost(2))}')
+    check(vm.regs[0] == 1 and [vm.tslots[(E, PS.SRC + j)] for j in range(2)] == [2, 2], 'OSX-C07: 치트가 줄 판정을 바꾸면 안 된다')
+    vm.s('oso_ch_free', 0); vm.s('oso_ch_mfree', 1); check((cost(1), cost(2)) == (c0, 0), f'OSX-C07: 비용, 유지비 면제 치트면 군대 카드 비용 0(순찰대 카드는 그대로) {(cost(1), cost(2))}')
+    vm.s('oso_ch_mfree', 0); check((cost(1), cost(2)) == (c0, c0), 'OSX-C07: 치트를 끄면 원래 값')
+    # 최종 검수 OSX-C04: trp_oso_store_8의 슬롯 구간이 겹치지 않는다. 후보가 1,500개(CMAX)여도 모집 범위 칸(3000~)이 덮이지 않는다
+    chk = getattr(PS, 'check_slot_ranges', None); check(chk is not None, 'OSX-C04: 슬롯 구간 겹침 검사(oso_preset.check_slot_ranges)가 없다')
+    if chk is not None:
+        try:
+            chk(); ok_now = True
+        except O.PortError as e:
+            ok_now = False; print('   ', e)
+        check(ok_now, 'OSX-C04: 지금 슬롯 구간에서 겹침 검사가 멈춘다')
+        keep_ccnt = PS.CCNT; PS.CCNT = 2601
+        try:
+            chk(); stopped = False
+        except O.PortError:
+            stopped = True
+        finally:
+            PS.CCNT = keep_ccnt
+        check(stopped, 'OSX-C04: 후보 인원 칸이 모집 범위 칸과 겹치는 배치(CCNT 2601)에서 멈추지 않는다')
+    T, sh, mp = setup(vm, chapters=[('p_town_1', 'trp_player', 'trp_dragon_knight')]); vm.run('oso_ps_prep')
+    zone = lambda: {k: vm.tslots.get((E, k), 0) for k in range(PS.P_OK, PS.P_L + 1 + PS.P_LMAX)}  # noqa: E731
+    z0 = zone(); p0 = price(pk); fake = list(range(50000, 50000 + PS.CMAX + 40))        # 가짜 병종 1,540종(레벨 0, 영웅 아님)을 내 부대에
+    check(z0[PS.P_OK] == 1 and z0[PS.P_K] == 2 and z0[PS.P_L] > 0 and p0[0] > 0, f'OSX-C04: 모집 범위 준비 {z0[PS.P_OK]} {z0[PS.P_K]} {z0[PS.P_L]}')
+    vm.members[mp] = {t: 3 for t in fake}; vm.companions[mp] = 3 * len(fake); vm.run('oso_ps_cands')
+    check(vm.tslots[(E, PS.CN)] == PS.CMAX, f'OSX-C04: 후보 수 {vm.tslots[(E, PS.CN)]}')
+    check(sorted(vm.tslots[(E, PS.CAND + i)] for i in range(PS.CMAX)) == fake[:PS.CMAX] and all(vm.tslots[(E, PS.CCNT + i)] == 3 for i in range(PS.CMAX)), 'OSX-C04: 후보 1,500개의 병종·인원 칸')
+    check(zone() == z0 and price(pk) == p0, f'OSX-C04: 후보 1,500개가 모집 범위 칸을 덮었다({sorted(k for k in z0 if zone()[k] != z0[k])[:6]}...)')
+    vm.members[mp] = {}; vm.companions[mp] = 0
 
     print('[3] 순찰대')
     T, sh, mp = setup(vm, funds=10 ** 6); b, rb = O.OP_BASE, O.RS_BASE
@@ -148,6 +206,40 @@ def vm_tests(out):
     paid = f0 - vm.g('oso_funds')
     check(paid > 0 and vm.g('oso_wk_out') - w0 == paid, f'OSO-C01: 모집 비용 {paid}')
     check(any('모자란 인원 10명을 모집' in m for m in vm.msgs) and any('15명' in m for m in vm.msgs if '모집' not in m), f'OSO-C01: 보충 알림 {vm.msgs}')
+
+
+def measure(out):
+    """최종 검수 OSX-C13: oso_op_avail 한 번의 연산 수를 잰다(고치지 않고 재기만 한다. 판정하지 않고 값만 적는다).
+    연산 수 = 해석기가 꺼내 실행한 연산의 수(부른 스크립트 포함, try 블록의 짝 찾기는 세지 않음). 주둔군은 기사 40 + 하사관 60.
+    (가) 기본 상태: 치트 꺼짐, 프리셋을 쓰지 않는 순찰대. 기본 인원이 비어 있을 때와 손으로 고른 병종 2종·20종일 때.
+    (참고) 프리셋 순찰대 10개, 치트 꺼짐.
+    (나) 프리셋 순찰대 10개 + 치트 '모든 기사단 모집'. 순찰대 화면이 칸마다 한 번씩 부르므로 10번의 합도 적는다."""
+    print('[5] OSX-C13 측정: oso_op_avail 한 번의 연산 수')
+    vm = VMC(out); T = vm.trp; P1 = T[PS.PT[1]]; OPS = T[O.OPS]; pk, ps_ = T['trp_phoenix_knight'], T['trp_phoenix_squire']
+
+    def base():
+        T_, sh, mp = setup(vm); vm.members[sh] = {pk: 40, ps_: 60}; vm.companions[sh] = 100
+    base(); lin = [t for t in lineage(vm, pk) if not vm.flags.get(t, 0) & 16 and vm.level.get(t, 0) >= 10 and t not in (pk, ps_)]
+    more = [t for t in range(1, len(vm.N['trp'])) if not vm.flags.get(t, 0) & 16 and vm.level.get(t, 0) >= 1 and t not in lin + [pk, ps_] and not vm.N['trp'][t].startswith('trp_oso_')]
+    two = [(pk, 10), (ps_, 5)]; twenty = (two + [(t, 5) for t in lin + more])[:PS.NR]
+    out_ = []
+
+    def run(label, rows, preset, allord):
+        base(); vm.s('oso_ch_allord', allord)
+        if rows:
+            put(vm, P1, 0, rows)
+            for k in range(O.OP_MAX):
+                vm.run('oso_ps_apply_op', k, 0); vm.tslots[(OPS, O.OP_BASE + k * O.OP_W + O.F_PRESET)] = preset
+        one = vm.count('oso_op_avail', 0); ten = sum(vm.count('oso_op_avail', k) for k in range(O.OP_MAX))
+        out_.append((label, len(rows), one, ten)); print(f'  {label}, 병종 {len(rows)}종: 한 번 {one}, 순찰대 {O.OP_MAX}개 합 {ten}')
+    run('(가) 기본 상태: 치트 꺼짐, 프리셋 아님, 기본 인원 없음', [], 0, 0)
+    run('(가) 기본 상태: 치트 꺼짐, 프리셋 아님(손으로 고른 기본 인원)', two, 0, 0)
+    run('(가) 기본 상태: 치트 꺼짐, 프리셋 아님(손으로 고른 기본 인원)', twenty, 0, 0)
+    run('(참고) 프리셋 순찰대 10개, 치트 꺼짐', two, 1, 0)
+    run('(참고) 프리셋 순찰대 10개, 치트 꺼짐', twenty, 1, 0)
+    run('(나) 프리셋 순찰대 10개 + 치트 모든 기사단 모집', two, 1, 1)
+    run('(나) 프리셋 순찰대 10개 + 치트 모든 기사단 모집', twenty, 1, 1)
+    return out_
 
 
 def screen_tests(out):
@@ -232,6 +324,7 @@ def main():
         O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
         vm_tests(out)
         screen_tests(out)
+        measure(out)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f'결과: {"통과" if not fails else f"실패 {len(fails)}건"}')

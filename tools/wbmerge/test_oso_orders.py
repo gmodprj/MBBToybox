@@ -139,6 +139,18 @@ def vm_tests(out):
         pass
     check(vm.gems == 2 and vm.inv == inv0 and vm.g('oso_build_fac') == 0, f'QGP-C01: 인벤토리가 가득 찬 채 취소하면 보석 총수가 달라짐({vm.gems}, 2여야 함)')
     vm.inv = {}
+    # 최종 검수 OSX-C12: 취소 때 돌려주는 보석은 공사를 시작할 때 쓴 수다(요새 파티 슬롯에 쓴 수 + 1). 슬롯 0(옛 세이브의 진행 중 공사)이면 지금 설정값
+    gslot = lambda: vm.shslots.get(O.CKO_GEM_SLOT, 0)  # noqa: E731
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix)
+    check(vm.gems == 4 and gslot() == 2, f'OSX-C12: 시작할 때 쓴 보석 수 + 1을 요새 슬롯에 적어야 한다 {gslot()}')
+    vm.s('oso_c_cko_gems', 3); vm.run('oso_build_cancel')
+    check(vm.gems == 5 and gslot() == 0 and vm.g('oso_build_fac') == 0, f'OSX-C12: 시작 뒤 설정값을 바꾸고 취소하면 시작 때 쓴 수(1)가 돌아와야 한다(보석 {vm.gems}, 5여야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix); vm.shslots.pop(O.CKO_GEM_SLOT, None); vm.s('oso_c_cko_gems', 3); vm.run('oso_build_cancel')
+    check(vm.gems == 7 and gslot() == 0, f'OSX-C12: 슬롯 0(옛 세이브)에서는 지금 설정값(3)을 돌려준다(보석 {vm.gems}, 7이어야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.s('oso_c_cko_gems', 0); vm.run('oso_build_start', ix); vm.s('oso_c_cko_gems', 4); vm.run('oso_build_cancel')
+    check(vm.gems == 5 and gslot() == 0, f'OSX-C12: 보석을 쓰지 않고 시작한 공사는 취소해도 보석을 주지 않는다(보석 {vm.gems}, 5여야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix); vm.hours += 24 * 400; vm.run('oso_build_check')
+    check(vm.g('oso_lv_cko') == 1 and vm.g('oso_build_fac') == 0 and gslot() == 0, f'OSX-C12: 공사가 끝나면 슬롯을 비워야 한다 {gslot()}')
     world(vm); vm.s('player_honor', 0); vm.gems = 0; vm.run('oso_build_start', ix); check(vm.regs[0] == 0 and vm.g('oso_build_fac') == 0, '조건 없으면 못 지음')
     world(vm, cko=1); vm.run('oso_fac_info', ix); check(vm.regs[0] == 1 and vm.regs[4] == 1, '지은 뒤에는 조건 검사 없음')
     vm.run('oso_fac_effect', ix, 1); check('개인 기사단 모집' in vm.strs.get(4, ''), f'효과 {vm.strs.get(4)}')
@@ -244,6 +256,12 @@ def screen_tests(out):
     # 시설 화면 13줄
     FC = PR[O.FACILITY]; world(vm); vm.s('oso_fc_sel', O.FACILITIES.index('cko') + 1); tx = load(FC)
     check('개인 기사단 지부: 0/1등급 (미건설)' in tx and not TO.overlaps(vm), f'시설 {TO.overlaps(vm)}')
+    # 최종 검수 OSX-C12: 취소 확인 패널의 보석 수도 실제로 돌려줄 수(시작 때 쓴 수, 슬롯 0이면 설정값)
+    ix = O.FACILITIES.index('cko') + 1; gem_tx = lambda: [t for t in load(FC) if '쿠알리스 보석' in t and '돌려받습니다' in t]  # noqa: E731
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.s('oso_fc_sel', ix); vm.run('oso_build_start', ix); vm.s('oso_c_cko_gems', 3); vm.s('oso_confirm', 8)
+    check(gem_tx() == ['쿠알리스 보석 1개도 함께 돌려받습니다.'], f'OSX-C12: 취소 패널의 보석 수 {gem_tx()}')
+    vm.shslots.pop(O.CKO_GEM_SLOT, None); check(gem_tx() == ['쿠알리스 보석 3개도 함께 돌려받습니다.'], f'OSX-C12: 슬롯 0이면 패널도 설정값 {gem_tx()}')
+    vm.s('oso_confirm', 0)
     del P
 
 

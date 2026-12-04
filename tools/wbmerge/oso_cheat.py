@@ -54,9 +54,15 @@ def cheat_on(var):
     return ['try_begin', f'eq {var} 1']
 
 
-def splice(B, name, marker, before=(), after=(), count=1):
-    """B[name]에서 marker(연속 연산 목록)를 찾아 앞·뒤에 연산을 끼운다. 찾은 수가 count가 아니면 멈춘다."""
+def splice(B, name, marker, before=(), after=(), count=1, end=False):
+    """B[name]에서 marker(연속 연산 목록)를 찾아 앞·뒤에 연산을 끼운다. 찾은 수가 count가 아니면 멈춘다.
+    end=True면 marker가 스크립트의 끝 연산이어야 한다(스크립트 끝에 끼우는 훅, 최종 검수 OSX-C05): 끝이 기대한 것과 다르면 멈춘다."""
     ops = B[name]; m = list(marker); n = len(m)
+    if end:
+        if n == 0 or ops[-n:] != m:
+            raise PortError(f'치트 훅 {name}: 스크립트 끝이 표식 {m}이 아니다(끝 {ops[-max(n, 1):]})')
+        ops[len(ops) - n:] = [*before, *m, *after]
+        return
     at = [i for i in range(len(ops) - n + 1) if ops[i:i + n] == m]
     if len(at) != count:
         raise PortError(f'치트 훅 {name}: 표식 {m[:2]} {len(at)}곳({count}곳이어야 함)')
@@ -64,11 +70,12 @@ def splice(B, name, marker, before=(), after=(), count=1):
         ops[i:i + n] = [*before, *m, *after]
 
 
-def oso_hooks(B):
-    """16단계 스크립트 본문(문자열 연산)에 OSO 치트를 끼운다. od_hooks 뒤에 부른다."""
+def oso_hooks(B, lim):
+    """16단계 스크립트 본문(문자열 연산)에 OSO 치트를 끼운다. od_hooks 뒤에 부른다.
+    lim = 등급별 병영 한도(설정 변수 이름, oso_scripts.script_bodies에 준 것과 같은 목록): 한도 스크립트의 끝 표식에 쓴다."""
     # 즉시 건설
     splice(B, 'oso_build_start', ['assign oso_build_done :l4'], after=[*cheat_on('oso_ch_build'), 'store_current_hours oso_build_done', 'end_try'])
-    B['oso_build_start'][-1:-1] = [*cheat_on('oso_ch_build'), 'eq :l9 1', 'call_script oso_build_check', 'end_try']
+    splice(B, 'oso_build_start', ['assign reg0 :l9'], before=[*cheat_on('oso_ch_build'), 'eq :l9 1', 'call_script oso_build_check', 'end_try'], end=True)
     # 모든 기사단 모집: 거점 검사 결과를 1로, 개인 기사단은 시설이 없어도
     splice(B, 'oso_ord_list', ['eq :l3 1'], before=[*cheat_on('oso_ch_allord'), 'assign :l3 1', 'end_try'])
     splice(B, 'oso_ord_list', ['ge oso_lv_cko 1'], before=['or:eq oso_ch_allord 1'])
@@ -78,8 +85,9 @@ def oso_hooks(B):
     splice(B, 'oso_convert_plan', ['store_sub :l16 :l13 :l15', 'assign :l17 0'], after=['try_begin', 'eq :l8 0', 'assign :l17 :l16', 'end_try'])
     splice(B, 'oso_squire_plan', ['store_div :l4 oso_funds :l2'], after=[*cheat_on('oso_ch_free'), 'assign :l2 0', 'assign :l4 :l7', 'end_try'])
     # 한도·조건 해제
-    for n in ('oso_barracks_limit', 'oso_garrison_limit'):
-        B[n] += [*cheat_on('oso_ch_limit'), f'assign reg0 {LIMIT}', 'end_try']
+    top = ['try_begin', f'eq :l0 {len(lim)}', f'assign reg0 {lim[-1]}', 'end_try'] if len(lim) > 1 else [f'assign reg0 {lim[0]}']       # 가장 높은 등급의 한도를 넣는 끝 연산
+    for n, m in (('oso_barracks_limit', top), ('oso_garrison_limit', ['try_begin', '!eq oso_suspended 0', f'assign reg0 {lim[0]}', 'end_try'])):
+        splice(B, n, m, after=[*cheat_on('oso_ch_limit'), f'assign reg0 {LIMIT}', 'end_try'], end=True)
     splice(B, 'oso_auto_promote', ['ge oso_lv_school 3'], before=['or:eq oso_ch_limit 1'])
     splice(B, 'oso_daily', ['gt oso_lv_infirmary 0'], before=['or:eq oso_ch_limit 1'])
     splice(B, 'oso_daily', ['val_max :l9 1'], after=[*cheat_on('oso_ch_limit'), 'assign :l9 :l7', 'end_try'])
@@ -104,10 +112,10 @@ def omcs_hooks(B):
     # 비용·유지비
     splice(B, 'omcs_rc_check', ['call_script omcs_avail'], before=[*cheat_on('oso_ch_mfree'), 'assign :l1 0', 'end_try'])
     splice(B, 'omcs_rk_check', ['assign :l8 0'], before=[*cheat_on('oso_ch_mfree'), 'assign :l7 0', 'end_try'])
-    B['omcs_price'][-1:-1] = [*cheat_on('oso_ch_mfree'), 'assign :l2 0', 'end_try']
+    splice(B, 'omcs_price', ['assign reg0 :l2'], before=[*cheat_on('oso_ch_mfree'), 'assign :l2 0', 'end_try'], end=True)
     splice(B, 'omcs_gear_try', ['call_script omcs_gear_price :l4 :l5', 'assign :l7 reg0'], after=[*cheat_on('oso_ch_mfree'), 'assign :l7 0', 'end_try'])
-    for n in ('omcs_rank_wage', 'omcs_upkeep'):      # 계급 주급(omcs_wage가 부름, 모집 화면 표시도 같이 0)
-        B[n] = B[n] + [*cheat_on('oso_ch_mfree'), 'assign reg0 0', 'end_try']
+    for n, m in (('omcs_rank_wage', ['val_div :l1 100', 'assign reg0 :l1']), ('omcs_upkeep', ['end_try', 'assign reg0 :l1'])):      # 계급 주급(omcs_wage가 부름, 모집 화면 표시도 같이 0)
+        splice(B, n, m, after=[*cheat_on('oso_ch_mfree'), 'assign reg0 0', 'end_try'], end=True)
     # 상태 고정
     splice(B, 'omcs_heal', ['troop_set_health :l3 :l4'], before=[*cheat_on('oso_ch_state'), 'assign :l4 100', 'end_try'])
     splice(B, 'omcs_loyal', ['val_clamp :l6 0 101'], before=[*cheat_on('oso_ch_state'), 'assign :l6 100', 'end_try'])

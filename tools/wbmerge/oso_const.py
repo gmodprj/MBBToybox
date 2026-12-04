@@ -233,6 +233,18 @@ REBUILD_VAR = 'order_stronghold_upgrade_days'
 EXCHANGE_FLAG = ('trp_quick_battle_6_player', 406, 12)   # 교환 화면 확장 표식(성 주둔군 선택지와 같은 값)
 SLOT_ORDER, SLOT_RANK = 162, 72                           # trp_player 소속 기사, 세력 계급
 ELSE = 'else_try_begin'
+# 요새(p_snake_stronghold) 파티 슬롯: 개인 기사단 지부 공사를 시작할 때 쓴 쿠알리스 보석 수 + 1(최종 검수 OSX-C12).
+# 0 = 적은 적 없음(옛 세이브의 진행 중 공사, 또는 공사 없음). 공사가 끝나거나 취소되면 0으로 되돌린다.
+# 2026-12-04 build\fin1의 모든 단계 txt에서 파티 상수 슬롯 902가 쓰이지 않음을 확인했다(port_features.slot_usage_text).
+# OMCS 군대 파티 슬롯 900·901(omcs_core.BORN_SLOT, omcs_growth.JOIN_SLOT) 다음 번호. 10단계 재배정이 고르지 않게 port_features.SLOT_RESERVED에도 넣었다.
+CKO_GEM_SLOT = 902
+
+
+def cko_refund(dst, gems):
+    """지부 공사를 취소할 때 돌려줄 보석 수를 dst에: 시작 때 적어 둔 수(슬롯 - 1), 적어 둔 것이 없으면(0) 지금 설정값 gems."""
+    return [f'party_get_slot {dst} {SH} {CKO_GEM_SLOT}', 'try_begin', f'gt {dst} 0', f'val_sub {dst} 1', ELSE, f'assign {dst} {gems}', 'end_try']
+
+
 TF_CENTER, TF_LEFT, TF_OUTLINE = 16, 0, 65536
 FEATURES = [('recruit', '모집소'), ('promote', '승급소'), ('garrison', '주둔군'), ('training', '훈련'), ('facility', '시설'),
             ('finance', '재정'), ('storage', '창고'), ('stable', '마구간'), ('supply', '보급'), ('patrol', '관리인 순찰대'), ('report', '보고서'),

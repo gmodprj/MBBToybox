@@ -7,14 +7,25 @@ from oso_const import *  # noqa: E402,F401,F403
 from oso_ui import *  # noqa: E402,F401,F403
 
 
+def cfg_fix(P):
+    """값 사이 제약을 맞추는 연산(최종 검수 OSO-C03). oso_const.check_config가 빌드 때만 보던 제약을 게임 안에서도 지킨다:
+    병영 한도는 등급에 따라 줄지 않는다. 등급 2부터 차례로, 앞 등급 값보다 작으면 앞 등급 값으로 올린다(기본값에서는 아무것도 바뀌지 않는다).
+    check_config가 보는 값 사이 제약은 이것 하나다. 범위는 화면과 읽기가 이미 자른다. 그런 값이 없는 목록(OMCS 수치 설정)에서는 빈 목록."""
+    w = 'barracks_limit'
+    lv = sorted(int(k[len(w):]) for k, *_ in P if k.startswith(w) and k[len(w):].isdigit())
+    return [f'val_max oso_c_{w}{b} oso_c_{w}{a}' for a, b in zip(lv, lv[1:])]
+
+
 def cfg_scripts(P):
-    """P10: 기본값 넣기, 공용 파일에서 읽기(없는 키는 기본값, 범위로 자름), 공용 파일에 쓰기."""
+    """P10: 기본값 넣기, 공용 파일에서 읽기(없는 키는 기본값, 범위로 자름), 공용 파일에 쓰기.
+    읽은 직후와 쓰기 직전에 값 사이 제약(cfg_fix)을 맞춘다. 값을 바꾸는 곳(수치 설정 화면, 설정 파일 불러오기)은 모두 바꾼 직후 oso_cfg_save를 부른다.
+    새 스크립트를 따로 두지 않는 까닭: 16단계 스크립트 수가 바뀌면 뒤 단계(OMCS, DFES) 스크립트 번호가 모두 밀린다."""
     dflt = [f'assign oso_c_{k} {d}' for k, d, *_ in P]
     load = ['dict_create :l0', 'dict_load_file_json :l0 qstr_oso_cfg_file']
     for k, d, lo, hi, *_ in P:
         load += [f'dict_get_int oso_c_{k} :l0 qstr_oso_ck_{k} {d}', f'val_clamp oso_c_{k} {lo} {hi + 1}']
-    load += ['dict_free :l0']
-    save = ['dict_create :l0', *[f'dict_set_int :l0 qstr_oso_ck_{k} oso_c_{k}' for k, *_ in P],
+    load += [*cfg_fix(P), 'dict_free :l0']
+    save = [*cfg_fix(P), 'dict_create :l0', *[f'dict_set_int :l0 qstr_oso_ck_{k} oso_c_{k}' for k, *_ in P],
             'dict_save_json :l0 qstr_oso_cfg_file', 'dict_free :l0']
     return dict(oso_cfg_default=dflt, oso_cfg_load=load, oso_cfg_save=save)
 
