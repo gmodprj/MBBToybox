@@ -45,13 +45,15 @@ def presentations(mesh, place, text, keep, army):
           *O.card(mesh, place, 50, 540, 900, 128),
           *O.card(mesh, place, 50, 456, 900, 72), *O.card(mesh, place, 50, 372, 900, 72), *O.card(mesh, place, 50, 288, 900, 72), *O.card(mesh, place, 50, 194, 900, 76),
           *text('omcs_od_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1',
-          *[x for k, ic in enumerate(od_icons) for x in O.icon(mesh, place, ic, 64 + 223 * (k % 4), 475 - 84 * (k // 4), 34, *([O.RED] if ic == 'retreat' else []))],      # DSN-33: 긴급 후퇴(붉은 글자 버튼)의 아이콘도 붉은색
+          *[x for k, ic in enumerate(od_icons) for x in O.icon(mesh, place, ic, 60 + 223 * (k % 4), 475 - 84 * (k // 4), 34, *([O.RED] if ic == 'retreat' else []))],      # DSN-33: 긴급 후퇴(붉은 글자 버튼)의 아이콘도 붉은색. 수정 지시서 7 DSN-53(나): 아이콘 x 64 -> 60
           *O.icon(mesh, place, 'auto', 207, 214, 36), *O.icon(mesh, place, 'cancel', 532, 214, 36, O.RED),      # DSN-33: 명령 취소(붉은 글자 버튼)의 아이콘은 붉은색
           f'call_script omcs_names {i_}', *text('omcs_am_name', 66, 632), *text('omcs_am_cmd', 66, 594),
           f'call_script omcs_army_state {i_}', *text('omcs_am_state', 600, 632), *text('omcs_am_where', 600, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556),
           *C.addr(':l4', i_, C.AB, C.AW), 'party_get_num_companions :l5 :l3', 'store_sub reg1 :l5 1', *C.fget('reg2', C.S2, ':l4', A.A_TARGET_N), *text('omcs_od_size', 600, 556),
-          *[x for k, (b, _) in enumerate(BTN[:12]) for x in (*gbutton(f'omcs_ob_{b}', bx[k % 4], 470 - 84 * (k // 4), UO + k, 172, 44), *(O.color(0xA01818) if b == 'retreat' else []))],
-          *gbutton('omcs_ob_ai', 340, 210, UO + 12, 200, 44), *gbutton('omcs_ob_cancel', 660, 210, UO + 13, 190, 44), *O.color(0xA01818),
+          # 수정 지시서 7 추가 작업 DSN-53(나): 가장 긴 글(플레이어 추종)의 좌우 여백이 12 이상이 되게 명령 버튼 12개를 172 x 44 -> 186 x 40으로(여백 1.1 -> 12.5).
+          # 버튼 가운데 높이가 그대로이게 y 470 -> 472. 아이콘과 자기 버튼의 틈 4.2, 앞 열 버튼과의 틈 9. 자율 작전·명령 취소도 글자 크기가 같게 높이 40(y 210 -> 212, 폭 그대로)
+          *[x for k, (b, _) in enumerate(BTN[:12]) for x in (*gbutton(f'omcs_ob_{b}', bx[k % 4], 472 - 84 * (k // 4), UO + k, 186, 40), *(O.color(0xA01818) if b == 'retreat' else []))],
+          *gbutton('omcs_ob_ai', 340, 212, UO + 12, 200, 40), *gbutton('omcs_ob_cancel', 660, 212, UO + 13, 190, 40), *O.color(0xA01818),
           *text('omcs_od_hint', O.NOTE_X, 126), *O.size(880), *O.color(O.MUTED), *keep(st),
           *gbutton('omcs_ob_back', 500, 24, UO + 14, 170, 42), 'end_try']
     ev = ['store_trigger_param_1 :l0']

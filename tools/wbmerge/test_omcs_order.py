@@ -197,6 +197,18 @@ def ui_tests(out):
     B = {n: KO.UO + k for k, (_, n) in enumerate(KO.BTN)}; st = KO.UO + len(KO.BTN)
     g = G(vm); vm.s('omcs_sel', 0); t = load(KO.ORDERS); check('현재 명령: 없음, 목표: -' in t and '병력: 50/50명' in t and len([b for b in KO.BTN if KO.LABEL[b[1]] in t]) == 15, f'명령 화면 {t}')
     check('자율 작전' in t and not [x for x in t if 'AI' in x], f'DSN-53 군사 명령 화면의 버튼 이름에 AI가 없다(수정 지시서 7) {[x for x in t if "AI" in x or "자율" in x]}')
+    # 수정 지시서 7 추가 작업 DSN-53(나): 명령 버튼 12개와 자율 작전·명령 취소(모두 높이 40)의 글 좌우 여백 12 이상. 아이콘은 자기 버튼과 3~8, 앞 열 버튼과 6 이상.
+    # 버튼끼리 겹치지 않고, 4열 버튼의 오른쪽 끝 950 이하, 1열 아이콘의 왼쪽 끝 54 이상. 버튼 가운데 높이는 앞과 같다(행마다 492 - 84 x 행, 아래 줄 232)
+    gb = [b for b in TO.game_buttons(vm) if b[3] > 100]; ic = [b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘') and 190 < b[3] < 520]; r53 = []
+    for b in gb:
+        own_ = [i_ for i_ in ic if i_[3] < b[4] and i_[4] > b[3] and i_[2] <= b[1] + 1]; i_ = max(own_, key=lambda x_: x_[2]) if own_ else None
+        prev_ = [p[2] for p in gb if p[3] == b[3] and p[2] <= b[1]]
+        r53.append((b[0], round(TO.btn_slack(b[0], b[2] - b[1], b[4] - b[3]), 1), b[4] - b[3], (b[3] + b[4]) / 2, None if i_ is None else round(b[1] - i_[2], 1), None if i_ is None or not prev_ else round(i_[1] - max(prev_), 1)))
+    lap53 = [(p[0], q[0]) for n_, p in enumerate(gb) for q in gb[n_ + 1:] if not (p[2] <= q[1] or q[2] <= p[1] or p[4] <= q[3] or q[4] <= p[3])]
+    check(len(gb) == len(ic) == 14 and all(r[1] >= 12 and r[2] == 40 and r[4] is not None and 3 <= r[4] <= 8 and (r[5] is None or r[5] >= 6) for r in r53)
+          and sorted({r[3] for r in r53}) == [232, 324, 408, 492] and not lap53 and max(b[2] for b in gb) <= 950 and min(i_[1] for i_ in ic) >= 54 and not TO.overlaps(vm) and not TO.zone_hits(vm),
+          f'DSN-53(나) 군사 명령 버튼(이름, 글 여백, 높이, 가운데 높이, 아이콘~자기 버튼, 앞 버튼~아이콘) {[r for r in r53 if r[1] < 12 or r[2] != 40 or r[4] is None or not 3 <= r[4] <= 8 or (r[5] is not None and r[5] < 6)][:4]}, '
+          f'버튼 {len(gb)}·아이콘 {len(ic)}, 겹침 {lap53[:2]}, 오른쪽 끝 {max(b[2] for b in gb)}, 아이콘 왼쪽 끝 {min(i_[1] for i_ in ic)}')
     for n, beh in ((1, 10), (13, 0)):
         g = G(vm); g.out(); vm.s('omcs_sel', 0); load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.ORDERS] and g.rec()[0] == n and any('명령을 내렸습니다' in m for m in vm.msgs), f'버튼 {n}')
     t = load(KO.ORDERS); check('현재 명령: 긴급 후퇴, 목표: -' in t and '상태: 후퇴' in t, '명령 표시'); click(KO.ORDERS, B[0]); check(g.rec()[0] == 0 and vm.opened == [KO.ORDERS], '취소'); load(KO.ORDERS); click(KO.ORDERS, B[0]); check(say(st) == '내린 명령이 없습니다.', '취소할 것 없음')
