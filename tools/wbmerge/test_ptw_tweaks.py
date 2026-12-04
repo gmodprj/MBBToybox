@@ -617,11 +617,14 @@ def design(cat, keys, o1, No, Po):
         Q = {x.split(' ', 1)[0]: x.split(' ', 1)[1].strip().replace('_', ' ').replace('{!}', '') for x in fh.read().decode('utf-8', 'replace').split('\n') if x.startswith('qstr_ptw_')}
     sets = [cat[k] for k in keys]
     sc = screen(parse_block(Po[pt.PRSNT][1].split(), 1)[0], N)
-    # (바) 스크롤 영역: 높이 = 줄 간격 x 정수, 아래 끝은 알림 구역(y 85~190) 위
+    # (바) 스크롤 영역: 높이 = 줄 간격 x 보이는 줄 수 - 소제목이 내려간 만큼, 아래 끝은 알림 구역(y 85~190) 위
     area = [o for o in sc if o['area']]
     check(len(area) == 1 and (area[0]['x'], area[0]['y']) + area[0]['area'] == pt.AREA, f'스크롤 영역 {[(o["x"], o["y"], o["area"]) for o in area]}')
     ax, ay, aw, ah = pt.AREA
-    check(ah % pt.ROW_H == 0 and ah // pt.ROW_H == pt.VIEW_ROWS and pt.HEAD_H == pt.ROW_H, f'영역 높이 {ah} = 줄 간격 {pt.ROW_H} x 정수, 소제목 줄 간격 {pt.HEAD_H}')
+    # 수정 지시서 7 추가 작업 DSN-60: 소제목을 줄보다 6 아래에 놓으면(HEAD_DY -6, 앞 8) 영역의 처음 위치(맨 위 소제목의 위 끝)가 14 내려간다.
+    # 위 끝 640은 그대로 두고 높이를 그만큼 줄여(442 -> 428) 처음 위치에서 보이는 줄을 앞과 같게 한다. 앞의 검사는 '높이 = 줄 간격 x 정수'였다
+    check(pt.HEAD_DY == -6 and ah == pt.ROW_H * pt.VIEW_ROWS - (8 - pt.HEAD_DY) == 428 and ay + ah == 640 and pt.HEAD_H == pt.ROW_H,
+          f'DSN-60 영역 높이 {ah} = 줄 간격 {pt.ROW_H} x {pt.VIEW_ROWS}줄 - 소제목이 내려간 만큼 {8 - pt.HEAD_DY}, 위 끝 {ay + ah}(640), HEAD_DY {pt.HEAD_DY}')
     check(ay >= 190 and ay + ah <= 650 and ax >= 0 and ax + aw <= 1000, f'영역 아래 끝 {ay}(190 이상), 위 끝 {ay + ah}')
     inner = [o for o in sc if o['inside']]
     heads = [o for o in inner if o['op'] == 'create_text_overlay' and o['color'] is not None]
@@ -637,6 +640,16 @@ def design(cat, keys, o1, No, Po):
         if top - hi < ah < top - lo:
             cut.append((o['op'], o['args'][:1], o['y']))
     check(not cut, f'처음 위치에서 영역 아래 끝에 걸쳐 잘리는 요소 {cut[:4]}')
+    # DSN-60: 맨 위 요소는 소제목이고(잘리지 않는다), 소제목은 앞 줄과 40·자기 묶음 첫 줄과 28. 소제목 글자(획 y + 5 ~ y + 17)는 아래 첫 줄의 라벨·입력 상자(높이 26), 위 줄과 겹치지 않는다
+    span = lambda o: (o['y'] + 5, o['y'] + 17) if o['op'] == 'create_text_overlay' else (o['y'], o['y'] + 26)      # noqa: E731
+    rows_y = sorted({o['y'] for o in labels + infos}); g60 = []
+    for o in heads:
+        up = [y_ for y_ in rows_y if y_ > o['y']]; dn = [y_ for y_ in rows_y if y_ < o['y']]
+        near = [x for x in inner if x is not o and any(abs(x['y'] - r_) <= 1 for r_ in ([min(up)] if up else []) + ([max(dn)] if dn else []))]      # 글자 상자는 줄보다 1 위
+        lap = [x['args'][:1] for x in near if span(x)[0] < span(o)[1] and span(o)[0] < span(x)[1]]
+        g60.append((Q[o['args'][0]], min(up) - o['y'] if up else None, o['y'] - max(dn) if dn else None, lap))
+    check(pt.HEAD_DY < 0 and max(span(o)[1] for o in inner) <= top and max(heads, key=lambda o: o['y'])['y'] + 20 == top and all(g[2] == 28 and g[1] in (None, 40) and not g[3] for g in g60)
+          and sum(g[1] is None for g in g60) == 1, f'DSN-60 소제목 간격(이름, 앞 줄과, 첫 줄과, 겹친 요소) {[g for g in g60 if g[2] != 28 or g[1] not in (None, 40) or g[3]][:3]} {g60[:2]}')
     # (마) 소제목: 묶음 바로 위 줄, 항목 열의 왼쪽 끝, 어두운 적갈색
     cats = []
     for s in sets:
