@@ -4,7 +4,7 @@
 2. 앞 단계가 변수를 하나 더 넣은 입력(표식이 1775번으로 밀림)에서는 멈춘다. 이미 표식이 붙은 모듈도 번호가 다르면 멈춘다.
 3. 이전 코드가 값을 옮긴 목적지를 비우지 않는다(수정 지시서 5 LFX-C01): 기준선을 넓혀 목적지가 범위 안에 든 가짜 입력으로 확인한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_latefix.py [<12단계 출력 폴더>] (기본 build/ps3/12_uis)
+실행: py -I -X utf8 tools/wbmerge/test_latefix.py [<12단계 출력 폴더>] (기본 build/fin5/12_uis)
 """
 import contextlib
 import io
@@ -20,7 +20,7 @@ import port_items as pi  # noqa: E402
 from wbfmt import parse_block, read_lines, write_lines  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'ps3', '12_uis')
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin5', '12_uis')
 if not os.path.exists(os.path.join(SRC, 'variables.txt')):
     raise SystemExit(f'입력 없음: {SRC}')
 fails = []

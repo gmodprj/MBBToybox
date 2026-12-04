@@ -1,6 +1,6 @@
 """OSO_22 순찰대 거점 고르기 시험(oso_pick.py)과 OMCS 목표 소유 필터. 16단계 생성 결과를 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_pick.py [15단계 출력(기본 build\\ps3\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_pick.py [15단계 출력(기본 build\\fin5\\base15)]
 
 1. 목록: 요새에서 가까운 순, 종류(도시·성·마을)·소유(우리 나라·내 영지·다른 나라) 필터, 처음 열면 '우리 나라', 60개 상한.
 2. 원정: 적(관계 < 0, 다른 세력) 도시·성만, 마을 없음.
