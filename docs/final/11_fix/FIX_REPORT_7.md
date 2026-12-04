@@ -265,6 +265,17 @@ DSN-53 (나)와 DSN-60은 고치지 않았으므로 검사를 넣지 않았다.
 | 다시 돌린 결과 | `py -I -X utf8 tools/wbmerge/test_ui_icons.py "E:\Toybox's\MBB Toybox\build\fin6a\module"` 통과: 화면 59개, 쓴 그림 76/76, 안 쓴 것 없음. 다른 실패는 없다 |
 | 커밋 | 이 절을 담은 커밋 하나(시험 + 보고서). `fix/final-audit-7`에만 있다 |
 
+## 8. 추가 작업 (Task 7-C)
+
+2026-12-05. 수정 7이 `docs/final-audit`(`33756ac`)에 병합된 뒤, 거기서 만든 새 브랜치 `fix/final-audit-8`에서 했다. 시험의 기본 입력 폴더 이름을 최종 빌드 `build\fin6a`로 바꿨다(수정 지시서 2의 12절에서 `fin5`로 맞춘 것과 같은 일). 생성기와 시험의 판정 코드는 고치지 않았고 다시 빌드하지 않았다.
+
+| 구분 | 내용 |
+| --- | --- |
+| 바꾼 것 | `tools/wbmerge`의 시험 13개에서 `fin5` → `fin6a` 18곳(경로 조각 `'build', 'fin5', …` 8곳, 사용법 독스트링 10곳): `test_dfes.py` 1, `test_latefix.py` 2, `test_omcs.py` 1, `test_omcs_core.py` 1, `test_oso.py` 2, `test_oso_cheat.py` 1, `test_oso_eximp.py` 2, `test_oso_gmq.py` 1, `test_oso_orders.py` 2, `test_oso_pick.py` 1, `test_oso_preset.py` 1, `test_oso_sets.py` 1, `test_ui_icons.py` 2. `tools/` 아래 `*.sh`·`*.ps1`과 `tools/pctf`에는 `fin5`가 없었다 |
+| 인자 없는 실행 | `test_ui_icons.py`(화면 59개, 쓴 그림 76/76, 안 쓴 것 없음), `test_latefix.py`, `test_oso_gmq.py`, `test_oso_pick.py`, `test_oso_sets.py` 모두 통과. `build\fin6a`의 `module`·`12_uis`·`base15`를 읽는다 |
+| 남긴 줄 | `tools/wbmerge/README.md` 34·75행의 `build\fin5` 기준 문장 두 곳(지시대로 그대로. 검수 세션이 최종 시험 결과와 함께 고친다). 과거 일을 적은 기록 주석에는 `fin5`가 없었다. `grep -rn fin5 tools`에 남는 것은 그 두 행과 `__pycache__`의 옛 `.pyc`(git이 추적하지 않는 파일)뿐이다 |
+| 커밋 | 이 절을 담은 커밋 하나(시험 13개 + 보고서). `fix/final-audit-8`에만 있다. `develop`·`main`·`docs/final-audit`에는 커밋하거나 병합하지 않았고 푸시하지 않았다 |
+
 ## 출처
 
 - `docs/final/11_fix/FIX_ORDER_7.md`(수정 지시서 7)
