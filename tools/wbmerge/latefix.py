@@ -120,16 +120,18 @@ def fix_var_layout(d, results):
         raise SystemExit(f'FIX-4: 기준선 변수가 최종 목록에 없음 {lost[:5]}')
     if any(j < i for i, j in moves):
         raise SystemExit('FIX-4: 번호가 줄어드는 변수가 있음(이 이전 방식은 늘어나는 쪽만 다룸)')
-    # 주의(최종 검수 LFX-C01): 아래 이전 코드는 값을 먼저 옮기고(moves) 그다음 기준선 범위에서 이름이 바뀐 자리를 비운다(clear).
-    # 옮겨 간 자리가 기준선 범위 안에 들면 방금 옮긴 값이 지워진다. 지금은 목적지가 범위 밖
-    clear = [i for i in range(len(base)) if names[i] != base[i]]
+    # 아래 이전 코드는 값을 먼저 옮기고(moves) 그다음 기준선 범위에서 이름이 바뀐 자리를 비운다(clear).
+    # 옮겨 간 자리(이동 목적지)는 비우지 않는다(수정 지시서 5 LFX-C01): 목적지가 기준선 범위 안에 들어도 방금 옮긴 값이 남는다.
+    # 2026-12-04 기준 목적지는 모두 범위 밖이라 생성 결과는 전과 같다
+    dest = {j for _, j in moves}
+    clear = [i for i in range(len(base)) if names[i] != base[i] and i not in dest]
     m = len(names)
     write_lines(pv, body + [MARKER] + [''] * tail)
     v = lambda i: (VAR_TAG << 56) | i
     O = pi.OPC
     mig = [[O['try_begin'], []], [O['eq'], [v(m), 0]]]
     mig += [[O['assign'], [v(j), v(i)]] for i, j in sorted(moves, reverse=True)]
-    mig += [[O['assign'], [v(i), 0]] for i in clear]      # 옮긴 뒤에 비운다(위 주의: 목적지가 clear에 들면 값이 지워진다)
+    mig += [[O['assign'], [v(i), 0]] for i in clear]      # 옮긴 뒤에 비운다(목적지는 clear에서 빠져 있다)
     mig += [[O['assign'], [v(m), 1]], [O['end_try'], []]]
     p = os.path.join(d, 'scripts.txt'); L = read_lines(p)
     k, ops = _script_ops(L, 'wse_savegame_loaded'); L[k] = ' ' + ' '.join(block_tokens(mig + ops)) + ' '

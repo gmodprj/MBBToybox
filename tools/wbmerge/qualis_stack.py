@@ -87,7 +87,9 @@ def script_bodies():
     loose = f'store_item_kind_count :l1 {GEM} trp_player'
     count = [loose, 'store_add :l0 qgp_pouch :l1', 'assign reg0 :l0']          # 호출자가 reg0을 원할 때만 쓰는 조회
     has = ['store_script_param_1 :l0', loose, 'val_add :l1 qgp_pouch', 'ge :l1 :l0']
-    take = ['store_script_param_1 :l0', loose, 'store_add :l2 qgp_pouch :l1',
+    # 빼기 전에 정리를 먼저 불러 아직 흡수되지 않은 낱개를 주머니로 모은다(수정 지시서 5 QGP-C02). 그러면 남은 낱개는 꺼내 둔 몫뿐이라
+    # 주머니 -> 꺼내 둔 몫 순으로 줄어든다(전에는 흡수되지 않은 낱개를 빼면서 꺼내 둔 몫을 줄였다)
+    take = ['store_script_param_1 :l0', 'call_script qgp_sync', loose, 'store_add :l2 qgp_pouch :l1',
             'try_begin', 'ge :l2 :l0',
             'store_sub :l3 :l0 qgp_pouch', 'val_max :l3 0',            # 주머니로 모자라는 만큼 낱개에서(A31: 주머니 먼저)
             'store_sub :l4 :l0 :l3', 'val_sub qgp_pouch :l4',
