@@ -42,8 +42,10 @@ RENAMED = ('script', 'var')
 SLOT_KINDS = ('trp', 'p', 'fac', 'scn', 'pt', 'agent', 'qst', 'itm', 'player', 'team', 'prop')
 SLOT_BASES = (500, 520, 540, 560)
 SLOT_MAX = 1000          # 재배정 번호 상한(슬롯 배열이 0번부터 저장되므로 낮을수록 좋다)
-# 뒤 빌드 단계가 쓰는 구역(이 단계 입력에는 아직 없음): Pendor Tweaks ptw_tick 병종 슬롯 180~189(11단계, 2026-11-28 예약)
-SLOT_RESERVED = {'trp': set(range(180, 190))}
+# 뒤 빌드 단계가 쓰는 구역(이 단계 입력에는 아직 없음): Pendor Tweaks ptw_tick 병종 슬롯 180~189(11단계, 2026-11-28 예약),
+# 포인트 빚 906~908(11단계, 2026-12-04 예약. ptw_tweaks.SLOT_DEBT).
+# 파티 슬롯 902(16단계, 2026-12-04 예약. oso_const.CKO_GEM_SLOT: 요새 파티에 지부 공사에 쓴 보석 수), 900·901은 OMCS 군대 파티(17단계)
+SLOT_RESERVED = {'trp': set(range(180, 190)) | {906, 907, 908}, 'p': {900, 901, 902}}
 
 
 def slot_op(opc):
@@ -158,6 +160,16 @@ def qstr_compiled(names):
 GLYPH_FIX = ((' · ', ', '), ('·', ', '), ('—', '-'), ('–', '-'), ('【', '['), ('】', ']'), ('…', '...'), ('“', '"'), ('”', '"'), ('‘', "'"), ('’', "'"))
 
 
+# pandol 번역 줄 가운데 자리표시자가 원문과 어긋난 것을 이 저장소가 내보낼 때만 고친다(수정 지시서 5 PF-N02). {키: (pandol 번역, 고친 번역)}.
+# pandol 원본 csv는 건드리지 않고, pandol 번역이 적어 둔 글과 다르면(pandol이 고쳤으면) 그대로 둔다.
+# qstr_popg_soldier_add: 원문은 '{reg0} {s1}'이고 이 알림을 띄우는 대화 결과는 모두 party_add_members(더한 인원을 reg0에 돌려준다) 뒤에
+# str_store_troop_name 1(병종 이름을 s1에)을 한 다음 display_message를 한다. 그래서 reg0이 인원, s1이 병종 이름이다.
+# qstr_popg_player_add_skill_24(PF-N03): 이 문자열을 쓰는 곳은 blood_inc(처치 시 체력 회복) 하나뿐이고, 그 스크립트는 강인함 레벨만큼 체력을 되돌린 뒤
+# 그 양을 reg10에 담아 display_message를 한다. reg2는 채우지 않아 원문·pandol 번역의 {reg2}에는 남아 있던 값이 찍힌다. 그래서 reg10(회복한 체력)으로 적는다.
+KO_FIX = {'qstr_popg_soldier_add': ('{s1}명의 {reg0}이(가) 부대에 합류했습니다.', '{reg0}명의 {s1}이(가) 부대에 합류했습니다.'),
+          'qstr_popg_player_add_skill_24': ('당신의 강인함이 {reg2}포인트 상승했습니다.', '강인함으로 체력을 {reg10} 회복했습니다.')}
+
+
 def fix_glyphs(s, where):
     """번역 글의 글꼴 밖 글자를 치환표로 바꾼다. 치환표에 없는 글자가 남으면 중단한다."""
     import pf_settings
@@ -177,7 +189,7 @@ class FeaturePorter(pi.Porter):
         # 최종 검수 PF-C01: pandol 빠른 문자열 이름표를 컴파일 번호 순서로(QSTR_SIG 주석). 원문 줄 목록(_src_raw)도 같은 자리에 빈 줄을 끼운다
         q0 = self.SN['qstr']; self.SN['qstr'] = qstr_compiled(q0); self.qstr_shift = self.SN['qstr'] is not q0
         # 최종 검수 PF-C04·C07: 범위 비교를 이름 목록 비교로 바꿀 레코드(remap의 where 문자열)
-        self.range_lists = set(range_lists); self.range_listed = []
+        self.range_lists = set(range_lists); self.range_listed = []; self.range_grow = {}
         # T0(2026-11-28): 기능별 ID 대체표 {종류: {pandol 이름: 대상 이름}}, 메뉴 덮어쓰기, 대상 리소스에 있는 메시 추가 허용 목록
         self.subst = subst or {}; self.menu_over = menu_over or {}; self.mesh_allow = set(meshes)
         self.holders = holders or {}       # T4: 보관 병종 {pandol 이름: 한국어 이름}. 병종 목록 맨 끝(PCTF 쌍둥이 뒤)에 붙인다
@@ -316,6 +328,9 @@ class FeaturePorter(pi.Porter):
         new = []
         for n in self.added['trp']:
             k = at[n]; head = L[k].split(); rec = [L[k + j] for j in range(1, 6)]
+            if head[5] != '0':
+                # 장면 칸(장면 번호 + 입장 지점)은 번호로 적혀 있고 두 모듈의 장면 목록이 다르다. 이름 변환이 없으므로 값이 있으면 멈춘다(PF-C11)
+                raise pi.PortError(f'병종 {n}의 장면 칸이 0이 아님({head[5]}): 장면 번호는 옮기지 못함')
             inv = rec[0].split()
             fac = self.SN['fac'][int(head[7])]
             fac = self.subst.get('fac', {}).get(fac, fac)      # 대상에 없는 pandol 세력은 대체표로
@@ -429,11 +444,13 @@ class FeaturePorter(pi.Porter):
     def _ranges_to_lists(self, ops, where):
         """range_lists에 든 레코드의 is_between 가운데 양끝 사이 이름 집합이 두 모듈에서 다른 것(아이템·병종)을
         pandol에서 그 범위에 들던 이름의 eq 목록으로 바꾼다. 대상에 없는(이식하지도 않는) 이름은 뺀다. (최종 검수 PF-C04·C07)
-        or 사슬 안이면 모두 or:eq, 사슬의 끝이나 단독 조건이면 마지막만 eq. 부정(!) 범위는 뜻이 달라지므로 다루지 않는다."""
+        or 사슬 안이면 모두 or:eq, 사슬의 끝이나 단독 조건이면 마지막만 eq.
+        부정(!) 범위는 원소마다 neq를 나란히 놓는다(모두 참이면 범위 밖. 수정 지시서 5 PF-C07·PF-N01). or 사슬 안의 부정 범위는 다루지 않는다."""
         if where not in self.range_lists:
             return ops
-        out = []
+        out = []; grow = self.range_grow[where] = []      # 원래 연산마다 바뀐 뒤의 연산 수(원본 위치로 찾는 훅이 자리를 옮겨 계산한다)
         for opc, args in ops:
+            grow.append(len(out))
             a, b = (args[1], args[2]) if pi.op_name(opc) == 'is_between' and len(args) >= 3 else (0, 0)
             ta, tb = (a >> TAG_SHIFT if a > 0 else 0), (b >> TAG_SHIFT if b > 0 else 0)
             k = self.kinds.get(ta)
@@ -442,18 +459,29 @@ class FeaturePorter(pi.Porter):
             S, D, ix = self.SN[k], self.DN[k], self.dst_ix[k]; x, y = a & pi.IDX_MASK, b & pi.IDX_MASK
             if x < len(S) and y < len(S) and S[x] in ix and S[y] in ix and set(S[x:y]) == set(D[ix[S[x]]:ix[S[y]]]):
                 out.append([opc, args]); continue          # 두 모듈에서 같은 범위
-            if opc & pi.NEG:
-                self.errors.append(f'{where}: 부정 범위 비교는 목록으로 바꾸지 않음({S[x]}~)'); out.append([opc, args]); continue
+            if opc & pi.NEG and k == 'trp' and all(self._gone_troop(v) for v in args[1:3]):
+                out.append([opc, args]); continue          # 양끝이 모두 대상에 없는 부정 병종 범위는 전과 같이 범위 무력화(_remap_ids, range_null)에 맡긴다
+            if opc & pi.NEG and opc & OR:
+                self.errors.append(f'{where}: or 사슬 안의 부정 범위 비교는 목록으로 바꾸지 않음({S[x]}~)'); out.append([opc, args]); continue
             will = (lambda n: n in self.troops_full or n in self.holders) if k == 'trp' else (lambda n: False)
             keep = [i for i in range(x, min(y, len(S))) if S[i] in ix or S[i] in self.subst.get(k, {}) or will(S[i])]
             self.range_listed.append(dict(where=where, kind=k, first=S[x], end=S[y] if y < len(S) else 'end', src=y - x, listed=len(keep),
-                                          dropped=[S[i] for i in range(x, min(y, len(S))) if i not in keep]))
+                                          dropped=[S[i] for i in range(x, min(y, len(S))) if i not in keep], **({'neg': True} if opc & pi.NEG else {})))
+            if opc & pi.NEG:
+                # 부정 범위: 남는 이름마다 neq 하나씩(모두 참이어야 통과). 남는 이름이 없으면 조건이 늘 참이라 연산을 두지 않는다
+                out += [[pi.OPC['eq'] | pi.NEG, [args[0], (ta << TAG_SHIFT) | i]] for i in keep]; continue
             if not keep:
                 out.append([(opc & ~OPCODE_MASK) | pi.OPC['eq'], [0, 1]]); continue      # 남는 이름이 없으면 '항상 거짓'
             for i in keep:
                 last = i == keep[-1]
                 out.append([pi.OPC['eq'] | (OR if (opc & OR or not last) else 0), [args[0], (ta << TAG_SHIFT) | i]])
+        grow.append(len(out))
         return out
+
+    def out_pos(self, where, i):
+        """원본 레코드의 연산 위치 i가 범위 -> 목록 바꾸기 뒤에 놓이는 위치(바꾸지 않은 레코드는 그대로)."""
+        g = self.range_grow.get(where)
+        return g[i] if g else i
 
     def remap(self, ops, where):
         out = []
@@ -776,7 +804,10 @@ def port_translations(src, dst, out, added, ko=None):
             if n in ko:        # 기능 정의의 ko가 pandol 번역보다 우선(빠진 키 보충·오역 수정)
                 new.append(f'{n}|' + fix_glyphs(ko[n], f'{f} {n}')); res['ko'].append(n)
             elif n in pmap:
-                v = pmap[n].split('|', 1)[1]; w = fix_glyphs(v, f'{f} {n}')
+                v = pmap[n].split('|', 1)[1]
+                if n in KO_FIX and v == KO_FIX[n][0]:      # 자리표시자가 어긋난 pandol 번역(PF-N02)
+                    v = KO_FIX[n][1]; res.setdefault('ko_fixed', []).append(n)
+                w = fix_glyphs(v, f'{f} {n}')
                 if w != v:
                     res.setdefault('glyph_fixed', []).append(n)
                 new.append(f'{n}|{w}'); res['added'].append(n)
@@ -811,6 +842,7 @@ def main():
     except pi.PortError as e:
         shutil.rmtree(out, ignore_errors=True)
         raise SystemExit(f'이식 중단:\n{e}')
+    layout_bad = []
     if not log['identity'] and log['layout'] != lay:
         grown = all(log['layout'][k][:len(lay.get(k, []))] == lay.get(k, []) for k in ('vars', 'simple', 'trp', 'pt', 'trigger'))
         if o.update_layout and grown:
@@ -818,10 +850,16 @@ def main():
                 json.dump(log['layout'], f, ensure_ascii=False, indent=1); f.write('\n')
             print('  배치 고정 목록 갱신:', o.layout)
         else:
-            print('  주의: 배치 고정 목록과 다름(--update-layout으로 저장). 세이브 호환을 위해 목록을 커밋할 것')
+            # 배치와 결과가 다른데 저장하지 않았다(--update-layout이 없거나, 목록이 줄거나 순서가 바뀌어 저장할 수 없다): 실패 종료(PF-C08)
+            layout_bad = [k for k in ('vars', 'simple', 'trp', 'pt', 'trigger') if log['layout'][k] != lay.get(k, [])]
     lp = o.log or os.path.join(os.path.dirname(out), os.path.basename(out) + '_log.json')
     with open(lp, 'w', encoding='utf-8') as f:
         json.dump(log, f, ensure_ascii=False, indent=1)
+    if layout_bad:
+        print('  로그', lp)
+        raise SystemExit(f'이식 중단: 결과가 배치 고정 목록({o.layout})과 다름 {layout_bad}. '
+                         + ('목록이 줄거나 순서가 바뀌어 저장할 수 없다(세이브의 변수·트리거·병종 번호가 달라진다).' if o.update_layout
+                            else '새 변수·트리거·병종이 끝에 더해진 것이면 --update-layout으로 저장하고 목록을 커밋할 것.'))
     if log['identity']:
         print('pandol 기능: 고른 기능 없음, 입력 그대로')
     else:

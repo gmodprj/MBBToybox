@@ -118,6 +118,7 @@ class VM:
         self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True; self.stackxp = {}   # 엔진이 부상자부터 지운다고 보는 엄한 모형
+        self.shslots = {}      # 세계(parties)에 넣지 않은 요새 파티의 슬롯(최종 검수 OSX-C12: 지부 공사에 쓴 보석 수)
         self.defaults()
 
     def defaults(self):
@@ -329,9 +330,14 @@ class VM:
             elif n == 'party_get_template_id':
                 self.put(a[0], self.parties[self.ix(v(1))]['pt'], loc)
             elif n == 'party_get_slot':
-                self.put(a[0], self.parties.get(self.ix(v(1)), {}).get('slots', {}).get(v(2), 0), loc)
+                p_ = self.ix(v(1))
+                self.put(a[0], (self.shslots if p_ not in self.parties and p_ == self.N['p'].index(O.SH) else self.parties.get(p_, {}).get('slots', {})).get(v(2), 0), loc)
             elif n == 'party_set_slot':
-                self.parties[self.ix(v(0))]['slots'][v(1)] = v(2)
+                p_ = self.ix(v(0))
+                if p_ not in self.parties and p_ == self.N['p'].index(O.SH):      # 요새는 지도에 늘 있는 파티다. 세계에 넣지 않은 시험에서도 슬롯을 쓴다
+                    self.shslots[v(1)] = v(2)
+                else:
+                    self.parties[p_]['slots'][v(1)] = v(2)
             elif n == 'party_set_ai_initiative':
                 self.parties[self.ix(v(0))]['ini'] = v(1)
             elif n == 'party_set_ai_behavior':
@@ -1733,6 +1739,16 @@ def vm_p10_tests(out, cfg):
           f'파일 값·범위 자름·없는 키 기본값 {(vm.g("oso_c_barracks_limit2"), vm.g("oso_c_training_xp"), vm.g("oso_c_refund"), vm.g("oso_c_gem_knight"), hi_xp)}')
     vm.files = {}; vm.reset(); vm.s('oso_c_rc_knight', 55); vm.run('oso_cfg_save')
     check(set(vm.files['osoconfig']) == {k.replace('_', ' ') for k in keys} and vm.files['osoconfig']['rc knight'] == 55, '파일에 전부 저장')
+    # 최종 검수 OSO-C03: 병영 한도는 등급에 따라 줄지 않게 맞춘다(파일을 읽은 직후, 바꾼 값을 저장할 때). 기본값에서는 아무것도 바뀌지 않는다
+    bmax = cfg['facilities']['barracks']['max']; lim_d = [cfg['facilities']['barracks']['limit'][str(lv)] for lv in range(1, bmax + 1)]
+    lims = lambda: [vm.g(f'oso_c_barracks_limit{lv}') for lv in range(1, bmax + 1)]  # noqa: E731
+    up = lambda xs: [max(xs[:i + 1]) for i in range(len(xs))]  # noqa: E731     (앞 등급보다 작으면 앞 등급 값으로)
+    big = lim_d[1] + 300; vm.files = {'osoconfig': {'barracks limit1': big}}; vm.reset(); vm.run('oso_cfg_load')
+    check(big > lim_d[1] and lims() == up([big] + lim_d[1:]) != [big] + lim_d[1:], f'OSO-C03: 파일의 1등급 한도가 2등급보다 크면 2등급 이후가 따라 올라가야 한다 {lims()}')
+    vm.files = {}; vm.reset(); vm.run('oso_cfg_load'); check(lims() == lim_d, f'OSO-C03: 기본값은 읽어도 그대로 {lims()}')
+    vm.run('oso_cfg_save'); check(lims() == lim_d and all(vm.files['osoconfig'][k.replace('_', ' ')] == d for k, d, *_ in P_), 'OSO-C03: 기본값은 저장해도 그대로')
+    vm.s('oso_c_barracks_limit2', lim_d[-1] + 500); vm.run('oso_cfg_save')
+    check(lims() == up([lim_d[0], lim_d[-1] + 500] + lim_d[2:]) and vm.files['osoconfig'][f'barracks limit{bmax}'] == lim_d[-1] + 500, f'OSO-C03: 저장할 때 뒤 등급을 맞춰 파일에도 {lims()}')
     # 3. 게임 시작·세이브 로드: 설정 읽기 → 초기화 순서
     L = read_lines(os.path.join(out, 'scripts.txt'))
     for name in ('game_start', 'wse_savegame_loaded'):
@@ -1778,6 +1794,15 @@ def vm_p10_tests(out, cfg):
     txts = load(); check('병영 (2/15쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
     rows1 = [x for x in P_ if x[5] == 1]; j = [x[0] for x in rows1].index('barracks_limit3')
     vm.ops(P[O.CONFIG][2], ov(cs(j)), 1234); check(vm.g('oso_c_barracks_limit3') == 1234, '병영 한도 입력')
+    # 최종 검수 OSO-C03: 1등급 한도를 2등급보다 크게 넣으면 2등급 이후가 따라 올라가고, 화면의 그 줄들(글자 상자, 현재 값)도 바뀐다
+    load(); vm.ops(P[O.CONFIG][2], ov(cs(22))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); load(); check(lims() == lim_d, 'OSO-C03: 화면 시험 전 기본값')
+    k1 = [x[0] for x in rows1]; big = lim_d[2] + 50; vm.ops(P[O.CONFIG][2], ov(cs(k1.index('barracks_limit1'))), big); want = up([big] + lim_d[1:])
+    check(lims() == want != [big] + lim_d[1:] and [vm.files['osoconfig'][f'barracks limit{lv}'] for lv in range(1, bmax + 1)] == want, f'OSO-C03: 화면에서 1등급 한도를 올리면 뒤 등급이 따라 올라가야 한다 {lims()}')
+    for lv in range(1, bmax + 1):
+        jj = k1.index(f'barracks_limit{lv}')
+        check(vm.overlays[ov(cs(jj))][1] == str(want[lv - 1]) and vm.overlays[vm.tslots[(T[O.STORE], O.CFG_RANGE + jj)]][1] == f'현재 {want[lv - 1]} (기본 {lim_d[lv - 1]}, 1~10000)',
+              f'OSO-C03: {lv}등급 줄의 글자가 값과 다름 {vm.overlays[ov(cs(jj))][1]} / {vm.overlays[vm.tslots[(T[O.STORE], O.CFG_RANGE + jj)]][1]}')
+    load(); check(lims() == want, 'OSO-C03: 다시 열어도 값 그대로')
     load(); vm.ops(P[O.CONFIG][2], ov(cs(22))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_c_barracks_limit3') == cfg['facilities']['barracks']['limit']['3'] and vm.g('oso_c_rc_knight') == 1000,
                                                    '이 쪽 기본값(다른 쪽 값은 그대로)')
     load(); vm.ops(P[O.CONFIG][2], ov(cs(23))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_c_rc_knight') == cfg['recruit']['wage_mul_knight'] and vm.files['osoconfig']['rc knight'] == cfg['recruit']['wage_mul_knight'],

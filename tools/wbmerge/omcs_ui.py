@@ -49,11 +49,24 @@ def fix(ops):
     return [x.replace('qstr_oso_omcs_', 'qstr_omcs_') for x in ops]
 
 
+# 수치 설정의 쪽 제목(쪽 번호 순서): 계급 5쪽, 공용, 공성, 성장, 승급 조건 2쪽. OSO 설정 화면 생성기(oso_screens.cfg_presentation)는 0쪽에 cfg_pg0, n쪽(1~)에
+# 시설 이름 qstr_oso_fn_<FACILITIES[n-1]>을 제목으로 쓰고, conv가 그것을 이 표의 이름으로 바꾼다. 표를 넘는 쪽은 바뀌지 않아 OSO 시설 이름이 제목으로 나온다
+CFG_TITLES = [*[f'qstr_oso_rank_{i}' for i in range(len(C.RANKS))], 'qstr_omcs_cfg_common', *[f'qstr_omcs_cfg_{q}' for q in ('siege', 'gw', 'rk1', 'rk2')]]
+
+
+def check_cfg_pages(P):
+    """매개변수 표 P의 쪽 수를 돌려준다. 쪽 제목 표(CFG_TITLES)가 다루는 쪽 수를 넘으면 멈춘다(수정 지시서 5 OMCS-C05)."""
+    n = max((x[5] for x in P if x[5] >= 0), default=-1) + 1
+    if n > len(CFG_TITLES) or len(CFG_TITLES) - 1 > len(O.FACILITIES):
+        raise O.PortError(f'OMCS 수치 설정이 {n}쪽인데 쪽 제목은 {len(CFG_TITLES)}쪽까지만 있다(omcs_ui.CFG_TITLES에 제목을 더해야 한다)')
+    return n
+
+
 def conv(ops):
     """oso_patch의 설정 생성기 결과를 OMCS 이름으로."""
-    m = {'qstr_oso_cfg_pg0': 'qstr_oso_rank_0', 'qstr_oso_cfg_title': 'qstr_omcs_cfg_title', 'qstr_oso_cfg_note': 'qstr_omcs_cfg_note', 'qstr_oso_cfg_file': 'qstr_omcs_cfg_file',
+    m = {'qstr_oso_cfg_pg0': CFG_TITLES[0], 'qstr_oso_cfg_title': 'qstr_omcs_cfg_title', 'qstr_oso_cfg_note': 'qstr_omcs_cfg_note', 'qstr_oso_cfg_file': 'qstr_omcs_cfg_file',
          'oso_cfg_save': 'omcs_cfg_save', 'oso_cfg_default': 'omcs_cfg_default', O.CONFIG: CONFIG, O.SETTINGS: SETTINGS,
-         **{f'qstr_oso_fn_{O.FACILITIES[i - 1]}': f'qstr_oso_rank_{i}' for i in range(1, len(C.RANKS))}, f'qstr_oso_fn_{O.FACILITIES[len(C.RANKS) - 1]}': 'qstr_omcs_cfg_common', **{f'qstr_oso_fn_{O.FACILITIES[len(C.RANKS) + k]}': f'qstr_omcs_cfg_{q}' for k, q in enumerate(('siege', 'gw', 'rk1', 'rk2'))}}
+         **{f'qstr_oso_fn_{O.FACILITIES[i - 1]}': CFG_TITLES[i] for i in range(1, len(CFG_TITLES))}}
 
     def word(w):
         if w in m:
@@ -71,6 +84,8 @@ def all_texts(P):
 
 
 def presentations(P, mesh, sk):
+    check_cfg_pages(P)
+
     def place(x, y, ov='reg20'):
         return [f'position_set_x 1 {x}', f'position_set_y 1 {y}', f'overlay_set_position {ov} 1']
 

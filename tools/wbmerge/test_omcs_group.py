@@ -393,8 +393,10 @@ def main():
     SET = {}
     for k in ('omcs_gr_run', 'omcs_gr_order', 'omcs_gr_make', 'omcs_gr_add', 'omcs_gr_off', 'omcs_gr_stop'):
         for i, op in enumerate(full[k]):
-            if op.startswith('troop_set_slot') and (k, i) not in EQ:
+            if op.startswith('troop_set_slot') and (k, op, full[k][:i].count(op)) not in EQ:
                 SET[(k, i)] = names[k]
+    for k, op, *v in EQ:      # 적어 둔 글자가 스크립트에 없으면(생성기가 바뀌면) 멈춘다
+        assert k in full and full[k].count(op) > (v[0] if v and isinstance(v[0], int) else 0), (k, op, v)
     muts += [('omcs_order_clear', 'eq :l10 1', 'eq 0 0', 1), ('omcs_order_clear', 'eq :l10 1', 'eq 0 1', 1), ('omcs_tick', 'call_script omcs_gr_tick', 'assign :l99 0', 1), ('omcs_ai_step', 'call_script omcs_gr_bonus :l0', 'assign reg0 100', 3), ('omcs_ai_scan', 'assign :l30 omcs_co_scan', 'assign :l30 0', 3)]
     jobs = [(k, [b if x == a else x for x in full[k]], f'{k} {a} → {b}', p) for k, a, b, p in muts if a in full[k]] + [(k, full[k][:i] + ['assign :l99 0'] + full[k][i + 1:], f'{k} 칸 {i} ({full[k][i - 1]}; {full[k][i]})', p) for (k, i), p in SET.items()]
     jobs = [x for x in jobs if os.environ.get('MUT_NAME', '') in x[2]]; only = int(os.environ.get('MUT_PART', '-1')); step, off = (int(x) for x in os.environ.get('MUT_STEP', '1,0').split(','))
@@ -421,8 +423,9 @@ def main():
     print(f'  변이 {n}개', flush=True); shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
 
 
-# 다른 조건이 같은 결과를 내는 것(범위 밖·없는 군대는 omcs_army_ok와 omcs_order_set이 다시 거른다)
-EQ = {('omcs_gr_text', 'eq :l2 0'), ('omcs_gr_text', 'eq :l2 1', 'eq 0 0'), *[('omcs_gr_make', i) for i in (17, 19, 21, 29, 33)], ('omcs_gr_bonus', 'is_between :l5 0 60', 'eq 0 0'), ('omcs_gr_check', 'is_between :l1 0 60', 'eq 0 0'), ('omcs_gr_check', 'is_between :l11 0 60', 'eq 0 0'), ('omcs_gr_check', 'eq :l4 1', 'eq 0 0'), ('omcs_gr_del', 'eq reg0 1', 'eq 0 0'), ('omcs_gr_free', 'eq reg0 1', 'eq 0 0'), ('omcs_gr_lead', 'is_between :l1 0 60', 'eq 0 0'), ('omcs_gr_order', 'gt :l2 0', 'eq 0 0'), ('omcs_gr_stop', 'eq reg0 1', 'eq 0 0'),
+# 다른 조건이 같은 결과를 내는 것(범위 밖·없는 군대는 omcs_army_ok와 omcs_order_set이 다시 거른다). (스크립트, 연산 글자) 또는 (스크립트, 연산 글자, 바꿀 값).
+# 자리마다 하나씩 빼는 칸 쓰기는 (스크립트, 연산 글자, 그 글자가 스크립트에서 몇 번째인지(0부터))로 적는다(수정 지시서 5 OMCS-C07)
+EQ = {('omcs_gr_text', 'eq :l2 0'), ('omcs_gr_text', 'eq :l2 1', 'eq 0 0'), *[('omcs_gr_make', f'troop_set_slot {C.S3} :l90 0', n) for n in (0, 1, 2, 6, 8)], ('omcs_gr_bonus', 'is_between :l5 0 60', 'eq 0 0'), ('omcs_gr_check', 'is_between :l1 0 60', 'eq 0 0'), ('omcs_gr_check', 'is_between :l11 0 60', 'eq 0 0'), ('omcs_gr_check', 'eq :l4 1', 'eq 0 0'), ('omcs_gr_del', 'eq reg0 1', 'eq 0 0'), ('omcs_gr_free', 'eq reg0 1', 'eq 0 0'), ('omcs_gr_lead', 'is_between :l1 0 60', 'eq 0 0'), ('omcs_gr_order', 'gt :l2 0', 'eq 0 0'), ('omcs_gr_stop', 'eq reg0 1', 'eq 0 0'),
       ('omcs_gr_run', 'eq :l24 0', 'eq 0 0'), ('omcs_gr_run', 'eq :l25 0', 'eq 0 0'), ('omcs_gr_run', 'eq :l29 0', 'eq 0 0'), ('omcs_gr_run', 'eq :l29 2', 'eq 0 0'), ('omcs_gr_run', 'eq :l29 2', 'eq 0 1'), ('omcs_gr_run', 'eq :l7 2', 'eq 0 0'), ('omcs_gr_run', 'eq reg0 0', 'eq 0 0'), ('omcs_gr_run', 'eq reg0 1', 'eq 0 0'), ('omcs_gr_run', 'gt :l4 0', 'eq 0 0'), ('omcs_gr_run', 'gt reg0 0', 'eq 0 1'),
       ('omcs_gr_tick', 'eq :l3 1', 'eq 0 0'), ('omcs_gr_tick', 'eq :l5 1', 'eq 0 0'), ('omcs_gr_tick', 'eq reg0 1', 'eq 0 0'), ('omcs_council', 'gt :l17 0', 'eq 0 0'), ('omcs_council', 'gt :l21 0', 'eq 0 0')}
 

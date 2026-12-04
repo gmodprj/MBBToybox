@@ -48,12 +48,21 @@ def cfg_presentation(P, mesh, text, place, keep):
            ELSE, 'eq oso_confirm 14', *panel(ptext('cfg_cf_page')), ELSE, 'eq oso_confirm 15', *panel([f'assign reg1 {n}', *ptext('cfg_cf_all'), *color(RED)]), 'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {SETTINGS}', 'end_try', 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', f'troop_get_slot :l5 {STORE} {CFG_PAGE_SLOT}', 'try_begin', 'eq oso_confirm 0']
+    w_lim = 'barracks_limit'; lim_lv = lambda k: int(k[len(w_lim):]) if k.startswith(w_lim) and k[len(w_lim):].isdigit() else 0  # noqa: E731
     for pg in pages:
         ev += ['try_begin', f'eq :l5 {pg}']
         for j, (k, d, lo, hi, *_r) in enumerate(rows[pg]):
+            # 최종 검수 OSO-C03: 병영 한도를 바꾸면 oso_cfg_save가 뒤 등급 한도를 따라 올린다. 같은 쪽에 있는 그 줄들의 숫자와 '현재 값' 글자도 고친다
+            more = []
+            for j2, (k2, d2, lo2, hi2, *_r2) in enumerate(rows[pg]):
+                if lim_lv(k) and lim_lv(k2) > lim_lv(k):
+                    more += [f'troop_get_slot :l6 {STORE} {UI_SLOT + sl(j2)}',
+                             *([f'assign reg19 oso_c_{k2}', 'overlay_set_text :l6 qstr_oso_num'] if hi2 + 1 > 10000 else [f'overlay_set_val :l6 oso_c_{k2}']),
+                             f'assign reg1 {d2}', f'assign reg2 {lo2}', f'assign reg3 {hi2}', f'assign reg4 oso_c_{k2}', 'str_store_string 1 qstr_oso_cfg_range',
+                             f'troop_get_slot :l6 {STORE} {CFG_RANGE + j2}', 'overlay_set_text :l6 1']
             ev += (on_num if hi >= 10000 else lambda a_, b_, c_, d_, e_: on(a_, e_))(sl(j), lo, hi + 1, f'oso_c_{k}', [f'assign oso_c_{k} :l1', f'val_clamp oso_c_{k} {lo} {hi + 1}', 'call_script oso_cfg_save',
                               f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}', 'str_store_string 1 qstr_oso_cfg_range',
-                              f'troop_get_slot :l6 {STORE} {CFG_RANGE + j}', 'overlay_set_text :l6 1'])
+                              f'troop_get_slot :l6 {STORE} {CFG_RANGE + j}', 'overlay_set_text :l6 1', *more])
         ev += ['end_try']
     ev += [*on(sl(20), ['val_sub :l5 1', 'val_max :l5 0', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
            *on(sl(21), ['val_add :l5 1', f'val_min :l5 {n - 1}', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
@@ -571,8 +580,9 @@ def p5_presentation(cfg, mesh, text, place, keep):
             ELSE, 'eq oso_confirm 8',
             *panel([*fname('oso_build_fac', 1), 'assign reg1 oso_build_lv', f'store_mul reg2 oso_build_paid {cfg["cancel_refund_pct"]}',
                     'val_div reg2 100', *ptext('fc_cf_cancel', 500, 440),
-                    'try_begin', f'eq oso_build_fac {FACILITIES.index("cko") + 1}', f'gt {cfg["orders"]["cko_gems"]} 0',
-                    f'assign reg3 {cfg["orders"]["cko_gems"]}', *ptext('fc_cf_cancel_gem', 500, 376), *size(920), *color(GREEN), 'end_try']),
+                    # 돌려줄 보석 수는 oso_build_cancel과 같은 계산(최종 검수 OSX-C12: 시작 때 쓴 수, 적어 둔 것이 없으면 지금 설정값)
+                    'try_begin', f'eq oso_build_fac {FACILITIES.index("cko") + 1}', *cko_refund('reg3', cfg["orders"]["cko_gems"]), 'gt reg3 0',
+                    *ptext('fc_cf_cancel_gem', 500, 376), *size(920), *color(GREEN), 'end_try']),
             'end_try']
     run = ['try_begin', 'key_clicked 1',
            'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']

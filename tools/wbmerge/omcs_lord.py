@@ -3,6 +3,7 @@ import oso_patch as O
 import omcs_core as C
 import omcs_cmd as M
 import omcs_army as A
+from pf_hooks import wrap_locals
 
 ELSE, S1, S2, S3, C0, SH, PSF = C.ELSE, C.S1, C.S2, C.S3, C.C0, C.SH, C.PSF
 fget, fset = C.fget, C.fset
@@ -70,7 +71,8 @@ def scripts():
 
 
 def hook(name, ops, asm):
-    """원본 스크립트 앞의 거름. 걸러지면 원본을 건너뛴다."""
+    """원본 스크립트 앞의 거름. 걸러지면 원본을 건너뛴다. 거름은 :l90~:l99를 쓴다: 원본이 그 번호를 쓰면 멈춘다(수정 지시서 5 OMCS-C06)."""
+    wrap_locals(f'OMCS 영주 훅 {name}', ops)
     led = lambda p, d: [f'assign {d} -1', 'try_begin', f'gt {p} 0', f'party_is_active {p}', f'party_get_num_companion_stacks :l91 {p}', 'gt :l91 0', f'party_stack_get_troop_id :l92 {p} 0', f'is_between :l92 {C0} {S1}', f'store_sub {d} :l92 {C0}', 'end_try']  # noqa: E731
     idx = lambda t, d: [f'assign {d} -1', 'try_begin', f'is_between {t} {C0} {S1}', f'store_sub {d} {t} {C0}', 'end_try']  # noqa: E731
     cmd = lambda d: ['try_begin', f'ge {d} 0', f'store_mul :l94 {d} {C.AW}', f'val_add :l94 {C.AB + C.A_CMD}', f'troop_get_slot :l95 {S2} :l94', 'gt :l95 0', f'store_mul :l94 {d} {C.CW}', f'val_add :l94 {C.CB + C.C_LORD}', f'troop_slot_eq {S1} :l94 1', 'assign :l96 1', 'end_try']  # noqa: E731

@@ -26,6 +26,9 @@ import omcs_lord as L  # noqa: E402
 import omcs_ui as U  # noqa: E402
 import omcs_ui_cmd as K  # noqa: E402
 import phase0_audit as pa  # noqa: E402
+import pf_hooks as H  # noqa: E402
+from wbfmt import TAG_SHIFT  # noqa: E402
+from port_items import PortError, OPC  # noqa: E402
 
 bad, quiet = [], [False]
 BASE = {}
@@ -218,7 +221,24 @@ def ui_tests(out):
     check(vm.N['menu'].index(A.MENU) > 0, '만남 메뉴')
 
 
+def wrap_tests():
+    """수정 지시서 5 OMCS-C06: 원본 스크립트를 감싸는 훅은 :l90~:l99를 쓴다. 원본이 :l90 이상을 쓰면 멈춘다."""
+    loc = lambda i: (H.LOCAL << TAG_SHIFT) | i  # noqa: E731
+    fake = lambda n: [[OPC['assign'], [loc(i), 0]] for i in range(n)]  # noqa: E731
+    asm = lambda ops, w: [[OPC['assign'], [loc(99), 0]] for _ in ops]  # noqa: E731
+    for h in L.HOOKS:
+        try:
+            check(len(L.hook(h, fake(90), asm)) > 90, f'OMCS-C06: {h} 지역 변수 90개(:l89까지)는 감싼다')
+        except PortError as e:
+            check(False, f'OMCS-C06: {h} 지역 변수 90개인데 멈춤 {e}')
+        try:
+            L.hook(h, fake(91), asm); check(False, f'OMCS-C06: {h} 지역 변수 91개(:l90까지)인 가짜 스크립트를 감쌌는데 멈추지 않음')
+        except PortError as e:
+            check('겹친다' in str(e) and h in str(e), f'OMCS-C06: {h} 다른 까닭으로 멈춤 {e}')
+
+
 def main():
+    wrap_tests()
     tmp = tempfile.mkdtemp(prefix='omcs_lord_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
     b0 = os.path.join(tmp, 'b0'); P.build(TC.SRC, b0, dict(base=lay['base'], vars=lay['vars'][:1]), features=False); z = TC.VM(b0); BASE.update({h: z.scripts[h] for h in L.HOOKS})
 

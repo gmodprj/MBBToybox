@@ -141,6 +141,15 @@ def vm_tests(out):
     T, P, q = world(vm, member='trp_dragon_knight', stage=4); vm.tslots[(T['trp_player'], 162)] = 0; vm.run('oso_gq_step')
     check(vm.qslots[(q, 11)] == 4 and vm.regs[0] == 0, '4단계에서 소속이 없으면 점령 못 함')
     T, P, q = world(vm, member='trp_player_knight'); vm.run('oso_gq_step'); check(vm.qslots[(q, 11)] == 0, '개인 기사단은 퀘스트 없음')
+    # 최종 검수 OSX-C09: 2·3단계 분기가 단계(:l0)·소속(:l1)을 거점 값으로 덮어쓰지 않는다.
+    # 거점 번호가 새 단계 값과 같은 가짜 상태에서도 단계가 한 번만 나아가고 결과(reg0 1, 단계 알림)가 맞다
+    nomem = '소속 기사단이 없어 진행할 수 없습니다'
+    T, P, q = world(vm, member='trp_dragon_knight', stage=2); vm.qslots[(q, 12)] = 3; vm.pos[3] = 100; vm.msgs = []; vm.run('oso_gq_step')
+    check(vm.qslots[(q, 11)] == 3 and vm.regs[0] == 1 and any('3단계' in m for m in vm.msgs) and nomem not in vm.msgs,
+          f'OSX-C09: 시작 거점 번호가 3일 때 2 -> 3 결과가 틀림(단계 {vm.qslots[(q, 11)]}, reg0 {vm.regs[0]}, 알림 {vm.msgs})')
+    T, P, q = world(vm, member='trp_dragon_knight', stage=3); vm.qslots[(q, 1)] = 4; vm.msgs = []; vm.run('oso_gq_step')
+    check(vm.qslots[(q, 11)] == 4 and vm.regs[0] == 1 and any('4단계' in m for m in vm.msgs) and nomem not in vm.msgs,
+          f'OSX-C09: 요새 근처 거점 번호가 4일 때 3 -> 4 결과가 틀림(단계 {vm.qslots[(q, 11)]}, reg0 {vm.regs[0]}, 알림 {vm.msgs})')
 
     print('[5] 되돌리기, 재건')
     for st in (1, 2, 3, 4):
@@ -226,6 +235,35 @@ def screen_tests(out):
     C = PR[CH.PRSNT]; world(vm); tx = load(C); check('기사단 관계와 퀘스트' in tx and not TO.overlaps(vm), f'치트 화면 버튼 {TO.overlaps(vm)}')
     vm.tslots[(S3, GQ.CONFIRM)] = 2; vm.opened = []; vm.ops(C[2], vm.tslots[(vm.trp[O.STORE], O.UI_SLOT + GQ.OPEN_SLOT)])
     check(vm.opened == [GQ.PRSNT] and vm.tslots[(S3, GQ.CONFIRM)] == 0, f'치트 → 관계와 퀘스트 {vm.opened}')
+    # 최종 검수 OSX-C10: 화면 문구는 s6~s8을 쓰지 않는다(OSO_10_UI_UX 2절). 표시 내용은 그대로:
+    # 세력·거점 이름을 바꾸지 않은 글자로 보아 소속 기사단, 맡긴 기사단, 다음 단계, 두 거점이 서로 섞이지 않는지 확인한다
+    bad = [k for k, v in GQ.TEXTS_GQ if re.search(r'\{s[678]\}', v)]
+    check(not bad, f'OSX-C10: 문구가 s6~s8을 쓴다 {bad}')
+    plain = TT.VMX.text; keep_text = VMQ.text
+
+    def raw():
+        VMQ.text = lambda self, q_: plain(self, q_).replace('{!}', '')
+        try:
+            return load(S)
+        finally:
+            VMQ.text = keep_text
+    F = vm.N['fac']; dn, ln = F[df], F[fac(vm, 'trp_lion_knight')]
+    T, P, q = world(vm, member='trp_dragon_knight', stage=0); vm.tslots[(S3, GQ.SEL)] = 0; tx = raw()
+    for w in (f'현재 소속: {dn}', f'현재 소속(진행 대상): {dn}', '다음(1단계): 회관에서 기사와 이야기', '퀘스트 0/6단계: 퀘스트 없음', '0/6단계: 퀘스트 없음'):
+        check(w in tx, f'OSX-C10: 0단계 화면에 없음: {w}')
+    vm.tslots[(S3, GQ.SEL)] = 1; tx = raw(); check(f'진행 대상(소속): {dn} (선택과 다름)' in tx and f'현재 소속: {dn}' in tx, f'OSX-C10: 다른 기사단을 골랐을 때 {[t for t in tx if "소속" in t]}')
+    vm.tslots[(S3, GQ.CONFIRM)] = GQ.CF_STEP; tx = raw()
+    check(any(f'진행 기사단(현재 소속): {dn} (고른 기사단과 다름)' in t for t in tx) and any('1단계로 진행합니다: 회관에서 기사와 이야기' in t for t in tx), f'OSX-C10: 단계 확인 패널(다른 기사단) {tx}')
+    vm.tslots[(S3, GQ.SEL)] = 0; tx = raw(); check(any(f'현재 소속 기사단: {dn}' in t for t in tx), f'OSX-C10: 단계 확인 패널(소속) {tx}')
+    vm.tslots[(S3, GQ.CONFIRM)] = 0
+    T, P, q = world(vm, member='trp_dragon_knight', stage=4); vm.qslots[(q, 6)] = T['trp_lion_knight']; vm.qslots[(q, 12)] = P.index('p_town_3'); vm.qslots[(q, 1)] = P.index('p_castle_2')
+    vm.tslots[(S3, GQ.SEL)] = 0; tx = raw()
+    for w in (f'현재 소속: {dn}', '퀘스트 4/6단계: 뱀 요새 공격', '4/6단계: 뱀 요새 공격', f'맡긴 기사단: {ln}', f'다음(5단계): {dn} 점령', '시작 거점 p_town_3, 요새 근처 p_castle_2'):
+        check(w in tx, f'OSX-C10: 4단계 화면에 없음: {w} {[t for t in tx if "단계" in t or "거점" in t or "기사단" in t]}')
+    vm.tslots[(S3, GQ.SEL)] = 1; tx = raw(); check(f'다음(5단계): {dn} 점령 (선택과 다름)' in tx, f'OSX-C10: 4단계에서 다른 기사단을 골랐을 때 {[t for t in tx if "다음" in t]}')
+    T, P, q = world(vm, member='trp_dragon_knight', stage=2); vm.qslots[(q, 6)] = T['trp_dragon_knight']; vm.qslots[(q, 12)] = P.index('p_town_3'); vm.tslots[(S3, GQ.SEL)] = 0; tx = raw()
+    for w in ('2/6단계: 술집 여행자에게 묻기', '다음(3단계): 기사에게 보고', '시작 거점 p_town_3', f'맡긴 기사단: {dn}'):
+        check(w in tx, f'OSX-C10: 2단계 화면에 없음: {w} {[t for t in tx if "단계" in t or "거점" in t]}')
 
 
 def main():

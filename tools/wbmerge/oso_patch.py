@@ -200,7 +200,7 @@ def build(src, out, cfg, layout=None):
     bodies.update(p17_scripts(cfg))
     bodies.update(OD.scripts(cfg, cats))
     od_hooks(bodies, cfg)
-    CH.oso_hooks(bodies)       # OSO_20 치트(od_hooks 뒤)
+    CH.oso_hooks(bodies, lim)       # OSO_20 치트(od_hooks 뒤)
     bodies.update(SE.scripts(P))       # OSO_20 설정 파일
     bodies.update(GQ.scripts())        # OSO_21 기사단 관계와 기사단장 퀘스트
     bodies.update(PK.scripts())        # OSO_22 순찰대 거점 고르기
@@ -500,10 +500,16 @@ def od_hooks(B, cfg):
         'call_script qgp_count', 'try_begin', f'!ge reg0 {od["cko_gems"]}', 'assign reg4 0', 'end_try',
         'assign reg0 :l5', 'assign reg1 :l6', 'assign reg2 :l7', 'assign reg3 :l8', 'end_try']
     st = B['oso_build_start']; k = st.index('assign oso_build_fac :l0')
-    st[k + 1:k + 1] = ['try_begin', f'eq :l0 {ix}', f'gt {od["cko_gems"]} 0', f'call_script qgp_take {od["cko_gems"]}', 'end_try']
+    # 쓴 보석 수 + 1을 요새 파티 슬롯에 적어 둔다(최종 검수 OSX-C12): 취소 때 그때의 설정값이 아니라 시작할 때 실제로 쓴 수를 돌려준다
+    st[k + 1:k + 1] = ['try_begin', f'eq :l0 {ix}', f'store_add :l6 {od["cko_gems"]} 1', f'party_set_slot {SH} {CKO_GEM_SLOT} :l6',
+                       'try_begin', f'gt {od["cko_gems"]} 0', f'call_script qgp_take {od["cko_gems"]}', 'end_try', 'end_try']
     ca = B['oso_build_cancel']; k = ca.index('assign oso_build_fac 0')
-    # 환불은 보석 주머니로 바로(최종 검수 QGP-C01): 인벤토리에 넣으면 빈칸이 없을 때 보석이 사라진다
-    ca[k:k] = ['try_begin', f'eq oso_build_fac {ix}', f'gt {od["cko_gems"]} 0', f'call_script qgp_give {od["cko_gems"]}', 'end_try']
+    # 환불은 보석 주머니로 바로(최종 검수 QGP-C01): 인벤토리에 넣으면 빈칸이 없을 때 보석이 사라진다.
+    # 돌려주는 수는 시작 때 적어 둔 수, 적어 둔 것이 없으면(슬롯 0 = 옛 세이브의 진행 중 공사) 지금 설정값(OSX-C12)
+    ca[k:k] = ['try_begin', f'eq oso_build_fac {ix}', *cko_refund(':l2', od["cko_gems"]), 'try_begin', 'gt :l2 0', 'call_script qgp_give :l2', 'end_try',
+               f'party_set_slot {SH} {CKO_GEM_SLOT} 0', 'end_try']
+    ck = B['oso_build_check']; k = ck.index('assign oso_build_fac 0')
+    ck[k:k] = [f'party_set_slot {SH} {CKO_GEM_SLOT} 0']       # 공사가 끝나면 비운다
     B['oso_fac_effect'] = B['oso_fac_effect'] + ['try_begin', f'eq :l0 {ix}', 'gt :l1 0', f'assign reg1 {od["cko_honor"]}', f'assign reg2 {od["cko_gems"]}',
                                                  'str_store_string 4 qstr_oso_fx_cko', 'end_try']
 

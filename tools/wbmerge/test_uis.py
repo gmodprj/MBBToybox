@@ -45,7 +45,8 @@ class Fail(Exception):
     pass
 
 
-ARITH = dict(add=lambda x, y: x + y, sub=lambda x, y: x - y, mul=lambda x, y: x * y, div=lambda x, y: int(x / y),
+W32 = lambda x: (x + (1 << 31)) % (1 << 32) - (1 << 31)      # noqa: E731  게임의 정수는 32비트: 곱이 넘으면 돌아간다(수정 지시서 5 UIS-C03 시험)
+ARITH = dict(add=lambda x, y: x + y, sub=lambda x, y: x - y, mul=lambda x, y: W32(x * y), div=lambda x, y: int(x / y),
              mod=lambda x, y: x % y, min=min, max=max)
 
 
@@ -74,7 +75,7 @@ class VM:
         self.GE = self.N['var'].index('g_encountered_party')
         self.vars, self.regs, self.strs, self.slots, self.inv, self.gold = {}, {}, {}, {}, {}, {}
         self.free = 50; self.added = []; self.combo = {}; self.factor_calls = []; self.details = []; self.opened = []; self.closed = False
-        self.next_ov = 0; self.overlays = {}; self.texts = {}; self.colors = {}; self.trigger = (0, 0)
+        self.next_ov = 0; self.overlays = {}; self.texts = {}; self.colors = {}; self.trigger = (0, 0); self.vals = {}
         self.qtext = {}
         for ln in read_lines(os.path.join(d, 'quick_strings.txt'))[1:]:
             t = ln.split(' ', 1)
@@ -248,8 +249,10 @@ class VM:
                 self.colors[v(0)] = v(1)
             elif n in ('store_trigger_param_1', 'store_trigger_param_2'):
                 self.put(a[0], self.trigger[int(n[-1]) - 1], loc)
+            elif n == 'overlay_set_val':
+                self.vals[v(0)] = v(1)
             elif n in ('set_fixed_point_multiplier', 'position_set_x', 'position_set_y', 'overlay_set_position', 'overlay_set_size',
-                       'overlay_set_val', 'overlay_get_position', 'overlay_set_alpha'):
+                       'overlay_get_position', 'overlay_set_alpha'):
                 pass
             else:
                 raise AssertionError(f'해석기에 없는 연산 {n}')
@@ -539,6 +542,45 @@ def main():
         setslot('cat', 0); setslot('cap', 2000); setslot('page', 0); vm.combo = {}; draw(); tx = [t for k_, t in vm.overlays.values() if k_ == 'text']
         check(any(t.startswith('무기고') for t in tx) and '값 2000 이하' in tx and vm.slots[(T, U.OV['cat'])] != -1, '무기고 화면')
         setslot('cap', 0); draw(); check(not any('이하' in t for k_, t in vm.overlays.values() if k_ == 'text'), '상한 없으면 글자 없음')
+        # 수정 지시서 5 UIS-C02: 무기고의 분류 콤보에는 아이템이 있을 수 없는 분류(말·무역품·책과 기타)가 없다. 고른 순번은 표로 분류 번호가 된다
+        cat_ov = lambda: vm.slots[(T, U.OV['cat'])]  # noqa: E731
+        setslot('cat', 0); vm.combo = {}; draw(); got = vm.combo.get(cat_ov(), [])
+        arms_cats = getattr(U, 'ARMS_CATS', None)
+        check(arms_cats == [j for j in range(len(U.CATS)) if arms(j, 0)], f'UIS-C02: 무기고 분류 표 {arms_cats}')
+        check(len(got) == 11 and not {'말', '무역품', '책과 기타'} & set(got) and got == [U.CATS[j][0] for j in (arms_cats or [])], f'UIS-C02: 무기고 분류 콤보 {got}')
+        for k, j in enumerate(arms_cats or []):
+            vm.trig(trig[-62.0], cat_ov(), k); vm.run('uis_count')
+            check(slot('cat') == j and vm.regs[0] == len(arms(j, 0)) > 0, f'UIS-C02: 무기고 콤보 {k}번 -> 분류 {slot("cat")}(기대 {j}), 결과 {vm.regs[0]}')
+            vm.combo = {}; draw(); check(vm.vals.get(cat_ov()) == k, f'UIS-C02: 무기고 콤보에 보이는 순번 {vm.vals.get(cat_ov())}(기대 {k})')
+        # 일반 상점은 그대로: 분류 14개, 고른 순번 = 분류 번호
+        setslot('lock', 0); setslot('cat', 0); vm.combo = {}; draw()
+        check(vm.combo.get(cat_ov()) == [c[0] for c in U.CATS], f'UIS-C02: 일반 상점 분류 콤보 {vm.combo.get(cat_ov())}')
+        for k in (3, 11, 12, 13):
+            vm.trig(trig[-62.0], cat_ov(), k); vm.run('uis_count'); check(slot('cat') == k and vm.regs[0] == len(want_of(k, 0, '')), f'UIS-C02: 일반 상점 콤보 {k}번 -> 분류 {slot("cat")}')
+            vm.combo = {}; draw(); check(vm.vals.get(cat_ov()) == k, f'UIS-C02: 일반 상점 콤보에 보이는 순번 {vm.vals.get(cat_ov())}')
+        # 수정 지시서 5 UIS-C03·C04: 합계가 32비트를 넘는 구매, 지불 실패
+        setslot('cat', 1); setslot('page', 0); vm.run('uis_count'); it5 = want_of(1, 0, '')[0]; run0 = vm.run; pay = {'ok': 1, 'calls': []}
+
+        def run5(name, *a):
+            if name == 'uis_price':
+                vm.regs[0] = pay['unit']; vm.regs[1] = 100
+            elif name == 'uis_pay':
+                pay['calls'].append(a[1]); vm.regs[0] = pay['ok']
+                if pay['ok']:
+                    vm.gold[P] -= a[1]
+            else:
+                run0(name, *a)
+        vm.run = run5
+        for unit, qty, gold, buys in ((1050000000, 100, 2000000000, False), (1050000000, 2, 2147483647, False), (20000000, 100, 2000000000, True), (20000001, 100, 2100000000, False), (500, 3, 1500, True), (500, 3, 1499, False)):
+            pay.update(unit=unit, ok=1, calls=[]); setslot('sel', it5 + 1); setslot('qty', qty); setslot('imod', 0); setslot('res', 0); vm.gold[P] = gold; vm.free = 200; vm.inv = {}
+            vm.run('uis_buy')
+            if buys:
+                check(vm.inv.get(P) == [it5] * qty and pay['calls'] == [unit * qty] and slot('res') == U.RES_OK and slot('res_total') == unit * qty, f'UIS-C03: 단가 {unit} x {qty}, 소지금 {gold}: 사지 못함({slot("res")})')
+            else:
+                check(not vm.inv and not pay['calls'] and vm.gold[P] == gold and slot('res') == U.RES_GOLD, f'UIS-C03: 단가 {unit} x {qty}, 소지금 {gold}: 결과 {slot("res")}, 지불 {pay["calls"]}, 인벤토리 {len(vm.inv.get(P, []))}')
+        pay.update(unit=500, ok=0, calls=[]); setslot('qty', 3); setslot('res', 0); vm.gold[P] = 100000; vm.inv = {}; vm.run('uis_buy')
+        check(pay['calls'] == [1500] and not vm.inv and slot('res') == U.RES_GOLD, f'UIS-C04: 지불 실패 뒤 결과 {slot("res")}(기대 {U.RES_GOLD}), 인벤토리 {vm.inv}')
+        vm.run = run0; setslot('lock', U.LOCK_ARMS); setslot('sel', 0); setslot('res', 0); setslot('qty', 1)
         setslot('lock', U.LOCK_HORSE); setslot('cat', 11)
         setslot('funds', 1); setslot('pay', 1); setslot('cap', 5)
         # 캠프 진입은 인자를 되돌린다

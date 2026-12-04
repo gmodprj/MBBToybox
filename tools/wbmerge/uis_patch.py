@@ -46,6 +46,7 @@ SLOT = dict(cat=200, page=201, total=202, uniq=203, init=206, hasq=207, sel=208,
 # disc = 구매가 할인율(%). 캠프 진입은 둘 다 0으로 되돌린다. 다른 생성기가 슬롯을 채우고 prsnt_uis_main을 연다
 LOCK_HORSE, LOCK_FOOD, LOCK_ARMS = 1, 2, 3      # 3(P17 무기고) = 무기·방어구 전부, 분류 콤보는 그대로
 ARMS_TYPES = (2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18)
+MUL_LIMIT = 2000000000                     # 합계(단가 x 수량)의 한계(32비트 정수 범위 안. 수정 지시서 5 UIS-C03)
 ITP_FOOD = 0x80000
 OV = dict(cat=210, uniq=211, box=212, find=213, clear=214, close=215, prev=220, next=221, buy=222, qtybox=223,
           sum=224, after=225, free=226, bigicon=227, imodbox=338)
@@ -78,6 +79,10 @@ CATS = [('전체', None), ('한손 무기', (2,)), ('양손 무기', (3,)), ('�
         ('석궁과 볼트', (9, 6)), ('투척과 총기', (10, 16, 17, 18)), ('머리', (12,)), ('몸통', (13,)), ('손과 발', (15, 14)),
         ('말', (1,)), ('무역품', (11,)), ('책과 기타', 'other')]
 LISTED = sorted({t for _, ts in CATS if isinstance(ts, tuple) for t in ts})
+# 무기고(LOCK_ARMS)의 분류 콤보에 넣는 분류 번호들(수정 지시서 5 UIS-C02): 무기·방어구 유형이 하나도 없는 분류(말·무역품·책과 기타)는 뺀다.
+# 콤보의 순번 k가 뜻하는 분류 번호가 ARMS_CATS[k]다. 슬롯 cat에는 언제나 분류 번호(CATS의 순번)를 적는다
+assert set(ARMS_TYPES) <= set(LISTED)
+ARMS_CATS = [j for j, (_, ts) in enumerate(CATS) if ts is None or (ts != 'other' and set(ts) & set(ARMS_TYPES))]
 SCOPES = ['모든 아이템', '고유 장비만']
 TYPE_NAMES = ['기타', '말', '한손 무기', '양손 무기', '폴암', '화살', '볼트', '방패', '활', '석궁', '투척 무기', '무역품',
               '머리 방어구', '몸통 방어구', '다리 방어구', '손 방어구', '권총', '머스킷', '탄환', '동물', '책']
@@ -288,13 +293,18 @@ def build(src, out):
               'store_item_value :l3 :l0', 'val_mul :l3 :l4', 'val_div :l3 100', 'val_mul :l3 :l2', 'val_div :l3 100',
               'val_max :l3 1', slot_get(':l6', 'disc'), 'try_begin', 'gt :l6 0', 'store_sub :l6 100 :l6', 'val_max :l6 0',
               'val_mul :l3 :l6', 'val_div :l3 100', 'val_max :l3 1', 'end_try', 'assign reg0 :l3', 'assign reg1 :l2']
+    # 합계 = 단가 x 수량이 32비트를 넘지 않게, 곱하기 전에 단가가 MUL_LIMIT / 수량보다 크면 부족으로 끝낸다. 합계가 0 이하여도 부족(수정 지시서 5 UIS-C03).
+    # 지불(uis_pay)이 실패하면(reg0 = 0) 맨 끝 가지에서 결과를 부족으로 적는다(UIS-C04)
     buy = [slot_get(':l0', 'sel'), 'try_begin', 'gt :l0 0', 'val_sub :l0 1',
-           slot_get(':l1', 'qty'), 'val_max :l1 1', slot_get(':l5', 'imod'), 'call_script uis_price :l0 :l5', 'store_mul :l2 reg0 :l1',
+           slot_get(':l1', 'qty'), 'val_max :l1 1', slot_get(':l5', 'imod'), 'call_script uis_price :l0 :l5', 'assign :l8 reg0',
+           f'store_div :l9 {MUL_LIMIT} :l1', 'assign :l2 0', 'try_begin', '!gt :l8 :l9', 'store_mul :l2 :l8 :l1', 'end_try',
            slot_get(':l7', 'pay'), 'call_script uis_balance :l7', 'assign :l3 reg0', 'store_free_inventory_capacity :l4 trp_player',
-           'try_begin', '!ge :l3 :l2', slot_set('res', RES_GOLD),
+           'try_begin', '!gt :l2 0', slot_set('res', RES_GOLD),
+           ELSE, '!ge :l3 :l2', slot_set('res', RES_GOLD),
            ELSE, '!ge :l4 :l1', slot_set('res', RES_SPACE),
            ELSE, 'call_script uis_pay :l7 :l2', 'eq reg0 1', 'try_for_range :l6 0 :l1', 'troop_add_item trp_player :l0 :l5', 'end_try',
            slot_set('res', RES_OK), slot_set('res_qty', ':l1'), slot_set('res_total', ':l2'), slot_set('res_imod', ':l5'),
+           ELSE, slot_set('res', RES_GOLD),
            'end_try', 'end_try']
     # uis_totals: 선택 아이템의 합계·구매 후 소지금·인벤토리 빈칸 글자를 수량에 맞춰 바꾼다(화면을 다시 그리지 않음)
     red = ERR_COLOR
@@ -375,6 +385,12 @@ def build(src, out):
             'try_begin', f'eq :l44 {LOCK_HORSE}',
             slot_get(':l46', 'cap'), 'try_begin', 'gt :l46 0', 'assign reg3 :l46', *text('lock1c', 40, 655, flags=0), ELSE, *text('lock1', 40, 655, flags=0), 'end_try', s('troop_set_slot', T, OV['cat'], -1),
             ELSE, f'eq :l44 {LOCK_FOOD}', *text('lock2', 40, 655, flags=0), s('troop_set_slot', T, OV['cat'], -1),
+            # 무기고: 무기·방어구가 있을 수 있는 분류만(ARMS_CATS). 슬롯의 분류 번호를 콤보 순번으로 바꿔 보여 준다(표에 없으면 0번 = 전체)
+            ELSE, f'eq :l44 {LOCK_ARMS}',
+            *text('cat_label', 40, 655, flags=0), 'create_combo_label_overlay reg1', keep('cat'), *place('reg1', 300, 650),
+            *[f'overlay_add_item reg1 qstr_uis_cat{j}' for j in ARMS_CATS],
+            slot_get(':l2', 'cat'), 'assign :l50 0', *[x for k, j in enumerate(ARMS_CATS) for x in ('try_begin', f'eq :l2 {j}', f'assign :l50 {k}', 'end_try')],
+            'overlay_set_val reg1 :l50',
             ELSE,
             *text('cat_label', 40, 655, flags=0), 'create_combo_label_overlay reg1', keep('cat'), *place('reg1', 300, 650)]
     load += [f'overlay_add_item reg1 qstr_uis_cat{j}' for j in range(len(CATS))]
@@ -459,7 +475,11 @@ def build(src, out):
     run = ['try_begin', 'key_clicked 1'] + close + ['end_try']
     ov = lambda k: s('troop_get_slot', ':l2', T, OV[k])
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
-          'try_begin', ov('cat'), 'eq :l0 :l2', slot_set('cat', ':l1'), slot_set('page', 0), slot_set('res', 0), *reload_,
+          # 분류 콤보: 무기고에서는 고른 순번을 표(ARMS_CATS)로 분류 번호로 바꾼다. 다른 상점은 순번 = 분류 번호
+          'try_begin', ov('cat'), 'eq :l0 :l2', 'assign :l3 :l1',
+          'try_begin', s('troop_slot_eq', T, SLOT['lock'], LOCK_ARMS),
+          *[x for k, j in enumerate(ARMS_CATS) for x in ('try_begin', f'eq :l1 {k}', f'assign :l3 {j}', 'end_try')], 'end_try',
+          slot_set('cat', ':l3'), slot_set('page', 0), slot_set('res', 0), *reload_,
           ELSE, ov('uniq'), 'eq :l0 :l2', slot_set('uniq', ':l1'), slot_set('page', 0), slot_set('res', 0), *reload_,
           ELSE, ov('box'), 'eq :l0 :l2', f'str_store_string {QREG} 0', slot_set('hasq', 1),
           'try_begin', 'str_is_empty 0', slot_set('hasq', 0), 'end_try',

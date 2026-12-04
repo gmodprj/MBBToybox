@@ -6,8 +6,9 @@
 슬롯
 - 세이브 안 사본: 순찰대 프리셋 trp_oso_store_6, 군대 프리셋 trp_oso_store_7. 자리 i(0~19)는 42 x i: 병종 수, (병종, 인원) 20쌍.
   850 + i = 파일에서 읽을 때 뺀 병종 수(이 빌드에 없거나 이름이 다른 병종).
-- 화면·편집: trp_oso_store_8. 0~79 오버레이, 90·91 확인 패널, 100~ 상태, 200~240 편집 중 구성, 250~ 줄별 판정,
-  1000~ 구성 후보, 3000~ 모집 범위(기사단 기사·원본 계열·귀족 신병). 400~는 OMCS 군대 프리셋 결과 칸.
+- 화면·편집: trp_oso_store_8. 0~79 오버레이, 90·91 확인 패널, 100~ 상태, 200~241 편집 중 구성, 250~ 줄별 판정,
+  1000~2500 구성 후보(병종), 3000~3500 모집 범위(기사단 기사·원본 계열·귀족 신병), 3601~5100 구성 후보(인원). 400~999는 OMCS 군대 프리셋 결과 칸.
+  구간이 서로 겹치면 check_slot_ranges가 빌드를 멈춘다(최종 검수 OSX-C04: 후보 인원 칸 2601~4100이 모집 범위 칸을 덮었다).
 - 문자열: 이름 입력은 trp_oso_store_8의 복수 이름, 이름 검색(치트)은 trp_oso_store_9의 복수 이름에 둔다(화면을 다시 열어도 남게).
 """
 import os
@@ -31,9 +32,10 @@ ROWS = 10
 KIND, MODE, TGT, SEL, PAGE, EIDX, CPAGE, RPAGE, SRCH = 100, 101, 102, 103, 104, 105, 106, 107, 108
 COMP = 200
 SRC, HAVE, PRICE = 250, 270, 290
-CN, CAND, CCNT, CMAX = 1000, 1001, 2601, 1500
+CN, CAND, CCNT, CMAX = 1000, 1001, 3601, 1500      # 구성 후보: 수, 병종 1001~2500, 인원 3601~5100(세이브에 남는 값이 아니다. 화면을 열 때마다 다시 만든다)
 P_OK, P_NB, P_K, P_L = 3000, 3001, 3010, 3100      # 모집 범위: 쓸 수 있음, 귀족 신병 병종, 기사단 기사 수·목록, 원본 계열 수·목록
 P_LMAX = 400
+OMCS_ZONE = (400, 1000)             # omcs_preset.py(17단계)가 쓰는 구간
 KS, FS, NS, CS = 28, 29, 26, 27     # 문자열 레지스터: 키, 파일 이름, 이름, 비교
 MAGIC = 26123
 CF_DEL = 30
@@ -83,6 +85,25 @@ TEXT_OF.update(TEXTS_PS)
 TITLE_ICON['ps_t1'] = 'preset'
 
 
+def slot_ranges():
+    """trp_oso_store_8의 슬롯 구간 [(이름, 시작, 끝(포함하지 않음))]."""
+    return [('오버레이', 0, 80), ('확인 패널', CONFIRM_SLOTS[0], CONFIRM_SLOTS[1] + 1), ('상태', KIND, SRCH + 1), ('편집 중 구성', COMP, COMP + PW),
+            ('줄 판정', SRC, SRC + NR), ('주둔군 인원', HAVE, HAVE + NR), ('1명 값', PRICE, PRICE + NR), ('OMCS 군대 프리셋', *OMCS_ZONE),
+            ('후보 수', CN, CN + 1), ('후보 병종', CAND, CAND + CMAX), ('모집 범위 표시', P_OK, P_NB + 1), ('기사단 기사', P_K, P_L),
+            ('원본 계열', P_L, P_L + 1 + P_LMAX), ('후보 인원', CCNT, CCNT + CMAX)]
+
+
+def check_slot_ranges():
+    """trp_oso_store_8의 슬롯 구간이 서로 겹치면 빌드를 멈춘다(tools/pctf/pctf_const.check_slot_ranges와 같은 방식)."""
+    r = sorted(slot_ranges(), key=lambda x: x[1])
+    for n, a, b in r:
+        if not 0 <= a < b:
+            raise PortError(f'프리셋 슬롯 구간이 비었거나 뒤집혔다: {n} {a}~{b - 1}')
+    for (n1, a1, b1), (n2, a2, b2) in zip(r, r[1:]):
+        if a2 < b1:
+            raise PortError(f'프리셋 슬롯 구간 겹침(trp_oso_store_8): {n1} {a1}~{b1 - 1} / {n2} {a2}~{b2 - 1}')
+
+
 def g(dst, slot, t=E):
     return [f'troop_get_slot {dst} {t} {slot}']
 
@@ -116,6 +137,7 @@ def put_pair(T, B, j, t, c, tmp):
 
 def scripts(cfg, n_trp):
     """스크립트 본문. cfg는 숫자 자리에 설정 변수가 든 사본, n_trp = 이 빌드의 병종 수."""
+    check_slot_ranges()
     B = {}
     rc, od, op = cfg['recruit'], cfg['orders'], cfg['order_patrol']
     mk, ms, pm, nbp = rc['wage_mul_knight'], rc['wage_mul_sergeant'], op['recruit_mul'], od['noble_price']
@@ -141,6 +163,8 @@ def scripts(cfg, n_trp):
                          'try_begin', 'eq :l8 -1', 'eq oso_ch_preset 1', f'store_mul :l8 :l7 {pm}', 'end_try',      # A138 치트: 모든 일반 병종을 모집으로
                          'end_try', 'assign reg0 :l8', 'assign reg1 :l9']
     # <종류> <자리(-1 = 편성 중 구성)> → reg0 1 사용 가능, reg1 총 인원, reg2 모자란 인원 모집 예상 비용, reg3 병종 수.
+    # 예상 비용은 실제 모집과 같은 판정(최종 검수 OSX-C07): 순찰대(종류 1)는 치트 '비용 무료'(oso_ps_opfill), 군대(종류 2)는 치트 '비용, 유지비 면제'(omcs_ps_plan)면 0.
+    # 줄 판정과 1명 값 칸(PRICE)은 치트와 상관없이 그대로 둔다.
     # 줄 j마다 판정 SRC+j(1 주둔군에 충분, 2 모집으로 채움, 3 주둔군 일부만, 0 구할 수 없음), 주둔군 건강 인원 HAVE+j, 1명 값 PRICE+j. oso_ps_prep 뒤에 부른다
     B['oso_ps_check'] = ['store_script_param :l0 1', 'store_script_param :l1 2', *src(':l0', ':l1', ':l2', ':l3'), 'troop_get_slot :l4 :l2 :l3',
                          'assign :l5 1', 'assign :l6 0', 'assign :l7 0', 'try_begin', 'eq :l4 0', 'assign :l5 0', 'end_try',
@@ -149,7 +173,9 @@ def scripts(cfg, n_trp):
                          'call_script oso_ps_price :l10', 'assign :l14 reg0', 'assign :l18 reg1', f'store_add :l13 :l8 {PRICE}', f'troop_set_slot {E} :l13 :l14',
                          'store_sub :l16 :l11 :l12', 'assign :l17 0',
                          'try_begin', '!gt :l16 0', 'assign :l17 1',
-                         ELSE, 'ge :l14 0', 'assign :l17 2', 'try_begin', 'ge :l18 0', 'val_min :l16 :l18', 'end_try', 'val_mul :l16 :l14', 'val_add :l7 :l16',
+                         ELSE, 'ge :l14 0', 'assign :l17 2', 'try_begin', 'ge :l18 0', 'val_min :l16 :l18', 'end_try',
+                         'try_begin', 'eq :l0 1', 'eq oso_ch_free 1', 'assign :l14 0', ELSE, 'eq :l0 2', 'eq oso_ch_mfree 1', 'assign :l14 0', 'end_try',
+                         'val_mul :l16 :l14', 'val_add :l7 :l16',
                          ELSE, 'gt :l12 0', 'assign :l17 3',
                          ELSE, 'assign :l5 0', 'end_try',
                          f'store_add :l13 :l8 {SRC}', f'troop_set_slot {E} :l13 :l17', 'end_try',
