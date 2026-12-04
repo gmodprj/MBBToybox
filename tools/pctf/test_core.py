@@ -3118,6 +3118,19 @@ def layout_tests(report=False):
             odd = sorted({ch for ch in v if ord(ch) > 127 and not ('가' <= ch <= '힣' and len(ch.encode('euc-kr', 'ignore')) == 2)})
             assert not odd, (v, odd)
 
+    # ---- 6절: 공통 용어(DSN-41). 부대·야영·소지품·빈칸
+    def t_terms():
+        Q = {k: v.replace('{!}', '') for k, v in C.QSTR.items()}
+        left = {k: v for k, v in Q.items() if any(w in v for w in ('파티', '캠프', '인벤토리', '빈 칸'))}
+        assert not left, left
+        assert Q['x_empty'] == '빈칸입니다.^가운데 후보를 누르면 입힙니다.' and Q['u_list'].startswith('부대 병종') and Q['u_none'] == '부대에 병종 공방 병종이 없습니다'
+        assert '부대의 병력 수' in Q['s10_confirm'] and '부대 화면에서' in Q['h_text'] and '부대 인원' in Q['r_confirm_text'] and '부대 빈자리' in Q['r_err3']
+        vm, load, event = equip()                       # '가운데 후보'라는 말이 맞는지: 후보 격자가 두 세로 구분선 사이에 있다
+        bx = shot(vm, load, PLANE)
+        rules = sorted(b[0] for _, k, _, b in bx if k == 'rule' and b[1] - b[0] <= 3 and b[3] - b[2] > 300)
+        grid = [b for _, k, _, b in bx if k == 'cell' and b[0] >= 180]
+        assert len(rules) == 2 and all(rules[0] < b[0] and b[1] < rules[1] for b in grid), '후보 격자는 가운데 열'
+
     def search_row(vm, bx, box_ov, find, clear):
         lbl = named(bx, 'search_hint')
         assert vm.labels[lbl[0]][2] == '이름 검색' and not vm.labels[lbl[0]][1] & 16, '라벨은 왼쪽 맞춤'
@@ -3155,7 +3168,7 @@ def layout_tests(report=False):
         margins(vm, bx, ('set_reset',)); apart([b for _, k, _, b in bx if k in ('button', 'icon')])
         assert not in_zone(bx)
 
-    checks = [('DSN-40 용어', t_words), ('DSN-40 검색 줄', t_search_rows), ('DSN-40 길어진 버튼', t_long_buttons),
+    checks = [('DSN-41 공통 용어', t_terms), ('DSN-40 용어', t_words), ('DSN-40 검색 줄', t_search_rows), ('DSN-40 길어진 버튼', t_long_buttons),
               ('DSN-23 장비 편집 구역', t_equip_zone), ('DSN-23 장비 편집 틀·하단 줄', t_equip_frame), ('DSN-23 쪽당 20', t_equip_page),
               ('DSN-18 강화 선택기와 구분선', t_equip_combo), ('DSN-23 검색 줄', t_equip_search), ('DSN-09 검증 센터', t_check_zone),
               ('DSN-09 설정 구역', t_settings_zone), ('DSN-12 설정 파일 버튼', t_settings_buttons), ('DSN-30 능력치', t_stats_zone),
