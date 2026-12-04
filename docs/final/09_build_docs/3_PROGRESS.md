@@ -12,6 +12,7 @@ Dec 04, 2026 · @claude
 | 2026-12-04 | 전체 시험 40건 통과(`build\final\base_logs`), 묶음 밖 시험 11건 통과·4건은 인자가 필요한 1~8단계 시험이라 범위 밖(`build\final\extra_logs`) |
 | 2026-12-04 | 게임에서 전 화면 캡처(`build\final\screens`, 97장). 세이브 3개·WSE 파일 43개는 게임 전과 같음 |
 | 2026-12-04 | 지적 판정(2절) |
+| 2026-12-04 | 수정 지시서 1 재확인 통과, `docs/final-audit`에 병합. 남긴 코드 지적 재판정(3절) |
 
 ## 2. 판정
 
@@ -22,14 +23,14 @@ Dec 04, 2026 · @claude
 | ID | 심각도 | 내용 | 판정 | 확인 | 조치 | 사유 |
 | --- | --- | --- | --- | --- | --- | --- |
 | BLD-C01 | 상 | 8b단계가 `ic_od.brf`·`ic_od.dds`를 결과 폴더로 복사하지 않는다. 전체 빌드 결과의 `module.ini`는 `load_mod_resourc… | 확정 | 직접 | FIX-1 |  |
-| BLD-C02 | 중 | 14단계 latefix가 스위치와 무관하게 항상 실행되고, 기준선 변수가 최종 목록에 없으면 `SystemExit`로 멈춘다. `-NoOverlay`·`-NoT… | 확정 | 인용 | 남김 | `-NoOverlay`·`-NoTweaks` 빌드는 FIX-4 뒤로 지원하지 않는다. 문서를 그렇게 고친다(PTW-D04, DOC-D02) |
+| BLD-C02 | 중 | 14단계 latefix가 스위치와 무관하게 항상 실행되고, 기준선 변수가 최종 목록에 없으면 `SystemExit`로 멈춘다. `-NoOverlay`·`-NoT… | 확정 | 인용 | 수정(FIX-5) | `-NoOverlay`·`-NoTweaks` 빌드는 FIX-4 뒤로 지원하지 않는다. 문서를 그렇게 고친다(PTW-D04, DOC-D02). 처음 판정은 남김, 2026-12-04 사용자 지시로 수정 대상이 됨(`../11_fix/FIX_ORDER_5.md`) |
 | BLD-C03 | 중 | 체인 `STEPS`에 `oso_meshes.py` 단계가 없다. 체인으로 만든 `module.ini`에는 `load_mod_resource = oso_ui`가… | 확정 | 직접 | FIX-1 |  |
 | BLD-C04 | 중 | 시험의 기본 입력이 옛 빌드(`build/fa4/base15`·`base16`·`module`, `build/rv11/base15`·`module`)다. 인자… | 확정 | 인용 | FIX-1 |  |
 | BLD-C05 | 하 | docstring의 `[--keep]`이 argparse에 없어 주면 오류로 끝난다. "9~18단계만"이라는 설명도 8b(`08_icons`)가 들어간 실제와… | 확정 | 인용 | FIX-1 |  |
 | BLD-C06 | 하 | `mklink /J`가 try/finally 밖에 있고 `rmdir` 결과를 확인하지 않는다. 연결 폴더가 남은 채 출력 폴더를 재귀 삭제하면 연결 대상(게임… | 확정 | 인용 | FIX-1 |  |
 | BLD-C07 | 하 | 낡은 주석. `ui_icons.py`는 "그림 4장, 64개"와 `sheet7.jpg`를 말하지만 `icons` 폴더에는 `sheet1~6.jpg`뿐이고 `ic… | 확정 | 인용 | FIX-1 |  |
 | BLD-C08 | 하 | 저장소 경로가 고정이고, `$1`·`$2`에 따옴표가 없어 공백 있는 경로에서 깨진다. `test_uis.py`·`test_qualis_stack.py`·`te… | 확정 | 인용 | FIX-1 |  |
-| BLD-C09 | 하 | 기본 `-SrcDir`가 지금 없는 모듈 `Modules\Prophesy of Pendor Unified`다 | 확정 | 인용 | 남김 | `tools/port.ps1`은 1~8단계 도구로 검수 범위 밖이다 |
+| BLD-C09 | 하 | 기본 `-SrcDir`가 지금 없는 모듈 `Modules\Prophesy of Pendor Unified`다 | 확정 | 인용 | 수정(FIX-5) | `tools/port.ps1`은 1~8단계 도구로 검수 범위 밖이다. 처음 판정은 남김, 2026-12-04 사용자 지시로 수정 대상이 됨(`../11_fix/FIX_ORDER_5.md`) |
 
 ### 2-2. 문서 정합성
 
@@ -85,10 +86,13 @@ Dec 04, 2026 · @claude
 
 코드 9건: 수정(FIX-1) 7, 화면 수정(FIX-3) 0, 남김 2, 기각 0. 문서 22건: 문서 정정(FIX-2) 6, 최종 문서에서 반영 16.
 
+2026-12-04 재판정: 남김 2건을 수정(FIX-5)으로 옮겼다(BLD-C02, BLD-C09). 위 집계의 남김은 처음 판정의 수다.
+
 ## 3. 수정 왕복
 
 수정 지시서와 재확인 결과는 `../11_fix/3_PROGRESS.md`에 모으고, 이 단위에 해당하는 결과만 아래에 옮긴다.
 
 | 때 | 지시서 | 결과 | 재확인 판정 |
 | --- | --- | --- | --- |
-| (대기) | | | |
+| 2026-12-04 | `FIX_ORDER_1.md` | 7건 수정(커밋 `cb512a1`, `../11_fix/FIX_REPORT_1.md`). 시험 기본 입력은 지금 `build/ps3`이고 최종 빌드가 정해지면 다시 바꿈 | 통과: 이 세션이 새로 만든 체인 빌드(`build\finv1`)에서 전체 시험 54건 실패 0건, `test_port_features` 통과, 작업자 빌드(`build\fin1`)와 txt 동일, 독립 diff 검토 문제 0건, 레코드 수·순서와 `variables.txt` 불변 |
+| (대기) | `FIX_ORDER_5.md` | 남김에서 수정으로 재판정한 2건: BLD-C02, BLD-C09 | |
