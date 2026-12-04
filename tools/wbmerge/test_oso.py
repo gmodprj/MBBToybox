@@ -500,6 +500,8 @@ class VM:
                     self.regs[0] = self.gems
                 elif nm == 'qgp_take':
                     assert 0 < v(1) <= self.gems; self.gems -= v(1)
+                elif nm == 'qgp_give':                 # 주머니에 바로 넣는다(인벤토리 빈칸과 무관)
+                    assert v(1) > 0; self.gems += v(1)
                 elif nm != 'initialize_exchange_screen_extensions':
                     self.run(nm, *[v(k) for k in range(1, len(a))])
             elif n == 'start_presentation':

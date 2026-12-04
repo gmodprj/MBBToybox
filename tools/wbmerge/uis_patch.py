@@ -330,8 +330,9 @@ def build(src, out):
     if f' {ANCHOR} ' not in ' ' + mb[ca + 1] or f' {ENTRY} ' in ' ' + mb[ca + 1]:
         raise PortError(f'{CAMP_ACTION} 옵션 구조가 예상과 다르다({ANCHOR} 없음 또는 {ENTRY} 있음)')
     mb[ca] = mb[ca][:mb[ca].rfind(h[-1])] + str(n_opt + 1)
-    camp_reset = ['try_begin', s('!troop_slot_eq', T, SLOT['lock'], 0), slot_set('page', 0), slot_set('sel', 0), slot_set('res', 0), 'end_try',
-                  slot_set('lock', 0), slot_set('disc', 0), slot_set('funds', 0), slot_set('pay', 0), slot_set('cap', 0)]
+    # 결과 문구 슬롯은 잠금과 상관없이 지운다(최종 검수 UIS-C01): 평소 진입에서 지난 구매의 문구가 남지 않게
+    camp_reset = ['try_begin', s('!troop_slot_eq', T, SLOT['lock'], 0), slot_set('page', 0), slot_set('sel', 0), 'end_try',
+                  slot_set('res', 0), slot_set('lock', 0), slot_set('disc', 0), slot_set('funds', 0), slot_set('pay', 0), slot_set('cap', 0)]
     enter = f"{ENTRY} 0 {txt(ENTRY_TEXT)} {blk(camp_reset + [f'start_presentation {PRSNT}'], ENTRY)} . "
     pos = mb[ca + 1].index(ANCHOR)
     mb[ca + 1] = mb[ca + 1][:pos] + enter + ' ' + mb[ca + 1][pos:]
@@ -453,7 +454,7 @@ def build(src, out):
              ELSE, f'eq :l33 {RES_GOLD}', *text('no_gold', PANEL_X, 100, sz=850, color=ERR_COLOR),
              ELSE, f'eq :l33 {RES_SPACE}', *text('no_space', PANEL_X, 100, sz=850, color=ERR_COLOR), 'end_try',
              *button('close', 'close', PANEL_X, 42)]
-    close = ['close_item_details', 'presentation_set_duration 0']
+    close = [slot_set('res', 0), 'close_item_details', 'presentation_set_duration 0']      # 닫을 때 결과 문구를 지운다(최종 검수 UIS-C01)
     reload_ = ['close_item_details', f'start_presentation {PRSNT}']
     run = ['try_begin', 'key_clicked 1'] + close + ['end_try']
     ov = lambda k: s('troop_get_slot', ':l2', T, OV[k])

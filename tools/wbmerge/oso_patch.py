@@ -502,7 +502,8 @@ def od_hooks(B, cfg):
     st = B['oso_build_start']; k = st.index('assign oso_build_fac :l0')
     st[k + 1:k + 1] = ['try_begin', f'eq :l0 {ix}', f'gt {od["cko_gems"]} 0', f'call_script qgp_take {od["cko_gems"]}', 'end_try']
     ca = B['oso_build_cancel']; k = ca.index('assign oso_build_fac 0')
-    ca[k:k] = ['try_begin', f'eq oso_build_fac {ix}', f'try_for_range :l5 0 {od["cko_gems"]}', f'troop_add_item trp_player {GEM} 0', 'end_try', 'end_try']
+    # 환불은 보석 주머니로 바로(최종 검수 QGP-C01): 인벤토리에 넣으면 빈칸이 없을 때 보석이 사라진다
+    ca[k:k] = ['try_begin', f'eq oso_build_fac {ix}', f'gt {od["cko_gems"]} 0', f'call_script qgp_give {od["cko_gems"]}', 'end_try']
     B['oso_fac_effect'] = B['oso_fac_effect'] + ['try_begin', f'eq :l0 {ix}', 'gt :l1 0', f'assign reg1 {od["cko_honor"]}', f'assign reg2 {od["cko_gems"]}',
                                                  'str_store_string 4 qstr_oso_fx_cko', 'end_try']
 

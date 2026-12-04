@@ -130,8 +130,15 @@ def vm_tests(out):
         check((vm.regs[0], vm.regs[1], vm.regs[2], vm.regs[4]) == (0, 1, 20000, ok), f'조건 명예 {honor} 보석 {gems}: {[vm.regs[k] for k in range(5)]}')
     world(vm); vm.s('player_honor', 40); vm.gems = 2; vm.run('oso_build_start', ix)
     check(vm.regs[0] == 1 and vm.gems == 1 and vm.g('oso_build_fac') == ix and vm.g('oso_funds') == 10 ** 7 - 20000, '건설 시작: 보석 1개')
-    vm.items[T and N['itm'].index(O.GEM)] = (1, 1, 0, 1); vm.run('oso_build_cancel')
-    check(any(x[0] == N['itm'].index(O.GEM) for (t, _), x in vm.inv.items() if t == T['trp_player']), '취소하면 보석을 돌려줌')
+    # 최종 검수 QGP-C01: 환불은 보석 주머니로. 인벤토리가 가득 차 있어도 보석 총수가 시작 전과 같다
+    vm.items[T and N['itm'].index(O.GEM)] = (1, 1, 0, 1)
+    vm.inv = {(T['trp_player'], O.EQUIP_SLOTS + j): [0, 0, 1] for j in range(96)}; inv0 = {k_: list(x) for k_, x in vm.inv.items()}
+    try:
+        vm.run('oso_build_cancel')
+    except StopIteration:          # 가득 찬 인벤토리에 troop_add_item(게임에서는 보석이 사라진다)
+        pass
+    check(vm.gems == 2 and vm.inv == inv0 and vm.g('oso_build_fac') == 0, f'QGP-C01: 인벤토리가 가득 찬 채 취소하면 보석 총수가 달라짐({vm.gems}, 2여야 함)')
+    vm.inv = {}
     world(vm); vm.s('player_honor', 0); vm.gems = 0; vm.run('oso_build_start', ix); check(vm.regs[0] == 0 and vm.g('oso_build_fac') == 0, '조건 없으면 못 지음')
     world(vm, cko=1); vm.run('oso_fac_info', ix); check(vm.regs[0] == 1 and vm.regs[4] == 1, '지은 뒤에는 조건 검사 없음')
     vm.run('oso_fac_effect', ix, 1); check('개인 기사단 모집' in vm.strs.get(4, ''), f'효과 {vm.strs.get(4)}')

@@ -472,9 +472,10 @@ def main():
         vm.strs[0] = 'mail'; vm.trig(trig[-62.0], vm.slots[(T, U.OV['box'])], 0)
         vm.trig(trig[-62.0], vm.slots[(T, U.OV['clear'])], 0)
         check(slot('hasq') == 0 and vm.strs[U.QREG] == '', '지우기')
-        draw(); vm.closed = False
+        draw(); vm.closed = False; setslot('res', U.RES_OK)
         vm.trig(trig[-62.0], vm.slots[(T, U.OV['close'])], 0)
         check(vm.closed, '닫기')
+        check(slot('res') == 0, 'UIS-C01: 닫은 뒤에도 결과 문구 슬롯이 남음')      # 최종 검수: 구매 뒤 닫고 다시 열면 결과 문구가 없어야 한다
         # 결과 없음
         vm.strs[U.QREG] = 'zzzz_none'; setslot('hasq', 1); cells, icons = draw()
         check(not cells and slot('cells') == 0 and any(t == '조건에 맞는 아이템이 없습니다' for k_, t in vm.overlays.values() if k_ == 'text'), '결과 없음 화면')
@@ -545,7 +546,8 @@ def main():
         toks = ML[ca + 1].split(); e = toks.index(U.ENTRY); cond, j = parse_block(toks, e + 1); cons, _ = parse_block(toks, j + 1)
         setslot('page', 3); setslot('sel', 5); vm.opened = []; vm.trig(cons)
         check(slot('funds') == slot('pay') == slot('cap') == 0 and slot('lock') == 0 and slot('disc') == 0 and slot('page') == 0 and slot('sel') == 0 and vm.opened == [U.PRSNT], '캠프 진입: 인자·쪽·선택 초기화')
-        setslot('page', 3); vm.trig(cons); check(slot('page') == 3, '평소 진입은 쪽 유지(기존 동작)')
+        setslot('page', 3); setslot('res', U.RES_GOLD); vm.trig(cons); check(slot('page') == 3, '평소 진입은 쪽 유지(기존 동작)')
+        check(slot('res') == 0, 'UIS-C01: 평소 캠프 진입에서 결과 문구 슬롯이 남음')
         vm.run('uis_price', h, 0); check(vm.regs[0] == p0, '캠프 진입 뒤 할인 없음')
         setslot('cat', 0); setslot('page', 0); setslot('sel', 0)
 
