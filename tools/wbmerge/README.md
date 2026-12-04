@@ -31,7 +31,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `imods.py` | 아이템 접두사 43개 표(가격 배율·한국어·위키 능력치)와 상점 콤보 순서·최고 등급 순서. 상점·PCTF 공용 |
 | `chain.py` | 8 오버레이·8b 아이콘·9~18단계를 새 폴더에 다시 만든다(전체 빌드 없이 txt만, 약 1분). `<새 폴더(Windows 절대 경로)> [--compare <txt 폴더>]`. 단계마다의 출력 폴더와 쌓인 `module`, 다음 단계 시험의 입력 `base14`·`base15`·`base16`·`base17`(각각 14·15·16b·17단계 뒤의 모듈)을 남긴다. 배치 파일(`*_layout.json`)은 바꾸지 않고 설치도 하지 않는다. 출력의 `module.ini`는 설치용이 아니다 |
 | `ui_icons.py`, `icons/`, `test_ui_icons.py` | 빌드 8b단계 화면 아이콘. 그림(`icons/sheet*.jpg`)을 아틀라스로 만들어 `meshes.txt` 끝에 붙인다. 묶음은 `ic_ui`(PCTF·OSO·OMCS)와 `ic_od`(OSO_20·OSO_21)이고, DFES 묶음 `ic_dfes`는 18단계 `dfes_patch.py`가 같은 도구로 만든다. 아이콘 이름과 수는 `ui_icons.py`의 `NAMES`·`NAMES_OD`와 `dfes_ui.py`의 `ICONS`가 기준이다. `test_ui_icons.py [module]`은 화면별 아이콘 누락과 안 쓰는 그림을 본다 |
-| `runall.sh` | 전체 시험 묶음. `bash tools/wbmerge/runall.sh <로그 폴더> <chain 폴더>`. 체인 출력의 단계 폴더와 `base14`~`base17`·`module`을 입력으로 쓰고, 결과는 `<로그 폴더>/summary.txt`에 남는다(2026-12-04 최종 빌드 `build\fin5` 기준 54건. 구성은 파일이 기준). DFES 변이는 표본만 돈다(전수는 `test_dfes.py`의 `FULL=1`). 도는 동안 `tools/`를 고치지 않는다 |
+| `runall.sh` | 전체 시험 묶음. `bash tools/wbmerge/runall.sh <로그 폴더> <chain 폴더>`. 체인 출력의 단계 폴더와 `base14`~`base17`·`module`을 입력으로 쓰고, 결과는 `<로그 폴더>/summary.txt`에 남는다(2026-12-05 최종 빌드 `build\fin6a` 기준 54건. 구성은 파일이 기준). DFES 변이는 표본만 돈다(전수는 `test_dfes.py`의 `FULL=1`). 도는 동안 `tools/`를 고치지 않는다 |
 | `oso_const.py`·`oso_ui.py`·`oso_scripts.py`·`oso_screens.py` | 16단계 생성기의 나눈 부분: 상수·문구·설정, 화면 공통 도구(OMCS·DFES 화면도 쓴다), 스크립트, 화면. 조립은 `oso_patch.py` |
 | `oso_orders.py`·`test_oso_orders.py`·`od_probe.py` | 16단계 기사단 확장(다른 기사단·귀족 신병·개인 기사단 지부·전투력 강화, `docs/oso/OSO_19_ORDERS.md`), 그 시험(`[15단계 출력]`), 게임 내 임시 선택지 |
 | `oso_eximp.py`·`test_oso_eximp.py` | 16단계 성채 내보내기·가져오기 스크립트·화면(`docs/oso/OSO_18_EXPORT_IMPORT.md`)과 그 시험(`py -I -X utf8 tools/wbmerge/test_oso_eximp.py [15단계 출력]`) |
@@ -72,7 +72,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 
 ## 테스트 (2026-11-20 결과)
 
-아래 표는 병합 도구 시험(`test_identity.py`·`test_semantic.py`·`validate.py`)의 2026-11-20 결과다. 그 뒤에 생긴 생성기 단계(9~18단계)의 시험은 위 표의 `runall.sh` 하나로 돌리고, 결과는 체인 출력의 `logs\summary.txt`에 남는다(2026-12-04 최종 빌드 `build\fin5` 기준 54건).
+아래 표는 병합 도구 시험(`test_identity.py`·`test_semantic.py`·`validate.py`)의 2026-11-20 결과다. 그 뒤에 생긴 생성기 단계(9~18단계)의 시험은 위 표의 `runall.sh` 하나로 돌리고, 결과는 체인 출력의 `logs\summary.txt`에 남는다(2026-12-05 최종 빌드 `build\fin6a` 기준 54건).
 
 | 테스트 | 결과 |
 | --- | --- |
