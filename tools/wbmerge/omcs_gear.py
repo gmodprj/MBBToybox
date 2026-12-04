@@ -178,7 +178,7 @@ def presentation(mesh, place, text, keep, back):
     why = lambda reg, act: [x for w in WHY for x in ('try_begin', f'eq {reg} {w}', *act(w), 'end_try')]  # noqa: E731
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'close_item_details', 'call_script omcs_avail', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try', 'call_script omcs_validate', *reset([UI + k for k in range(90)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', 'val_clamp omcs_gr_src 0 2',
           *C.addr(':l3', i_, C.CB, C.CW), *fget(':l4', S1, ':l3', C.C_STATE), 'assign :l30 0', 'try_begin', 'gt :l4 0', 'assign :l30 1', 'end_try', 'try_begin', 'eq :l30 0', f'start_presentation {back}', 'end_try', f'store_add :l31 {C0} {i_}',
-          *O.frame(mesh, place, 'equip'), *text('omcs_gr_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
+          *O.frame(mesh, place, 'equip', foot=True), *text('omcs_gr_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', 'eq :l30 1', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 606, 900, 64), *O.card(mesh, place, 46, 236, 418, 362), *O.rule(mesh, place, 54, 439, 402), *O.rule(mesh, place, 54, 281, 402),
           'call_script omcs_gear_item omcs_gr_pick', 'try_begin', 'gt reg0 0', *O.card(mesh, place, 480, 130, 468, 82), 'end_try',

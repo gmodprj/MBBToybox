@@ -68,9 +68,9 @@ TITLE_ICON = dict(gs_title='army', tr_title='training', sto_title='storage', stk
                   pm_title='promote', rc_title='recruit', fn_title='finance', ei_title='export_castle')
 
 
-def frame(mesh, place, ic):
-    """화면 틀: 제목 아래 선, 하단 바, 왼쪽 위 제목 아이콘. 하단 바 띠의 오버레이 번호를 FOOT_L에 둔다(확인 패널이 뜨면 panel이 띠를 숨긴다, DSN-29)."""
-    return [*rule(mesh, place, 50, 678, 900), *plate(mesh, place, *FOOT, INK_BAR), f'assign {FOOT_L} reg20', *icon(mesh, place, ic, 54, 682, 38)]
+def frame(mesh, place, ic, foot=False):
+    """화면 틀: 제목 아래 선, 하단 바, 왼쪽 위 제목 아이콘. foot=True(OSO·OMCS 화면)면 하단 바 띠의 오버레이 번호를 FOOT_L에 둔다(확인 패널이 뜨면 panel이 띠를 숨긴다, DSN-29). 같은 틀을 쓰는 DFES·보석 꺼내기 화면은 panel을 쓰지 않으므로 켜지 않는다(생성 결과 그대로)."""
+    return [*rule(mesh, place, 50, 678, 900), *plate(mesh, place, *FOOT, INK_BAR), *([f'assign {FOOT_L} reg20'] if foot else []), *icon(mesh, place, ic, 54, 682, 38)]
 
 
 def icon(mesh, place, name, x, y, h=40, c=INK):
@@ -100,7 +100,7 @@ def ui_kit(mesh, text, place, keep):
         return ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
                 'call_script oso_validate 1', *(['call_script oso_ord_pick'] if pick else []), 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
                 'assign :l20 reg4', 'assign :l21 reg5', 'assign :l22 reg1', 'assign :l23 reg2',
-                *frame(mesh, place, TITLE_ICON[title]), *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
+                *frame(mesh, place, TITLE_ICON[title], foot=True), *text(title, 500, 690, TF_CENTER | TF_OUTLINE), 'assign reg1 oso_funds', *text('hq_funds', 60, 640)]
 
     def tbutton(q, x, y, slot, w=None):  # 작은 버튼: 게임 버튼을 글자 길이에 맞춰 줄인 것(x = 왼쪽 끝, y = 같은 줄 글자의 y). 글자만 있는 버튼은 쓰지 않는다(A120)
         w = w or tb_width(q)
@@ -113,7 +113,7 @@ def ui_kit(mesh, text, place, keep):
     def panel(body, ok=True):
         # A121: 원본 예/아니오 팝업과 같은 판(message_window)·긴 버튼(longer_button). 글자·버튼이 판 위에 그려지도록 본문은 만들지 않는다
         x, y, w, h = POPUP
-        # DSN-29: 본문과 하단 버튼을 그리지 않으므로 빈 하단 바 띠도 숨긴다(frame이 FOOT_L에 번호를 둔다. 모든 화면이 frame 뒤에 panel을 부른다)
+        # DSN-29: 본문과 하단 버튼을 그리지 않으므로 빈 하단 바 띠도 숨긴다(frame이 FOOT_L에 번호를 둔다. panel을 쓰는 화면은 모두 frame(..., foot=True) 뒤에 panel을 부른다)
         return [f'overlay_set_alpha {FOOT_L} 0',
                 f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}', f'position_set_x 1 {w * 1000 // 693}', f'position_set_y 1 {h * 1000 // 436}',
                 'overlay_set_size reg20 1', *place(x, y), *body,

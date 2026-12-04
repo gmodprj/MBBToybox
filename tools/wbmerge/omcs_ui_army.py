@@ -59,7 +59,7 @@ def presentations(mesh, place, text, keep, hq):
     # ---- 군대 목록
     me = f'start_presentation {ARMIES}'
     ld = [*head, *reset([UA + k for k in range(ROWS + 6)]), 'call_script omcs_army_list', 'assign :l0 reg0', f'store_add :l1 :l0 {ROWS - 1}', f'val_div :l1 {ROWS}', 'val_max :l1 1', 'val_clamp omcs_al_page 0 :l1',
-          *O.frame(mesh, place, 'army'), *O.card(mesh, place, 50, 616, 900, 54), *O.list_well(mesh, place, 'l', 572, ROWS, 41),
+          *O.frame(mesh, place, 'army', foot=True), *O.card(mesh, place, 50, 616, 900, 54), *O.list_well(mesh, place, 'l', 572, ROWS, 41),
           *O.icon(mesh, place, 'cmd', 214, 27, 36),
           *text('omcs_al_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           *names('omcs_al_flt', 1, 'omcs_al_f', len(A.A_FILTERS)), *text('omcs_al_flt', 66, 632), *tbutton('omcs_ls_next', 236, 632, UA + ROWS, 96), 'assign reg1 :l0', 'store_add reg2 omcs_al_page 1', 'assign reg3 :l1', *text('omcs_al_n', 720, 632),
@@ -80,7 +80,7 @@ def presentations(mesh, place, text, keep, hq):
     arm = C.addr(':l1', i_, C.AB, C.AW); cell = lambda reg, k: C.fget(reg, C.S2, ':l1', k)  # noqa: E731
     am_grid = [(0, 'comp', 'force'), (1, 'fill', 'reinforce'), (2, 'xc', 'join'), (4, 'order', 'order'), (5, 'group', 'group'), (6, 'home', 'home')]
     ld = [*head, *reset([UM + k for k in range(12)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', f'call_script omcs_army_ok {i_}', 'assign :l3 reg1', 'try_begin', 'eq reg0 0', *back, 'end_try',
-          *O.frame(mesh, place, 'army'), *text('omcs_am_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
+          *O.frame(mesh, place, 'army', foot=True), *text('omcs_am_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', 'eq oso_confirm 0', f'call_script omcs_army_ok {i_}', 'eq reg0 1', *arm, f'store_add :l2 {C.C0} {i_}', f'call_script omcs_draft_load {i_}', f'call_script omcs_plan {i_} 0 0',
           *O.card(mesh, place, 50, 524, 465, 144), *O.card(mesh, place, 50, 404, 465, 110),
           *O.card(mesh, place, 525, 488, 425, 180), *O.card(mesh, place, 525, 404, 425, 74),
@@ -139,7 +139,7 @@ def presentations(mesh, place, text, keep, hq):
                     *text('omcs_cp_line', 520, ':l40'), 'try_begin', 'eq :l51 0', RED, 'end_try', 'store_sub :l41 :l40 22', *text('omcs_cp_line2', 536, ':l41'), *SMALL, *O.color(O.MUTED), f'val_sub :l40 {CP_P}', 'end_try']
     ps_rows += ['try_begin', 'gt :l44 1', 'store_add reg1 :l43 1', 'assign reg2 :l44', *text('omcs_ps_page', 700, 238), *SMALL, *tbutton('omcs_ps_pg', 842, 238, UC + 17, 96), 'end_try']
     ld = [*head, *reset([UC + k for k in range(22)] + [ok_s, cancel_s]), 'call_script omcs_draft_clamp', *ready, 'call_script omcs_plan :l31 1 0',
-          *O.frame(mesh, place, 'force'), *text('omcs_cp_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign :l34 :l31',
+          *O.frame(mesh, place, 'force', foot=True), *text('omcs_cp_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign :l34 :l31',
           'try_begin', '!ge :l34 0', 'assign :l34 omcs_rc_slot', 'end_try', f'store_add :l2 {C.C0} :l34', 'str_store_troop_name 1 :l2', 'assign reg1 omcs_budget',
           'try_begin', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 148, 434, 488), *O.rule(mesh, place, 64, 552, 406), *O.rule(mesh, place, 64, 344, 406),

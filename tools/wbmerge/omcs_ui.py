@@ -108,7 +108,7 @@ def presentations(P, mesh, sk):
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([U + k for k in range(10)] + [ok_s, cancel_s]),
           'call_script omcs_avail', 'try_begin', '!eq reg0 0', 'presentation_set_duration 0', 'end_try',
           'call_script omcs_validate', 'call_script omcs_summary', 'call_script oso_validate 0', 'assign :l10 reg3', 'call_script omcs_mode', 'assign :l11 reg0',
-          *O.frame(mesh, place, 'cmd'),
+          *O.frame(mesh, place, 'cmd', foot=True),
           *O.card(mesh, place, 50, 586, 900, 82),
           *O.card(mesh, place, 50, 420, 435, 154), *O.card(mesh, place, 515, 420, 435, 154),
           *O.card(mesh, place, 50, 178, 900, 194),
@@ -143,7 +143,7 @@ def presentations(P, mesh, sk):
     back = f'start_presentation {O.SETTINGS}'
     small = O.size(850)
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([s + k for k in range(5)] + [ok_s, cancel_s]),
-          *O.frame(mesh, place, 'settings'),
+          *O.frame(mesh, place, 'settings', foot=True),
           *text('omcs_set_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', f'eq oso_confirm {CF_CLEAN}', 'call_script omcs_summary', f'troop_get_slot reg2 {C.S3} {C.SUM + 1}', sm(0), *panel(ptext('omcs_cf_clean')),
           ELSE,

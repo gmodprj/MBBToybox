@@ -59,7 +59,7 @@ def presentations(mesh, place, text, keep, sk, hq):
     # ---- 목록
     R = M.LIST_ROWS
     ld = [*head, *reset([UL + k for k in range(R + 12)]), 'call_script omcs_list', 'assign :l0 reg0', f'store_add :l1 :l0 {R - 1}', f'val_div :l1 {R}', 'val_max :l1 1', 'val_clamp omcs_ls_page 0 :l1',
-          *O.frame(mesh, place, 'cmd'), *O.card(mesh, place, 50, 588, 900, 84), *O.list_well(mesh, place, 'l', 545, R, 38),
+          *O.frame(mesh, place, 'cmd', foot=True), *O.card(mesh, place, 50, 588, 900, 84), *O.list_well(mesh, place, 'l', 545, R, 38),
           *text('omcs_ls_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           *text('omcs_ls_q', 64, 638), *box(126, 638, 210, UL + R), 'str_clear 1', 'try_begin', 'eq omcs_ls_q 1', f'str_store_troop_name_plural 1 {M.QTRP}', 'end_try', 'overlay_set_text reg20 1',
           *tbutton('omcs_ls_clear', 350, 638, UL + R + 1, 96), 'assign reg1 :l0', 'store_add reg2 omcs_ls_page 1', 'assign reg3 :l1', *text('omcs_ls_n', 720, 638),
@@ -89,7 +89,7 @@ def presentations(mesh, place, text, keep, sk, hq):
     me = f'start_presentation {RECRUIT}'
     val = lambda reg, f: [x for i in range(len(C.RANKS)) for x in ('try_begin', f'eq omcs_rc_rank {i}', f'assign {reg} omcs_c_r{i}_{f}', 'end_try')]  # noqa: E731
     ld = [*head, *reset([UR + k for k in range(14)] + [ok_s, cancel_s]), 'call_script omcs_rc_prep',
-          *O.frame(mesh, place, 'recruit'), *text('omcs_rc_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 omcs_budget', *text('omcs_bg_now', 60, 646),
+          *O.frame(mesh, place, 'recruit', foot=True), *text('omcs_rc_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'assign reg1 omcs_budget', *text('omcs_bg_now', 60, 646),
           'call_script omcs_rc_find omcs_rc_rank', f'assign reg2 {C.N_CMD}', *text('omcs_rc_free', 560, 646),
           'try_begin', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 182, 434, 230), *O.card(mesh, place, 500, 152, 450, 474), *O.list_well(mesh, place, 's', 588, len(C.RANKS), 40),
@@ -124,7 +124,7 @@ def presentations(mesh, place, text, keep, sk, hq):
     d_icons = {'rank': 'promote', 'equip': 'equip', 'army': 'army', 'order': 'order', 'lord': 'lord', 'loyal': 'loyal'}
     ld = [*head, *reset([UD + k for k in range(16)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', *C.addr(':l1', i_, C.CB, C.CW), f'store_add :l2 {C.C0} {i_}', *cell(C.S1, C.C_STATE, ':l3', ':l1'),
           'try_begin', '!gt :l3 0', f'start_presentation {LIST}', 'end_try',
-          *O.frame(mesh, place, 'cmd'), *text('omcs_dt_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
+          *O.frame(mesh, place, 'cmd', foot=True), *text('omcs_dt_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', 'eq oso_confirm 0', 'gt :l3 0',
           *O.card(mesh, place, 50, 526, 530, 142), *O.card(mesh, place, 50, 302, 530, 216), *O.card(mesh, place, 50, 230, 530, 64), *O.card(mesh, place, 600, 230, 350, 396),
           *[x for k, (b, _) in enumerate(DETAIL_BTN[:6]) for x in O.icon(mesh, place, d_icons[b], DBX + DBP * (k % 3), 183 - 48 * (k // 3), 34)],
@@ -179,7 +179,7 @@ def presentations(mesh, place, text, keep, sk, hq):
     # ---- 군사 예산
     me = f'start_presentation {BUDGET}'; am = O.AMOUNTS
     ld = [*head, *reset([UB + k for k in range(12)] + [ok_s, cancel_s]),
-          *O.frame(mesh, place, 'budget'), *text('omcs_bg_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
+          *O.frame(mesh, place, 'budget', foot=True), *text('omcs_bg_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 610, 435, 58), *O.card(mesh, place, 515, 610, 435, 58),
           *O.card(mesh, place, 50, 526, 900, 74), *O.card(mesh, place, 50, 354, 900, 162),

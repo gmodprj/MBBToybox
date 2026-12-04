@@ -100,7 +100,7 @@ def presentation(mesh, text, place):
           'call_script oso_pick_list', 'assign :l10 reg0', *g(':l11', PURPOSE), *g(':l12', KIND), *g(':l13', OWN), 'val_sub :l13 1',
           'try_begin', '!ge :l13 0', f'assign :l13 {OWN_DEFAULT}', 'end_try',
           f'store_add :l14 :l10 {ROWS - 1}', f'val_div :l14 {ROWS}', 'val_max :l14 1', *g(':l15', PAGE), 'store_sub :l16 :l14 1', 'val_clamp :l15 0 :l14', 'val_min :l15 :l16', *s(PAGE, ':l15'),
-          'try_begin', 'eq :l11 2', *frame(mesh, place, 'move'), ELSE, *frame(mesh, place, TITLE_ICON['pk_t1']), 'end_try',
+          'try_begin', 'eq :l11 2', *frame(mesh, place, 'move', foot=True), ELSE, *frame(mesh, place, TITLE_ICON['pk_t1'], foot=True), 'end_try',
           'try_begin', 'eq :l11 2', *text('pk_t2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('pk_t1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
           *card(mesh, place, 50, 574, 900, 96),
           *list_well(mesh, place, 'l', 498, ROWS, 38),

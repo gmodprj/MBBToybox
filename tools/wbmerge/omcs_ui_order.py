@@ -41,7 +41,7 @@ def presentations(mesh, place, text, keep, army):
     bx = (181, 404, 627, 850)
     od_icons = ('follow', 'move', 'compass', 'defend', 'attack', 'siege', 'ladder', 'join', 'home', 'idle', 'reinforce', 'retreat')
     ld = [*head, *reset([UO + k for k in range(len(BTN) + 1)]), *gone,
-          *O.frame(mesh, place, 'order'),
+          *O.frame(mesh, place, 'order', foot=True),
           *O.card(mesh, place, 50, 540, 900, 128),
           *O.card(mesh, place, 50, 456, 900, 72), *O.card(mesh, place, 50, 372, 900, 72), *O.card(mesh, place, 50, 288, 900, 72), *O.card(mesh, place, 50, 194, 900, 76),
           *text('omcs_od_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1',
@@ -75,13 +75,13 @@ def presentations(mesh, place, text, keep, army):
     back = ['try_begin', 'gt omcs_gr_mode 0', 'try_begin', 'eq omcs_gr_mode 1', 'start_presentation prsnt_omcs_gorder', ELSE, 'start_presentation prsnt_omcs_group', 'end_try', 'assign omcs_gr_mode 0', ELSE, f'start_presentation {ORDERS}', 'end_try']
     town = [f'is_between omcs_od_cmd {C.CMD_MOVE} {C.CMD_DEFEND + 1}']; siege = [f'is_between omcs_od_cmd {C.CMD_SIEGE} {C.CMD_JOIN + 1}']
     ld = [*head, *reset([UT + k for k in range(ROWS + 7)] + [TAB + k for k in range(8)]), *gone, f'call_script omcs_od_list {i_}', 'assign :l0 reg0', f'store_add :l1 :l0 {ROWS - 1}', f'val_div :l1 {ROWS}', 'val_max :l1 1', 'val_clamp omcs_od_page 0 :l1',
-          'try_begin', f'eq omcs_od_cmd {C.CMD_PATROL}', *O.frame(mesh, place, 'compass'),
-          ELSE, f'eq omcs_od_cmd {C.CMD_DEFEND}', *O.frame(mesh, place, 'defend'),
-          ELSE, f'eq omcs_od_cmd {C.CMD_ATTACK}', *O.frame(mesh, place, 'attack'),
-          ELSE, f'eq omcs_od_cmd {C.CMD_SIEGE}', *O.frame(mesh, place, 'siege'),
-          ELSE, f'eq omcs_od_cmd {C.CMD_JOIN}', *O.frame(mesh, place, 'ladder'),
-          ELSE, f'eq omcs_od_cmd {C.CMD_REGROUP}', *O.frame(mesh, place, 'join'),
-          ELSE, *O.frame(mesh, place, 'move'), 'end_try',
+          'try_begin', f'eq omcs_od_cmd {C.CMD_PATROL}', *O.frame(mesh, place, 'compass', foot=True),
+          ELSE, f'eq omcs_od_cmd {C.CMD_DEFEND}', *O.frame(mesh, place, 'defend', foot=True),
+          ELSE, f'eq omcs_od_cmd {C.CMD_ATTACK}', *O.frame(mesh, place, 'attack', foot=True),
+          ELSE, f'eq omcs_od_cmd {C.CMD_SIEGE}', *O.frame(mesh, place, 'siege', foot=True),
+          ELSE, f'eq omcs_od_cmd {C.CMD_JOIN}', *O.frame(mesh, place, 'ladder', foot=True),
+          ELSE, f'eq omcs_od_cmd {C.CMD_REGROUP}', *O.frame(mesh, place, 'join', foot=True),
+          ELSE, *O.frame(mesh, place, 'move', foot=True), 'end_try',
           *O.card(mesh, place, 50, 574, 900, 96),
           'try_begin', f'eq omcs_od_cmd {C.CMD_PATROL}', *O.rule(mesh, place, 634, 582, 2, 36), 'end_try',
           *O.list_well(mesh, place, 'l', 498, ROWS, 38),

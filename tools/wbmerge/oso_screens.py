@@ -27,7 +27,7 @@ def cfg_presentation(P, mesh, text, place, keep, ic='stats'):
                         else 'str_store_string 1 qstr_oso_cfg_pg_cko' if FACILITIES[pg - 1] == 'cko' else f'str_store_string 1 qstr_oso_fn_{FACILITIES[pg - 1]}')
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([sl(k) for k in range(0, 30)] + [ok_s, cancel_s]),
           f'troop_get_slot :l0 {STORE} {CFG_PAGE_SLOT}', f'val_clamp :l0 0 {n}',
-          *frame(mesh, place, ic), *text('cfg_title', 500, 690, TF_CENTER | TF_OUTLINE), 'try_begin', 'eq oso_confirm 0',      # DSN-34: 제목 아이콘 = 설정 화면의 '수치 설정' 버튼 아이콘(OSO stats, OMCS settings)
+          *frame(mesh, place, ic, foot=True), *text('cfg_title', 500, 690, TF_CENTER | TF_OUTLINE), 'try_begin', 'eq oso_confirm 0',      # DSN-34: 제목 아이콘 = 설정 화면의 '수치 설정' 버튼 아이콘(OSO stats, OMCS settings)
           *rule(mesh, place, 50, 636, 900)]
     for pg in pages:
         ld += ['try_begin', f'eq :l0 {pg}']

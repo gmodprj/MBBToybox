@@ -308,7 +308,7 @@ def presentations(mesh, text, place):
     st = [*g(':l30', KIND), *g(':l31', MODE), *g(':l32', TGT), *g(':l33', SEL), *g(':l34', PAGE), 'val_clamp :l34 0 2']
     name_of = lambda idx: ['str_clear 1', 'try_begin', f'eq :l41 {MAGIC}', *key('ps_km', ':l30', idx), f'dict_get_str 1 :l40 {KS}', 'end_try',  # noqa: E731
                            'try_begin', 'str_is_empty 1', f'store_add reg1 {idx} 1', 'str_store_string 1 qstr_oso_ps_auto', 'end_try']
-    ld = [*clear, *st, *troop_of(':l30', ':l35'), *frame(mesh, place, 'preset'),
+    ld = [*clear, *st, *troop_of(':l30', ':l35'), *frame(mesh, place, 'preset', foot=True),
           'try_begin', 'eq :l30 2', *text('ps_t2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('ps_t1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
           'try_begin', 'eq :l30 2', 'call_script oso_ps_ext 3', 'assign reg1 reg0', *text('ps_budget', 60, 640), ELSE, 'assign reg1 oso_funds', *text('hq_funds', 60, 640), 'end_try',
           'try_begin', 'eq :l31 1', 'try_begin', 'eq :l30 2', *text('ps_pick2', 695, 610, TF_CENTER), ELSE, 'store_add reg1 :l32 1', *text('ps_pick1', 695, 610, TF_CENTER), 'end_try',
@@ -389,7 +389,7 @@ def presentations(mesh, text, place):
     st2 = [*g(':l30', KIND), *g(':l31', CPAGE), *g(':l32', RPAGE), *g(':l33', CN), *g(':l34', COMP), f'assign :l35 {LIM[1]}', 'try_begin', 'eq :l30 2', f'assign :l35 {LIM[2]}', 'end_try',
            f'store_add :l36 :l33 {ROWS - 1}', f'val_div :l36 {ROWS}', 'val_max :l36 1', 'store_sub :l37 :l36 1', 'val_clamp :l31 0 :l36', 'val_min :l31 :l37',
            f'store_add :l38 :l34 {ROWS - 1}', f'val_div :l38 {ROWS}', 'val_max :l38 1', 'store_sub :l39 :l38 1', 'val_clamp :l32 0 :l38', 'val_min :l32 :l39']
-    ld2 = [*clear, *st2, *s(CPAGE, ':l31'), *s(RPAGE, ':l32'), *frame(mesh, place, 'preset'),
+    ld2 = [*clear, *st2, *s(CPAGE, ':l31'), *s(RPAGE, ':l32'), *frame(mesh, place, 'preset', foot=True),
            'try_begin', 'eq :l30 2', *text('ps_et2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('ps_et1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
            *list_well(mesh, place, 's', 560, ROWS, 40), *card(mesh, place, 456, 136, 494, 438),
            *text('ps_name', 470, 640), 'create_simple_text_box_overlay reg20', 'position_set_x 1 250', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(530, 639), *keepE(0),

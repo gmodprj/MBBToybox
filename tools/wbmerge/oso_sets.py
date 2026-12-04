@@ -110,7 +110,7 @@ def presentation(mesh, text, place, keep):
     me = f'start_presentation {PRSNT}'
     ok_s, cancel_s = CONFIRM_SLOTS
     sel = f'troop_get_slot :l30 {S3} {SEL_SLOT}'
-    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['fs_title']),
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['fs_title'], foot=True),
           *text('fs_title', 500, 690, TF_CENTER | TF_OUTLINE), sel, f'val_clamp :l30 -1 {N_FILES}',
           *[f'troop_set_slot {STORE} {UI_SLOT + UI0 + k} -1' for k in range(16)], f'troop_set_slot {STORE} {ok_s} -1', f'troop_set_slot {STORE} {cancel_s} -1',
           'try_begin', 'eq oso_confirm 0',

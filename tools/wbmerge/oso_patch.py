@@ -348,7 +348,7 @@ def build(src, out, cfg, layout=None):
           *[f'troop_set_slot {STORE} {UI_SLOT + n} -1' for n in range(len(FEATURES))],
           f'troop_get_slot :l4 {STORE} {HQ_CAT_SLOT}', f'val_clamp :l4 0 {len(CATS)}',
           # 장식 메시·아이콘(글자·버튼보다 먼저)
-          *frame(mesh, place, 'barracks'),
+          *frame(mesh, place, 'barracks', foot=True),
           *card(mesh, place, 50, 594, 900, 74),
           *card(mesh, place, 50, 476, 900, 108),
           *card(mesh, place, 50, 218, 900, 152),      # DSN-06: 상태 줄(y 192)을 알림 구역 위에 두려고 기능 묶음을 올렸다
@@ -414,7 +414,7 @@ def build(src, out, cfg, layout=None):
                  'end_try')]]
     # 설정: 켜기 체크박스, 설명, 완료(모드 옵션으로)
     st_load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
-               *frame(mesh, place, 'settings'),
+               *frame(mesh, place, 'settings', foot=True),
                *card(mesh, place, 50, 170, 900, 450),       # OSO_20: 아래쪽 설정 파일·치트 버튼까지
                *rule(mesh, place, 70, 462, 860),
                *icon(mesh, place, 'check', 100, 558, 36),

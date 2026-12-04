@@ -3134,6 +3134,10 @@ def vm_p19_tests(src, out, cfg):
         check(all(s_ >= (10 if ck in ('money', 'scout') else 9) for *_, s_ in sl_), f'DSN-12 본부 기능 버튼 문구 여백 {ck}: {sl_}')
     # DSN-29 평소 화면의 하단 바 띠는 보인다(확인 패널 상태는 위 popup이 본다)
     setup(**hi); vm.s('oso_confirm', 0); load(O.HQ); check(foot_band(vm) == O.INK_BAR[1], f'DSN-29 평소 하단 바 띠 {foot_band(vm)}')
+    # DSN-29 보정: 띠 번호를 FOOT_L에 두는 연산은 foot=True(OSO·OMCS 화면)일 때만 들어간다. 같은 틀을 쓰는 DFES·보석 꺼내기 화면(foot 없이 부른다)의 생성 결과는 그대로다
+    fr = lambda **kw: O.frame({'mesh_white_plane': 1}, lambda x, y: [], 'x', **kw)  # noqa: E731
+    check(fr() == [x for x in fr(foot=True) if O.FOOT_L not in x] and sum(O.FOOT_L in x for x in fr(foot=True)) == 1 and not any(O.FOOT_L in x for x in fr()),
+          f'DSN-29 틀의 띠 번호 저장은 foot=True일 때만 {fr(foot=True)}')
     # DSN-31 승급소: 변환·승급 버튼 줄(아래 끝 582)과 그 아래 설명 줄 사이. 글자 상자 모형으로 10 이상(게임에서는 2~3 덜 떨어져 보인다. 고치기 전 8)
     for dest in (0, 1):
         setup(**hi); vm.s('oso_pm_party', dest); vm.s('oso_pm_tab', 0); vm.s('oso_pm_row', 0); vm.s('oso_confirm', 0); load(O.PROMOTE)

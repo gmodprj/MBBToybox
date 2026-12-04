@@ -179,7 +179,7 @@ def presentation(mesh, text, place):
     def on3(slot, acts):
         return [f'troop_get_slot :l2 {S3} {slot}', 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
     st = lambda k, v: [f'troop_set_slot {S3} {k} {v}']  # noqa: E731
-    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['gq_title']),
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['gq_title'], foot=True),
           *text('gq_title', 500, 690, TF_CENTER | TF_OUTLINE),
           *[f'troop_set_slot {S3} {k} -1' for k in range(80)], f'troop_set_slot {S3} {ok_s} -1', f'troop_set_slot {S3} {cancel_s} -1',
           f'troop_get_slot :l30 {S3} {SEL}', f'val_clamp :l30 0 {N_ORD}', f'troop_get_slot :l31 {S3} {PAGE}', f'val_clamp :l31 0 {(N_ORD - 1) // PER_PAGE + 1}',

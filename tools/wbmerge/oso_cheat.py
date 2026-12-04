@@ -131,7 +131,7 @@ def presentation(mesh, text, place, keep):
     back = f'start_presentation {SETTINGS}'
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
           *reset(list(range(SLOT0, SLOT0 + 10)) + [GQ.OPEN_SLOT, PRESET_SLOT]),
-          *frame(mesh, place, TITLE_ICON['ch_title']),
+          *frame(mesh, place, TITLE_ICON['ch_title'], foot=True),
           *text('ch_title', 500, 690, TF_CENTER | TF_OUTLINE)]
     y = {'oso': 616, 'omcs': 402}
     ld += [*card(mesh, place, 50, 446, 900, 216), *text('ch_oso', 70, 628),
