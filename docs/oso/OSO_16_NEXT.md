@@ -4,14 +4,14 @@ Nov 29, 2026 · @claude
 
 P0~P21이 끝난 2026-11-29 기준으로 남은 일을 모은 문서다(그 뒤 A120~A122 화면 교체와 OMCS P24의 시설 2종이 더해졌다. **OMCS는 2026-12-01 P34까지 끝났다, 현재 상태는 `docs/omcs/OMCS_06_NEXT.md`**). 새 세션은 이 문서의 1절(시작 상태)을 확인하고 2~4절에서 고른다. 어느 것도 아직 시작하지 않았고, 할지는 사용자가 정한다.
 
-> **2026-12-01 재검수 이후의 설치본·생성·시험은 `docs/review/README.md`와 `docs/omcs/OMCS_06_NEXT.md` 1·2절, 지금 설치본(`pk2`)은 `HANDOFF.md` 5-15절, 시험 기본 입력(`fa4`)은 5-11절이 기준이다(새 아이콘이 든 시험은 `build\gq3\base15`). 다음 결정 번호는 A132(A129는 `OSO_20` 치트, A130은 `OSO_21` 관계·퀘스트 치트, A131은 `OSO_22` 거점 고르기). 아래는 2026-11-29 기록.**
+> **2026-12-01 재검수 이후의 생성·시험 방법은 `docs/review/README.md`와 `docs/omcs/OMCS_06_NEXT.md` 1·2절이 기준이다. 지금 설치본과 다시 만드는 법·시험 방법은 `HANDOFF.md` 1~3절이 기준이고(2026-12-04 최종 빌드 `build\fin5`, 시험 기본 입력은 그 안의 `base15`), 이 문서에 나오는 `pk2`·`fa4`·`gq3`·`omcs_p25c` 같은 폴더 이름은 그때의 것이다. 다음 결정 번호는 A141(A125~A128은 `OSO_19`, A129는 `OSO_20` 치트, A130은 `OSO_21` 관계·퀘스트 치트, A131은 `OSO_22` 거점 고르기, A132~A139는 `OSO_23` 순찰대 10개와 프리셋, A140은 2026-12-04 최종 검수의 프리셋 표시). 아래는 2026-11-29 기록.**
 
 ## 1. 시작 상태
 
 | 항목 | 값 |
 | --- | --- |
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete, 2026-11-29 |
-| 설치본 | **2026-11-30부터 `build\omcs_p25c`**(= `oso_p25a` + 17단계 OMCS P25, 시설 11·12 추가). OSO만 고칠 때도 16단계 뒤에 `omcs_patch.py`를 다시 돌려 설치한다. P23부터 앞 단계의 병종 추가 금지, 저장한 세이브는 이전 빌드로 되돌릴 수 없음. 16단계 결과는 `build\oso_p25a`(입력 `build\uisst_base_txt`, UI 교체 A120~A122) + `Resource\oso_ui.brf`·`module.ini`(`build\oso_ui3_res`, `oso_meshes.py`). 그 전: `build\uisst_txt`의 txt 34개와 같음(2026-11-29 상점 강화 단계 추가: `ptw42_txt`에서 `presentations.txt`만 다름. 아래 입력 `ptw42_base_txt`는 `uisst_base_txt`로 바꿔 쓴다). 그 전 `ptw42_txt`는(OSO 내용은 P20과 같고 Pendor Tweaks 설정 4개를 더한 것), 시험 선택지 0 |
+| 설치본 | (작성 당시 값. 지금 설치본은 `HANDOFF.md` 1절) **2026-11-30부터 `build\omcs_p25c`**(= `oso_p25a` + 17단계 OMCS P25, 시설 11·12 추가). OSO만 고칠 때도 16단계 뒤에 `omcs_patch.py`를 다시 돌려 설치한다. P23부터 앞 단계의 병종 추가 금지, 저장한 세이브는 이전 빌드로 되돌릴 수 없음. 16단계 결과는 `build\oso_p25a`(입력 `build\uisst_base_txt`, UI 교체 A120~A122) + `Resource\oso_ui.brf`·`module.ini`(`build\oso_ui3_res`, `oso_meshes.py`). 그 전: `build\uisst_txt`의 txt 34개와 같음(2026-11-29 상점 강화 단계 추가: `ptw42_txt`에서 `presentations.txt`만 다름. 아래 입력 `ptw42_base_txt`는 `uisst_base_txt`로 바꿔 쓴다). 그 전 `ptw42_txt`는(OSO 내용은 P20과 같고 Pendor Tweaks 설정 4개를 더한 것), 시험 선택지 0 |
 | 생성 | `py -I -X utf8 tools/wbmerge/oso_patch.py build\uisst_base_txt <새 폴더>` (입력은 15단계 출력 txt. 2026-11-29 전 입력 `p17_base_txt`로 만들면 새 설정이 빠진다. `qst_full3`·`p16_base_txt`는 옛 UIS라 거부된다). UIS를 바꾸면 12~15단계만 다시: `uis_patch.py build\ptw42_tweaks <A>` → `latefix.py <A>` → `qualis_stack.py <A> <B>` |
 | 시험 | `py -I -X utf8 tools/wbmerge/test_oso.py` 통과. 게임 내 자동 판정은 `oso_probe.py`의 t9a(13)·t9b(17)·t13(8)·t15(9)·t17(10)·t16(9)·t18(22, 주둔군을 비움)·t20(10)·t19(14, 마지막에. 끝나면 기사단 순찰대 화면이 열린다). 옆에 실제 강한 적이 있으면 t18의 21번이 실패할 수 있다 |
 | 시험 세이브 | (2026-11-30 사용자 지시로 `omcsk`·`oso12`·`oso17`·`uis8` 삭제, 남은 것은 `p23`(sg04). 사본 `backup\omcs_p30_2026-11-30`) **`omcsk`(sg03, 2026-11-30, oso12에서 건국한 플레이어 국왕 상태, OMCS용)**. `oso12`(sg06, P12에서 만든 요새 앞 세이브) 우선, `qgp5`(sg05). `oso17`(sg07)은 P17 저장 시험용: 시험 값이 들어 있고 휴식 중에 저장돼 불러오면 시간이 흐른다. `sg02`는 사용자 진행분이라 덮어쓰기·되돌리기 금지 |
@@ -30,7 +30,7 @@ P0~P21이 끝난 2026-11-29 기준으로 남은 일을 모은 문서다(그 뒤 
 | # | 후보 | 비고 |
 | --- | --- | --- |
 | C2 | 사용하며 나온 값 조정 | 먼저 수치 설정 화면(`OSO_14`)으로 바꿔 보고, 기본값으로 굳힐 것만 `oso.json`에 |
-| C3 | 새 기능 | 계획서 밖이므로 뜻과 범위를 먼저 정한다(`OSO_DECISIONS.md` A132부터(A125~A128은 `OSO_19`, A129는 `OSO_20`, A130은 `OSO_21`, A131은 `OSO_22`)) |
+| C3 | 새 기능 | 계획서 밖이므로 뜻과 범위를 먼저 정한다(`OSO_DECISIONS.md` A141부터(A125~A128은 `OSO_19`, A129는 `OSO_20`, A130은 `OSO_21`, A131은 `OSO_22`, A132~A139는 `OSO_23`, A140은 최종 검수)) |
 | C4 | 정리 | 지난 단계의 `build\oso_*` 중간 폴더(지울지 사용자 확인. `ptw42_txt`·`ptw42_base_txt`·`ptw42_tweaks`·`oso_p20_txt`·`oso_p19_txt`·`oso_p18_txt`·`oso_p17_txt`·`p17_base_txt`·`tweaks_build`는 남김), 시험 세이브 `oso17`(게임에서 지움) |
 
 OSO 밖의 남은 일은 `HANDOFF.md` 5절 표(`docs/ptw-build-time-plan.md`는 2026-11-29 완료).
