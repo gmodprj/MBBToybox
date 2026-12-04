@@ -83,7 +83,7 @@ Antigravity CLI(`agy`)에 격리 사본 `build\od_review`(소스 6개·규칙 �
 
 시험: `test_oso_cheat.py`(꺼짐 = 원래 규칙, 켬 동작, 모집가 0 결함, 화면·체크박스·버튼·설정 화면 진입). OMCS 훅은 빌드 때 `splice()`가 표식 개수를 검사하고 OMCS 시험 전체로 꺼짐 동작을 본다. OMCS 쪽 치트를 켠 동작의 시험은 `oso_ch_mfree`만 있고(`test_omcs_army.py`·`test_omcs_preset.py`·`test_oso_preset.py`, 2026-12-04 기준), `oso_ch_rank`·`oso_ch_state`를 켜는 시험은 없다.
 
-`OSO_23`이 여덟째 치트 `프리셋 제한 없음`(`oso_ch_preset`, 2225)을 더했다. 위 표에는 없고 `OSO_23_PRESETS.md` 8절에 있다.
+`OSO_23`이 여덟째 치트 `프리셋 제한 없음`(`oso_ch_preset`, 2225)을 더했다. 위 표에는 없고 `OSO_23_PRESETS.md` 8절에 있다. 프리셋 목록 카드의 모집 예상 비용은 2026-12-04(수정 지시서 5 OSX-C07)부터 `비용 무료`(순찰대 프리셋)·`비용, 유지비 면제`(군대 프리셋)가 켜져 있으면 0으로 보인다. 치트 화면의 배치는 같은 날 수정 지시서 3에서 버튼 줄 y 228·가운데 버튼 폭 290·안내 (500, 196)으로 바뀌었다(`OSO_10_UI_UX.md` 6-2절).
 
 ## 6. 설정 파일 저장·불러오기
 

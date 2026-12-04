@@ -135,6 +135,28 @@ py -I -X utf8 tools/wbmerge/validate.py build\<새 17단계>
 
 `build\omcs_p22a~e·k`, `omcs_p23a_probe`, `omcs_p24a`, `omcs_p24b_probe`·`_probe2`, `omcs_p25a`·`omcs_p25a_probe`, `omcs_p25b`·`_probe`, `omcs_r1`, `oso_p24a`(약 210MB). `omcs_p26a~d`, `omcs_p26b_probe`·`_probe2`, `omcs_p26c_probe`도 같다. `omcs_p28a~c`와 `omcs_p28b_probe`·`_probe2`·`omcs_p28c_probe`·`omcs_p28d_probe`도 같다. `omcs_p29a~c`와 `omcs_p29b_probe`·`omcs_p29c_probe`·`_probe2`·`omcs_p29d_probe`·`_probe2`도 같다. `omcs_p27a~d`·`omcs_p27t`와 `omcs_p27c_probe`·`_probe2`·`omcs_p27d_probe`·`_probe2`·`omcs_p27e_probe`·`_probe2`도 같다. `omcs_p30a`·`omcs_p30b`와 `omcs_p30b_probe`·`_probe2`·`omcs_p30c_probe`·`_probe2`·`_probe3`도 같다. `omcs_p32a~c`와 `omcs_p32a_probe`·`_probe2`·`omcs_p32b_probe`·`omcs_p32c_probe`·`omcs_p32d_probe`도 같다. `omcs_p31a`·`omcs_p31a_probe`·`omcs_p31b_probe`도 같다. `omcs_p33a`·`omcs_p33b`와 `omcs_p33a_probe`·`omcs_p33b_probe`·`_probe2`·`omcs_p33c_probe`도 같다. `omcs_p34_probe`·`_probe2`·`omcs_p34a_probe`·`_probe2`도 같다. 전체 빌드 시험 `p34_full`은 2026-12-01 사용자 승인으로 지웠다. 설치본 `omcs_p34a`, 그 입력 `oso_p26a`·`uisst_base_txt`, 되돌리기용 `omcs_p33c`·`omcs_p31b`·`omcs_p32d`·`omcs_p30c`·`omcs_p27e`·`omcs_p29d`·`omcs_p28d`·`omcs_p26e`·`omcs_p25c`·`oso_p25a`·`omcs_p23a`·`omcs_p24b`·`oso_ui5`·`oso_p24b`는 남긴다. 게임 문서 폴더의 `omcsprobe*.json` 13개와 `omcsp34a.json`·`omcsp34b.json`도 시험 기록이라 없어도 된다.
 
+## 8. 2026-12-04 최종 검수에서 바뀐 화면과 문구 (수정 지시서 3·5)
+
+근거는 `docs/final/11_fix/FIX_REPORT_3.md`·`FIX_REPORT_5.md`와 코드(`tools/wbmerge/omcs_ui*.py`, `omcs_gear.py`, `omcs_lord.py`, `omcs_group.py`, `omcs_growth.py`, `omcs_ai.py`, `omcs_cmd.py`)다. 해석기 배치 시험까지 봤고 게임 화면 대조는 하지 않았다. 공통 규칙(알림 구역, 복귀 버튼 이름, 쪽 넘김, 확인 패널의 하단 바, 붉은 글자)과 공통 도구의 변화는 `docs/oso/OSO_10_UI_UX.md` 1-1절·2절·6절에 있다. 새 문구·화면·스크립트 레코드, 새 변수, 새 슬롯은 없다.
+
+| 항목 | 지금 |
+| --- | --- |
+| 상태·안내 줄 | 알림 구역 높이(y 190 아래)에 놓는 안내는 x 370(`oso_ui.NOTE_X`)에서 왼쪽 정렬로 시작한다: 충성도 정보 (370, 120), 그룹에 넣을 군대 (370, 88), 그룹 상세 (370, 130), 군대 관리 (370, 104, 두 줄), 군사 예산 (370, 130). 본부의 상태 줄은 (664, 203), 자율 작전 안내는 (500, 198), 그룹 명령은 집결 줄 y 250·안내 y 204 |
+| 본부 | 버튼 묶음 카드 (50, 178, 900 x 194), 버튼 y 312 - 60 x 줄, `군대 프리셋` 버튼 y 192 |
+| 목록 줄 간격 | 작전 관리 41, 지휘관·영주 목록과 그룹에 넣을 군대 38 |
+| 하단 바 | 버튼 수에 맞춰 x 500 기준 대칭: 1개면 500, 2개면 340·660, 4개면 164·388·612·836(영주 신분의 `영주 해임`·`영지 회수`·`영지 배정`·`뒤로`) |
+| 위험 버튼 | `퇴역`·`강등`·`벗기기`·`비율 초기화`·`해산`·`임무 취소`·`그룹 해산`·`영주 해임`·`영지 회수`·`군사 지휘 정리`의 왼쪽 아이콘이 붉은색이다(`O.RED`로 그린다. 아이콘은 지정값보다 밝게 나와 실제 색 값은 `0x600000`) |
+| 지휘관 모집 | 계급 목록의 바탕이 아래 설명 상자와 같은 폭(x 50~484), 줄 5개는 그 가운데(x 89~444). `성별` 줄의 `바꾸기`는 x 710(오른쪽 끝이 이름 입력칸과 같다) |
+| 지휘관 상세 | 버튼 묶음이 x 372부터 간격 193·폭 160 |
+| 지휘관 장비 | 격자 맨 윗줄 y 482, `바꾸기` 줄 y 570, 쪽 줄 y 224 |
+| 늘 보이는 버튼 | 지휘관 장비의 구매·지급, 목표 고르기의 `명령`, 영지 배정의 `배정`은 조건과 상관없이 늘 보인다. 할 수 없을 때 누르면 사유 문구만 띄우고 아무것도 바꾸지 않는다(목표를 고르지 않고 `명령`을 누르면 `목표를 고르십시오.`). 그 전에는 할 수 있을 때만 버튼이 나타났다 |
+| 확인 패널 | 영주 신분·영지 배정 화면은 확인 패널이 떠 있을 때도 제목을 그린다. 하단 바 띠는 숨긴다 |
+| 건수 표시 | 그룹에 넣을 군대 (934, 638), 영지 배정 (934, 632), 목표 고르기 (934, 631, 필터 상자 안)에 오른쪽 정렬 |
+| 문구 | 상태 `대기`(`s_idle`), 계급 관리의 `현재 계급: …`·`(현재 n등급)`, 자동 후퇴 `자동`·`끔`(앞 `사용`·`미사용`. 저장 값은 그대로), 충성도 정보의 소제목 `증가 요인`·`감소 요인`, 지휘관 상세의 버튼 `지휘관 장비`·`영주 신분`, 군대 상세의 `요새로 복귀`(앞 `요새로 귀환`), 군대 프리셋 관리의 복귀 버튼 `지휘 본부로`, 줄 문구의 `병력 n`, 군사 회의의 `(강습에 필요한 전투력 n)`, 안내문 끝 `-십시오` |
+| 내용을 바꿔 다시 쓴 문구 레코드 | `am_order`(`증가 요인`), `ot_kind`(`감소 요인`), `soon`(작전 관리에서 그룹이 0개일 때의 안내. 앞에 `soon`을 쓰던 곳은 `dt_soon`으로 돌렸다). 이름은 옛 뜻 그대로다. 까닭(16단계에 문구를 더하면 17·18단계 문구 번호가 밀린다)과 OSO 쪽 2개는 `docs/oso/OSO_10_UI_UX.md` 6-4절 |
+| 지휘관 이름(수정 지시서 5 OMCS-C03) | 모집 후보의 이름은 40번 무작위로 뽑아 안 쓰인 이름을 찾고, 못 찾으면 그 문화의 이름표를 처음부터 차례로 훑는다(자기 성별 다음에 다른 성별, `omcs_rc_roll`). 그래서 두 이름표가 모두 쓰였을 때만 이름이 겹친다. 그 전에는 40번 안에 못 찾으면 쓰인 이름이 그대로 나왔다 |
+| 수치 설정의 쪽 수(수정 지시서 5 OMCS-C05) | OMCS 수치 설정은 OSO 설정 화면 생성기를 빌려 쓰고 쪽 제목만 `omcs_ui.CFG_TITLES`(계급 5쪽, 공용, 공성, 성장, 승급 조건 2쪽 = 10쪽)로 바꾼다. 쪽이 이 표를 넘으면 OSO 시설 이름이 제목으로 나오므로 빌드 때 `check_cfg_pages`가 쪽 수를 검사해 넘으면 멈춘다. 쪽을 더하려면 `CFG_TITLES`에 제목을 먼저 더한다 |
+
 ## 출처
 
 - `OMCS_PLAN.md`, `OMCS_03_RANGES.md`, `OMCS_04_BASE.md`, `OMCS_05_COMMANDERS.md`, `OMCS_07_ARMIES.md`, `OMCS_08_ORDERS.md`, `OMCS_09_AI.md`, `OMCS_10_GEAR.md`, `OMCS_11_SIEGE.md`, `OMCS_12_LORDS.md`, `OMCS_13_GROUPS.md`, `OMCS_14_GROWTH.md`, `OMCS_15_FINAL.md`, `OMCS_16_MANIFEST.md`
