@@ -14,7 +14,7 @@
      "type": "menu_option",
      "menu": "menu_camp_action",
      "id": "mno_pf_sort_inventory",
-     "text": "인벤토리 정렬",
+     "text": "소지품 정렬",
      "src_menu": "menu_camp",
      "src_option": "mno_camp_sort_inventory",
      "before_last": true
@@ -871,7 +871,7 @@
    },
    "ko": {
     "menu_start_game_choice": "통합 모듈 시작 옵션입니다.^^새 게임을 시작하기 전에 두 가지를 고를 수 있습니다. 1. 시작 때 도시 주둔군을 늘릴지, 2. 시작 때 기사단 지부를 모두 세울지.^^각 화면의 첫 선택지는 기본 그대로입니다. 바꾸지 않으려면 첫 선택지만 고르십시오.",
-    "menu_start_game_open_ammo_decrease_or_not": "전략 진행이 너무 빨라지지 않도록, 시작 때 도시 18곳의 주둔군을 늘릴 수 있습니다.^^늘리면 도시마다 용병 저격수 500명, 용병 하사관 500명과 그 도시 세력의 지원군 2,000명 이상이 더해집니다. 게임 시작 때의 주둔군만 늘어나고, 그 뒤 규칙은 바뀌지 않습니다.^^이 선택은 되돌릴 수 없습니다.",
+    "menu_start_game_open_ammo_decrease_or_not": "전략 진행이 너무 빨라지지 않도록, 시작 때 도시 18곳의 주둔군을 늘릴 수 있습니다.^^늘리면 도시마다 용병 석궁 명사수 500명, 용병 미늘창병 500명과 그 도시 세력의 지원군 2,000명 이상이 더해집니다. 게임 시작 때의 주둔군만 늘어나고, 그 뒤 규칙은 바뀌지 않습니다.^^이 선택은 되돌릴 수 없습니다.",
     "mno_start_game_close_ammo_decrease": "기본 그대로 (시작 주둔군을 늘리지 않음)",
     "mno_start_game_open_ammo_decrease": "시작 주둔군을 늘린다",
     "mno_start_game_build_all_knighthoods_no": "기본 그대로 (기사단 지부는 원래대로 무작위)",
