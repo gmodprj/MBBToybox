@@ -68,6 +68,10 @@ Dec 01, 2026 (화면·칸 갱신 Dec 02) · @claude
 
 변수: `dfes_appear`·`push`·`size`·`peace`·`war`·`grace`·`heal`은 예비 칸이던 2708~2714를 쓰고(2715는 남은 예비 칸 `dfes_pad_v7`) 세이브 판 번호는 3.
 
+## 알려진 한계
+
+- OSO 기사단 순찰대와 DFES 국가(최종 검수 DFES-C07): OSO의 약탈군 세력 목록(`oso_const.RAIDER_FACS`, 15개)에 DFES 세력 6개(`rebel_peasants`·`robber_knights`·`mett_renegades`·`jatu`·`heretics`·`snake_cult`)가 들어 있다. `약탈군 추적` 임무의 기사단 순찰대는 이 세력이 국가가 된 뒤에도 요새 세력과 적대이면 그 영주 부대와 상단을 약탈군으로 보고 친다(플레이어가 그 나라의 봉신이면 제외된다). 나머지 7개 세력의 국가는 `세력 추적`·`원정` 임무의 관계 판정으로만 다룬다. 의도한 동작으로 두었다. 게임에서 그 장면을 보지는 않았다.
+
 ## 출처
 
 - `DFES_00_REVIEW.md`, `DFES_DECISIONS.md`

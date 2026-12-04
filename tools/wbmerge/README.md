@@ -26,7 +26,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `pf_settings.py` | 기능이 하나라도 이식되면 설정 화면 `prsnt_pf_settings`(기능별 체크박스, 토글 변수는 `features.json`의 `toggles` 또는 `pf_on_<키>`, 기본 0)와 `prsnt_mod_options`의 `pandol 기능` 버튼을 붙인다. 바꾸는 기존 레코드는 모드 옵션 화면 하나(연산 추가만) |
 | `pf_hooks.py` | `features.json`의 `hooks`로 이식 코드를 기존 흐름에 연결: 메뉴 옵션·단순 트리거·미션 트리거 추가(미션 트리거는 `guard` 토글 조건·`drop` 연산 제외 지원), 이식 스크립트의 연산 제외(`script_drop`), 기호 줄 조립(`splice`의 `ops`, 위치 `before`·`after`·`replace`·`end`), 엔진 콜백을 원래 이름으로 추가(`add_script`), 대화 줄 조건·결과 교체(`dlg:<id>`)와 부분 전체 교체(`mode: all`+`expect`), 단순 트리거 `src_index`·`ops`, 새 변수 `@이름`, 기준 연산열 뒤·대체·끝에 pandol try 블록 끼워 넣기(지역 변수 재번호), 끼워 넣기만 있는 레코드 교체. 편집 기록으로 시험이 원본 복원을 확인 |
 | `features_layout.json` | 추가 변수·단순 트리거·이식 병종(`trp`)·부대 틀(`pt`)·지도 트리거(`trigger`)의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
-| `ptw_tweaks.py` | 빌드 11단계 Pendor Tweaks(훅 종류 result·param·before·after·tick·guard와 직접 쓴 보정 `custom`, 대상은 스크립트·메뉴(`menu`)·화면(`prsnt`)·단순 트리거(`simple`). 설계 `docs/pendor-tweaks-design.md` 15절(22개)·15-2절(7개)·15-1절(빌드 설정)·16절(9개)·17절(4개). 새 변수는 `pad_vars` = base 앞 채움 칸). `<입력 모듈> <출력> [--select 목록|키,키|none] [--update-layout]`. `tweaks.json`의 설정마다 `ptw_<키>`·`ptw_ui_<키>` 변수, 화면 `prsnt_ptw_settings`(숫자 상자), `ptw_validate`·`ptw_reset`, `game_start`·`wse_savegame_loaded` 끝 호출, 모드 옵션 `Pendor Tweaks` 버튼. 변수는 `tweaks_layout.json`의 `base`까지 `ptw_pad_*`로 채운 뒤 배치 순서대로. 선택이 비면 이 단계의 출력은 입력과 같다(항등). 다만 선택을 비우거나 `build_complete.ps1 -NoTweaks`로 11단계를 뺀 빌드는 지금 세이브와 함께 쓸 수 없다: 14단계 FIX-4가 기준선(`var_baseline.txt`)의 `ptw_` 변수 80개를 찾지 못해 멈추고, `build` 설정(스킬 최대 15)도 적용되지 않는다. 기능을 되돌리는 방법은 설치 전 백업 txt를 되돌리는 것뿐이다(설계 6절) |
+| `ptw_tweaks.py` | 빌드 11단계 Pendor Tweaks(훅 종류 result·param·before·after·tick·guard와 직접 쓴 보정 `custom`, 대상은 스크립트·메뉴(`menu`)·화면(`prsnt`)·단순 트리거(`simple`). 설계 `docs/pendor-tweaks-design.md` 15절(22개)·15-2절(7개)·15-1절(빌드 설정)·16절(9개)·17절(4개). 새 변수는 `pad_vars` = base 앞 채움 칸). `<입력 모듈> <출력> [--select 목록|키,키|none] [--update-layout]`. `tweaks.json`의 설정마다 `ptw_<키>`·`ptw_ui_<키>` 변수, 화면 `prsnt_ptw_settings`(숫자 상자), `ptw_validate`·`ptw_reset`, `game_start`·`wse_savegame_loaded` 끝 호출, 모드 옵션 `Pendor Tweaks` 버튼. 변수는 `tweaks_layout.json`의 `base`까지 `ptw_pad_*`로 채운 뒤 배치 순서대로. 선택이 비면 이 단계의 출력은 입력과 같다(항등). 다만 선택을 비우거나 `build_complete.ps1 -NoTweaks`로 11단계를 뺀 빌드는 지금 세이브와 함께 쓸 수 없다(2026-12-04부터 `-NoTweaks`·`-NoOverlay`를 주면 `build_complete.ps1`이 시작할 때 오류로 멈춘다. 아래 알려진 한계): 14단계 FIX-4가 기준선(`var_baseline.txt`)의 `ptw_` 변수 80개를 찾지 못해 멈추고, `build` 설정(스킬 최대 15)도 적용되지 않는다. 기능을 되돌리는 방법은 설치 전 백업 txt를 되돌리는 것뿐이다(설계 6절) |
 | `test_ptw_tweaks.py` | 1 항등, 2 훅 외 기존 레코드 불변·`validate.py` 오류 0, 3 배치(일부 제외·pandol 변수 증가·base 초과 중단·이중 적용 중단)와 채움 칸 변수, 4 `ptw_validate`·`ptw_reset` 해석, 5 보정 블록 해석(pct·add), 6 직접 쓴 보정 블록 해석, 7 영지 건설 시간·요새 재건, 8~10 최종 검수 결함·수정 지시서 5·화면 배치와 문구. `[<10단계 출력>]` |
 | `imods.py` | 아이템 접두사 43개 표(가격 배율·한국어·위키 능력치)와 상점 콤보 순서·최고 등급 순서. 상점·PCTF 공용 |
 | `chain.py` | 8 오버레이·8b 아이콘·9~18단계를 새 폴더에 다시 만든다(전체 빌드 없이 txt만, 약 1분). `<새 폴더(Windows 절대 경로)> [--compare <txt 폴더>]`. 단계마다의 출력 폴더와 쌓인 `module`, 다음 단계 시험의 입력 `base14`·`base15`·`base16`·`base17`(각각 14·15·16b·17단계 뒤의 모듈)을 남긴다. 배치 파일(`*_layout.json`)은 바꾸지 않고 설치도 하지 않는다. 출력의 `module.ini`는 설치용이 아니다 |
@@ -81,6 +81,12 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `test_identity.py` T3 I·I·B | 34파일 불일치 0 |
 | `test_semantic.py` Immersive+Enhanced | 스크립트 U만 15·I만 31·무변경 691, 대화 U만 21·I만 112·무변경 3984 전부 일치 |
 | `validate.py` 병합 결과 | 오류 0, 경고 0, 무태그 ID 검사 fac 2·trp 10·itm 1 |
+
+## 알려진 한계
+
+- `tools/build_complete.ps1`의 `-NoOverlay`·`-NoTweaks` 빌드는 지원하지 않는다(최종 검수 BLD-C02). 14단계 `latefix.py` FIX-4의 기준선(`var_baseline.txt`)이 8단계 오버레이와 11단계 Pendor Tweaks가 든 빌드다. 2026-12-04(수정 지시서 5)부터 이 스위치를 주면 아무것도 만들기 전에 오류로 멈춘다(`test_build_tools.py`). 그 밖의 스위치(`-NoPctf`·`-NoUis`·`-NoQualisStack`·`-NoOso`·`-NoOmcs`·`-NoDfes`)는 그대로 있다.
+- `tools/port.ps1`(1~8단계 가운데 트윅 이식)은 `-SrcDir`를 꼭 적어야 한다. 기본값은 없다(최종 검수 BLD-C09).
+- `port_resources.build`는 `module.ini`의 줄 끝이 `\r\n`이라고 가정한다(최종 검수 PF-C14의 남은 것). 줄 끝이 `\n`뿐인 `module.ini`를 입력으로 주는 경우는 다루지 않는다. 10b단계 `port_skin_hair.py`는 수정 지시서 5에서 줄 끝에 기대지 않게 고쳤다.
 
 ## 보완 이력
 
