@@ -66,7 +66,7 @@ ELSE = 'else_try_begin'
 # 칸 배치(고정 소수 1000 기준 화면 0~1000 x 0~750)
 # 칸 치수는 2026-11-25 게임 화면 실측: mesh_inv_slot 크기 1.0 ≈ 95 x 90, 아이템 아이콘 크기 1.0 ≈ 폭 82, 아이콘은 가운데 기준 배치.
 # 원본 거래 화면처럼 칸을 촘촘히 붙이고 아이콘·가격을 칸 안에 넣는다.
-GRID_X, GRID_Y, DX, DY = 30, 468, 84, 80    # 왼쪽 위 칸의 왼쪽 아래 모서리, 칸 간격(칸 실측 84 x 75)
+GRID_X, GRID_Y, DX, DY = 30, 510, 84, 80    # 왼쪽 위 칸의 왼쪽 아래 모서리, 칸 간격(칸 실측 84 x 82). 5행째 아래 끝 = 510 - 320 + 1 = 191: 왼쪽 아래 알림 구역(y 85~190) 위(최종 검수 DSN-24)
 CELL_W, CELL_H, FRAME_T = 84, 75, 3          # 선택 테두리(흰 판 mesh_white_plane: 크기 1.0 = 20단위, 원본 통계 화면과 같은 사용법)
 FRAME_COLOR, FILL_COLOR, FILL_ALPHA = 0xFFE0B040, 0xFFE0B040, 0x50
 CELL_SIZE, ICON_SIZE, ICON_CX, ICON_CY = 850, 680, 40, 44
@@ -74,6 +74,14 @@ PRICE_SIZE, PRICE_DY = 600, 3
 PRICE_COLOR, SEL_PRICE = 0xFFE8DCC0, 0xFFFFD040
 SEL_COLOR, OK_COLOR, ERR_COLOR = 0xFFB01010, 0xFF187818, 0xFFB01010
 PANEL_X = 820
+# 머리 영역(DSN-24): 제목 y 705, 분류·범위 줄 y 650, 검색 줄 y 605(라벨 + 입력칸 + 이름 찾기 + 검색 지우기), 격자 위 끝 593
+SEARCH_Y, SEARCH_LABEL_X, SEARCH_BOX_X = 605, 40, 124
+FIND_BTN, CLEAR_BTN = (398, 124, 36), (544, 144, 36)        # 버튼 가운데 x, 너비, 높이(PCTF 검색 줄과 같은 크기)
+GOLD_Y, INFO_Y, PAY_BTN_Y = 626, 606, 560                   # 오른쪽 패널 맨 위: 소지금 줄, 할인·값 상한·지불 줄, 지불 바꾸기 버튼
+BIG_ICON_Y, BIG_ICON_SIZE, KIND_Y = 466, 1200, 388          # 큰 아이템 그림(가운데 기준, 크기 1000 = 약 82)과 '종류:' 줄: 그림 아래 끝 417, 글자 위 끝 405(DSN-17)
+TITLE_ICON = (54, 682, 38)                                  # 제목 아이콘: 공통 틀의 자리(왼쪽 위, oso_ui.frame과 같다)
+TITLE_ICONS = {0: 'finance', LOCK_HORSE: 'stable', LOCK_FOOD: 'supply', LOCK_ARMS: 'armory'}      # 잠금별 아이콘(OSO 시설 버튼과 같은 그림)
+ICON_INK = 0x0A0502
 
 CATS = [('전체', None), ('한손 무기', (2,)), ('양손 무기', (3,)), ('폴암', (4,)), ('방패', (7,)), ('활과 화살', (8, 5)),
         ('석궁과 볼트', (9, 6)), ('투척과 총기', (10, 16, 17, 18)), ('머리', (12,)), ('몸통', (13,)), ('손과 발', (15, 14)),
@@ -91,26 +99,28 @@ PRSNT, ENTRY, ANCHOR, CAMP_ACTION = 'prsnt_uis_main', 'mno_action_uis', 'mno_act
 ENTRY_TEXT = '{!}전체 아이템 상점'
 RES_OK, RES_GOLD, RES_SPACE = 1, 2, 3
 
-TEXTS = [('title', '{!}전체 아이템 상점        소지금 {reg2} 디나르'),
+TEXTS = [('title', '{!}전체 아이템 상점'),
          ('cat_label', '{!}분류'), ('scope_label', '{!}범위'),
-         ('search_hint', '{!}이름 검색: 글자를 넣고 이름 찾기'),
-         ('find', '{!}이름 찾기'), ('clear', '{!}지우기'), ('close', '{!}닫기'),
-         ('prev', '{!}이전 쪽'), ('next', '{!}다음 쪽'), ('buy', '{!}구매'),
+         ('search_hint', '{!}이름 검색'),
+         ('find', '{!}이름 찾기'), ('clear', '{!}검색 지우기'), ('close', '{!}닫기'),
+         ('prev', '{!}이전'), ('next', '{!}다음'), ('buy', '{!}구매'),
          ('page', '{!}{reg4} / {reg5} 쪽, 결과 {reg3}개'),
          ('none', '{!}조건에 맞는 아이템이 없습니다'),
          ('num', '{!}{reg3}'), ('name', '{!}{s1}'),
          ('hint', '{!}아이템 칸을 누르면 여기에서 수량을 정해 살 수 있습니다.^칸에 마우스를 올리면 능력치가 나옵니다.'),
          ('kind', '{!}종류: {s2}'), ('unit', '{!}개당 {reg6} 디나르'), ('qty', '{!}수량'),
-         ('sum', '{!}합계 {reg7} 디나르'), ('after', '{!}구매 후 소지금 {reg8} 디나르'), ('free', '{!}인벤토리 빈칸 {reg9}칸'),
+         ('sum', '{!}합계 {reg7} 디나르'),
+         # after: reg12가 1이면 '구매 후 소지금 n 디나르'(합계 아래 줄), 0이면 '소지금 n 디나르'(패널 맨 위 줄). 새 문구 레코드 없이 한 레코드를 두 곳에 쓴다(DSN-24)
+         ('after', '{!}{reg12?구매 후 :}소지금 {reg8} 디나르'), ('free', '{!}소지품 빈칸 {reg9}칸'),
          ('ok', '{!}샀습니다: {s3} {reg10}개, {reg11} 디나르'), ('no_gold', '{!}소지금이 부족합니다'),
-         ('no_space', '{!}인벤토리 빈칸이 부족합니다'), ('prename', '{!}{s4} {s1}'),
-         ('ench_hint', '{!}강화(접두사): 큰 아이콘에 마우스를 올리면 접두사 능력치'),
+         ('no_space', '{!}소지품 빈칸이 부족합니다'), ('prename', '{!}{s4} {s1}'),
+         ('ench_hint', '{!}강화(접두사): 큰 아이콘에 마우스를 올리면^접두사 능력치가 나옵니다.'),
          ('lock1', '{!}분류: 말 (고정)'), ('lock2', '{!}분류: 식량 (고정)'),
-         ('title1', '{!}말 상점        소지금 {reg2} 디나르'), ('title2', '{!}식량 상점        소지금 {reg2} 디나르'),
+         ('title1', '{!}말 상점'), ('title2', '{!}식량 상점'),
          ('disc', '{!}구매가 {reg3}% 할인'), ('lock1c', '{!}분류: 말 (고정, 값 {reg3} 이하)'),
          ('pay0', '{!}지불: 소지금'), ('pay1', '{!}지불: 기사단 자금 {reg3} 디나르'), ('paybtn', '{!}지불 바꾸기'),
          ('after1', '{!}구매 후 기사단 자금 {reg8} 디나르'), ('no_funds', '{!}기사단 자금이 부족합니다'),
-         ('title3', '{!}무기고        소지금 {reg2} 디나르'), ('cap3', '{!}값 {reg3} 이하')]
+         ('title3', '{!}무기고'), ('cap3', '{!}값 {reg3} 이하')]
 TEXTS += [(f'im{i}', '{!}강화: ' + IM.label(i)) for i in range(IM.N_IMODS)]
 TEXTS += [(f'pre{i}', '{!}' + IM.IMODS[i][1]) for i in range(1, IM.N_IMODS)]
 TEXTS += [(f'cat{j}', '{!}' + c[0]) for j, c in enumerate(CATS)]
@@ -313,7 +323,7 @@ def build(src, out):
               slot_get(':l8', 'pay'), 'call_script uis_balance :l8', 'assign :l3 reg0', 'store_sub :l4 :l3 :l2',
               'store_free_inventory_capacity :l5 trp_player',
               'assign reg7 :l2', 'str_store_string 1 qstr_uis_sum', s('troop_get_slot', ':l6', T, OV['sum']), 'overlay_set_text :l6 1',
-              'assign reg8 :l4', 'str_store_string 1 qstr_uis_after', 'try_begin', 'eq :l8 1', 'str_store_string 1 qstr_uis_after1', 'end_try', s('troop_get_slot', ':l6', T, OV['after']), 'overlay_set_text :l6 1',
+              'assign reg8 :l4', 'assign reg12 1', 'str_store_string 1 qstr_uis_after', 'try_begin', 'eq :l8 1', 'str_store_string 1 qstr_uis_after1', 'end_try', s('troop_get_slot', ':l6', T, OV['after']), 'overlay_set_text :l6 1',
               'try_begin', 'ge :l4 0', 'overlay_set_color :l6 0', ELSE, f'overlay_set_color :l6 {red}', 'end_try',
               'assign reg9 :l5', 'str_store_string 1 qstr_uis_free', s('troop_get_slot', ':l6', T, OV['free']), 'overlay_set_text :l6 1',
               'try_begin', 'ge :l5 :l1', 'overlay_set_color :l6 0', ELSE, f'overlay_set_color :l6 {red}', 'end_try',
@@ -356,6 +366,10 @@ def build(src, out):
         [f'create_text_overlay reg1 qstr_uis_{q} {flags}'] + (size('reg1', sz) if sz else []) + place('reg1', x, y)
         + ([f'overlay_set_color reg1 {color}'] if color is not None else []))
     button = lambda q, k, x, y: [f'create_game_button_overlay reg1 qstr_uis_{q}', keep(k), *place('reg1', x, y)]
+    sbutton = lambda q, k, x, y, w, h: [f'create_game_button_overlay reg1 qstr_uis_{q}', keep(k), f'position_set_x 2 {w}', f'position_set_y 2 {h}', 'overlay_set_size reg1 2', *place('reg1', x, y)]      # 크기를 정한 버튼: [x - w/2, x + w/2] x [y, y + h]
+    def icon(name, x, y, h):      # 화면 아이콘(ui_icons.py, 8단계가 넣은 mesh_ic_*). 없는 빌드에서는 그리지 않는다
+        m = mesh.get(f'mesh_ic_{name}')
+        return [] if m is None else [f'create_mesh_overlay reg1 {MESH_TAG | m}', f'overlay_set_color reg1 {ICON_INK}', *size('reg1', h * 10), *place('reg1', x, y)]
     cell_mesh, plane = MESH_TAG | mesh['mesh_inv_slot'], MESH_TAG | mesh['mesh_white_plane']
     # 선택 칸: 옅은 금색 바탕 + 금색 테두리 4줄(칸 왼쪽 아래 :l16, :l17 기준)
     def plane_at(dx, dy, w, h, color, alpha=None):
@@ -369,18 +383,20 @@ def build(src, out):
     load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'close_item_details',
             'call_script uis_init', 'call_script uis_count', 'assign :l40 reg0',
             slot_get(':l1', 'page'), 'store_add :l41 :l1 1', f'store_add :l42 :l40 {PER - 1}', f'val_div :l42 {PER}', 'val_max :l42 1',
-            'store_troop_gold :l43 trp_player', 'assign reg2 :l43', slot_get(':l44', 'lock'),
-            'try_begin', f'eq :l44 {LOCK_HORSE}', *text('title1', 500, 705, sz=1100),
-            ELSE, f'eq :l44 {LOCK_FOOD}', *text('title2', 500, 705, sz=1100),
-            ELSE, f'eq :l44 {LOCK_ARMS}', *text('title3', 500, 705, sz=1100),
-            slot_get(':l46', 'cap'), 'try_begin', 'gt :l46 0', 'assign reg3 :l46', *text('cap3', 560, 618, flags=0, sz=800), 'end_try',
-            ELSE, *text('title', 500, 705, sz=1100), 'end_try',
-            slot_get(':l45', 'disc'), 'try_begin', 'gt :l45 0', 'assign reg3 :l45', *text('disc', 560, 612, flags=0, sz=800, color=OK_COLOR), 'end_try',
+            'store_troop_gold :l43 trp_player', slot_get(':l44', 'lock'),
+            # 제목은 상점 이름만, 왼쪽 위에 아이콘. 소지금은 오른쪽 패널 맨 위 줄(DSN-24)
+            'try_begin', f'eq :l44 {LOCK_HORSE}', *icon(TITLE_ICONS[LOCK_HORSE], *TITLE_ICON), *text('title1', 500, 705, sz=1100),
+            ELSE, f'eq :l44 {LOCK_FOOD}', *icon(TITLE_ICONS[LOCK_FOOD], *TITLE_ICON), *text('title2', 500, 705, sz=1100),
+            ELSE, f'eq :l44 {LOCK_ARMS}', *icon(TITLE_ICONS[LOCK_ARMS], *TITLE_ICON), *text('title3', 500, 705, sz=1100),
+            slot_get(':l46', 'cap'), 'try_begin', 'gt :l46 0', 'assign reg3 :l46', *text('cap3', 650, INFO_Y, flags=0, sz=800), 'end_try',
+            ELSE, *icon(TITLE_ICONS[0], *TITLE_ICON), *text('title', 500, 705, sz=1100), 'end_try',
+            'assign reg8 :l43', 'assign reg12 0', *text('after', PANEL_X, GOLD_Y, sz=900),
+            slot_get(':l45', 'disc'), 'try_begin', 'gt :l45 0', 'assign reg3 :l45', *text('disc', 650, INFO_Y, flags=0, sz=800, color=OK_COLOR), 'end_try',
             # 지불(진입 인자 funds = 1일 때만)
             s('troop_set_slot', T, OV['pay'], -1), slot_get(':l47', 'funds'),
             'try_begin', 'eq :l47 1', slot_get(':l48', 'pay'), 'call_script uis_balance :l48', 'assign reg3 reg0',
-            'try_begin', 'eq :l48 1', *text('pay1', 700, 618, flags=0, sz=800), ELSE, *text('pay0', 700, 618, flags=0, sz=800), 'end_try',
-            *button('paybtn', 'pay', PANEL_X, 564), 'end_try',
+            'try_begin', 'eq :l48 1', *text('pay1', 770, INFO_Y, flags=0, sz=800), ELSE, *text('pay0', 770, INFO_Y, flags=0, sz=800), 'end_try',
+            *button('paybtn', 'pay', PANEL_X, PAY_BTN_Y), 'end_try',
             # 분류(진입 인자로 고정이면 글자만)·범위
             'try_begin', f'eq :l44 {LOCK_HORSE}',
             slot_get(':l46', 'cap'), 'try_begin', 'gt :l46 0', 'assign reg3 :l46', *text('lock1c', 40, 655, flags=0), ELSE, *text('lock1', 40, 655, flags=0), 'end_try', s('troop_set_slot', T, OV['cat'], -1),
@@ -399,12 +415,13 @@ def build(src, out):
     load += [f'overlay_add_item reg1 qstr_uis_scope{j}' for j in range(len(SCOPES))]
     load += [slot_get(':l2', 'uniq'), 'overlay_set_val reg1 :l2',
              # 검색
-             *text('search_hint', 40, 612, flags=0, sz=750),
-             'create_simple_text_box_overlay reg1', keep('box'), *place('reg1', 40, 568),
+             # 검색 줄: 이름 검색 라벨 + 입력칸 + 이름 찾기 + 검색 지우기
+             *text('search_hint', SEARCH_LABEL_X, SEARCH_Y + 9, flags=0, sz=900),
+             'create_simple_text_box_overlay reg1', keep('box'), *place('reg1', SEARCH_BOX_X, SEARCH_Y + 4),
              'str_clear 9', *load_query, 'overlay_set_text reg1 9',
-             *button('find', 'find', 380, 562), *button('clear', 'clear', 545, 562)]
+             *sbutton('find', 'find', FIND_BTN[0], SEARCH_Y, *FIND_BTN[1:]), *sbutton('clear', 'clear', CLEAR_BTN[0], SEARCH_Y, *CLEAR_BTN[1:])]
     # 아이템 칸 격자
-    load += ['try_begin', 'eq :l40 0', *text('none', 330, 300),
+    load += ['try_begin', 'eq :l40 0', *text('none', 330, 342),
              ELSE, *load_query,
              slot_get(':l5', 'page'), f'store_mul :l6 :l5 {PER}', f'store_add :l7 :l6 {PER}',
              slot_get(':l15', 'sel'),
@@ -441,19 +458,19 @@ def build(src, out):
              'try_begin', 'gt :l30 0', 'val_sub :l30 1',
              slot_get(':l39', 'imod'), 'str_store_item_name 1 :l30', *prefix(':l39'),
              *text('name', PANEL_X, 530, sz=1000, color=SEL_COLOR),
-             'create_mesh_overlay_with_item_id reg1 :l30', *size('reg1', 1200), *place('reg1', PANEL_X, 455), keep('bigicon'),
+             'create_mesh_overlay_with_item_id reg1 :l30', *size('reg1', BIG_ICON_SIZE), *place('reg1', PANEL_X, BIG_ICON_Y), keep('bigicon'),
              'call_script uis_price :l30 :l39', 'assign :l35 reg0', 'item_get_type :l31 :l30', 'str_store_string 2 qstr_uis_type0']
     for j in range(1, len(TYPE_NAMES)):
         load += ['try_begin', f'eq :l31 {j}', f'str_store_string 2 qstr_uis_type{j}', 'end_try']
     load += [slot_get(':l32', 'qty'), 'val_max :l32 1', 'assign reg6 :l35',
-             *text('kind', PANEL_X, 388, sz=900),
+             *text('kind', PANEL_X, KIND_Y, sz=900),
              # 강화 콤보: 기본 + 이 아이템이 허용하는 접두사(item_has_modifier) + 장비 유형의 강화 단계 전부(IM.STAGES), 가격 배율 낮은 것부터
              'create_combo_label_overlay reg1', keep('imodbox'), *place('reg1', PANEL_X, 350), 'assign :l36 0', 'assign :l38 0',
              *[x for i in IM.SHOP_ORDER for x in (
                  ['try_begin'] + stage_ops(i, ':l30', ':l31', ':l49') +
                  [f'overlay_add_item reg1 qstr_uis_im{i}', f'store_add :l37 :l36 {IMAP}', s('troop_set_slot', T, ':l37', i),
                   'try_begin', f'eq :l39 {i}', 'assign :l38 :l36', 'end_try', 'val_add :l36 1', 'end_try'])],
-             'overlay_set_val reg1 :l38', *text('ench_hint', PANEL_X, 322, sz=700),
+             'overlay_set_val reg1 :l38', *text('ench_hint', PANEL_X, 318, sz=700),
              *text('unit', PANEL_X, 296, sz=900),
              *text('qty', PANEL_X - 60, 264, sz=900), f'create_number_box_overlay reg1 1 {QTY_MAX + 1}', keep('qtybox'),
              *place('reg1', PANEL_X + 10, 259), 'overlay_set_val reg1 :l32',
