@@ -78,9 +78,14 @@ class Kit:
     def card(self, x, y, w, h):
         return [*self.plate(x, y, w, h), *self.rule(x, y, w), *self.rule(x, y + h - 2, w)]
 
-    def frame(self, ic, x=54):
-        """제목 아래 선, 하단 바(버튼 줄 y 24 안팎), 왼쪽 위 제목 아이콘."""
-        return [*self.rule(50, 678, 900), *self.plate(36, 14, 928, 60, 0x2C2418, 0x70), *self.icon(ic, x, 682, 38)]
+    def frame(self, ic, x=54, bar=True):
+        """제목 아래 선, 하단 바(버튼 줄 y 24 안팎), 왼쪽 위 제목 아이콘.
+        확인·입력 상태가 있는 화면은 bar=False로 부르고, 하단 바에 버튼이 있는 상태에서만 bar()를 따로 그린다(DSN-42)."""
+        return [*self.rule(50, 678, 900), *(self.bar() if bar else []), *self.icon(ic, x, 682, 38)]
+
+    def bar(self):
+        """하단 바 띠."""
+        return self.plate(36, 14, 928, 60, 0x2C2418, 0x70)
 
     def icon(self, name, x, y, h=40, c=INK):
         """아이콘(wbmerge/ui_icons.py NAMES). 왼쪽 아래 (x, y), 높이 h, 너비 h x 0.7. 메시가 없으면 그리지 않는다."""

@@ -51,8 +51,8 @@ def build_workshop(o, c, prsnt):
         *[op('troop_set_slot', D, WS_OV + i, -1) for i in range(WS_KEYS)],
         op('troop_set_slot', D, UI_WS_STATS_OV, -1), op('troop_set_slot', D, UI_WS_PREVIEW_OV, -1),
         op('troop_get_slot', L(45), D, WS_DIALOG),
-        *k.frame('workshop'),
-        op('try_begin'), op('eq', L(45), 0),
+        *k.frame('workshop', bar=False),
+        op('try_begin'), op('eq', L(45), 0), *k.bar(),      # 확인창에서는 하단 바 띠를 만들지 않는다(DSN-42)
         *k.rule(40, 456, 920), *k.card(56, 378, 888, 72), *k.rule(476, 166, 2, 206), *k.rule(40, 156, 920),
         op('try_end'),
         op('create_text_overlay', L(9), q['ws_title'], 16), *place(L(9), 500, 692), *k.size(1200),
@@ -575,7 +575,11 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('troop_get_slot', L(0), D, UI_DIALOG), op('troop_get_slot', L(1), D, UI_S10_TREE),
         op('store_add', reg(1), L(1), 1), op('store_add', L(6), L(1), 1),
         *tree_name(5, L(1)),
-        *k.frame('tree'),
+        *k.frame('tree', bar=False),
+        # 하단 바 띠: 보통 상태와, 복제 입력에서 쪽 버튼이 있을 때(트리가 한 쪽을 넘을 때)만 만든다(DSN-42).
+        op('try_begin'), op('eq', L(0), 0), *k.bar(),
+        op('else_try'), op('eq', L(0), D_CLONE), op('troop_get_slot', L(45), D, S_TREES), op('gt', L(45), TREE_ROWS), *k.bar(),
+        op('try_end'),
         op('try_begin'), op('eq', L(0), D_RESET),     # 확인창: 배경 버튼을 만들지 않아 눌릴 수 없다.
         *count_nodes(reg(2), L(6)),
         *text('s10_confirm_title', 500, 580, 1150), *text('s10_confirm', 500, 440, 950),
@@ -760,12 +764,13 @@ def build_editor(o, c, editor_id, trees_id, workshop_id, check_id=0):
         op('troop_get_slot', L(2), D, UI_E_MODE), op('troop_get_slot', L(3), D, UI_E_PAGE),
         op('troop_get_slot', L(4), D, UI_E_DIRTY), op('store_add', L(5), L(0), 1),
         op('store_sub', L(21), L(1), 1),
-        *k.frame('edit'),
+        *k.frame('edit', bar=False),
+        op('try_begin'), (lt, L(2), E_REMOVE), *k.bar(), op('try_end'),      # 확인창(제거·시작 지정·나가기)에서는 하단 바 띠를 만들지 않는다(DSN-42)
         op('try_begin'), op('eq', L(2), E_NORMAL),
         *k.rule(40, 616, 920), *k.rule(306, 92, 2, 518), *k.rule(742, 92, 2, 518),
         *k.card(754, 468, 206, 142), *k.rule(760, 190, 194),
         *k.icon('add', 754, 392, 32), *k.icon('link', 754, 348, 32), *k.icon('unlink', 754, 304, 32),
-        *k.icon('root', 754, 260, 32), *k.icon('edit', 754, 216, 32), *k.icon('remove', 754, 132, 32),
+        *k.icon('root', 754, 260, 32), *k.icon('workshop', 754, 216, 32), *k.icon('remove', 754, 132, 32),      # 병종 편집 버튼의 아이콘은 066·067·069와 같은 모루(DSN-55)
         op('try_begin'), op('gt', L(1), 0), *k.card(378, 376, 292, 74), op('try_end'),
         op('else_try'), (lt, L(2), E_REMOVE),
         *k.rule(306, 92, 2, 578),
@@ -1332,8 +1337,8 @@ def build_stats(o, c, stats_id, workshop_id):
         op('troop_get_slot', L(0), D, UI_S_TROOP), op('troop_get_slot', L(1), D, UI_S_TAB),
         op('troop_get_slot', L(2), D, UI_S_DIRTY), op('troop_get_slot', L(3), D, UI_S_MODE),
         op('store_sub', L(4), L(0), 1), op('val_add', L(4), c['pool']), op('str_store_troop_name', 1, L(4)),
-        *k.frame('stats'),
-        op('try_begin'), op('eq', L(3), 0),
+        *k.frame('stats', bar=False),
+        op('try_begin'), op('eq', L(3), 0), *k.bar(),      # 나가기 확인에서는 하단 바 띠를 만들지 않는다(DSN-42)
         *k.rule(40, 606, 920), *k.card(140, 190, 720, 400),
         *[x for t in range(len(STAT_TABS)) for x in (
             op('try_begin'), op('eq', L(1), t), *k.plate(185 + t * 210 - 78, 615, 156, 3, RED, 0xFF), op('try_end'))],
@@ -1453,8 +1458,8 @@ def build_recruit(o, c, recruit_id, main_id):
         op('party_get_free_companions_capacity', L(9), party),
         op('store_troop_gold', L(10), c['player']),
         op('party_get_num_companions', L(11), party),
-        *k.frame('recruit'),
-        op('try_begin'), op('eq', L(2), 0),
+        *k.frame('recruit', bar=False),
+        op('try_begin'), op('eq', L(2), 0), *k.bar(),      # 모집 확인에서는 하단 바 띠를 만들지 않는다(DSN-42)
         *k.rule(310, 92, 2, 578), *k.card(334, 496, 620, 156),
         *k.rule(334, 362, 620), *k.rule(334, 250, 620),
         *k.icon('recruit', 501, 133, 36),
@@ -1757,8 +1762,8 @@ def build_presets(o, c, preset_id, main_id):
         op('troop_get_slot', L(2), D, UI_P_MODE),
         op('store_add', L(3), tree_names, L(0)), op('str_store_troop_name', 5, L(3)),
         op('store_add', reg(1), L(1), 1),
-        *k.frame('preset'),
-        op('try_begin'), op('eq', L(2), 0),
+        *k.frame('preset', bar=False),
+        op('try_begin'), op('eq', L(2), 0), *k.bar(),      # 덮어쓰기·삭제 확인에서는 하단 바 띠를 만들지 않는다(DSN-42)
         *k.rule(310, 92, 2, 578), *k.rule(604, 92, 2, 578),
         *k.card(626, 488, 330, 128), *k.rule(642, 316, 298),
         *k.icon('save', 628, 416, 34), *k.icon('load', 628, 356, 34), *k.icon('cancel', 628, 250, 34),
@@ -1918,8 +1923,8 @@ def build_settings(o, c, settings_id, main_id):
         op('set_fixed_point_multiplier', 1000),
         *[op('troop_set_slot', D, SET_OV + i, -1) for i in range(SET_KEYS)],
         op('troop_get_slot', L(0), D, UI_SET_MODE),
-        *k.frame('settings'),
-        op('try_begin'), op('eq', L(0), 0),
+        *k.frame('settings', bar=False),
+        op('try_begin'), op('eq', L(0), 0), *k.bar(),      # 확인창에서는 하단 바 띠를 만들지 않는다(DSN-42)
         *k.card(140, 556, 720, 110),
         *k.rule(40, 428, 920), *k.rule(XF_NEW_X - 2, 188, 572),
         op('try_end'),
@@ -2201,8 +2206,8 @@ def build_equip_editor(o, c, eq_id, workshop_id):
             op('call_script', sid['pctf_selected']), op('assign', L(0), reg(0)), op('store_add', L(1), L(0), c['pool']),
             op('str_store_troop_name', 1, L(1)), *text('x_title', 500, 692, sz=1150),
             *k.icon('reset', 44, 27, 32), *button('x_default', XK_DEFAULT, *EQ_BTN['x_default'], DANGER),
-            *k.icon('cancel', 636, 27, 32), *button('x_cancel', XK_CANCEL, *EQ_BTN['x_cancel']),
-            *k.icon('save', 798, 27, 32), *button('x_apply', XK_APPLY, *EQ_BTN['x_apply']),
+            *k.icon('cancel', 798, 27, 32), *button('x_cancel', XK_CANCEL, *EQ_BTN['x_cancel']),      # 적용 | 취소(맨 오른쪽) 순서(DSN-57). 만드는 순서는 그대로
+            *k.icon('save', 636, 27, 32), *button('x_apply', XK_APPLY, *EQ_BTN['x_apply']),
             op('troop_get_slot', L(2), D, X_SLOT)]
     for ek, (x, y) in enumerate(SLOT_POS):
         load += [op('create_image_button_overlay', L(19), cell, cell), *size(L(19), EQ_SLOT_SIZE), *place(L(19), x, y),

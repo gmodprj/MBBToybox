@@ -2866,14 +2866,14 @@ def layout_tests(report=False):
             assert vm.pos[ov][0] == 500 and vm.pos[ov][1] >= 686 and vm.labels[ov][1] & 16, ('제목은 위쪽 가운데', vm.pos[ov])
             icons = [b for _, k, _, b in bx if k == 'icon' and b[2] >= 676]
             assert icons and icons[0][1] <= b[0], '제목 왼쪽에 아이콘'
-            row = [named(bx, n) for n in ('x_default', 'x_prev', 'x_next', 'x_cancel', 'x_apply')]
+            row = [named(bx, n) for n in ('x_default', 'x_prev', 'x_next', 'x_apply', 'x_cancel')]
             assert all(vm.pos[ov][1] == 24 for ov, _ in row), ('실행 버튼은 하단 줄', [vm.pos[ov] for ov, _ in row])
             xs = [b[0] for _, b in row]
-            assert xs == sorted(xs), '왼쪽부터 기본 장비로 | 이전 다음 | 취소 적용'
+            assert xs == sorted(xs), '왼쪽부터 기본 장비로 | 이전 다음 | 적용 취소(DSN-57)'
             page = named(bx, 'x_page')[1]
             assert row[1][1][1] <= page[0] and page[1] <= row[2][1][0], '쪽 표시는 이전과 다음 사이'
             apart([b for _, b in row] + [page] + [b for _, k, _, b in bx if k == 'icon' and b[3] <= 85])
-            assert vm.labels[row[4][0]][2] == '적용' and vm.labels[row[3][0]][2] == '취소'
+            assert vm.labels[row[3][0]][2] == '적용' and vm.labels[row[4][0]][2] == '취소'
             margins(vm, bx, ('x_default', 'x_prev', 'x_next', 'x_cancel', 'x_apply'))
         finally:
             cleanup()
@@ -3115,7 +3115,7 @@ def layout_tests(report=False):
     def t_words():
         Q = {k: v.replace('{!}', '') for k, v in C.QSTR.items()}
         assert not old_words(list(C.QSTR.values())), old_words(list(C.QSTR.values()))
-        want = dict(ws_title='병종 편집', s01_workshop='병종 편집', s10_open='병종 편집 열기', ws_close='뒤로', s_back='뒤로', e_back='뒤로',
+        want = dict(ws_title='병종 편집', s01_workshop='병종 편집', s10_open='병종 편집', ws_close='뒤로', s_back='뒤로', e_back='뒤로',
                     s01_camp='야영 메뉴로', set_title='병종 공방 설정', set_reset='병종 공방 전체 초기화', h_title='병종 공방 도움말',
                     e_check='검증', c_recheck='다시 검증', t_prev='이전', t_next='다음', x_prev='이전', x_next='다음', e_prev='이전', e_next='다음',
                     u_minus='-1', u_plus='+1', search_hint='이름 검색', x_clear='검색 지우기', ws_clear='검색 지우기')
@@ -3178,13 +3178,157 @@ def layout_tests(report=False):
         margins(vm, bx, ('set_reset',)); apart([b for _, k, _, b in bx if k in ('button', 'icon')])
         assert not in_zone(bx)
 
+    # ---- 수정 지시서 7: DSN-42(확인·입력 상태의 하단 바 띠), DSN-55·56(병종 편집 버튼), DSN-57(장비 편집 하단 순서)
+    class Named(dict):
+        """아이콘 이름마다 다른 메시 번호를 준다(어느 아이콘인지 보려고)."""
+        def __bool__(self):
+            return True
+
+        def get(self, k, d=None):
+            return tagged('mesh', 7000 + self.setdefault(k, len(self)))
+
+    def icon_left_of(vm, bx, ic, name):
+        """name 버튼의 바로 왼쪽 아이콘: (아이콘 이름, 상자)."""
+        btn = named(bx, name)[1]
+        left = [(ov, b) for ov, k, _, b in bx if k == 'icon' and b[1] <= btn[0] + 4 and b[2] < btn[3] and b[3] > btn[2]]
+        assert left, f'{name} 왼쪽 아이콘 없음'
+        ov, b = max(left, key=lambda t: t[1][1])
+        return {tagged('mesh', 7000 + v): k for k, v in ic.items()}[vm.meshes[ov]], b
+
+    def band(vm, bx):
+        return sum(k == 'plate' and (b[0], b[2], b[1] - b[0], b[3] - b[2]) == (36, 14, 928, 60) and vm.colors.get(ov) == [0x2C2418, 0x70]
+                   for ov, k, _, b in bx)
+
+    def t_confirm_band():
+        got, bad = {}, []
+
+        def see(name, vm, load, event, slot, mode, cancel, want=None, back=0):
+            """상태 mode로 그려 띠 수를 적고, 확인·입력 상태면 취소 버튼이 상태를 back으로 되돌리는지 본다."""
+            vm.slots[slot] = mode; bx = shot(vm, load, PLANE); got[name, mode] = band(vm, bx)
+            want = (0 if mode else 1) if want is None else want
+            if got[name, mode] != want:
+                bad.append((name, mode, got[name, mode]))
+            low = [n for _, k, n, b in bx if k == 'button' and b[3] <= 74]
+            assert bool(low) == bool(want), ('하단 바의 버튼과 띠가 함께 있거나 함께 없다', name, mode, low)
+            assert not in_zone(bx), (name, mode, in_zone(bx))
+            if mode and cancel is not None:
+                fire(vm, event, vm.slot(cancel)); assert vm.slot(slot) == back, ('취소', name, mode, vm.slot(slot))
+
+        vm, load, event = workshop()                    # 069 병종 편집: 붙여넣기·초기화 확인
+        for m in (0, 1, 2):
+            see('069', vm, load, event, C.WS_DIALOG, m, C.WS_OV + C.WK_CANCEL)
+        vm, ctx = machine()                             # 067 트리 관리: 초기화·비우기 확인, 이름 변경·복제 입력
+        _, _, load, event = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        for m in (0, C.D_RESET, C.D_RENAME, C.D_CLEAR, C.D_CLONE):
+            see('067', vm, load, event, C.UI_DIALOG, m, C.UI_SCREEN_OV + C.S10_CANCEL)
+        for _ in range(12):
+            vm.run('pctf_t_count', 1)
+        assert vm.slot(C.S_TREES) == 20                 # 트리가 8개를 넘으면 복제 입력의 하단 바에 쪽 버튼이 있다: 띠가 남는다
+        vm.slots[C.UI_DIALOG] = C.D_CLONE; bx = shot(vm, load, PLANE)
+        assert vm.slot(C.UI_SCREEN_OV + C.S10_PAGE) >= 0 and band(vm, bx) == 1, ('복제 입력의 쪽 버튼과 띠', band(vm, bx))
+        vm, ctx = machine()                             # 068 트리 편집기: 제거·시작 지정 확인, 나가기 3버튼. 고르기 상태(추가·연결·해제)는 하단 바에 쪽 표시가 있다
+        load, event = C.build_editor(vm.o, ctx, EDITOR, TREES, WS)
+        vm.run('pctf_e_open', 0); vm.slots[C.UI_E_NODE] = 1
+        for m in (C.E_NORMAL, C.E_ADD, C.E_CONNECT, C.E_DISCONNECT):
+            vm.slots[C.UI_E_MODE] = m; bx = shot(vm, load, PLANE); got['068', m] = band(vm, bx)
+            if got['068', m] != 1:
+                bad.append(('068', m, got['068', m]))
+        for m in (C.E_REMOVE, C.E_ROOT, C.E_LEAVE):
+            see('068', vm, load, event, C.UI_E_MODE, m, C.E_OV + C.K_CANCEL, back=C.E_NORMAL)
+        vm, ctx = machine()                             # 071~074 능력치: 나가기 3버튼
+        vm.run('pctf_s_open', 7)
+        load, event = C.build_stats(vm.o, ctx, STATS, WS)
+        for m in (0, 1):
+            see('072', vm, load, event, C.UI_S_MODE, m, C.S_OV + C.K_S_STAY)
+        vm, ctx = machine()                             # 078 모집 확인
+        load, event = C.build_recruit(vm.o, ctx, RECRUIT, MAIN)
+        for m in (0, 1):
+            see('078', vm, load, event, C.UI_R_MODE, m, C.R_OV + C.K_R_CANCEL)
+        vm, draw = presets()                            # 080 프리셋 덮어쓰기·삭제 확인
+        load, event = C.build_presets(vm.o, machine()[1], PRESET, MAIN)
+        for m in (0, 1, 2):
+            see('080', vm, load, event, C.UI_P_MODE, m, C.P_OV + C.K_P_CANCEL)
+        vm, ctx = machine({})                           # 081 설정 확인 5종
+        load, event = C.build_settings(vm.o, ctx, SETTINGS, MAIN)
+        for m in (0, C.SET_M_RESET, C.SET_M_LOAD, C.SET_M_SYNC, C.SET_M_SAVE, C.SET_M_DEL):
+            see('081', vm, load, event, C.UI_SET_MODE, m, C.SET_OV + C.K_SET_CANCEL)
+        assert not bad, (f'띠 수가 다른 상태 {len(bad)}개(화면, 상태, 띠 수)', bad)
+        assert len([1 for (_, m), n in got.items() if n == 0]) == 18, got      # 확인·입력 상태 18가지
+
+    def t_always_band():
+        """확인·입력 상태가 없는 화면은 띠가 늘 하나다(066·070·075·076·079·082)."""
+        vm, ctx = machine()
+        main_load = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))[0]
+        vm.stacks = [[5, 3, 0, 0], [POOL, 10, 2, 6]]
+        loads = {'066': main_load, '075': C.build_preview(vm.o, ctx, PREVIEW, WS)[0], '076': C.build_upgrade(vm.o, ctx, UP, MAIN)[0],
+                 '079': C.build_check(vm.o, ctx, CHECK, MAIN, EDITOR)[0], '082': C.build_help(vm.o, ctx, HELP, MAIN)[0]}
+        got = {name: band(vm, shot(vm, load, PLANE)) for name, load in loads.items()}
+        vm, load, event = equip()
+        got['070'] = band(vm, shot(vm, load, PLANE))
+        assert set(got.values()) == {1}, got
+        for name, load in loads.items():                # 제목 아래 선과 제목 아이콘은 그대로
+            bx = shot(vm, load, PLANE)
+            assert any(k == 'rule' and (b[0], b[2], b[1] - b[0]) == (50, 678, 900) for _, k, _, b in bx), name
+            assert any(k == 'icon' and b[2] == 682 for _, k, _, b in bx), name
+
+    def t_confirm_frame():
+        """확인 상태에서도 제목 아래 선과 제목 아이콘은 남고, 확인 글·버튼 자리는 그대로다."""
+        vm, load, event = workshop()
+        vm.slots[C.WS_DIALOG] = 1; bx = shot(vm, load, PLANE)
+        assert any(k == 'rule' and (b[0], b[2], b[1] - b[0]) == (50, 678, 900) for _, k, _, b in bx), '제목 아래 선'
+        assert any(k == 'icon' and (b[0], b[2]) == (54, 682) for _, k, _, b in bx), '제목 아이콘'
+        ok, cancel = vm.slot(C.WS_OV + C.WK_OK), vm.slot(C.WS_OV + C.WK_CANCEL)
+        assert vm.pos[ok] == (360, 250) and vm.pos[cancel] == (640, 250) and vm.labels[cancel][2] == '취소', (vm.pos[ok], vm.pos[cancel])
+        assert [n for _, k, n, _ in bx if k == 'button'] == ['ws_ok', 'e_cancel'], '확인 상태의 버튼은 실행·취소 둘'
+
+    def t_troop_icon():
+        vm, ctx = machine(); ctx['icons'] = ic = Named()
+        load, event = C.build_editor(vm.o, ctx, EDITOR, TREES, WS)
+        vm.run('pctf_e_open', 0); bx = shot(vm, load, PLANE)
+        name, b = icon_left_of(vm, bx, ic, 'e_troop')
+        assert name == 'workshop' and (b[0], b[2], b[3] - b[2]) == (754, 216, 32), ('068 병종 편집 버튼의 아이콘', name, b)
+        vm, ctx = machine(); ctx['icons'] = ic = Named()
+        main_load, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        assert icon_left_of(vm, shot(vm, main_load, PLANE), ic, 's01_workshop')[0] == 'workshop'
+        assert icon_left_of(vm, shot(vm, trees_load, PLANE), ic, 's10_open')[0] == 'workshop'
+
+    def t_troop_label():
+        vm, ctx = machine()
+        main_load, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        bx = shot(vm, trees_load, PLANE)
+        got = vm.labels[named(bx, 's10_open')[0]][2]
+        assert got == '병종 편집', got
+        assert vm.labels[named(bx, 's10_edit')[0]][2] == '트리 편집'
+        assert vm.labels[named(shot(vm, main_load, PLANE), 's01_workshop')[0]][2] == got, '066과 같은 이름'
+        vm.run('pctf_e_open', 0)
+        bx = shot(vm, C.build_editor(vm.o, ctx, EDITOR, TREES, WS)[0], PLANE)
+        assert vm.labels[named(bx, 'e_troop')[0]][2] == got, '068과 같은 이름'
+
+    def t_equip_order():
+        vm, ctx = machine(); ctx['icons'] = ic = Named()
+        load, run, event, hover = C.build_equip_editor(vm.o, ctx, EQ, WS)
+        vm.slots[C.WS_POOL] = 1
+        vm.run('pctf_apply_equipment', 0); vm.run('pctf_eq_begin', 0)
+        bx = shot(vm, load, PLANE)
+        apply_, cancel = named(bx, 'x_apply')[1], named(bx, 'x_cancel')[1]
+        assert cancel[0] > apply_[0], ('취소가 적용의 오른쪽', apply_, cancel)
+        low = [(b, n) for _, k, n, b in bx if k == 'button' and b[3] <= 74]
+        assert max(low)[1] == 'x_cancel', ('맨 오른쪽 버튼', max(low))
+        assert icon_left_of(vm, bx, ic, 'x_apply')[0] == 'save' and icon_left_of(vm, bx, ic, 'x_cancel')[0] == 'cancel', '아이콘도 함께 옮긴다'
+        assert vm.slot(C.XK + C.XK_APPLY) == named(bx, 'x_apply')[0] and vm.slot(C.XK + C.XK_CANCEL) == named(bx, 'x_cancel')[0]
+        assert [named(bx, n)[1] for n in ('x_default',)] == [(72.0, 228.0, 24, 62)], '기본 장비로는 그대로'
+        apart([b for _, k, _, b in bx if k in ('button', 'icon') and b[3] <= 85])
+
     checks = [('DSN-41 공통 용어', t_terms), ('DSN-40 용어', t_words), ('DSN-40 검색 줄', t_search_rows), ('DSN-40 길어진 버튼', t_long_buttons),
               ('DSN-23 장비 편집 구역', t_equip_zone), ('DSN-23 장비 편집 틀·하단 줄', t_equip_frame), ('DSN-23 쪽당 20', t_equip_page),
               ('DSN-18 강화 선택기와 구분선', t_equip_combo), ('DSN-23 검색 줄', t_equip_search), ('DSN-09 검증 센터', t_check_zone),
               ('DSN-09 설정 구역', t_settings_zone), ('DSN-12 설정 파일 버튼', t_settings_buttons), ('DSN-30 능력치', t_stats_zone),
               ('DSN-12 프리셋 버튼', t_preset_buttons), ('DSN-36 슬롯 문구', t_preset_slots), ('DSN-36 병종 목록 버튼', t_list_buttons),
               ('DSN-36 병종 편집 버튼', t_workshop_buttons), ('DSN-36 순번', t_workshop_count), ('DSN-36 도움말', t_help),
-              ('구역: 표에 없던 화면', t_other_zone)]
+              ('구역: 표에 없던 화면', t_other_zone),
+              ('DSN-42 확인·입력 상태의 하단 바 띠', t_confirm_band), ('DSN-42 그 밖의 화면은 띠 하나', t_always_band),
+              ('DSN-42 확인 상태의 선·아이콘·버튼', t_confirm_frame), ('DSN-55 병종 편집 아이콘', t_troop_icon),
+              ('DSN-56 병종 편집 버튼 이름', t_troop_label), ('DSN-57 장비 편집 적용·취소 순서', t_equip_order)]
     if not report:
         for _, fn in checks:
             fn()
