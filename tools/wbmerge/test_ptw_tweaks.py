@@ -643,7 +643,7 @@ def design(cat, keys, o1, No, Po):
         if s['cat'] not in cats:
             cats.append(s['cat'])
     hx = round(pt.LABEL_X - ps.TEXT_REAL * max(ps.text_w(pt.label(s), 850) for s in sets))
-    check([Q[o['args'][0]] for o in heads] == cats + ['최대값(빌드 설정)'] and all(o['x'] == hx == pt.head_x(sets) and o['color'] == pt.HEAD_COLOR == 0x600000 for o in heads),
+    check([Q[o['args'][0]] for o in heads] == cats + ['최대값 (빌드 설정)'] and all(o['x'] == hx == pt.head_x(sets) and o['color'] == pt.HEAD_COLOR == 0x600000 for o in heads),
           f'소제목 자리·색 {[(Q[o["args"][0]], o["x"], hex(o["color"])) for o in heads][:3]} 기대 x {hx}')
     first = {c: next(o['y'] for o, s in zip(labels, [s for c2 in cats for s in sets if s['cat'] == c2]) if s['cat'] == c) for c in cats}      # 화면은 묶음 순서로 그린다
     check(all(o['y'] - pt.HEAD_DY - pt.ROW_H == first[Q[o['args'][0]]] for o in heads[:-1]), '소제목은 그 묶음 첫 항목의 바로 윗줄')
@@ -651,6 +651,11 @@ def design(cat, keys, o1, No, Po):
     check(all(o['x'] >= 20 and o['x'] + 0.82 * ps.text_w(Q[o['args'][0]], 800) <= aw for o in infos) and all(o['x'] + 0.82 * ps.text_w(Q[o['args'][0]], 1000) <= aw for o in heads),
           f'안내 줄이 영역 너비 안 {[(o["x"], round(0.82 * ps.text_w(Q[o["args"][0]], 800))) for o in infos]}')
     # (사)(아) 문구
+    # 수정 지시서 7 DSN-61: 아래 안내 문단에 Battle Size가 없고(게임의 한국어 옵션 이름은 전투 규모), 여는 괄호 앞은 모두 띄운다
+    para = [Q['qstr_ptw_info_head']] + [Q[f'qstr_ptw_info_{j}'] for j in range(4)]
+    glued = [t for t in para if any(ch == '(' and i_ and t[i_ - 1] != ' ' for i_, ch in enumerate(t))]
+    check(not [t for t in para if 'Battle Size' in t] and not glued and para[0] == '최대값 (빌드 설정)' and para[3] == '한 번에 투입하는 병사 수는 게임 옵션의 전투 규모에서 바꿉니다 (WSE2에서 9100까지)'
+          and 'tweaks.json의 build' in para[4], f'DSN-61 안내 문단 {para[0]} / {para[3]} / 괄호 앞을 붙인 줄 {glued}')
     check(Q['qstr_ptw_note'] == '기본값은 원본 게임과 같은 동작입니다.' and not [k for k, v in Q.items() if '저장 0' in v], f"안내 문구 {Q['qstr_ptw_note']}")
     lab = {k: Q[f'qstr_ptw_{k}'] for k in keys}
     bad = [v for k, v in lab.items() if v.count('(') != 1 or v.count(')') != 1 or f'원본 {cat[k]["default"]}' in v.replace(f'기본 {cat[k]["default"]}', '')]
@@ -679,7 +684,8 @@ def design(cat, keys, o1, No, Po):
     hs = {o['args'][0]: o for o in screen(parse_block(hook.split(), 1)[0], N) if o['op'] == 'create_game_button_overlay'}
     b = hs['qstr_ptw_open']; bw, bh = b['size'] or (0, 0)
     need = sum(17 if ord(c) > 127 else 12 if c == ' ' else 10 for c in Q['qstr_ptw_open']) * bh / 38      # 버튼 글자 폭(높이 38에서 한글 17, 빈칸 12, 나머지 10)
-    check(bh == 41 and (0.78 * bw - need) / 2 >= 10, f'Pendor Tweaks 버튼 {bw} x {bh}: 글자 여백 {(0.78 * bw - need) / 2:.1f}(10 이상이어야 글자가 줄지 않는다)')
+    # 수정 지시서 7 DSN-59: 폭 250 이상, 글 좌우 여백 12 이상(앞 폭 216, 여백 기준 10)
+    check(bh == 41 and bw >= 250 and (0.78 * bw - need) / 2 >= 12, f'Pendor Tweaks 버튼 {bw} x {bh}: 글자 여백 {(0.78 * bw - need) / 2:.1f}(DSN-59: 폭 250 이상, 여백 12 이상)')
     spans = {'ptw': (b['x'] - bw / 2, b['x'] + bw / 2, b['y'], b['y'] + bh)}
     for k, o in hs.items():
         if k != 'qstr_ptw_open' and o['size'] is None and o['y'] is not None and o['y'] < 100:

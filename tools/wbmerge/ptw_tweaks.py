@@ -50,8 +50,9 @@ TAG = dict(reg=1, var=2, str=3, local=17, mesh=20, prsnt=21, qstr=22, script=13)
 TF_CENTER, TF_LEFT, TF_RIGHT, TF_SCROLL = 16, 0, 8, 8192
 ROW_H, HEAD_H = 34, 34           # 줄 간격은 하나로(최종 검수 DSN-27: 스크롤 영역 높이 = 줄 간격의 정수 배)
 # 모드 옵션(089)의 버튼: 'pandol 기능'(200, 24)·'완료'(500, 24)는 크기를 정하지 않은 게임 버튼(138 x 41, y 22~63).
-# 'Pendor Tweaks'는 그 폭에서 글자가 줄어들므로(캡처 089) 높이는 같게 두고 폭만 넓힌다: [692, 908] x [22, 63]
-BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H = 800, 22, 216, 41
+# 'Pendor Tweaks'는 그 폭에서 글자가 줄어들므로(캡처 089) 높이는 같게 두고 폭만 넓힌다: [675, 925] x [22, 63]
+# 수정 지시서 7 DSN-59: 폭 216에서는 P와 s가 버튼 안쪽 테두리에 닿아 250으로 넓혔다(글 좌우 여백 13.0 -> 26.3. 완료 버튼 431~569, 화면 오른쪽 끝과 겹치지 않는다)
+BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H = 800, 22, 250, 41
 TITLE_POS, TITLE_ICON = (500, 690), 'settings'
 VIEW_ROWS = 13
 AREA = (50, 198, 900, ROW_H * VIEW_ROWS)       # 스크롤 영역 왼쪽 아래 x·y, 너비, 높이(442 = 34 x 13). 위 끝 640, 아래 끝 198(알림 구역 y 85~190 위)
@@ -376,9 +377,9 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     texts += [(f'ptw_{s["key"]}', '{!}' + label(s)) for s in sets]
     info = [f'스킬 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 스킬 레벨에 따라 60 + 40 x 레벨',
             f'스킬 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
-            '전투 규모(한 번에 투입하는 병사 수)는 게임 옵션의 Battle Size에서 바꿉니다(WSE2에서 9100까지)',
+            '한 번에 투입하는 병사 수는 게임 옵션의 전투 규모에서 바꿉니다 (WSE2에서 9100까지)',      # 수정 지시서 7 DSN-61: 게임의 한국어 옵션 이름(ui_battle_size), 괄호 앞은 띄운다
             '스킬 최대 레벨과 필요 속성은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
-    texts += [('ptw_info_head', '{!}최대값(빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
+    texts += [('ptw_info_head', '{!}최대값 (빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
     bad = [t for _, t in texts if not font_ok(t)]
     if bad:
         raise PortError(f'글꼴에 없는 문자: {bad}')
