@@ -74,10 +74,15 @@ PRICE_SIZE, PRICE_DY = 600, 3
 PRICE_COLOR, SEL_PRICE = 0xFFE8DCC0, 0xFFFFD040
 SEL_COLOR, OK_COLOR, ERR_COLOR = 0xFFB01010, 0xFF187818, 0xFFB01010
 PANEL_X = 820
-# 머리 영역(DSN-24): 제목 y 705, 분류·범위 줄 y 650, 검색 줄 y 605(라벨 + 입력칸 + 이름 찾기 + 검색 지우기), 격자 위 끝 593
-SEARCH_Y, SEARCH_LABEL_X, SEARCH_BOX_X = 605, 40, 124
+# 머리 영역(DSN-24): 제목 y 705, 분류·범위 줄, 검색 줄(라벨 + 입력칸 + 이름 찾기 + 검색 지우기), 격자 위 끝 593
+# 수정 지시서 7 DSN-58: 공통 틀(oso_ui.frame과 같은 값)의 제목 아래 선(y 678~680)과 하단 바 띠(y 14~74)를 깔고, 그 사이를 다시 나눈다.
+#   분류·범위 줄 y 650 -> 635(콤보 위 끝 672, 선과 6. 아래 끝 638), 검색 줄 y 605 -> 598(버튼 598~634: 콤보와 4, 격자 위 끝 593과 5),
+#   하단 버튼(이전·다음·닫기) y 42 -> 24, 쪽 표시 y 52 -> 34. 격자(7 x 5, 아래 끝 191)와 칸·아이콘 크기는 그대로다
+RULE, FOOT = (50, 678, 900, 2, 0x5A4630, 0x90), (36, 14, 928, 60, 0x2C2418, 0x70)      # 제목 아래 선, 하단 바 띠: 왼쪽 아래 x·y, 너비, 높이, 색, 불투명도
+HEAD_Y, FOOT_Y = 635, 24                                    # 분류·범위 콤보의 y(라벨은 + 5), 하단 버튼의 y(쪽 표시는 + 10)
+SEARCH_Y, SEARCH_LABEL_X, SEARCH_BOX_X = 598, 40, 124
 FIND_BTN, CLEAR_BTN = (398, 124, 36), (544, 144, 36)        # 버튼 가운데 x, 너비, 높이(PCTF 검색 줄과 같은 크기)
-GOLD_Y, INFO_Y, PAY_BTN_Y = 626, 606, 560                   # 오른쪽 패널 맨 위: 소지금 줄, 할인·값 상한·지불 줄, 지불 바꾸기 버튼
+GOLD_Y, INFO_Y, PAY_BTN_Y = 614, 598, 557                   # 오른쪽 패널 맨 위: 소지금 줄, 할인·값 상한·지불 줄, 지불 바꾸기 버튼(DSN-58: 범위 콤보가 15 내려와 626·606·560에서 옮겼다. 사이 틈 6~7)
 BIG_ICON_Y, BIG_ICON_SIZE, KIND_Y = 466, 1200, 388          # 큰 아이템 그림(가운데 기준, 크기 1000 = 약 82)과 '종류:' 줄: 그림 아래 끝 417, 글자 위 끝 405(DSN-17)
 TITLE_ICON = (54, 682, 38)                                  # 제목 아이콘: 공통 틀의 자리(왼쪽 위, oso_ui.frame과 같다)
 TITLE_ICONS = {0: 'finance', LOCK_HORSE: 'stable', LOCK_FOOD: 'supply', LOCK_ARMS: 'armory'}      # 잠금별 아이콘(OSO 시설 버튼과 같은 그림)
@@ -371,6 +376,9 @@ def build(src, out):
         m = mesh.get(f'mesh_ic_{name}')
         return [] if m is None else [f'create_mesh_overlay reg1 {MESH_TAG | m}', f'overlay_set_color reg1 {ICON_INK}', *size('reg1', h * 10), *place('reg1', x, y)]
     cell_mesh, plane = MESH_TAG | mesh['mesh_inv_slot'], MESH_TAG | mesh['mesh_white_plane']
+    def plate(x, y, w, h, color, alpha):      # 공통 틀의 판(흰 판: 크기 1.0 = 20단위). 글자·버튼보다 먼저 만든다(DSN-58)
+        return [f'create_mesh_overlay reg1 {plane}', f'overlay_set_color reg1 {color}', f'overlay_set_alpha reg1 {alpha}',
+                f'position_set_x 2 {w * 50}', f'position_set_y 2 {h * 50}', 'overlay_set_size reg1 2', *place('reg1', x, y)]
     # 선택 칸: 옅은 금색 바탕 + 금색 테두리 4줄(칸 왼쪽 아래 :l16, :l17 기준)
     def plane_at(dx, dy, w, h, color, alpha=None):
         return [f'create_mesh_overlay reg1 {plane}', f'overlay_set_color reg1 {color}'] + \
@@ -384,6 +392,7 @@ def build(src, out):
             'call_script uis_init', 'call_script uis_count', 'assign :l40 reg0',
             slot_get(':l1', 'page'), 'store_add :l41 :l1 1', f'store_add :l42 :l40 {PER - 1}', f'val_div :l42 {PER}', 'val_max :l42 1',
             'store_troop_gold :l43 trp_player', slot_get(':l44', 'lock'),
+            *plate(*RULE), *plate(*FOOT),      # 수정 지시서 7 DSN-58: 제목 아래 선, 하단 바 띠
             # 제목은 상점 이름만, 왼쪽 위에 아이콘. 소지금은 오른쪽 패널 맨 위 줄(DSN-24)
             'try_begin', f'eq :l44 {LOCK_HORSE}', *icon(TITLE_ICONS[LOCK_HORSE], *TITLE_ICON), *text('title1', 500, 705, sz=1100),
             ELSE, f'eq :l44 {LOCK_FOOD}', *icon(TITLE_ICONS[LOCK_FOOD], *TITLE_ICON), *text('title2', 500, 705, sz=1100),
@@ -399,19 +408,19 @@ def build(src, out):
             *button('paybtn', 'pay', PANEL_X, PAY_BTN_Y), 'end_try',
             # 분류(진입 인자로 고정이면 글자만)·범위
             'try_begin', f'eq :l44 {LOCK_HORSE}',
-            slot_get(':l46', 'cap'), 'try_begin', 'gt :l46 0', 'assign reg3 :l46', *text('lock1c', 40, 655, flags=0), ELSE, *text('lock1', 40, 655, flags=0), 'end_try', s('troop_set_slot', T, OV['cat'], -1),
-            ELSE, f'eq :l44 {LOCK_FOOD}', *text('lock2', 40, 655, flags=0), s('troop_set_slot', T, OV['cat'], -1),
+            slot_get(':l46', 'cap'), 'try_begin', 'gt :l46 0', 'assign reg3 :l46', *text('lock1c', 40, HEAD_Y + 5, flags=0), ELSE, *text('lock1', 40, HEAD_Y + 5, flags=0), 'end_try', s('troop_set_slot', T, OV['cat'], -1),
+            ELSE, f'eq :l44 {LOCK_FOOD}', *text('lock2', 40, HEAD_Y + 5, flags=0), s('troop_set_slot', T, OV['cat'], -1),
             # 무기고: 무기·방어구가 있을 수 있는 분류만(ARMS_CATS). 슬롯의 분류 번호를 콤보 순번으로 바꿔 보여 준다(표에 없으면 0번 = 전체)
             ELSE, f'eq :l44 {LOCK_ARMS}',
-            *text('cat_label', 40, 655, flags=0), 'create_combo_label_overlay reg1', keep('cat'), *place('reg1', 300, 650),
+            *text('cat_label', 40, HEAD_Y + 5, flags=0), 'create_combo_label_overlay reg1', keep('cat'), *place('reg1', 300, HEAD_Y),
             *[f'overlay_add_item reg1 qstr_uis_cat{j}' for j in ARMS_CATS],
             slot_get(':l2', 'cat'), 'assign :l50 0', *[x for k, j in enumerate(ARMS_CATS) for x in ('try_begin', f'eq :l2 {j}', f'assign :l50 {k}', 'end_try')],
             'overlay_set_val reg1 :l50',
             ELSE,
-            *text('cat_label', 40, 655, flags=0), 'create_combo_label_overlay reg1', keep('cat'), *place('reg1', 300, 650)]
+            *text('cat_label', 40, HEAD_Y + 5, flags=0), 'create_combo_label_overlay reg1', keep('cat'), *place('reg1', 300, HEAD_Y)]
     load += [f'overlay_add_item reg1 qstr_uis_cat{j}' for j in range(len(CATS))]
     load += [slot_get(':l2', 'cat'), 'overlay_set_val reg1 :l2', 'end_try',
-             *text('scope_label', 560, 655, flags=0), 'create_combo_label_overlay reg1', keep('uniq'), *place('reg1', 800, 650)]
+             *text('scope_label', 560, HEAD_Y + 5, flags=0), 'create_combo_label_overlay reg1', keep('uniq'), *place('reg1', 800, HEAD_Y)]
     load += [f'overlay_add_item reg1 qstr_uis_scope{j}' for j in range(len(SCOPES))]
     load += [slot_get(':l2', 'uniq'), 'overlay_set_val reg1 :l2',
              # 검색
@@ -450,9 +459,9 @@ def build(src, out):
              'val_add :l0 1', 'end_try', 'end_try',
              'end_try', slot_set('cells', ':l12'),
              # 쪽 이동
-             'try_begin', 'gt :l41 1', *button('prev', 'prev', 110, 42), ELSE, s('troop_set_slot', T, OV['prev'], -1), 'end_try',
-             'assign reg3 :l40', 'assign reg4 :l41', 'assign reg5 :l42', *text('page', 330, 52, sz=850),
-             'try_begin', '!ge :l41 :l42', *button('next', 'next', 550, 42), ELSE, s('troop_set_slot', T, OV['next'], -1), 'end_try']
+             'try_begin', 'gt :l41 1', *button('prev', 'prev', 110, FOOT_Y), ELSE, s('troop_set_slot', T, OV['prev'], -1), 'end_try',
+             'assign reg3 :l40', 'assign reg4 :l41', 'assign reg5 :l42', *text('page', 330, FOOT_Y + 10, sz=850),
+             'try_begin', '!ge :l41 :l42', *button('next', 'next', 550, FOOT_Y), ELSE, s('troop_set_slot', T, OV['next'], -1), 'end_try']
     # 오른쪽: 선택 아이템
     load += [slot_get(':l30', 'sel'), *[s('troop_set_slot', T, OV[k], -1) for k in ('buy', 'qtybox', 'bigicon', 'imodbox')],
              'try_begin', 'gt :l30 0', 'val_sub :l30 1',
@@ -486,7 +495,7 @@ def build(src, out):
              ELSE, f'eq :l33 {RES_GOLD}', s('troop_slot_eq', T, SLOT['pay'], 1), *text('no_funds', PANEL_X, 100, sz=850, color=ERR_COLOR),
              ELSE, f'eq :l33 {RES_GOLD}', *text('no_gold', PANEL_X, 100, sz=850, color=ERR_COLOR),
              ELSE, f'eq :l33 {RES_SPACE}', *text('no_space', PANEL_X, 100, sz=850, color=ERR_COLOR), 'end_try',
-             *button('close', 'close', PANEL_X, 42)]
+             *button('close', 'close', PANEL_X, FOOT_Y)]
     close = [slot_set('res', 0), 'close_item_details', 'presentation_set_duration 0']      # 닫을 때 결과 문구를 지운다(최종 검수 UIS-C01)
     reload_ = ['close_item_details', f'start_presentation {PRSNT}']
     run = ['try_begin', 'key_clicked 1'] + close + ['end_try']
