@@ -2099,6 +2099,10 @@ def vm_p11_tests(out, cfg):
     check((rs(0, O.F_STATE), rs(1, O.F_STATE)) == (O.ST_WAIT, O.ST_UNPAID), '낼 수 있는 만큼만 풀림')
     setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.pos[q] = 130; vm.day = 14; vm.ops(daily); check(rs(0, O.F_STATE) == O.ST_REFILL, '오는 길에 다음 정산을 내면 보충 복귀')
     setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.parties[q]['active'] = False; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_UNPAID, '부르던 중 전멸은 운영비 대기')
+    # 최종 검수 OSO-C02: 운영비 비율이 0이라 낼 것이 없어도 부르던 순찰대는 정산에서 바로 보충 복귀로 풀린다
+    setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.pos[q] = 130; vm.s('oso_c_op_upkeep', 0); vm.run('oso_op_cost'); c0_ = vm.regs[0]; f0_ = vm.g('oso_funds'); vm.run('oso_upkeep'); u0_ = vm.regs[0]
+    vm.day = 14; vm.ops(daily)
+    check(c0_ == 0 and rs(0, O.F_STATE) == O.ST_REFILL and vm.g('oso_funds') == f0_ - u0_, f'OSO-C02: 운영비 0이면 부르던 순찰대가 풀리지 않음(운영비 {c0_}, 상태 {rs(0, O.F_STATE)})')
     # 4-2. 인원 선택(교환 화면): 사본만, 실제 병력·주 부대 보존
     head = next(ops for f, w, ops in pa.walk(out) if f == 'menus' and w == 'menu_stronghold')
     R, L = (N['p'].index(x) for x in (O.RS_RIGHT, O.RS_LEFT)); sn = lambda: ({k: dict(x) for k, x in vm.members.items() if k not in (R, L)}, total())  # noqa: E731

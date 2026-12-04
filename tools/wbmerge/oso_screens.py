@@ -66,7 +66,7 @@ def cfg_presentation(P, mesh, text, place, keep):
 
 
 def p4_presentation(cfg, mesh, text, place, keep):
-    """주둔군 화면: 인원/한도, 임금 안내(A36), 레벨 필터, 병종 목록(10줄 쪽 넘김), 정렬·교환 화면·본부로. 슬롯 350~375."""
+    """주둔군 화면: 인원/한도, 임금 안내(A36), 레벨 필터, 병종 목록(6줄 쪽 넘김), 정렬·교환 화면·본부로. 슬롯 350~375."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
     row, num, on_num = ui_ext(mesh, text, place, keep)
     U = GS_UI - UI_SLOT
@@ -323,7 +323,7 @@ def p8_presentation(cfg, mesh, text, place, keep):
 
 
 def p11_presentation(cfg, mesh, text, place, keep):
-    """기사단 순찰대 화면(오버레이 560~580): 지휘부·한도, 순찰대 3줄(고르기), 고른 순찰대 설정(인원·기사 비율·복귀 기준·반경·임무 4·기준 거점·추적 세력),
+    """기사단 순찰대 화면(오버레이 560~580): 지휘부·한도, 순찰대 칸 10개(고르기), 고른 순찰대 설정(복귀 기준·반경·임무 4·기준 거점·추적 세력),
     편성 / 복귀해 재편성 / 해산(확인 패널), 본부로."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
     row, num, on_num = ui_ext(mesh, text, place, keep)
@@ -497,7 +497,7 @@ def p9_presentation(cfg, mesh, text, place, keep):
 
 
 def p5_presentation(cfg, mesh, text, place, keep):
-    """시설 화면: 공사 상태·유지비, 시설 8줄(선택은 붉은 글씨), 선택 시설 상세(현재·다음 효과, 비용·기간·유지비, 선행 조건, 못 짓는 이유),
+    """시설 화면: 공사 상태·유지비, 시설 13줄(선택은 붉은 글씨), 선택 시설 상세(현재·다음 효과, 비용·기간·유지비, 선행 조건, 못 짓는 이유),
     건설·공사 취소(확인 패널)·본부로. 슬롯 380~399."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
     row, num, on_num = ui_ext(mesh, text, place, keep)
