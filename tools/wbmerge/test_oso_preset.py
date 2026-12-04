@@ -1,6 +1,6 @@
 """OSO_23 순찰대·군대 프리셋 시험(oso_preset.py). 16단계 생성 결과를 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_preset.py [15단계 출력(기본 build\\fa4\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_preset.py [15단계 출력(기본 build\\ps3\\base15)]
 
 1. 저장소: 공용 파일(osopreset) 쓰기·읽기 왕복, 종류별 키, 이름(정한 이름·자동 이름·지우기), 이 빌드에 없는 병종 빼기.
 2. 판정: 모집 범위(소속·지부 기사단의 기사·하사관, 원본 계열 레벨 10 이상, 귀족 신병), 줄 판정(주둔군·모집·일부·불가), 사용 불가, 치트.
@@ -139,6 +139,15 @@ def vm_tests(out):
     put(vm, P1, 0, [(pk, 10), (ps_, 5)]); vm.run('oso_op_defaults', 0); vm.run('oso_ps_apply_op', 0, 0); vm.run('oso_op_form', 0)
     q = vm.tslots.get((OPS, b + O.F_PARTY), 0)
     check(q > 0 and vm.members.get(q) == {ps_: 5, pk: 10} and not vm.members[sh].get(ps_), f'편성: 주둔군 + 모집 {vm.members.get(q)}')
+    # 최종 검수 OSO-C01: 보충 복귀한 프리셋 순찰대도 주둔군 몫(기사 3 + 하사관 2) + 모집 몫(기사 7 + 하사관 3)으로 다시 나간다
+    vm.members[q] = {pk: 3}; vm.companions[q] = 3; vm.members[sh] = {ps_: 2}; vm.companions[sh] = 2; vm.wounded = {}
+    vm.tslots[(OPS, b + O.F_STATE)] = O.ST_REFILL; f0 = vm.g('oso_funds'); w0 = vm.g('oso_wk_out'); vm.msgs = []; vm.removed = []
+    vm.run('oso_op_home', 0)
+    check(vm.tslots.get((OPS, b + O.F_PARTY)) == q and vm.tslots.get((OPS, b + O.F_STATE)) == O.ST_ACTIVE and not vm.removed, 'OSO-C01: 보충 복귀 뒤 다시 임무 중이 아님')
+    check(vm.members.get(q) == {pk: 10, ps_: 5}, f'OSO-C01: 보충 복귀 재편성이 프리셋 모집을 하지 않음 {vm.members.get(q)}')
+    paid = f0 - vm.g('oso_funds')
+    check(paid > 0 and vm.g('oso_wk_out') - w0 == paid, f'OSO-C01: 모집 비용 {paid}')
+    check(any('모자란 인원 10명을 모집' in m for m in vm.msgs) and any('15명' in m for m in vm.msgs if '모집' not in m), f'OSO-C01: 보충 알림 {vm.msgs}')
 
 
 def screen_tests(out):

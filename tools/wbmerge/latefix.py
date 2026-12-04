@@ -87,6 +87,7 @@ def fix_decap_script(d, results):
 
 
 MARKER = 'pf_var_layout_v2'
+MARKER_INDEX = 1774        # 설치본과 기존 세이브에서 표식이 놓인 전역 변수 번호(최종 검수 LFX-C02). 다르면 빌드를 멈춘다
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'var_baseline.txt')
 VAR_TAG = 2
 
@@ -103,6 +104,12 @@ def fix_var_layout(d, results):
     pv = os.path.join(d, 'variables.txt')
     V = read_lines(pv); body, tail = pi.split_tail(V)
     names = [x.strip() for x in body if x.strip()]
+    # 표식 번호는 기존 세이브의 값과 같아야 한다(최종 검수 LFX-C02): 앞 단계가 변수를 더 넣어 번호가 밀리면
+    # 기존 세이브의 표식(1774번 = 1)이 다른 변수 값으로 읽히고 새 표식 자리는 0이라 이전이 다시 돈다
+    at = names.index(MARKER) if MARKER in names else len(names)
+    if at != MARKER_INDEX:
+        raise SystemExit(f'FIX-4: 표식 {MARKER}의 번호가 {at}이다. 기존 세이브와 같은 {MARKER_INDEX}이어야 한다'
+                         '(14단계 앞에서 전역 변수 수가 달라졌다)')
     if MARKER in names:
         results.append('FIX-4 이미 적용됨'); return
     base = [x.strip() for x in read_lines(BASELINE) if x.strip()]
@@ -113,6 +120,8 @@ def fix_var_layout(d, results):
         raise SystemExit(f'FIX-4: 기준선 변수가 최종 목록에 없음 {lost[:5]}')
     if any(j < i for i, j in moves):
         raise SystemExit('FIX-4: 번호가 줄어드는 변수가 있음(이 이전 방식은 늘어나는 쪽만 다룸)')
+    # 주의(최종 검수 LFX-C01): 아래 이전 코드는 값을 먼저 옮기고(moves) 그다음 기준선 범위에서 이름이 바뀐 자리를 비운다(clear).
+    # 옮겨 간 자리가 기준선 범위 안에 들면 방금 옮긴 값이 지워진다. 지금은 목적지가 범위 밖
     clear = [i for i in range(len(base)) if names[i] != base[i]]
     m = len(names)
     write_lines(pv, body + [MARKER] + [''] * tail)
@@ -120,7 +129,7 @@ def fix_var_layout(d, results):
     O = pi.OPC
     mig = [[O['try_begin'], []], [O['eq'], [v(m), 0]]]
     mig += [[O['assign'], [v(j), v(i)]] for i, j in sorted(moves, reverse=True)]
-    mig += [[O['assign'], [v(i), 0]] for i in clear]
+    mig += [[O['assign'], [v(i), 0]] for i in clear]      # 옮긴 뒤에 비운다(위 주의: 목적지가 clear에 들면 값이 지워진다)
     mig += [[O['assign'], [v(m), 1]], [O['end_try'], []]]
     p = os.path.join(d, 'scripts.txt'); L = read_lines(p)
     k, ops = _script_ops(L, 'wse_savegame_loaded'); L[k] = ' ' + ' '.join(block_tokens(mig + ops)) + ' '

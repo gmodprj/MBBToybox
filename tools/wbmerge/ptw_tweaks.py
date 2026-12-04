@@ -15,6 +15,7 @@
 - 값의 뜻: 저장 0은 '설정 안 함'으로 보고 ptw_validate가 기본값으로 바꾼다. 그 뒤 범위(min~max)로 자른다.
   ptw_validate는 game_start(새 게임)와 wse_savegame_loaded(로드마다) 끝에서 부른다.
 - 화면 prsnt_ptw_settings: 묶음 제목 + 설정마다 '이름(기본·범위·적용 시점)' + 숫자 상자. 아래에 '기본값으로'·'완료'.
+  숫자 상자는 네 자리까지만 보이므로 범위가 -999~9999를 벗어나는 설정은 글자 상자로 만든다(최종 검수 PTW-C01, OSO 수치 입력과 같은 방식).
   진입은 모드 옵션 화면(prsnt_mod_options) 아래쪽 버튼. 캠프 메뉴는 바꾸지 않는다.
 - 기존 레코드는 game_start·wse_savegame_loaded(끝에 호출 1개), prsnt_mod_options(버튼 연산),
   훅(result)이 있는 설정의 엔진 콜백(마지막 'set_trigger_result reg0' 앞에 reg0 보정 블록)만 바뀐다.
@@ -48,6 +49,13 @@ TAG = dict(reg=1, var=2, str=3, local=17, mesh=20, prsnt=21, qstr=22, script=13)
 TF_CENTER, TF_LEFT, TF_RIGHT, TF_SCROLL = 16, 0, 8, 8192
 ROW_H, HEAD_H = 34, 30
 BUTTON_X, BUTTON_Y = 800, 24     # 모드 옵션: 'pandol 기능'(200, 24), '완료'(500, 24)
+BOX_MIN, BOX_MAX = -999, 9999    # 숫자 상자가 잘리지 않고 보여 주는 값(네 자리). 이 밖의 값이 들어갈 수 있는 설정은 글자 상자
+TEXT_BOX_W, TEXT_BOX_H = 100, 900     # 글자 상자 너비, 높이 배율(docs/oso/OSO_10_UI_UX.md 2절 '숫자 입력')
+
+
+def wide(s):
+    """숫자 상자에 다 보이지 않는 값이 들어갈 수 있는 설정(최종 검수 PTW-C01)."""
+    return s['max'] > BOX_MAX or s['min'] < BOX_MIN
 
 
 def tg(kind, i):
@@ -109,15 +117,18 @@ TICK_OPS = (
     + ['add_xp_to_troop :l7 :l2', 'troop_get_xp :l3 :l2', 'end_try',
        'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
        # 레벨당 포인트: 오른 레벨 수 x 가감
-       'store_character_level :l10 :l2', f'troop_get_slot :l4 :l2 {SLOT_LEVEL}',
-       'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l10 :l4', 'gt :l5 0']
+       # :l15 = 이번 추적에서 레벨이 오른 것을 감지했는가(아래 숙련도 판정에 쓴다)
+       'store_character_level :l10 :l2', f'troop_get_slot :l4 :l2 {SLOT_LEVEL}', 'assign :l15 0',
+       'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l10 :l4', 'gt :l5 0', 'assign :l15 1']
     + _points('troop_get_attribute_points', 'troop_set_attribute_points', 'attr_points_add')
     + _points('troop_get_skill_points', 'troop_set_skill_points', 'skill_points_add')
     + _points('troop_get_proficiency_points', 'troop_set_proficiency_points', 'weapon_points_add')
     + ['end_try', 'store_add :l8 :l10 1', f'troop_set_slot :l2 {SLOT_LEVEL} :l8',
-       # 숙련도: 직전 시간에 미사용 숙련 포인트를 썼으면(캐릭터 화면 배분) 이번에는 보정하지 않고 기준만 새로 잡는다
+       # 숙련도: 직전 시간에 미사용 숙련 포인트를 썼으면(캐릭터 화면 배분) 이번에는 보정하지 않고 기준만 새로 잡는다.
+       # 레벨이 오른 시간도 같다(최종 검수 PTW-C04): 그때 받은 포인트를 바로 쓰면 포인트가 기준 아래로 내려가지 않아 위 판정이 서지 않는다
        'troop_get_proficiency_points :l11 :l2', f'troop_get_slot :l12 :l2 {SLOT_PROF_PTS}', 'assign :l13 1',
        'try_begin', 'gt :l12 0', 'val_sub :l12 1', '!ge :l11 :l12', 'assign :l13 0', 'end_try',
+       'try_begin', 'eq :l15 1', 'assign :l13 0', 'end_try',
        'try_for_range :l9 0 7', 'store_proficiency_level :l3 :l2 :l9', f'store_add :l14 :l9 {SLOT_PROF0}', 'troop_get_slot :l4 :l2 :l14',
        'try_begin', 'gt :l4 0', 'eq :l13 1', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
     + _scale(':l5', 'ptw_prof_pct', ':l7')
@@ -148,6 +159,8 @@ def load_catalog(p):
             raise PortError(f'{s["key"]}: 기본값이 범위 밖')
         if s['kind'] == 'pct' and s['min'] <= 0:
             raise PortError(f'{s["key"]}: 배율의 최솟값은 1 이상이어야 한다(저장 0 = 기본값)')
+        if s['default'] != 0 and s['min'] <= 0 <= s['max']:      # val·add도 같다(최종 검수 PTW-C09): 0을 저장하면 ptw_validate가 기본값으로 바꾼다
+            raise PortError(f'{s["key"]}: 기본값이 0이 아닌 설정의 범위에 0이 들어 있다(저장 0 = 기본값이라 0을 고를 수 없다)')
     return S
 
 
@@ -268,7 +281,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
 
     # ---- 빠른 문자열
     texts = [('ptw_title', '{!}Pendor Tweaks 설정'),
-             ('ptw_note', '{!}저장 0은 기본값(원본 동작)입니다. (미연결)은 아직 게임 계산에 연결되지 않은 설정입니다.'),
+             ('ptw_note', '{!}저장 0은 기본값(원본 동작)입니다.'),
              ('ptw_open', '{!}Pendor Tweaks'), ('ptw_reset', '{!}기본값으로')]
     cats = []
     for s in sets:
@@ -279,7 +292,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     info = [f'스킬 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 스킬 레벨에 따라 60 + 40 x 레벨',
             f'스킬 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
             '전투 규모(한 번에 투입하는 병사 수)는 게임 옵션의 Battle Size에서 바꿉니다(WSE2에서 9100까지)',
-            '위 두 값은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
+            '스킬 최대 레벨과 필요 속성은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
     texts += [('ptw_info_head', '{!}최대값(빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
     bad = [t for _, t in texts if not font_ok(t)]
     if bad:
@@ -372,7 +385,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     results = []
     tick_keys = []
     for s in sets:
-        for hk in s.get('hooks', []):
+        for hno, hk in enumerate(s.get('hooks', [])):
             w = f'{s["key"]}:{hk["type"]}'
             if hk['type'] == 'tick':
                 tick_keys.append(s['key']); continue
@@ -438,7 +451,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
             else:
                 sb[line] = ops_line(ops)
             results.append(dict(key=s['key'], target=tgt, script=hk.get('script') or hk.get('menu') or hk.get('prsnt') or tgt,
-                                type=hk['type'], at=at, n=len(blk)))
+                                type=hk['type'], at=at, n=len(blk), hook=hno))
     if menus_changed:
         write_lines(os.path.join(out, 'menus.txt'), ML)
     if prsnt_changed:
@@ -475,7 +488,10 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}
     Sx = {n: i for i, n in enumerate(N['str'])}
     P = list(N['prsnt']); pid = len(P)
-    r1, l0, l1 = tg('reg', 1), tg('local', 0), tg('local', 1)
+    r1, l0, l1, l2 = tg('reg', 1), tg('local', 0), tg('local', 1), tg('local', 2)
+    if any(wide(s) for s in sets) and 'str_reg1' not in Sx:
+        raise PortError('글자 상자에 쓸 str_reg1({reg1})이 입력 모듈에 없다')
+    num_text = tg('str', Sx.get('str_reg1', 0))
     load = [op('presentation_set_duration', 999999), op('set_fixed_point_multiplier', 1000),
             op('create_text_overlay', r1, q['ptw_title'], TF_CENTER), op('position_set_x', 0, 500), op('position_set_y', 0, 685),
             op('overlay_set_position', r1, 0),
@@ -493,10 +509,15 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
             y -= ROW_H
             nb = var(f'ptw_ui_{s["key"]}')
             load += [op('create_text_overlay', r1, q[f'ptw_{s["key"]}'], TF_RIGHT), op('position_set_x', 1, 850), op('position_set_y', 1, 850),
-                     op('overlay_set_size', r1, 1), op('position_set_x', 0, 680), op('position_set_y', 0, y), op('overlay_set_position', r1, 0),
-                     op('create_number_box_overlay', nb, s['min'], s['max'] + 1),
-                     op('position_set_x', 0, 700), op('position_set_y', 0, y), op('overlay_set_position', nb, 0),
-                     op('overlay_set_val', nb, var(f'ptw_{s["key"]}'))]
+                     op('overlay_set_size', r1, 1), op('position_set_x', 0, 680), op('position_set_y', 0, y), op('overlay_set_position', r1, 0)]
+            if wide(s):      # 글자 상자: 지금 값을 글자로 넣는다(str_reg1 = '{reg1}')
+                load += [op('create_simple_text_box_overlay', nb), op('position_set_x', 1, TEXT_BOX_W), op('position_set_y', 1, TEXT_BOX_H),
+                         op('overlay_set_size', nb, 1), op('position_set_x', 0, 700), op('position_set_y', 0, y + 1), op('overlay_set_position', nb, 0),
+                         op('assign', r1, var(f'ptw_{s["key"]}')), op('overlay_set_text', nb, num_text)]
+            else:
+                load += [op('create_number_box_overlay', nb, s['min'], s['max'] + 1),
+                         op('position_set_x', 0, 700), op('position_set_y', 0, y), op('overlay_set_position', nb, 0),
+                         op('overlay_set_val', nb, var(f'ptw_{s["key"]}'))]
     y -= HEAD_H
     load += [op('create_text_overlay', r1, q['ptw_info_head'], TF_LEFT), op('position_set_x', 0, 20), op('position_set_y', 0, y),
              op('overlay_set_position', r1, 0), op('overlay_set_color', r1, 0xFFDD8800)]
@@ -514,7 +535,15 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     esc = [op('try_begin'), op('key_clicked', 1), back, op('end_try')]
     ev = [op('store_trigger_param_1', l0), op('store_trigger_param_2', l1)]
     for s in sets:
-        ev += [op('try_begin'), op('eq', l0, var(f'ptw_ui_{s["key"]}')), op('assign', var(f'ptw_{s["key"]}'), l1), op('end_try')]
+        v, nb = var(f'ptw_{s["key"]}'), var(f'ptw_ui_{s["key"]}')
+        if wide(s):
+            # 글자 상자 이벤트는 Enter나 바깥을 누를 때 오고 글자는 s0. 정수가 아니면 이전 값을 두고, 범위로 자른 뒤 상자 글자를 다시 쓴다
+            ev += [op('try_begin'), op('eq', l0, nb), op('assign', l2, v),
+                   op('try_begin'), op('str_is_integer', 0), op('str_to_num', l2, 0, 0), op('end_try'),
+                   op('val_clamp', l2, s['min'], s['max'] + 1), op('assign', v, l2),
+                   op('assign', r1, v), op('overlay_set_text', nb, num_text), op('end_try')]
+        else:
+            ev += [op('try_begin'), op('eq', l0, nb), op('assign', v, l1), op('end_try')]
     ev += [op('try_begin'), op('eq', l0, rst), op('call_script', tg('script', sid['ptw_reset'])),
            op('start_presentation', tg('prsnt', pid)), op('end_try')]
     ev += [op('try_begin'), op('eq', l0, done), op('call_script', tg('script', sid['ptw_validate'])), back, op('end_try')]

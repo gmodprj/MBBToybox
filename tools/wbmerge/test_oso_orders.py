@@ -1,6 +1,6 @@
 """OSO_19 기사단 확장 시험(oso_orders.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py [입력 모듈(기본 build\\fa4\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py [입력 모듈(기본 build\\ps3\\base15)]
 
 1. 다른 기사단(A125): 목록(내 도시·성의 지부만, 개인 기사단은 지부 시설이 있을 때), 고르기(reg1~5), 못 고르면 소속으로, 바꾸기 순환,
    모집 계산·실행·변환·하사관이 고른 기사단을 따름.
@@ -25,7 +25,7 @@ import oso_orders as OD  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fa4', 'base15')
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'ps3', 'base15')
 fails = []
 STUBS = {'change_player_relation_with_faction', 'change_rank_points_with_order', 'copy_complete_troop', 'select_cko_gender', 'enter_court',
          'find_item_to_upgrade', 'get_item_upgrade_cost_and_time'}
@@ -130,8 +130,15 @@ def vm_tests(out):
         check((vm.regs[0], vm.regs[1], vm.regs[2], vm.regs[4]) == (0, 1, 20000, ok), f'조건 명예 {honor} 보석 {gems}: {[vm.regs[k] for k in range(5)]}')
     world(vm); vm.s('player_honor', 40); vm.gems = 2; vm.run('oso_build_start', ix)
     check(vm.regs[0] == 1 and vm.gems == 1 and vm.g('oso_build_fac') == ix and vm.g('oso_funds') == 10 ** 7 - 20000, '건설 시작: 보석 1개')
-    vm.items[T and N['itm'].index(O.GEM)] = (1, 1, 0, 1); vm.run('oso_build_cancel')
-    check(any(x[0] == N['itm'].index(O.GEM) for (t, _), x in vm.inv.items() if t == T['trp_player']), '취소하면 보석을 돌려줌')
+    # 최종 검수 QGP-C01: 환불은 보석 주머니로. 인벤토리가 가득 차 있어도 보석 총수가 시작 전과 같다
+    vm.items[T and N['itm'].index(O.GEM)] = (1, 1, 0, 1)
+    vm.inv = {(T['trp_player'], O.EQUIP_SLOTS + j): [0, 0, 1] for j in range(96)}; inv0 = {k_: list(x) for k_, x in vm.inv.items()}
+    try:
+        vm.run('oso_build_cancel')
+    except StopIteration:          # 가득 찬 인벤토리에 troop_add_item(게임에서는 보석이 사라진다)
+        pass
+    check(vm.gems == 2 and vm.inv == inv0 and vm.g('oso_build_fac') == 0, f'QGP-C01: 인벤토리가 가득 찬 채 취소하면 보석 총수가 달라짐({vm.gems}, 2여야 함)')
+    vm.inv = {}
     world(vm); vm.s('player_honor', 0); vm.gems = 0; vm.run('oso_build_start', ix); check(vm.regs[0] == 0 and vm.g('oso_build_fac') == 0, '조건 없으면 못 지음')
     world(vm, cko=1); vm.run('oso_fac_info', ix); check(vm.regs[0] == 1 and vm.regs[4] == 1, '지은 뒤에는 조건 검사 없음')
     vm.run('oso_fac_effect', ix, 1); check('개인 기사단 모집' in vm.strs.get(4, ''), f'효과 {vm.strs.get(4)}')

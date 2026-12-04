@@ -50,7 +50,8 @@ TOWN_ANCHOR = 'mno_town_leave'
 SYNC_MENUS = ['menu_town', 'menu_town_trade', 'menu_access_companions_inventory', 'menu_total_victory', 'menu_camp_action',
               'menu_manage_loot_pool', 'menu_village', 'menu_village_take_food', 'menu_village_loot_complete',
               'menu_village_infestation_removed', 'menu_train_peasants_against_bandits_success', 'menu_cattle_herd_kill',
-              'menu_camp_autoloot', 'menu_bandit_lair', 'menu_noldor_castle_victory', 'menu_upgrade_screen', 'menu_camp']
+              'menu_camp_autoloot', 'menu_bandit_lair', 'menu_noldor_castle_victory', 'menu_upgrade_screen', 'menu_camp',
+              'menu_stronghold']      # 요새(최종 검수 QGP-C03): 요새 상인, 창고 화면에서 돌아오는 메뉴
 LOOT_SCRIPT = 'loot_player_items'
 ELSE = 'else_try_begin'
 NEG, OR = 0x80000000, 0x40000000

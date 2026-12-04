@@ -180,6 +180,13 @@ def life_tests(vm):
             check(pri == 0 or not el or vm.members[p].get(UN[15][2][0][0][0], 0) > 0, '일반 먼저')
     g = G(vm); p = g.mk(0, 0); vm.members[p].popitem(); vm.companions[p] = 1 + g.size(p); n = g.size(p); vm.s('oso_suspended', 1); vm.run('omcs_fill_auto', 0, 0); check(g.size(p) == n, '정지 중에는 모집 없음')
     g = G(vm); p = g.mk(0, 0); vm.members[p][g.w.sol] = 500; vm.companions[p] += 500; n = g.size(p); vm.run('omcs_fill_auto', 0, 0); check(g.size(p) == n and vm.regs[1] == 0, '목표를 넘으면 보충하지 않고 빼지도 않음')
+    # 최종 검수 OSX-C01(= OMCS-C01): 치트 '비용, 유지비 면제'로 1명 값이 0이어도 보충 계획이 0으로 나누지 않고 모자란 인원을 전부 잡는다
+    g = G(vm); p = g.mk(0, 0); vm.members[p] = {g.w.c0: 1}; vm.companions[p] = 1; g.gar(); vm.s('oso_ch_mfree', 1); vm.s('omcs_budget', 0); err = ''
+    try:
+        vm.run('omcs_fill_auto', 0, 0)
+    except ZeroDivisionError:
+        err = '0으로 나눔'
+    check(not err and g.size(p) == 50 and vm.g('omcs_budget') == 0, f'OSX-C01: 비용 면제 보충 {err} {g.size(p)}명(50이어야 함)'); vm.s('oso_ch_mfree', 0)
     for nm, fn in [('전투', lambda: vm.parties[p].update(battle=4)), ('멀리', lambda: (vm.parties[p].pop('att'), vm.pos.update({p: 30})))]:
         g = G(vm); p = g.mk(0, 0); vm.members[p] = {g.w.c0: 1}; vm.companions[p] = 1; fn(); vm.run('omcs_fill', 0, 0, 10 ** 6); check(vm.regs[0] == 0 and g.size(p) == 0, f'보충 거부 {nm}')
     g = G(vm); p = g.mk(0, 0); t = max((x for x in vm.members[p] if x != g.w.c0), key=vm.members[p].get); vm.wounded[(p, t)] = 5; g.gar(m={t: (9, 0)}); tot = g.total(); vm.run('omcs_fill_auto', 0, 0); check(vm.wounded[(p, t)] == 0 and vm.wounded[(g.sh, t)] == 5 and g.total() == tot, '부상병 교대')

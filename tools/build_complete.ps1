@@ -3,7 +3,7 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
-사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso]
+사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes]
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
 9단계에서 PCTF 생성기(tools\pctf\core_patch.py)를 적용한다. -NoPctf는 9단계를 건너뛴다(PCTF 미적용 원본이 필요할 때).
 10단계에서 tools\wbmerge\features_selected.txt에 적은 pandol 기능을 이식한다(비어 있으면 그대로).
@@ -158,11 +158,12 @@ function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [swit
   Invoke-PyTool @("$toolDir\validate.py", $Dst)
 }
 if (-not $NoOverlay) {
-  # 2026-12-01 화면 아이콘(PCTF·OSO·OMCS): meshes.txt 끝에 64개, Resource\ic_ui.brf, Textures\ic_ui.dds, module.ini 한 줄. 9단계보다 먼저
+  # 2026-12-01 화면 아이콘(PCTF·OSO·OMCS): meshes.txt 끝에 76개(ic_ui 64 + ic_od 12), Resource\ic_ui.brf·ic_od.brf, Textures\ic_ui.dds·ic_od.dds, module.ini 두 줄. 9단계보다 먼저
   Step '8b. 화면 아이콘 (tools\wbmerge\ui_icons.py)'
   $iout = Join-Path $buildRoot 'ui_icons_build'
   Invoke-PyTool @("$toolDir\ui_icons.py", $Dst, $iout)
-  foreach ($f in 'meshes.txt', 'module.ini', 'Resource\ic_ui.brf', 'Textures\ic_ui.dds') { Copy-Item (Join-Path $iout $f) (Join-Path $Dst $f) -Force }
+  # ui_icons.py가 만드는 것 전부(최종 검수 BLD-C01: module.ini가 부르는 ic_od의 BRF·텍스처가 빠져 있었다)
+  foreach ($f in 'meshes.txt', 'module.ini', 'Resource\ic_ui.brf', 'Textures\ic_ui.dds', 'Resource\ic_od.brf', 'Textures\ic_od.dds') { Copy-Item (Join-Path $iout $f) (Join-Path $Dst $f) -Force }
 }
 if ($NoOverlay -or $NoPctf) {
   Step '9. PCTF(커스텀 병종 트리): 건너뜀'
@@ -174,7 +175,7 @@ if ($NoOverlay) {
   Step '10. pandol 기능 이식: 건너뜀'
 } else {
   Step '10. pandol 기능 이식 (tools\wbmerge\features_selected.txt)'
-  # 새 변수·단순 트리거는 tools\wbmergeeatures_layout.json 끝에만 더한다(세이브 호환). 바뀌면 커밋할 것
+  # 새 변수·단순 트리거는 tools\wbmerge\features_layout.json 끝에만 더한다(세이브 호환). 바뀌면 커밋할 것
   Invoke-TxtPatch 'pandol 기능' "$toolDir\port_features.py" 'features_build' -AllowNoChange -Extra @('--update-layout')
 }
 if ($NoOverlay) {

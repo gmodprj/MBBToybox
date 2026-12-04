@@ -82,6 +82,18 @@ try:
 except SystemExit as e:
     expect('허용하지 않는 접두사 거부', '허용하지 않음' in str(e))
 
+# 최종 검수 PCTF-C07: 승급 비용·주급·레벨·승급 경험치는 0 이상, 표의 상한 이하만 받는다
+for key, lim in (('upgrade_cost', T.C.UW_MAX_COST), ('wage', T.C.UW_MAX_WAGE), ('level', T.C.LV_MAX), ('upgrade_xp', T.C.UXP_MAX)):
+    for val, ok in ((-1, False), (lim + 1, False), (0, True), (lim, True)):
+        s = copy.deepcopy(SPEC)
+        s['trees'][0]['nodes'][1][key] = val
+        try:
+            T.compile_spec(s, m)
+            got = True
+        except SystemExit as e:
+            got = False if key in str(e) and '범위' in str(e) else None
+        expect(f"{key} {val}: {'받음' if ok else '범위 밖 거부'}", got is ok)
+
 ex = T.extract(d, m, 3, 'x')
 ex['tier_rules'], ex['tier_order'] = SPEC['tier_rules'], SPEC['tier_order']
 d2, _ = T.compile_spec(ex, m)

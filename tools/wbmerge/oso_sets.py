@@ -128,9 +128,8 @@ def presentation(mesh, text, place, keep):
            *icon(mesh, place, 'save', 300, 27, 36), *gbutton('fs_over', 418, 24, UI0 + 13, 172, 42),
            *icon(mesh, place, 'remove', 532, 27, 36, RED), *gbutton('fs_del', 650, 24, UI0 + 14, 172, 42), *color(RED),
            *gbutton('fs_done', 850, 24, UI0 + 15, 172, 42),
-           ELSE,
-           *icon(mesh, place, 'save', 224, 27, 36), *gbutton('fs_over', 350, 24, UI0 + 13, 190, 42),
-           *gbutton('fs_done', 650, 24, UI0 + 15, 190, 42), 'end_try',
+           ELSE,      # 빈 자리(최종 검수 OSX-C06): 덮어쓸 것이 없으므로 완료만. 저장은 '새 이름으로 저장'으로
+           *gbutton('fs_done', 500, 24, UI0 + 15, 190, 42), 'end_try',
            ELSE, *gbutton('fs_done', 500, 24, UI0 + 15, 190, 42), 'end_try',
            ELSE, 'call_script oso_set_name :l30',
            'try_begin', f'eq oso_confirm {CF_LOAD}', *panel(ptext('fs_cf_load')),
@@ -147,9 +146,11 @@ def presentation(mesh, text, place, keep):
           'try_begin', 'gt oso_confirm 0', '!eq :l2 -1', 'eq :l0 :l2', 'call_script oso_set_name :l30',
           'try_begin', f'eq oso_confirm {CF_LOAD}', 'call_script oso_set_read :l30',
           'try_begin', 'eq reg0 1', 'display_message qstr_oso_fs_loaded 4474111', ELSE, 'display_message qstr_oso_fs_bad 16732240', 'end_try',
-          ELSE, f'eq oso_confirm {CF_SAVE}', 'call_script oso_set_write :l30', f'str_store_troop_name_plural 23 {S3}', 'try_begin', 'str_is_empty 23', 'str_store_string_reg 23 3', 'end_try',
-          'call_script oso_set_reg :l30', 'str_store_string_reg 3 23',
-          'store_add reg1 :l30 1', 'display_message qstr_oso_fs_saved 4474111',
+          # 이름 칸이 비어 있으면 저장하지 않는다(최종 검수 OSX-C06: 자리의 표시 문구가 이름으로 올라가지 않게)
+          ELSE, f'eq oso_confirm {CF_SAVE}', f'str_store_troop_name_plural 23 {S3}',
+          'try_begin', 'str_is_empty 23', 'display_message qstr_oso_fs_noname 16732240',
+          ELSE, 'call_script oso_set_write :l30', f'str_store_troop_name_plural 23 {S3}', 'call_script oso_set_reg :l30', 'str_store_string_reg 3 23',
+          'store_add reg1 :l30 1', 'display_message qstr_oso_fs_saved 4474111', 'end_try',
           ELSE, 'call_script oso_set_delete :l30', 'display_message qstr_oso_fs_deleted 4474111', 'end_try',
           'assign oso_confirm 0', me,
           ELSE, 'gt oso_confirm 0', '!eq :l3 -1', 'eq :l0 :l3', 'assign oso_confirm 0', me, 'end_try',
@@ -159,7 +160,11 @@ def presentation(mesh, text, place, keep):
           *on(11, [f'troop_get_slot :l4 {STORE} {UI_SLOT + UI0 + 10}', 'call_script oso_set_new',
                    'try_begin', 'ge reg0 0', f'troop_set_slot {S3} {SEL_SLOT} reg0', 'store_add reg1 reg0 1', 'str_store_string_reg 3 23', 'display_message qstr_oso_fs_saved 4474111',
                    ELSE, 'eq reg0 -1', 'display_message qstr_oso_fs_full 16732240', ELSE, 'display_message qstr_oso_fs_noname 16732240', 'end_try', me]),
-          *on(12, need(CF_LOAD)), *on(13, need(CF_SAVE)), *on(14, need(CF_DEL)), *on(15, [back])]
+          *on(12, need(CF_LOAD)),
+          *on(13, ['try_begin', '!ge :l30 0', 'display_message qstr_oso_fs_none 16732240',
+                   ELSE, f'str_store_troop_name_plural 23 {S3}', 'str_is_empty 23', 'display_message qstr_oso_fs_noname 16732240',
+                   ELSE, f'assign oso_confirm {CF_SAVE}', 'end_try', me]),
+          *on(14, need(CF_DEL)), *on(15, [back])]
     return ld, run, ev
 
 

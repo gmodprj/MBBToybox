@@ -51,8 +51,7 @@ def font_ok(s):
 
 
 def label(f):
-    s = f['name'].replace('·', ', ')
-    return s if f.get('hooks') else s + ' (미연결)'
+    return f['name'].replace('·', ', ')
 
 
 def toggle_vars(f):
@@ -87,7 +86,7 @@ def add(out, keys, catalog):
     V = {n: i for i, n in enumerate(N['var'] + new_vars)}
     # 빠른 문자열
     texts = [('pf_title', '{!}pandol 기능 설정'),
-             ('pf_note', '{!}모든 기능은 처음에 꺼져 있습니다. (미연결)은 아직 게임에 연결되지 않은 기능입니다.'),
+             ('pf_note', '{!}모든 기능은 처음에 꺼져 있습니다.'),
              ('pf_open', '{!}pandol 기능')]
     texts += [(f'pf_{f["key"]}', '{!}' + label(f)) for f in feats]
     bad = [t for _, t in texts if not font_ok(t)]

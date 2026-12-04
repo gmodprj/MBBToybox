@@ -526,7 +526,66 @@ def main():
     equip_copy_tests()
     shared_tests()
     multi_file_tests()
+    audit_tests()
     print('공용 파일·Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
+
+
+def audit_tests():
+    """최종 검수(2026-12-04) PCTF-C01~C03·C05: 프리셋 불러오기·전체 초기화·새 게임 초기화 뒤 병과가 기대 병과와 같아
+    내 부대 보기 창을 닫을 때(cls_record) '직접 고른 병과'가 생기지 않는다. 병종 초기화 확인 문구는 실제 동작을 말한다."""
+    bad = []
+
+    def chk(cond, label):
+        if not cond:
+            bad.append(label)
+
+    def record(vm):
+        """내 부대 보기 창을 닫은 것처럼 pctf_leaf_off를 돌리고 CLS_BASE에 생긴 기록을 돌려준다."""
+        vm.stacks = []; vm.slots[C.LEAF_VIEW] = 1
+        vm.run('pctf_leaf_off', 0)
+        vm.slots[C.LEAF_VIEW] = 0
+        return {p: vm.slot(C.CLS_BASE + p) for p in range(C.POOL) if vm.slot(C.CLS_BASE + p)}
+
+    def engine_default(vm):
+        for p in range(C.POOL):     # Pool 병종 플래그의 원거리 보장 때문에 엔진 기본 병과는 궁수(1)
+            vm.classes[POOL + p] = 1
+
+    # C03: 공용 파일이 없는 새 게임
+    vm = VM(); engine_default(vm)
+    vm.run('pctf_initialize')
+    chk(all(vm.classes[POOL + p] == 0 for p in range(C.POOL)), 'C03 새 게임 초기화 뒤 병과는 유형(신병 = 보병)')
+    chk(record(vm) == {}, 'C03 새 게임 초기화 직후 cls_record가 기록하지 않는다')
+    # C02: 유형만 바꾼 병종(이름·장비는 그대로)은 전체 초기화 뒤 기본 병과로
+    vm = VM(); engine_default(vm)
+    vm.run('pctf_initialize')
+    vm.slots[C.PROFILE_BASE + 3 * C.PROFILE_STRIDE + C.F_TYPE] = 6
+    vm.run('pctf_cls_apply', 3)
+    assert vm.classes[POOL + 3] == 2 and field(vm, 3, C.F_EDITED) == 0 and field(vm, 3, C.F_EQUIP_SET) == 0, '시험 자료: 유형만 기병'
+    vm.run('pctf_reset')
+    chk(vm.classes[POOL + 3] == 0, 'C02 전체 초기화 뒤 유형만 바꿨던 병종의 병과')
+    chk(record(vm) == {}, 'C02 전체 초기화 뒤 cls_record가 기록하지 않는다')
+    # C01: 유형이 다른 프리셋을 불러온 노드의 병과
+    vm = VM(); engine_default(vm)
+    vm.run('pctf_initialize')
+    for p in range(C.POOL):
+        vm.run('pctf_cls_apply', p)
+    assert record(vm) == {}, '시험 자료: 불러오기 전에는 기록 없음'
+    vm.slots[C.PROFILE_BASE + 1 * C.PROFILE_STRIDE + C.F_TYPE] = 6       # 트리 1의 둘째 노드: 기병
+    vm.slots[C.PROFILE_BASE + 2 * C.PROFILE_STRIDE + C.F_TYPE] = 4       # 셋째 노드: 궁병
+    vm.run('pctf_cls_apply', 1); vm.run('pctf_cls_apply', 2)             # 공방의 유형 적용이 하는 일
+    vm.run('pctf_p_save', 0, 1); assert vm.regs[0] == C.P_OK
+    vm.run('pctf_t_clear', 7)
+    vm.run('pctf_p_load', 1, 7); assert vm.regs[0] == C.P_OK
+    new = sorted(p for p in range(C.POOL) if vm.slot(C.G_NODE_BASE + p * C.G_NODE_STRIDE + C.N_OWNER) == 8)
+    assert field(vm, new[1], C.F_TYPE) == 6 and field(vm, new[2], C.F_TYPE) == 4, '시험 자료: 불러온 유형'
+    chk((vm.classes[POOL + new[0]], vm.classes[POOL + new[1]], vm.classes[POOL + new[2]]) == (0, 2, 1), 'C01 프리셋을 불러온 병종의 병과 = 유형의 병과')
+    chk(record(vm) == {}, 'C01 프리셋을 불러온 뒤 cls_record가 기록하지 않는다')
+    # C05: 병종 초기화 확인 문구가 pctf_reset_troop이 되돌리는 것을 모두 말하고, 한 줄이 화면 폭 안
+    msg = C.QSTR['ws_confirm_reset'].replace('{!}', '')
+    chk(all(w in msg for w in ('이름', '유형', '장비', '승급 비용', '주급', '목표 레벨', '승급 경험치', '병과')), 'C05 병종 초기화 확인 문구가 동작과 맞다')
+    wide = max(sum(18 if ord(ch) > 127 else 8 if ch == ' ' else 9 for ch in ln.replace('{s1}', '가' * 12)) for ln in msg.split('^')) * 950 // 1000
+    chk(wide <= 900, f'C05 확인 문구 한 줄 폭 {wide}')      # 글자 폭 어림(게임에서 잰 값): 한글 18, 빈칸 8, 나머지 9. 크기 950
+    assert not bad, bad
 
 
 def check_sizes(vm, load):
@@ -2201,6 +2260,17 @@ def build_tests():
             if 'equip' not in lines[k]:      # Esc는 이벤트와 같은 연산(인수만 바꿈)이고, 버튼이 없으면 아무 일도 하지 않는다
                 assert str(o_['store_trigger_param_1']) not in run_line.split() and int(run_line.split()[1]) == int(event_line.split()[1]) + 3 + 5 * len(C.ESC_SLOTS[lines[k].split()[0][11:]]), lines[k]
             assert holder in load_line.split() and holder in event_line.split(), (lines[k].split()[0], '최근 결과 줄 누락')
+        # 메뉴 문구(PCTF-C04): 한글 완성형 2,350자와 ASCII만(가운뎃점·말줄임표·둥근 따옴표·화살표 금지)
+        menus = open(os.path.join(tmp, 'menus.txt'), encoding='utf-8').read().split(chr(10))
+        mk = [i for i, l in enumerate(menus) if l.startswith('menu_pctf_')]
+        assert len(mk) == 4
+        for i in mk:
+            texts = [menus[i].split()[2]] + [t for t in menus[i + 1].split() if t.startswith('{!}')]
+            for t in texts:
+                odd = sorted({ch for ch in t if ord(ch) > 127 and not ('가' <= ch <= '힣' and len(ch.encode('euc-kr', 'ignore')) == 2)})
+                assert not odd, (menus[i].split()[0], '금지 기호', odd)
+        ask = next(menus[i].split()[2] for i in mk if menus[i].startswith('menu_pctf_reset_confirm '))
+        assert '능력치' not in ask and '트리' in ask and '장비' in ask, '데이터 오류 확인 문구는 되돌리는 것만 말한다'
 
 
 def equip_editor_tests():
@@ -2389,7 +2459,7 @@ def link_tests():
     vm.next_ov, vm.vals, vm.boxes = 0, {}, {}
     vm.block(load, 0, len(load), {}, [])
     cost_box, wage_box = vm.slot(C.WS_OV + C.WK_UCOST), vm.slot(C.WS_OV + C.WK_WAGE)
-    assert vm.boxes[cost_box] == (0, C.UW_MAX_COST) and vm.vals[cost_box] == 75 and vm.vals[wage_box] == 33
+    assert vm.boxes[cost_box] == (0, C.UW_MAX_COST + 1) and vm.vals[cost_box] == 75 and vm.vals[wage_box] == 33
     assert vm.slot(W(0, C.UW_COST)) == 75, '기본값 계산 뒤 원래 값으로 되돌림'
     vm.opened, vm.trigger, vm.trigger2 = [], cost_box, 120
     vm.block(event, 0, len(event), {}, [])
@@ -2422,7 +2492,7 @@ def link_tests():
     assert (C.LV_BASE, C.LV_BASE + C.POOL) in C.SHARED_RANGES
     # 승급 경험치: 숫자 상자는 바로 저장, 복제는 복사, 병종 초기화·전체 초기화는 0, 공용 파일
     uxp_box = vm.slot(C.WS_OV + C.WK_UXP)
-    assert vm.boxes[uxp_box] == (0, C.UXP_MAX)
+    assert vm.boxes[uxp_box] == (0, C.UXP_MAX + 1) and vm.boxes[wage_box] == (0, C.UW_MAX_WAGE + 1), '입력 최대 = 상한(PCTF-C06)'
     vm.opened, vm.trigger, vm.trigger2 = [], uxp_box, 450
     vm.block(event, 0, len(event), {}, [])
     assert vm.slot(C.UXP_BASE) == 450 and vm.opened == []

@@ -16,7 +16,7 @@ P1(기반) 범위:
   모드 옵션 화면(prsnt_mod_options)에 '기사단 요새' 버튼.
 - 초기화 oso_init(game_start·wse_savegame_loaded 끝): oso_version < 1이면 기본값(병영 1, 나머지 0, 자금 0, 정지 0, oso_last_day = 오늘).
   oso_off는 건드리지 않는다(0 = 켬. 기존 세이브의 새 변수는 0이라 켜진 상태로 시작, A14).
-- 보관 병종 trp_oso_store_1~3(병종 목록 끝, trp_temp_troop을 본뜸): 슬롯 = 화면·기록·캐시, 인벤토리 = 창고 쪽(P5).
+- 보관 병종 trp_oso_store_1~10(병종 목록 끝, trp_temp_troop을 본뜸. 4~10은 P10에서 더함): 슬롯 = 화면·기록·캐시, 인벤토리 = 창고 쪽(P5).
 - 새 변수는 배치 고정 파일(oso_layout.json)의 base 뒤(세이브 호환). 이미 적용된 입력은 거부, 게임 Modules 아래로는 출력하지 않는다.
 
 P2~P5는 docs/oso/OSO_02~OSO_05. P6(주간 정산, OSO_06 2부): 매일 처리가 게임 날짜 7의 배수마다 oso_settle(A38) — 유지비(행정청 할인 포함,
@@ -502,7 +502,8 @@ def od_hooks(B, cfg):
     st = B['oso_build_start']; k = st.index('assign oso_build_fac :l0')
     st[k + 1:k + 1] = ['try_begin', f'eq :l0 {ix}', f'gt {od["cko_gems"]} 0', f'call_script qgp_take {od["cko_gems"]}', 'end_try']
     ca = B['oso_build_cancel']; k = ca.index('assign oso_build_fac 0')
-    ca[k:k] = ['try_begin', f'eq oso_build_fac {ix}', f'try_for_range :l5 0 {od["cko_gems"]}', f'troop_add_item trp_player {GEM} 0', 'end_try', 'end_try']
+    # 환불은 보석 주머니로 바로(최종 검수 QGP-C01): 인벤토리에 넣으면 빈칸이 없을 때 보석이 사라진다
+    ca[k:k] = ['try_begin', f'eq oso_build_fac {ix}', f'gt {od["cko_gems"]} 0', f'call_script qgp_give {od["cko_gems"]}', 'end_try']
     B['oso_fac_effect'] = B['oso_fac_effect'] + ['try_begin', f'eq :l0 {ix}', 'gt :l1 0', f'assign reg1 {od["cko_honor"]}', f'assign reg2 {od["cko_gems"]}',
                                                  'str_store_string 4 qstr_oso_fx_cko', 'end_try']
 

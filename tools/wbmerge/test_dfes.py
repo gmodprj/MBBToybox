@@ -10,7 +10,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'rv11', 'module')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'ps3', 'base17')      # 17단계 뒤(체인 출력의 base17)
 sys.argv = sys.argv[:1]
 import test_oso as TO  # noqa: E402
 import omcs_vm as XT  # noqa: E402
@@ -414,6 +414,25 @@ def game(vm):
     g.lose(g.t0)
     g.tick()
     check(g.get(B, D.STATE) == D.EXTINCT, '동시 상실 → 멸망')
+    # 최종 검수 DFES-C01: 재중립화 때 루피오 부대는 틀의 세력(fac_outlaws)으로 돌아가고 다른 영웅 부대는 그대로다
+    import dfes_state as DS
+    rows = {x.split()[0]: x.split() for x in read_lines(os.path.join(SRC, 'party_templates.txt')) if x.startswith('pt_')}
+    for n in D.NATIONS:      # 틀의 세력이 국가 세력과 다른 영웅 부대는 TEMPLATE_FAC에 있는 것뿐이다
+        for _, ptn in n['heroes']:
+            check(vm.N['fac'][int(rows[ptn][4])] == DS.TEMPLATE_FAC.get(ptn, n['fac']), f'DFES-C01: {ptn} 틀의 세력 {vm.N["fac"][int(rows[ptn][4])]}')
+    g = G(vm)
+    OUT = vm.N['fac'].index('fac_outlaws')
+    p = g.party(B, 0)
+    vm.party_fac[p] = OUT
+    pj = g.party(J, 0)
+    g.take(B, p, g.t0)
+    g.take(J, pj, g.c0)
+    check(vm.party_fac[p] == g.F(B) and g.get(B, D.STATE) == D.NATION and g.get(J, D.STATE) == D.NATION, f'DFES-C01 준비: 건국하면 루피오 부대가 바클레이 세력 {vm.party_fac[p]}')
+    g.lose(g.t0)
+    g.lose(g.c0)
+    g.tick()
+    check(g.get(B, D.STATE) == D.NEUTRAL and vm.parties[p].get('active', True) and vm.party_fac[p] == OUT, f'DFES-C01: 재중립화 뒤 루피오 부대 세력 {vm.party_fac[p]}(fac_outlaws {OUT}이어야 함)')
+    check(g.get(J, D.STATE) == D.NEUTRAL and vm.party_fac[pj] == g.F(J), f'DFES-C01: 다른 영웅 부대의 세력은 그대로 {vm.party_fac[pj]}')
     # 중립: 쇠퇴(이력 없음)와 멸망(이력 있음)
     for hist, want in ((0, D.DECLINE), (1, D.EXTINCT)):
         g = G(vm)
@@ -779,7 +798,7 @@ def game(vm):
         vm.s('dfes_on', int(why == 'zero'))
         g.tick(48)
         check(out() == [], f'출현 없음 {why}')
-    for why in ('dead', 'map', 'slot10', 'player', 'state', 'lord', 'prison', 'none'):      # 자투 K'유다만 남기고 조건을 하나씩
+    for why in ('dead', 'map', 'slot10', 'player', 'state', 'lord', 'prison', 'cell', 'none'):      # 자투 K'유다만 남기고 조건을 하나씩
         g = G(vm)
         for k, h in allh:
             if (k, h) != (J, 0):
@@ -804,6 +823,9 @@ def game(vm):
             vm.tslots[(t, 2)] = 2
         elif why == 'prison':
             vm.tslots[(t, 8)] = g.c0
+        elif why == 'cell':      # 최종 검수 DFES-C02: 성 감옥에 든 채 재중립화되어 슬롯 8이 -1인 영웅
+            vm.parties[g.c0]['pris'] = {t: 1}
+            vm.tslots[(t, 8)] = -1
         vm.run('dfes_appear_one')
         check(len(out()) - n0 == (1 if why == 'none' else 0), f'출현 조건 {why}')
     for why in ('kill', 'map'):      # 이단은 무찌른 횟수와 파티 수
@@ -1048,6 +1070,17 @@ def review(vm, J, A, E):
     vm.s('players_kingdom', g.F(J))
     g.tick(72)
     check(vm.parties[g.t0]['slots'][7] > 0 and vm.parties[g.t0]['slots'].get(D.EMPTY, 0) == 0, '기다림 초기화')
+    # 최종 검수 DFES-C05: 72시간이 차기 전에 다른 경로로 주인이 생겨도 기다린 시간을 0으로 돌린다
+    for who in ('vassal', 'player'):
+        g = G(vm)
+        g.take(J, g.party(J, 0), g.t0)
+        vm.s('players_kingdom', g.F(J))
+        g.tick(10)
+        e0 = vm.parties[g.t0]['slots'].get(D.EMPTY, 0)
+        check(0 < e0 < D.WAIT_GRANT and vm.parties[g.t0]['slots'][7] < 0, f'DFES-C05 준비: 주인 없이 기다리는 중 {e0}')
+        vm.parties[g.t0]['slots'][7] = g.vas(J, 0) if who == 'vassal' else vm.trp['trp_player']
+        g.tick()
+        check(vm.parties[g.t0]['slots'].get(D.EMPTY, 0) == 0, f'DFES-C05: 주인({who})이 생겨도 기다린 시간이 남음 {vm.parties[g.t0]["slots"].get(D.EMPTY, 0)}')
     g = G(vm)
     g.put(3, D.TGT, g.t0)
     vm.run('dfes_goal', 3)

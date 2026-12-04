@@ -1,6 +1,6 @@
 """OSO_20 설정 파일 시험(oso_sets.py). 16단계 생성 결과를 test_oso.py 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_sets.py [입력 모듈(기본 build\\fa4\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_sets.py [입력 모듈(기본 build\\ps3\\base15)]
 
 1. 쓰기·읽기: 수치 설정·치트를 자리에 쓰고, 값을 바꾼 뒤 읽으면 되돌아옴. 읽으면 공용 자동 파일(osoconfig)도 갱신.
 2. 없는 파일·형식이 다른 파일은 아무것도 바꾸지 않음, 범위 밖 값은 자름, 없는 키는 지금 값.
@@ -100,6 +100,17 @@ def screen_tests(out, P):
     check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), f'폭 {[t for t in tx if TO.text_width(t) >= 900]}')
     vm.ops(S[2], ov(SE.UI0 + 0)); check(vm.tslots.get((S3, SE.SEL_SLOT)) == 0, '줄 고르기')
     tx = load(S); check(all(w in tx for w in ('불러오기', '덮어쓰기', '삭제')) and not TO.overlaps(vm), f'고른 뒤 {TO.overlaps(vm)}')
+    # 최종 검수 OSX-C06: 빈 자리를 고르면 덮어쓰기를 보이지 않고, 이름 칸이 비면 저장하지 않고 알린다
+    vm.tslots[(S3, SE.SEL_SLOT)] = 1; tx = load(S); check('덮어쓰기' not in tx and '완료' in tx and ov(SE.UI0 + 13) == -1 and not TO.overlaps(vm), f'OSX-C06: 빈 자리에 덮어쓰기가 보임 {[t for t in tx if "쓰기" in t]}')
+    vm.tslots[(S3, SE.SEL_SLOT)] = 0; load(S); f_ = dict(vm.files); vm.pnames[S3] = ''; vm.msgs = []
+    vm.ops(S[2], ov(SE.UI0 + 13)); c_ = vm.g('oso_confirm')
+    if c_ == SE.CF_SAVE:
+        load(S); vm.ops(S[2], vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[0])])
+    check(vm.files == f_ and vm.g('oso_confirm') == 0 and vm.msgs == ['이름을 먼저 입력하십시오.'], f'OSX-C06: 이름 칸이 빈 채 덮어씀 {vm.msgs}')
+    vm.pnames[S3] = '기본 둘'; vm.msgs = []; load(S); vm.ops(S[2], ov(SE.UI0 + 13)); check(vm.g('oso_confirm') == SE.CF_SAVE, '이름이 있으면 덮어쓰기 확인 패널')
+    load(S); vm.ops(S[2], vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[0])]); vm.run('oso_set_name', 0)
+    check(vm.strs.get(3) == '기본 둘' and any('기본 둘 파일(자리 1)에 저장' in m_ for m_ in vm.msgs), f'덮어쓰기 실행 {vm.strs.get(3)} {vm.msgs}')
+    vm.pnames[S3] = '기본'; load(S); vm.ops(S[2], ov(SE.UI0 + 13)); load(S); vm.ops(S[2], vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[0])]); load(S)
     k0 = f'oso_c_{P[0][0]}'
     v0 = vm.g(k0); vm.s(k0, v0 + 1); vm.ops(S[2], ov(SE.UI0 + 12)); check(vm.g('oso_confirm') == SE.CF_LOAD, '불러오기 확인 패널')
     tx = load(S); check(any('기본 파일의 설정을 불러옵니다' in t for t in tx) and not TO.overlaps(vm), f'패널 {tx}')

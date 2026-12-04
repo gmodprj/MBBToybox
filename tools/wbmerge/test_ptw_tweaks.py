@@ -105,6 +105,243 @@ def run_ops(ops, V, var_names):
             raise AssertionError(f'해석기 밖 연산 {n}')
 
 
+def mini(ops, V, var_names, world):
+    """작은 해석기(최종 검수 시험용): try·else_try·try_for_range, or: 사슬, 비교, 산술을 돌린다.
+    V는 전역 변수 이름·'regN'·'lN' -> 값. 그 밖의 연산은 world(이름, 인수, val, put)가 처리한다(조건이면 True/False, 모르면 AssertionError).
+    0으로 나누면 ZeroDivisionError를 낸다."""
+    M = (1 << pt.TAG_SHIFT) - 1
+    OPEN = ('try_begin', 'try_for_range')
+    name = lambda i: pi.op_name(ops[i][0] & 0x3FFFFFFF)
+
+    def key(a):
+        t = a >> pt.TAG_SHIFT if a > 0 else 0
+        return var_names[a & M] if t == 2 else f'reg{a & M}' if t == 1 else f'l{a & M}' if t == 17 else None
+
+    def val(a):
+        k = key(a)
+        return V.get(k, 0) if k else (a & M if a > 0 else a)
+
+    def put(a, x):
+        V[key(a)] = x
+
+    def span(i):
+        d = 0; parts = []; s = i + 1; j = i
+        while True:
+            n = name(j)
+            if n in OPEN:
+                d += 1
+            elif n == 'end_try':
+                d -= 1
+                if d == 0:
+                    parts.append((s, j)); return parts, j
+            elif n == 'else_try_begin' and d == 1:
+                parts.append((s, j)); s = j + 1
+            j += 1
+
+    def div(x, y):
+        if y == 0:
+            raise ZeroDivisionError
+        return int(x / y)
+
+    def step(opc, n, a):
+        if n in ('eq', 'gt', 'ge', 'is_between'):
+            ok = val(a[0]) == val(a[1]) if n == 'eq' else val(a[0]) > val(a[1]) if n == 'gt' else val(a[0]) >= val(a[1]) if n == 'ge' else val(a[1]) <= val(a[0]) < val(a[2])
+        elif n == 'assign':
+            put(a[0], val(a[1])); return None
+        elif n in ('val_add', 'val_sub', 'val_mul', 'val_div', 'val_min', 'val_max'):
+            x, y = val(a[0]), val(a[1])
+            put(a[0], x + y if n == 'val_add' else x - y if n == 'val_sub' else x * y if n == 'val_mul' else div(x, y) if n == 'val_div' else min(x, y) if n == 'val_min' else max(x, y)); return None
+        elif n in ('store_add', 'store_sub', 'store_mul', 'store_div'):
+            x, y = val(a[1]), val(a[2])
+            put(a[0], x + y if n == 'store_add' else x - y if n == 'store_sub' else x * y if n == 'store_mul' else div(x, y)); return None
+        elif n == 'val_clamp':
+            put(a[0], max(val(a[1]), min(val(a[0]), val(a[2]) - 1))); return None
+        else:
+            ok = world(n, a, val, put)
+            if ok is None:
+                return None
+        return (not ok) if opc & 0x80000000 else ok
+
+    def run(i, end):
+        while i < end:
+            opc, a = ops[i]; n = name(i)
+            if n == 'try_begin':
+                parts, e = span(i)
+                for s, t in parts:
+                    if run(s, t):
+                        break
+                i = e + 1; continue
+            if n == 'try_for_range':
+                parts, e = span(i); (s, t), = parts
+                for x in range(val(a[1]), val(a[2])):
+                    put(a[0], x); run(s, t)
+                i = e + 1; continue
+            ok = step(opc, n, a)
+            if ok is False and not opc & 0x40000000:
+                return False
+            if ok is True and opc & 0x40000000:      # 성공한 or: 사슬의 나머지는 건너뛴다
+                while ops[i][0] & 0x40000000:
+                    i += 1
+            i += 1
+        return True
+    return run(0, len(ops))
+
+
+def audit(cat, keys, tmp, o1, No, So, Mo, Po):
+    """최종 검수(2026-12-04) PTW-C01·C02·C03·C04·C08·C09."""
+    import json
+    import re
+    K = dict(pi.KINDS); sym = lambda ops: [ph.sym(o, No, K) for o in ops]  # noqa: E731
+    # PTW-C01: 범위가 네 자리를 넘는 설정은 글자 상자(너비 100, 높이 배율 900), 나머지는 숫자 상자
+    wide = [k for k in keys if cat[k]['max'] > 9999 or cat[k]['min'] < -999]
+    ls = sym(parse_block(Po[pt.PRSNT][1].split(), 1)[0])
+    ev = parse_block(next(x for x in Po[pt.PRSNT][1:] if float(x.split()[0]) == -62.0).split(), 1)[0]
+    check(wide and len(wide) < len(keys), f'글자 상자 대상 {len(wide)}/{len(keys)}')
+    for k in keys:
+        s = cat[k]
+        if k in wide:
+            i = ls.index(f'create_simple_text_box_overlay ptw_ui_{k}') if f'create_simple_text_box_overlay ptw_ui_{k}' in ls else -1
+            check(i >= 0 and ls[i + 1:i + 4] == ['position_set_x 1 100', 'position_set_y 1 900', f'overlay_set_size ptw_ui_{k} 1']
+                  and not any(x.startswith(f'create_number_box_overlay ptw_ui_{k} ') for x in ls), f'PTW-C01: {k}가 글자 상자(너비 100, 높이 900)가 아님')
+        else:
+            check(f'create_number_box_overlay ptw_ui_{k} {s["min"]} {s["max"] + 1}' in ls, f'PTW-C01: {k} 숫자 상자 범위')
+
+    def type_in(k, text, before):
+        """상자 k에 글자 text를 넣고 Enter. (저장된 값, 상자에 다시 쓴 글자) — 글자 상자가 아니면 숫자 상자 이벤트로 넣는다."""
+        V = {x: 0 for x in No['var']}; V[f'ptw_ui_{k}'] = 77; V[f'ptw_{k}'] = before; shown = []
+
+        def world(n, a, val, put):
+            if n == 'store_trigger_param_1':
+                put(a[0], 77)
+            elif n == 'store_trigger_param_2':
+                put(a[0], int(text) if k not in wide and re.fullmatch(r'-?\d+', text) else 0)
+            elif n == 'str_is_integer':
+                return bool(re.fullmatch(r'-?\d+', text))
+            elif n == 'str_to_num':
+                put(a[0], int(text))
+            elif n == 'overlay_set_text':
+                shown.append((val(a[0]), No['str'][a[1] & ((1 << pt.TAG_SHIFT) - 1)], V.get('reg1')))
+            elif n not in ('call_script', 'start_presentation'):
+                raise AssertionError(f'해석기 밖 연산 {n}')
+        mini(ev, V, No['var'], world)
+        return V[f'ptw_{k}'], shown
+    for k, text, before, want in (('party_size_add', '20000', 5, 20000), ('party_size_add', '-5000', 5, -5000), ('party_size_add', '99999', 5, 20000),
+                                  ('party_size_add', '-99999', 5, -5000), ('party_size_add', 'abc', 123, 123), ('party_size_add', '', 123, 123),
+                                  ('join_cost_pct', '40000', 100, 40000), ('join_cost_pct', '12345', 100, 12345), ('join_cost_pct', '0', 100, 1)):
+        if k not in keys:
+            continue
+        got, shown = type_in(k, text, before)
+        check(got == want and shown == [(77, 'str_reg1', want)], f'PTW-C01: {k}에 "{text}" 입력 -> 저장 {got}(기대 {want}), 상자 글자 {shown}')
+
+    # PTW-C02·C03: 마을 지원병 모집. 메뉴가 보여 주는 인원·비용과 스크립트가 실제로 하는 모집·차감을 같은 조건으로 돌린다
+    def recruit(pct, gold, vols, new_system=0, join_cost=10, cap=50):
+        res = {}
+        for which, ops in (('menu', Mo['menu_recruit_volunteers'][4]),
+                           ('script', So['pf_village_recruit_volunteers_recruit_new' if new_system else 'village_recruit_volunteers_recruit'][2])):
+            V = {x: 0 for x in No['var']}; V['ptw_join_cost_pct'] = pct; V['pf_g_the_new_system_of_update_volunteer_troops'] = new_system; done = {}
+
+            def world(n, a, val, put):
+                if n == 'party_get_slot':
+                    put(a[0], {92: 7, 93: vols}[val(a[2])])
+                elif n == 'party_get_free_companions_capacity':
+                    put(a[0], cap)
+                elif n == 'store_troop_gold':
+                    put(a[0], gold)
+                elif n == 'call_script':
+                    V['reg0'] = join_cost      # game_get_join_cost(보정까지 끝난 값)
+                elif n == 'party_add_members':
+                    done['n'] = val(a[2])
+                elif n == 'troop_remove_gold':
+                    done['cost'] = val(a[1])
+                elif n not in ('party_set_slot', 'str_store_string', 'str_store_troop_name_by_count', 'set_background_mesh'):
+                    raise AssertionError(f'해석기 밖 연산 {n}')
+            try:
+                mini(ops, V, No['var'], world)
+            except ZeroDivisionError:
+                res[which] = '0으로 나눔'; continue
+            res[which] = (V['reg5'], V.get('reg6', 0)) if which == 'menu' else (done.get('n'), done.get('cost'))
+        return res
+    for pct, gold, vols, want in ((200, 100, 5, (2, 80)), (50, 100, 5, (5, 50)), (133, 100, 5, (3, 78)), (100, 1000, 5, (5, 100)), (0, 1000, 5, (5, 100))):
+        r = recruit(pct, gold, vols)
+        check(r['menu'] == want and r['script'] == want, f'PTW-C02: {pct}%, 소지금 {gold}, 지원병 {vols}: 메뉴 {r["menu"]}, 실행 {r["script"]}(기대 {want})')
+    for pct in (1, 4):
+        r = recruit(pct, 100, 5)
+        check(r['menu'] == r['script'] == (5, 5), f'PTW-C03: {pct}%(단가 0 -> 1): 메뉴 {r["menu"]}, 실행 {r["script"]}')
+    if 'pf_village_recruit_volunteers_recruit_new' in So:
+        r = recruit(1, 100, 5, new_system=1, join_cost=0)
+        check(r['menu'] == r['script'] == (5, 5), f'PTW-C03: pandol 모병 단가 0: 메뉴 {r["menu"]}, 실행 {r["script"]}')
+        r = recruit(100, 100, 5, new_system=1, join_cost=30)
+        check(r['menu'] == r['script'] == (3, 90), f'PTW-C03: pandol 모병 단가 30: 메뉴 {r["menu"]}, 실행 {r["script"]}')
+
+    # PTW-C04: 레벨이 오른 시간에 받은 숙련 포인트를 바로 써서 오른 숙련도에는 배율을 곱하지 않는다
+    if 'ptw_tick' in So:
+        w = dict(xp=1000, level=10, pts=0, prof=[100] * 7, slots={}, raised=[])
+        V = {x: 0 for x in No['var']}
+        V.update(ptw_player_xp_pct=100, ptw_hero_xp_pct=100, ptw_troop_xp_pct=100, ptw_prof_pct=200)
+
+        def world(n, a, val, put):
+            if n == 'party_get_num_companion_stacks':
+                put(a[0], 1)
+            elif n == 'party_stack_get_troop_id':
+                put(a[0], 5)
+            elif n == 'troop_is_hero':
+                return True
+            elif n == 'troop_get_xp':
+                put(a[0], w['xp'])
+            elif n == 'add_xp_to_troop':
+                w['xp'] += val(a[0])
+            elif n == 'troop_get_slot':
+                put(a[0], w['slots'].get(val(a[2]), 0))
+            elif n == 'troop_set_slot':
+                w['slots'][val(a[1])] = val(a[2])
+            elif n == 'store_character_level':
+                put(a[0], w['level'])
+            elif n in ('troop_get_attribute_points', 'troop_get_skill_points'):
+                put(a[0], 0)
+            elif n == 'troop_get_proficiency_points':
+                put(a[0], w['pts'])
+            elif n in ('troop_set_attribute_points', 'troop_set_skill_points', 'troop_set_proficiency_points'):
+                pass
+            elif n == 'store_proficiency_level':
+                put(a[0], w['prof'][val(a[2])])
+            elif n == 'troop_raise_proficiency_linear':
+                w['raised'].append((val(a[1]), val(a[2]))); w['prof'][val(a[1])] += val(a[2])
+            else:
+                raise AssertionError(f'해석기 밖 연산 {n}')
+        tick = lambda: (w['raised'].clear(), mini(So['ptw_tick'][2], V, No['var'], world), list(w['raised']))[2]  # noqa: E731
+        check(tick() == [], 'PTW-C04: 첫 실행(기준 없음)에서 숙련도를 보정함')
+        w['prof'][0] += 3
+        check(tick() == [(0, 3)], f'PTW-C04: 전투로 오른 숙련도 3에 200% 보정이 없음 {w["raised"]}')
+        w['level'] += 1; w['prof'][1] += 15          # 레벨업으로 받은 15포인트를 같은 시간에 모두 써서 남은 포인트는 그대로 0
+        got = tick()
+        check(got == [], f'PTW-C04: 레벨업 포인트로 올린 숙련도에 배율이 곱해짐 {got}')
+        w['prof'][1] += 2
+        check(tick() == [(1, 2)], f'PTW-C04: 다음 시간의 기준이 새로 잡히지 않음 {w["raised"]}')
+        w['pts'] = 10; tick(); w['pts'] = 0; w['prof'][2] += 10      # 남겨 둔 포인트를 나중에 씀(기존 판정)
+        check(tick() == [], 'PTW-C04: 남겨 둔 포인트를 쓴 시간에 보정함')
+
+    # PTW-C08: 안내 문구
+    with open(os.path.join(o1, 'quick_strings.txt'), 'rb') as fh:
+        Q = {x.split(' ', 1)[0]: x.split(' ', 1)[1] for x in fh.read().decode('utf-8', 'replace').split('\n') if x.startswith('qstr_ptw_')}
+    check('미연결' not in Q['qstr_ptw_note'], 'PTW-C08: 안내에 (미연결) 설명')
+    check('위_두_값' not in Q['qstr_ptw_info_3'] and '스킬' in Q['qstr_ptw_info_3'], f"PTW-C08: 맨 아래 안내가 무엇을 가리키는지 어긋남 {Q['qstr_ptw_info_3'][:30]}")
+    check(not any('음수' in v for v in Q.values()), 'PTW-C08: 음수 입력 안내가 들어감')
+
+    # PTW-C09: 기본값이 0이 아닌 val·add 설정의 범위에 0이 있으면 거부
+    with open(pt.DEF_CATALOG, encoding='utf-8') as fh:
+        raw = json.load(fh)
+    for kind, d, lo, hi, ok in (('add', 5, 0, 10, False), ('val', 30, 0, 60, False), ('add', 5, -3, 10, False), ('val', 30, 1, 60, True), ('add', 0, -5, 10, True)):
+        c2 = dict(raw); c2['settings'] = [dict(raw['settings'][0], kind=kind, default=d, min=lo, max=hi)]
+        pth = os.path.join(tmp, f'cat_{kind}_{d}_{lo}.json')
+        with open(pth, 'w', encoding='utf-8') as fh:
+            json.dump(c2, fh, ensure_ascii=False)
+        try:
+            pt.load_catalog(pth); got = True
+        except pi.PortError:
+            got = False
+        check(got is ok, f'PTW-C09: {kind} 기본 {d} 범위 {lo}~{hi}: {"받음" if got else "거부"}(기대 {"받음" if ok else "거부"})')
+
+
 def main():
     cat = pt.load_catalog(pt.DEF_CATALOG); keys = pt.read_select(pt.DEF_SELECT, cat)
     check(keys, '빌드 선택 목록이 비어 있다')
@@ -219,10 +456,7 @@ def main():
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-300:])
         # 화면 구성
         load = Po[pt.PRSNT][1].split(); lops, _ = parse_block(load, 1); ls = [ph.sym(o, No, K) for o in lops]
-        check(sum(s.startswith('create_number_box_overlay') for s in ls) == len(keys), '숫자 상자 수')
-        for k in keys:
-            s = cat[k]
-            check(f'create_number_box_overlay ptw_ui_{k} {s["min"]} {s["max"] + 1}' in ls, f'{k} 숫자 상자 범위')
+        check(sum(s.startswith(('create_number_box_overlay', 'create_simple_text_box_overlay')) for s in ls) == len(keys), '입력 상자 수')      # 종류·범위는 8절(PTW-C01)
 
         # 3. 배치
         print('3. 배치')
@@ -300,7 +534,7 @@ def main():
         MK = (1 << pt.TAG_SHIFT) - 1
         for r, blk in blocks:
             s = cat[r['key']]; v = f'ptw_{r["key"]}'
-            hk = next(h for h in s['hooks'] if (h.get('script') or h.get('menu') or h.get('prsnt') or r['target']) == r['script'])
+            hk = s['hooks'][r['hook']] if 'hook' in r else next(h for h in s['hooks'] if (h.get('script') or h.get('menu') or h.get('prsnt') or r['target']) == r['script'])
             if hk.get('custom') or s['kind'] == 'val':
                 continue                      # 직접 쓴 블록은 모양 검사만(위 2)
             names = [pi.op_name(o[0]) for o in blk]
@@ -398,6 +632,9 @@ def main():
             V = {x: 0 for x in No['var']}; V[days_v] = left; V['ptw_stronghold_rebuild_days'] = conf; c_ = sim(q0[:end_ + 1], V, 0)
             check(V[days_v] == want and ('party_set_slot' in c_) == done, f'재건 남은 {left} 설정 {conf}: {V[days_v]} {c_}')
         V = {x: 0 for x in No['var']}; V[days_v] = 60; V['ptw_stronghold_rebuild_days'] = 1; sim(q0[:end_ + 1], V, 0, quest=5); check(V[days_v] == 60, '추대 전에는 그대로')
+        # 8. 최종 검수 결함
+        print('8. 최종 검수 결함(PTW-C01~C09)')
+        audit(cat, keys, tmp, o1, No, So, Mo, Po)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

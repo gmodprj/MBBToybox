@@ -1,6 +1,6 @@
 """OSO_18 성채 내보내기·가져오기 시험(oso_eximp.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_eximp.py [입력 모듈(기본 build\\rv11\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_eximp.py [입력 모듈(기본 build\\ps3\\base15)]
 
 1. 내보내기: 갈래별 키, 영웅 칸 제외, 연결·쌍둥이 PCTF 병종은 원래 Pool 병종으로, PCTF 서명(이름·트리 이름·깊이·유형·환급 단가), 빌드 지문.
 2. 가져오기: 미리보기는 상태를 바꾸지 않고 적용과 같은 숫자, 건물은 높은 쪽(공사 취소), 창고 빈 칸에 차례로·넘침, 주둔군 한도·부상·경험치,
@@ -23,7 +23,7 @@ import pctf_const as PC  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'rv11', 'base15')
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'ps3', 'base15')
 fails = []
 
 
@@ -180,6 +180,11 @@ def vm_tests(out):
     vm.files['osoexport3'] = dict(files['osoexport1'], nitm=len(vm.N['itm']) - 5, ntrp=len(vm.N['trp']) - 5); vm.run('oso_ei_import', 3, 15, 0); check(vm.regs[0] == 0, '옛 빌드 파일은 받는다')
     vm.run('oso_ei_import', 2, 3, 0); check(vm.regs[0] == 5, '사유 5(파일에 없는 갈래)')
     vm.s('oso_lv_storage', 1); vm.files['osoexport3'] = dict(files['osoexport1'], i0=999999); vm.run('oso_ei_import', 3, 2, 0); r = res(vm); check(r['bad'] == 1 and r['items'] == 2, f'없는 아이템 건너뜀 {r}')
+    # 최종 검수 OSX-C08: 주둔군 병종 번호도 아이템처럼 범위를 검사한다(손으로 고친 파일)
+    f1_ = files['osoexport1']; ntr_ = len(vm.N['trp']); k_ = next(k for k in range(f1_['stacks']) if f1_[f'gt{k}'] == T['trp_rav_footman'])
+    for no_ in (ntr_, 10 ** 7):
+        new('trp_dragon_knight'); vm.files['osoexport3'] = dict(f1_, **{f'gt{k_}': no_}); vm.run('oso_ei_import', 3, 4, 1); r = res(vm)
+        check(vm.regs[0] == 0 and r['bad'] == 1 and no_ not in vm.members[W.sh], f'OSX-C08: 범위 밖 병종 번호 {no_}를 받음 {r}')
     # 파일 머리
     for n, want in ((1, 1), (2, 1), (3, 1)):
         vm.run('oso_ei_head', n); check(slot(vm, EI.EI_H + EI.H_STRIDE * (n - 1)) == want, f'머리 {n}')

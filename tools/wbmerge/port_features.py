@@ -131,11 +131,53 @@ def slot_usage_text(d):
 
 
 RANGE_OPS = ('is_between', 'try_for_range', 'try_for_range_backwards')
+OR = 0x40000000
+
+# pandol 빠른 문자열 번호 밀림(최종 검수 PF-C01, 2026-12-04 조사).
+# pandol의 컴파일 파일(scripts·conversation·triggers 등)이 적은 빠른 문자열 번호는 3555번부터 quick_strings.txt의 줄 번호보다 1 크다.
+# 즉 컴파일 번호 c(>= 3555)가 뜻하는 문자열은 파일의 c-1번 줄이고, 3554번은 어디서도 참조되지 않는다. 3553번까지는 번호가 맞다. 근거:
+# - 이름이 같은 다른 레코드: itm_eunomia_manifest가 3550(qstr_eunomia_manifest), psys_astraea_blessing 알림이 3553(qstr_Astraea_blessing)을 가리킨다(밀림 없음).
+# - 설정 화면의 제목·설명 쌍(3555~3558)이 -1일 때만 짝이 맞는다(qstr_battle_at_noon / _1, qstr_no_center_lord_cant_be_marshal / _1).
+# - bookseller_special_popg_3이 3581~3604를 차례로 참조한다: -1이면 정확히 qstr_popg_player_add_skill_1~24다.
+# - game_get_item_extra_text에서 아이템 이름과 문자열 이름이 같은 쌍: 3555 이상 185쌍 가운데 그 번호로 맞는 것 0, 번호-1로 맞는 것 106.
+# - 마지막 참조 4193은 -1이면 qstr_mjrqzcx(에레다 분신 알림)이고, 파일의 4193번 줄 qstr_over는 끝 표식이다.
+# 그래서 pandol 이름표를 '컴파일 번호 순서'로 고쳐 쓴다(3554번 자리에 빈 이름을 끼움). 이름표가 아래 서명과 다르면(다른 모듈, 다른 판) 고치지 않는다.
+QSTR_GAP_AT = 3554
+QSTR_GAP = 'qstr_#pandol_gap'
+QSTR_SIG = {3553: 'qstr_Astraea_blessing', 3554: 'qstr_battle_at_noon', 4192: 'qstr_mjrqzcx', 4193: 'qstr_over'}
+
+
+def qstr_compiled(names):
+    """빠른 문자열 이름표(파일 줄 순서)를 컴파일 파일이 쓰는 번호 순서로 바꾼다. pandol 서명이 맞는 이름표만 바뀐다."""
+    if len(names) > max(QSTR_SIG) and QSTR_GAP not in names and all(names[i] == n for i, n in QSTR_SIG.items()):
+        return names[:QSTR_GAP_AT] + [QSTR_GAP] + names[QSTR_GAP_AT:]
+    return names
+
+
+# 게임 글꼴(한글 완성형 2,350자 + ASCII)에 없는 글자의 치환표(최종 검수 PF-C02). pandol 번역 줄을 붙일 때 쓴다
+GLYPH_FIX = ((' · ', ', '), ('·', ', '), ('—', '-'), ('–', '-'), ('【', '['), ('】', ']'), ('…', '...'), ('“', '"'), ('”', '"'), ('‘', "'"), ('’', "'"))
+
+
+def fix_glyphs(s, where):
+    """번역 글의 글꼴 밖 글자를 치환표로 바꾼다. 치환표에 없는 글자가 남으면 중단한다."""
+    import pf_settings
+    if pf_settings.font_ok(s):
+        return s
+    for a, b in GLYPH_FIX:
+        s = s.replace(a, b)
+    bad = sorted({ch for ch in s if not pf_settings.font_ok(ch)})
+    if bad:
+        raise pi.PortError(f'{where}: 번역에 글꼴에 없는 글자 {bad} (port_features.GLYPH_FIX에 치환을 더하거나 features.json의 ko로 고칠 것)')
+    return s
 
 
 class FeaturePorter(pi.Porter):
-    def __init__(self, src, dst, slot_map=None, layout_vars=(), subst=None, menu_over=None, meshes=(), holders=None, troops=(), dialogs=None, pts=(), qstrs=None):
+    def __init__(self, src, dst, slot_map=None, layout_vars=(), subst=None, menu_over=None, meshes=(), holders=None, troops=(), dialogs=None, pts=(), qstrs=None, range_lists=()):
         super().__init__(src, dst, [])
+        # 최종 검수 PF-C01: pandol 빠른 문자열 이름표를 컴파일 번호 순서로(QSTR_SIG 주석). 원문 줄 목록(_src_raw)도 같은 자리에 빈 줄을 끼운다
+        q0 = self.SN['qstr']; self.SN['qstr'] = qstr_compiled(q0); self.qstr_shift = self.SN['qstr'] is not q0
+        # 최종 검수 PF-C04·C07: 범위 비교를 이름 목록 비교로 바꿀 레코드(remap의 where 문자열)
+        self.range_lists = set(range_lists); self.range_listed = []
         # T0(2026-11-28): 기능별 ID 대체표 {종류: {pandol 이름: 대상 이름}}, 메뉴 덮어쓰기, 대상 리소스에 있는 메시 추가 허용 목록
         self.subst = subst or {}; self.menu_over = menu_over or {}; self.mesh_allow = set(meshes)
         self.holders = holders or {}       # T4: 보관 병종 {pandol 이름: 한국어 이름}. 병종 목록 맨 끝(PCTF 쌍둥이 뒤)에 붙인다
@@ -185,8 +227,17 @@ class FeaturePorter(pi.Porter):
             self._src_mod = pf_hooks.Module(self.src, self.SN)
         return self._src_mod
 
+    def _src_raw(self, kind):
+        fresh = kind not in self.raw
+        r = super()._src_raw(kind)
+        if kind == 'qstr' and fresh and self.qstr_shift:
+            r.insert(QSTR_GAP_AT, QSTR_GAP + ' -')      # 이름표와 같은 자리(쓰이지 않는 번호)
+        return r
+
     def resolve(self, kind, i, where):
         names = self.SN.get(kind)
+        if kind == 'qstr' and names is not None and 0 <= i < len(names) and names[i] == QSTR_GAP:
+            self.errors.append(f'{where}: pandol 빠른 문자열 {i}번은 어떤 문자열도 가리키지 않는 번호(번호 밀림 보정 확인)'); return i
         ported = kind == 'trp' and names is not None and 0 <= i < len(names) and (names[i] in self.holders or names[i] in self.troops_full)
         if names is not None and 0 <= i < len(names) and names[i] in self.subst.get(kind, {}) and not ported:   # 직접 이식하는 병종은 대체하지 않는다
             n = names[i]; self.subst_used.add((kind, n))
@@ -375,8 +426,38 @@ class FeaturePorter(pi.Porter):
             self.raw[kind] = {n: r for n, r in zip(self.SN[kind], rows)}
         return self.raw[kind]
 
+    def _ranges_to_lists(self, ops, where):
+        """range_lists에 든 레코드의 is_between 가운데 양끝 사이 이름 집합이 두 모듈에서 다른 것(아이템·병종)을
+        pandol에서 그 범위에 들던 이름의 eq 목록으로 바꾼다. 대상에 없는(이식하지도 않는) 이름은 뺀다. (최종 검수 PF-C04·C07)
+        or 사슬 안이면 모두 or:eq, 사슬의 끝이나 단독 조건이면 마지막만 eq. 부정(!) 범위는 뜻이 달라지므로 다루지 않는다."""
+        if where not in self.range_lists:
+            return ops
+        out = []
+        for opc, args in ops:
+            a, b = (args[1], args[2]) if pi.op_name(opc) == 'is_between' and len(args) >= 3 else (0, 0)
+            ta, tb = (a >> TAG_SHIFT if a > 0 else 0), (b >> TAG_SHIFT if b > 0 else 0)
+            k = self.kinds.get(ta)
+            if ta != tb or k not in ('itm', 'trp'):
+                out.append([opc, args]); continue
+            S, D, ix = self.SN[k], self.DN[k], self.dst_ix[k]; x, y = a & pi.IDX_MASK, b & pi.IDX_MASK
+            if x < len(S) and y < len(S) and S[x] in ix and S[y] in ix and set(S[x:y]) == set(D[ix[S[x]]:ix[S[y]]]):
+                out.append([opc, args]); continue          # 두 모듈에서 같은 범위
+            if opc & pi.NEG:
+                self.errors.append(f'{where}: 부정 범위 비교는 목록으로 바꾸지 않음({S[x]}~)'); out.append([opc, args]); continue
+            will = (lambda n: n in self.troops_full or n in self.holders) if k == 'trp' else (lambda n: False)
+            keep = [i for i in range(x, min(y, len(S))) if S[i] in ix or S[i] in self.subst.get(k, {}) or will(S[i])]
+            self.range_listed.append(dict(where=where, kind=k, first=S[x], end=S[y] if y < len(S) else 'end', src=y - x, listed=len(keep),
+                                          dropped=[S[i] for i in range(x, min(y, len(S))) if i not in keep]))
+            if not keep:
+                out.append([(opc & ~OPCODE_MASK) | pi.OPC['eq'], [0, 1]]); continue      # 남는 이름이 없으면 '항상 거짓'
+            for i in keep:
+                last = i == keep[-1]
+                out.append([pi.OPC['eq'] | (OR if (opc & OR or not last) else 0), [args[0], (ta << TAG_SHIFT) | i]])
+        return out
+
     def remap(self, ops, where):
         out = []
+        ops = self._ranges_to_lists(ops, where)
         for (opc0, args), (opc, new) in zip(ops, self._remap_ids(ops, where)):
             if opc != opc0:          # 범위 무력화로 연산이 바뀐 경우(원래 인수는 대상에 없는 병종)
                 out.append([opc, new]); continue
@@ -516,7 +597,7 @@ class FeaturePorter(pi.Porter):
                     subst_used=sorted(f'{k}:{n}->{self.subst[k][n]}' for k, n in self.subst_used),
                     dialogs=dict(added=len(self.dlg_lines), skipped=sorted(set(self.dlg_skipped)), new_states=self.dlg_states_new),
                     troop_items_dropped=self.troop_dropped,
-                    range_null=[list(x) for x in self.range_null])
+                    range_null=[list(x) for x in self.range_null], range_listed=self.range_listed, qstr_shift=self.qstr_shift)
 
 
 def plan_slots(used, base_used, dst_used):
@@ -550,7 +631,7 @@ def add_holders(p, order=(), pt_order=()):
 
 def feature_options(keys, catalog):
     """고른 기능의 subst(종류별 이름 대체), menus(메뉴 덮어쓰기), meshes(추가 허용 메시)를 합친다. 서로 다르게 정하면 오류."""
-    subst, menus, meshes, holders, troops, dialogs, pts, qstrs = {}, {}, [], {}, [], [], [], {}
+    subst, menus, meshes, holders, troops, dialogs, pts, qstrs, rlists = {}, {}, [], {}, [], [], [], {}, []
     for k in keys:
         f = catalog[k]
         for kind, m in f.get('subst', {}).items():
@@ -564,9 +645,10 @@ def feature_options(keys, catalog):
         meshes += f.get('meshes', [])
         holders.update(f.get('holders', {}))
         troops += f.get('troops', []); pts += [x for x in f.get('party_templates', []) if x not in pts]; qstrs.update(f.get('qstrs', {}))
+        rlists += [x for x in f.get('range_lists', []) if x not in rlists]      # 범위 비교를 이름 목록으로 바꿀 레코드(PF-C04·C07)
         if f.get('dialogs'):
             dialogs.extend(f['dialogs'] if isinstance(f['dialogs'], list) else [f['dialogs']])    # 사양 목록(port_dialogs가 따로 고른 뒤 합친다)
-    return dict(subst=subst, menu_over=menus, meshes=meshes, holders=holders, troops=troops, dialogs=dialogs, pts=pts, qstrs=qstrs)
+    return dict(subst=subst, menu_over=menus, meshes=meshes, holders=holders, troops=troops, dialogs=dialogs, pts=pts, qstrs=qstrs, range_lists=rlists)
 
 
 def load_catalog(p):
@@ -690,10 +772,14 @@ def port_translations(src, dst, out, added, ko=None):
         for n in names:
             if n in have:
                 continue
+            # 붙이는 줄은 게임 글꼴에 있는 글자만(최종 검수 PF-C02): 치환표로 바꾸고, 남으면 중단
             if n in ko:        # 기능 정의의 ko가 pandol 번역보다 우선(빠진 키 보충·오역 수정)
-                new.append(f'{n}|{ko[n]}'); res['ko'].append(n)
+                new.append(f'{n}|' + fix_glyphs(ko[n], f'{f} {n}')); res['ko'].append(n)
             elif n in pmap:
-                new.append(pmap[n]); res['added'].append(n)
+                v = pmap[n].split('|', 1)[1]; w = fix_glyphs(v, f'{f} {n}')
+                if w != v:
+                    res.setdefault('glyph_fixed', []).append(n)
+                new.append(f'{n}|{w}'); res['added'].append(n)
             else:
                 res['missing'].append(n)
         if new:
@@ -742,6 +828,8 @@ def main():
         print('pandol 기능:', ', '.join(keys))
         print('  추가', {k: len(v) for k, v in log['added'].items()}, '공용 참조', len(log['shared']),
               '슬롯 재배정', len(log['slot_map']), '계산 슬롯', len(log['slot_dynamic']), '병종 비교 차단', len(log['npc_gated']))
+        if not log.get('qstr_shift'):
+            print('  주의: 출발 모듈의 빠른 문자열 이름표가 pandol 서명(QSTR_SIG)과 달라 번호 밀림 보정을 하지 않음')
     print('  로그', lp)
 
 

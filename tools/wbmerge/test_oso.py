@@ -1,6 +1,6 @@
 """OSO 생성기(oso_patch.py) 시험 — P1 기반(docs/oso/OSO_PLAN.md P1, OSO_13_IMPLEMENTATION_LOG.md).
 
-실행: py -I -X utf8 tools/wbmerge/test_oso.py [입력 모듈(기본 build\\qst_full2 = 15단계 뒤 = 설치본과 같은 상태)]
+실행: py -I -X utf8 tools/wbmerge/test_oso.py [입력 모듈(기본 build\\ps3\\base15 = 15단계 뒤)]
 
 1. 항등: 바뀌는 txt(menus·presentations·quick_strings·scripts·troops·variables) 외에는 바이트 동일.
    원본의 모든 연산 블록이 출력에 그대로 있고, 달라진 블록은 정해진 훅(요새 메뉴 머리, game_start·wse_savegame_loaded 끝,
@@ -32,7 +32,7 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fa4', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'ps3', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
 CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt'}
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
@@ -500,6 +500,8 @@ class VM:
                     self.regs[0] = self.gems
                 elif nm == 'qgp_take':
                     assert 0 < v(1) <= self.gems; self.gems -= v(1)
+                elif nm == 'qgp_give':                 # 주머니에 바로 넣는다(인벤토리 빈칸과 무관)
+                    assert v(1) > 0; self.gems += v(1)
                 elif nm != 'initialize_exchange_screen_extensions':
                     self.run(nm, *[v(k) for k in range(1, len(a))])
             elif n == 'start_presentation':
@@ -2097,6 +2099,10 @@ def vm_p11_tests(out, cfg):
     check((rs(0, O.F_STATE), rs(1, O.F_STATE)) == (O.ST_WAIT, O.ST_UNPAID), '낼 수 있는 만큼만 풀림')
     setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.pos[q] = 130; vm.day = 14; vm.ops(daily); check(rs(0, O.F_STATE) == O.ST_REFILL, '오는 길에 다음 정산을 내면 보충 복귀')
     setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.parties[q]['active'] = False; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_UNPAID, '부르던 중 전멸은 운영비 대기')
+    # 최종 검수 OSO-C02: 운영비 비율이 0이라 낼 것이 없어도 부르던 순찰대는 정산에서 바로 보충 복귀로 풀린다
+    setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.pos[q] = 130; vm.s('oso_c_op_upkeep', 0); vm.run('oso_op_cost'); c0_ = vm.regs[0]; f0_ = vm.g('oso_funds'); vm.run('oso_upkeep'); u0_ = vm.regs[0]
+    vm.day = 14; vm.ops(daily)
+    check(c0_ == 0 and rs(0, O.F_STATE) == O.ST_REFILL and vm.g('oso_funds') == f0_ - u0_, f'OSO-C02: 운영비 0이면 부르던 순찰대가 풀리지 않음(운영비 {c0_}, 상태 {rs(0, O.F_STATE)})')
     # 4-2. 인원 선택(교환 화면): 사본만, 실제 병력·주 부대 보존
     head = next(ops for f, w, ops in pa.walk(out) if f == 'menus' and w == 'menu_stronghold')
     R, L = (N['p'].index(x) for x in (O.RS_RIGHT, O.RS_LEFT)); sn = lambda: ({k: dict(x) for k, x in vm.members.items() if k not in (R, L)}, total())  # noqa: E731

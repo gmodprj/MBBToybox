@@ -303,6 +303,8 @@ def identity_tests(src, out):
              ('scripts', 'game_start'): 'init', ('scripts', 'wse_savegame_loaded'): 'init',
              ('simple_triggers', f'simple_triggers#{Q.TICK_TRIGGER}'): 'sync'}
     hooks.update({('menus', m): 'sync' for m in Q.SYNC_MENUS})
+    # 최종 검수 QGP-C03: 요새 메뉴 머리에도 정리 호출
+    check('menu_stronghold' in Q.SYNC_MENUS and BO.get(('menus', 'menu_stronghold', 1), [None])[0] == sync, 'QGP-C03: 요새 메뉴(menu_stronghold) 머리에 보석 정리 호출 없음')
     n_rep = n_hook = 0
     for key, ops in BS.items():
         f, where, occ = key
