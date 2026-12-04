@@ -157,19 +157,29 @@ def vassal_checks(keys, a, b, NO):
     logic = lambda L: [s for s in L if not is_layout(s) and not s.startswith(('create_text_overlay', 'create_button_overlay', 'create_game_button_overlay', 'create_mesh_overlay', 'assign reg'))]      # noqa: E731
     check(logic(new) == logic(old), f'{keys}: 봉신 칭호 화면의 입력칸·칭호 읽기 연산이 원본과 다름')
     sc = screen(a[3][0][1], NO); so = screen(b[3][0][1], NO)
-    # 이벤트 트리거는 입력칸 2개와 버튼 2개를 만든 순서(연속한 겹침 번호)로 가린다: 남성 입력칸(전역 변수에 보관) -> 여성 입력칸 -> 버튼 1 -> 버튼 2
-    tail = lambda S: [(o['op'].replace('create_game_button_overlay', 'create_button_overlay'), o['dest'], o['args'][:1]) for o in S[-4:]]      # noqa: E731
-    check(tail(sc) == tail(so) and [o['op'] for o in sc[-4:]] == ['create_simple_text_box_overlay'] * 2 + ['create_game_button_overlay'] * 2
-          and sc[-4]['dest'] == 'g_presentation_obj_name_kingdom_1', f'{keys}: 입력칸 2개·버튼 2개를 만드는 순서와 문구가 원본과 다름 {tail(sc)}')
+    # 이벤트 트리거는 입력칸 2개와 버튼을 만든 순서(연속한 겹침 번호)로 가린다: 남성 입력칸(전역 변수에 보관) -> 여성 입력칸 -> 버튼 1 -> 버튼 2 -> 닫기(수정 지시서 7 DSN-62)
+    tail = lambda S: [(o['op'].replace('create_game_button_overlay', 'create_button_overlay'), o['dest'], o['args'][:1]) for o in S]      # noqa: E731
+    check(tail(sc[-5:-1]) == tail(so[-4:]) and [o['op'] for o in sc[-5:]] == ['create_simple_text_box_overlay'] * 2 + ['create_game_button_overlay'] * 3
+          and sc[-5]['dest'] == 'g_presentation_obj_name_kingdom_1', f'{keys}: 입력칸 2개·버튼 3개를 만드는 순서와 문구가 원본과 다름 {tail(sc[-5:])}')
     check(not [o for o in sc if o['op'] == 'create_button_overlay'], f'{keys}: 봉신 칭호 화면에 글자 버튼이 남음')
-    b1, b2 = sc[-2], sc[-1]; B = ps.VASSAL_BTN
-    box = lambda o: (o['x'] - o['size'][0] / 2, o['x'] + o['size'][0] / 2, o['y'], o['y'] + o['size'][1])      # noqa: E731  크기를 정한 게임 버튼
-    check(b1['size'] == b2['size'] == (B['w'], B['h']) and b1['y'] == b2['y'] == 24 and b1['x'] + b2['x'] == 1000 and box(b1)[1] < box(b2)[0],
-          f'{keys}: 버튼 2개는 맨 아래 줄에 x 500 기준 대칭 {box(b1)} {box(b2)}')
-    check(b1['args'][0] == ps.VASSAL_Q[2] and b1['color'] is None and b2['args'][0] == ps.VASSAL_Q[3] and b2['color'] == 0xAA2200, f'{keys}: 되돌리는 버튼만 붉은 글자 {b1["color"]} {b2["color"]}')
-    for t_, o in (('지정한 칭호 사용', b1), ('문화권 기본 칭호 사용', b2)):      # 글자 폭(높이 38에서 한글 17, 빈칸 12)이 버튼 안쪽 폭(0.78배) 안, 여백 각 10 이상
-        m = (0.78 * B['w'] - sum(17 if ord(c) > 127 else 12 for c in t_) * B['h'] / 38) / 2
-        check(m >= 10, f'{keys}: 버튼 {t_} 여백 {m:.1f}')
+    b1, b2, b3 = sc[-3], sc[-2], sc[-1]; B = ps.VASSAL_BTN
+    box = lambda o: (o['x'] - o['size'][0] / 2, o['x'] + o['size'][0] / 2, o['y'], o['y'] + o['size'][1]) if o['size'] else (o['x'], o['x'] + 200, o['y'], o['y'] + 25)      # noqa: E731  크기를 정한 게임 버튼(크기가 없으면 입력칸)
+    # DSN-62: 게임 버튼 3개가 맨 아래 줄(하단 바 x 36~964 안)에 x 500 기준으로 고르게, 닫기가 맨 오른쪽
+    check(b1['size'] == b2['size'] == b3['size'] == (B['w'], B['h']) and b1['y'] == b2['y'] == b3['y'] == 24 and b2['x'] == 500 and b1['x'] + b3['x'] == 1000
+          and 36 <= box(b1)[0] and box(b1)[1] < box(b2)[0] and box(b2)[1] < box(b3)[0] and box(b3)[1] <= 964,
+          f'{keys}: DSN-62 버튼 3개는 맨 아래 줄에 x 500 기준으로 고르게 {box(b1)} {box(b2)} {box(b3)}')
+    check(b1['args'][:1] == [ps.VASSAL_Q[2]] and b1['color'] is None and b2['args'][:1] == [ps.VASSAL_Q[3]] and b2['color'] == 0xAA2200 and b3['args'][:1] == ['qstr_Close'] and b3['color'] is None,
+          f'{keys}: 되돌리는 버튼만 붉은 글자, 셋째는 닫기(qstr_Close) {b1["color"]} {b2["color"]} {b3["args"][:1]} {b3["color"]}')
+    for t_, o in (('지정한 칭호 사용', b1), ('문화권 기본 칭호 사용', b2), ('닫기', b3)):      # 글자 폭(높이 38에서 한글 17, 빈칸 12)이 버튼 안쪽 폭(0.78배) 안, 여백 각 12 이상(DSN-62. 앞 10)
+        m = (0.78 * (o['size'] or (0, 0))[0] - sum(17 if ord(c) > 127 else 12 for c in t_) * (o['size'] or (0, 0))[1] / 38) / 2
+        check(m >= 12, f'{keys}: 버튼 {t_} 여백 {m:.1f}')
+    # DSN-62 이벤트 트리거: 앞 60개 연산(입력칸 2개, 버튼 1·2의 분기)은 원본 그대로, 그 뒤에 닫기 분기(버튼 2의 다음 번호, 값을 바꾸는 연산 없이 화면만 닫는다) 하나
+    ne, oe = sy(a[3][1][1]), sy(b[3][1][1])
+    check(a[3][1][0] == b[3][1][0] and float(a[3][1][0]) == -62.0 and len(oe) == 61 and ne[:60] == oe[:60] and ne[64:] == oe[60:] == ['end_try']
+          and ne[60:64] == ['else_try_begin', 'val_add :l1 1', 'eq :l0 :l1', 'presentation_set_duration 0'] and ne[60:63] == oe[42:45] and ne[63] == oe[59] == oe[41],
+          f'{keys}: DSN-62 이벤트 트리거의 닫기 분기 {ne[58:]}')
+    check([s for s in ne if s.startswith('val_add :l1 ')] == ['val_add :l1 1'] * 3 and ne.count('store_add :l1 g_presentation_obj_name_kingdom_1 1') == 1,
+          f'{keys}: DSN-62 닫기는 남성 입력칸에서 넷째 뒤 겹침(버튼 2의 다음 번호)')
     texts = [o for o in sc if o['op'] == 'create_text_overlay']
     check([(o['args'][0], o['x'], o['y'], o['args'][1]) for o in texts] == [(ps.VASSAL_Q[1], 500, 690, '16'), (ps.VASSAL_Q[0], 500, ps.VASSAL_Y['m_prompt'], '16'),
                                                                           (ps.VASSAL_Q[0], 500, ps.VASSAL_Y['f_prompt'], '16')], f'{keys}: 제목·물음 글자 {[(o["args"][0], o["x"], o["y"]) for o in texts]}')
@@ -182,10 +192,10 @@ def vassal_checks(keys, a, b, NO):
     # 상자: 글자(가운데 정렬, 넉넉한 폭), 입력칸 200 x 25, 버튼. 알림 구역 밖이고 서로 겹치지 않는다
     wide = {ps.VASSAL_Q[1]: ps.text_w('봉신 칭호 설정'), ps.VASSAL_Q[0]: ps.text_w('여성 봉신의 칭호를 무엇으로 하시겠습니까?')}
     bx = [(o['args'][0], (o['x'] - wide[o['args'][0]] / 2, o['x'] + wide[o['args'][0]] / 2, o['y'] + 6, o['y'] + 19)) for o in texts]
-    bx += [('box', (o['x'], o['x'] + 200, o['y'], o['y'] + 25)) for o in sc if o['op'] == 'create_simple_text_box_overlay'] + [('b1', box(b1)), ('b2', box(b2))]
+    bx += [('box', (o['x'], o['x'] + 200, o['y'], o['y'] + 25)) for o in sc if o['op'] == 'create_simple_text_box_overlay'] + [('b1', box(b1)), ('b2', box(b2)), ('b3', box(b3))]
     check(not [n for n, v in bx if zone_hit(v)] and not [n for n, v in bx if v[0] < 0 or v[1] > 1000 or v[2] < 0 or v[3] > 750], f'{keys}: 봉신 칭호 화면의 알림 구역 침범·화면 밖 {[(n, v) for n, v in bx if zone_hit(v)]}')
     clash = [(p[0], q[0]) for i, p in enumerate(bx) for q in bx[i + 1:] if not (p[1][0] >= q[1][1] or q[1][0] >= p[1][1] or p[1][2] >= q[1][3] or q[1][2] >= p[1][3])]
-    check(not clash and all(abs((v[0] + v[1]) / 2 - 500) < 1 for n, v in bx if n not in ('b1', 'b2')), f'{keys}: 겹침 {clash}, 입력칸·물음은 가운데')
+    check(not clash and all(abs((v[0] + v[1]) / 2 - 500) < 1 for n, v in bx if n not in ('b1', 'b2', 'b3')), f'{keys}: 겹침 {clash}, 입력칸·물음은 가운데')
 
 
 def design_tests(cat, selected):
@@ -251,6 +261,8 @@ def design_tests(cat, selected):
             check(all(got.get(k) == v[1] and ps.font_ok(v[1]) for k, v in rows_.items()), f'099 번역 줄 {f}: {[(k, got.get(k)) for k in rows_ if got.get(k) != rows_[k][1]]}')
             other = [k for k in old if k not in rows_ and got.get(k) != old[k]]
             check(not other and all(old.get(k) == v[0] for k, v in rows_.items()), f'099 {f}: 표에 없는 줄이 바뀜 {other[:3]}')
+        got = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(out, 'languages', 'en', 'quick_strings.csv'), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
+        check(got.get('qstr_Close') == '닫기' and NO['qstr'].count('qstr_Close') == 1, f"099 DSN-62 닫기 버튼의 문구는 원본 레코드 qstr_Close(번역 닫기) {got.get('qstr_Close')}")
         words = [v[1] for rows_ in ps.VASSAL_KO.values() for v in rows_.values()]
         check(words == ['{reg10?여성:남성} 봉신의 칭호를 무엇으로 하시겠습니까?', '봉신 칭호 설정', '지정한 칭호 사용', '문화권 기본 칭호 사용', '귀족 봉신들의 칭호를 설정한다.']
               and not [w for w in words if '작위' in w or '호칭' in w], f'099 문구 {words}')
@@ -284,9 +296,11 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
         skeys = [k for k in keys if not cat[k].get('no_setting')]
         for a, b in zip(out_tab['prsnt'][:len(base_tab['prsnt'])], base_tab['prsnt']):
             if b[0] == pf_settings.VASSAL_PRSNT and pf_settings.VASSAL_FEATURE in keys:
-                # 선언된 예외(최종 검수 DSN-25): 봉신 칭호 설정 화면은 불러오기 트리거의 배치만 다시 쓴다. 머리와 이벤트 트리거는 그대로
-                check(a[:3] == b[:3] and len(a[3]) == len(b[3]) == 2 and a[3][1] == b[3][1] and a[3][0][0] == b[3][0][0] and a[3][0][1] != b[3][0][1],
-                      f'{keys}: {b[0]}이 불러오기 트리거 말고도 바뀜')
+                # 선언된 예외(최종 검수 DSN-25): 봉신 칭호 설정 화면은 불러오기 트리거의 배치만 다시 쓴다. 머리는 그대로.
+                # 이벤트 트리거는 원본 연산 60개 뒤, 마지막 end_try 앞에 닫기 분기 4개만 더한다(수정 지시서 7 DSN-62. 그 전에는 이벤트 트리거가 원본 그대로였다)
+                ea, eb = a[3][1], b[3][1]
+                check(a[:3] == b[:3] and len(a[3]) == len(b[3]) == 2 and ea[0] == eb[0] and len(ea[1]) == len(eb[1]) + 4 and ea[1][:60] == eb[1][:60] and ea[1][64:] == eb[1][60:]
+                      and a[3][0][0] == b[3][0][0] and a[3][0][1] != b[3][0][1], f'{keys}: {b[0]}이 불러오기 트리거와 이벤트 트리거의 닫기 분기 말고도 바뀜')
                 vassal_checks(keys, a, b, NO); continue
             if b[0] != pf_settings.HOOK_PRSNT or not skeys:     # 설정 없는 기능만이면 모드 옵션 화면도 그대로
                 check(a == b, f'{keys}: 기존 화면 {b[0]} 바뀜'); continue

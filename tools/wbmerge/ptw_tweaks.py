@@ -48,15 +48,18 @@ NEW_SCRIPTS = ('ptw_validate', 'ptw_reset')
 COMMON_VARS = ('ptw_cfg_version', 'ptw_ui_open', 'ptw_ui_done', 'ptw_ui_reset')
 TAG = dict(reg=1, var=2, str=3, local=17, mesh=20, prsnt=21, qstr=22, script=13)
 TF_CENTER, TF_LEFT, TF_RIGHT, TF_SCROLL = 16, 0, 8, 8192
-ROW_H, HEAD_H = 34, 34           # 줄 간격은 하나로(최종 검수 DSN-27: 스크롤 영역 높이 = 줄 간격의 정수 배)
+ROW_H, HEAD_H = 34, 34           # 줄 간격은 하나로(최종 검수 DSN-27: 스크롤 영역 높이 = 줄 간격의 정수 배. 수정 지시서 7 추가 작업 DSN-60부터는 정수 배 - 14, 아래 AREA)
 # 모드 옵션(089)의 버튼: 'pandol 기능'(200, 24)·'완료'(500, 24)는 크기를 정하지 않은 게임 버튼(138 x 41, y 22~63).
-# 'Pendor Tweaks'는 그 폭에서 글자가 줄어들므로(캡처 089) 높이는 같게 두고 폭만 넓힌다: [692, 908] x [22, 63]
-BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H = 800, 22, 216, 41
+# 'Pendor Tweaks'는 그 폭에서 글자가 줄어들므로(캡처 089) 높이는 같게 두고 폭만 넓힌다: [675, 925] x [22, 63]
+# 수정 지시서 7 DSN-59: 폭 216에서는 P와 s가 버튼 안쪽 테두리에 닿아 250으로 넓혔다(글 좌우 여백 13.0 -> 26.3. 완료 버튼 431~569, 화면 오른쪽 끝과 겹치지 않는다)
+BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H = 800, 22, 250, 41
 TITLE_POS, TITLE_ICON = (500, 690), 'settings'
 VIEW_ROWS = 13
-AREA = (50, 198, 900, ROW_H * VIEW_ROWS)       # 스크롤 영역 왼쪽 아래 x·y, 너비, 높이(442 = 34 x 13). 위 끝 640, 아래 끝 198(알림 구역 y 85~190 위)
+# 수정 지시서 7 추가 작업 DSN-60: 소제목을 줄보다 6 아래에 놓으면서(HEAD_DY 8 -> -6) 영역의 처음 위치(맨 위 소제목의 위 끝)가 14 내려가므로,
+# 위 끝 640은 그대로 두고 높이를 그만큼 줄였다(442 -> 428, 아래 끝 198 -> 212). 처음 위치에서 보이는 줄은 앞과 같고 아래 끝에 걸쳐 잘리는 줄이 없다
+AREA = (50, 212, 900, ROW_H * VIEW_ROWS - 14)  # 스크롤 영역 왼쪽 아래 x·y, 너비, 높이(428 = 34 x 13 - 14). 위 끝 640, 아래 끝 212(알림 구역 y 85~190 위)
 LABEL_X, BOX_X = 680, 700                      # 영역 안 x: 항목 라벨의 오른쪽 끝, 입력 상자의 왼쪽 끝
-HEAD_DY = 8                                    # 소제목은 줄의 y보다 조금 위에(아래 항목과 띄우고, 영역 위 끝 여백을 입력 상자 높이에 맞춘다)
+HEAD_DY = -6                                   # 소제목은 줄의 y보다 6 아래에: 앞 묶음 마지막 줄과 40, 자기 묶음 첫 줄과 28(앞 8: 앞 줄에 붙어 보였다). AREA의 14 = 8 - HEAD_DY
 HEAD_COLOR = 0x600000                          # 소제목 글자: 어두운 적갈색(oso_ui.icon이 붉은 아이콘에 쓰는 값)
 BOX_MIN, BOX_MAX = -999, 9999    # 숫자 상자가 잘리지 않고 보여 주는 값(네 자리). 이 밖의 값이 들어갈 수 있는 설정은 글자 상자
 TEXT_BOX_W, TEXT_BOX_H = 100, 1000    # 글자 상자 너비, 높이 배율(게임에서 모양을 확인한 OSO 수치 입력 oso_ui.py num과 같은 값. 수정 지시서 5 PTW-N01)
@@ -376,9 +379,9 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     texts += [(f'ptw_{s["key"]}', '{!}' + label(s)) for s in sets]
     info = [f'스킬 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 스킬 레벨에 따라 60 + 40 x 레벨',
             f'스킬 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
-            '전투 규모(한 번에 투입하는 병사 수)는 게임 옵션의 Battle Size에서 바꿉니다(WSE2에서 9100까지)',
+            '한 번에 투입하는 병사 수는 게임 옵션의 전투 규모에서 바꿉니다 (WSE2에서 9100까지)',      # 수정 지시서 7 DSN-61: 게임의 한국어 옵션 이름(ui_battle_size), 괄호 앞은 띄운다
             '스킬 최대 레벨과 필요 속성은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
-    texts += [('ptw_info_head', '{!}최대값(빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
+    texts += [('ptw_info_head', '{!}최대값 (빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
     bad = [t for _, t in texts if not font_ok(t)]
     if bad:
         raise PortError(f'글꼴에 없는 문자: {bad}')

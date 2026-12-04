@@ -33,7 +33,9 @@ RED = 0xAA2200                                 # 위험·되돌리기 버튼 글
 VASSAL_PRSNT, VASSAL_FEATURE, VASSAL_ICON = 'prsnt_set_vassal_title', 'lord_title', 'lord'
 VASSAL_Q = ('qstr_What_shall_be_the_ti', 'qstr_What_shall_be_the_tit', 'qstr_Use_specified_titles', 'qstr_Use_titles_default_f')
 VASSAL_Y = dict(m_prompt=540, m_box=490, f_prompt=390, f_box=340)      # 물음 글자(x 500 가운데)와 입력칸(x 400~600)
-VASSAL_BTN = dict(w=300, h=42, y=24, x=(338, 662))                    # 맨 아래 줄, x 500 기준 대칭: [188, 488], [512, 812]
+# 수정 지시서 7 DSN-62: 셋째 버튼 닫기(원본 문구 레코드 qstr_Close)를 맨 오른쪽에 더했다. 세 버튼은 하단 바(x 36~964) 안에 x 500 기준으로 고르게(앞 두 개 x 338·662)
+VASSAL_BTN = dict(w=300, h=42, y=24, x=(190, 500, 810))               # 맨 아래 줄: [40, 340], [350, 650], [660, 960]. 폭 300은 가장 긴 글(문화권 기본 칭호 사용)의 좌우 여백 12.6
+VASSAL_CLOSE = 'qstr_Close'
 VASSAL_REG = 10                                                        # 물음 문구의 조건 치환 {reg10?여성:남성}
 # 새 문자열 레코드를 만들지 않으려고(뒤 단계 번호가 밀린다) 원본 문구 4줄의 번역만 바꿔 쓴다: 남성 물음 줄이 두 물음을 맡고, 여성 물음 줄이 제목이 된다
 VASSAL_KO = {
@@ -228,8 +230,11 @@ VASSAL_SIG = {0: 'set_fixed_point_multiplier', 1: 'str_clear', 2: 'str_clear', 3
 def restyle_vassal_title(out):
     """봉신 칭호 설정(최종 검수 DSN-25): PoP 원본 화면 prsnt_set_vassal_title의 불러오기 트리거를 공통 틀로 다시 쓴다.
     - 틀(제목 아래 선, 하단 바, 아이콘)과 제목을 더하고, 글자 버튼 2개를 게임 버튼으로 바꿔 맨 아래 줄에 대칭으로 놓는다(둘째는 붉은 글자).
-    - 입력칸에 지금 칭호를 넣는 연산과 이벤트 트리거는 원본 그대로다. 이벤트 트리거는 입력칸 2개와 버튼 2개를 만든 순서(연속한 겹침 번호)로
+    - 입력칸에 지금 칭호를 넣는 연산은 원본 그대로다. 이벤트 트리거는 입력칸 2개와 버튼 2개를 만든 순서(연속한 겹침 번호)로
       가리므로, 남성 입력칸 -> 여성 입력칸 -> 버튼 1 -> 버튼 2를 원본과 같은 순서로 잇달아 만든다.
+    - 수정 지시서 7 DSN-62: 바꾸지 않고 나가는 닫기 버튼(qstr_Close)을 버튼 2 바로 뒤에 만든다(붉은 색 지정 뒤라 둘째 버튼만 붉다).
+      이벤트 트리거에는 원본 분기 뒤에 닫기 분기 하나만 더한다: 버튼 2 분기의 머리(else_try, 번호 + 1, 비교)와 화면을 닫는 연산
+      (presentation_set_duration 0)만 그대로 쓰고, 칭호·슬롯을 바꾸는 연산은 넣지 않는다. 원본 분기 60개 연산은 그대로다.
     - 레코드 수·순서·이름은 그대로다. 문구는 VASSAL_KO(번역 줄 고침, port_features.fix_ko_terms)가 바꾼다."""
     N = load_names(out)
     mesh = {n: i for i, n in enumerate(n.split()[0] for n in read_lines(os.path.join(out, 'meshes.txt')) if n.startswith('mesh_'))}
@@ -243,6 +248,14 @@ def restyle_vassal_title(out):
     if (float(t[0]) != -60.0 or end != len(t) or len(o) != 72 or any(name.get(o[i][0]) != n for i, n in VASSAL_SIG.items())
             or [qn(o[i][1][1]) for i in (3, 7, 63, 67)] != list(VASSAL_Q) or [x[0] for j, x in enumerate(o[16:36]) if j != 2] != [x[0] for j, x in enumerate(o[42:62]) if j != 2]):      # 칭호 읽기 두 묶음(이름 연산만 다르다)
         raise PortError(f'{VASSAL_PRSNT}: 불러오기 트리거 구조가 예상(PoP 3.9.5 원본)과 다르다')
+    if N['qstr'].count(VASSAL_CLOSE) != 1:
+        raise PortError(f'{VASSAL_PRSNT}: 닫기 문구 레코드 {VASSAL_CLOSE}가 없다')
+    # 이벤트 트리거(원본): 입력칸 2개 분기, 버튼 1 분기(~41), 버튼 2 분기(42 else_try, 43 번호 + 1, 44 비교, 45~58 값 바꾸기, 59 화면 닫기), 60 end_try
+    k2 = h[0] + 2; t2 = pb[k2].split(); e, end2 = parse_block(t2, 1)
+    if (float(t2[0]) != -62.0 or end2 != len(t2) or len(e) != 61 or [name.get(x[0]) for x in e[42:45]] != ['else_try_begin', 'val_add', 'eq'] or name.get(e[60][0]) != 'end_try'
+            or name.get(e[59][0]) != 'presentation_set_duration' or e[59][1] != [0] or e[59] != e[41] or e[43] != e[9] or e[43][1][1:] != [1] or e[44][1] != [e[0][1][0], e[43][1][0]]):
+        raise PortError(f'{VASSAL_PRSNT}: 이벤트 트리거 구조가 예상(PoP 3.9.5 원본)과 다르다')
+    event = e[:60] + e[42:45] + e[59:60] + e[60:]
     r0, rq = o[3][1][0], tg('reg', VASSAL_REG); q = [o[i][1][1] for i in (3, 7, 63, 67)]
     at = lambda ov, x, y: [op('position_set_x', 1, x), op('position_set_y', 1, y), op('overlay_set_position', ov, 1)]      # noqa: E731
     B = VASSAL_BTN
@@ -253,7 +266,9 @@ def restyle_vassal_title(out):
             + [op('assign', rq, 0), op('create_text_overlay', r0, q[0], TF_CENTER), *at(r0, 500, VASSAL_Y['m_prompt'])]
             + [op('assign', rq, 1), op('create_text_overlay', r0, q[0], TF_CENTER), *at(r0, 500, VASSAL_Y['f_prompt'])]
             + o[11:13] + at(o[12][1][0], 400, VASSAL_Y['m_box']) + o[16:39] + at(o[38][1][0], 400, VASSAL_Y['f_box']) + o[42:63]
-            + button(q[2], B['x'][0]) + button(q[3], B['x'][1]) + [op('overlay_set_color', r0, RED)] + o[71:72])
+            + button(q[2], B['x'][0]) + button(q[3], B['x'][1]) + [op('overlay_set_color', r0, RED)]
+            + button(tg('qstr', N['qstr'].index(VASSAL_CLOSE)), B['x'][2]) + o[71:72])
     pb[k] = f'{t[0]}  ' + ' '.join(block_tokens(load)) + ' '
+    pb[k2] = f'{t2[0]}  ' + ' '.join(block_tokens(event)) + ' '
     write_lines(os.path.join(out, 'presentations.txt'), pb + [''] * max(pt, 1))
-    return dict(prsnt=VASSAL_PRSNT, ops=(len(o), len(load)), icon=f'mesh_ic_{VASSAL_ICON}' in mesh)
+    return dict(prsnt=VASSAL_PRSNT, ops=(len(o), len(load)), event=(len(e), len(event)), icon=f'mesh_ic_{VASSAL_ICON}' in mesh)

@@ -121,7 +121,9 @@ def presentations(mesh, place, text, keep, sk, hq):
     # ---- 상세
     me = f'start_presentation {DETAIL}'; i_ = 'omcs_sel'
     skill = lambda k: sk[M.SKILLS[k][0]]  # noqa: E731
-    DBX, DBP, DBW = 372, 193, 160      # DSN-07: 버튼 묶음(아이콘 왼쪽 끝 x, 열 간격, 버튼 폭). 알림 구역(x 20~360) 오른쪽
+    # 수정 지시서 7 DSN-51: 2·3열의 아이콘이 앞 열 버튼보다 자기 버튼에 가깝게. 묶음을 왼쪽으로 10(아이콘 x 372 -> 362, 구역 끝 360 밖), 열 간격 193 -> 200, 아이콘~버튼 31 -> 27(DBO).
+    # 상자로 잰 틈: 자기 버튼 3.2(앞 7.2), 앞 열 버튼 13(앞 2). 버튼 폭 160과 3열 버튼의 오른쪽 끝 949는 그대로
+    DBX, DBP, DBW, DBO = 362, 200, 160, 27      # DSN-07: 버튼 묶음(아이콘 왼쪽 끝 x, 열 간격, 버튼 폭, 아이콘 왼쪽 끝에서 버튼 왼쪽 끝까지). 알림 구역(x 20~360) 오른쪽
     d_icons = {'rank': 'promote', 'equip': 'equip', 'army': 'army', 'order': 'order', 'lord': 'lord', 'loyal': 'loyal'}
     ld = [*head, *reset([UD + k for k in range(16)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', *C.addr(':l1', i_, C.CB, C.CW), f'store_add :l2 {C.C0} {i_}', *cell(C.S1, C.C_STATE, ':l3', ':l1'),
           'try_begin', '!gt :l3 0', f'start_presentation {LIST}', 'end_try',
@@ -141,7 +143,7 @@ def presentations(mesh, place, text, keep, sk, hq):
           f'call_script omcs_army_ok {i_}', 'try_begin', 'eq reg0 1', 'party_get_num_companions :l7 reg1', 'val_sub :l7 1', 'assign reg1 :l7', *text('omcs_dt_army', 66, 264), ELSE, *text('omcs_dt_noarmy', 66, 264), 'end_try',
           'troop_get_slot :l8 :l2 8', 'try_begin', f'eq :l3 {C.CS_PRISONER}', 'gt :l8 0', 'party_is_active :l8', 'str_store_party_name 1 :l8', *text('omcs_dt_where', 66, 234), 'end_try',
           *portrait(':l2', 625, 266, 940),
-          *[x for k, (b, _) in enumerate(DETAIL_BTN[:6]) for x in gbutton(f'omcs_db_{b}', DBX + 31 + DBW // 2 + DBP * (k % 3), 180 - 48 * (k // 3), UD + k, DBW, 40)],
+          *[x for k, (b, _) in enumerate(DETAIL_BTN[:6]) for x in gbutton(f'omcs_db_{b}', DBX + DBO + DBW // 2 + DBP * (k % 3), 180 - 48 * (k // 3), UD + k, DBW, 40)],
           *gbutton('omcs_db_retire', 175, 24, UD + 6, 170, 42), *O.color(0xA01818),
           *gbutton('omcs_db_list', 845, 24, UD + 7, 170, 42),
           # 목록 순서로 앞뒤 지휘관

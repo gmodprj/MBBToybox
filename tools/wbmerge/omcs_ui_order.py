@@ -12,7 +12,7 @@ ROWS = 8                        # OSO_22: 필터 두 줄(종류·소유 탭) 자
 TAB = UT + 15                   # 종류 탭 4개, 소유 탭 4개(1445~1452)
 # (버튼, 명령 번호). 0 = 취소, -1 = 자율 작전, -2 = 뒤로
 BTN = [('follow', 1), ('move', 2), ('patrol', 3), ('defend', 4), ('attack', 5), ('siege', 6), ('join', 7), ('regroup', 8), ('home', 9), ('idle', 10), ('reinf', 11), ('retreat', 13), ('ai', -1), ('cancel', 0), ('back', -2)]
-LABEL = {0: '명령 취소', -1: 'AI 자율 작전', -2: '뒤로', **{k: D.NAMES_CMD[k] for k in range(1, 14)}}
+LABEL = {0: '명령 취소', -1: '자율 작전', -2: '뒤로', **{k: D.NAMES_CMD[k] for k in range(1, 14)}}
 LABEL.update({2: '장소 이동', 10: '대기'})
 WHY = {1: '군대가 없습니다.', 2: '전투나 공성 중인 군대에는 할 수 없습니다.', 3: '지금은 할 수 없습니다.', 4: '영주의 군대에는 할 수 없습니다.', 5: '유지비를 내지 못한 군대는 요새에서 기다립니다.', 6: '동결된 군대에는 명령할 수 없습니다.', 7: '그 목표에는 명령할 수 없습니다.',
        8: '독립 왕국의 국왕일 때만 할 수 있습니다.', 9: '봉신이거나 독립 왕국일 때만 할 수 있습니다.'}
@@ -45,13 +45,15 @@ def presentations(mesh, place, text, keep, army):
           *O.card(mesh, place, 50, 540, 900, 128),
           *O.card(mesh, place, 50, 456, 900, 72), *O.card(mesh, place, 50, 372, 900, 72), *O.card(mesh, place, 50, 288, 900, 72), *O.card(mesh, place, 50, 194, 900, 76),
           *text('omcs_od_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1',
-          *[x for k, ic in enumerate(od_icons) for x in O.icon(mesh, place, ic, 64 + 223 * (k % 4), 475 - 84 * (k // 4), 34, *([O.RED] if ic == 'retreat' else []))],      # DSN-33: 긴급 후퇴(붉은 글자 버튼)의 아이콘도 붉은색
+          *[x for k, ic in enumerate(od_icons) for x in O.icon(mesh, place, ic, 60 + 223 * (k % 4), 475 - 84 * (k // 4), 34, *([O.RED] if ic == 'retreat' else []))],      # DSN-33: 긴급 후퇴(붉은 글자 버튼)의 아이콘도 붉은색. 수정 지시서 7 DSN-53(나): 아이콘 x 64 -> 60
           *O.icon(mesh, place, 'auto', 207, 214, 36), *O.icon(mesh, place, 'cancel', 532, 214, 36, O.RED),      # DSN-33: 명령 취소(붉은 글자 버튼)의 아이콘은 붉은색
           f'call_script omcs_names {i_}', *text('omcs_am_name', 66, 632), *text('omcs_am_cmd', 66, 594),
           f'call_script omcs_army_state {i_}', *text('omcs_am_state', 600, 632), *text('omcs_am_where', 600, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556),
           *C.addr(':l4', i_, C.AB, C.AW), 'party_get_num_companions :l5 :l3', 'store_sub reg1 :l5 1', *C.fget('reg2', C.S2, ':l4', A.A_TARGET_N), *text('omcs_od_size', 600, 556),
-          *[x for k, (b, _) in enumerate(BTN[:12]) for x in (*gbutton(f'omcs_ob_{b}', bx[k % 4], 470 - 84 * (k // 4), UO + k, 172, 44), *(O.color(0xA01818) if b == 'retreat' else []))],
-          *gbutton('omcs_ob_ai', 340, 210, UO + 12, 200, 44), *gbutton('omcs_ob_cancel', 660, 210, UO + 13, 190, 44), *O.color(0xA01818),
+          # 수정 지시서 7 추가 작업 DSN-53(나): 가장 긴 글(플레이어 추종)의 좌우 여백이 12 이상이 되게 명령 버튼 12개를 172 x 44 -> 186 x 40으로(여백 1.1 -> 12.5).
+          # 버튼 가운데 높이가 그대로이게 y 470 -> 472. 아이콘과 자기 버튼의 틈 4.2, 앞 열 버튼과의 틈 9. 자율 작전·명령 취소도 글자 크기가 같게 높이 40(y 210 -> 212, 폭 그대로)
+          *[x for k, (b, _) in enumerate(BTN[:12]) for x in (*gbutton(f'omcs_ob_{b}', bx[k % 4], 472 - 84 * (k // 4), UO + k, 186, 40), *(O.color(0xA01818) if b == 'retreat' else []))],
+          *gbutton('omcs_ob_ai', 340, 212, UO + 12, 200, 40), *gbutton('omcs_ob_cancel', 660, 212, UO + 13, 190, 40), *O.color(0xA01818),
           *text('omcs_od_hint', O.NOTE_X, 126), *O.size(880), *O.color(O.MUTED), *keep(st),
           *gbutton('omcs_ob_back', 500, 24, UO + 14, 170, 42), 'end_try']
     ev = ['store_trigger_param_1 :l0']

@@ -77,6 +77,7 @@ class VM:
         self.free = 50; self.added = []; self.combo = {}; self.factor_calls = []; self.details = []; self.opened = []; self.closed = False
         self.next_ov = 0; self.overlays = {}; self.texts = {}; self.colors = {}; self.trigger = (0, 0); self.vals = {}
         self.qtext = {}
+        self.alphas = {}                                                 # 수정 지시서 7 DSN-58: 겹침별 불투명도(틀의 판을 가리는 데 쓴다)
         self.preg, self.pos, self.sizes, self.kinds = {}, {}, {}, {}     # 배치 시험(DSN-24): 자리 레지스터, 겹침별 자리·크기·만든 연산
         for ln in read_lines(os.path.join(d, 'quick_strings.txt'))[1:]:
             t = ln.split(' ', 1)
@@ -263,7 +264,9 @@ class VM:
                 self.pos[v(0)] = tuple(self.preg[a[1]])
             elif n == 'overlay_set_size':
                 self.sizes[v(0)] = tuple(self.preg[a[1]])
-            elif n in ('set_fixed_point_multiplier', 'overlay_get_position', 'overlay_set_alpha'):
+            elif n == 'overlay_set_alpha':
+                self.alphas[v(0)] = v(1)
+            elif n in ('set_fixed_point_multiplier', 'overlay_get_position'):
                 pass
             else:
                 raise AssertionError(f'해석기에 없는 연산 {n}')
@@ -364,11 +367,19 @@ def main():
         trig = {float(PL[k + j].split()[0]): parse_block(PL[k + j].split(), 1)[0] for j in (1, 2, 3, 4)}
         mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}
 
-        def planes_of():      # 선택 강조 판(흰 판 메시). 제목 아이콘도 메시 겹침이라 메시 번호로 가른다
+        FRAME_AT = {(50, 678): 'rule', (36, 14): 'foot'}      # 수정 지시서 7 DSN-58: 공통 틀의 판(제목 아래 선, 하단 바 띠)의 자리
+
+        def white():          # 흰 판 메시로 만든 겹침. 제목 아이콘도 메시 겹침이라 메시 번호로 가른다
             return [o for o in sorted(vm.overlays) if vm.overlays[o][0] == 'create_mesh_overlay' and vm.kinds[o][1] == mesh['mesh_white_plane']]
 
+        def planes_of():      # 선택 강조 판(틀의 판은 뺀다)
+            return [o for o in white() if vm.pos.get(o) not in FRAME_AT]
+
+        def frame_of():       # 틀의 판: (이름, 자리, 크기, 색, 불투명도, 겹침 번호)
+            return sorted((FRAME_AT[vm.pos[o]], vm.pos[o], vm.sizes.get(o), vm.colors.get(o), vm.alphas.get(o), o) for o in white() if vm.pos.get(o) in FRAME_AT)
+
         def draw():
-            vm.overlays = {}; vm.next_ov = 0; vm.texts = {}; vm.colors = {}; vm.opened = []; vm.kinds = {}; vm.pos = {}; vm.sizes = {}
+            vm.overlays = {}; vm.next_ov = 0; vm.texts = {}; vm.colors = {}; vm.opened = []; vm.kinds = {}; vm.pos = {}; vm.sizes = {}; vm.alphas = {}
             vm.trig(trig[-60.0])
             cells = [o for o in sorted(vm.overlays) if vm.overlays[o][0] == 'cell']
             icons = [vm.overlays[o][1] for o in sorted(vm.overlays) if vm.overlays[o][0] == 'icon']
@@ -670,12 +681,23 @@ def main():
             cells, bx = shop(lock, sel, **kw)
             check(not in_zone(bx), f'{label}: 알림 구역 침범 {in_zone(bx)[:4]}')
             check(not clash(bx), f'{label}: 겹침 {clash(bx)[:4]}')
+            # 수정 지시서 7 DSN-58: 공통 틀(하단 바 띠 1개, 제목 아래 선 1개)을 글자·버튼보다 먼저 만든다. 하단 버튼(이전·다음·닫기) y 24와 쪽 표시는 띠(x 36~964, y 14~74) 안,
+            # 선(y 678~680) 아래의 상자는 위 끝이 672 이하(선과 6 이상), 선 위의 것(제목·제목 아이콘)은 아래 끝이 680 이상, 띠 위의 것은 아래 끝이 74 이상
+            fr = frame_of(); first_ = min(vm.overlays)
+            check([f[:5] for f in fr] == [('foot', (36, 14), (46400, 3000), 0x2C2418, 0x70), ('rule', (50, 678), (45000, 100), 0x5A4630, 0x90)] and sorted(f[5] for f in fr) == [first_, first_ + 1],
+                  f'{label}: DSN-58 틀(하단 바 띠 1개, 제목 아래 선 1개, 맨 먼저 만든다) {fr}')
+            is_foot = lambda k_, t: (k_ == 'button' and t in ('이전', '다음', '닫기')) or (k_ == 'text' and ' 쪽, 결과 ' in (t or ''))      # noqa: E731
+            foot = [(t, vm.pos[o], tuple(round(v_) for v_ in b)) for o, k_, t, b in bx if is_foot(k_, t)]
+            check('닫기' in {t for t, _, _ in foot} and len([t for t, _, _ in foot if ' 쪽, 결과 ' in t]) == 1 and all(p[1] == 24 for t, p, _ in foot if ' 쪽, 결과 ' not in t)
+                  and all(36 <= b[0] and b[1] <= 964 and 14 <= b[2] and b[3] <= 74 for _, _, b in foot), f'{label}: DSN-58 하단 버튼은 y 24, 쪽 표시와 함께 띠 안 {foot}')
+            cross = [(k_, t, tuple(round(v_) for v_ in b)) for _, k_, t, b in bx if (b[2] < 680 and b[3] > 672) or (b[2] < 74 and b[3] > 14 and not is_foot(k_, t))]
+            check(not cross, f'{label}: DSN-58 제목 아래 선(위아래 6)·하단 바 띠에 걸친 상자 {cross[:4]}')
             off = [(k_, t, tuple(round(v_) for v_ in b)) for o, k_, t, b in bx if tight.get(o, b)[0] < 0 or tight.get(o, b)[1] > 1000 or b[2] < 0 or b[3] > 750]
             check(not off, f'{label}: 화면 밖 {off[:4]}')
             tx = [t for _, k_, t, _ in bx if k_ == 'text']
             check(title in tx and not any('소지금' in t and '상점' in t for t in tx), f'{label}: 제목은 상점 이름만 {[t for t in tx if "상점" in t or "무기고" in t]}')
             gold = [b for _, k_, t, b in bx if k_ == 'text' and t == '소지금 95724933 디나르']
-            panel = [b for _, k_, t, b in bx if b[0] >= 620 and k_ in ('text', 'button', 'image', 'combo', 'num') and t != '소지금 95724933 디나르' and b[2] < 640]
+            panel = [b for _, k_, t, b in bx if b[0] >= 620 and k_ in ('text', 'button', 'image', 'combo', 'num') and t != '소지금 95724933 디나르' and b[2] < 630]      # 수정 지시서 7 DSN-58: 범위 콤보(아래 끝 638)는 머리 줄이다(앞 653, 기준 640)
             check(len(gold) == 1 and gold[0][0] >= 620 and all(gold[0][2] >= b[3] for b in panel), f'{label}: 소지금은 오른쪽 패널 맨 위 줄 {gold}')
             tb = [b for _, k_, t, b in bx if k_ == 'text' and t == title][0]
             ic = [b for _, k_, _, b in bx if k_ == 'icon']
@@ -700,6 +722,8 @@ def main():
         setslot('lock', 0); setslot('funds', 0); setslot('pay', 0); setslot('cap', 0); setslot('disc', 0); setslot('sel', 0); setslot('page', 1); draw()
         bt = [t for k_, t in vm.overlays.values() if k_ == 'create_game_button_overlay']
         check('이전' in bt and '다음' in bt and '이전 쪽' not in bt and '다음 쪽' not in bt, f'쪽 넘김 버튼 이름 {bt}')
+        by_ = {vm.overlays[o][1]: vm.pos[o] for o in vm.overlays if vm.overlays[o][0] == 'create_game_button_overlay' and vm.overlays[o][1] in ('이전', '다음', '닫기')}
+        check(by_ == {'이전': (110, 24), '다음': (550, 24), '닫기': (U.PANEL_X, 24)}, f'DSN-58 하단 버튼 자리(수정 지시서 7. 앞 y 42) {by_}')
         T_ = dict(U.TEXTS)
         check(not [k_ for k_, v_ in U.TEXTS if '인벤토리' in v_ or '빈 칸' in v_] and T_['no_space'] == '{!}소지품 빈칸이 부족합니다' and T_['free'] == '{!}소지품 빈칸 {reg9}칸', '문구에 인벤토리·빈 칸이 없다(DSN-41)')
         check(T_['search_hint'] == '{!}이름 검색' and T_['clear'] == '{!}검색 지우기' and [T_[k_] for k_ in ('title', 'title1', 'title2')] == ['{!}전체 아이템 상점', '{!}말 상점', '{!}식량 상점'], '검색·제목 문구')
