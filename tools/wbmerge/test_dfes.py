@@ -876,6 +876,28 @@ def review(vm, J, A, E):
     vm.parties[vp].pop('battle')
     g.tick()
     check(not vm.parties[vp].get('active', True) and vm.tslots[(g.vas(J), 10)] == -1, '전투가 끝난 가신 부대')
+    # 수정 지시서 5 DFES-C03: 무너질 때 전투 중이던 상단은 전투가 끝난 뒤의 하루 정리(dfes_sweep)에서 없어진다. 아직 전투 중인 상단, 다른 세력(원본 왕국, 지금 국가인 세력)의 상단은 그대로
+    cv = vm.N['pt'].index('pt_kingdom_caravan_party'); act = lambda p: vm.parties[p].get('active', True)  # noqa: E731
+    g.take(A, g.party(A, 0), g.c0)
+    for p, f, b in ((1901, g.F(J), 5), (1902, 15, None), (1903, g.F(A), None)):
+        vm.parties[p] = dict(pt=cv, slots={}, pris={}, **({'battle': b} if b is not None else {})); vm.party_fac[p] = f
+    check(g.get(J, D.STATE) == D.NEUTRAL and g.get(A, D.STATE) == D.NATION and act(1900) and 'battle' in vm.parties[1900], f'DFES-C03 준비: 무너진 세력 {g.get(J, D.STATE)}, 국가 {g.get(A, D.STATE)}')
+    g.tick(25); check(act(1900) and act(1901), 'DFES-C03: 전투 중인 상단은 정리에서 건드리지 않는다')
+    vm.parties[1900].pop('battle'); g.tick(25)
+    check(not act(1900), 'DFES-C03: 무너질 때 전투 중이던 상단이 전투가 끝난 뒤의 정리에서 지워져야 한다')
+    check(act(1901) and act(1902) and act(1903), f'DFES-C03: 아직 전투 중인 상단·다른 세력의 상단은 그대로 {[act(p) for p in (1901, 1902, 1903)]}')
+    vm.parties[1901].pop('battle'); g.tick(25); check(not act(1901) and act(1902) and act(1903), 'DFES-C03: 나중에 전투가 끝난 상단도 다음 정리에서')
+    # 수정 지시서 5 DFES-C04: AI 부대의 포로인 가신(원본의 포로 칸 = 병종 슬롯 8)이 있을 때 건국하면 그 가신의 부대를 새로 만들지 않는다. 포로가 아닌 가신은 그대로 부대를 받는다
+    g = G(vm); hp = vm.N['pt'].index('pt_kingdom_hero_party'); v0, v1, v2 = g.vas(J), g.vas(J, 1), g.vas(J, 2)
+    vm.parties[1950] = dict(pt=hp, slots={}, pris={v0: 1}); vm.party_fac[1950] = 15; vm.tslots[(v0, 8)] = 1950
+    vm.parties[1951] = dict(pt=hp, slots={}, pris={}); vm.party_fac[1951] = 15; vm.tslots[(v2, 8)] = 1951      # 칸만 남고 실제로는 잡혀 있지 않은 가신
+    g.take(J, g.party(J, 0), g.t0)
+    own = lambda t: [q for q, x in vm.parties.items() if x.get('active', True) and t in vm.members.get(q, {})]  # noqa: E731
+    check(g.get(J, D.STATE) == D.NATION, 'DFES-C04 준비: 건국')
+    check(own(v0) == [] and vm.tslots[(v0, 10)] == -1, f'DFES-C04: AI 부대의 포로인 가신의 부대가 새로 생겼다 {own(v0)}')
+    check(vm.tslots[(v0, 8)] == 1950 and vm.parties[1950]['pris'].get(v0) == 1 and vm.tslots[(v0, 2)] == 2, f'DFES-C04: 포로 칸은 잡은 부대 그대로, 신분은 영주 {vm.tslots[(v0, 8)]}')
+    check(len(own(v1)) == 1 and vm.tslots[(v1, 10)] == own(v1)[0] and vm.tslots[(v1, 8)] == -1, f'DFES-C04: 포로가 아닌 가신은 부대를 받는다 {own(v1)}')
+    check(len(own(v2)) == 1 and vm.tslots[(v2, 8)] == -1, f'DFES-C04: 포로 칸만 남은(실제로는 잡혀 있지 않은) 가신은 고치기 전처럼 부대를 받는다 {own(v2)}')
     # 남은 가신 부대는 다시 건국할 때 그대로 쓴다(복제하지 않는다)
     g = G(vm)
     g.take(J, g.party(J, 0), g.t0)
