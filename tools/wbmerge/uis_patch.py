@@ -12,14 +12,14 @@
   (mp_inventory_slot 메시는 싱글 게임에서 보이지 않았다, 2026-11-25 실측)
 - 구매: 개당 가격 = 아이템 값 x game_get_item_buy_price_factor / 100(거래 화면과 같은 가격 규칙, 거래 스킬·Pendor Tweaks
   구매 배율 포함). 계산하는 동안만 $g_encountered_party를 p_temp_party로 바꿔 직전 마을의 무역품 시세가 섞이지 않게 한다.
-  소지금·인벤토리 빈칸을 검사한 뒤 troop_add_items(플레이어) + troop_remove_gold(플레이어).
+  잔액(uis_balance)·인벤토리 빈칸을 검사한 뒤 uis_pay로 내고, 성공하면 troop_add_item(플레이어, 아이템, 접두사)를 수량만큼 반복한다.
 - 진입: 캠프 → 행동 → '전체 아이템 상점'(menu_camp_action에 옵션 하나, 'mno_action_retire' 앞). 닫으면 행동 메뉴로.
   진입 인자(슬롯 lock·disc, 기본 0 = 위와 같음): 다른 생성기(OSO 마구간·보급창고)가 분류를 말·식량으로 고정하고 할인율을 준다.
   캠프 진입은 두 값을 0으로 되돌린다.
-- 새 전역 변수·단순 트리거·메뉴는 만들지 않는다. 화면 상태는 trp_find_item_cheat의 슬롯 200~334에 둔다
-  (pandol 인벤토리 정렬이 슬롯 0~19를 씀, 2026-11-25 실측). 검색어는 문자열 레지스터 s70 + 슬롯 207(검색어 있음).
+- 새 전역 변수·단순 트리거·메뉴는 만들지 않는다. 화면 상태는 trp_find_item_cheat의 슬롯 200~386에 둔다
+  (204·205·335·339는 빈 칸, 끝은 SLOT_END. 전체 표는 docs/uis-design.md 10-5절. pandol 인벤토리 정렬이 슬롯 0~19를 씀, 2026-11-25 실측). 검색어는 문자열 레지스터 s70 + 슬롯 207(검색어 있음).
   이 병종은 번역 이름이 있어 런타임 이름 보관이 안 된다(2026-11-25 게임 내 실측). s70은 세이브에 남지 않는다.
-- 새 레코드(목록 끝): 스크립트 uis_init·uis_match·uis_count·uis_price·uis_buy, 화면 prsnt_uis_main, 빠른 문자열 qstr_uis_*.
+- 새 레코드(목록 끝): 스크립트 8개(uis_init·uis_match·uis_count·uis_price·uis_buy·uis_totals·uis_balance·uis_pay), 화면 prsnt_uis_main, 빠른 문자열 qstr_uis_*.
 - 게임 Modules 아래로는 출력하지 않는다.
 """
 import argparse

@@ -16,7 +16,8 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 16단계에서 기사단 요새 통합 운영(OSO, tools\wbmerge\oso_patch.py, docs\oso\)을 붙인다. -NoOso는 16단계를 건너뛴다.
 17단계에서 기사단 군사 지휘(OMCS, tools\wbmerge\omcs_patch.py, docs\omcs\)를 붙인다. -NoOmcs는 17단계를 건너뛴다.
 18단계에서 중립 세력 국가화(DFES, tools\wbmerge\dfes_patch.py, docs\dfes\)를 붙인다. -NoDfes는 18단계를 건너뛴다.
-  (FIX-4 표식 변수 pf_var_layout_v2가 변수 목록 끝에 있어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다)
+  (FIX-4 표식 변수 pf_var_layout_v2는 14단계 시점의 변수 목록 끝(1774번으로 고정)이어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다.
+   15~18단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
 param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes)

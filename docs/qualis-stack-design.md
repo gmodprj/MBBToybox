@@ -42,6 +42,8 @@ Nov 28, 2026 · @claude
 
 ## 4. 구조
 
+> 4~8절은 2026-11-28 설계 기록이다. 만든 결과는 13절이 기준이고 설계와 다른 곳이 있다: 새 스크립트는 7개가 아니라 10개(13-3절), 새 변수는 3개가 아니라 7개(4-1절 표의 7개), 매시간 정리는 새 트리거가 아니라 기존 매시간 단순 트리거 #2의 맨 앞, 메뉴의 정리 호출은 머리의 끝이 아니라 맨 앞이다.
+
 ### 4-1. 상태
 
 | 변수 | 뜻 |
@@ -73,11 +75,13 @@ Nov 28, 2026 · @claude
 | --- | --- |
 | `qgp_count` | reg0 = `qgp_pouch` + 플레이어 인벤토리 낱개 수 |
 | `cf_qgp_has <n>` | 개수 ≥ n이면 통과(조건 자리에 그대로 들어가 `!`·`or:` 접두 유지) |
-| `qgp_take <n>` | 개수 ≥ n이면 주머니에서 먼저 빼고, 모자라는 만큼 낱개를 지우고 `qgp_kept`도 그만큼 줄임(A31). 아니면 무변경. reg0 = 뺀 개수. 끝에 `qgp_sync` |
+| `qgp_take <n>` | 개수 ≥ n이면 주머니에서 먼저 빼고, 모자라는 만큼 낱개를 지우고 `qgp_kept`도 그만큼 줄임(A31). 아니면 무변경. 끝에 `qgp_sync` |
 | `qgp_give <n>` | `qgp_pouch` += n, 끝에 `qgp_sync` |
-| `qgp_take_out <n>` | 주머니에서 n개를 낱개로 꺼냄(빈 칸 수만큼만), `qgp_kept` += 꺼낸 수, reg0 = 꺼낸 수 |
+| `qgp_take_out <n>` | 주머니에서 n개를 낱개로 꺼냄(빈 칸 수만큼만), `qgp_kept` += 꺼낸 수 |
 | `qgp_sync` | 4-3절 흡수 규칙 + 주머니 아이템 개수 맞추기(`qgp_pouch` > 0이면 정확히 1개, 0이면 없음) |
 | `qgp_init` | `qgp_version` < 1이면 `qgp_pouch` = 0, `qgp_kept` = 0, 버전 기록 후 `qgp_sync` |
+
+reg0을 돌려주는 것은 `qgp_count`뿐이다. `qgp_take`·`qgp_take_out`은 reg0을 쓰지 않는다(13-3절 '레지스터').
 
 ## 6. 원본 연산 치환
 
@@ -107,18 +111,18 @@ UIS로 보석을 사면 낱개로 들어오고 정리 때 주머니로 들어간
 ## 7. 메뉴
 
 - 꺼내기: 캠프 → 행동(`menu_camp_action`)과 도시 메뉴(`menu_town`)에 `쿠알리스 보석 꺼내기 (주머니 {n}개)` 선택지 → 작은 화면(숫자 상자, 최대 = min(주머니, 빈 칸), 확인·취소). 캠프 행동 메뉴는 항목이 많아 끝 항목이 잘리므로(W1 관찰) 위쪽에 넣는다.
-- 정리 호출(A25): 1시간 단순 트리거, `qgp_take`·`qgp_give` 끝, `wse_savegame_loaded`·`game_start` 끝, 거래·전리품 화면을 여는 메뉴 머리 끝(2절 목록, W1b에서 확정).
+- 정리 호출(A25): 1시간 단순 트리거, `qgp_take`·`qgp_give` 끝, `wse_savegame_loaded`·`game_start` 끝, 거래·전리품 화면을 여는 메뉴 머리 끝(2절 목록, W1b에서 확정). (설계 기록. 결과는 메뉴 머리 17곳의 맨 앞, 13-3절)
 
 ## 8. 바꾸는 txt
 
 | txt | 변경 |
 | --- | --- |
 | `item_kinds1.txt` | 끝에 `itm_qualis_pouch` 1개, 머리 개수 +1 |
-| `scripts.txt` | 새 스크립트 7개 끝에, 원본 사용처 치환, `game_get_item_extra_text` 앞 분기, `game_start`·`wse_savegame_loaded` 끝에 `qgp_init` |
+| `scripts.txt` | 새 스크립트 7개(결과는 10개, 13-3절) 끝에, 원본 사용처 치환, `game_get_item_extra_text` 앞 분기, `game_start`·`wse_savegame_loaded` 끝에 `qgp_init` |
 | `menus.txt`·`conversation.txt`·`simple_triggers.txt`·`triggers.txt` | 원본 사용처 치환, 7절 메뉴 선택지·머리 호출 |
-| `simple_triggers.txt` | 1시간 트리거 1개 끝에 |
+| `simple_triggers.txt` | 1시간 트리거 1개 끝에(결과는 새 트리거 없이 기존 매시간 트리거 #2의 맨 앞에 호출, 13-3절) |
 | `presentations.txt` | 꺼내기 화면 `prsnt_qgp_take_out` 끝에 |
-| `variables.txt`·`quick_strings.txt` | 새 변수 3개, 문구 |
+| `variables.txt`·`quick_strings.txt` | 새 변수 3개(결과는 7개, 13-3절), 문구 |
 | `languages\*\item_kinds.csv` | 주머니 이름(한국어) |
 
 생성기 `tools/wbmerge/qualis_stack.py`, 빌드 **15단계**(14단계 latefix 뒤), `-NoQualisStack`로 생략. 시험 `tools/wbmerge/test_qualis_stack.py`(W3).
@@ -181,7 +185,7 @@ Velkaressia 세이브 `sg02` → 시험 세이브 `sg04`, 세션 「Pandol to Co
 | --- | --- |
 | 주머니 정보창 개수 | `game_get_item_extra_text`의 문구가 정보창에 나옴(`판매가: 0`, `무게: 1.0`, `보석 7개`) |
 | 개수 변경 반영 | 개수 +7 뒤 다시 열자 `보석 14개`(매번 다시 계산) |
-| 값 0 주머니 판매 | 상인에게 넘어감(0 데나르, 양쪽 소지금 변화 없음). 개수는 변수에 남고 정리 때 주머니가 다시 생기므로 설계대로 |
+| 값 0 주머니 판매 | 상인에게 넘어감(0 디나르, 양쪽 소지금 변화 없음). 개수는 변수에 남고 정리 때 주머니가 다시 생기므로 설계대로 |
 | 거래 화면 닫은 뒤 | 화면을 연 메뉴(캠프 행동)로 돌아와 머리가 다시 돈다 → 메뉴 머리 정리 호출이 성립 |
 | 화면·미션 템플릿의 보석 사용 | 없음(정적 검사, W2) |
 
