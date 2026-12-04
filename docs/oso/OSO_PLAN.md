@@ -2,7 +2,7 @@
 
 Nov 29, 2026 · @claude
 
-`OSO_01_SYSTEM_ARCHITECTURE.md`(결정 반영본) 설계를 구현하는 순서다. 명세 PART 19의 PHASE 0~9를 이 저장소 방식(컴파일 txt 생성기, 빌드 단계, 설치 전 compare, 게임 내 시험)에 맞춰 다시 짰다. **상태: P0~P17 완료(2026-11-29). 남은 일은 `OSO_16_NEXT.md`.**
+`OSO_01_SYSTEM_ARCHITECTURE.md`(결정 반영본) 설계를 구현하는 순서다. 명세 PART 19의 PHASE 0~9를 이 저장소 방식(컴파일 txt 생성기, 빌드 단계, 설치 전 compare, 게임 내 시험)에 맞춰 다시 짰다. **상태: P0~P21 완료(2026-11-29). 그 뒤 작업(`OSO_18`~`OSO_23`)과 지금 상태는 `README.md`, 남은 일은 `OSO_16_NEXT.md`.**
 
 ## 1. 기준 정보
 

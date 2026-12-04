@@ -41,7 +41,7 @@ Pendor Tweaks(빌드 11단계)에 설정 4개(도시·성·마을 건설 시간 
 | W5 | `pwsh -File tools\build_complete.ps1 -Dst build\ptwbuild_full`, `overlay.py compare <Complete> build\ptwbuild_full` | 빌드 오류 0, 차이는 11단계 txt(`variables`·`quick_strings`·`scripts`·`menus`·`simple_triggers`·`presentations`)와 `languages` csv만. `tweaks_layout.json` 갱신분(끝에 8개) 커밋 |
 | W6 | 설치: 게임 종료 확인 → 바뀐 파일과 세이브를 `backup\ptwbuild_<날짜>`에 복사 → 바뀐 파일만 Complete에 복사 → 다시 compare | 차이 0 |
 | W7 | 게임 내 시험(마지막에 한 번, 에이전트가 직접, `sg01` 저장 안 함). 5절 | 5절 항목 모두 확인 |
-| W8 | 문서: 설계 17절에 결과, `HANDOFF.md` 1절 표·5-3절(설정 42개, 백업 위치, 미확인), `games/mount-blade-warband.md`에 새로 안 사실(있으면) | — |
+| W8 | 문서: 설계 17절에 결과, 인계 문서(옛 판 `docs/archive/HANDOFF_2026-12-03.md`) 1절 표·5-3절(설정 42개, 백업 위치, 미확인), `games/mount-blade-warband.md`에 새로 안 사실(있으면) | — |
 | W9 | 커밋 → `develop` 병합(로컬 전용, 푸시·PR 없음) | — |
 
 ## 5. 게임 내 시험 (W7)
@@ -73,4 +73,4 @@ Pendor Tweaks(빌드 11단계)에 설정 4개(도시·성·마을 건설 시간 
 ## 출처
 
 - 설치본 해석(2026-11-28): `Modules\Prophesy of Pendor Complete`의 `menus.txt`(`menu_center_improve`·`menu_center_manage`·`menu_stronghold`), `scripts.txt`(`get_improvement_details`), `simple_triggers.txt`(#76·#90), `conversation.txt`(`dlga_start:close_window.67`)
-- 저장소: `docs/pendor-tweaks-design.md` 15~17절, `HANDOFF.md` 5-3절, `tools/wbmerge/ptw_tweaks.py`·`tweaks.json`
+- 저장소: `docs/pendor-tweaks-design.md` 15~17절, 인계 문서 옛 판(`docs/archive/HANDOFF_2026-12-03.md`) 5-3절, `tools/wbmerge/ptw_tweaks.py`·`tweaks.json`

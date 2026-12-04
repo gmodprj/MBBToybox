@@ -1,7 +1,7 @@
 """OSO·OMCS 설정 파일 저장·불러오기(OSO_20 6절, 사용자 지시 2026-12-03: PCTF 공용 파일처럼).
 
 모드 옵션 → 기사단 요새 → `설정 파일`(prsnt_oso_sets). 이름 붙은 파일 10개(자리 0~9)에 기사단 요새 수치 설정(oso_c_*),
-군사 지휘 수치 설정(omcs_c_*, 17단계가 oso_set_ext_w·oso_set_ext_r를 채운다), 치트 7개(oso_ch_*)를 저장하고 불러온다.
+군사 지휘 수치 설정(omcs_c_*, 17단계가 oso_set_ext_w·oso_set_ext_r를 채운다), 치트 8개(oso_ch_*, OSO_23의 oso_ch_preset 포함)를 저장하고 불러온다.
 파일: WSE2 JSON 사전 `ososet<자리>`(모든 세이브 공용, WSE 관리 폴더). 표시 이름은 목록 파일 `ososetindex`의 `f<자리>`.
 파일 이름·키는 빠른 문자열(ASCII)로 고정하고 사용자가 넣는 한글 이름은 목록 파일의 값으로만 쓴다(PCTF와 같은 규칙).
 불러오면 값을 범위로 자르고, 바뀐 수치 설정은 공용 자동 파일(osoconfig·omcsconfig)에도 바로 쓴다.

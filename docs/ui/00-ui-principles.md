@@ -9,7 +9,7 @@ PCTF UI/UX 명세 v1.0의 1단계 분석 산출물이다. 기준은 Warband 1.17
 | 문서 | 내용 |
 | --- | --- |
 | `01-navigation-map.md` | 화면 이동과 복귀 규칙 |
-| `02-screen-inventory.md` | 화면 25개의 현재 상태와 구현 수단 |
+| `02-screen-inventory.md` | 명세의 화면 25개를 2026-11-24에 분석한 상태와 구현 수단(지금 구현 상태는 `08-implementation-tracking.md`) |
 | `03-layout-spec.md` | 화면 좌표 영역과 공통 레이아웃 |
 | `04-interaction-contracts.md` | 버튼 계약 ID |
 | `05-ui-state-model.md` | 선택 상태, 버퍼, dirty 상태 |

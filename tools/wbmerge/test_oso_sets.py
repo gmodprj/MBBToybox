@@ -1,6 +1,6 @@
 """OSO_20 설정 파일 시험(oso_sets.py). 16단계 생성 결과를 test_oso.py 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_sets.py [입력 모듈(기본 build\\ps3\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_sets.py [입력 모듈(기본 build\\fin5\\base15)]
 
 1. 쓰기·읽기: 수치 설정·치트를 자리에 쓰고, 값을 바꾼 뒤 읽으면 되돌아옴. 읽으면 공용 자동 파일(osoconfig)도 갱신.
 2. 없는 파일·형식이 다른 파일은 아무것도 바꾸지 않음, 범위 밖 값은 자름, 없는 키는 지금 값.
