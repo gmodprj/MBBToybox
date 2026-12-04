@@ -515,8 +515,9 @@ def p9_presentation(cfg, mesh, text, place, keep):
 
 
 def p5_presentation(cfg, mesh, text, place, keep):
-    """시설 화면: 공사 상태·유지비, 시설 13줄(선택은 붉은 글씨), 선택 시설 상세(현재·다음 효과, 비용·기간·유지비, 선행 조건, 못 짓는 이유),
-    건설·공사 취소(확인 패널)·본부로. 슬롯 380~399."""
+    """시설 화면: 공사 상태·유지비, 오른쪽 열에 시설 13줄, 왼쪽 열에 선택 시설 상세(현재·다음 효과, 비용·기간·유지비, 선행 조건, 못 짓는 이유),
+    건설·공사 취소(확인 패널)·본부로. 슬롯 380~399.
+    수정 지시서 3 DSN-02(Task 3-A): 13줄이 한눈에 보이도록 목록을 알림 구역(x 20~360, y 85~190)이 없는 오른쪽 열에 두고, 상세의 글자·버튼은 왼쪽 열의 y 192 이상에 둔다."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
     row, num, on_num = ui_ext(mesh, text, place, keep)
     ok_s, cancel_s = CONFIRM_SLOTS
@@ -524,7 +525,9 @@ def p5_presentation(cfg, mesh, text, place, keep):
     sl = lambda k: U + k  # noqa: E731
     me = f'start_presentation {FACILITY}'
     n = len(FACILITIES)
-    fc_p = 37
+    fc_p, fc_x = 37, 589                       # 줄 간격, 줄 왼쪽 끝(줄 폭 355 → 589~944, 목록 바탕 583~950)
+    fc_cw = fc_x - WELL_PAD[0] - 18 - 50       # 상세 판의 폭: x 50부터 목록 바탕 왼쪽 끝에서 18 떨어진 곳까지(515)
+    dx, by = 74, 197                           # 상세 글자의 왼쪽 끝, 건설·공사 취소 버튼의 아래 끝(알림 구역 위 끝 190보다 위)
     rk = lambda i: i if i < 10 else 3 + i      # noqa: E731  10~12는 건설·취소·본부로
     sel = lambda cond: ['try_begin', *cond, 'overlay_set_color reg20 %d' % 0xAA2200, 'end_try']  # noqa: E731
     fname = lambda reg_from, s_to: [x for i, f in enumerate(FACILITIES, 1) for x in (  # noqa: E731
@@ -541,44 +544,44 @@ def p5_presentation(cfg, mesh, text, place, keep):
             'try_begin', 'eq oso_confirm 0',
             # 장식 카드·구분선·고른 시설 아이콘(글자·버튼보다 먼저)
             *rule(mesh, place, 50, 592, 900),
-            *list_well(mesh, place, 's', 548, n, fc_p),
-            *card(mesh, place, 442, 94, 508, 492),
-            *rule(mesh, place, 462, 488, 468),
-            *[x for i, f in enumerate(FACILITIES, 1) for x in ('try_begin', f'eq oso_fc_sel {i}', *icon(mesh, place, FAC_ICON.get(f, f), 466, 498, 72), 'end_try')],
+            *list_well(mesh, place, 's', 548, n, fc_p, x=fc_x),
+            *card(mesh, place, 50, 94, fc_cw, 492),
+            *rule(mesh, place, 70, 488, fc_cw - 40),
+            *[x for i, f in enumerate(FACILITIES, 1) for x in ('try_begin', f'eq oso_fc_sel {i}', *icon(mesh, place, FAC_ICON.get(f, f), dx, 498, 72), 'end_try')],
             # 시설 줄
             *[x for i, f in enumerate(FACILITIES, 1) for x in (
                 f'call_script oso_fac_info {i}', f'str_store_string 1 qstr_oso_fn_{f}', 'assign :l2 reg0', 'assign :l3 reg1', *gname(':l2', 2),
                 'assign reg1 :l2', 'assign reg2 :l3',
-                *row('fc_row', 's', 548 - fc_p * (i - 1), sl(rk(i)), [f'eq oso_fc_sel {i}']), *size(900))],
+                *row('fc_row', 's', 548 - fc_p * (i - 1), sl(rk(i)), [f'eq oso_fc_sel {i}'], fc_x), *size(900))],
             # 상세
             'call_script oso_fac_info oso_fc_sel', *[f'assign :l{10 + j} reg{j}' for j in range(8)],
-            *fname('oso_fc_sel', 1), *gname(':l10', 2), 'assign reg1 :l10', *text('fc_sel', 534, 522),
-            'call_script oso_fac_effect oso_fc_sel :l10', *text('fc_now', 466, 452), *size(920),
-            'try_begin', '!ge :l10 :l11', 'store_add :l20 :l10 1', 'call_script oso_fac_effect oso_fc_sel :l20', *text('fc_next', 466, 416), *size(920),
-            'assign reg1 :l12', 'assign reg2 :l13', 'assign reg3 :l17', *text('fc_cost', 466, 378), *size(920),
-            *text('fc_upkeep_add', 466, 344), *size(920),
-            ELSE, *text('fc_next_max', 466, 416), *size(920), 'end_try',
+            *fname('oso_fc_sel', 1), *gname(':l10', 2), 'assign reg1 :l10', *text('fc_sel', dx + 68, 522),
+            'call_script oso_fac_effect oso_fc_sel :l10', *text('fc_now', dx, 452), *size(920),
+            'try_begin', '!ge :l10 :l11', 'store_add :l20 :l10 1', 'call_script oso_fac_effect oso_fc_sel :l20', *text('fc_next', dx, 416), *size(920),
+            'assign reg1 :l12', 'assign reg2 :l13', 'assign reg3 :l17', *text('fc_cost', dx, 378), *size(920),
+            *text('fc_upkeep_add', dx, 344), *size(920),
+            ELSE, *text('fc_next_max', dx, 416), *size(920), 'end_try',
             'try_begin', 'gt :l15 0', *fname(':l15', 3), 'str_store_string 5 qstr_oso_fc_req_ok',
-            'try_begin', 'eq :l14 0', 'str_store_string 5 qstr_oso_fc_req_no', 'end_try', 'assign reg1 :l16', *text('fc_req', 466, 308), *size(920),
+            'try_begin', 'eq :l14 0', 'str_store_string 5 qstr_oso_fc_req_no', 'end_try', 'assign reg1 :l16', *text('fc_req', dx, 308), *size(920),
             'try_begin', 'eq :l14 1', *color(GREEN), ELSE, *color(RED), 'end_try',
             ELSE, f'eq oso_fc_sel {FACILITIES.index("cko") + 1}', 'eq :l10 0',
             f'assign reg1 {cfg["orders"]["cko_honor"]}', f'assign reg2 {cfg["orders"]["cko_gems"]}',
             'assign reg3 player_honor', 'call_script qgp_count', 'assign :l21 reg0', 'assign reg4 :l21',
-            *text('fc_cko_req', 466, 308), *size(900),
+            *text('fc_cko_req', dx, 308), *size(900),
             'try_begin', 'eq :l14 1', *color(GREEN), ELSE, *color(RED), 'end_try',
             'end_try',
             # 건설 가능 여부와 이유
-            'try_begin', 'ge :l10 :l11', *text('fc_why_max', 466, 248), *color(RED),
-            ELSE, 'gt oso_build_fac 0', *text('fc_why_busy', 466, 248), *color(RED),
+            'try_begin', 'ge :l10 :l11', *text('fc_why_max', dx, 248), *color(RED),
+            ELSE, 'gt oso_build_fac 0', *text('fc_why_busy', dx, 248), *color(RED),
             ELSE, 'eq :l14 0',
             'try_begin', f'eq oso_fc_sel {FACILITIES.index("cko") + 1}',
-            'try_begin', f'!ge player_honor {cfg["orders"]["cko_honor"]}', f'!ge :l21 {cfg["orders"]["cko_gems"]}', *text('fc_why_cko_both', 466, 248), *color(RED),
-            ELSE, f'!ge player_honor {cfg["orders"]["cko_honor"]}', *text('fc_why_cko_honor', 466, 248), *color(RED),
-            ELSE, *text('fc_why_cko_gems', 466, 248), *color(RED), 'end_try',
-            ELSE, *text('fc_why_req', 466, 248), *color(RED), 'end_try',
-            ELSE, '!ge oso_funds :l12', *text('fc_why_funds', 466, 248), *color(RED),
-            ELSE, *icon(mesh, place, 'workshop', 466, 146, 36), *gbutton('fc_build', 592, 142, sl(10), 184, 44), 'end_try',
-            'try_begin', 'gt oso_build_fac 0', *icon(mesh, place, 'cancel', 698, 146, 36), *gbutton('fc_cancel', 824, 142, sl(11), 184, 44), *color(0xA01818), 'end_try',
+            'try_begin', f'!ge player_honor {cfg["orders"]["cko_honor"]}', f'!ge :l21 {cfg["orders"]["cko_gems"]}', *text('fc_why_cko_both', dx, 248), *color(RED),
+            ELSE, f'!ge player_honor {cfg["orders"]["cko_honor"]}', *text('fc_why_cko_honor', dx, 248), *color(RED),
+            ELSE, *text('fc_why_cko_gems', dx, 248), *color(RED), 'end_try',
+            ELSE, *text('fc_why_req', dx, 248), *color(RED), 'end_try',
+            ELSE, '!ge oso_funds :l12', *text('fc_why_funds', dx, 248), *color(RED),
+            ELSE, *icon(mesh, place, 'workshop', dx, by + 4, 36), *gbutton('fc_build', dx + 126, by, sl(10), 184, 44), 'end_try',
+            'try_begin', 'gt oso_build_fac 0', *icon(mesh, place, 'cancel', dx + 232, by + 4, 36), *gbutton('fc_cancel', dx + 358, by, sl(11), 184, 44), *color(0xA01818), 'end_try',
             *gbutton('to_hq', 500, 24, sl(12), 190, 42),
             ELSE, 'eq oso_confirm 7',
             *panel(['call_script oso_fac_info oso_fc_sel', 'assign :l20 reg0', 'val_add :l20 1', 'assign :l21 reg2', 'assign :l22 reg3',

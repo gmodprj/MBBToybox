@@ -131,11 +131,12 @@ def ui_kit(mesh, text, place, keep):
     return reset, head, tbutton, gbutton, panel, on, ptext
 
 
-def row_button(mesh, place, k, y, cond):
-    """목록 줄(A122): 파티 화면 부대 목록과 같은 줄. 고른 줄(cond)은 눌린 모양. y는 같은 줄 글자의 y(지역 변수면 ROW_DY를 더해 넣는다)."""
+def row_button(mesh, place, k, y, cond, x=None):
+    """목록 줄(A122): 파티 화면 부대 목록과 같은 줄. 고른 줄(cond)은 눌린 모양. y는 같은 줄 글자의 y(지역 변수면 ROW_DY를 더해 넣는다).
+    x는 줄 왼쪽 끝(주지 않으면 ROW_X[k]. 목록을 다른 열에 둘 때만 준다)."""
     n, d = mesh[f'mesh_oso_row_{k}'], mesh[f'mesh_oso_row_{k}_down']
     return ['try_begin', *cond, f'create_image_button_overlay reg20 {d} {d}', ELSE, f'create_image_button_overlay reg20 {n} {d}', 'end_try',
-            'position_set_x 1 1000', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(ROW_X[k], y + ROW_DY if isinstance(y, int) else y)]
+            'position_set_x 1 1000', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(ROW_X[k] if x is None else x, y + ROW_DY if isinstance(y, int) else y)]
 
 
 def image_button(mesh, place, x, y, w, h):
@@ -148,8 +149,8 @@ def image_button(mesh, place, x, y, w, h):
 def ui_ext(mesh, text, place, keep):
     """목록 줄 버튼과 숫자 입력칸(A120). row: 긴 버튼 + 왼쪽 정렬 글자(끝의 reg20 = 글자, 선택 색을 칠하는 곳).
     num: 다섯 자리 이상이 들어갈 수 있으면 글자 상자(숫자 상자는 폭을 못 바꿔 네 자리까지만 보임), 아니면 숫자 상자. on_num: 그 이벤트."""
-    def row(q, k, y, slot, cond):
-        return [*row_button(mesh, place, k, y, cond), *keep(slot), *text(q, ROW_CX[k], y, TF_CENTER), 'try_begin', *cond, f'overlay_set_color reg20 {ROW_SEL}', 'end_try']
+    def row(q, k, y, slot, cond, x=None):      # x = 줄 왼쪽 끝(주지 않으면 ROW_X[k]). 글자는 줄 가운데
+        return [*row_button(mesh, place, k, y, cond, x), *keep(slot), *text(q, ROW_CX[k] if x is None else x + ROW_WIDTHS[k] // 2, y, TF_CENTER), 'try_begin', *cond, f'overlay_set_color reg20 {ROW_SEL}', 'end_try']
 
     def num(lo, hi, x, y, slot, val, w=100):
         if isinstance(hi, int) and hi <= 10000:

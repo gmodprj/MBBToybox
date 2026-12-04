@@ -2772,7 +2772,7 @@ def zone_note(vm):
 
 
 # 구역 검사에서 빼는 화면(제목): 까닭을 적는다
-ZONE_SKIP = {'시설': 'DSN-02 NEEDS_CONTEXT: 13줄을 모두 y 190 이상에 두려면 줄 간격 33 이하(줄 높이 34)나 화면 구조 변경이 필요하다. FIX_REPORT_3 0절'}
+ZONE_SKIP = {}      # 예외 없음(DSN-02 시설 화면은 Task 3-A에서 목록을 오른쪽 열로 옮겨 풀었다)
 
 
 def zone_sweep(check_, what, danger=()):
@@ -3143,6 +3143,43 @@ def vm_p19_tests(src, out, cfg):
         setup(**hi); vm.s('oso_pm_party', dest); vm.s('oso_pm_tab', 0); vm.s('oso_pm_row', 0); vm.s('oso_confirm', 0); load(O.PROMOTE)
         wb = [b for b in boxes(vm) if ' - 대상: ' in b[0]]; tabs = [b for b in game_buttons(vm) if b[3] == 582]; well = [b for b in mesh_boxes(vm) if b[0].startswith('목록 바탕')]
         check(len(wb) == 1 and len(tabs) >= 2 and min(t_[3] for t_ in tabs) - wb[0][4] >= 10 and well and wb[0][3] >= max(b[4] for b in well), f'DSN-31 승급소 설명 줄 {wb} 버튼 {tabs} 대상 {dest}')
+
+    # DSN-02 시설(Task 3-A): 목록 13줄은 오른쪽 열(줄 589~944, 바탕 583~950), 상세는 왼쪽 열(판 50~565, 바탕과 18 떨어짐). 상세의 글자·아이콘·버튼은 그리는 모든 상태에서
+    # 알림 구역 밖(y 192 이상)이고 판 안(위 끝 586, 좌우 70~557)이며 서로 겹치지 않는다. 구역 검사 예외(ZONE_SKIP)는 없다
+    check(not ZONE_SKIP, f'DSN-02 구역 검사 예외 없음 {ZONE_SKIP}')
+    rb_ = lambda **kw: O.row_button({'mesh_oso_row_s': 1, 'mesh_oso_row_s_down': 2}, lambda x, y: [f'place {x} {y}'], 's', 100, [], **kw)  # noqa: E731
+    check(rb_() == rb_(x=O.ROW_X['s']) and f'place 589 {100 + O.ROW_DY}' in rb_(x=589) and rb_(x=589) != rb_(), f'DSN-02 줄 왼쪽 끝 인자: 주지 않으면 ROW_X 그대로 {rb_(x=589)[-1:]}')
+    fseen = set(); ci = idx['cko']
+
+    def fac_state(what):
+        tx = [o[1] for o in vm.overlays.values() if o[1]]; h = zone_hits(vm); check(not h, f'DSN-02 {what}: 알림 구역 침범 {h[:3]}'); clean(f'DSN-02 {what}')
+        mb = mesh_boxes(vm); rows_ = sorted((b for b in boxes(vm) if b[0] == IMG), key=lambda b: -b[3]); well = [b for b in mb if b[0].startswith('목록 바탕')]; cd = [b for b in mb if b[0].startswith('판 (50, 94, ') and b[4] - b[3] > 100]
+        check([b[1:] for b in rows_] == [(589, 589 + 355, 548 + O.ROW_DY - 37 * i_, 548 + O.ROW_DY - 37 * i_ + O.ROW_H) for i_ in range(13)], f'DSN-02 {what}: 줄 13개의 자리 {rows_[:2]}')
+        check(len(well) == 1 and len(cd) == 1 and (well[0][1], well[0][2]) == (583, 950) and cd[0][1] == 50 and well[0][1] - cd[0][2] == 18 and cd[0][4] == 586, f'DSN-02 {what}: 목록 바탕 {well} 상세 판 {cd}')
+        ic = [m for m in mb if m[0].startswith('아이콘') and 85 < m[4] and m[3] < 592]; det = [b for b in boxes(vm) + ic if b[1] < 583 and 85 < b[4] and b[3] < 592]
+        out_ = [b for b in det if not (70 <= b[1] and b[2] <= 557 and 192 <= b[3] and b[4] <= 586)]; check(len(det) >= 3 and not out_, f'DSN-02 {what}: 상세 판 밖이거나 y 192 아래 {out_[:3]}')
+        hit = [(i_[0], b[0]) for i_ in ic for b in boxes(vm) if not apart(i_, b)]; check(not hit, f'DSN-02 {what}: 아이콘과 겹침 {hit[:3]}')
+        gb = {b[0]: b for b in game_buttons(vm) if b[3] != 24}; check(all(b[3] >= 197 and b[2] - b[1] == 184 for b in gb.values()) and set(gb) <= {'건설', '공사 취소'}, f'DSN-02 {what}: 버튼 {gb}')
+        fseen.update(k for k in ('fc_why_max', 'fc_why_busy', 'fc_why_cko_both', 'fc_why_cko_honor', 'fc_why_cko_gems', 'fc_why_req', 'fc_why_funds', 'fc_next_max', 'fc_susp', 'fc_idle') if Q[k] in tx)
+        fseen.update(k for k, on_ in (('build', '건설' in gb), ('cancel', '공사 취소' in gb), ('max+cancel', '공사 취소' in gb and Q['fc_why_max'] in tx), ('building', any(t.startswith('건설 중: ') for t in tx)),
+                                      ('next', any(t.startswith('다음 등급 비용 ') for t in tx)), ('req_ok', any(t.startswith('선행 조건: ') and t.endswith('(충족)') for t in tx)),
+                                      ('req_no', any(t.startswith('선행 조건: ') and t.endswith('(미충족)') for t in tx)), ('cko_req', any(t.startswith('선행 조건: 명예 ') for t in tx))) if on_)
+    for i_, f_ in enumerate(O.FACILITIES, 1):
+        for lv_ in range(fac[f_]['max'] + 1):
+            for base in ({}, hi):
+                for mode in ('보통', '자금 0', '이 시설 공사 중', '다른 공사 중 + 유지비 정지'):
+                    setup(**{**base, f_: lv_}); vm.s('oso_confirm', 0); vm.s('oso_fc_sel', i_); vm.s('player_honor', 10 ** 5); vm.gems = 99; vm.s('oso_funds', 0 if mode == '자금 0' else 10 ** 8)
+                    if '공사 중' in mode:
+                        bf = i_ if mode.startswith('이') else 1 + i_ % 13; vm.s('oso_build_fac', bf); vm.s('oso_build_lv', 1); vm.s('oso_build_paid', 15000); vm.s('oso_build_done', vm.hours + 100)
+                    vm.s('oso_suspended', int('정지' in mode)); load(O.FACILITY); fac_state(f'{f_} {lv_}등급 {"최고 등급 바탕" if base else "처음 등급 바탕"} {mode}')
+    for h_, g_ in ((0, 0), (0, 99), (10 ** 5, 0), (10 ** 5, 99)):
+        for susp in (0, 1):
+            setup(**{**hi, 'cko': 0}); vm.s('oso_confirm', 0); vm.s('oso_fc_sel', ci); vm.s('player_honor', h_); vm.gems = g_; vm.s('oso_funds', 10 ** 8); vm.s('oso_suspended', susp); load(O.FACILITY)
+            fac_state(f'개인 기사단 지부 명예 {h_} 보석 {g_} 정지 {susp}')
+    want_ = {'fc_why_max', 'fc_why_busy', 'fc_why_cko_both', 'fc_why_cko_honor', 'fc_why_cko_gems', 'fc_why_req', 'fc_why_funds', 'fc_next_max', 'fc_susp', 'fc_idle', 'build', 'cancel', 'max+cancel', 'building', 'next',
+             'req_ok', 'req_no', 'cko_req'}
+    check(fseen == want_, f'DSN-02 상세의 모든 상태를 그려 봤다: 빠진 것 {sorted(want_ - fseen)}')
+    vm.s('player_honor', 0); vm.gems = 0
 
     # ---- 최종 검수 수정 지시서 3, 3절: 표시 규칙
     fname = dict(O.FEATURES)
