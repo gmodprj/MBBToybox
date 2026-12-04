@@ -2,7 +2,7 @@
 
 Dec 04, 2026 · @claude
 
-수정 지시서 `FIX_ORDER_4.md`의 16건(1~6절)을 브랜치 `fix/final-audit-4`(`docs/final-audit`의 `35597bc`에서 분기)에서 수행한 결과다. 기준점은 Warband 1.174 + WSE2 x64 + PoP 3.9.5 Complete, 기준 빌드 `build\ps3`, 앞 빌드 `build\fin2b`, 새 빌드 `build\fin3`, 기준일 2026-12-04. 결과는 수정 15건, `NEEDS_CONTEXT` 1건(DSN-34), 고치지 않음 0건이다. 새 레코드·전역 변수·슬롯은 없고, 달라진 것은 화면 연산과 문구 내용뿐이다(레코드 수·순서와 `variables.txt`는 `build\fin2b`와 같다). 시험은 `runall.sh` 54건 가운데 실패 0건, 묶음 밖 `test_port_features.py`·`test_build_tools.py` 통과다. 게임은 실행하지 않았다. 화면 모양은 시험 해석기가 계산한 상자로만 봤으므로 3절의 화면을 게임에서 다시 찍어 대조해야 한다.
+수정 지시서 `FIX_ORDER_4.md`의 16건(1~6절)과 재확인 뒤의 추가 수정 2건(DSN-34의 통과 조건 변경, 병종 기본 이름의 `PCTF`)을 브랜치 `fix/final-audit-4`(`docs/final-audit`의 `35597bc`에서 분기)에서 수행한 결과다. 기준점은 Warband 1.174 + WSE2 x64 + PoP 3.9.5 Complete, 기준 빌드 `build\ps3`, 앞 빌드 `build\fin2b`, 새 빌드 `build\fin3b`(재확인 앞의 빌드는 `build\fin3`), 기준일 2026-12-04. 결과는 수정 16건(DSN-34는 재확인 뒤 바뀐 통과 조건으로 수정), `NEEDS_CONTEXT` 0건, 고치지 않음 0건이고, 추가 수정 1건(병종 기본 이름)이 더 있다. 새 레코드·전역 변수·슬롯은 없고, 달라진 것은 화면 연산과 문구, 보조 병종 1,081개의 이름 내용뿐이다(레코드 수·순서와 `variables.txt`는 `build\fin2b`와 같다). 시험은 마지막 빌드 `build\fin3b`에서 `runall.sh` 54건 가운데 실패 0건, 묶음 밖 `test_port_features.py`·`test_build_tools.py` 통과다. 게임은 실행하지 않았다. 화면 모양은 시험 해석기가 계산한 상자로만 봤으므로 3절의 화면을 게임에서 다시 찍어 대조해야 한다.
 
 ## 0. 검수 세션이 먼저 볼 것
 
@@ -23,16 +23,16 @@ Dec 04, 2026 · @claude
 | DSN-26 (064) | `꺼내기` 버튼이 없는 상태(빈칸 없음)에서도 `취소`는 오른쪽 자리(580, 24)에 둔다 |
 | DSN-27 (091) | 라벨은 `(원본 n)`만이 아니라 이름 끝의 괄호 글을 모두 한 괄호로 합쳤다(통과 조건 "괄호가 두 번 나오지 않는다"): `기사단 요새 재건 기간 (일, 기본 60, 1~60, 다음 날, 진행 중 포함)`, `번영도 변화량 % (1 미만은 쌓아서 반영, 기본 100, …)`. `미연결`도 괄호 안으로 넣었고, `tweaks.json`의 적용 시점 글 `다음 날(진행 중 포함)`은 `다음 날, 진행 중 포함`으로 바꿨다. 소제목 색은 `0x600000`이다(OSO에 소제목 전용 상수가 없어 붉은 아이콘이 쓰는 값을 썼다). 소제목과 맨 아래 안내 줄의 왼쪽 끝은 가장 긴 라벨의 왼쪽 끝 계산값(화면 x 262)에 맞췄다. 글자 폭은 캡처에서 잰 비율(계산값의 0.79배)을 쓴 추정이라 게임에서 확인이 필요하다. 소제목 줄 높이는 30 → 34(줄 간격과 같게, 영역 높이 = 34 x 13) |
 | DSN-27 (089) | `Pendor Tweaks` 버튼만 216 x 41로 정했다(기본 버튼 138 x 41에서는 긴 글자가 줄어든다). `pandol 기능` 버튼은 캡처에서 줄지 않아 그대로다 |
-| DSN-34 | `NEEDS_CONTEXT`. 두 아이콘은 이미 같은 색 상수(`O.MUTED`)로 그린다(통과 조건은 고치기 전부터 참). 모래시계가 옅어 보이는 것은 그림이 가는 선이기 때문이다. 더 짙게 하려면 색을 다르게 하거나(통과 조건과 어긋남) 그림을 다시 그려야 한다(새 아이콘 금지) |
+| DSN-34 | 처음 지시서의 통과 조건("두 아이콘의 색 연산 값이 같다")은 고치기 전부터 참이었다(둘 다 `O.MUTED` = `0x4E3D2C`). 모래시계가 옅어 보이는 것은 그림이 가는 선이기 때문이라 처음에는 `NEEDS_CONTEXT`로 보고했고, 재확인 뒤 바뀐 지시(그림은 그대로, 색으로 보정)대로 고쳤다: 세력 상세의 대기 모래시계 두 곳만 `THIN_MUTED` = `0x2B1D12`(`oso_ui.INK_CARD`의 색 값). 실제로 왕관만큼 짙게 보이는지는 게임에서 봐야 한다 |
 | 버튼 여백 계산 | 버튼 안쪽 폭 = 폭 x 0.78, 글자 폭 = 높이 38에서 한글 17·빈칸 12·그 밖 10(높이에 비례)이라는 캡처 실측 모형이다. 여백 10 이상은 이 모형의 값이다 |
 
 ## 1. 항목별 결과
 
-줄 번호는 마지막 커밋(`f53ef01`) 기준이다. 좌표는 1000 x 750(왼쪽 아래가 0, 0), 상자는 (x0~x1, y0~y1)이다. "전/후"는 재현 시험이 고치기 전 판에서 실패하고 고친 뒤 통과하는 것을 실제로 돌려 확인했는지다. 고치기 전 실행은 `git archive`로 푼 임시 사본에 새 시험 파일만 넣어서 했다(`git stash`를 쓰지 않았다).
+줄 번호는 마지막 소스 커밋(`2b6743b`) 기준이다. 좌표는 1000 x 750(왼쪽 아래가 0, 0), 상자는 (x0~x1, y0~y1)이다. "전/후"는 재현 시험이 고치기 전 판에서 실패하고 고친 뒤 통과하는 것을 실제로 돌려 확인했는지다. 고치기 전 실행은 `git archive`로 푼 임시 사본에 새 시험 파일만 넣어서 했다(`git stash`를 쓰지 않았다).
 
 ### 1-1. PCTF 장비 편집과 배치 (커밋 `3583acd`)
 
-시험은 `tools/pctf/test_core.py`의 `layout_tests`(2763줄, `--layout`으로 항목별 실행)다. 화면을 시험 해석기로 그려 요소마다 상자를 구한 뒤 구역·겹침·여백·문구를 단정한다.
+시험은 `tools/pctf/test_core.py`의 `layout_tests`(2773줄, `--layout`으로 항목별 실행)다. 화면을 시험 해석기로 그려 요소마다 상자를 구한 뒤 구역·겹침·여백·문구를 단정한다.
 
 | ID | 결과 | 바꾼 곳 | 옮기기 전 → 후 | 시험 | 전/후 |
 | --- | --- | --- | --- | --- | --- |
@@ -48,6 +48,7 @@ Dec 04, 2026 · @claude
 | --- | --- | --- | --- | --- | --- |
 | DSN-40 | 수정 | `pctf_const.py`의 문구 52줄, `core_patch.py` 362·364·409·411·422줄, `pctf_screens.py` 564~566·787~789·1993·2231줄 | 지시서 표의 문구 전부. 검색 줄: 067 입력칸 x 272 → 356(폭 200), 라벨 `이름 검색` (272, 636), `이름 찾기` 가운데 x 562 → 630, `검색 지우기` 708 → 776. 068 입력칸 226 → 310(폭 196), 라벨 (226, 636), 버튼 524 → 580, 670 → 726. 오른쪽에 따로 있던 안내 글(`입력 후 [이름 찾기]`)은 라벨로 바뀌었다. 081 `병종 공방 전체 초기화` 버튼 248 → 270(74~344, y 24) | `DSN-40 용어`, `DSN-40 검색 줄`, `DSN-40 길어진 버튼` | 확인 |
 | DSN-21d | 수정 | `pctf_const.py` `ws_close` | `닫기` → `뒤로`. PCTF 안의 복귀 버튼은 메인의 `야영 메뉴로`를 빼고 모두 `뒤로` | `DSN-40 용어` | 확인 |
+| DSN-40 (병종 기본 이름, 재확인 뒤 추가. 커밋 `2b6743b`) | 수정 | `core_patch.py` 106·132·144줄 | 한국어로 적는 보조 병종의 기본 이름 세 가지: `PCTF 전용 승급 화면` → `병종 공방 전용 승급 화면`(`trp_pctf_upgrade_hint` 1개), `PCTF 승급` → `병종 공방 승급`(`trp_pctf_up*` 540개), `PCTF 병종` → `병종 공방 병종`(`trp_pctf_leaf_*`·`trp_pctf_one_*` 540개). 영문 내부 이름(`PCTF_Data`, `PCTF_Name_000`, `PCTF_Search`, `PCTF_Items`, `PCTF_Dummy`, `PCTF_Preset_*`)과 레코드 ID, 메뉴 제목 `병종 공방 (PCTF)`는 그대로다. 이 이름을 글자로 견주는 코드·시험은 없다(`git grep`으로 `tools/` 전체 확인: 세 이름은 `core_patch.py`의 이 세 줄에만 있다). 화면에 보이는 곳: `trp_pctf_up*`은 부대 화면 승급 버튼의 대상 병종이지만 창이 열릴 때와 로드 때 `pctf_up_names`가 이름을 대상 병종 이름(없으면 안내 문구 `up_none`)으로 덮어쓰고, `trp_pctf_leaf_*`·`one_*`은 `pctf_leaf_sync`가 원래 병종 이름을 복사한 뒤에 스택을 바꾼다. `trp_pctf_upgrade_hint`는 번호만 계산하고 어디서도 쓰지 않는 레코드다. 그래서 기본 이름이 그대로 보이는 경로는 코드에서 찾지 못했다(게임에서는 확인 못 함) | `test_core.py`의 `build_tests`(2246~2255줄: 다섯 레코드의 이름·복수형 이름, 한글 이름에 `PCTF` 없음, 글꼴, 영문 내부 이름 그대로) | 확인(고치기 전 이름으로 실패) |
 
 ### 1-3. 전체 아이템 상점과 보석 주머니 (커밋 `07e4078`)
 
@@ -65,12 +66,12 @@ Dec 04, 2026 · @claude
 | DSN-27 (DSN-19 포함) | 수정 | `pf_settings.py` 26~31줄, 104줄 `list_x`, `ptw_tweaks.py` 51~60줄, 311줄 `label`, 325줄 `head_x`, 369줄, 600~680줄, `tweaks.json` 47줄 | 090: 제목 y 685 → 690, 틀(아이콘 `checklist`), 스크롤 영역 (100, 100, 800 x 540) → (100, 206, 800 x 434 = 31 x 14줄), 라벨 오른쪽 끝·체크 상자 화면 x 600·630 → 551·581(묶음 405~595, 가운데 500). 091: 제목 y 685 → 690, 틀(아이콘 `settings`), 영역 (50, 100, 900 x 540) → (50, 198, 900 x 442 = 34 x 13줄), 분류 소제목 화면 x 70 → 262(색 `0xFFDD8800` → `0x600000`, 줄보다 8 위), 안내 `기본값은 원본 게임과 같은 동작입니다.`, 라벨 한 괄호, `기본값으로` 붉은 글자. 089: `Pendor Tweaks` 버튼 기본 크기 (800, 24) → 216 x 41 (800, 22)(692~908, 22~63) | `test_ptw_tweaks.py` 612줄 `design`(10절), 804줄(버튼 연산 수 7), `test_port_features.py` `design_tests`(090 영역·가운데 정렬·틀) | 확인 |
 | DSN-41 (090) | 수정 | `features.json` 6·1410줄 | `인벤토리 정렬` → `소지품 정렬`, `작위·봉신` → `칭호·봉신`. 선택된 기능 이름에 `인벤토리`·`파티`·`캠프`가 없다. `pf_settings.py`·`pf_hooks.py`의 화면 문구에는 처음부터 없었다 | `design_tests`의 이름 검사 | 확인 |
 
-### 1-5. DFES 화면 (커밋 `481d211`)
+### 1-5. DFES 화면 (커밋 `481d211`, DSN-34는 `29dd856`)
 
 | ID | 결과 | 바꾼 곳 | 내용 | 시험 | 전/후 |
 | --- | --- | --- | --- | --- | --- |
-| DSN-21c | 수정 | `dfes_ui.py` 165~166줄 | `btn_back` `세력 현황으로` → `세력 목록으로`, `esc_back` `Esc: 현황으로` → `Esc: 목록으로`. 글자 수가 같아 자리는 그대로 | `test_dfes.py` 1635~1642줄(문구 표와 생성된 `quick_strings.txt`) | 확인(고치기 전 문구로 검사식이 거짓) |
-| DSN-34 | `NEEDS_CONTEXT` | 없음(시험만 `test_dfes.py` 1643~1647줄) | 0절 참고. 영웅 칸 모래시계(x 68), 가신 칸 모래시계·회색 왕관(x 514) 세 곳 모두 `O.MUTED`. 고치기 전에도 같았다 | 색 값이 같은지 소스에서 확인하는 검사 | 고치기 전에도 통과 |
+| DSN-21c | 수정 | `dfes_ui.py` 166~167줄 | `btn_back` `세력 현황으로` → `세력 목록으로`, `esc_back` `Esc: 현황으로` → `Esc: 목록으로`. 글자 수가 같아 자리는 그대로 | `test_dfes.py` 1635~1642줄(문구 표와 생성된 `quick_strings.txt`) | 확인(고치기 전 문구로 검사식이 거짓) |
+| DSN-34 | 수정(재확인 뒤 바뀐 통과 조건) | `dfes_ui.py` 21줄(상수 `THIN_MUTED`), 363·372줄 | 세력 상세의 처지 줄에서 대기 모래시계 두 곳(영웅 칸 `WAIT` x 68, 가신 칸 `IDLE` x 514)의 색 `O.MUTED`(`0x4E3D2C`) → `THIN_MUTED`(`0x2B1D12`). 같은 줄의 `skull`·`knight`·`lord`·`prisoner`, 제목 옆 상태 아이콘과 세력 목록 범례의 모래시계(호박색)는 그대로다. 생성 결과는 `prsnt_dfes_detail`의 불러오기 트리거에서 색 값 두 곳(토큰 1575·1806번)만 다르고 토큰 수(5163)와 순서는 같다 | `test_dfes.py` 1642~1661줄(생성된 화면의 연산에서 처지 줄 아이콘의 (x, 색)을 읽는다: 모래시계 두 곳은 새 색, 해골·흐린 기사·흐린 왕관은 `O.MUTED`, 포로는 호박색, 제목 옆 모래시계는 호박색) | 확인(고치기 전 소스에서 2건 실패: 상수 없음, 두 모래시계의 색 5127468) |
 
 ### 1-6. PCTF 그 밖의 공통 용어 (커밋 `792c7d1`)
 
@@ -114,7 +115,7 @@ Dec 04, 2026 · @claude
 | 081 | 설정 | 제목 `병종 공방 설정`, 공용 파일 버튼 2 x 2, `새 파일 이름` 줄이 x 372부터, `병종 공방 전체 초기화`(폭 270) |
 | 082 | 도움말 | 제목 `병종 공방 도움말`, 카드 아래 끝 190, 본문 자리와 빈 줄, 문구(`병종 편집:`, `미리 만든 병종 270개`, `부대 화면`) |
 | 084 | 전체 아이템 상점(말·식량·무기고 포함) | 격자가 42 위로, 검색 줄 한 줄, 제목에서 소지금 분리(오른쪽 패널 맨 위), 왼쪽 위 아이콘, 큰 그림 자리, `이전`·`다음`, `검색 지우기`, `소지품 빈칸` |
-| 086·087 | DFES 세력 상세·설정 | `세력 목록으로`, `Esc: 목록으로` |
+| 086·087 | DFES 세력 상세·설정 | `세력 목록으로`, `Esc: 목록으로`. 086은 `소속 영웅`·`소속 가신` 칸의 대기 모래시계 색이 한 단계 짙어졌다(왕관·해골과 비슷한 짙기로 보이는지 확인) |
 | 089 | 원본 설정 화면 | `Pendor Tweaks` 버튼 216 x 41 |
 | 090 | pandol 기능 설정 | 틀(아이콘·선·하단 바), 목록 가운데 정렬, 영역 14줄(206~640), 이름 `소지품 정렬`·`칭호·봉신` |
 | 091 | Pendor Tweaks 설정 | 틀, 영역 13줄(198~640), 소제목이 항목 열 왼쪽 끝·적갈색, 라벨 한 괄호, 안내 문구, `기본값으로` 붉은 글자 |
@@ -135,17 +136,28 @@ Dec 04, 2026 · @claude
 | `languages\en\game_menus.csv`, `languages\ko\game_menus.csv` | 1줄: `mno_action_change_vassal_title` | DSN-25 |
 | `languages\en\quick_strings.csv`, `languages\ko\quick_strings.csv` | 4줄: `qstr_What_shall_be_the_ti`, `qstr_What_shall_be_the_tit`, `qstr_Use_specified_titles`, `qstr_Use_titles_default_f` | DSN-25 |
 
+재확인 뒤의 추가 수정으로 만든 `build\fin3b\module`은 `build\fin3\module`과 파일 목록이 같고(213개) 두 파일만 다르다. 나머지 txt·csv는 바이트까지 같고(`variables.txt` 포함), 모든 이름 표의 수와 순서도 같다.
+
+| 파일 | 달라진 것 | 까닭 |
+| --- | --- | --- |
+| `presentations.txt` | 1줄: `prsnt_dfes_detail`의 불러오기 트리거에서 색 값 두 곳(5127468 → 2825490). 토큰 수 5163 그대로 | DSN-34 |
+| `troops.txt` | 1,081개 레코드의 이름 칸과 복수형 이름 칸(`trp_pctf_upgrade_hint` 1, `trp_pctf_up*` 540, `trp_pctf_leaf_*`·`one_*` 540). 레코드 수(3,242)·순서·ID와 다른 칸은 그대로, 줄 수 22,696 그대로 | 병종 기본 이름 |
+
+체인의 기준 빌드 비교(`--compare build\ps3\module`)에서 다른 txt가 7개에서 8개로 늘었다(`troops.txt`가 더해졌다. 이름이 바뀐 것이 까닭이다).
+
 동작이 바뀐 것은 지시서가 예외로 둔 DSN-23(장비 편집 쪽당 후보 25 → 20)뿐이다. DSN-09는 줄 수를 바꾸지 않았다.
 
 ## 5. 시험
 
-실제로 돌린 것만 적는다. 빌드는 `py -I -X utf8 tools\wbmerge\chain.py "E:\Toybox's\MBB Toybox\build\fin3" --compare "E:\Toybox's\MBB Toybox\build\ps3\module"`(75초)이다. 4절 커밋(`f53ef01`) 바로 앞의 작업 트리에서 만들었고, 그 뒤 소스를 고치지 않고 그대로 커밋했다(소스 수정 시각이 빌드 시작보다 앞이고, 시험은 모두 커밋 뒤에 돌렸다).
+실제로 돌린 것만 적는다. 마지막 빌드는 `py -I -X utf8 tools\wbmerge\chain.py "E:\Toybox's\MBB Toybox\build\fin3b" --compare "E:\Toybox's\MBB Toybox\build\ps3\module"`이다. 추가 수정 두 커밋(`29dd856`, `2b6743b`) 바로 앞의 작업 트리에서 만들었고, 그 뒤 소스를 고치지 않고 그대로 커밋했다. 아래 표의 첫 세 줄은 그 커밋 뒤에 `build\fin3b`에서 돌린 결과다. 재확인 앞의 빌드 `build\fin3`(`f53ef01`의 소스)에서도 같은 세 가지를 돌렸고 결과가 같았다(54건 실패 0건, 통과, 통과. 기록 `build\fin3\logs\summary.txt`).
 
 | 시험 | 입력 | 결과 |
 | --- | --- | --- |
-| `bash tools/wbmerge/runall.sh build/fin3/logs build/fin3` | `build\fin3` | 시험 54건, 실패 0건, 종료 코드 0(요약 `build\fin3\logs\summary.txt`). 1차 16건(tree, qst, ptw, omcs, pctf, oso, omcs_core, omcs_order, omcs_army, omcs_siege, omcs_lord, omcs_final, omcs_ai, uis, omcs_cmd, omcs_gear), 2차 10건(ui_icons, latefix, oso_sets, oso_gmq, oso_cheat, oso_pick, oso_orders, oso_eximp, oso_preset, omcs_preset), DFES 4조각, 부대 묶음 변이 12조각, 성장 변이 12조각 모두 exit 0 |
-| `test_port_features.py`(묶음 밖) | `build\fin3\09_pctf` | 통과 |
+| `bash tools/wbmerge/runall.sh build/fin3b/logs build/fin3b` | `build\fin3b` | 시험 54건, 실패 0건, 종료 코드 0(요약 `build\fin3b\logs\summary.txt`). 1차 16건(tree, qst, ptw, omcs, pctf, oso, omcs_core, omcs_order, omcs_army, omcs_siege, omcs_lord, omcs_final, omcs_ai, uis, omcs_cmd, omcs_gear), 2차 10건(ui_icons, latefix, oso_sets, oso_gmq, oso_cheat, oso_pick, oso_orders, oso_eximp, oso_preset, omcs_preset), DFES 4조각, 부대 묶음 변이 12조각, 성장 변이 12조각 모두 exit 0 |
+| `test_port_features.py`(묶음 밖) | `build\fin3b\09_pctf` | 통과 |
 | `test_build_tools.py`(묶음 밖) | 없음 | 통과 |
+| `test_dfes.py`(`PART=4,0`, DSN-34 고치기 전) | `build\fin3\base17` | 새 검사를 넣고 `dfes_ui.py`는 고치기 전인 상태에서 2건 실패(위 1-5절). 고친 뒤는 묶음의 DFES 4조각 통과 |
+| `test_core.py`의 `build_tests`(병종 기본 이름) | `backup\pctf_proto_2026-11-23\module` | 고치기 전 이름으로 실패, 고친 뒤 통과(묶음의 pctf도 통과) |
 | `test_core.py --layout`(항목별) | 없음 | 20건 통과. 고치기 전 사본(`35597bc`의 `tools` + 새 `test_core.py`)에서는 20건 모두 실패 |
 | `test_uis.py` | `build\fin2b\11_tweaks`(커밋 전) | 통과. 고치기 전 사본에서는 실패(구역 침범, 제목, 소지금 줄) |
 | `test_qualis_stack.py` | `build\fin2b\base14`(커밋 전) | 통과. 고치기 전 사본에서는 12건 실패 |
@@ -153,7 +165,7 @@ Dec 04, 2026 · @claude
 
 지시서가 든 묶음 밖 시험 가운데 `test_oso_sets`·`test_oso_cheat`·`test_oso_gmq`·`test_oso_pick`·`test_oso_orders`·`test_oso_eximp`·`test_oso_preset`·`test_omcs_preset`·`test_dfes`·`test_ui_icons`는 지금 `runall.sh` 안에 들어 있어 위 묶음 결과에 포함된다.
 
-OSO·OMCS 시험 가운데 문구·연산이 바뀌어 실패한 것은 없다(고칠 수 없어 그대로 적을 실패 없음). 변이 수는 `build\fin2b`의 기록과 같다: `test_omcs_growth.py` 12조각 모두 변이 46개, `test_omcs_group.py` 변이 33개 7조각 + 32개 5조각, `test_dfes.py` 4조각 134개(33 + 34 + 34 + 33) 가운데 못 잡은 것 4개(앞 빌드와 같은 수. 변이 결과는 종료 코드에 들어가지 않는다).
+OSO·OMCS 시험 가운데 문구·연산이 바뀌어 실패한 것은 없다(고칠 수 없어 그대로 적을 실패 없음). 변이 수는 `build\fin2b`·`build\fin3`의 기록과 같다: `test_omcs_growth.py` 12조각 모두 변이 46개, `test_omcs_group.py` 변이 33개 7조각 + 32개 5조각, `test_dfes.py` 4조각 134개(33 + 34 + 34 + 33) 가운데 못 잡은 것 4개(앞 빌드와 같은 수. 변이 결과는 종료 코드에 들어가지 않는다).
 
 ## 6. 커밋 목록
 
@@ -167,16 +179,17 @@ OSO·OMCS 시험 가운데 문구·연산이 바뀌어 실패한 것은 없다(�
 | `481d211` | 5절 | DFES 복귀 버튼 이름(DSN-21c), DSN-34 검사 |
 | `07e4078` | 3절 | 전체 아이템 상점과 보석 꺼내기(DSN-24·17·26·41) |
 | `f53ef01` | 4절 | pandol 기능·Pendor Tweaks·봉신 칭호 화면(DSN-25·27·19·41) |
-| (이 문서) | 보고 | `docs/final/11_fix/FIX_REPORT_4.md` |
+| `929faf4` | 보고 | 이 문서(재확인 앞) |
+| `29dd856` | 추가 | DFES 세력 상세의 대기 모래시계 색(DSN-34) |
+| `2b6743b` | 추가 | PCTF 보조 병종의 한국어 기본 이름(DSN-40) |
+| (이 문서) | 보고 | 추가 수정 2건 반영 |
 
 ## 7. 하지 못한 것과 까닭
 
 | 항목 | 까닭 |
 | --- | --- |
-| DSN-34 | `NEEDS_CONTEXT`(0절). 색 값은 이미 같다. 그림을 바꾸는 것은 이 지시서의 금지(새 아이콘) |
-| 게임 안 확인 | 금지 범위. 자리는 시험 해석기의 상자 계산으로만 봤다. 글자 폭·버튼 안쪽 폭은 캡처 실측 모형의 추정이다. 특히 091의 소제목 왼쪽 끝(x 262), 090의 목록 가운데 정렬, 089의 `Pendor Tweaks` 글자 크기, 099의 버튼 글자 여백은 게임에서 봐야 한다 |
-| 병종 레코드 이름의 `PCTF` | `troops.txt`의 보조 병종 기본 이름 `PCTF 전용 승급 화면`(`trp_pctf_upgrade_hint`, 지금 어디서도 쓰지 않는 자리 지킴 레코드), `PCTF 승급`(`trp_pctf_up*`), `PCTF 병종`(`trp_pctf_leaf_*`·`one_*`)은 그대로다. 지시서의 대상(`pctf_const.py` 문구와 메뉴 줄)이 아니고 화면 문구 표에 없다. 화면에 보이는 경우가 있는지는 확인하지 못했다 |
-| `qstr_oso_ei_pv_refund`의 `PCTF 병종` | `oso_eximp.py` 53줄(OSO 파일, 지시서 3의 범위)이라 고치지 않았다 |
+| 게임 안 확인 | 금지 범위. 086의 모래시계가 왕관만큼 짙게 보이는지, 보조 병종의 기본 이름이 화면에 나오는 경우가 있는지도 보지 못했다. 자리는 시험 해석기의 상자 계산으로만 봤다. 글자 폭·버튼 안쪽 폭은 캡처 실측 모형의 추정이다. 특히 091의 소제목 왼쪽 끝(x 262), 090의 목록 가운데 정렬, 089의 `Pendor Tweaks` 글자 크기, 099의 버튼 글자 여백은 게임에서 봐야 한다 |
+| `qstr_oso_ei_pv_refund`의 `PCTF 병종` | `oso_eximp.py` 53줄(OSO 파일)이라 고치지 않았다. 지시서 3으로 넘겼다(재확인 결과) |
 | 옛 장비 메뉴(`menu_pctf_equip`)의 `이전 쪽 열기`·`다음 쪽 열기` | 메뉴 선택지 문장이라 버튼 이름 통일 대상(표)에 없어 두었다 |
 | pandol 5등급제 메뉴의 `작위` | 0절. `menu_lord_new_title_module`, `mno_set_lord_title_1`~`5` |
 | 영어 원문 | 099의 문구는 한국어 번역 줄만 바꿨다. 번역 csv가 없는 언어에서는 제목 자리에 원본 영어 문장이 나온다 |
@@ -189,4 +202,4 @@ OSO·OMCS 시험 가운데 문구·연산이 바뀌어 실패한 것은 없다(�
 - 판정과 캡처 번호: `docs/final/10_design/3_PROGRESS.md`, `docs/final/10_design/2_WORK.md`, 캡처 `build\final\screens\`
 - 앞 보고서: `docs/final/11_fix/FIX_REPORT_1.md`, `docs/final/11_fix/FIX_REPORT_5.md`
 - 공통 틀 참고 구현: `tools/wbmerge/oso_ui.py`, `tools/wbmerge/dfes_ui.py`
-- 빌드와 시험 기록: `build\fin3`, `build\fin3\logs\summary.txt`, 앞 빌드 `build\fin2b`
+- 빌드와 시험 기록: `build\fin3b`, `build\fin3b\logs\summary.txt`, 재확인 앞의 빌드 `build\fin3`, 앞 빌드 `build\fin2b`
