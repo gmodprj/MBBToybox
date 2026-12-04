@@ -1,8 +1,8 @@
 # MBB Toybox
 
-Dec 04, 2026 · @claude
+Dec 05, 2026 · @claude
 
-Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pendor Complete`를 컴파일된 txt 수준에서 만들고, 그 위에 직접 만든 모드 9개를 얹는 생성기와 기록을 담은 저장소다. 기준점은 Warband 1.174(Steam) + WSE2 x64 + PoP 3.9.5, 기준일 2026-12-04.
+Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pendor Complete`를 컴파일된 txt 수준에서 만들고, 그 위에 직접 만든 모드 9개를 얹는 생성기와 기록을 담은 저장소다. 기준점은 Warband 1.174(Steam) + WSE2 x64 + PoP 3.9.5, 기준일 2026-12-05.
 
 개인용이다. 바탕 모드(Immersive Pendor, pandol)가 재배포를 허락하지 않아 모듈·번역·오버레이 파일은 저장소에 없고, 생성기와 문서만 있다. 원격 저장소 없이 로컬 git으로만 관리한다.
 
@@ -16,7 +16,7 @@ Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pen
 | 11 | Pendor Tweaks | 게임 수치 42개를 게임 안에서 조정 |
 | 12 | 전체 아이템 상점(UIS) | 한 화면에서 모든 아이템을 검색해 구매 |
 | 14 | 후기 고정 수정 | 야전 물리 크래시 수정, 세이브 변수 자리 맞춤 |
-| 15 | 쿠알리스 보석 주머니 | 보석을 인벤토리 한 칸에 모음 |
+| 15 | 쿠알리스 보석 주머니 | 보석을 소지품 한 칸에 모음 |
 | 16 | 기사단 요새 통합 운영(OSO) | 기사단 요새를 모집·승급·주둔군·시설·재정·창고·순찰대 거점으로 확장 |
 | 17 | 기사단 군사 지휘(OMCS) | 지휘관을 고용해 군대를 편성하고 지도에서 지휘 |
 | 18 | 중립 세력 국가화(DFES) | 중립 세력이 영토를 얻어 국가가 되고 쇠퇴하는 흐름(기본 꺼짐) |
@@ -28,11 +28,12 @@ Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pen
 | 경로 | 내용 |
 | --- | --- |
 | `CLAUDE.md` | 작업 규칙(금지 사항, 절차, 산출물 규칙, git 브랜치) |
-| `HANDOFF.md` | 인계 문서: 현재 상태, 다시 만드는 법, 모드별 작업 이력 |
+| `HANDOFF.md` | 인계 문서: 현재 상태, 다시 만들기와 설치, 시험, 세이브·백업·복구, 결정 기록, 남은 일, 주의. 2026-12-03까지의 단계별 기록은 `docs/archive/HANDOFF_2026-12-03.md` |
 | `games/mount-blade-warband.md` | 게임별 사실(빌드, 경로, 모드 방식, 알려진 문제) |
 | `docs/` | 절차 문서, 모드별 설계·결정·구현 기록(`oso/`, `omcs/`, `dfes/`, `ui/`), 기능 정의(`FEATURES.md`), 최종 검수(`final/`) |
 | `reports/` | 조사·설치 정리 문서 |
 | `tools/build_complete.ps1` | 전체 빌드(1~18단계) |
+| `tools/install_plan.ps1`, `tools/install_apply.ps1` | 설치: 빌드와 게임 모듈 폴더를 해시로 견줘 바뀔 파일 나열(읽기 전용), 백업 뒤 복사와 해시 확인 |
 | `tools/wbmerge/` | txt 병합 도구와 10~18단계 생성기·시험. 구성은 `tools/wbmerge/README.md` |
 | `tools/pctf/` | 9단계 PCTF 생성기·시험, 트리 명세 도구 |
 | `build/`, `download/`, `backup/` | 빌드 산출물, 입력 압축, 백업(모두 git 제외) |
@@ -47,7 +48,7 @@ Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pen
 pwsh -File tools\build_complete.ps1 -Dst build\<새 폴더>
 ```
 
-9~18단계만 다시 만들기(게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`를 읽기만 한다):
+8b~18단계만 다시 만들기(게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`를 읽기만 한다):
 
 ```powershell
 py -I -X utf8 tools\wbmerge\chain.py "<절대 경로의 새 폴더>" --compare "<비교할 모듈 txt 폴더>"
@@ -63,7 +64,7 @@ bash tools/wbmerge/runall.sh <로그 폴더> <체인 폴더>
 
 ## 설치와 복구
 
-- 설치는 빌드 결과와 게임 모듈 폴더를 비교해 바뀐 파일만 복사한다. 복사 전에 바뀔 파일과 세이브를 `backup\<이름>_<날짜>`에 둔다. 체인이 만든 `module.ini`는 설치하지 않는다. 절차는 `HANDOFF.md` 2절, 백업·복구는 `docs/backup-rollback.md`.
+- 설치는 빌드 결과와 게임 모듈 폴더를 비교해 바뀐 파일만 복사한다(`tools\install_plan.ps1`로 목록을 보고 `tools\install_apply.ps1`로 백업·복사·해시 확인). 복사 전에 바뀔 파일의 지금 판을 `backup\<작업>_<날짜>`에 둔다. 체인이 만든 `module.ini`는 설치하지 않는다. 절차는 `HANDOFF.md` 2절, 백업·복구는 `docs/backup-rollback.md`.
 - 뒤 단계를 설치한 뒤 저장한 세이브는 앞 빌드로 되돌릴 수 없다. 되돌릴 때는 설치 전 백업의 모듈 파일과 세이브를 함께 돌려놓는다.
 - 게임 실행: `mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`.
 

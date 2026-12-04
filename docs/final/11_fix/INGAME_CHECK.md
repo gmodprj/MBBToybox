@@ -1,21 +1,21 @@
 # 설치와 게임 내 최종 확인 계획
 
-Dec 04, 2026 · @claude
+Dec 05, 2026 · @claude
 
-수정 지시서 1·5·4·3이 모두 재확인을 통과한 뒤, 최종 빌드를 설치하고 게임에서 한 번에 확인하는 절차와 확인 목록이다. 기준점은 Warband 1.174 + WSE2 x64 + PoP 3.9.5 Complete, 시험 세이브 `p23`(sg04), 기준일 2026-12-04. 수정 보고서가 들어올 때마다 3절의 목록을 채운다.
+수정 지시서 1·5·4·3·2·6이 모두 재확인을 통과한 뒤, 최종 빌드 `build\fin5`를 설치하고 게임에서 한 번에 확인하는 절차와 확인 목록이다. 기준점은 Warband 1.174 + WSE2 x64 + PoP 3.9.5 Complete, 시험 세이브 `p23`(sg04), 기준일 2026-12-05. 수정 보고서가 들어올 때마다 3절의 목록을 채운다.
 
 ## 1. 설치 (사용자 확인 뒤)
 
 | 순서 | 일 | 방법 |
 | --- | --- | --- |
 | 1 | 최종 체인 빌드 | 병합이 끝난 `docs/final-audit`에서 `chain.py`로 새 폴더를 만들고 전체 시험과 `test_port_features`를 다시 돌린다 |
-| 2 | 바뀔 파일 목록 | `pwsh -File build\final\install_plan.ps1 -Build <빌드 폴더>`(읽기 전용, 체인의 `module.ini` 제외) |
+| 2 | 바뀔 파일 목록 | `pwsh -NoProfile -File tools\install_plan.ps1 -Build <빌드 폴더>`(읽기 전용, 체인의 `module.ini` 제외) |
 | 3 | 사용자 확인 | 목록을 보이고 게임 폴더 파일 변경을 확인받는다 |
-| 4 | 백업 | 바뀔 파일의 지금 판을 `backup\final_<날짜>\module`에, 세이브 폴더 목록과 SHA-256을 `build\final\pre_save_hash.txt`에 |
-| 5 | 복사 | 목록의 파일만 게임 모듈 폴더에 복사하고, 복사 뒤 빌드와 게임 폴더의 해시가 같은지 확인 |
+| 4 | 백업과 복사 | `pwsh -NoProfile -File tools\install_apply.ps1 -Build <빌드 폴더> -Backup backup\final_<날짜>`: 게임이 켜져 있으면 멈춤 → 바뀔 파일의 지금 판을 `backup\final_<날짜>\module`에 복사하고 해시 확인, 목록을 `manifest.json`에 → 목록의 파일만 게임 모듈 폴더에 복사 → 복사 뒤 빌드와 게임 폴더의 해시가 같은지 확인 |
+| 5 | 세이브·WSE 해시 | 세이브 폴더와 WSE 문서 폴더의 파일 목록과 SHA-256을 `build\final\`에 적어 둔다(읽기만. 게임 뒤에 다시 떠서 비교) |
 | 6 | 복구 방법 | `backup\final_<날짜>\module`의 파일을 게임 모듈 폴더에 되돌려 복사한다(세이브는 건드리지 않았으므로 그대로) |
 
-수정 1만 반영한 빌드(`build\finv1`) 기준으로는 txt 6개(conversation, menus, presentations, quick_strings, scripts, simple_triggers)와 `languages\en`·`ko`의 `dialogs.csv`·`quick_strings.csv` 4개가 바뀐다. 새 파일은 없다. 수정 5까지 반영한 빌드(`build\fin2b`)에서는 `variables.txt`가 더해져 txt 7개와 csv 4개다. 수정 4까지 반영한 빌드(`build\fin3b`)에서는 `troops.txt`와 `languages\en`·`ko`의 `game_menus.csv`가 더해져 txt 8개와 csv 6개다. 수정 3 뒤에 목록을 다시 만든다.
+수정 1만 반영한 빌드(`build\finv1`) 기준으로는 txt 6개(conversation, menus, presentations, quick_strings, scripts, simple_triggers)와 `languages\en`·`ko`의 `dialogs.csv`·`quick_strings.csv` 4개가 바뀐다. 새 파일은 없다. 수정 5까지 반영한 빌드(`build\fin2b`)에서는 `variables.txt`가 더해져 txt 7개와 csv 4개다. 수정 4까지 반영한 빌드(`build\fin3b`)에서는 `troops.txt`와 `languages\en`·`ko`의 `game_menus.csv`가 더해져 txt 8개와 csv 6개다. 수정 3·2·6까지 반영한 최종 빌드(`build\fin5`)에서도 txt 8개와 csv 6개, 모두 14개이고 새 파일은 없다(`build\final\fin5_install_plan.json`).
 
 ## 2. 게임 확인의 규칙
 
@@ -124,7 +124,14 @@ Dec 04, 2026 · @claude
 
 글자 폭과 버튼 안쪽 폭은 캡처에서 잰 비율로 계산한 추정값이라, 위 표에서 '계산값'·'여백'이라고 적은 곳은 캡처에서 직접 잰다. 병종 이름을 한글 12자 이상으로 지으면 목록 버튼을 넘는 것은 알려진 제한이다(확인만 하고 고치지 않는다).
 
-### 3-5. Antigravity 다시 보기
+### 3-5. 수정 6에서 게임으로 볼 것
+
+| ID | 화면 | 볼 것 |
+| --- | --- | --- |
+| DSN-41b | 야영 → `행동을 취하기` 메뉴 | pandol 기능 설정(090)에서 `소지품 정렬`을 켠 뒤 메뉴에 `소지품 정렬` 선택지가 그 이름으로 보인다. 확인 뒤 설정을 원래대로 끈다(저장하지 않으므로 세이브에는 남지 않는다) |
+| PF-D09 | 새 게임 시작 선택지(시작 주둔군 안내) | 문구의 병종 이름이 `용병 석궁 명사수`·`용병 미늘창병`이고 4자 길어진 문구가 메뉴 글 상자를 넘지 않는다. 새 게임을 시작해야 보이는 메뉴다. 시험 세이브 확인을 모두 끝낸 뒤 새 게임을 시작해 이 메뉴까지 가서 문구만 보고, 저장하지 않고 게임을 끝낸다(세이브 칸을 만들지 않는다) |
+
+### 3-6. Antigravity 다시 보기
 
 다시 찍은 캡처를 앞과 같은 세 묶음(A·B·C)으로 나눠 `agy`(가장 높은 사양 모델)에 맡긴다. 프롬프트는 앞의 것에 "앞 보고서의 지적이 고쳐졌는지와 새로 생긴 문제"를 더한다. 새 지적은 같은 기준으로 판정하고, 확정이면 수정 지시서를 한 번 더 낸다.
 
@@ -141,4 +148,4 @@ Dec 04, 2026 · @claude
 
 - 화면 목록과 캡처 방법: `../10_design/2_WORK.md` 1~3절
 - 설치와 복구 절차: `HANDOFF.md` 2절, `docs/backup-rollback.md`
-- 수정 보고서: `FIX_REPORT_1.md`(3-2절의 근거), `FIX_REPORT_5.md`(3-3절), `FIX_REPORT_4.md` 3절(3-4절)
+- 수정 보고서: `FIX_REPORT_1.md`(3-2절의 근거), `FIX_REPORT_5.md`(3-3절), `FIX_REPORT_4.md` 3절·`FIX_REPORT_3.md` 3절(3-4절), `FIX_REPORT_6.md` 6절(3-5절)
