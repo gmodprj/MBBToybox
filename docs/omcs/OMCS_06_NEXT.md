@@ -9,8 +9,8 @@ P22~P34와 2026-12-01 재검수(`docs/review/README.md`)가 끝난 상태를 모
 | 항목 | 값 |
 | --- | --- |
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete, 2026-12-01 |
-| 설치본 | **`build\od2\module`의 txt 34개**(2026-12-02, `HANDOFF.md` 5-12절. 시험 기본 입력은 아래 `fa4`) + `Resource\oso_ui.brf`·`ic_ui.brf`, `Textures\ic_ui.dds`(`build\rv9\res`), `module.ini`. 2026-12-01 재검수 때는 `rv11`(`docs/review/README.md`) |
-| 입력 | `build\fa4\base15`(15단계) → `base16`(16단계) → `module`(17단계). 재검수 전: `uisst_base_txt` → `oso_p26a` → `omcs_p34a` |
+| 설치본 | (작성 당시 값. 지금 설치본은 `HANDOFF.md` 1절이 기준이고 2026-12-04 최종 빌드는 `build\fin5`다) **`build\od2\module`의 txt 34개**(2026-12-02, `docs/archive/HANDOFF_2026-12-03.md` 5-12절. 당시 시험 기본 입력은 `fa4`) + `Resource\oso_ui.brf`·`ic_ui.brf`, `Textures\ic_ui.dds`(`build\rv9\res`), `module.ini`. 2026-12-01 재검수 때는 `rv11`(`docs/review/README.md`) |
+| 입력 | 체인 출력의 `base15`(15단계 뒤) → `base16`(16단계 뒤) → `base17`(17단계 뒤) → `module`(18단계까지). 지금 기준은 `build\fin5`(작성 당시에는 `build\fa4`). 재검수 전: `uisst_base_txt` → `oso_p26a` → `omcs_p34a` |
 | 되돌리기 | `backup\review_2026-12-01`(재검수 전 txt·module.ini·세이브, `rv7_inst`는 아이콘 32개 판) |
 | 백업 | `backup\omcs_p34_2026-12-01`(P34 설치 전 세이브 4개·WSE·txt·module.ini). 그 전: `omcs_p33_`, `omcs_p31_`, `omcs_p32_`, `omcs_p30_`(세이브 9개), `omcs_p27_`, `omcs_p29_`, `omcs_p28_`, `omcs_p26_`, `omcs_p25_`, `omcs_p24_`, `omcs_p23_`, `omcs_p22_`, `oso_rows_`, `oso_ui_2026-11-30` |
 | 세이브 | P23 설치 뒤 저장한 세이브를 P23 이전 빌드로 여는 것은 지원하지 않는다. `군사 지휘 정리`를 한 세이브는 `omcs_p31b`에서 열렸다(OMCS가 없는 빌드에서는 열리지 않음). 정리하지 않은 세이브를 이전 OMCS 빌드로 여는 것은 시험하지 않았다 |
@@ -18,16 +18,16 @@ P22~P34와 2026-12-01 재검수(`docs/review/README.md`)가 끝난 상태를 모
 
 ## 2. 만들기와 시험
 
-8b~18단계를 한 번에 만드는 것이 기본이다(약 1분, `--compare`로 바뀐 txt 확인). 전체 시험 40건은 `bash tools/wbmerge/runall.sh <로그 폴더> <chain 폴더>`(도는 동안 소스를 고치지 않는다)와 `test_ui_icons.py <module>`. chain의 `module.ini`는 설치에 쓰지 않는다.
+8b~18단계를 한 번에 만드는 것이 기본이다(약 1분, `--compare`로 바뀐 txt 확인). 전체 시험은 `bash tools/wbmerge/runall.sh <로그 폴더> <chain 폴더>`(도는 동안 소스를 고치지 않는다) 하나로 돌린다. 2026-12-04 기준 54건이고 `test_omcs_preset.py`·`test_ui_icons.py`·OSO_19~23 시험·`test_latefix.py`·`test_dfes.py`가 들어 있다(2026-12-01에는 40건 + `test_ui_icons.py <module>`이었다). chain의 `module.ini`는 설치에 쓰지 않는다. `--compare`에는 견줄 기준 빌드의 `module`을 준다(아래 예는 2026-12-03 설치본 `build\ps3`).
 
 ```powershell
-py -I -X utf8 tools/wbmerge/chain.py build\<새 폴더> --compare build\od2\module
+py -I -X utf8 tools/wbmerge/chain.py build\<새 폴더> --compare build\ps3\module
 ```
 
 단계를 따로 돌릴 때는 아래를 쓴다. 새 출력 폴더를 쓴다(기존 폴더를 지우지 않는다).
 
 ```powershell
-py -I -X utf8 tools/wbmerge/oso_patch.py build\fa4\base15 build\<새 16단계>
+py -I -X utf8 tools/wbmerge/oso_patch.py build\fin5\base15 build\<새 16단계>
 ```
 
 ```powershell
@@ -54,7 +54,7 @@ py -I -X utf8 tools/wbmerge/validate.py build\<새 17단계>
 | `test_omcs_final.py` | P34 통합: 60명 60일 혼합, 기록 망가뜨리기, 시나리오 A·B(`SEED`·`DAYS`·`MUT`) | 한 번 약 8분. 12개까지 함께 돌려도 된다 |
 | `test_omcs_cmd.py` | P25 지휘관·화면 + 변이 24종 | 약 4분 |
 
-- `test_omcs*.py`의 기본 입력은 16단계 출력(`build\fa4\base16`), `test_oso.py`는 15단계 출력(`build\fa4\base15`)이다. 16단계를 다시 만들면 시험 파일의 기본 경로도 고친다.
+- `test_omcs*.py`의 기본 입력은 16단계 뒤 모듈(`build\fin5\base16`), `test_oso.py`는 15단계 뒤 모듈(`build\fin5\base15`)이다(2026-12-04. 그 전에는 `build\fa4`였고 문서와 코드가 어긋난 적이 있다). 다른 빌드를 볼 때는 폴더를 인자로 준다. 기준 빌드가 바뀌면 시험 파일의 기본 경로도 고친다.
 - 변수는 `oso_layout.json`·`omcs_layout.json` 끝에만 더하고 `--update-layout`으로 저장한 뒤 커밋한다.
 - 새 병종·단순 트리거는 더하지 않는다. 문구·스크립트·화면은 목록 끝에 둔다.
 - 해석기에 없는 연산은 `omcs_vm.py`에 더한다.
@@ -80,9 +80,11 @@ py -I -X utf8 tools/wbmerge/validate.py build\<새 17단계>
 | `omcs_gear.py` | 지휘관 장비와 화면 |
 | `omcs_banner.py` | 기사단 부대 깃발, 기사단 순찰대 세력 |
 | `omcs_ui.py`, `omcs_ui_cmd.py`, `omcs_ui_army.py` | 본부·설정, 목록·모집·상세·예산, 군대 목록·상세·편성 화면 |
+| `omcs_preset.py` | 군대 프리셋의 17단계 쪽(`docs/oso/OSO_23_PRESETS.md` 7절): 프리셋 편성 계획·보충·저장. 목록·구성 화면은 16단계 `oso_preset.py`. 시험 `test_omcs_preset.py`(`runall.sh`에 들어 있다) |
+| `omcs_probe_kit.py` | 판정 도구(`omcs_probe5`~`13`) 공용: 문구 목록, 출력 폴더 준비, 야영 메뉴. 정식 빌드에 넣지 않음 |
 | `omcs_probe.py`·`omcs_probe2.py`·`omcs_probe3.py`·`omcs_probe4.py`·`omcs_probe5.py`·`omcs_probe6.py`·`omcs_probe7.py`·`omcs_probe8.py`·`omcs_probe9.py`·`omcs_probe10.py`·`omcs_probe11.py`·`omcs_probe12.py`·`omcs_probe13.py` | 게임 내 판정(P22~P34). 정식 빌드에 넣지 않음 |
 
-화면 슬롯(`trp_oso_store_1`): 1000~ 본부, 1040 OSO 설정의 버튼, 1050~ 설정, 1100~ 목록, 1140~ 모집, 1180~ 상세, 1220~ 예산, 1260~ 군대 목록, 1300~ 군대 상세, 1340~1361 편성, 1400~1415 명령, 1430~1446 목표, 1460~1466 자율 작전, 1500~1589 장비, 1600~1676 영주, 1700~1837 작전 그룹, 1840~1844 계급 관리, 1870 충성도. 확인 패널 번호(`oso_confirm`): 20~37 사용. 기록 종류: 44까지 사용. `trp_omcs_store_3`: 10~ 요약, 100~ 그룹, 299~ 지휘관 목록, 460~ 교환 화면, 500~ 편성 초안, 600~ 계산 결과, 700~ 후보, 799~ 군대 목록, 899~1029 목표 목록, 1199~1919 적 표, 2000~2240 자율 공성 표, 2300~2500 영지 목록, 2510~2570 영주 목록, 2600~2703 그룹 목록과 제안.
+화면 슬롯(`trp_oso_store_1`): 1000~ 본부, 1040 OSO 설정의 버튼, 1050~ 설정, 1100~ 목록, 1140~ 모집, 1180~ 상세, 1220~ 예산, 1260~ 군대 목록, 1300~ 군대 상세, 1340~1361 편성, 1400~1415 명령, 1430~1452 목표(1445~1452는 `OSO_22`가 더한 종류·소유 탭 8칸), 1460~1466 자율 작전, 1500~1589 장비, 1600~1676 영주, 1700~1837 작전 그룹, 1840~1844 계급 관리, 1870 충성도. 확인 패널 번호(`oso_confirm`): OMCS가 20~37을 쓴다. OSO 화면도 같은 변수에서 20~22(`oso_orders.py`), 30(`oso_preset.py`), 60~62(`oso_sets.py`)를 쓰는데, 화면마다 들어올 때 0으로 되돌리고 자기 번호만 보므로 번호는 화면별로 독립이다. 기록 종류: 51까지 사용(31~44가 OMCS, 45~51은 `OSO_18`~`OSO_23`, `oso_const.LOG_KINDS`). `trp_omcs_store_3`: 10~ 요약, 100~ 그룹, 299~ 지휘관 목록, 460~ 교환 화면, 500~ 편성 초안, 600~ 계산 결과, 700~ 후보, 799~ 군대 목록, 899~1029 목표 목록, 1035 목표 소유 필터(`OD_OWN`, `OSO_22`), 1199~1919 적 표, 2000~2240 자율 공성 표, 2300~2500 영지 목록, 2510~2570 영주 목록, 2600~2703 그룹 목록과 제안.
 
 ## 4. 고칠 때 알아야 할 것
 

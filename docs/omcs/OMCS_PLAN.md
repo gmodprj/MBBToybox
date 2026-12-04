@@ -23,7 +23,7 @@ Nov 29, 2026 · @claude
 | 입력 | 16단계 출력. 시설 2종은 16단계(`oso_patch.py`)에 추가 |
 | 파일 나누기 | 화면·스크립트가 많아 `omcs_patch.py`는 조립만, 내용은 `omcs_ranges.py`(구간 변환)·`omcs_core.py`(지휘관·군대·이동·재정)·`omcs_ai.py`(명령·AI·공성·그룹)·`omcs_lord.py`(영주)·`omcs_ui.py`(화면) |
 | 시험 | `test_omcs.py`(단위), `test_omcs_ranges.py`(변환 항등·대조), `omcs_probe.py`(게임 내 판정) |
-| 바뀌는 txt | troops·party_templates·scripts·menus·presentations·simple_triggers·triggers·conversation·mission_templates·quick_strings·variables + `languages` en·ko |
+| 바뀌는 txt | troops·party_templates·scripts·menus·presentations·simple_triggers·triggers·conversation·mission_templates·quick_strings·variables + `languages` en·ko (계획 때 목록이다. 지금 17단계에서 실제로 달라지는 것은 conversation·menus·mission_templates·party_templates·presentations·quick_strings·scripts·simple_triggers·troops·variables 10개이고 `triggers`와 `languages`는 바뀌지 않는다: `OMCS_16_MANIFEST.md` 1절) |
 
 ## 3. 단계
 
