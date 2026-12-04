@@ -70,7 +70,7 @@ TEXTS_PS = [('op_tile', '{reg1}. {s2} {reg4}/{reg3}'), ('op_tile_rest', '{reg1}.
             ('ps_full', '빈 자리가 없습니다. 프리셋은 20개까지입니다.'), ('ps_need_sel', '먼저 프리셋을 고르십시오.'),
             ('ps_copied', '{reg1}번 자리에 복제했습니다.'), ('ps_deleted', '프리셋을 지웠습니다.'), ('ps_saved', '프리셋을 저장했습니다.'),
             ('ps_unusable', '이 프리셋은 지금 쓸 수 없습니다.'),
-            ('ps_name', '이름'), ('ps_name_note', '비우면 자동 이름'),
+            ('ps_name', '이름:'), ('ps_name_note', '비우면 자동 이름'),
             ('ps_cand', '후보: 내 부대와 주둔군의 병종'), ('ps_cand_all', '후보: 모든 병종 (이름 검색)'),
             ('ps_crow', '{s1} (레벨 {reg1}, {reg2}명)'), ('ps_crow_all', '{s1} (레벨 {reg1})'), ('ps_cnone', '후보가 없습니다.'),
             ('ps_comp', '구성 {reg1}/{reg2}종'), ('ps_cname', '{!}{s1}'), ('ps_remove', '빼기'),
@@ -352,7 +352,8 @@ def presentations(mesh, text, place):
            *icon(mesh, place, 'edit', 273, 27, 34), *gbutton('ps_edit', 359, 24, 22, 110, 42),
            *icon(mesh, place, 'copy', 430, 27, 34), *gbutton('ps_copy', 516, 24, 25, 110, 42),
            *icon(mesh, place, 'remove', 587, 27, 34, RED), *gbutton('ps_del', 673, 24, 26, 110, 42), *red,
-           *gbutton('ps_back', 857, 24, 24, 164, 42), 'end_try',
+           # DSN-21d: 본부에서 바로 여는 관리 모드의 복귀 버튼은 목적지 이름(순찰대 프리셋 = 본부로, 군대 프리셋 = 지휘 본부로). 고르기 모드는 뒤로 그대로
+           'try_begin', 'eq :l30 2', *gbutton('op_sel', 857, 24, 24, 164, 42), ELSE, *gbutton('to_hq', 857, 24, 24, 164, 42), 'end_try', 'end_try',
            ELSE, 'call_script oso_ps_name :l30 :l33', *panel([*ptext('ps_cf_del'), *ptext('ps_cf_del2', 500, POPUP_TEXT_Y - 40)]), 'end_try']
     run = ['try_begin', 'key_clicked 1', *st, 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, *back, 'end_try', 'end_try']
     empty_slot = ['assign :l50 -1', f'try_for_range :l51 0 {NP}', 'eq :l50 -1', f'store_mul :l52 :l51 {PW}', 'troop_slot_eq :l35 :l52 0', 'assign :l50 :l51', 'end_try']

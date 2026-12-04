@@ -195,8 +195,8 @@ def screen_tests(out):
     T, P, q = world(vm, member='trp_dragon_knight', stage=0)
     df = fac(vm, 'trp_dragon_knight'); vm.fslots[(df, 72)] = 3; vm.fslots[(df, 71)] = 80
     tx = load(S)
-    for w in ('기사단 관계와 기사단장 퀘스트', '1/2쪽', '다음', '소속 기사단', '관계 0', '+10', '-1', '계급 점수 80 (다음까지 20)', '지부 거점 1곳',
-              '소속 해제', '0/6단계: 퀘스트 없음', '맡긴 기사단: 없음', '다음 단계로', '돌아가기', '관계가 0보다 낮으면 소속 기사단이 제명함'):
+    for w in ('기사단 관계와 퀘스트', '1/2쪽', '다음', '소속 기사단', '관계 0', '+10', '-1', '계급 점수 80 (다음까지 20)', '지부 거점 1곳',
+              '소속 해제', '0/6단계: 퀘스트 없음', '맡긴 기사단: 없음', '다음 단계로', '뒤로', '관계가 0보다 낮으면 소속 기사단이 제명함'):
         check(w in tx, f'문구 없음: {w}')
     check(sum(1 for t in tx if t.startswith('관계 ') and '급' in t) == GQ.PER_PAGE, f'목록 줄 수 {[t for t in tx if "계급" in t]}')
     vm.tslots[(S3, GQ.SEL)] = 1; load(S)       # 소속(드래곤)이 고른 줄이 아니면 초록

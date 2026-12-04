@@ -214,10 +214,11 @@ def screen_tests(out, files):
         vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.next_ov = 0; vm.ops(P[0])
         return [o[1] for o in vm.overlays.values() if o[1]]
     tx = load()
-    want = ['성채 내보내기/가져오기', '파일', '갈래', '전체', '내보내기', '가져오기', '본부로', '1번 파일을 가져오면',
-            '건물: 시설 4개의 등급이 오릅니다.', '창고: 물품 3개를 넣습니다. 자리가 없어 버리는 물품 0개', '파일 3: (빈 자리)']
+    want = ['내보내기/가져오기', '파일', '갈래', '전체', '내보내기', '가져오기', '본부로', '1번 파일을 가져오면',
+            '시설: 시설 4개의 등급이 오릅니다.', '창고: 물품 3개를 넣습니다. 자리가 없어 버리는 물품 0개', '파일 3: (빈 자리)']
     for w in want:
         check(w in tx, f'문구 없음: {w}')
+    check(TO.title_text(vm) == ['내보내기/가져오기'] and '시설(등급)' in tx and not [t for t in tx if '성채' in t or '건물' in t], f'DSN-21f 제목과 용어 {TO.title_text(vm)} {[t for t in tx if "성채" in t or "건물" in t]}')
     check(any(t.startswith('파일 1: 77일, ') and '아이템 3개, 병력 110명, 자금 12345' in t for t in tx), f'파일 줄 {[t for t in tx if t.startswith("파일 1")]}')
     check(any(t.startswith('다른 기사단(') for t in tx), '다른 기사단 안내')
     check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}')

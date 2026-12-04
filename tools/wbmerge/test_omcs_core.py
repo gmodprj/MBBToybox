@@ -3,6 +3,7 @@
 1 항등: 구간 변환만 한 출력과 비교해 바뀐 블록이 정해진 훅뿐. 2 해석기: 초기화, 설정 파일, 국가 상태, 열기 조건, 무결성(일부러 깨뜨린 상태마다),
 동결·해제, 요약, 정리, 화면(문구·버튼·겹침·이동). 3 변이: 무결성 검사를 하나씩 빼면 2가 잡는다."""
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -298,6 +299,18 @@ def ui_tests(out):
     check([b[0] for b in row] == ['기사단 자금 +100만', '기사단 관계와 퀘스트', '군사 예산 +100만'] and len(ic) == 3 and all(TO.btn_slack(b[0], b[2] - b[1]) >= (10 if '퀘스트' in b[0] else 8) for b in row)
           and all(p[2] <= q[1] for p, q in zip(seq, seq[1:])) and seq[0][1] >= 50 and seq[-1][2] <= 950, f'DSN-12 치트 버튼 줄 {[(b[0], b[1], b[2], round(TO.btn_slack(b[0], b[2] - b[1]), 1)) for b in row]} 아이콘 {[(b[1], round(b[2], 1)) for b in ic]}')
     check('osoconfig' not in vm.files, 'OSO 설정 파일을 건드리지 않음')
+    # 수정 지시서 3의 4절: OMCS 문구. g_ = 지휘관 이름 표(이름 '파티마'는 용어가 아니다)
+    QM = TO.oso_strings(out, 'qstr_omcs_'); badm = lambda *ws: sorted(k for k, v in QM.items() if not k.startswith('g_') and any(w in v for w in ws))  # noqa: E731
+    check(len(QM) > 300 and not badm('세요'), f'DSN-22b OMCS 문구의 -세요 {badm("세요")}')
+    check(not badm('이전 쪽', '다음 쪽') and QM['ps_pg'] == '다음', f'DSN-21e 쪽 넘김 버튼 이름 {badm("이전 쪽", "다음 쪽")}')
+    check(QM['mb_home'] == QM['ob_home'] == QM['ge_9'] == QM['oc_9'] == '요새로 복귀' and not badm('요새로 귀환'), f"DSN-21a 군대 상세·군사 명령·그룹 명령의 버튼 이름 {QM['mb_home']} / {QM['ob_home']} / {QM['ge_9']}")
+    check((QM['au_re0'], QM['au_re1']) == (QM['au_au2'], QM['au_au0']) == ('자동', '끔'), f"DSN-21b 자동 후퇴의 켜기/끄기 표기 {QM['au_re0']} / {QM['au_re1']}")
+    check('저장됩니다 (모든' in QM['cfg_note'], f"DSN-22d {QM['cfg_note']}")
+    rows_ = {k: QM[k] for k in ('gl_row', 'al_row', 'gd_row', 'gp_row', 'ld_row', 'ls_row', 'ot_rowp')}
+    check(QM['db_equip'] == QM['gr_title'] == '지휘관 장비' and QM['db_lord'] == '영주 신분' and QM['rk_now'].startswith('현재 계급') and '(현재 ' in QM['rk_hq'] and not badm('지금 계급', '(지금 ')
+          and QM['s_idle'] == '대기' and '강습에 필요한 전투력' in QM['co_6'] and all(re.search(r', 병력 \{reg\d\}(/\{reg\d\})?,', v) for v in rows_.values()),
+          f"DSN-39 OMCS 이름과 서식 {QM['db_equip']} / {QM['db_lord']} / {QM['rk_now']} / {QM['rk_hq']} / {QM['s_idle']} / {QM['co_6']} / {rows_}")
+    check(not badm('인벤토리', '파티', '캠프', 'PCTF 병종', '성채', '돌아가기'), f'DSN-41·40a·21 OMCS 문구의 용어 {badm("인벤토리", "파티", "캠프", "PCTF 병종", "성채", "돌아가기")}')
 
 
 def cfg_page_tests():

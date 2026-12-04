@@ -45,7 +45,7 @@ CAT_FROM = ('dlga_pop2_war_room_buy_armor_choice:', 'dlga_pop2_war_room_buy_weap
 
 TEXTS_OD = [
     ('f_orders', dict(FEATURES)['orders']), ('fn_cko', FAC_NAMES['cko']),
-    ('od_title', '기사단'),
+    ('od_title', '기사단 관리'),
     ('od_sel', '기사단: {s1}'), ('od_next', '기사단 바꾸기'),
     ('od_tab_imp', '전투력 강화'), ('od_tab_cko', '개인 기사단'),
     ('od_imp_row', '{reg1}/10단계, 다음 {reg2} 디나르, 명성 {reg3}'),

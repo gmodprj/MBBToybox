@@ -11,7 +11,7 @@ NEW_PRSNT = [ARMIES, ARMY, COMPOSE]
 UA, UM, UC = 1260, 1300, 1340                 # 화면 슬롯(oso_store_1)
 CF_DISBAND, CF_APPLY, CF_CREATE, CF_FILL = 25, 26, 27, 28
 ROWS = 10
-BTN = [('comp', '병력 편성'), ('fill', '병력 보충'), ('xc', '병력 넘기기'), ('back', '목록으로'), ('order', '군사 명령'), ('group', '작전 그룹'), ('home', '요새로 귀환'), ('disband', '해산')]
+BTN = [('comp', '병력 편성'), ('fill', '병력 보충'), ('xc', '병력 넘기기'), ('back', '목록으로'), ('order', '군사 명령'), ('group', '작전 그룹'), ('home', '요새로 복귀'), ('disband', '해산')]
 SRC = ['주둔군 우선', '주둔군만', '모집만']
 AUTO = ['끔', '승인 후', '자동']
 PRI = ['정예 먼저', '일반 먼저', '특정 병종만', '최대 병력까지']
@@ -20,7 +20,7 @@ NEW_WHY = {1: '군대는 요새에서만 편성할 수 있습니다.', 2: '유�
 # am_order: 쓰지 않던 레코드(현재 명령: {s3})를 충성도 정보(036)의 소제목 '증가 요인'으로 다시 쓴다(수정 지시서 3 DSN-37, 레코드 번호 유지)
 TEXTS = [
     ('al_title', '군대 관리'), ('al_n', '군대 {reg1}개 ({reg2}/{reg3}쪽)'), ('al_flt', '보기: {s1}'), ('al_none', '조건에 맞는 군대가 없습니다.'), ('al_hint', '군대를 누르면 상세 화면이 열립니다.^새 군대는 지휘관 상세에서 편성합니다.'), ('al_new', '대기 지휘관'),
-    ('al_row', '{s1} ({s2}) {reg1}/{reg2}, 정예 {reg3}%, {s3}, {s5}'), *[(f'al_f{i}', s) for i, s in enumerate(A.A_FILTERS)],
+    ('al_row', '{s1} ({s2}), 병력 {reg1}/{reg2}, 정예 {reg3}%, {s3}, {s5}'), *[(f'al_f{i}', s) for i, s in enumerate(A.A_FILTERS)],
     ('am_title', '군대 상세'), ('am_name', '{s1} 부대'), ('am_cmd', '지휘관: {s1} ({s2})'), ('am_state', '상태: {s3}'), ('am_where', '위치: {s5}'), ('am_size', '병력: {reg1}/{reg2}명 (최대 {reg3}명)'), ('am_elite', '정예: {reg1}명 (기사 {reg2}, 하사관 {reg3})'), ('am_gen', '일반: {reg1}명, 부상 {reg2}명'),
     ('am_cls', '{s1}: {reg1}명'), ('am_up', '유지비: 한 주 {reg1} 디나르 (하루 {reg2})'), ('am_set', '병력 출처: {s1}, 자동 보충: {s2}'), ('am_pri', '보충 우선: {s1}'), ('am_order', '증가 요인'),
     *[(f'mb_{k}', v) for k, v in BTN], *[(f'cw_{k}', v) for k, v in CMD_WHY.items()], *[(f'nw_{k}', v) for k, v in NEW_WHY.items()],

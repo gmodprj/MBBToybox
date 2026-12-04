@@ -171,7 +171,7 @@ def ui_tests(out):
     tx = load(U.HQ); check('군대 프리셋' in tx, '본부 군대 프리셋 버튼'); vm.opened = []; vm.ops(S[U.HQ][2], ov(U.U + 8), 0); check(vm.opened == [PS.PRESETS] and x.e(PS.KIND) == 2 and x.e(PS.MODE) == 0, f'본부 → 목록 {vm.opened}')
     tx = load(KA.COMPOSE); check('프리셋' in tx and '비율 초기화' in tx, '자동 편성 화면')
     lo = vm.trp['trp_looter']; x.setp([(x.kn, 3), (x.dr, 2), *[(lo + j, 1) for j in range(8)]])
-    tx = load(KA.COMPOSE); check('자동 편성으로' in tx and '다음 쪽' in tx and any('편성 방식: 프리셋 (병종 10종)' == s for s in tx), f'프리셋 편성 화면 {tx[:6]}')
+    tx = load(KA.COMPOSE); check('자동 편성으로' in tx and '다음' in tx and '다음 쪽' not in tx and any('편성 방식: 프리셋 (병종 10종)' == s for s in tx), f'프리셋 편성 화면 {tx[:6]}')
     check(sum(1 for s in tx if s.startswith('주둔군 +')) == PSO.PAGE_ROWS, '한 쪽 7줄')
     # 수정 지시서 3 DSN-35: 프리셋 편성의 오른쪽 위 첫 줄도 왼쪽 상자 첫 줄(y 600)과 같은 높이, 쪽 넘김 버튼은 오른쪽 아래 상자(504~950, 위 끝 274) 안
     y1 = [vm.ovpos[k][1] for k, o_ in vm.overlays.items() if o_[1] and k in vm.ovpos and ': ' in o_[1] and o_[1].split(': ')[-1].replace('/', '').isdigit()]; pgb = vm.ovpos[ov(KA.UC + 17)]

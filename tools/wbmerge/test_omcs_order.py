@@ -224,7 +224,7 @@ def ui_tests(out):
     r0 = g.rec(); click(KO.TARGET, X + KO.ROWS + 4); check(g.rec() == r0 and vm.opened == [] and '목표를 고르' in say(X + KO.ROWS + 6), f'OMCS-C04·DSN-13: 탭을 바꾼 뒤 고르지 않고 명령 {g.rec()}')
     click(KO.TARGET, KO.TAB + 0); load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 3); load(KO.TARGET); click(KO.TARGET, X + 12 - KO.ROWS); check(vm.g('omcs_od_sel') == p0 + 12, '다시 고르기')
     vm.s('omcs_od_rad', 2); load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 4); check(g.rec() == (3, p0 + 12, 15, 3) and vm.opened == [KO.ORDERS], f'명령 실행 {g.rec()}'); t = load(KO.ORDERS); check(f'현재 명령: 지역 순찰, 목표: {p[p0 + 12]}' in t, '순찰 표시')
-    vm.s('omcs_od_cmd', 4); vm.party_fac[p0 + 12] = FOE; load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 4); check(say(X + KO.ROWS + 6) == KO.WHY[7] and g.rec()[0] == 3, '그 사이 무효'); click(KO.TARGET, X + KO.ROWS + 5); check(vm.opened[-1:] == [KO.ORDERS], '뒤로'); vm.s('omcs_od_cmd', 5); t = load(KO.TARGET); check('고를 수 있는 목표가 없습니다.' in t, '빈 목록'); e = g.foe(12); t = load(KO.TARGET); check(any('병력 40명, 거리 12' in x for x in t), f'적 줄 {t}')
+    vm.s('omcs_od_cmd', 4); vm.party_fac[p0 + 12] = FOE; load(KO.TARGET); click(KO.TARGET, X + KO.ROWS + 4); check(say(X + KO.ROWS + 6) == KO.WHY[7] and g.rec()[0] == 3, '그 사이 무효'); click(KO.TARGET, X + KO.ROWS + 5); check(vm.opened[-1:] == [KO.ORDERS], '뒤로'); vm.s('omcs_od_cmd', 5); t = load(KO.TARGET); check('고를 수 있는 목표가 없습니다.' in t, '빈 목록'); e = g.foe(12); t = load(KO.TARGET); check(any('병력 40, 거리 12' in x for x in t), f'적 줄 {t}')
     # ---- 목표 소유 필터(OSO_22): 1 우리 나라, 2 내 영지, 3 다른 나라. 빈 영주는 -1(trp_player = 0)
     s3 = vm.trp[C.S3]; g = G(vm); vm.s('omcs_sel', 0)
     for i in range(p0, en):

@@ -136,7 +136,7 @@ RANK, LOYAL_P = 'prsnt_omcs_rank', 'prsnt_omcs_loyal'
 NEW_PRSNT = [RANK, LOYAL_P]
 UK, UL, CF_UP, CF_DOWN = 1840, 1870, 36, 37
 AUTO = ['끔', '승인 후', '자동']
-UTEXTS = [('rk_title', '계급 관리'), ('rk_now', '지금 계급: {s2}'), ('rk_next', '다음 계급: {s1}, 승급 비용 {reg1} 디나르'), ('rk_top', '가장 높은 계급입니다.'), *[(f'rk_c{j}', lab + ' {reg1}/{reg2}: {s1}') for j, (_, lab, *_r) in enumerate(CONDS)], ('rk_ok', '충족'), ('rk_no', '부족'), ('rk_hq', '군사 본부 {reg1}등급 필요 (지금 {reg2}등급): {s1}'), ('rk_bud', '군사 예산 {reg1} 디나르: {s1}'),
+UTEXTS = [('rk_title', '계급 관리'), ('rk_now', '현재 계급: {s2}'), ('rk_next', '다음 계급: {s1}, 승급 비용 {reg1} 디나르'), ('rk_top', '가장 높은 계급입니다.'), *[(f'rk_c{j}', lab + ' {reg1}/{reg2}: {s1}') for j, (_, lab, *_r) in enumerate(CONDS)], ('rk_ok', '충족'), ('rk_no', '부족'), ('rk_hq', '군사 본부 {reg1}등급 필요 (현재 {reg2}등급): {s1}'), ('rk_bud', '군사 예산 {reg1} 디나르: {s1}'),
           ('rk_auto', '자동 승급: {s1}'), *[(f'rk_a{i}', s) for i, s in enumerate(AUTO)], ('rk_anote', '승인 후: 조건을 채우면 알립니다.^자동: 군사 예산에서 바로 승급합니다.'), ('rk_up', '승급'), ('rk_dn', '강등'), ('rk_back', '뒤로'), ('rk_cf1', '{s1}: {s2}(으)로 승급합니다.^군사 예산 {reg1} -> {reg2} 디나르'), ('rk_cf2', '{s1}: {s2}(으)로 강등합니다. 승급 비용은 돌려받지 않습니다.^병력 한도 {reg1}명, 넘는 {reg2}명은 요새로 갑니다.^충성도가 {reg3} 내려갑니다.'), ('rk_fit', '승급할 수 있습니다.'), *[(f'rkw_{k}', v) for k, v in UP_WHY.items()],
           ('ly_title', '충성도 정보'), ('ly_now', '충성도 {reg1} ({s1})'), ('ly_exp', '지휘 경험 {reg1}, 승리 {reg2}회, 공성 {reg3}회, 오른 능력 {reg4}개'), ('ly_act', '마지막 명령이나 전투: {reg1}일 전'), ('ly_head', '모집한 뒤 원인별로 바뀐 충성도'), *[(f'ly_c{i}', s + ': {reg1}') for i, s in enumerate(CAUSE)], ('ly_note', '충성도는 승급 조건에만 쓰이고 명령 수행에는 영향이 없습니다.'), ('ly_back', '뒤로')]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in UTEXTS})

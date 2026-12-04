@@ -37,7 +37,7 @@ CF_STEP, CF_RESET, CF_JOIN, CF_LEAVE, CF_FIN = 1, 2, 3, 4, 5
 OPEN_SLOT = 50                           # 치트 화면(trp_oso_store_1 화면 슬롯)의 이 화면 버튼: 치트 40~48, OMCS 예산 49
 SCRIPTS = ['oso_gq_rel', 'oso_gq_pts', 'oso_gq_rank', 'oso_gq_join', 'oso_gq_leave', 'oso_gq_step', 'oso_gq_reset', 'oso_gq_rebuild']
 STAGES = ['퀘스트 없음', '회관에서 기사와 이야기', '술집 여행자에게 묻기', '기사에게 보고', '뱀 요새 공격', '점령 보고', '기사단장(완료)']
-TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사단 관계와 기사단장 퀘스트'),
+TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사단 관계와 퀘스트'),
             ('gq_page', '{reg1}/{reg2}쪽'), ('gq_prev', '이전'), ('gq_next', '다음'),
             ('gq_row_name', '{!}{s1}'), ('gq_row_info', '관계 {reg1} / {reg2}급'),
             ('gq_name', '{!}{s1}'), ('gq_member', '소속 기사단'), ('gq_nomember', '소속 아님'),
@@ -52,7 +52,7 @@ TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사�
             ('gq_where', '시작 거점 {s5}, 요새 근처 {s4}'), ('gq_where1', '시작 거점 {s5}'),
             ('gq_rebuild', '요새 재건 {reg1}일 남음'), ('gq_rebuilt', '요새 재건 끝'),
             ('gq_need', '다음 단계는 소속 기사단이 있어야 함'),
-            ('gq_step', '다음 단계로'), ('gq_reset', '처음으로'), ('gq_fin', '재건 끝내기'), ('gq_back', '돌아가기'),
+            ('gq_step', '다음 단계로'), ('gq_reset', '처음으로'), ('gq_fin', '재건 끝내기'), ('gq_back', '뒤로'),
             ('gq_cf_step', '기사단장 퀘스트를 {reg1}단계로 진행합니다: {s3}'), ('gq_cf_step2', '대화와 전투 없이 그 단계의 결과만 적용합니다'),
             ('gq_cf_reset', '기사단장 퀘스트를 처음(0단계)으로 되돌립니다'), ('gq_cf_reset2', '진행 중인 퀘스트가 취소되고 0단계로 돌아갑니다'),
             ('gq_cf_join', '{s1}을 소속 기사단으로 정합니다'), ('gq_cf_join2', '원본 가입 시험과 관계 변화는 없습니다'),

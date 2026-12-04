@@ -211,7 +211,7 @@ def screen_tests(out):
     CH = [('p_town_1', 'trp_player', 'trp_dragon_knight')]
     world(vm, chapters=CH, cko=1); vm.tslots[(T['trp_player'], 7)] = 500
     tx = load()
-    for w in ('기사단', '전투력 강화', '개인 기사단', '가용 명성 500', '본부로', '강화'):
+    for w in ('기사단 관리', '전투력 강화', '개인 기사단', '가용 명성 500', '본부로', '강화'):
         check(w in tx, f'문구 없음: {w}')
     rows = [t for t in tx if '/10단계' in t]
     check(len(rows) == 3 and all('50000 디나르, 명성 30' in t for t in rows), f'강화 줄 {rows}')

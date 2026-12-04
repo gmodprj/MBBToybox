@@ -129,7 +129,7 @@ TEXTS = [('ai_flee', '{s1}: 강한 적을 피해 물러납니다.'), ('ai_s0', '
 SCREEN, UI, CF = 'prsnt_omcs_ai', 1460, 0
 LINES = [('st', A_STANCE, 4), ('pr', A_PRIO, 5), ('lo', A_LOSS, 3), ('au', A.A_AUTO, 3), ('re', A_NORET, 2)]
 UTEXTS = [('au_title', '자율 작전'), ('au_st', '작전 성향: {s1}'), ('au_pr', '작전 우선순위: {s1}'), ('au_lo', '병력 손실 허용: {s1}'), ('au_au', '자동 보충: {s1}'), ('au_re', '자동 후퇴: {s1}'), *[(f'au_st{i}', s) for i, s in enumerate(STANCES)], *[(f'au_pr{i}', s) for i, s in enumerate(PRIOS)],
-          *[(f'au_lo{i}', s) for i, s in enumerate(LOSSES)], *[(f'au_au{i}', s) for i, s in enumerate(['끔', '승인 후', '자동'])], *[(f'au_re{i}', s) for i, s in enumerate(['사용', '미사용'])],
+          *[(f'au_lo{i}', s) for i, s in enumerate(LOSSES)], *[(f'au_au{i}', s) for i, s in enumerate(['끔', '승인 후', '자동'])], *[(f'au_re{i}', s) for i, s in enumerate(['자동', '끔'])],
           ('au_note', '명령이 없을 때만 스스로 움직입니다. 바꾼 값은 바로 적용됩니다.'), ('au_d0', '스스로 움직이지 않습니다.'), ('au_d1', '먼 적도 찾아 공격하고,^조금 강한 적도 상대합니다.'), ('au_d2', '상대할 만한 적을 막고 공격합니다.'), ('au_d3', '영지와 아군, 요새를 먼저 지킵니다.'),
           ('au_bad', '이 군대에는 바꿀 수 없습니다.')]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in UTEXTS})

@@ -68,7 +68,7 @@ def script_tests(out):
     check(len({n for n, _, _ in NM.ORDERS}) == 19, '기사단 짧은 이름 중복')
     for i, n in NM.NAMES:
         vm.run('omcs_given', i); check(vm.strs[5] == n, f'이름 {i}')
-    for st, k, t in [(1, 0, '군대 없음'), (3, 0, '포로'), (4, 0, '부상'), (5, 0, '퇴역 처리 중'), (2, 0, '대기 중'), (2, 4, '작전 중')]:
+    for st, k, t in [(1, 0, '군대 없음'), (3, 0, '포로'), (4, 0, '부상'), (5, 0, '퇴역 처리 중'), (2, 0, '대기'), (2, 4, '작전 중')]:
         w.c(0, 0, st); w.a(0, C.A_STATE, k); vm.run('omcs_names', 0); check(vm.strs[4] == t, f'상태 {st}: {vm.strs[4]}')
     w.c(0, C.C_LORD, 1); vm.run('omcs_names', 0); check(vm.strs[4] == '작전 중 (영주)', '영주 상태')
     # ---- 빈 자리: 시작 레벨 이하인 자리를 먼저, 포로·군대가 붙은 병종은 제외
@@ -212,7 +212,7 @@ def ui_tests(out):
     click(K.RECRUIT, R + 9); check(vm.g('oso_confirm') == K.CF_RECRUIT, '모집 확인'); t = load(K.RECRUIT); check(any('군사 예산 60000 -> 0 디나르' in x for x in t) and '모집' not in t, f'확인 문구 {t}'); vm.key = 1; vm.ops(S[K.RECRUIT][1]); vm.key = None; check(vm.g('oso_confirm') == 0 and w.c(i, 0) == 0, 'Esc = 취소')
     vm.s('oso_confirm', K.CF_RECRUIT); load(K.RECRUIT); click(K.RECRUIT, O.CONFIRM_SLOTS[1]); check(vm.g('oso_confirm') == 0 and w.c(i, 0) == 0 and vm.g('omcs_budget') == 60000, '취소')
     vm.s('oso_confirm', K.CF_RECRUIT); load(K.RECRUIT); click(K.RECRUIT, O.CONFIRM_SLOTS[0]); check(vm.opened == [K.DETAIL] and w.c(i, 0) == 1 and w.c(i, M.C_NAME) == -1 and vm.tnames[w.c0 + i] == '가나' and vm.g('omcs_sel') == i, '모집 실행')
-    vm.run('omcs_rc_open'); load(K.RECRUIT); vm.s('oso_confirm', K.CF_RECRUIT); load(K.RECRUIT); vm.s('omcs_budget', 0); click(K.RECRUIT, O.CONFIRM_SLOTS[0]); check(vm.opened[-1:] == [K.RECRUIT] and vm.msgs[-1] == '모집하지 못했습니다. 다시 확인하세요.', '확인 사이에 바뀜')
+    vm.run('omcs_rc_open'); load(K.RECRUIT); vm.s('oso_confirm', K.CF_RECRUIT); load(K.RECRUIT); vm.s('omcs_budget', 0); click(K.RECRUIT, O.CONFIRM_SLOTS[0]); check(vm.opened[-1:] == [K.RECRUIT] and vm.msgs[-1] == '모집하지 못했습니다. 다시 확인하십시오.', '확인 사이에 바뀜')
     load(K.RECRUIT); click(K.RECRUIT, R + 10); check(vm.opened == [K.LIST], '목록으로')
     for kw, why in (({'oso_suspended': 1}, 2), ({'oso_lv_warhq': 1, 'omcs_rc_rank': 3}, 3)):
         w = world(vm); vm.run('omcs_rc_open'); [vm.s(k, v) for k, v in kw.items()]; check(K.RC_WHY[why] in load(K.RECRUIT), f'사유 표시 {why}')
@@ -236,6 +236,10 @@ def ui_tests(out):
     vm.s('omcs_ls_sort', 0); vm.s('omcs_sel', 1); w.c(1, M.C_LOYAL, 76); w.c(1, M.C_EXP, 12); vm.day = 14; t = load(K.DETAIL)
     for s in ('계급: 불사조 기사대장', '상태: 군대 없음', '충성도: 76 (충성)', '레벨 33, 복무 4일', '힘 20, 민첩 17, 지능 13, 매력 17', '한손 295, 양손 295, 폴암 295, 활 295', '석궁 295, 투척 295, 화기 295', '지휘 경험 12, 승리 0회, 공성 0회', '주급 1000 디나르, 모집 비용 60000 디나르', '지휘 군대: 없음', '2/3'):
         check(s in t, f'상세 문구 {s}')
+    # 수정 지시서 3 DSN-39: 상세의 버튼 이름(지휘관 장비, 영주 신분)이 있고 글자가 줄지 않는다(여백 10 이상)
+    gb = {b[0]: b for b in TO.game_buttons(vm)}
+    check('지휘관 장비' in gb and '영주 신분' in gb and '장비 관리' not in gb and '영주 관리' not in gb and all(TO.btn_slack(n_, gb[n_][2] - gb[n_][1], gb[n_][4] - gb[n_][3]) >= 10 for n_ in ('지휘관 장비', '영주 신분') if n_ in gb),
+          f'DSN-39 상세 버튼 이름과 여백 {sorted(gb)}')
     check(vm.portrait == w.c0 + 1, '초상'); click(K.DETAIL, D + 9); check(vm.g('omcs_sel') == 2, '이전'); vm.opened = []; load(K.DETAIL); check(ov(D + 9) == -1, '첫 지휘관'); click(K.DETAIL, D + 10); check(vm.g('omcs_sel') == 1, '다음')
     for lo, s in ((0, '이탈 위험'), (30, '불안정'), (50, '보통'), (75, '충성'), (90, '절대 충성')):
         w.c(1, M.C_LOYAL, lo); check(f'충성도: {lo} ({s})' in load(K.DETAIL), f'충성 {lo}')
@@ -248,7 +252,7 @@ def ui_tests(out):
         elif b == 'order':
             check(vm.overlays[ov(D + 11)][1] == '군대가 없습니다.', '군사 명령')
         elif b == 'equip':
-            check(vm.opened == ['prsnt_omcs_gear'], '장비 관리')
+            check(vm.opened == ['prsnt_omcs_gear'], '지휘관 장비')
         elif b == 'lord':
             check(vm.opened == ['prsnt_omcs_lord'] and vm.g('omcs_ld_back') == 1, '영주 관리')
         elif b in ('rank', 'loyal'):
@@ -258,7 +262,7 @@ def ui_tests(out):
         else:
             check(vm.overlays[ov(D + 11)][1] == f'{name}: 아직 열리지 않은 화면입니다.', f'상세 {name}')
     load(K.DETAIL); typed(K.DETAIL, D + 8, '바꾼 이름'); check(vm.tnames[w.c0 + 1] == '바꾼 이름', '상세 이름'); typed(K.DETAIL, D + 8, ' '); check(vm.overlays[ov(D + 11)][1] == '쓸 수 없는 이름입니다.' and vm.overlays[ov(D + 8)][1] == '바꾼 이름', '상세 빈 이름')
-    p = w.army(1); vm.tslots[(w.c0 + 1, 10)] = p; t = load(K.DETAIL); check('지휘 군대: 병력 65명' in t and '상태: 대기 중' in t, '상세 군대'); click(K.DETAIL, D + 6); check(vm.g('oso_confirm') == 0 and vm.overlays[ov(D + 11)][1] == K.RT_WHY[3], '퇴역 사유'); vm.parties[p]['active'] = False; vm.tslots[(w.c0 + 1, 8)] = w.t1; t = load(K.DETAIL); check('상태: 포로' in t and '포로로 잡힌 곳: p_town_1' in t, f'포로 {t}'); vm.tslots[(w.c0 + 1, 8)] = -1
+    p = w.army(1); vm.tslots[(w.c0 + 1, 10)] = p; t = load(K.DETAIL); check('지휘 군대: 병력 65명' in t and '상태: 대기' in t, '상세 군대'); click(K.DETAIL, D + 6); check(vm.g('oso_confirm') == 0 and vm.overlays[ov(D + 11)][1] == K.RT_WHY[3], '퇴역 사유'); vm.parties[p]['active'] = False; vm.tslots[(w.c0 + 1, 8)] = w.t1; t = load(K.DETAIL); check('상태: 포로' in t and '포로로 잡힌 곳: p_town_1' in t, f'포로 {t}'); vm.tslots[(w.c0 + 1, 8)] = -1
     vm.s('oso_confirm', K.CF_RETIRE); t = load(K.DETAIL); n = len([1 for k in vm.inv if k[0] == w.c0 + 1]); check(any(f'장비 {n}개는 창고로 가고, 자리가 없는 0개' in x for x in t), '퇴역 문구'); click(K.DETAIL, O.CONFIRM_SLOTS[1]); check(w.c(1, 0) == 1, '퇴역 취소'); vm.s('oso_confirm', K.CF_RETIRE); load(K.DETAIL); click(K.DETAIL, O.CONFIRM_SLOTS[0]); check(w.c(1, 0) == 0 and vm.opened[-1:] == [K.LIST], '퇴역 실행')
     load(K.DETAIL); check(K.LIST in vm.opened, '없는 지휘관이면 목록으로'); vm.s('omcs_sel', 0); vm.s('omcs_remote', 1); t = load(K.DETAIL); check(ov(D + 8) == -1 and vm.tnames[w.c0] in t, '야영: 이름은 글자로'); load(K.DETAIL); click(K.DETAIL, D + 6); check(vm.overlays[ov(D + 11)][1] == K.RT_WHY[1], '야영에서 퇴역')
     # ---- 예산

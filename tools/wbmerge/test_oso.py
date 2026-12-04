@@ -733,7 +733,7 @@ def vm_tests(out):
         check(w in texts, f'본부 문구 없음: {w}')
     ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
     # 대분류(A79): 분류 5개 + 고른 분류의 기능만. 적어 둔 표와 비교
-    table = [('병력', ['모집소', '승급소', '주둔군', '훈련', '기사단 관리']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대', '기사단 순찰대 프리셋'])]
+    table = [('병력', ['모집소', '승급소', '주둔군', '훈련', '기사단 관리']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급창고', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대', '기사단 순찰대 프리셋'])]
     for c, (nm, items) in enumerate(table):
         vm.opened = []; vm.ops(P[O.HQ][2], ov(22 + c))
         if len(items) == 1:
@@ -1337,7 +1337,7 @@ def vm_p5_tests(out, cfg):
     check('훈련장 1등급 공사를 취소합니다.^7500 디나르를 돌려받습니다.' in txts, '취소 패널')
     vm.ops(P[O.FACILITY][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_build_fac') == 0 and vm.g('oso_funds') == 10 ** 6 - 7500, '취소 확인')
     vm.s('oso_fc_sel', idx['school']); txts = load()
-    check('선행 조건: 훈련장 2등급 이상 (미충족)' in txts and '선행 조건을 먼저 갖추세요.' in txts and ov(fs(10)) == -1, '선행 미충족 표시')
+    check('선행 조건: 훈련장 2등급 이상 (미충족)' in txts and '선행 조건을 먼저 갖추십시오.' in txts and ov(fs(10)) == -1, '선행 미충족 표시')
     vm.s('oso_fc_sel', idx['admin']); vm.s('oso_lv_admin', 3); txts = load(); check('최대 등급이라 더 지을 수 없습니다.' in txts and '다음: 최대 등급입니다.' in txts, '최대 표시')
     vm.s('oso_fc_sel', idx['barracks']); vm.s('oso_funds', 5); txts = load(); check('기사단 자금이 모자랍니다.' in txts, '자금 부족 표시')
     setup(); vm.s('oso_fc_sel', idx['training']); vm.s('oso_confirm', 0); vm.s('oso_c_training_cost1', 0); txts = load()      # P19 R5
@@ -1590,7 +1590,7 @@ def vm_p7_tests(out, cfg):
         vm.overlays.clear(); vm.next_ov = 0; vm.opened = []; hq_cat(vm, [k for k, _ in O.FEATURES].index(key)); vm.ops(P[O.HQ][0])
         vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + [k for k, _ in O.FEATURES].index(key))])
         return vm.overlays[vm.tslots[(T[O.STORE], O.UI_SLOT + 20)]][1]
-    setup(); st = hq('stable'); check(st == '마구간: 1등급 이상이어야 엽니다 (시설에서 건설).' and not vm.opened, f'본부 마구간 0등급 {st}')
+    setup(); st = hq('stable'); check(st == '마구간: 1등급 이상이어야 열립니다 (시설에서 건설).' and not vm.opened, f'본부 마구간 0등급 {st}')
     setup(supply=1); vm.s('oso_suspended', 1); st = hq('supply'); check(st == '보급창고: 유지비 부족으로 닫혀 있습니다.', f'본부 보급 정지 {st}')
     setup(stable=2); hq('stable'); check(vm.opened == [U.PRSNT], '본부 마구간 → 상점')
     setup(); hq('training'); check(vm.opened == [O.TRAINING], '본부 훈련 → 훈련 화면')
@@ -2178,7 +2178,7 @@ def vm_p11_tests(out, cfg):
     tx = load()
     check(f'지휘부 2등급: 기사단 순찰대 최대 6개 (주둔군에서 편성, 주간 운영비 = 병력 주급 x {op["upkeep_pct"]}%)' in tx and '순찰대 1: (빈 자리)' in tx
           and '6. (빈 자리)' in tx and '7. 잠김' in tx and '10. 잠김' in tx and '11. 잠김' not in tx and '기준 거점: p_town_1' in tx and ov(14) == -1, f'화면 {tx}')
-    check('기본 인원이 없습니다. 인원 선택을 누르세요.' in tx and ov(13) == -1 and ov(15) == -1, '기본 인원 없음')
+    check('기본 인원이 없습니다. 인원 선택을 누르십시오.' in tx and ov(13) == -1 and ov(15) == -1, '기본 인원 없음')
     click(5, 60); click(6, 12); check([rs(0, f_) for f_ in (O.F_RET, O.F_RADIUS)] == [60, 12], '숫자 상자')
     click(3); check(vm.tslots[(T[O.STORE], O.RS_REQ)] == 1 and vm.jumped[-1:] == ['menu_stronghold'] and vm.closed, '인원 선택 버튼')
     set_roster(0, {pk: 10, ps: 15}); tx = load(); check('기본 인원 25명, 2개 병종' in tx and '순찰대 1: 편성 전 (기본 25명)' in tx and 'trp_phoenix_knight 0/10' in tx and ov(13) != -1 and ov(15) != -1, f'기본 인원 표시 {tx}')
@@ -2838,6 +2838,11 @@ def title_icon(vm):
     return [n for n, x, y, _ in icons(vm) if (x, y) == (54, 682)]
 
 
+def title_text(vm):
+    """화면 제목 글자(가운데 위 (500, 690)에 놓인 글자). 수정 지시서 3 DSN-38."""
+    return [o[1] for k, o in vm.overlays.items() if o[0] == 'create_text_overlay' and vm.ovpos.get(k) == (500, 690)]
+
+
 def text_color(vm, t):
     """문구가 t인 글자·버튼의 색 목록(색을 정하지 않았으면 None)."""
     return [vm.ovcol.get(k) for k, o in vm.overlays.items() if o[1] == t]
@@ -2858,12 +2863,12 @@ def danger_note(vm):
             DANGER_LOG.setdefault(o[1], set()).add((vm.ovcol.get(k), tuple(sorted((n, c) for n, x, y, c in ic if 0 <= x0 - x <= 60 and abs(y - y0) <= 12))))
 
 
-def oso_strings(out):
+def oso_strings(out, pre='qstr_oso_'):
     q = {}
     for ln in read_lines(os.path.join(out, 'quick_strings.txt'))[1:]:
         t = ln.split(' ', 1)
-        if len(t) == 2 and t[0].startswith('qstr_oso_'):
-            q[t[0][9:]] = t[1].translate(_RESTORE).encode('latin-1').decode('utf-8').replace('_', ' ')
+        if len(t) == 2 and t[0].startswith(pre):
+            q[t[0][len(pre):]] = t[1].translate(_RESTORE).encode('latin-1').decode('utf-8').replace('_', ' ')
     return q
 
 
@@ -3150,15 +3155,30 @@ def vm_p19_tests(src, out, cfg):
                 check(col(nm) == [O.MUTED if lv_ == 0 else None] and all(col(fname[k2]) == [None] for k2 in oth), f'DSN-32 본부 {key} 버튼({lv_}등급) 글자색 {col(nm)}')
     check(not [k for k, v in Q.items() if '비어 있음' in v], f"DSN-32 빈 항목 표기는 (빈 자리): {[k for k, v in Q.items() if '비어 있음' in v]}")
     # DSN-34 제목 아이콘 = 그 화면으로 들어가는 버튼의 아이콘(본부의 기능 버튼, 창고의 재고 버튼, 설정의 수치 설정 버튼)
-    pairs = {}
+    pairs, titles = {}, {}
     for n_, (key, nm) in enumerate(O.FEATURES):
         if key in O.OPENS and O.OPENS[key] in P and key != 'presets':      # 프리셋 화면의 제목 아이콘은 test_oso_preset.py가 본다(이 해석기에 없는 연산을 쓴다)
             setup(**hi); vm.s('oso_confirm', 0); hq_cat(vm, n_); load(O.HQ); b_ = [b for b in game_buttons(vm, 226) if b[0] == nm]
             ic_ = [i_[0] for i_ in icons(vm) if b_ and i_[2] == 278 and i_[1] == (b_[0][1] + b_[0][2]) / 2 - 17]
-            load(O.OPENS[key]); pairs[nm] = (ic_, title_icon(vm))
+            load(O.OPENS[key]); pairs[nm] = (ic_, title_icon(vm)); titles[nm] = title_text(vm)
     setup(**hi); vm.s('oso_confirm', 0); load(O.STORAGE); ic_ = [i_[0] for i_ in icons(vm) if (i_[1], i_[2]) == (209, 27)]; load(O.STOCK); pairs['창고 재고'] = (ic_, title_icon(vm))
     load(O.SETTINGS); ic_ = [i_[0] for i_ in icons(vm) if (i_[1], i_[2]) == (357, 395)]; vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = 0; load(O.CONFIG); pairs['수치 설정'] = (ic_, title_icon(vm))
     check(len(pairs) == len(O.OPENS) + 1 and all(len(a_) == 1 and a_ == b_ for a_, b_ in pairs.values()), f'DSN-34 진입 버튼 아이콘과 제목 아이콘 {pairs}')
+    # ---- 수정 지시서 3의 4절: 문구
+    bad = lambda *ws: sorted(k for k, v in Q.items() if any(w in v for w in ws))  # noqa: E731
+    feat = dict(O.FEATURES)
+    check(len(titles) == len(O.OPENS) - 1 and all(v == [k] for k, v in titles.items()), f'DSN-38 본부 기능 버튼 이름 = 도착 화면 제목 {titles}')
+    check(feat['supply'] == O.FAC_NAMES['supply'] == '보급창고' and Q['od_title'] == feat['orders'] == '기사단 관리' and Q['gq_title'] == Q['gq_open'] == '기사단 관계와 퀘스트' and Q['ei_title'] == feat['eximp'],
+          f"DSN-38 진입 버튼 이름과 제목 {feat['supply']} / {Q['od_title']} / {Q['gq_title']} / {Q['ei_title']}")
+    check(not bad('세요'), f'DSN-22b OSO 문구의 -세요 {bad("세요")}')
+    check(not bad('이전 쪽', '다음 쪽') and (Q['cfg_prev'], Q['cfg_next']) == ('이전', '다음'), f'DSN-21e 쪽 넘김 버튼 이름 {bad("이전 쪽", "다음 쪽")}')
+    check(not bad('성채', '건물'), f'DSN-21f 요새·시설 용어 {bad("성채", "건물")}')
+    check(not bad('돌아가기') and Q['gq_back'] == '뒤로' and Q['op_sel'] == '지휘 본부로' and Q['to_hq'] == '본부로', f"DSN-21d 복귀 버튼 이름 {Q['gq_back']} / {Q['op_sel']}")
+    check('이상이어야 열립니다' in Q['shop_need'], f"DSN-22a {Q['shop_need']}")
+    check(Q['ps_name'] == '이름:', f"DSN-22c {Q['ps_name']}")
+    check(not bad('PCTF 병종') and '병종 공방 병종' in Q['ei_pv_refund'] and 70 + text_width(Q['ei_pv_refund'].replace('{reg1}', '9999').replace('{reg2}', '9999999')) * 0.88 <= 930,
+          f"DSN-40a 환급 안내 {Q['ei_pv_refund']}")
+    check(not bad('인벤토리', '파티', '캠프'), f'DSN-41 OSO 문구의 용어 {bad("인벤토리", "파티", "캠프")}')
 
 
 # ---------------------------------------------------------------- 3-P19. UX 흐름(묶음 다, R18~R22)

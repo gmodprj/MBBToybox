@@ -229,7 +229,7 @@ def ui_tests(out):
         return [o[1] for o in vm.overlays.values() if o[1]]
     click = lambda n, k: vm.ops(S[n][2], ov(k), 0)  # noqa: E731
     X = AI.UI; g = G(vm); vm.s('omcs_sel', 0); load(KO.ORDERS); click(KO.ORDERS, KO.UO + [n for _, n in KO.BTN].index(-1)); check(vm.opened == [AI.SCREEN], '명령 화면 → 자율 작전')
-    lab = [('작전 성향', AI.STANCES), ('작전 우선순위', AI.PRIOS), ('병력 손실 허용', AI.LOSSES), ('자동 보충', ['끔', '승인 후', '자동']), ('자동 후퇴', ['사용', '미사용'])]
+    lab = [('작전 성향', AI.STANCES), ('작전 우선순위', AI.PRIOS), ('병력 손실 허용', AI.LOSSES), ('자동 보충', ['끔', '승인 후', '자동']), ('자동 후퇴', ['자동', '끔'])]      # 수정 지시서 3 DSN-21b: 켜기/끄기 표기는 자동 보충과 같은 낱말(자동·끔)
     for j, ((k, slot, n), (nm, vals)) in enumerate(zip(AI.LINES, lab)):
         for _ in range(n):
             t = load(AI.SCREEN); v = g.w.a(0, slot); check(f'{nm}: {vals[v]}' in t, f'{nm} {v}'); click(AI.SCREEN, X + j); check(g.w.a(0, slot) == (v + 1) % n and vm.opened == [AI.SCREEN], f'{nm} 바꾸기')

@@ -22,7 +22,7 @@ RW, RH, RG, RR, RX, RP, RC, RN = 450, 470, 490, 510, 530, 550, 570, 590
 PAGE_ROWS = 7
 NAMES = ['omcs_ps_plan', 'omcs_ps_fill', 'omcs_ps_set']
 ON = f'troop_slot_ge {E} {DP} 1'          # 지금 초안이 프리셋 편성이다
-TEXTS = [('ps_hq', '군대 프리셋'), ('ps_btn', '프리셋'), ('ps_auto', '자동 편성으로'), ('ps_pg', '다음 쪽'),
+TEXTS = [('ps_hq', '군대 프리셋'), ('ps_btn', '프리셋'), ('ps_auto', '자동 편성으로'), ('ps_pg', '다음'),
          ('ps_mode', '편성 방식: 프리셋 (병종 {reg1}종)'), ('ps_info', '목표 병력 {reg1}명 (최대 {reg2}명)'),
          ('ps_note', '비율 대신 프리셋의 병종과 인원으로 편성합니다.^모자란 인원은 주둔군에서 먼저 데려오고^나머지는 군사 예산으로 모집합니다.'),
          ('ps_pick', '다른 프리셋 고르기'), ('ps_page', '병종 {reg1}/{reg2}쪽'),

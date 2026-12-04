@@ -261,7 +261,7 @@ def screen_tests(out):
     put(vm, P1, 0, [(pk, 10), (ps_, 5)]); vm.strs[PS.NS] = '정찰대'; vm.run('oso_ps_write', 1, 0, 1)
     vm.opened = []; vm.run('oso_ps_open', 1, 0, 0); check(vm.opened == [PS.PRESETS], '관리 화면 열기')
     tx = load(L); check(TO.title_icon(vm) == ['preset'], f'DSN-34 프리셋 화면의 제목 아이콘 = 본부 프리셋 버튼의 아이콘 {TO.title_icon(vm)}')
-    for w in ('기사단 순찰대 프리셋', '1. 정찰대 (15명)', '2. (빈 자리)', '1/2쪽', '새로 만들기', '구성', '복제', '삭제', '뒤로', '왼쪽 목록에서 프리셋을 고르십시오.'):
+    for w in ('기사단 순찰대 프리셋', '1. 정찰대 (15명)', '2. (빈 자리)', '1/2쪽', '새로 만들기', '구성', '복제', '삭제', '본부로', '왼쪽 목록에서 프리셋을 고르십시오.'):
         check(w in tx, f'목록 문구 없음: {w} {tx[:12]}')
     check(not TO.overlaps(vm), f'목록 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), '목록 글자 폭')
     vm.ops(L[2], ov(0)); check(vm.tslots[(E, PS.SEL)] == 0, '줄 고르기'); tx = load(L)
@@ -281,7 +281,7 @@ def screen_tests(out):
     cands = [vm.tslots[(E, PS.CAND + i)] for i in range(vm.tslots[(E, PS.CN)])]
     check(sorted(cands) == sorted([pk, ps_]) and vm.level.get(cands[0], 0) >= vm.level.get(cands[1], 0), f'후보 = 내 부대 + 주둔군(레벨 순) {cands}')
     tx = load(ED)
-    for w in ('기사단 순찰대 프리셋 구성', '이름', '후보: 내 부대와 주둔군의 병종', '구성 0/20종', '총 0/500명', '병종을 하나 이상 넣으십시오.', '저장', '취소'):
+    for w in ('기사단 순찰대 프리셋 구성', '이름:', '후보: 내 부대와 주둔군의 병종', '구성 0/20종', '총 0/500명', '병종을 하나 이상 넣으십시오.', '저장', '취소'):
         check(w in tx, f'구성 문구 없음: {w} {tx}')
     check(not TO.overlaps(vm), f'구성 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), '구성 글자 폭')
     i_pk = cands.index(pk); vm.ops(ED[2], ov(2 + i_pk)); vm.ops(ED[2], ov(2 + i_pk)); check(slots(vm, E, PS.COMP) == [(pk, 2)], '후보를 누르면 1명씩')
@@ -349,6 +349,10 @@ def screen_tests(out):
         gaps = [round(q[1] - p[2], 1) for p, q in zip(fb, fb[1:])]; own = [round(min(b[1] for b in fb if b[1] >= i_[1]) - i_[2], 1) for i_ in ic]; prev = [round(i_[1] - max((b[2] for b in fb if b[1] < i_[1]), default=-99), 1) for i_ in ic]
         check(len(fb) == 5 and len(ic) == 4 and max(gaps) - min(gaps) <= 4 and all(6 <= d <= 8 for d in own) and all(d >= 16 for d in prev) and all(TO.btn_slack(b[0], b[2] - b[1]) >= 10 for b in fb)
               and ic[0][1] >= O.FOOT[0] and fb[-1][2] <= O.FOOT[0] + O.FOOT[2], f'DSN-14 관리 모드 하단 바(종류 {kind}): 버튼 간격 {gaps}, 아이콘-자기 버튼 {own}, 앞 버튼-아이콘 {prev}, 버튼 {[(b[0], b[1], b[2]) for b in fb]}')
+        # 수정 지시서 3 DSN-21d: 본부에서 바로 여는 관리 모드의 복귀 버튼은 목적지 이름(순찰대 = 본부로, 군대 = 지휘 본부로), 고르기 모드는 뒤로
+        check(fb[-1][0] == ('본부로' if kind == 1 else '지휘 본부로') and '뒤로' not in [b[0] for b in fb], f'DSN-21d 관리 모드의 복귀 버튼 이름(종류 {kind}) {[b[0] for b in fb]}')
+        vm.run('oso_ps_open', kind, 1, 0); vm.tslots[(E, PS.PAGE)] = 0; load(L); fp = [b[0] for b in TO.game_buttons(vm, 24)]
+        check(fp[-1:] == ['뒤로'] and '본부로' not in fp and '지휘 본부로' not in fp, f'DSN-21d 고르기 모드의 복귀 버튼은 뒤로(종류 {kind}) {fp}'); vm.run('oso_ps_open', kind, 0, 0)
 
 
 def main():

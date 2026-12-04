@@ -126,7 +126,7 @@ def dismiss_tests(vm):
 
 
 def order_tests(vm):
-    g = G(vm); g.appoint(); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); b = vm.strs[3]; g.set(3, g.t2, 5); vm.run('omcs_names', 0); c = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, b, c, vm.strs[3]) == ('스스로 활동 중 (영주)', '스스로 활동', '작전 중 (영주)', '순찰'), f'상태 문구 {(a, b, c, vm.strs[3])}'); g = G(vm); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, vm.strs[3]) == ('대기 중', '대기'), '영주 아님 문구')
+    g = G(vm); g.appoint(); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); b = vm.strs[3]; g.set(3, g.t2, 5); vm.run('omcs_names', 0); c = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, b, c, vm.strs[3]) == ('스스로 활동 중 (영주)', '스스로 활동', '작전 중 (영주)', '순찰'), f'상태 문구 {(a, b, c, vm.strs[3])}'); g = G(vm); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, vm.strs[3]) == ('대기', '대기'), f'영주 아님 문구(DSN-39: 지휘관 상태와 군대 상태의 대기 표기가 같다) {(a, vm.strs[3])}')
     # 명령이 없으면 손대지 않음, 있으면 명령이 앞섬
     g = G(vm); g.appoint(); vm.parties[g.p].update(beh=77, obj=5); vm.parties[g.p]['slots'].update({4: 3, 5: 9}); g.w.a(0, C.A_FLAG, 0); b = vm.g('omcs_budget'); g.hours(5); check(vm.parties[g.p]['beh'] == 77 and (g.ps(4), g.ps(5)) == (3, 9), '원본 AI에 맡김'); g.set(3, g.t2, 5); g.move(30); g.hours(); check(g.ai()[:2] == (3, g.t2), '명령 실행'); vm.run('omcs_order_stop', 0); check((g.ps(4), g.ps(5)) == (-1, -1) and g.state()[0] == 0, '취소 뒤 원본 AI 상태를 비움'); vm.parties[g.p]['beh'] = 77; g.hours(); check(vm.parties[g.p]['beh'] == 77, '다시 맡김')
     g = G(vm); g.appoint(); g.move(1); vm.parties[g.p]['beh'] = 77; g.w.a(0, A.A_AUTO, 2); g.hours(); check('att' not in vm.parties[g.p] and vm.parties[g.p]['beh'] == 77, '요새 옆이라도 들이지 않음')
