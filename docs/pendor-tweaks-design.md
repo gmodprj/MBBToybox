@@ -11,8 +11,8 @@ Nov 24, 2026 · @claude
 | 초안(v1.0) | 이 판(v2.0) | 근거 |
 | --- | --- | --- |
 | PoP 파일·헤더·WSE2 SDK 미제공 | 모두 확보. 2절 | 설치 폴더·`third_party/wreck`·`WSE2 SDK` 확인 |
-| `module_*.py`를 고쳐 컴파일 | **컴파일된 txt에 생성기로 붙이는 빌드 11단계** | 결정 기록: PoP 소스 비공개, 디컴파일 왕복 미입증(`HANDOFF.md` 4절) |
-| `Camp → Pendor Tweaks` 새 캠프 메뉴 | 캠프 메뉴는 바꾸지 않고 **모드 설정 화면에 버튼 추가** | 캠프 메뉴 넘침 미확인(`HANDOFF.md` 5절), `pf_settings.py`와 같은 방식 |
+| `module_*.py`를 고쳐 컴파일 | **컴파일된 txt에 생성기로 붙이는 빌드 11단계** | 결정 기록: PoP 소스 비공개, 디컴파일 왕복 미입증(`HANDOFF.md` 6절 결정 기록. 옛 판에서는 4절) |
+| `Camp → Pendor Tweaks` 새 캠프 메뉴 | 캠프 메뉴는 바꾸지 않고 **모드 설정 화면에 버튼 추가** | 캠프 메뉴 넘침 미확인(작성 당시 인계 문서 5절의 항목. 옛 판 `docs/archive/HANDOFF_2026-12-03.md` 5절), `pf_settings.py`와 같은 방식 |
 | 설정 키 접두사 `pt_` | **`ptw_`** | `pt_`는 Warband의 party template 접두사(`pt_looters` 등). 기호 연산에서 이름 종류가 겹친다 |
 | 저장 방식 미정 | 세이브의 **전역 변수**, 순서는 배치 파일로 고정 | 2026-11-24 실측(전역 변수는 번호로 저장) |
 | 경험치 배율을 인게임 설정으로 | 전투 경험치는 **엔진 내부 + `module.ini`** → 외부 설정 전용 | 스크립트에 전투 경험치 경로 없음(4절) |
@@ -38,7 +38,7 @@ Nov 24, 2026 · @claude
 | Warband 연산 시그니처 | 확보 | `tools/wbmerge/third_party/wreck/header_*.py`(MIT, `027c968`) |
 | WSE2 1.1.5.6 SDK | 확보 | `<게임>\WSE2 SDK\header_operations_addon.py`, `header_triggers_addon.py`, `module_scripts_addon.py` |
 | 이름표·연산 해석 도구 | 있음 | `tools/wbmerge/symdecode.py`, `port_items.script_table()`, `pf_hooks.assemble()` |
-| 시험 세이브 | `sg01`만 시험용. `sg00`은 실제 진행 세이브라 쓰지 않음 | `HANDOFF.md` 5-1절 |
+| 시험 세이브 | `sg01`만 시험용. `sg00`은 실제 진행 세이브라 쓰지 않음 | 작성 당시 인계 문서 5-1절(옛 판 `docs/archive/HANDOFF_2026-12-03.md`). 지금의 세이브 규칙은 `HANDOFF.md` 4절 |
 
 ## 3. 아키텍처
 
@@ -53,7 +53,7 @@ Nov 24, 2026 · @claude
 - 생성기: `tools/wbmerge/ptw_tweaks.py`(신규). 정의 파일 `tools/wbmerge/tweaks.json`, 빌드 선택 `tweaks_selected.txt`, 배치 고정 `tweaks_layout.json`.
 - 연산은 `pf_hooks.py`의 기호 표기(`'[!][or:]연산 인수…'`)와 `splice`·`add_script`·`simple_trigger`·`mission_trigger` 훅을 다시 쓴다. 다른 점은 **출발 모듈이 pandol이 아니라 대상(Complete) 자신**이라는 것이다(새 코드를 직접 쓰기 때문).
 - `-NoTweaks` 스위치로 11단계를 끈다. 선택 목록이 비면 항등(출력 = 입력).
-- 11단계가 바꾸는 txt는 9·10단계와 같이 **오버레이에 넣지 않는다**. Complete에서 직접 고치지 않고 생성기를 고친 뒤 다시 빌드한다(`HANDOFF.md` 2절 4).
+- 11단계가 바꾸는 txt는 9·10단계와 같이 **오버레이에 넣지 않는다**. Complete에서 직접 고치지 않고 생성기를 고친 뒤 다시 빌드한다(`HANDOFF.md` 2절).
 
 ### 3-2. 계층
 
@@ -192,7 +192,7 @@ Nov 24, 2026 · @claude
 
 - 실제 파일을 해석하기 전에 script·menu·slot·trigger ID를 추측하지 않는다. 미확인은 `UNVERIFIED`로 두고 코드에서 참조하지 않는다.
 - 새 레코드(변수·스크립트·트리거·Presentation)는 **각 목록 끝에만** 붙인다. ID가 위치 기반이다.
-- Complete의 txt를 직접 고치지 않는다. 생성기를 고친 뒤 `-Dst build\<폴더>`로 빌드 → `overlay.py compare` → 백업(`backup\ptw_<단계>_<날짜>`) → 바뀐 파일만 복사 → 다시 compare(`HANDOFF.md` 2절 5).
+- Complete의 txt를 직접 고치지 않는다. 생성기를 고친 뒤 `-Dst build\<폴더>`로 빌드 → `overlay.py compare` → 백업(`backup\ptw_<단계>_<날짜>`) → 바뀐 파일만 복사 → 다시 compare(`HANDOFF.md` 2절).
 - 새 모듈 폴더를 만들지 않는다.
 - 게임 파일을 바꾸기 전 게임이 꺼져 있는지 확인한다.
 - 시험 세이브는 `sg01`만. 게임 내 확인은 에이전트가 직접 조작한다.

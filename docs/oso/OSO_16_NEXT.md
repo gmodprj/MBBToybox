@@ -33,7 +33,7 @@ P0~P21이 끝난 2026-11-29 기준으로 남은 일을 모은 문서다(그 뒤 
 | C3 | 새 기능 | 계획서 밖이므로 뜻과 범위를 먼저 정한다(`OSO_DECISIONS.md` A141부터(A125~A128은 `OSO_19`, A129는 `OSO_20`, A130은 `OSO_21`, A131은 `OSO_22`, A132~A139는 `OSO_23`, A140은 최종 검수)) |
 | C4 | 정리 | 지난 단계의 `build\oso_*` 중간 폴더(지울지 사용자 확인. `ptw42_txt`·`ptw42_base_txt`·`ptw42_tweaks`·`oso_p20_txt`·`oso_p19_txt`·`oso_p18_txt`·`oso_p17_txt`·`p17_base_txt`·`tweaks_build`는 남김), 시험 세이브 `oso17`(게임에서 지움) |
 
-OSO 밖의 남은 일은 `HANDOFF.md` 5절 표(`docs/ptw-build-time-plan.md`는 2026-11-29 완료).
+OSO 밖의 남은 일은 `HANDOFF.md` 7절(남은 일. 2026-12-03까지의 옛 판에서는 5절 표)(`docs/ptw-build-time-plan.md`는 2026-11-29 완료).
 
 ## 4. 게임에서 아직 못 본 것
 
