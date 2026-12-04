@@ -18,6 +18,7 @@ HEAL_INIT_SLOT = 88                    # 일괄 보충 임시칸 초기화 표�
 
 HEAL_MAX = next(hi for k, _, _, hi, _ in OPTS if k == 'heal')
 AMBER = 0x9A4800
+THIN_MUTED = 0x2B1D12                  # 가는 선 아이콘(모래시계)의 흐린 색: 선이 가늘어 O.MUTED로는 면이 채워진 왕관·해골보다 훨씬 옅게 보인다. 한 단계 짙은 갈색(oso_ui.INK_CARD의 색 값). 최종 검수 DSN-34
 DEAD, WAIT, ACTIVE, PRISON, IDLE, NOLORD = range(6)
 
 NAMES_ = ['중립', '국가', '국가 위기', '쇠퇴', '멸망']
@@ -359,7 +360,7 @@ def _detail_icons(K):
                  'store_mul :l22 :l20 70', 'store_sub :l22 406 :l22',
                  *DS.tri([f'eq :l21 {PRISON}', *ic('prisoner', 68, ':l22', 22, AMBER)],
                          [f'eq :l21 {DEAD}', *ic('skull', 68, ':l22', 22, O.MUTED)],
-                         [f'eq :l21 {WAIT}', *ic('hourglass', 68, ':l22', 22, O.MUTED)],
+                         [f'eq :l21 {WAIT}', *ic('hourglass', 68, ':l22', 22, THIN_MUTED)],
                          [f'eq :l21 {ACTIVE}', *ic('knight', 68, ':l22', 22, O.GREEN)],
                          [*ic('knight', 68, ':l22', 22, O.MUTED)])),
         *DS.loop(':l20', 0, 4,
@@ -368,7 +369,7 @@ def _detail_icons(K):
                  'store_mul :l22 :l20 54', 'store_sub :l22 406 :l22',
                  *DS.tri([f'eq :l21 {PRISON}', *ic('prisoner', 514, ':l22', 22, AMBER)],
                          [f'eq :l21 {ACTIVE}', *ic('lord', 514, ':l22', 22, O.GREEN)],
-                         [f'eq :l21 {IDLE}', *ic('hourglass', 514, ':l22', 22, O.MUTED)],
+                         [f'eq :l21 {IDLE}', *ic('hourglass', 514, ':l22', 22, THIN_MUTED)],
                          [*ic('lord', 514, ':l22', 22, O.MUTED)])),
         *O.card(mesh, place, 380, 88, 570, 108),
         *ic('reinforce', 396, 156, 22, O.INK),
