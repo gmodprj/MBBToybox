@@ -223,6 +223,15 @@ def screen_tests(out, files):
     check(any(t.startswith('다른 기사단(') for t in tx), '다른 기사단 안내')
     check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}')
     check(all(TO.text_width(t) < 880 for t in tx), f'폭 {[t for t in tx if TO.text_width(t) >= 880]}')
+    # 수정 지시서 3 DSN-31(추가 작업 C): 채워진 파일 줄도 빈 줄과 같은 글자 크기로 그린다(줄이지 않는다). 가장 긴 경우(날짜 4자리, 가장 긴 기사단 이름, 아이템 4자리, 병력 5자리,
+    # 자금 10자리)도 줄 안쪽 폭(줄 900, 위 검사와 같은 880)에 든다. 기사단 이름은 한국어 번역에서 가장 긴 것(한글 9자 + 빈칸 2)
+    fsz = {t[:5]: vm.ovsize.get(k) for k, (kind, t, _) in vm.overlays.items() if kind == 'create_text_overlay' and t and TO.re.match(r'파일 \d: ', t)}
+    filled = [k for k, (kind, t, _) in vm.overlays.items() if t and TO.re.match(r'파일 \d: \d+일, ', t)]
+    check(len(fsz) == EI.EI_FILES and filled and '파일 3: (빈 자리)' in tx and len(set(fsz.values())) == 1, f'DSN-31 파일 줄의 글자 크기가 같다(채워진 줄 {len(filled)}개) {fsz}')
+    long_ = TO.oso_strings(out)['ei_f_ok']
+    for a_, b_ in (('{reg1}', '3'), ('{reg2}', '9999'), ('{s1}', '광휘의 십자가 기사단'), ('{reg3}', '9999'), ('{reg4}', '99999'), ('{reg5}', '9999999999')):
+        long_ = long_.replace(a_, b_)
+    check('{' not in long_ and TO.text_width(long_) < 880, f'DSN-31 가장 긴 파일 줄의 폭 {TO.text_width(long_)}: {long_}')
     bx = {ov(10 + k): vm.ovpos[ov(10 + k)] for k in range(4)}
     labels = [(t, vm.ovpos[k]) for k, (kind, t, _) in vm.overlays.items() if t in [v for _, v in EI.CATS_EI]]
     check(len(labels) == 4 and all(lx > bx[ov(10 + k)][0] + 20 and lx - bx[ov(10 + k)][0] < 50 for k, (_, (lx, _)) in enumerate(labels)), f'체크박스와 이름 {bx} {labels}')

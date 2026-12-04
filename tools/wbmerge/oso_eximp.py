@@ -341,7 +341,7 @@ def ei_presentation(mesh, text, place):
                'str_clear 1', 'try_begin', 'gt :l34 0', 'store_faction_of_troop :l35 :l34', 'str_store_faction_name 1 :l35', 'end_try',
                f'troop_get_slot reg3 {S2} {hslot(n, "items")}', f'troop_get_slot reg4 {S2} {hslot(n, "men")}',
                f'troop_get_slot reg5 {S2} {hslot(n, "f1")}', f'troop_get_slot :l36 {S2} {hslot(n, "f2")}', 'val_add reg5 :l36', f'assign reg1 {n}',
-               *row('ei_f_ok', 'l', y, n - 1, sel), *size(920),
+               *row('ei_f_ok', 'l', y, n - 1, sel),      # DSN-31(추가 작업 C): 빈 줄과 같은 글자 크기(가장 긴 경우도 줄 안에 든다. 시험이 폭을 본다)
                ELSE, 'eq :l33 2', *row('ei_f_bad', 'l', y, n - 1, sel), ELSE, 'eq :l33 3', *row('ei_f_new', 'l', y, n - 1, sel),
                ELSE, *row('ei_f_none', 'l', y, n - 1, sel), 'end_try']
     ld += [*text('ei_cats', 70, 400)]
