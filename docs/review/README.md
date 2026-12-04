@@ -24,7 +24,7 @@ Dec 01, 2026 · @claude
 | `tools/pctf/core_patch.py` 하나 | `core_patch.py`(조립) + `pctf_const`·`pctf_ui`·`pctf_scripts`·`pctf_screens` | 출력 txt 바이트 동일 |
 | `tools/wbmerge/oso_patch.py` 하나 | `oso_patch.py`(조립·본부·설정) + `oso_const`·`oso_ui`·`oso_scripts`·`oso_screens` | 같음 |
 | `omcs_probe5~12`의 같은 코드 | `omcs_probe_kit.py` | 같음 |
-| 단계를 손으로 이어 실행 | `chain.py <새 폴더> [--compare <txt 폴더>]` | 8b~18단계와 시험 입력(`base15`·`base16`)을 약 1분에 생성 |
+| 단계를 손으로 이어 실행 | `chain.py <새 폴더> [--compare <txt 폴더>]` | 8b~18단계와 시험 입력(`base14`·`base15`·`base16`·`base17`. 재검수 때는 `base15`·`base16`뿐이었다)을 약 1분에 생성 |
 
 ## 3. 코드 검수 판정
 
@@ -123,9 +123,11 @@ rv7의 전체 시험은 16/40이었다. group·growth 24건은 시험이 도는 
 - `../oso/OSO_18_EXPORT_IMPORT.md`: 기사단 성채 내보내기/가져오기(2026-12-02)
 - `../dfes/DFES_05_RECHECK.md`: 중립 세력 국가화 재검수(2026-12-02)
 - `FIREARM_2026-12-02.md`: PCTF·OMCS 화기 숙련, PCTF 복제 능력치 수정, OMCS 지휘관 상세 숙련 표시(2026-12-02)
+- `../oso/OSO_19_ORDERS.md`: 기사단 확장(다른 기사단·귀족 신병·개인 기사단 지부·전투력 강화)(2026-12-02)
 - `../oso/OSO_20_ORDERS_RECHECK.md`: 기사단 확장 재검수, 화면 개선(Antigravity 리뷰 전문 `antigravity/review_od_ui.md`), 요새 치트, 설정 파일(2026-12-03)
 - `../oso/OSO_21_ORDER_QUEST_CHEAT.md`: 기사단 관계·기사단장 퀘스트 치트, OSO 전체 화면 리뷰(`antigravity/review_gq_ui.md`·`changes_gq_fix.md`), 목록 줄 어두운 바탕(`review_rows.md`·`changes_rows.md`)(2026-12-03)
 - `../oso/OSO_22_PATROL_BASE_PICK.md`: 순찰대 거점 고르기 화면과 군사 명령 목표 소유 필터(`antigravity/review_pick.md`·`changes_pick.md`)(2026-12-03)
+- `../oso/OSO_23_PRESETS.md`: 기사단 순찰대 10개와 순찰대·군대 프리셋(2026-12-03)
 
 ## 출처
 
