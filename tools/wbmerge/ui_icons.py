@@ -1,7 +1,9 @@
-"""PCTF·OSO·OMCS 화면 아이콘(2026-12-01, A124). 그림 4장(icons/sheet1~4.jpg, 4x4, Antigravity CLI로 새로 그린 것)을 아틀라스로 만든다.
+"""PCTF·OSO·OMCS 화면 아이콘(2026-12-01, A124). 그림(icons/sheet*.jpg, 한 장에 4x4, Antigravity CLI로 새로 그린 것)을 아틀라스로 만든다.
+묶음 둘: ic_ui 64개(sheet1~4.jpg, 8x8 아틀라스), ic_od 12개(sheet6.jpg, 4x4 아틀라스). sheet5.jpg는 DFES(dfes_patch.py)가 ic_dfes로 쓴다.
 
 사용: py -I -X utf8 ui_icons.py <모듈 폴더> <출력 폴더>
-출력: meshes.txt(끝에 mesh_ic_* 64개, 이미 있으면 그대로), Resource/ic_ui.brf, Textures/ic_ui.dds, module.ini(load_mod_resource 한 줄).
+출력: meshes.txt(끝에 mesh_ic_* 76개 = 64 + 12, 이미 있으면 그대로), Resource/ic_ui.brf·ic_od.brf, Textures/ic_ui.dds·ic_od.dds,
+      module.ini(load_mod_resource 두 줄: ic_ui, ic_od).
 메시 한 장 = 높이 100, 너비 70 단위(16:9에서 정사각으로 보임)를 크기 1000으로. 왼쪽 아래가 기준점. 먹갈색 한 색이고 overlay_set_color로 바꾼다."""
 import os
 import struct
@@ -18,7 +20,7 @@ NAMES = ['barracks', 'training', 'school', 'storage', 'stable', 'supply', 'admin
          'follow', 'move', 'compass', 'defend', 'attack', 'ladder', 'join', 'home', 'idle', 'reinforce', 'retreat', 'auto', 'cancel', 'add', 'remove', 'leader',
          'rally', 'edit', 'rename', 'active', 'copy', 'reset', 'clear', 'link', 'unlink', 'root', 'stats', 'preview', 'checklist', 'save', 'load', 'loyal']
 NAMES_OD = ['cko', 'improve', 'gender', 'noble', 'switch_order', 'cheat',
-            'grandmaster', 'quest', 'quest_step', 'relation', 'rebuild', 'export_castle']      # OSO_20(sheet6.jpg) + OSO_21(sheet7.jpg)
+            'grandmaster', 'quest', 'quest_step', 'relation', 'rebuild', 'export_castle']      # OSO_20·OSO_21. 12개 모두 sheet6.jpg에서 나온다(sheet7.jpg는 없다)
 CELL, COLS, ROWS = 128, 8, 8
 W, H = 70, 100
 TEX, MAT, INK = 'ic_ui', 'ic_ui', (42, 26, 14)

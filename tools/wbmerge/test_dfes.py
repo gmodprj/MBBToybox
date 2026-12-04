@@ -10,7 +10,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'rv11', 'module')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'ps3', 'base17')      # 17단계 뒤(체인 출력의 base17)
 sys.argv = sys.argv[:1]
 import test_oso as TO  # noqa: E402
 import omcs_vm as XT  # noqa: E402

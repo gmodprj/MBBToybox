@@ -1,6 +1,6 @@
 """OSO_19 기사단 확장 시험(oso_orders.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py [입력 모듈(기본 build\\fa4\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py [입력 모듈(기본 build\\ps3\\base15)]
 
 1. 다른 기사단(A125): 목록(내 도시·성의 지부만, 개인 기사단은 지부 시설이 있을 때), 고르기(reg1~5), 못 고르면 소속으로, 바꾸기 순환,
    모집 계산·실행·변환·하사관이 고른 기사단을 따름.
@@ -25,7 +25,7 @@ import oso_orders as OD  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fa4', 'base15')
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'ps3', 'base15')
 fails = []
 STUBS = {'change_player_relation_with_faction', 'change_rank_points_with_order', 'copy_complete_troop', 'select_cko_gender', 'enter_court',
          'find_item_to_upgrade', 'get_item_upgrade_cost_and_time'}
