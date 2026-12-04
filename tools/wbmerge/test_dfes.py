@@ -18,7 +18,7 @@ import dfes_patch as P  # noqa: E402
 import dfes_ranges as R  # noqa: E402
 import dfes_data as D  # noqa: E402
 import dfes_ui as U  # noqa: E402
-from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT  # noqa: E402
+from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens, TAG_SHIFT  # noqa: E402
 from port_items import PortError, OPC  # noqa: E402
 
 bad, quiet = [], [False]
@@ -1678,6 +1678,18 @@ def files(src, out):
     check(int(T1[i].split()[4]) & 0x10, '가신은 영웅')
 
 
+def wrap_guard(tmp):
+    """수정 지시서 5 OMCS-C06: :l90~을 쓰는 DFES의 감싸는 훅 네 곳은 원본(앞 단계가 고친 것 포함)이 :l90 이상을 쓰면 멈춘다. 지금 입력은 main의 빌드가 통과한다."""
+    w = os.path.join(tmp, 'w'); shutil.copytree(SRC, w); f = os.path.join(w, 'scripts.txt'); L0 = read_lines(f)
+    for k, n in enumerate(('add_notification_menu', 'set_player_relation_with_faction', 'npc_decision_checklist_evaluate_enemy_center_for_attack', 'npc_decision_checklist_peace_or_war')):
+        L = list(L0); i = next(j for j, x in enumerate(L) if x.split() == [n, '-1']) + 1; ops, _ = parse_block(L[i].split(), 0)
+        L[i] = ' ' + ' '.join(block_tokens(ops + [[OPC['assign'], [(17 << TAG_SHIFT) | 90, 0]]])) + ' '; write_lines(f, L)
+        try:
+            P.build(w, os.path.join(tmp, f'w{k}')); check(False, f'OMCS-C06: {n}이 :l90을 쓰는 가짜 입력인데 감쌌다')
+        except PortError as e:
+            check('겹친다' in str(e) and n in str(e), f'OMCS-C06: {n} 다른 까닭으로 멈춤: {e}')
+
+
 MUT = ['dfes_alive', 'dfes_terr', 'dfes_of_party', 'dfes_hero_party', 'dfes_appoint', 'dfes_dismiss', 'dfes_king', 'dfes_found', 'dfes_fall', 'dfes_extinct', 'dfes_sweep', 'dfes_keep', 'dfes_step', 'dfes_villages', 'dfes_strong', 'dfes_aim', 'dfes_drive', 'dfes_capture', 'dfes_spawn_ok', 'dfes_dead', 'dfes_marshal', 'dfes_appear_one', 'dfes_notice', 'dfes_of_fac', 'dfes_safe', 'dfes_spare', 'dfes_army', 'dfes_odds', 'dfes_order', 'dfes_assault', 'dfes_nopeace', 'dfes_declare', 'dfes_mend', 'dfes_heal_all', 'dfes_size_of', 'dfes_keep_men',
        'dfes_cell', 'dfes_census', 'dfes_fate', 'dfes_wars', 'dfes_goal']
 
@@ -1731,6 +1743,7 @@ def main():
                 check(False, '거부해야 하는 입력')
             except PortError:
                 pass
+        wrap_guard(tmp)
         r = len(bad)
         print('기능 시험', '통과' if not r else f'실패 {r}건')
         if not r and not os.environ.get("NOMUT"):

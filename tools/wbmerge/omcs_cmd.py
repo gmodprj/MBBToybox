@@ -99,6 +99,11 @@ def scripts(src, N):
                          'try_begin', 'eq :l2 -1', 'assign :l2 :l3', 'end_try', 'assign reg0 :l2', 'assign reg1 :l4']
     # 후보의 이름·얼굴 뽑기 <1 이름, 2 얼굴, 3 둘 다>. 빈 자리에만 손댄다
     used = [f'try_for_range :l20 0 {C.N_CMD}', *addr(':l21', ':l20', C.CB, C.CW), *fget(':l22', S1, ':l21', C.C_STATE), 'gt :l22 0', *fget(':l22', S1, ':l21', C_NAME), 'eq :l22 :l8', 'assign :l9 1', 'end_try']
+    # 40번 뽑아 못 찾았을 때(수정 지시서 5 OMCS-C03): 그 문화의 이름표를 처음부터 차례로 훑는다. scan(0) 자기 성별, scan(1) 다른 성별. 난수를 쓰지 않는다.
+    # 두 이름표가 모두 쓰였으면 omcs_rc_name은 40번째에 뽑은(겹치는) 이름 그대로다. :l16~:l18은 이 스크립트에서 여기만 쓴다
+    span = lambda female: (60, 60 + len(NM.FEMALE['west'])) if female else (0, len(NM.MALE['west']))  # noqa: E731
+    scan = lambda other: ['try_begin', 'eq :l10 0', 'assign :l16 %d' % span(other)[0], 'assign :l17 %d' % span(other)[1], 'try_begin', 'eq omcs_rc_sex 1', 'assign :l16 %d' % span(not other)[0], 'assign :l17 %d' % span(not other)[1], 'end_try',  # noqa: E731
+                          'store_mul :l11 :l5 100', 'try_for_range :l18 :l16 :l17', 'eq :l10 0', 'store_add :l8 :l11 :l18', 'assign :l9 0', *used, 'eq :l9 0', 'assign omcs_rc_name :l8', 'assign :l10 1', 'end_try', 'end_try']
     B['omcs_rc_roll'] = [
         'store_script_param_1 :l0', 'try_begin', 'ge omcs_rc_slot 0', *cmdof('omcs_rc_slot', ':l1', ':l2'), *fget(':l3', S1, ':l2', C.C_STATE), 'eq :l3 0',
         'call_script oso_validate 0', 'call_script omcs_order reg1', 'assign :l4 reg0', 'assign :l5 0', 'assign :l6 0',
@@ -106,6 +111,7 @@ def scripts(src, N):
         'try_begin', '!eq :l0 2', 'assign :l10 0',
         'try_for_range :l7 0 40', 'eq :l10 0', 'store_random_in_range :l8 0 %d' % len(NM.MALE['west']), 'try_begin', 'eq omcs_rc_sex 1', 'store_random_in_range :l8 60 %d' % (60 + len(NM.FEMALE['west'])), 'end_try',
         'store_mul :l11 :l5 100', 'val_add :l8 :l11', 'assign :l9 0', *used, 'assign omcs_rc_name :l8', 'try_begin', 'eq :l9 0', 'assign :l10 1', 'end_try', 'end_try',
+        *scan(0), *scan(1),
         'call_script omcs_given omcs_rc_name', 'call_script omcs_order reg1', 'str_store_string 6 qstr_omcs_name_fmt', 'troop_set_name :l1 6', 'troop_set_plural_name :l1 6', 'end_try',
         'try_begin', '!eq :l0 1', 'store_random_in_range :l12 0 20', 'val_add :l12 :l6', 'store_add :l13 trp_knight_1_1 :l12', 'try_begin', 'eq omcs_rc_sex 1', 'store_add :l13 trp_kingdom_1_lady_1 :l12', 'end_try',
         'troop_set_type :l1 omcs_rc_sex', 'str_store_troop_face_keys 6 :l13',

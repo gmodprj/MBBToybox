@@ -288,6 +288,22 @@ def ui_tests(out):
     check('osoconfig' not in vm.files, 'OSO 설정 파일을 건드리지 않음')
 
 
+def cfg_page_tests():
+    """수정 지시서 5 OMCS-C05: 수치 설정의 쪽이 쪽 제목 표를 넘으면 멈춘다(넘는 쪽은 OSO 시설 이름이 제목으로 나온다)."""
+    P_ = P.P_; f = getattr(U, 'check_cfg_pages', None); check(f is not None, 'OMCS-C05: omcs_ui.check_cfg_pages가 없다')
+    pages = sorted({x[5] for x in P_}); check(len(P_) == 118 and pages == list(range(10)), f'OMCS-C05 준비: 매개변수 {len(P_)}개, 쪽 {pages}')
+    if f:
+        check(f(P_) == 10 == len(U.CFG_TITLES), f'OMCS-C05: 지금 표는 10쪽이고 통과해야 한다 {f(P_)}')
+        check(f(P_ + [('fake_x', 0, 0, 1, '가짜', 9)]) == 10, 'OMCS-C05: 마지막 쪽에 줄이 느는 것은 통과')
+    for nm, call in (('검사 함수', lambda q: f(q)), ('화면 생성', lambda q: U.presentations(q, None, None))):
+        try:
+            call(P_ + [('fake_x', 0, 0, 1, '가짜', 10)]); check(False, f'OMCS-C05: 한 쪽이 더 생긴 가짜 표인데 멈추지 않음({nm})')
+        except PortError as e:
+            check('쪽' in str(e), f'OMCS-C05: 다른 까닭으로 멈춤({nm}) {e}')
+        except Exception as e:  # noqa: BLE001
+            check(False, f'OMCS-C05: 한 쪽이 더 생긴 가짜 표에서 PortError가 아닌 것으로 끝남({nm}) {type(e).__name__}')
+
+
 def identity_tests(base, out):
     A, B = (TO.blocks(x) for x in (base, out))
     hooks = {('scripts', n, 1) for n in ('game_start', 'wse_savegame_loaded', 'oso_daily', 'oso_open_omcs', 'oso_set_ext_w', 'oso_set_ext_r', 'oso_ei_ext', 'oso_ps_ext', 'oso_settle', 'game_event_party_encounter', 'let_nearby_parties_join_current_battle', 'agent_troop_get_banner_mesh', *OL.HOOKS, *OX.HOOKS)} | {('menus', m, 1) for m in (O.MENU, *OX.MENUS)} | {('presentations', O.SETTINGS, 1), ('presentations', O.SETTINGS, 3), ('presentations', O.CHEAT, 1), ('presentations', O.CHEAT, 3)}
@@ -327,7 +343,7 @@ def main():
     base, out = os.path.join(tmp, 'base'), os.path.join(tmp, 'out')
     print('[1] 항등'); P.build(SRC, base, lay and dict(base=lay['base'], vars=lay['vars'][:1]), features=False); P.build(SRC, out, lay); identity_tests(base, out)
     print('[2] 기반'); core_tests(out)
-    print('[2] 화면'); ui_tests(out)
+    print('[2] 화면'); ui_tests(out); cfg_page_tests()
     print('[3] 변이'); quiet[0] = True; n0 = len(bad); keep = {k: list(v) for k, v in P.BODIES.items()}
     muts = [('omcs_validate', 'assign :l10 1', 'assign :l10 0'), ('omcs_validate', 'call_script omcs_center_back :l1', 'assign :l99 0'), ('omcs_validate', 'call_script omcs_party_home :l1', 'assign :l99 0'),
             ('omcs_validate', 'call_script omcs_order_clear :l1', 'assign :l99 0'), ('omcs_validate', 'party_get_battle_opponent :l3 :l1', 'assign :l3 -1'), ('omcs_validate', 'troop_slot_ge :l2 8 0', 'eq 0 1'),

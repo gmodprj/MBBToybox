@@ -292,9 +292,22 @@ def ui_tests(out):
         vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; t = load(U.CONFIG); check(f'{name} ({pg + 1}/10쪽)' in t and all(p[4] in t for p in W.PARAMS if p[5] == pg), f'설정 {pg} {t[:6]}')
 
 
-# 다른 조건이 같은 결과를 내는 것
-EQ = {('omcs_bt_end', 12), ('omcs_bt_end', 23), ('omcs_bt_round', 17), ('omcs_bt_round', 28), ('omcs_bt_round', 48), ('omcs_bt_see', 8), ('omcs_bt_see', 19), ('omcs_bt_see', 32), ('omcs_bt_settle', 30), ('omcs_bt_tick', 5), ('omcs_dn_check', 16), ('omcs_exp', 98), ('omcs_exp', 108), ('omcs_loyal', 8), ('omcs_pb_end', 8), ('omcs_pb_end', 15), ('omcs_pb_end', 20), ('omcs_pb_end', 32), ('omcs_rk_check', 13), ('omcs_rk_cond', 27),
-      *[('omcs_rk_cond', i) for i in (33, 58, 83, 108)], ('omcs_rk_down', 12), ('omcs_rk_down', 14), ('omcs_rk_down', 26), *[('omcs_rk_stats', i) for i in (5, 9, *range(104 + 5 * (M.N_PROF - 6), 153 + 5 * (M.N_PROF - 6), 6))], ('omcs_bt_round', 47)}
+# 다른 조건이 같은 결과를 내는 것. (스크립트, 연산 글자). 같은 글자가 그 스크립트에 여러 번 나오면 (스크립트, 연산 글자, 몇 번째(0부터))로 적는다(수정 지시서 5 OMCS-C07)
+EQ = {('omcs_bt_end', 'gt :l22 0'), ('omcs_bt_end', 'ge :l23 0'), ('omcs_bt_round', 'gt :l22 0'), ('omcs_bt_round', 'ge :l23 0'), ('omcs_bt_round', 'val_min :l25 :l27'), ('omcs_bt_round', 'val_max :l27 1'),
+      ('omcs_bt_see', 'gt :l22 0'), ('omcs_bt_see', 'ge :l23 0'), ('omcs_bt_see', 'gt omcs_bt_on 0'), ('omcs_bt_settle', 'val_max :l5 0'), ('omcs_bt_tick', 'eq :l2 1'), ('omcs_dn_check', 'gt :l4 0'),
+      ('omcs_exp', '!ge :l24 10', 1), ('omcs_exp', 'val_sub :l9 1', 4), ('omcs_loyal', 'eq :l1 0'), ('omcs_pb_end', 'gt g_enemy_party 0'), ('omcs_pb_end', 'val_max :l3 0'), ('omcs_pb_end', 'gt g_ally_party 0', 0), ('omcs_pb_end', 'gt :l22 0'),
+      ('omcs_rk_check', 'eq :l5 0'), ('omcs_rk_cond', 'eq :l1 4', 0), *[('omcs_rk_cond', 'eq :l1 0', n) for n in (1, 2, 3, 4)], ('omcs_rk_down', 'eq :l5 1'), ('omcs_rk_down', 'gt :l3 0'), ('omcs_rk_down', 'ge :l8 0'),
+      ('omcs_rk_stats', 'eq :l1 0'), ('omcs_rk_stats', 'eq :l1 1'), *[('omcs_rk_stats', 'val_min :l7 10', n) for n in range(5, 14)]}      # val_min :l7 10의 앞 5개(숙련도 뒤의 것)는 변이 대상이다
+
+
+def eq_index(full):
+    """EQ가 가리키는 (스크립트, 연산 순번)들. 글자가 없거나, 몇 번째인지 적지 않았는데 여러 번 나오거나, 적었는데 한 번뿐이면 멈춘다."""
+    out = set()
+    for k, op, *nth in EQ:
+        at = [i for i, x in enumerate(full[k]) if x == op]
+        assert (len(at) > 1 and nth[0] < len(at)) if nth else len(at) == 1, (k, op, nth, at)
+        out.add((k, at[nth[0] if nth else 0]))
+    return out
 
 
 def main():
@@ -305,7 +318,7 @@ def main():
     parts = [loyal_tests, battle_tests, player_tests, rank_tests, heal_tests, up_msg_tests]
     for k, (n, f) in enumerate(zip(('충성도', '자동 전투', '플레이어 전투와 경험', '승급과 강등', '부상 회복', '능력 상승 알림'), parts), 1):
         print(f'[{k}] {n}'); f(vmof(out))
-    print('[7] 화면'); ui_tests(out); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = W.scripts(TC.SRC, ids); n = 0; jobs = []
+    print('[7] 화면'); ui_tests(out); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = W.scripts(TC.SRC, ids); n = 0; jobs = []; EQI = eq_index(full); rk0 = ('omcs_rk_stats', full['omcs_rk_stats'].index('eq :l1 0'))
     where = {'omcs_loyal': 0, 'omcs_gw_act': 0, 'omcs_gw_gear': 0, 'omcs_bt_see': 1, 'omcs_bt_round': 1, 'omcs_bt_settle': 1, 'omcs_bt_end': 1, 'omcs_gw_siege': 1, 'omcs_bt_tick': 1, 'omcs_pb_start': 2, 'omcs_pb_end': 2, 'omcs_exp': 2, 'omcs_rk_cond': 3, 'omcs_rk_check': 3, 'omcs_rk_stats': 3, 'omcs_rk_up': 3, 'omcs_dn_check': 3, 'omcs_rk_down': 3, 'omcs_gw_daily': 3, 'omcs_heal': 4}
     for k, part in where.items():
         for i, op in enumerate(full[k]):
@@ -314,7 +327,7 @@ def main():
                 alts = ['eq 0 0', 'eq 0 1']
             elif h in ('troop_set_health', 'display_message', 'troop_set_slot', 'party_set_slot', 'val_max', 'val_min', 'val_clamp', 'troop_set_skill', 'troop_set_attribute', 'troop_set_proficiency') or (h == 'val_add' and op.split()[2] not in ('100', '116')) or (h == 'val_sub') or (h == 'assign' and op.split()[1].startswith('omcs_')) or op.startswith(('call_script omcs_loyal', 'call_script omcs_bt_settle', 'call_script omcs_exp', 'call_script omcs_gw_', 'call_script omcs_rk_', 'call_script omcs_move')):
                 alts = ['assign :l99 0']
-            jobs += [(k, full[k][:i] + [b] + full[k][i + 1:], f'{k} {i} [{full[k][i - 1]}] {op} → {b}', part) for b in alts if not ((k, i) in EQ and (b != 'eq 0 1' or (k, i) == ('omcs_rk_stats', 5)))]
+            jobs += [(k, full[k][:i] + [b] + full[k][i + 1:], f'{k} {i} [{full[k][i - 1]}] {op} → {b}', part) for b in alts if not ((k, i) in EQI and (b != 'eq 0 1' or (k, i) == rk0))]
     step, off = (int(x) for x in os.environ.get('MUT_STEP', '1,0').split(',')); name = os.environ.get('MUT_NAME', ''); jobs = [x for x in jobs if name in x[2]]
     if os.environ.get('MUT_PART') == '-1':
         jobs = []

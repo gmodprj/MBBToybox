@@ -3,6 +3,7 @@ import os
 
 from wbfmt import read_lines, parse_block, block_tokens, TAG_SHIFT
 from port_items import PortError
+from pf_hooks import wrap_locals
 import dfes_ranges as DR
 import dfes_data as D
 
@@ -17,6 +18,8 @@ def hook_scripts(L, asm, sym_):
         ops, _ = parse_block(L[at(n)].split(), 0)
         L[at(n)] = ' ' + ' '.join(block_tokens(fn(ops))) + ' '
     tail = lambda *x: lambda ops: ops + asm(list(x), 'hook')  # noqa: E731
+    # :l90~을 쓰는 훅은 wrap으로 끼운다: 원본(앞 단계가 고친 것 포함)이 :l90 이상을 쓰면 멈춘다(수정 지시서 5 OMCS-C06)
+    wrap = lambda n, fn: hook(n, lambda ops: (wrap_locals(f'DFES 훅 {n}', ops), fn(ops))[1])  # noqa: E731
     for n in ('game_start', 'wse_savegame_loaded'):
         hook(n, tail('call_script dfes_load'))
     hook('unique_hero_can_spawn', tail('call_script dfes_spawn_ok :l0'))
@@ -27,9 +30,9 @@ def hook_scripts(L, asm, sym_):
             raise PortError('add_notification_menu 머리')
         p = [asm([f'store_script_param :l{90 + i} {i + 1}'], 'notice')[0] for i in range(3)]
         return p + asm(['call_script dfes_notice :l90 :l91 :l92'], 'notice') + ops[:2] + asm(['eq dfes_mute 0'], 'notice') + ops[2:]
-    hook('add_notification_menu', notice)
+    wrap('add_notification_menu', notice)
     # 관계를 '맞추는' 원본 스크립트에는 Pendor Tweaks의 변화 배율을 곱하지 않는다(목표값을 넘는다)
-    hook('set_player_relation_with_faction', lambda ops: asm(['assign :l90 ptw_relation_pct', 'assign ptw_relation_pct 0'], 'rel') + ops + asm(['assign ptw_relation_pct :l90'], 'rel'))
+    wrap('set_player_relation_with_faction', lambda ops: asm(['assign :l90 ptw_relation_pct', 'assign ptw_relation_pct 0'], 'rel') + ops + asm(['assign ptw_relation_pct :l90'], 'rel'))
     # 국가의 힘: 세력 AI 결정, 공격 대상 거르기, 강화 금지, 부대 크기
     def put_after(*anchor):
         def fn(ops, new):
@@ -40,9 +43,9 @@ def hook_scripts(L, asm, sym_):
             return ops[:i] + asm(new, 'power') + ops[i:]
         return fn
     hook('decide_faction_ai', lambda ops: put_after('call_script npc_decision_checklist_faction_ai_alt :l43', 'assign :l44 reg0', 'assign :l45 reg1')(ops, ['call_script dfes_order :l0 :l44 :l45', 'assign :l44 reg0', 'assign :l45 reg1']))
-    hook('npc_decision_checklist_evaluate_enemy_center_for_attack', tail('assign :l90 reg0', 'assign :l91 reg1', 'assign :l92 reg2', 'call_script dfes_safe :l1', 'try_begin', 'eq reg0 1', 'assign :l90 -1', 'end_try', 'assign reg0 :l90', 'assign reg1 :l91', 'assign reg2 :l92'))
+    wrap('npc_decision_checklist_evaluate_enemy_center_for_attack', tail('assign :l90 reg0', 'assign :l91 reg1', 'assign :l92 reg2', 'call_script dfes_safe :l1', 'try_begin', 'eq reg0 1', 'assign :l90 -1', 'end_try', 'assign reg0 :l90', 'assign reg1 :l91', 'assign reg2 :l92'))
     hold = 'str_s12s15_feels_that_reg4shehe_must_pursue_the_war_against_s16_for_a_little_while_longer_for_the_sake_of_honor'
-    hook('npc_decision_checklist_peace_or_war', tail('assign :l90 reg0', 'assign :l91 reg1', 'call_script dfes_nopeace :l0 :l1', 'try_begin', 'eq reg0 1', 'gt :l90 -1', 'assign :l90 -1', f'assign :l91 {hold}', f'str_store_string 14 {hold}', 'end_try', 'assign reg0 :l90', 'assign reg1 :l91'))
+    wrap('npc_decision_checklist_peace_or_war', tail('assign :l90 reg0', 'assign :l91 reg1', 'call_script dfes_nopeace :l0 :l1', 'try_begin', 'eq reg0 1', 'gt :l90 -1', 'assign :l90 -1', f'assign :l91 {hold}', f'str_store_string 14 {hold}', 'end_try', 'assign reg0 :l90', 'assign reg1 :l91'))
     hook('party_get_ideal_size', tail('call_script dfes_size_of :l0 reg0'))
     hook('hire_men_to_kingdom_hero_party', lambda ops: put_after('store_mul :l5 :l4 3', 'val_div :l5 2')(ops, ['call_script dfes_keep_men :l0 :l5', 'assign :l5 reg0']))
     hook('omcs_tick', lambda ops: asm(['call_script dfes_tick'], 'tick') + ops)

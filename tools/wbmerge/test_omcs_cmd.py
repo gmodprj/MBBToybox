@@ -115,6 +115,19 @@ def script_tests(out):
     for n in range(30):
         ok, i = hire(vm, w, 0); seen.add(w.c(i, M.C_NAME))
     check(len(seen) >= 29, f'이름 중복 {len(seen)}')
+    # 수정 지시서 5 OMCS-C03: 한 기사단(문화 하나: 남자 이름 40 + 여자 이름 16)에서 56명까지는 이름이 모두 다르다. 40번 뽑아 못 찾으면 이름표를 차례로 훑는다
+    w = world(vm); got = []
+    for n in range(60):
+        ok, i = hire(vm, w, n % 5); got.append(w.c(i, M.C_NAME))
+    check(len(set(got[:56])) == 56, f'OMCS-C03: 지휘관 56명의 이름이 모두 달라야 한다(다른 이름 {len(set(got[:56]))}개)')
+    check(len({x // 100 for x in got}) == 1 and set(got[:56]) == {x for x, _ in NM.NAMES if x // 100 == got[0] // 100}, 'OMCS-C03: 그 문화의 이름표(두 성별)를 다 쓴다')
+    check(len(set(got)) == 56 and all(x >= 0 for x in got), f'OMCS-C03: 이름표를 다 쓴 뒤(57번째부터)에만 겹치는 이름 {len(set(got))}')
+    # 처음 뽑기가 성공하면 결과와 난수 소비가 그대로: 이름 하나에 난수 한 번(여성은 두 번)
+    import random as _r
+    w = world(vm); vm.run('omcs_rc_open'); i = vm.g('omcs_rc_slot'); r = _r.Random(); r.setstate(vm.rng.getstate()); sex = vm.g('omcs_rc_sex'); x = r.randrange(0, 40)
+    if sex == 1:
+        x = r.randrange(60, 76)
+    vm.run('omcs_rc_roll', 1); check(vm.g('omcs_rc_name') % 100 == x and vm.rng.getstate() == r.getstate(), f'OMCS-C03: 처음 뽑기가 성공할 때의 이름·난수 소비가 달라짐 {vm.g("omcs_rc_name")} {x}')
     # ---- 다시 뽑기는 빈 자리만
     w = world(vm); vm.run('omcs_rc_open'); i = vm.g('omcs_rc_slot'); c = w.c0 + i; f0, n0 = vm.faces[c], vm.tnames[c]; vm.run('omcs_rc_roll', 1); check(vm.faces[c] == f0, '이름만'); n1 = vm.tnames[c]; vm.run('omcs_rc_roll', 2); check(vm.tnames[c] == n1 and vm.faces[c] != f0, '얼굴만')
     w.c(i, 0, 1); x = (vm.faces[c], vm.tnames[c]); vm.run('omcs_rc_roll', 3); check((vm.faces[c], vm.tnames[c]) == x, '활동 지휘관은 다시 뽑지 않음')
