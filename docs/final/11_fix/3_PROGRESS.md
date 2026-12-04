@@ -2,7 +2,7 @@
 
 Dec 04, 2026 · @claude
 
-수정 지시서를 하위 작업자에게 넘기고 이 세션이 다시 확인한 기록이다. 기준 빌드 `build\ps3`, 기준일 2026-12-04. 지시서 1(코드 결함 44건), 지시서 5(남긴 코드 지적 36건), 지시서 4(PCTF·상점·보석 주머니·pandol 기능·Pendor Tweaks·DFES 화면 16건), 지시서 3(OSO·OMCS 화면 39건 + 추가 작업 6건)은 재확인을 통과해 `docs/final-audit`에 병합했고, 지시서 2(문서 정정)가 남았다.
+수정 지시서를 하위 작업자에게 넘기고 이 세션이 다시 확인한 기록이다. 기준 빌드 `build\ps3`, 기준일 2026-12-04. 지시서 1(코드 결함 44건), 지시서 5(남긴 코드 지적 36건), 지시서 4(PCTF·상점·보석 주머니·pandol 기능·Pendor Tweaks·DFES 화면 16건), 지시서 3(OSO·OMCS 화면 39건 + 추가 작업 6건)은 지시서 2(문서 정정 99건)는 재확인을 통과해 `docs/final-audit`에 병합했다. 재확인 뒤에 남은 다섯 건은 지시서 6으로 진행한다.
 
 ## 1. 시간순 기록
 
@@ -16,6 +16,7 @@ Dec 04, 2026 · @claude
 | 2026-12-04 | `FIX_ORDER_5.md` 위임, 결과 수령(`FIX_REPORT_5.md`). 재확인에서 PF-N03 한 건을 더해 같은 작업자에게 되돌림, 다시 확인해 통과(3-2절), `docs/final-audit`에 `--no-ff` 병합(`3f1f118`) |
 | 2026-12-04 | `FIX_ORDER_4.md` 위임, 결과 수령(`FIX_REPORT_4.md`, 수정 15 + `NEEDS_CONTEXT` 1). 재확인에서 DSN-34의 명세를 바꾸고 병종 기본 이름 한 건을 더해 같은 작업자에게 되돌림, 다시 확인해 통과(3-3절), `docs/final-audit`에 `--no-ff` 병합(`df7b305`) |
 | 2026-12-04 | `FIX_ORDER_3.md` 위임, 결과 수령(`FIX_REPORT_3.md`, 수정 36 가운데 둘은 일부 `NEEDS_CONTEXT`, 전체 `NEEDS_CONTEXT` 2, 고치지 않음 1). 본 작업을 재확인한 뒤 네 `NEEDS_CONTEXT`의 명세를 정하고 문구 두 가지를 더해 같은 작업자에게 추가 작업(Task 3-A, A~F)으로 되돌림, 다시 확인해 통과(3-4절), `docs/final-audit`에 `--no-ff` 병합(`5300ea4`) |
+| 2026-12-05 | `FIX_ORDER_2.md` 위임, 결과 수령(`FIX_REPORT_2.md`, 수정 96, `NEEDS_CONTEXT` 1, 검수 세션 몫 2). 재확인 통과(3-5절), `docs/final-audit`에 `--no-ff` 병합(`ba0d904`). 남은 것 가운데 고칠 수 있는 다섯 건을 `FIX_ORDER_6.md`로 묶음 |
 
 ## 2. 재판정 (2026-12-04 사용자 지시)
 
@@ -178,7 +179,35 @@ Dec 04, 2026 · @claude
 
 ### 3-5. FIX_ORDER_2 (문서 정정)
 
-(대기)
+| 확인 | 방법 | 결과 |
+| --- | --- | --- |
+| 커밋 범위 | `git log a82ac99..fix/final-audit-2` | 커밋 15개(1~13절 13개 + 11절 보충 1 + 보고서 1). 바뀐 파일 73개: `docs/` 48(`docs/final/`은 `FIX_REPORT_2.md`뿐), `reports/` 4, `tools/` 20, 보고서 1. `HANDOFF.md`·`CLAUDE.md`·`games/`·루트 `README.md`·`docs/FEATURES.md`는 바뀌지 않음 |
+| 인접 저장소 | `E:\Toybox's\MB2B Toybox`의 `git branch`·`git log`·`git status` | 브랜치 `feat/m4e-hq-screen`과 커밋하지 않은 파일 13개는 그 저장소의 별도 세션 것. 수정 3 재확인 때와 같은 상태 |
+| `tools\` 변경 읽기 | `git diff a82ac99 fix/final-audit-2 -- tools`를 줄 단위로 읽음 | 시험 13개의 기본 입력 18곳 `ps3` → `fin5`, 생성기 5개(`build_complete.ps1`·`latefix.py`·`oso_sets.py`·`uis_patch.py`·`features.json`의 `note`)의 주석·문서 문자열, README 2개. 코드 줄 변경 없음 |
+| 빌드 불변 | 이 세션이 그 브랜치의 소스로 `build\finv5pre`를 새로 만듦(소스 트리 `6ecb534d`) | `build\fin4c`와 213개 파일 모두 동일 |
+| 시험 | 이 세션이 `build\finv5pre`의 단계 폴더를 인자로 `test_build_tools`·`test_latefix`·`test_ui_icons`·`test_oso_sets` 실행 | 모두 종료 코드 0. 작업자는 기본 입력을 바꾼 시험 13개를 `build\fin4c` 인자로 모두 통과시킴. 인자 없는 실행과 전체 시험은 최종 빌드 `build\fin5`에서 이 세션이 돌린다 |
+| 문서 내용 검토 | 읽기 전용 검토 에이전트(git 객체와 `build\fin4c`·코드로만 대조, 이 세션의 판단과 독립) | 문제 0건. 새로 적힌 수치 표본 42곳(변수·슬롯 번호, 레코드 수, 쪽 수, 좌표, 결정 번호)이 모두 빌드·코드와 일치. 지워진 줄 179개는 모두 갱신된 값으로 바뀐 것이고 지난 기록이 사라진 곳 없음. 깨진 표·글자 없음 |
+| 이 세션의 직접 대조 | `OSO_DECISIONS.md`(A140), `OSO_16_NEXT.md`, `docs/backup-rollback.md`의 diff를 읽음. `omcs_manifest.py`를 `build\finv5pre`에 돌려 `OMCS_16_MANIFEST.md`와 비교 | 결정 A140과 다음 결정 번호 A141이 맞음. 다시 만든 목록 문서가 커밋된 것과 같음(스크립트 197, 화면 24, 빠른 문자열 1,282, 바뀐 원본 블록 199) |
+
+판정: 통과. 항목별로는 수정 96(단위별 지적 66 + 한계 5 + 바뀐 결정과 동작 23 + 시험 기본 입력 1 + 인계 문서 절 번호 1), `NEEDS_CONTEXT` 1(PF-D09), 전부 검수 세션 몫 2(OSX-D04, OMCS-D08). 인계 문서 쪽이 섞인 지적 24건은 문서 쪽만 고쳤고 나머지는 새 `HANDOFF.md`를 쓸 때 반영한다(`FIX_REPORT_2.md` 3절).
+
+재확인에서 판정한 것:
+
+| 항목 | 내용 | 판정 |
+| --- | --- | --- |
+| PF-D09 | 작업자가 `NEEDS_CONTEXT`로 돌려보냄: 시작 주둔군 안내의 병종 이름 두 개는 게임에 나가는 글이라 고치면 체인 출력이 달라져 지시서 0절(출력 불변)과 부딪힌다 | 지시서가 게임 문구를 문서 지적에 섞은 것이 원인. `FIX_ORDER_6.md` 1절에 넣는다(`용병 석궁 명사수`·`용병 미늘창병`) |
+| 인계 문서 절 번호의 두 줄 | `docs/oso/OSO_PLAN.md` 27행, `docs/ptw-build-time-plan.md` 54행의 "HANDOFF 6절 방식"이 어느 절인지 가릴 수 없음 | 그 글은 옛 판 5-2-1절 끝에 있다. `FIX_ORDER_6.md` 2절에 넣는다 |
+| 지적 표 밖에서 작업자가 찾은 것 | `docs/oso/OSO_19_ORDERS.md` 51행의 "수치 설정 13쪽", `tools/wbmerge/oso_gmq.py` 217행 주석의 `x 0~380` | `FIX_ORDER_6.md` 2절에 넣는다 |
+| 야영 메뉴의 `인벤토리 정렬`(이 세션이 찾음) | 기능 정의 문서에 적을 문구를 `build\fin4c`와 대조하다 찾음. 수정 4에서 기능 이름만 바뀌고 메뉴 선택지의 글이 남았다 | `FIX_ORDER_6.md` 1절에 넣는다(DSN-41b) |
+| OSX-D09 | 권장은 알림 구역 표기를 `x 0~380`으로 통일이었지만 작업자는 `x 20~360`으로 통일 | 타당. 수정 3 뒤 시험이 보는 구역이 x 20~360이다 |
+| OSO-D14, OSX-D05, OMCS-D06, PTW-D07 | 지적 뒤 수정 1·5로 코드와 시험이 바뀌어 지적 문구가 아니라 지금 상태로 적음 | 타당 |
+| DOC-D20 | 근거 "백업 폴더 이름 전부가 뒤 형식"이 틀림(앞선 모드 설치 백업은 `B_…`·`C_…` 꼴). 작업자가 실제대로 적음. 범용 절차 문서 `docs/backup-rollback.md`에 이 저장소의 이력 문장이 들어감 | 이름 규칙은 그대로 두고, 이력 문장은 최종 문서 정리에서 `games/mount-blade-warband.md`로 옮긴다(이 세션) |
+| DFES-D04 | 변이 전수를 다시 돌려 810개 가운데 못 잡은 것 29개를 스크립트별로 적음. 옛 로그 폴더 `build\dfes_review`는 지우지 않음 | 타당. 폴더 삭제는 사용자 확인이 필요한 정리 후보로 둔다 |
+| 시험 공백 3건(작업자 보고) | DFES 변이 가운데 시험이 보지 않는 곳, 프리셋 순찰대 출동 뒤 구할 수 없게 된 병종의 보충, 치트 `oso_ch_rank`·`oso_ch_state`를 켠 동작 | 단위별 2-3절의 방침대로 `docs/FEATURES.md`의 확인 상태와 `HANDOFF.md`의 남은 일에 적는다 |
+| OSX-D02 | 가져오기로 개인 기사단 지부가 조건(명예·보석) 없이 생기는 동작을 문서에 적음. 의도인지는 정해지지 않음 | 동작은 그대로 두고 마지막 보고에서 사용자에게 묻는다 |
+| `docs/ui/03`·`04` | 설계 때의 버튼 라벨이 남아 있음(머리 주석과 한 곳만 고침) | 그대로 둠. 설계 때의 명세이고 지금 이름은 `docs/ui/08-implementation-tracking.md`의 최종 검수 절에 있다 |
+
+최종 빌드에서 다시 볼 것: 작업자는 수치를 `build\fin4c`에서 세고 문서에는 `build\fin5`로 적었다. `FIX_ORDER_6.md`가 바꾸는 것은 메뉴 문구 하나와 번역 한 줄이라 레코드 수·번호는 그대로여야 한다. `build\fin5`를 만든 뒤 변수 2,716, 채움 칸 53, 시험 54건, `OMCS_16_MANIFEST.md`를 다시 대조한다.
 
 ## 4. 미통과 원인
 
@@ -194,6 +223,8 @@ Dec 04, 2026 · @claude
 | 3 | DSN-31의 014 | 지시서 오류: 통과 조건을 채울 대상이 없었다 | 명세를 "채워진 줄의 글자 크기를 빈 줄과 같게"로 바꿈(커밋 `01f8909`) |
 | 3 | DSN-35의 032 | 지시서의 방법이 공통 줄 폭과 부딪힘 | 바탕만 넓히는 명세(커밋 `8a5dde3`) |
 | 3 | DSN-21f, DSN-39 | 본 작업의 문구 치환이 만든 낱말 겹침, OSO 쪽에 남은 같은 꼴의 표시 라벨 | 문구 4줄 수정(커밋 `21b5100`), `build\fin4c`로 다시 확인 |
+| 2 | PF-D09, 인계 문서 절 번호의 두 줄 | 지시서가 게임에 나가는 글을 문서 지적에 섞음(출력 불변 규칙과 부딪힘), 옛 인계 문서의 절을 지시서가 정하지 않음 | `FIX_ORDER_6.md`로 넘김 |
+| 4 | 야영 메뉴의 `인벤토리 정렬`(DSN-41b) | 지시서 4가 기능 이름과 화면 문구만 대상으로 적고 메뉴 선택지 훅의 글을 빠뜨림. 재확인도 화면(090)만 봄 | `FIX_ORDER_6.md`로 넘김 |
 
 지시서의 글이 틀렸지만 되돌리지 않고 작업자의 판단을 받아들인 곳: PF-C10의 `mode: replace` 쪽(수정 불필요), QGP-C02의 셈, DSN-25의 전제(099는 PoP 원본 화면), DSN-11과 DSN-31의 005(통과 조건이 고치기 전부터 참). 지시서의 통과 조건을 고치기 전 판에서 먼저 돌려 보지 않은 것이 공통 원인이다.
 
@@ -201,4 +232,4 @@ Dec 04, 2026 · @claude
 
 - 지시서와 보고서: 이 폴더의 `FIX_ORDER_<n>.md`, `FIX_REPORT_<n>.md`
 - 판정: 단위별 `../<단위>/3_PROGRESS.md`, `../10_design/3_PROGRESS.md`
-- 시험 기록: `build\finv1\logs\summary.txt`, `build\finv2\logs\summary.txt`, `build\fin2b\logs\summary.txt`, `build\finv3\logs\summary.txt`, `build\fin3b\logs\summary.txt`, `build\finv4\logs\summary.txt`, `build\fin4c\logs\summary.txt`, `build\finv4c\logs\summary.txt`
+- 시험 기록: `build\finv1\logs\summary.txt`, `build\finv2\logs\summary.txt`, `build\fin2b\logs\summary.txt`, `build\finv3\logs\summary.txt`, `build\fin3b\logs\summary.txt`, `build\finv4\logs\summary.txt`, `build\fin4c\logs\summary.txt`, `build\finv4c\logs\summary.txt`, 수정 2의 빌드 비교 `build\final\finv5pre_chain.txt`
