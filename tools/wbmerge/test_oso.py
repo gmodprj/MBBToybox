@@ -3460,6 +3460,36 @@ def vm_p19c_tests(out, cfg):
     setup({xb: 10, pk: 50}); vm.s('oso_gs_filter', 0); press(O.GARRISON, gs(10)); press(O.GARRISON, gs(7)); menu(); vm.members[sh][ps] = 400; vm.companions[sh] += 400; menu(); tx = load(O.GARRISON)
     check((xb in vm.members[sh]) == bool(sel()[0]) == bool(rows(tx)), f'R22 반환 뒤 인원 기준 {sel()} {vm.members[sh]}')
 
+    # ---- 수정 지시서 3 DSN-20(추가 작업 B): 마지막으로 누른 정렬 기준의 버튼만 붉은 글자(필터 버튼의 고른 표시와 같은 색). 자기 화면을 다시 그릴 때는 남고, 다른 곳에서 열면 지워진다
+    import port_features as PF
+    QS = oso_strings(out); sn = [QS[f'gs_sort{m}'] for m in range(3)]; SK = (6, 25, 9); SS = O.GS_SORT_SLOT; G3 = {xb: 100, pk: 50, ps: 20}
+    marks = lambda: [text_color(vm, t) for t in sn]  # noqa: E731
+    want = lambda m: [[0xAA2200] if i == m else [None] for i in range(3)]  # noqa: E731
+
+    def sorted_by(m, g=G3):
+        setup(g); vm.s('oso_gs_filter', 0); vm.s('oso_gs_page', 0); vm.s('oso_confirm', 0); put(SS, 0); put(O.GS_SEL, 0); put(O.GS_UNIT, 0); press(O.GARRISON, gs(SK[m]))
+    check(SS == 909 and SS in PF.SLOT_RESERVED['trp'], f'DSN-20 정렬 표시 슬롯 {SS}은 10단계 재배정이 고르지 않는 번호 {sorted(PF.SLOT_RESERVED["trp"])[-5:]}')
+    users = {w for f, w, ops in blk for code, a in ops if REV.get(code & 0x3FFFFFFF) in ('troop_set_slot', 'troop_get_slot', 'troop_slot_eq', 'troop_slot_ge') and SS in a[1:] and ST in [x & IDX_MASK for x in a]}
+    check(users == {O.GARRISON, O.HQ, 'menu_stronghold', 'menu_stronghold.mno_oso_garrison'}, f'DSN-20 슬롯 {SS}을 쓰는 곳 {sorted(users)}')
+    setup(G3); vm.s('oso_gs_filter', 0); vm.s('oso_confirm', 0); vm.tslots.pop((ST, SS), None); load(O.GARRISON); check(marks() == want(-1), f'DSN-20 옛 세이브(슬롯 0): 표시 없음 {marks()}')
+    for m in range(3):
+        sorted_by(m); check((ov(SS), vm.opened, vm.msgs) == (m + 1, [O.GARRISON], [QS[f'gs_sorted{m}']]), f'DSN-20 정렬 {m}: 슬롯 {ov(SS)} 알림 {vm.msgs}')
+        load(O.GARRISON); check(marks() == want(m), f'DSN-20 정렬 {m}: 그 버튼만 붉은 글자 {marks()}')
+    # 자기 화면 다시 그리기(필터, 줄 고르기, 단위, 해산 취소, 해산, 쪽 넘김)에는 남는다
+    sorted_by(2); n0 = vm.companions[sh]
+    for what, ks in (('필터', (gs(1),)), ('필터 전체', (gs(0),)), ('줄 고르기', (gs(10),)), ('단위', (gs(21),)), ('해산 취소', (gs(24), no_s)), ('해산', (gs(24), ok_s))):
+        hit = [press(O.GARRISON, k) for k in ks]; load(O.GARRISON); check(all(hit) and ov(SS) == 3 and marks() == want(2), f'DSN-20 {what} 뒤에도 표시가 남는다 {hit} {ov(SS)} {marks()}')
+    check(vm.companions[sh] == n0 - 5, f'DSN-20 해산이 실제로 됐다 {n0} -> {vm.companions[sh]}')
+    sorted_by(1, {t: 3 for t in range(T['trp_rav_recruit'], T['trp_rav_recruit'] + 12)}); hit = press(O.GARRISON, gs(5)); load(O.GARRISON)
+    check(hit and vm.g('oso_gs_page') == 1 and ov(SS) == 2 and marks() == want(1), f'DSN-20 쪽 넘김 뒤에도 표시가 남는다 {vm.g("oso_gs_page")} {marks()}')
+    # 다른 곳에서 열면 지워진다: 본부의 주둔군 버튼(본부로 버튼이나 Esc로 나간 뒤), 교환 화면에서 돌아올 때, 요새 메뉴의 주둔군 관리(교환 화면을 바로 연다)
+    sorted_by(0); press(O.GARRISON, gs(8)); check(vm.opened == [O.HQ] and ov(SS) == 1, f'DSN-20 본부로 나가는 차례에는 그대로 {ov(SS)}'); hq_cat(vm, 2); press(O.HQ, O.UI_SLOT + 2)
+    check(vm.opened == [O.GARRISON] and ov(SS) == 0, f'DSN-20 본부의 주둔군 버튼으로 열면 지운다 {vm.opened} {ov(SS)}'); load(O.GARRISON); check(marks() == want(-1), f'DSN-20 본부에서 다시 열면 셋 다 보통 색 {marks()}')
+    sorted_by(1); esc(O.GARRISON); check(vm.opened == [O.HQ], 'DSN-20 Esc'); hq_cat(vm, 2); press(O.HQ, O.UI_SLOT + 2); load(O.GARRISON); check(ov(SS) == 0 and marks() == want(-1), f'DSN-20 Esc로 나갔다 와도 지운다 {ov(SS)}')
+    sorted_by(2); press(O.GARRISON, gs(7)); menu(); check(vm.screen == ('exchange', 1) and vm.opened == [], 'DSN-20 교환 화면을 여는 차례'); menu(); check(vm.opened == [O.GARRISON] and ov(SS) == 0, f'DSN-20 교환 화면에서 돌아오면 지운다 {vm.opened} {ov(SS)}')
+    load(O.GARRISON); check(marks() == want(-1), f'DSN-20 교환 뒤 셋 다 보통 색 {marks()}')
+    sorted_by(1); vm.screen = None; vm.ops(g_s); check(vm.screen == ('exchange', 1) and ov(SS) == 0, f'DSN-20 요새 메뉴의 주둔군 관리도 지운다 {vm.screen} {ov(SS)}')
+
 
 # ---------------------------------------------------------------- 3-P19. 게임 내 시험 도구(묶음 라, R26)
 def probe_build(out, keys, tmp):

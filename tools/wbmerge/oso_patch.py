@@ -286,7 +286,7 @@ def build(src, out, cfg, layout=None):
     ret = [f'troop_get_slot :l8 {STORE} {RET_SLOT}', f'troop_set_slot {STORE} {RET_SLOT} 0',
            'try_begin', 'gt :l8 0', *[f'troop_slot_eq {STORE} {s_} 0' for s_ in (EXCHANGE_REQ_SLOT, RS_REQ, HQ_REQ, LOOT_REQ_SLOT)],
            'call_script oso_validate 0', 'eq reg0 0',
-           'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'start_presentation {GARRISON}',
+           'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0', f'start_presentation {GARRISON}',      # DSN-20: 교환 화면에서 돌아오면 정렬 표시를 지운다
            ELSE, f'eq :l8 {RET_STORAGE}', 'assign oso_confirm 0', f'start_presentation {STORAGE}',
            ELSE, f'eq :l8 {RET_HQ}', 'assign oso_confirm 0', f'start_presentation {HQ}',
            ELSE, f'eq :l8 {OD.RET_ORDERS}', f'start_presentation {OD.PRSNT}', 'end_try', 'end_try']      # OSO_19: 확인 패널을 띄운 채로
@@ -309,7 +309,8 @@ def build(src, out, cfg, layout=None):
     hq_cons = blk([f'start_presentation {HQ}'], 'hq cons')
     g_cond = blk(['call_script oso_validate 0', 'assign :l0 reg0', 'try_begin', 'eq :l0 6', 'assign :l0 0', 'end_try', 'eq :l0 0',
                   f'party_get_num_companions :l1 {SH}', 'call_script oso_garrison_limit', 'assign reg2 reg0', 'assign reg1 :l1'], 'garrison cond')
-    g_cons = blk([f'troop_set_slot {STORE} {RET_SLOT} 0', *pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
+    # DSN-20: 교환 화면에서 순서를 바꿀 수 있으므로 주둔군 화면의 정렬 표시(GS_SORT_SLOT)를 지운다
+    g_cons = blk([f'troop_set_slot {STORE} {RET_SLOT} 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0', *pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
                  'garrison cons')
     opts = (f'mno_oso_hq {hq_cond} {txt(TEXTS[0][1])} {hq_cons} . '
             f'mno_oso_garrison {g_cond} {txt(TEXTS[1][1])} {g_cons} . ')
@@ -391,7 +392,7 @@ def build(src, out, cfg, layout=None):
            *gbutton('hq_back', 500, 24, 21, 190, 42)]
     hq_run = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
     go = lambda key: (['assign oso_confirm 0', 'assign oso_rc_qty 1', 'assign oso_pm_qty 1', f'troop_set_slot {STORE} {REP_PAGE} 0',  # noqa: E731
-                       *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0'] if key == 'garrison' else []),      # P19(R22)
+                       *([f'troop_set_slot {STORE} {GS_SEL} 0', f'troop_set_slot {STORE} {GS_UNIT} 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0'] if key == 'garrison' else []),      # P19(R22), DSN-20(정렬 표시)
                        *([f'troop_set_slot {EI.S2} {EI.EI_FILE} 1', f'troop_set_slot {EI.S2} {EI.EI_MASK} 15', f'troop_set_slot {EI.S2} {EI.EI_MSG} 0'] if key == 'eximp' else []),   # OSO_18
                        *(['assign oso_od_tab 0', 'assign oso_od_row 0'] if key == 'orders' else []),   # OSO_19
                        *(['call_script oso_ps_open 1 0 0'] if key == 'presets' else [f'start_presentation {OPENS[key]}'])])

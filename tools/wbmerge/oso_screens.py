@@ -78,7 +78,8 @@ def cfg_presentation(P, mesh, text, place, keep, ic='stats'):
 
 
 def p4_presentation(cfg, mesh, text, place, keep):
-    """주둔군 화면: 인원/한도, 임금 안내(A36), 레벨 필터, 병종 목록(6줄 쪽 넘김), 정렬·교환 화면·본부로. 슬롯 350~375."""
+    """주둔군 화면: 인원/한도, 임금 안내(A36), 레벨 필터, 병종 목록(6줄 쪽 넘김), 정렬·교환 화면·본부로. 슬롯 350~375.
+    마지막으로 누른 정렬 기준은 GS_SORT_SLOT에 적어 그 버튼을 붉은 글자로 그린다(DSN-20). 이 화면을 여는 다른 곳(oso_patch의 go·ret·g_cons)이 0으로 지운다."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
     row, num, on_num = ui_ext(mesh, text, place, keep)
     U = GS_UI - UI_SLOT
@@ -131,7 +132,8 @@ def p4_presentation(cfg, mesh, text, place, keep):
             'store_add reg1 oso_gs_page 1', 'assign reg2 :l8', *text('gs_page', 190, 220, TF_CENTER),
             'try_begin', 'gt oso_gs_page 0', *tbutton('gs_prev', 60, 220, sl(4), 90), 'end_try',
             'try_begin', '!ge oso_gs_page :l9', *tbutton('gs_next', 230, 220, sl(5), 90), 'end_try',
-            *text('gs_sort', 490, 220), *tbutton('gs_sort0', 566, 220, sl(6), 118), *tbutton('gs_sort1', 694, 220, sl(25), 118), *tbutton('gs_sort2', 822, 220, sl(9), 118),
+            *text('gs_sort', 490, 220), *[x for m, (bx, k) in enumerate(((566, 6), (694, 25), (822, 9)))      # DSN-20: 마지막으로 누른 정렬 기준은 붉은 글자(필터 버튼의 고른 표시와 같다)
+              for x in (*tbutton(f'gs_sort{m}', bx, 220, sl(k), 118), *sel([f'troop_slot_eq {STORE} {GS_SORT_SLOT} {m + 1}']))],
             'try_begin', 'gt :l21 0', 'str_store_troop_name 1 :l20', 'assign reg1 :l21', *text('gs_sel', 370, 166),
             *[x for i, (q, u, bx, bw) in enumerate((('qty_1', 1, 454, 72), ('qty_5', 5, 534, 72), ('qty_10', 10, 614, 72), ('gs_all', -1, 694, 96)))
               for x in (*tbutton(q, bx, 126, sl(20 + i), bw), *sel([f'eq :l22 {u}']))],
@@ -141,7 +143,7 @@ def p4_presentation(cfg, mesh, text, place, keep):
     ev = ['store_trigger_param_1 :l0', 'try_begin', 'eq oso_confirm 0',
           *[x for i in range(len(GS_FILTERS)) for x in on(sl(i), [f'assign oso_gs_filter {i}', 'assign oso_gs_page 0', me])],
           *on(sl(4), ['val_sub oso_gs_page 1', me]), *on(sl(5), ['val_add oso_gs_page 1', me]),
-          *[x for m, k in enumerate((6, 25, 9)) for x in on(sl(k), [f'call_script oso_sort_garrison {m}', me])],
+          *[x for m, k in enumerate((6, 25, 9)) for x in on(sl(k), [f'call_script oso_sort_garrison {m}', f'troop_set_slot {STORE} {GS_SORT_SLOT} {m + 1}', me])],
           *[x for r in range(GS_ROWS) for x in on(sl(10 + r), [f'troop_get_slot :l3 {STORE} {GS_ROW_TROOP + r}', f'troop_set_slot {STORE} {GS_SEL} :l3', me])],
           *[x for i, u in enumerate((1, 5, 10, -1)) for x in on(sl(20 + i), [f'troop_set_slot {STORE} {GS_UNIT} {u}', me])],
           *on(sl(24), ['assign oso_confirm 11', me]),
