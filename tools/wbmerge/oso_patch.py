@@ -384,6 +384,8 @@ def build(src, out, cfg, layout=None):
                'try_begin', f'eq :l4 {c}', f'str_store_string 0 qstr_oso_cat_{ck}', *text('hq_cat', 70, 340), *color(MUTED)]
         for j, key in enumerate(ks):
             hq += gbutton(f'f_{key}', fx(ck, len(ks), j), 226, fidx[key], fsw(ck, len(ks))[1], 44)
+            if key in SHOP_LOCK:      # DSN-32: 시설이 없어 잠긴 상점 버튼(누르면 shop_need 안내)은 글자를 흐리게. 누르는 동작은 그대로
+                hq += ['try_begin', f'eq oso_lv_{key} 0', *color(MUTED), 'end_try']
         hq += ['end_try']
     hq += [*text('hq_status', 500, 192, TF_CENTER), *keep(20), *color(MUTED),
            *gbutton('hq_back', 500, 24, 21, 190, 42)]

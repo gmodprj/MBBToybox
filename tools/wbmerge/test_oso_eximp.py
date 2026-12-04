@@ -215,7 +215,7 @@ def screen_tests(out, files):
         return [o[1] for o in vm.overlays.values() if o[1]]
     tx = load()
     want = ['성채 내보내기/가져오기', '파일', '갈래', '전체', '내보내기', '가져오기', '본부로', '1번 파일을 가져오면',
-            '건물: 시설 4개의 등급이 오릅니다.', '창고: 물품 3개를 넣습니다. 자리가 없어 버리는 물품 0개', '파일 3: 비어 있음']
+            '건물: 시설 4개의 등급이 오릅니다.', '창고: 물품 3개를 넣습니다. 자리가 없어 버리는 물품 0개', '파일 3: (빈 자리)']
     for w in want:
         check(w in tx, f'문구 없음: {w}')
     check(any(t.startswith('파일 1: 77일, ') and '아이템 3개, 병력 110명, 자금 12345' in t for t in tx), f'파일 줄 {[t for t in tx if t.startswith("파일 1")]}')

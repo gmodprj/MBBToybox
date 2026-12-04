@@ -9,6 +9,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -259,7 +260,7 @@ def screen_tests(out):
     ov = lambda k: vm.tslots[(E, k)]  # noqa: E731
     put(vm, P1, 0, [(pk, 10), (ps_, 5)]); vm.strs[PS.NS] = '정찰대'; vm.run('oso_ps_write', 1, 0, 1)
     vm.opened = []; vm.run('oso_ps_open', 1, 0, 0); check(vm.opened == [PS.PRESETS], '관리 화면 열기')
-    tx = load(L)
+    tx = load(L); check(TO.title_icon(vm) == ['preset'], f'DSN-34 프리셋 화면의 제목 아이콘 = 본부 프리셋 버튼의 아이콘 {TO.title_icon(vm)}')
     for w in ('기사단 순찰대 프리셋', '1. 정찰대 (15명)', '2. (빈 자리)', '1/2쪽', '새로 만들기', '구성', '복제', '삭제', '뒤로', '왼쪽 목록에서 프리셋을 고르십시오.'):
         check(w in tx, f'목록 문구 없음: {w} {tx[:12]}')
     check(not TO.overlaps(vm), f'목록 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), '목록 글자 폭')
@@ -299,6 +300,12 @@ def screen_tests(out):
     vm.ops(L[2], ov(0)); load(L); vm.opened = []; vm.ops(L[2], ov(27))
     check(vm.opened[-1:] == [O.OPATROL] and slots(vm, T[O.OPS], O.RS_BASE + 2 * O.RS_W) == [(pk, 10), (ps_, 5)], f'적용 → 순찰대 화면 {vm.opened}')
     put(vm, P1, 0, [(T['trp_player'], 3)]); load(L); vm.opened = []; vm.ops(L[2], ov(27)); check(vm.opened == [] and any('쓸 수 없습니다' in m for m in vm.msgs), '사용 불가는 적용 안 함')
+    # 수정 지시서 3 DSN-32: 쓸 수 없는 프리셋 줄은 빈 자리 줄과 같은 흐린 색(고른 줄만 고른 색). '사용 불가' 표기는 그대로
+    sel_ = vm.tslots[(E, PS.SEL)]; vm.tslots[(E, PS.SEL)] = 5; tx = load(L); col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}
+    bad_ = [t for t in tx if re.fullmatch(r'\d+\. .* \(사용 불가\)', t)]; emp_ = [t for t in tx if re.fullmatch(r'\d+\. \(빈 자리\)', t) and not t.startswith('6.')]
+    check(bad_ and emp_ and all(col[t] == O.MUTED for t in bad_ + emp_), f'DSN-32 쓸 수 없는 줄과 빈 자리 줄의 색 {[(t, col[t]) for t in bad_ + emp_[:2]]}')
+    vm.tslots[(E, PS.SEL)] = 0; load(L); col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}; check(bad_ and all(col[t] == O.ROW_SEL for t in bad_ if t.startswith('1.')), f'DSN-32 고른 줄은 고른 색 {[(t, col[t]) for t in bad_]}')
+    vm.tslots[(E, PS.SEL)] = sel_; load(L)
     vm.ops(L[2], ov(24)); check(vm.opened[-1:] == [O.OPATROL], '고르기 뒤로 = 순찰대 화면')
     vm.run('oso_ps_open', 1, 0, 0); load(L); vm.ops(L[2], ov(24)); check(vm.opened[-1:] == [O.HQ], '관리 뒤로 = 본부')
     # 순찰대 화면 버튼

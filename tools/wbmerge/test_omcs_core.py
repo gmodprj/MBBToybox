@@ -287,7 +287,12 @@ def ui_tests(out):
         if pg < 4:
             vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 21))
     vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 22)); load(U.CONFIG); check(TO.popup_up(vm) and TO.foot_band(vm) == 0, f'DSN-29 수치 설정 확인 패널: 하단 바 띠가 보인다({TO.foot_band(vm)})'); vm.ops(S[U.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('omcs_c_r4_base') == 500 and vm.g('omcs_c_r3_base') == 33, '이 쪽 기본값')
-    load(U.CONFIG); check(TO.foot_band(vm) == O.INK_BAR[1], 'DSN-29 평소에는 하단 바 띠가 보인다'); vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 24)); check(vm.opened == [U.SETTINGS], '설정 완료')
+    load(U.CONFIG); check(TO.foot_band(vm) == O.INK_BAR[1], 'DSN-29 평소에는 하단 바 띠가 보인다')
+    # 수정 지시서 3 DSN-19: 이 쪽 기본값도 모두 기본값과 같은 위험 버튼 색(왼쪽 아이콘도 붉은색). DSN-34: 제목 아이콘 = 군사 지휘 설정의 '수치 설정' 버튼 아이콘
+    check(TO.text_color(vm, '이 쪽 기본값') == [TO.DANGER] and TO.text_color(vm, '모두 기본값') == [TO.DANGER] and sorted((n_, c_) for n_, _, _, c_ in TO.icons(vm) if n_ in ('reset', 'clear')) == [('clear', TO.ICON_RED), ('reset', TO.ICON_RED)],
+          f"DSN-19 OMCS 수치 설정의 기본값 버튼 색 {TO.text_color(vm, '이 쪽 기본값')} {TO.text_color(vm, '모두 기본값')}")
+    ti = TO.title_icon(vm); load(U.SETTINGS); bi = [n_ for n_, x_, y_, _ in TO.icons(vm) if (x_, y_) == (357, 344)]; check(ti == bi == ['settings'], f'DSN-34 OMCS 수치 설정의 제목 아이콘 {ti} = 진입 버튼 아이콘 {bi}'); load(U.CONFIG)
+    vm.ops(S[U.CONFIG][2], ov(O.CFG_UI + 24)); check(vm.opened == [U.SETTINGS], '설정 완료')
     # 수정 지시서 3 DSN-12: 치트 화면의 아래 버튼 줄(자금·관계와 퀘스트·예산): 문구 양옆 여백(넓힌 '기사단 관계와 퀘스트'는 10 이상, 그 밖은 8 이상), 버튼과 아이콘이 서로 겹치지 않고 상자(50~950) 안
     load(O.CH.PRSNT); row = TO.game_buttons(vm, O.CH.BTN_Y); ic = [b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘 ') and b[3] == O.CH.BTN_Y + 5]; seq = sorted(row + ic, key=lambda b: b[1])
     check([b[0] for b in row] == ['기사단 자금 +100만', '기사단 관계와 퀘스트', '군사 예산 +100만'] and len(ic) == 3 and all(TO.btn_slack(b[0], b[2] - b[1]) >= (10 if '퀘스트' in b[0] else 8) for b in row)
@@ -351,7 +356,7 @@ def main():
     print('[1] 항등'); P.build(SRC, base, lay and dict(base=lay['base'], vars=lay['vars'][:1]), features=False); P.build(SRC, out, lay); identity_tests(base, out)
     print('[2] 기반'); core_tests(out)
     print('[2] 화면'); ui_tests(out); cfg_page_tests()
-    TO.zone_sweep(check, 'test_omcs_core'); print('[3] 변이'); quiet[0] = True; n0 = len(bad); keep = {k: list(v) for k, v in P.BODIES.items()}
+    TO.zone_sweep(check, 'test_omcs_core', danger=('군사 지휘 정리',)); print('[3] 변이'); quiet[0] = True; n0 = len(bad); keep = {k: list(v) for k, v in P.BODIES.items()}
     muts = [('omcs_validate', 'assign :l10 1', 'assign :l10 0'), ('omcs_validate', 'call_script omcs_center_back :l1', 'assign :l99 0'), ('omcs_validate', 'call_script omcs_party_home :l1', 'assign :l99 0'),
             ('omcs_validate', 'call_script omcs_order_clear :l1', 'assign :l99 0'), ('omcs_validate', 'party_get_battle_opponent :l3 :l1', 'assign :l3 -1'), ('omcs_validate', 'troop_slot_ge :l2 8 0', 'eq 0 1'),
             ('omcs_validate', 'troop_is_wounded :l2', 'eq 0 1'), ('omcs_validate', 'gt :l12 :l8', 'ge 0 :l12'), ('omcs_army_ok', f'party_slot_eq :l2 {C.BORN_SLOT} :l3', 'eq 0 0'), ('omcs_army_ok', 'eq :l8 :l4', 'eq 0 0'),

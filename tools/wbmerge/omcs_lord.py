@@ -140,7 +140,7 @@ def presentations(mesh, place, text, keep, hq, detail):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', FD, ':l4'), 'str_store_party_name 1 :l5', *kind(':l5'), 'str_store_string_reg 2 3', *row('omcs_lo_frow', 'l', 504 - O.ROW_P * r, UO + r, ['eq :l5 omcs_ld_sel']), 'end_try']
     ld += [*nav(UO, 154), f'call_script omcs_ld_check {i_}', 'assign :l13 reg0', 'try_begin', 'eq :l11 1',
            # DSN-13: 하단 바 버튼은 어느 상태에서나 x 500 기준 대칭(영주: 넷, 임명할 수 있음: 둘, 그 밖: 뒤로 하나). 뒤로(UO + 8)는 상태마다 한 번 그린다
-           *O.icon(mesh, place, 'remove', 49, 28, 34), *O.icon(mesh, place, 'warhq', 273, 28, 34), *O.icon(mesh, place, 'warhq', 497, 28, 34),
+           *O.icon(mesh, place, 'remove', 49, 28, 34, O.RED), *O.icon(mesh, place, 'warhq', 273, 28, 34, O.RED), *O.icon(mesh, place, 'warhq', 497, 28, 34),      # DSN-33: 영주 해임·영지 회수(위험 버튼)의 아이콘은 붉은색
            *text('omcs_lo_lord', O.NOTE_X, 102), *O.size(850), *keep(st),
            *gbutton('omcs_lo_dis', 164, 24, UO + ROWS + 5, 166, 42), *O.color(0xA01818), *gbutton('omcs_lo_take', 388, 24, UO + ROWS + 4, 166, 42), *O.color(0xA01818), *gbutton('omcs_lo_give', 612, 24, UO + ROWS + 3, 166, 42),
            *gbutton('omcs_lo_back', 836, 24, UO + 8, 166, 42),

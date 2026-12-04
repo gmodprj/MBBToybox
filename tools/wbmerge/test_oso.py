@@ -170,7 +170,7 @@ class VM:
             self.strs[0] = str(p2)
         self.trigger = (p1, p2); self.block(ops, 0, len(ops), {}, [])
         if len(ops) > 20 and REV.get(ops[0][0] & 0x3FFFFFFF) == 'presentation_set_duration':      # 화면 불러오기: 알림 구역 침범을 모아 둔다(zone_sweep)
-            zone_note(self)
+            zone_note(self); danger_note(self)
 
     def cond(self, ops):
         try:
@@ -1694,6 +1694,7 @@ def vm_p8_tests(out, cfg):
     check(f'party{ids[0]}: 병력 20명, 포로 5명' in txts and f'{tn} 주변 순찰 중' in txts and f'{nm1}: 병력 15명, 포로 0명' in txts and '요새로 귀환 중 (도착하면 해산)' in txts      # 2줄 카드(OSO_21)
           and '관리인 순찰대 2/3개 (새 순찰대는 요새 관리인과 대화해 만듭니다)' in txts, f'순찰대 줄 {txts}')
     check(ov(pts(1)) != -1 and ov(pts(2)) == -1 and ov(pts(4)) != -1 and ov(pts(5)) != -1, '귀환 버튼은 귀환 중이 아닐 때만')
+    check(vm.ovcol.get(ov(pts(1))) == DANGER and vm.ovcol.get(ov(pts(4))) == DANGER, f'DSN-33 귀환·해산 버튼은 위험 버튼 색(붉은 글자) {vm.ovcol.get(ov(pts(1)))} {vm.ovcol.get(ov(pts(4)))}')
     vm.parties[ids[0]]['beh'] = 1; txts = load(); check(f'{tn}에 포로 인계하러 이동 중' in txts, '포로 인계 이동 상태')
     vm.ops(P[O.PATROL][2], ov(pts(1))); check(vm.g('oso_confirm') == 16 and vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] != 0, '귀환 → 확인 패널(OSO_21)')
     load(); vm.ops(P[O.PATROL][2], ov(O.CONFIRM_SLOTS[0])); check(vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] == 0 and vm.g('oso_confirm') == 0 and vm.opened[-1:] == [O.PATROL], '귀환 확인')
@@ -2175,8 +2176,8 @@ def vm_p11_tests(out, cfg):
         load(); vm.ops(P[O.OPATROL][2], vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[k])])
     setup(lv=2); hq_cat(vm, 11); load(O.HQ); vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + 11)]); check(vm.opened[-1:] == [O.OPATROL], '본부 버튼')
     tx = load()
-    check(f'지휘부 2등급: 기사단 순찰대 최대 6개 (주둔군에서 편성, 주간 운영비 = 병력 주급 x {op["upkeep_pct"]}%)' in tx and '순찰대 1: 비어 있음' in tx
-          and '6. 비어 있음' in tx and '7. 잠김' in tx and '10. 잠김' in tx and '11. 잠김' not in tx and '기준 거점: p_town_1' in tx and ov(14) == -1, f'화면 {tx}')
+    check(f'지휘부 2등급: 기사단 순찰대 최대 6개 (주둔군에서 편성, 주간 운영비 = 병력 주급 x {op["upkeep_pct"]}%)' in tx and '순찰대 1: (빈 자리)' in tx
+          and '6. (빈 자리)' in tx and '7. 잠김' in tx and '10. 잠김' in tx and '11. 잠김' not in tx and '기준 거점: p_town_1' in tx and ov(14) == -1, f'화면 {tx}')
     check('기본 인원이 없습니다. 인원 선택을 누르세요.' in tx and ov(13) == -1 and ov(15) == -1, '기본 인원 없음')
     click(5, 60); click(6, 12); check([rs(0, f_) for f_ in (O.F_RET, O.F_RADIUS)] == [60, 12], '숫자 상자')
     click(3); check(vm.tslots[(T[O.STORE], O.RS_REQ)] == 1 and vm.jumped[-1:] == ['menu_stronghold'] and vm.closed, '인원 선택 버튼')
@@ -2774,12 +2775,19 @@ def zone_note(vm):
 ZONE_SKIP = {'시설': 'DSN-02 NEEDS_CONTEXT: 13줄을 모두 y 190 이상에 두려면 줄 간격 33 이하(줄 높이 34)나 화면 구조 변경이 필요하다. FIX_REPORT_3 0절'}
 
 
-def zone_sweep(check_, what):
+def zone_sweep(check_, what, danger=()):
     """이 시험이 불러온 모든 화면 상태(확인 패널이 아닌 평소 상태)에서 알림 구역 침범이 없어야 한다. 화면은 VM.ops 끝의 zone_note가 모은다."""
     for title, hits in sorted(ZONE_LOG.items()):
         if any(title.endswith(k) for k in ZONE_SKIP):
             continue
         check_(False, f'{what}: 알림 구역 침범 [{title}] {sorted(hits)[:4]} (모두 {len(hits)}개)')
+    # 수정 지시서 3 DSN-33: 위험 버튼 왼쪽에 아이콘이 붙어 있으면 붉은색이다. danger에 든 버튼은 이 시험에서 붉은 글자 + 붉은 아이콘 하나로 보여야 한다
+    for t in sorted(DANGER_LOG):
+        for _, ic in sorted(DANGER_LOG[t], key=str):
+            check_(all(c == ICON_RED for _, c in ic), f'{what}: 위험 버튼 [{t}]의 왼쪽 아이콘이 붉은색이 아니다 {ic}')
+    for t in danger:
+        got = DANGER_LOG.get(t, set())
+        check_(any(c == DANGER and len(ic) == 1 and ic[0][1] == ICON_RED for c, ic in got), f'{what}: 위험 버튼 [{t}]의 글자색과 왼쪽 아이콘 {sorted(got, key=str)}')
 
 
 def overlaps(vm):
@@ -2818,6 +2826,36 @@ def foot_band(vm):
         if o[0] == 'create_mesh_overlay' and vm.ovmesh.get(k) == 'white_plane' and vm.ovpos.get(k) == (x, y) and vm.ovsize.get(k) == (w * 50, h * 50):
             return vm.ovalpha.get(k)
     return None
+
+
+def icons(vm):
+    """아이콘 메시 [(이름, x, y, 색)]. 붉은 아이콘의 실제 색은 ICON_RED(oso_ui.icon이 RED를 어둡게 바꾼 값). 수정 지시서 3 DSN-19·33·34."""
+    return [(vm.ovmesh[k][3:], *vm.ovpos[k], vm.ovcol.get(k)) for k, o in vm.overlays.items() if o[0] == 'create_mesh_overlay' and (vm.ovmesh.get(k) or '').startswith('ic_') and k in vm.ovpos]
+
+
+def title_icon(vm):
+    """화면 제목 왼쪽 아이콘의 이름 목록(oso_ui.frame이 (54, 682)에 그린다). 수정 지시서 3 DSN-34."""
+    return [n for n, x, y, _ in icons(vm) if (x, y) == (54, 682)]
+
+
+def text_color(vm, t):
+    """문구가 t인 글자·버튼의 색 목록(색을 정하지 않았으면 None)."""
+    return [vm.ovcol.get(k) for k, o in vm.overlays.items() if o[1] == t]
+
+
+DANGER, ICON_RED = 0xA01818, 0x600000      # 위험 버튼의 글자색, 붉은 아이콘의 실제 색
+DANGER_BTN = ('퇴역', '강등', '벗기기', '비율 초기화', '해산', '임무 취소', '그룹 해산', '영주 해임', '영지 회수', '군사 지휘 정리',      # 수정 지시서 3 DSN-33이 든 OMCS 위험 버튼
+              '명령 취소', '긴급 후퇴')      # 표에 없지만 같은 붉은 글자 버튼(군사 명령 화면)
+DANGER_LOG = {}                # {문구: {(글자색, ((아이콘, 색), ...))}}: 시험이 불러온 화면에서 본 위험 버튼과 그 왼쪽 아이콘
+
+
+def danger_note(vm):
+    """불러온 화면의 위험 버튼(DANGER_BTN)마다 글자색과 왼쪽에 붙은 아이콘(버튼 왼쪽 끝에서 60 안, 같은 줄)을 DANGER_LOG에 적는다."""
+    ic = icons(vm)
+    for k, o in vm.overlays.items():
+        if o[0] == 'create_game_button_overlay' and o[1] in DANGER_BTN and k in vm.ovpos and k in vm.ovsize:
+            x0, y0 = vm.ovpos[k][0] - vm.ovsize[k][0] / 2, vm.ovpos[k][1]
+            DANGER_LOG.setdefault(o[1], set()).add((vm.ovcol.get(k), tuple(sorted((n, c) for n, x, y, c in ic if 0 <= x0 - x <= 60 and abs(y - y0) <= 12))))
 
 
 def oso_strings(out):
@@ -2875,7 +2913,7 @@ def vm_p19_tests(src, out, cfg):
     put = lambda k, f_, x: vm.tslots.__setitem__((T[O.OPS], O.OP_BASE + O.OP_W * k + f_), x)  # noqa: E731
     for lv, per, susp in [(a, b, c) for a in range(4) for b in (1, 2) for c in (0, 1)]:      # OSO_23(A132): 등급별 3·6·10, 옛 '등급당 수'(per)는 쓰지 않음
         setup(command=lv); vm.s('oso_c_command_per', per); vm.s('oso_suspended', susp); tx = load(O.OPATROL); n_ = (0, 3, 6, 10)[lv]
-        rows = [f'{k + 1}. ' + ('비어 있음' if k < n_ else '잠김') for k in range(O.OP_MAX)]
+        rows = [f'{k + 1}. ' + ('(빈 자리)' if k < n_ else '잠김') for k in range(O.OP_MAX)]
         check(f'지휘부 {lv}등급: 기사단 순찰대 최대 {n_}개 (주둔군에서 편성, 주간 운영비 = 병력 주급 x {cfg["order_patrol"]["upkeep_pct"]}%)' in tx
               and all(r_ in tx for r_ in rows), f'R9 {lv}등급 x {per} 정지 {susp}: {tx[:7]}')
         check((note in tx) == bool(susp), f'R9 정지 안내 {lv} {susp}'); clean(f'R9 기사단 순찰대 {lv}등급 정지 {susp}')
@@ -3078,10 +3116,10 @@ def vm_p19_tests(src, out, cfg):
 
     # ---- 최종 검수 수정 지시서 3, 2절: 배치와 겹침
     named = lambda t_: [b for b in boxes(vm) if b[0] == t_]  # noqa: E731
-    icons = lambda nm: [b for b in mesh_boxes(vm) if b[0].startswith(f'아이콘 {nm} ')]  # noqa: E731
+    icon_boxes = lambda nm: [b for b in mesh_boxes(vm) if b[0].startswith(f'아이콘 {nm} ')]  # noqa: E731
     apart = lambda p, q: p[2] <= q[1] or q[2] <= p[1] or p[4] <= q[3] or q[4] <= p[3]  # noqa: E731
     # DSN-11 기사단 순찰대: 프리셋 버튼의 오른쪽 끝을 옆의 병력 아이콘이 덮지 않는다. 인원 선택 버튼과 8 이상 떨어지고 폭은 tb_width 이상
-    setup(command=1); vm.run('oso_op_defaults', 0); load(O.OPATROL); pb, rb, ic = named(Q['op_preset']), named(Q['op_roster']), icons('force')
+    setup(command=1); vm.run('oso_op_defaults', 0); load(O.OPATROL); pb, rb, ic = named(Q['op_preset']), named(Q['op_roster']), icon_boxes('force')
     check(len(pb) == 1 and len(rb) == 1 and ic and all(apart(pb[0], i_) for i_ in ic) and min(i_[1] for i_ in ic) - pb[0][2] >= 8 and rb[0][1] - pb[0][2] >= 8
           and pb[0][2] - pb[0][1] >= O.tb_width('op_preset'), f'DSN-11 프리셋 버튼 {pb} 인원 선택 {rb} 아이콘 {ic}')
     # DSN-12 본부 기능 버튼: 같은 줄의 버튼은 폭이 같고, 문구 양옆 여백이 10 이상(글자가 줄지 않는다), 이웃과 겹치지 않고 상자(x 50~950) 안
@@ -3096,6 +3134,31 @@ def vm_p19_tests(src, out, cfg):
         setup(**hi); vm.s('oso_pm_party', dest); vm.s('oso_pm_tab', 0); vm.s('oso_pm_row', 0); vm.s('oso_confirm', 0); load(O.PROMOTE)
         wb = [b for b in boxes(vm) if ' - 대상: ' in b[0]]; tabs = [b for b in game_buttons(vm) if b[3] == 582]; well = [b for b in mesh_boxes(vm) if b[0].startswith('목록 바탕')]
         check(len(wb) == 1 and len(tabs) >= 2 and min(t_[3] for t_ in tabs) - wb[0][4] >= 10 and well and wb[0][3] >= max(b[4] for b in well), f'DSN-31 승급소 설명 줄 {wb} 버튼 {tabs} 대상 {dest}')
+
+    # ---- 최종 검수 수정 지시서 3, 3절: 표시 규칙
+    fname = dict(O.FEATURES)
+    # DSN-19 수치 설정: 이 쪽 기본값도 모두 기본값과 같은 위험 버튼 색(왼쪽 아이콘도 붉은색)
+    setup(**hi); vm.s('oso_confirm', 0); vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = 0; load(O.CONFIG)
+    check(col('이 쪽 기본값') == [DANGER] and col('모두 기본값') == [DANGER] and sorted((n_, c_) for n_, _, _, c_ in icons(vm) if n_ in ('reset', 'clear')) == [('clear', ICON_RED), ('reset', ICON_RED)],
+          f"DSN-19 기본값 버튼 색 {col('이 쪽 기본값')} {col('모두 기본값')} {icons(vm)}")
+    # DSN-32 본부: 시설이 없어 잠긴 상점 버튼은 흐린 글자(지으면 보통 색). 같은 줄의 다른 기능 버튼은 그대로
+    for n_, (key, nm) in enumerate(O.FEATURES):
+        if key in O.SHOP_LOCK:
+            oth = [k2 for _, _, ks in O.CATS if key in ks for k2 in ks if k2 not in O.SHOP_LOCK]
+            for lv_ in (0, 1):
+                setup(**{**hi, key: lv_}); hq_cat(vm, n_); load(O.HQ)
+                check(col(nm) == [O.MUTED if lv_ == 0 else None] and all(col(fname[k2]) == [None] for k2 in oth), f'DSN-32 본부 {key} 버튼({lv_}등급) 글자색 {col(nm)}')
+    check(not [k for k, v in Q.items() if '비어 있음' in v], f"DSN-32 빈 항목 표기는 (빈 자리): {[k for k, v in Q.items() if '비어 있음' in v]}")
+    # DSN-34 제목 아이콘 = 그 화면으로 들어가는 버튼의 아이콘(본부의 기능 버튼, 창고의 재고 버튼, 설정의 수치 설정 버튼)
+    pairs = {}
+    for n_, (key, nm) in enumerate(O.FEATURES):
+        if key in O.OPENS and O.OPENS[key] in P and key != 'presets':      # 프리셋 화면의 제목 아이콘은 test_oso_preset.py가 본다(이 해석기에 없는 연산을 쓴다)
+            setup(**hi); vm.s('oso_confirm', 0); hq_cat(vm, n_); load(O.HQ); b_ = [b for b in game_buttons(vm, 226) if b[0] == nm]
+            ic_ = [i_[0] for i_ in icons(vm) if b_ and i_[2] == 278 and i_[1] == (b_[0][1] + b_[0][2]) / 2 - 17]
+            load(O.OPENS[key]); pairs[nm] = (ic_, title_icon(vm))
+    setup(**hi); vm.s('oso_confirm', 0); load(O.STORAGE); ic_ = [i_[0] for i_ in icons(vm) if (i_[1], i_[2]) == (209, 27)]; load(O.STOCK); pairs['창고 재고'] = (ic_, title_icon(vm))
+    load(O.SETTINGS); ic_ = [i_[0] for i_ in icons(vm) if (i_[1], i_[2]) == (357, 395)]; vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = 0; load(O.CONFIG); pairs['수치 설정'] = (ic_, title_icon(vm))
+    check(len(pairs) == len(O.OPENS) + 1 and all(len(a_) == 1 and a_ == b_ for a_, b_ in pairs.values()), f'DSN-34 진입 버튼 아이콘과 제목 아이콘 {pairs}')
 
 
 # ---------------------------------------------------------------- 3-P19. UX 흐름(묶음 다, R18~R22)

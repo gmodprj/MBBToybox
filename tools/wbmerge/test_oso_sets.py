@@ -98,10 +98,15 @@ def screen_tests(out, P):
         check(w in tx, f'문구 없음: {w}')
     check('불러오기' not in tx and any('설정 파일' in t for t in tx), f'고르기 전에는 불러오기 없음 {tx[:3]}')
     check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 900 for t in tx), f'폭 {[t for t in tx if TO.text_width(t) >= 900]}')
+    # 수정 지시서 3 DSN-32: 빈 자리 줄은 프리셋 목록의 빈 자리와 같은 흐린 색. DSN-37: 목록 줄을 누르면 일어나는 일을 한 줄로 알린다(알림 구역 밖, 상자 안)
+    check(TO.text_color(vm, '2. (빈 자리)') == [O.MUTED] and TO.text_color(vm, '10. (빈 자리)') == [O.MUTED] and TO.text_color(vm, '1. 기본') == [None], f"DSN-32 빈 자리 줄 색 {TO.text_color(vm, '2. (빈 자리)')} {TO.text_color(vm, '1. 기본')}")
+    g_ = [b for b in TO.boxes(vm) if b[0].startswith('줄을 누르면')]
+    check(len(g_) == 1 and g_[0][0].endswith('니다.') and '^' not in g_[0][0] and g_[0][1] >= 360 and g_[0][2] <= 950 and g_[0][3] >= 80, f'DSN-37 설정 파일 목록 안내 {g_}')
     vm.ops(S[2], ov(SE.UI0 + 0)); check(vm.tslots.get((S3, SE.SEL_SLOT)) == 0, '줄 고르기')
     tx = load(S); check(all(w in tx for w in ('불러오기', '덮어쓰기', '삭제')) and not TO.overlaps(vm), f'고른 뒤 {TO.overlaps(vm)}')
     # 최종 검수 OSX-C06: 빈 자리를 고르면 덮어쓰기를 보이지 않고, 이름 칸이 비면 저장하지 않고 알린다
     vm.tslots[(S3, SE.SEL_SLOT)] = 1; tx = load(S); check('덮어쓰기' not in tx and '완료' in tx and ov(SE.UI0 + 13) == -1 and not TO.overlaps(vm), f'OSX-C06: 빈 자리에 덮어쓰기가 보임 {[t for t in tx if "쓰기" in t]}')
+    check(TO.text_color(vm, '2. (빈 자리)') == [O.ROW_SEL] and TO.text_color(vm, '3. (빈 자리)') == [O.MUTED], f"DSN-32 고른 빈 자리 줄은 고른 색 {TO.text_color(vm, '2. (빈 자리)')}")
     vm.tslots[(S3, SE.SEL_SLOT)] = 0; load(S); f_ = dict(vm.files); vm.pnames[S3] = ''; vm.msgs = []
     vm.ops(S[2], ov(SE.UI0 + 13)); c_ = vm.g('oso_confirm')
     if c_ == SE.CF_SAVE:

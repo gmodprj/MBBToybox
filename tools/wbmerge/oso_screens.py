@@ -9,13 +9,14 @@ from oso_scripts import *  # noqa: E402,F401,F403
 import oso_orders as OD  # noqa: E402
 
 
-def cfg_presentation(P, mesh, text, place, keep):
+def cfg_presentation(P, mesh, text, place, keep, ic='stats'):
     """P10 설정 화면(오버레이 470~499): 쪽마다 수치 줄(이름·숫자 상자·기본값과 범위), 이전·다음 쪽, 이 쪽 기본값, 모두 기본값, 완료."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
     row, num, on_num = ui_ext(mesh, text, place, keep)
     U_ = CFG_UI - UI_SLOT
     sl = lambda k: U_ + k  # noqa: E731
     me = f'start_presentation {CONFIG}'; ok_s, cancel_s = CONFIRM_SLOTS
+    danger = color(0xA01818)        # 위험 버튼의 글자색(이 쪽 기본값·모두 기본값, DSN-19)
     CFG_P = 32        # 줄 간격(DSN-28): 14줄의 마지막 줄 바탕(y - 2)이 190
     P = [x for x in P if x[5] >= 0]
     pages = sorted({pg for *_, pg in P}); n = len(pages)
@@ -26,7 +27,7 @@ def cfg_presentation(P, mesh, text, place, keep):
                         else 'str_store_string 1 qstr_oso_cfg_pg_cko' if FACILITIES[pg - 1] == 'cko' else f'str_store_string 1 qstr_oso_fn_{FACILITIES[pg - 1]}')
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([sl(k) for k in range(0, 30)] + [ok_s, cancel_s]),
           f'troop_get_slot :l0 {STORE} {CFG_PAGE_SLOT}', f'val_clamp :l0 0 {n}',
-          *frame(mesh, place, 'settings'), *text('cfg_title', 500, 690, TF_CENTER | TF_OUTLINE), 'try_begin', 'eq oso_confirm 0',
+          *frame(mesh, place, ic), *text('cfg_title', 500, 690, TF_CENTER | TF_OUTLINE), 'try_begin', 'eq oso_confirm 0',      # DSN-34: 제목 아이콘 = 설정 화면의 '수치 설정' 버튼 아이콘(OSO stats, OMCS settings)
           *rule(mesh, place, 50, 636, 900)]
     for pg in pages:
         ld += ['try_begin', f'eq :l0 {pg}']
@@ -42,8 +43,8 @@ def cfg_presentation(P, mesh, text, place, keep):
     ld += ['try_begin', 'gt :l0 0', *tbutton('cfg_prev', 60, 646, sl(20), 104), 'end_try',
            'try_begin', f'!ge :l0 {n - 1}', *tbutton('cfg_next', 836, 646, sl(21), 104), 'end_try',
            # DSN-28: 기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 알림 구역 오른쪽(x 370~). 14줄(y 192까지)이 구역 위에 든다
-           *icon(mesh, place, 'reset', 138, 27, 36), *gbutton('cfg_def_page', 260, 24, sl(22), 190, 42),
-           *icon(mesh, place, 'clear', 618, 27, 36, RED), *gbutton('cfg_def_all', 740, 24, sl(23), 190, 42), *color(0xA01818),
+           *icon(mesh, place, 'reset', 138, 27, 36, RED), *gbutton('cfg_def_page', 260, 24, sl(22), 190, 42), *danger,      # DSN-19: 이 쪽 기본값도 값을 되돌리는 위험 버튼(모두 기본값과 같은 색)
+           *icon(mesh, place, 'clear', 618, 27, 36, RED), *gbutton('cfg_def_all', 740, 24, sl(23), 190, 42), *danger,
            *text('cfg_note', NOTE_X, 140), *size(920), *color(MUTED),
            *gbutton('set_done', 500, 24, sl(24), 190, 42),
            # P19(R18) 기본값 확인 패널: 14 이 쪽, 15 모두. 떠 있는 동안 본문(숫자 상자 포함)을 만들지 않는다
@@ -309,7 +310,7 @@ def p8_presentation(cfg, mesh, text, place, keep):
                'end_try',
                *text('pt_row_top', 70, y + 12), *size(940),
                *text('pt_row_st', 70, y - 14), *size(880), *color(MUTED),
-               'try_begin', 'gt :l6 0', *icon(mesh, place, 'home', 684, y - 4, 32), *tbutton('pt_return', 714, y - 1, sl(1 + k), 88), 'end_try',
+               'try_begin', 'gt :l6 0', *icon(mesh, place, 'home', 684, y - 4, 32), *tbutton('pt_return', 714, y - 1, sl(1 + k), 88), *color(0xA01818), 'end_try',      # DSN-33: 귀환도 병력이 사라지는 동작
                *tbutton('pt_disband', 848, y - 1, sl(4 + k), 88), *color(0xA01818), 'end_try']
     ld += [*text('pt_note', 70, 258), *size(940), *color(MUTED), *gbutton('to_hq', 500, 24, sl(10), 190, 42),
            ELSE, 'eq oso_confirm 9',

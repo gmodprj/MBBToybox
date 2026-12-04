@@ -182,7 +182,7 @@ def presentation(mesh, place, text, keep, back):
           'try_begin', 'eq :l30 1', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 606, 900, 64), *O.card(mesh, place, 46, 236, 418, 362), *O.rule(mesh, place, 54, 439, 402), *O.rule(mesh, place, 54, 281, 402),
           'call_script omcs_gear_item omcs_gr_pick', 'try_begin', 'gt reg0 0', *O.card(mesh, place, 480, 130, 468, 82), 'end_try',
-          *O.icon(mesh, place, 'remove', 50, 196, 30), *O.icon(mesh, place, 'equip', 247, 196, 30),
+          *O.icon(mesh, place, 'remove', 50, 196, 30, O.RED), *O.icon(mesh, place, 'equip', 247, 196, 30),      # DSN-33: 벗기기(위험 버튼)의 아이콘은 붉은색
           f'call_script omcs_names {i_}', *text('omcs_gr_head', 64, 642), 'assign reg1 omcs_budget', *text('omcs_bg_now', 540, 642), f'call_script omcs_gear_check {i_}', 'try_begin', 'gt reg1 0', *text('omcs_gr_cap', 64, 614), ELSE, *text('omcs_gr_cap0', 64, 614), 'end_try',
           f'call_script omcs_gear_rate {i_}', 'assign :l5 reg0', 'assign :l6 reg1', *names(':l6', 1, 'gr_r', len(RATES)), 'assign reg1 :l5', *text('omcs_gr_rate', 540, 614)]
     slot_y = (562, 524, 486, 448, 404, 366, 328, 290, 246)

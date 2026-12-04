@@ -234,6 +234,10 @@ def ui_tests(out):
         for _ in range(n):
             t = load(AI.SCREEN); v = g.w.a(0, slot); check(f'{nm}: {vals[v]}' in t, f'{nm} {v}'); click(AI.SCREEN, X + j); check(g.w.a(0, slot) == (v + 1) % n and vm.opened == [AI.SCREEN], f'{nm} 바꾸기')
     g.st(2); e = g.foe(8); g.hours(1); t = load(KO.ORDERS); check(f'현재 명령: 자율 작전 (균형형), 목표: party{e}' in t and '상태: 방어' in t, f'명령 화면 표시 {t}'); g.st(3); load(AI.SCREEN); click(AI.SCREEN, X); check(g.w.a(0, AI.A_STANCE) == 0 and g.goal()[0] == 0, '끄면 멈춤'); t = load(AI.SCREEN); check('스스로 움직이지 않습니다.' in t, '끔 설명')
+    # 수정 지시서 3 DSN-37: 오른쪽 설명 상자의 소제목 = 설명하는 줄의 표시 문구(작전 성향: ...). 성향마다 그 이름으로 바뀌고 상자(525~950, 232~526) 안, 설명과 겹치지 않는다
+    for v_ in (1, 2, 3, 0):
+        g.st(v_); t = load(AI.SCREEN); hd = [b for b in TO.boxes(vm) if b[0] == f'작전 성향: {AI.STANCES[v_]}']
+        check(len(hd) == 2 and sorted(round((b[1] + b[2]) / 2) for b in hd)[1] == 738 and all(b[3] == 480 for b in hd) and max(b[2] for b in hd) <= 950 and not TO.overlaps(vm), f'DSN-37 자율 작전 설명 소제목 {v_}: {hd} {TO.overlaps(vm)}')
     vm.parties[g.p]['battle'] = 3; load(AI.SCREEN); click(AI.SCREEN, X); check(g.w.a(0, AI.A_STANCE) == 1, '전투 중에도 설정'); vm.parties[g.p]['battle'] = -1; g.w.lord(0); load(AI.SCREEN); click(AI.SCREEN, X); check(g.w.a(0, AI.A_STANCE) == 1 and vm.overlays[ov(X + 5)][1] == '이 군대에는 바꿀 수 없습니다.', '영주'); click(AI.SCREEN, X + 6); check(vm.opened[-1:] == [KO.ORDERS], '뒤로'); vm.key = 1; vm.opened = []; vm.ops(S[AI.SCREEN][1]); vm.key = None; check(vm.opened == [KO.ORDERS], 'Esc')
     vm.parties[g.p]['active'] = False; load(AI.SCREEN); check(KO.ORDERS in vm.opened, '군대 없음')
 

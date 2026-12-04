@@ -48,7 +48,7 @@ KEYS = [('ps_kfile', '{!}osopreset'), ('ps_kmagic', '{!}magic'), ('ps_kn', '{!}k
 # 순찰대 칸(5 x 2, 3절): 짧은 상태
 TEXTS_PS = [('op_tile', '{reg1}. {s2} {reg4}/{reg3}'), ('op_tile_rest', '{reg1}. 정비 중'), ('op_tile_small', '{reg1}. 인원 부족'),
             ('op_tile_wait', '{reg1}. 재편성 대기'), ('op_tile_unpaid', '{reg1}. 운영비 대기'), ('op_tile_base', '{reg1}. 편성 전 {reg3}'),
-            ('op_tile_empty', '{reg1}. 비어 있음'), ('op_tile_locked', '{reg1}. 잠김'),
+            ('op_tile_empty', '{reg1}. (빈 자리)'), ('op_tile_locked', '{reg1}. 잠김'),
             ('op_ts1', '임무'), ('op_ts2', '보충 복귀'), ('op_ts3', '해산 복귀'), ('op_ts6', '복귀'), ('op_ts7', '후퇴'),
             *KEYS,
             ('f_presets', '기사단 순찰대 프리셋'), ('op_preset', '프리셋'),
@@ -322,7 +322,7 @@ def presentations(mesh, text, place):
         ld += [f'store_add :l37 :l36 {r}', 'call_script oso_ps_check :l30 :l37', 'assign :l42 reg0', 'assign :l43 reg1', 'assign :l44 reg3', *name_of(':l37'),
                *row_button(mesh, place, 's', y, ['eq :l33 :l37']), *keepE(r), 'store_add reg1 :l37 1', 'assign reg2 :l43',
                'try_begin', 'eq :l44 0', *text('ps_row_empty', ROW_CX['s'], y, TF_CENTER), *color(MUTED),
-               ELSE, 'eq :l42 1', *text('ps_row', ROW_CX['s'], y, TF_CENTER), ELSE, *text('ps_row_bad', ROW_CX['s'], y, TF_CENTER), *red, 'end_try', *size(800),
+               ELSE, 'eq :l42 1', *text('ps_row', ROW_CX['s'], y, TF_CENTER), ELSE, *text('ps_row_bad', ROW_CX['s'], y, TF_CENTER), *color(MUTED), 'end_try', *size(800),      # DSN-32: 쓸 수 없는 줄은 빈 자리 줄과 같은 흐린 색(붉은 글자는 고른 것과 위험 버튼에만)
                'try_begin', 'eq :l33 :l37', f'overlay_set_color reg20 {ROW_SEL}', 'end_try']
     ld += ['store_add reg1 :l34 1', 'assign reg2 2', *text('ps_page', 237, PAGE_Y, TF_CENTER), *size(860),
            'try_begin', 'gt :l34 0', *tbutton('ps_prev', 60, PAGE_Y, 20, 96), 'end_try', 'try_begin', 'eq :l34 0', *tbutton('ps_next', 319, PAGE_Y, 21, 96), 'end_try',

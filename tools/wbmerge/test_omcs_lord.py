@@ -261,7 +261,7 @@ def main():
     parts = [appoint_tests, dismiss_tests, order_tests, fief_tests]
     for k, (n, f) in enumerate(zip(('임명', '해임', '명령·훅', '영지'), parts), 1):
         print(f'[{k}] {n}'); f(vmof(out))
-    print('[5] 화면'); ui_tests(out); TO.zone_sweep(check, 'test_omcs_lord'); print('[6] 변이'); quiet[0] = True; n0 = len(bad); full = {**C.scripts(), **D.scripts(), **SG.scripts(), **L.scripts()}; n = 0
+    print('[5] 화면'); ui_tests(out); TO.zone_sweep(check, 'test_omcs_lord', danger=('영주 해임', '영지 회수')); print('[6] 변이'); quiet[0] = True; n0 = len(bad); full = {**C.scripts(), **D.scripts(), **SG.scripts(), **L.scripts()}; n = 0
     # 임명·해임·영지 스크립트의 조건과 효과를 하나씩 뺀다
     skip = {'display_message', 'str_store_troop_name', 'call_script', 'store_script_param', 'try_begin', 'end_try', 'else_try'}; names = {'omcs_ld_check': 0, 'omcs_ld_appoint': 0, 'omcs_ld_end': 1, 'omcs_ld_conv': 1, 'omcs_ld_link': 1, 'omcs_ld_lost': 1, 'omcs_ld_fief': 3, 'omcs_ld_calm': 3, 'omcs_ld_give': 3, 'omcs_ld_take': 3, 'omcs_ld_free': 1}
     EQ = {('omcs_ld_check', 'eq :l5 %d' % C.CS_PRISONER), ('omcs_ld_end', 'party_set_ai_behavior :l4 0'), ('omcs_ld_conv', 'troop_is_hero :l12')}

@@ -17,11 +17,12 @@ AUTO = ['끔', '승인 후', '자동']
 PRI = ['정예 먼저', '일반 먼저', '특정 병종만', '최대 병력까지']
 CMD_WHY = {1: '군대가 없습니다.', 2: '전투나 공성 중인 군대에는 할 수 없습니다.', 3: '지금은 할 수 없습니다.', 4: '영주의 군대에는 할 수 없습니다.'}
 NEW_WHY = {1: '군대는 요새에서만 편성할 수 있습니다.', 2: '유지비 부족으로 시설 효과가 멈춰 편성할 수 없습니다.', 3: '대기 중인 지휘관만 군대를 맡을 수 있습니다.', 4: '이미 군대가 있습니다.', 5: '데려오거나 모집할 병력이 없습니다.', 6: '군사 예산이 모자랍니다.'}
+# am_order: 쓰지 않던 레코드(현재 명령: {s3})를 충성도 정보(036)의 소제목 '증가 요인'으로 다시 쓴다(수정 지시서 3 DSN-37, 레코드 번호 유지)
 TEXTS = [
     ('al_title', '군대 관리'), ('al_n', '군대 {reg1}개 ({reg2}/{reg3}쪽)'), ('al_flt', '보기: {s1}'), ('al_none', '조건에 맞는 군대가 없습니다.'), ('al_hint', '군대를 누르면 상세 화면이 열립니다.^새 군대는 지휘관 상세에서 편성합니다.'), ('al_new', '대기 지휘관'),
     ('al_row', '{s1} ({s2}) {reg1}/{reg2}, 정예 {reg3}%, {s3}, {s5}'), *[(f'al_f{i}', s) for i, s in enumerate(A.A_FILTERS)],
     ('am_title', '군대 상세'), ('am_name', '{s1} 부대'), ('am_cmd', '지휘관: {s1} ({s2})'), ('am_state', '상태: {s3}'), ('am_where', '위치: {s5}'), ('am_size', '병력: {reg1}/{reg2}명 (최대 {reg3}명)'), ('am_elite', '정예: {reg1}명 (기사 {reg2}, 하사관 {reg3})'), ('am_gen', '일반: {reg1}명, 부상 {reg2}명'),
-    ('am_cls', '{s1}: {reg1}명'), ('am_up', '유지비: 한 주 {reg1} 디나르 (하루 {reg2})'), ('am_set', '병력 출처: {s1}, 자동 보충: {s2}'), ('am_pri', '보충 우선: {s1}'), ('am_order', '현재 명령: {s3}'),
+    ('am_cls', '{s1}: {reg1}명'), ('am_up', '유지비: 한 주 {reg1} 디나르 (하루 {reg2})'), ('am_set', '병력 출처: {s1}, 자동 보충: {s2}'), ('am_pri', '보충 우선: {s1}'), ('am_order', '증가 요인'),
     *[(f'mb_{k}', v) for k, v in BTN], *[(f'cw_{k}', v) for k, v in CMD_WHY.items()], *[(f'nw_{k}', v) for k, v in NEW_WHY.items()],
     ('am_cf', '{s1} 부대를 해산합니다. 요새에 돌아오면 병력 {reg1}명은 주둔군에 들어갑니다.^지휘관은 남습니다.'), ('am_fcf', '{s1} 부대에 병력을 보충합니다.^주둔군에서 {reg1}명, 모집 {reg2}명, 부상병은 교대^병력 비용 {reg3} 디나르'), ('am_full', '보충할 병력이 없습니다.'), ('am_away', '요새에 있는 군대만 보충할 수 있습니다.'),
     ('am_sh', '요새에서만 할 수 있습니다.'), ('am_called', '요새로 부릅니다.'), ('am_athome', '이미 요새에 있습니다.'), ('am_xcaway', '요새에 있거나 만난 군대만 할 수 있습니다.'),
@@ -85,7 +86,7 @@ def presentations(mesh, place, text, keep, hq):
           *O.card(mesh, place, 525, 488, 425, 180), *O.card(mesh, place, 525, 404, 425, 74),
           *O.card(mesh, place, 50, 308, 900, 86),
           *[x for idx, (_, _, ic) in enumerate(am_grid) for x in O.icon(mesh, place, ic, 90 + 300 * (idx % 3), 249 - 50 * (idx // 3), 34)],
-          *O.icon(mesh, place, 'remove', 57, 27, 36),
+          *O.icon(mesh, place, 'remove', 57, 27, 36, O.RED),      # DSN-33: 해산(위험 버튼)의 아이콘은 붉은색
           f'call_script omcs_names {i_}', f'call_script omcs_army_state {i_}', *text('omcs_am_name', 66, 634), *text('omcs_am_cmd', 66, 600), *text('omcs_am_state', 66, 566), *text('omcs_am_where', 66, 532),
           slot(':l4', A.SIZE), slot(':l5', A.D_T), slot(':l6', A.D_RANK), 'call_script omcs_rank_info :l6', 'assign reg3 reg2', 'assign reg1 :l4', 'assign reg2 :l5', *text('omcs_am_size', 66, 480),
           slot('reg2', A.H), slot('reg3', A.H + 1), 'store_add reg1 reg2 reg3', 'store_sub :l7 :l4 reg1', *text('omcs_am_elite', 66, 446),
@@ -143,7 +144,7 @@ def presentations(mesh, place, text, keep, hq):
           'try_begin', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 148, 434, 488), *O.rule(mesh, place, 64, 552, 406), *O.rule(mesh, place, 64, 344, 406),
           *O.card(mesh, place, 504, 284, 446, 352), *O.card(mesh, place, 504, 148, 446, 126),
-          *O.icon(mesh, place, 'active', 56, 28, 34), *O.icon(mesh, place, 'reset', 286, 28, 34), *O.icon(mesh, place, 'budget', 536, 28, 34),
+          *O.icon(mesh, place, 'active', 56, 28, 34), *O.icon(mesh, place, 'reset', 286, 28, 34, O.RED), *O.icon(mesh, place, 'budget', 536, 28, 34),      # DSN-33: 비율 초기화(위험 버튼)의 아이콘은 붉은색
           *text('omcs_cp_for', 60, 646), *text('omcs_bg_now', 560, 646),
           *tbutton('omcs_ps_btn', 368, 354, UC + 16, 96),
           'try_begin', PSO.ON, *ps_left, ELSE,

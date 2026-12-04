@@ -128,7 +128,7 @@ def presentations(mesh, place, text, keep, sk, hq):
           'try_begin', 'eq oso_confirm 0', 'gt :l3 0',
           *O.card(mesh, place, 50, 526, 530, 142), *O.card(mesh, place, 50, 302, 530, 216), *O.card(mesh, place, 50, 230, 530, 64), *O.card(mesh, place, 600, 230, 350, 396),
           *[x for k, (b, _) in enumerate(DETAIL_BTN[:6]) for x in O.icon(mesh, place, d_icons[b], DBX + DBP * (k % 3), 183 - 48 * (k // 3), 34)],
-          *O.icon(mesh, place, 'remove', 57, 27, 36),
+          *O.icon(mesh, place, 'remove', 57, 27, 36, O.RED),      # DSN-33: 퇴역(위험 버튼)의 아이콘은 붉은색
           *text('omcs_rc_name', 66, 636), 'str_store_troop_name 1 :l2', 'try_begin', 'eq omcs_remote 0', *box(134, 636, 230, UD + 8), 'str_store_troop_name 1 :l2', 'overlay_set_text reg20 1', ELSE, 'str_store_string_reg 5 1', 'create_text_overlay reg20 5 0', *place(134, 636), 'end_try',
           f'call_script omcs_names {i_}', *text('omcs_dt_rank', 66, 602), *text('omcs_dt_state', 66, 568),
           *cell(C.S1, M.C_LOYAL, 'reg1', ':l1'), 'assign :l4 0', *[x for k, v in ((1, 30), (2, 50), (3, 75), (4, 90)) for x in ('try_begin', f'ge reg1 {v}', f'assign :l4 {k}', 'end_try')], *names(':l4', 1, 'omcs_lo_', 5), *text('omcs_dt_loyal', 66, 534),

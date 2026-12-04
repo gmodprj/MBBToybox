@@ -63,7 +63,8 @@ def list_well(mesh, place, k, y_top, n_rows, pitch=ROW_P, x=None, w=None, dy=ROW
 
 
 # 화면 제목의 아이콘(A124): 모든 화면에 하나. 제목 문구 키 → 이름
-TITLE_ICON = dict(gs_title='force', tr_title='training', sto_title='storage', stk_title='load', pt_title='patrol', op_title='command', rp_title='report', fc_title='warhq',
+# DSN-34: 그 화면으로 들어가는 버튼의 아이콘과 같은 그림(주둔군·시설 = 본부의 기능 버튼, 창고 재고 = 창고 화면의 재고 버튼)
+TITLE_ICON = dict(gs_title='army', tr_title='training', sto_title='storage', stk_title='checklist', pt_title='patrol', op_title='command', rp_title='report', fc_title='workshop',
                   pm_title='promote', rc_title='recruit', fn_title='finance', ei_title='export_castle')
 
 

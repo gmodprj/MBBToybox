@@ -154,7 +154,7 @@ def presentations(mesh, place, text, keep, detail, lst):
     ld = [*head, *reset([UK + k for k in range(5)] + [ok_s, cancel_s]), *O.frame(mesh, place, 'promote'), 'try_begin', 'gt :l9 0', 'eq oso_confirm 0',
           *O.card(mesh, place, 50, 452, 430, 216), *O.rule(mesh, place, 66, 548, 398),
           *O.card(mesh, place, 50, 240, 430, 198), *O.card(mesh, place, 495, 240, 455, 428),
-          *O.icon(mesh, place, 'remove', 57, 27, 36), *O.icon(mesh, place, 'promote', 372, 27, 36),
+          *O.icon(mesh, place, 'remove', 57, 27, 36, O.RED), *O.icon(mesh, place, 'promote', 372, 27, 36),      # DSN-33: 강등(위험 버튼)의 아이콘은 붉은색
           *text('omcs_rk_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_names {i_}', *text('omcs_am_cmd', 66, 628), f'call_script omcs_names {i_}', *text('omcs_rk_now', 66, 580), f'call_script omcs_rk_check {i_} 0', 'assign :l13 reg0', 'assign :l14 reg1',
           'try_begin', f'ge :l11 {NR - 1}', *text('omcs_rk_top', 66, 496), ELSE, 'store_add :l15 :l11 1', *rname(':l15', 1), 'assign reg1 :l14', *text('omcs_rk_next', 66, 496)]
     for j in range(len(CONDS)):
@@ -175,6 +175,7 @@ def presentations(mesh, place, text, keep, detail, lst):
           *O.card(mesh, place, 50, 188, 435, 312), *O.card(mesh, place, 515, 188, 435, 312),
           *text('omcs_ly_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), f'call_script omcs_names {i_}', *text('omcs_am_cmd', 66, 626), *fget('reg1', S1, ':l7', M.C_LOYAL), 'assign :l4 0', *[x for k, v in ((1, 30), (2, 50), (3, 75), (4, 90)) for x in ('try_begin', f'ge reg1 {v}', f'assign :l4 {k}', 'end_try')], *[x for i in range(5) for x in ('try_begin', f'eq :l4 {i}', f'str_store_string 1 qstr_oso_omcs_lo_{i}', 'end_try')], *text('omcs_ly_now', 66, 582),
           *fget('reg1', S1, ':l7', M.C_EXP), *fget('reg2', S1, ':l7', M.C_WIN), *fget('reg3', S1, ':l7', M.C_SIEGE), *fget('reg4', S1, ':l7', C_UPS), *text('omcs_ly_exp', 531, 626), *fget(':l5', S1, ':l7', C_ACT), 'store_current_day :l6', 'try_begin', 'eq :l5 0', 'assign :l5 :l6', 'end_try', 'store_sub reg1 :l6 :l5', *text('omcs_ly_act', 531, 582), *text('omcs_ly_head', 500, 514, O.TF_CENTER),
+          *text('omcs_am_order', 66, 514), *text('omcs_ot_kind', 934, 514, O.TF_RIGHT),      # DSN-37: 좌우 두 상자의 소제목(증가 요인·감소 요인). 쓰지 않던 문구 레코드 둘을 다시 쓴다
           *[x for row_i, i in enumerate(pos_c) for x in (*fget('reg1', S1, ':l7', C_SUM + i), *text(f'omcs_ly_c{i}', 74, 456 - 40 * row_i), *lcol)],
           *[x for row_i, i in enumerate(neg_c) for x in (*fget('reg1', S1, ':l7', C_SUM + i), *text(f'omcs_ly_c{i}', 539, 456 - 40 * row_i), *lcol)],
           *text('omcs_ly_note', O.NOTE_X, 120), *O.size(850), *O.color(O.MUTED), *gbutton('omcs_ly_back', 500, 24, UL, 170, 42), 'end_try']

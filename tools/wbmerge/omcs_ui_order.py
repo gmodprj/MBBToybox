@@ -17,9 +17,10 @@ LABEL.update({2: '장소 이동', 10: '대기'})
 WHY = {1: '군대가 없습니다.', 2: '전투나 공성 중인 군대에는 할 수 없습니다.', 3: '지금은 할 수 없습니다.', 4: '영주의 군대에는 할 수 없습니다.', 5: '유지비를 내지 못한 군대는 요새에서 기다립니다.', 6: '동결된 군대에는 명령할 수 없습니다.', 7: '그 목표에는 명령할 수 없습니다.',
        8: '독립 왕국의 국왕일 때만 할 수 있습니다.', 9: '봉신이거나 독립 왕국일 때만 할 수 있습니다.'}
 TARGETED = (2, 3, 4, 5, 6, 7, 8)
+# ot_kind: 쓰지 않던 레코드(보기: {s1})를 충성도 정보(036)의 소제목 '감소 요인'으로 다시 쓴다(수정 지시서 3 DSN-37, 레코드 번호 유지)
 TEXTS = [('od_title', '군사 명령'), ('od_now', '현재 명령: {s3}, 목표: {s5}'), ('od_size', '병력: {reg1}/{reg2}명'), ('od_set', '{s1}: {s3} 명령을 내렸습니다.'), ('od_stop', '{s1}: 명령을 취소했습니다.'), ('od_nocmd', '내린 명령이 없습니다.'),
          ('od_hint', '직접 명령은 자율 작전보다 우선합니다.'), *[(f'ob_{k}', LABEL[n]) for k, n in BTN], *[(f'ow_{k}', v) for k, v in WHY.items()],
-         ('ot_title', '목표 고르기: {s3}'), ('ot_kindl', '종류'), ('ot_ownl', '소유'), *[(f'oo_{i}', s) for i, s in enumerate(D.OWNS_)], ('ot_kind', '보기: {s1}'), ('ot_rad', '순찰 반경: {reg1}'), ('ot_n', '{reg1}개 ({reg2}/{reg3}쪽), 가까운 순서'), ('ot_row', '{s1} ({s2}), 거리 {reg1}'), ('ot_rowp', '{s1} ({s2}), 병력 {reg2}명, 거리 {reg1}'),
+         ('ot_title', '목표 고르기: {s3}'), ('ot_kindl', '종류'), ('ot_ownl', '소유'), *[(f'oo_{i}', s) for i, s in enumerate(D.OWNS_)], ('ot_kind', '감소 요인'), ('ot_rad', '순찰 반경: {reg1}'), ('ot_n', '{reg1}개 ({reg2}/{reg3}쪽), 가까운 순서'), ('ot_row', '{s1} ({s2}), 거리 {reg1}'), ('ot_rowp', '{s1} ({s2}), 병력 {reg2}명, 거리 {reg1}'),
          ('ot_rows', '{s1} ({s2}), 수비 {reg2}명, 거리 {reg1}'), ('ot_pow', '전투력 {reg1}, 포위에 필요 {reg2}, 강습에 필요 {reg3}'), ('ot_none', '고를 수 있는 목표가 없습니다.'), ('ot_pick', '목표를 고르고 명령을 누릅니다.'), ('ot_go', '명령'), ('ot_back', '뒤로'), ('ot_sel', '고른 목표: {s1}'), *[(f'ok_{i}', s) for i, s in enumerate(D.KINDS_)],
          ('ot_nsiege', '공성 명령은 적 도시와 성만 나옵니다.'), ('ot_natt', '적군 공격은 가까운 적 부대만 나옵니다.'), ('ot_nreg', '합류 명령은 아군 부대만 나옵니다.')]
 O.TEXT_OF.update({f'omcs_{k}': v for k, v in TEXTS})
@@ -44,8 +45,8 @@ def presentations(mesh, place, text, keep, army):
           *O.card(mesh, place, 50, 540, 900, 128),
           *O.card(mesh, place, 50, 456, 900, 72), *O.card(mesh, place, 50, 372, 900, 72), *O.card(mesh, place, 50, 288, 900, 72), *O.card(mesh, place, 50, 194, 900, 76),
           *text('omcs_od_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE), 'try_begin', 'eq :l30 1',
-          *[x for k, ic in enumerate(od_icons) for x in O.icon(mesh, place, ic, 64 + 223 * (k % 4), 475 - 84 * (k // 4), 34)],
-          *O.icon(mesh, place, 'auto', 207, 214, 36), *O.icon(mesh, place, 'cancel', 532, 214, 36),
+          *[x for k, ic in enumerate(od_icons) for x in O.icon(mesh, place, ic, 64 + 223 * (k % 4), 475 - 84 * (k // 4), 34, *([O.RED] if ic == 'retreat' else []))],      # DSN-33: 긴급 후퇴(붉은 글자 버튼)의 아이콘도 붉은색
+          *O.icon(mesh, place, 'auto', 207, 214, 36), *O.icon(mesh, place, 'cancel', 532, 214, 36, O.RED),      # DSN-33: 명령 취소(붉은 글자 버튼)의 아이콘은 붉은색
           f'call_script omcs_names {i_}', *text('omcs_am_name', 66, 632), *text('omcs_am_cmd', 66, 594),
           f'call_script omcs_army_state {i_}', *text('omcs_am_state', 600, 632), *text('omcs_am_where', 600, 594), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 556),
           *C.addr(':l4', i_, C.AB, C.AW), 'party_get_num_companions :l5 :l3', 'store_sub reg1 :l5 1', *C.fget('reg2', C.S2, ':l4', A.A_TARGET_N), *text('omcs_od_size', 600, 556),
