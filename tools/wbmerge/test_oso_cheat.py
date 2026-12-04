@@ -1,6 +1,6 @@
 """OSO_20 치트 시험(oso_cheat.py). 16단계 생성 결과를 test_oso.py의 해석기로 실행한다(OMCS 훅은 생성한 연산 확인).
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_cheat.py [입력 모듈(기본 build\\fin5\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_cheat.py [입력 모듈(기본 build\\fin6a\\base15)]
 
 1. 꺼짐(0): 원래 규칙 그대로(건설 기간, 기사단 목록, 비용, 한도).
 2. 즉시 건설, 모든 기사단 모집, 비용 무료(모집·하사관 -> 기사·변환·원본 계열 승급·강화·장비 견적), 한도·조건 해제, 자금 버튼.
