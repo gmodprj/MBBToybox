@@ -5,6 +5,7 @@
 
 - 고른 설정이 없으면 입력 txt를 그대로 복사한다(항등).
 - 변수: 설정마다 ptw_<키>(값)와 ptw_ui_<키>(화면 숫자 상자 번호), 공용 ptw_cfg_version·ptw_ui_open·ptw_ui_done·ptw_ui_reset.
+  그 밖에(수정 지시서 5, extra_vars) ptw_lim(곱 한계를 담는 임시 변수), ptw_acc_<키>(carry 훅의 나머지 누적), ptw_tick_n(시간 추적 번호).
   전역 변수는 세이브에 번호로 저장된다. 그래서
     1) 입력 변수 수가 배치 목록의 base보다 작으면 ptw_pad_<n>으로 base까지 채운다(10단계 pandol 변수가 늘어날 자리, 처음 64칸).
     2) 그 뒤에 배치 목록(vars) 순서대로 넣는다. 이 목록은 2026-11-28부터 늘리지 않는다: 끝에 더하면 14단계 표식 pf_var_layout_v2의 번호가 밀려
@@ -34,7 +35,7 @@ from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens
 from port_items import OPC, split_tail, PortError  # noqa: E402
 from pf_settings import txt, font_ok  # noqa: E402
 from port_items import KINDS  # noqa: E402
-from pf_hooks import assemble  # noqa: E402
+from pf_hooks import assemble, wrap_locals, WRAP_LOCAL  # noqa: E402
 
 DEF_CATALOG = os.path.join(HERE, 'tweaks.json')
 DEF_SELECT = os.path.join(HERE, 'tweaks_selected.txt')
@@ -50,7 +51,8 @@ TF_CENTER, TF_LEFT, TF_RIGHT, TF_SCROLL = 16, 0, 8, 8192
 ROW_H, HEAD_H = 34, 30
 BUTTON_X, BUTTON_Y = 800, 24     # 모드 옵션: 'pandol 기능'(200, 24), '완료'(500, 24)
 BOX_MIN, BOX_MAX = -999, 9999    # 숫자 상자가 잘리지 않고 보여 주는 값(네 자리). 이 밖의 값이 들어갈 수 있는 설정은 글자 상자
-TEXT_BOX_W, TEXT_BOX_H = 100, 900     # 글자 상자 너비, 높이 배율(docs/oso/OSO_10_UI_UX.md 2절 '숫자 입력')
+TEXT_BOX_W, TEXT_BOX_H = 100, 1000    # 글자 상자 너비, 높이 배율(게임에서 모양을 확인한 OSO 수치 입력 oso_ui.py num과 같은 값. 수정 지시서 5 PTW-N01)
+MUL_LIMIT = 2000000000                # 배율을 곱한 값의 한계(32비트 정수 범위 안. 수정 지시서 5 PTW-C07)
 
 
 def wide(s):
@@ -62,24 +64,39 @@ def tg(kind, i):
     return (TAG[kind] << TAG_SHIFT) | i
 
 
+NEQ = '!eq'
+
+
 def op(name, *args):
+    neg = name.startswith('!'); name = name[1:] if neg else name
     if name not in OPC:
         raise PortError(f'연산 이름 없음 {name}')
-    return [OPC[name], list(args)]
+    return [OPC[name] | (0x80000000 if neg else 0), list(args)]
 
 
 REG0 = TAG['reg'] << TAG_SHIFT
 
 
-def correction(s, hk, v, target=None, cond=()):
+def correction(s, hk, v, target=None, cond=(), lim=None, acc=None):
     """target(기본 reg0)을 설정 값 v로 보정하는 try 블록. pct는 저장 0(WSE2 로드 훅 없이 읽힌 옛 세이브)이면 건드리지 않는다.
-    hk의 positive_only면 양수일 때만, cond(조건 연산)가 있으면 그 조건이 맞을 때만 보정한다."""
+    hk의 positive_only면 양수일 때만, cond(조건 연산)가 있으면 그 조건이 맞을 때만 보정한다.
+    pct(수정 지시서 5): 배율이 100이면 아무것도 하지 않는다. 곱하기 전에 target을 ±(MUL_LIMIT / 배율)로 잘라 곱이 32비트를 넘지 않게 한다
+    (lim = 한계를 담을 변수, PTW-C07). acc(누적 변수)가 있으면 100으로 나눈 나머지를 acc에 쌓아 다음 보정에 넘긴다(PTW-C05):
+    누적 += 변화 x 배율, 결과 = 누적 / 100, 누적 -= 결과 x 100."""
     target = REG0 if target is None else target
     body = list(cond)
     if hk.get('positive_only'):
         body.append(op('gt', target, 0))
     if s['kind'] == 'pct':
-        body += [op('gt', v, 0), op('val_mul', target, v), op('val_div', target, 100)]
+        body += [op('gt', v, 0), op(NEQ, v, 100)]
+        if lim is not None:
+            body += [op('store_div', lim, MUL_LIMIT, v), op('val_min', target, lim), op('store_sub', lim, 0, lim), op('val_max', target, lim)]
+        body += [op('val_mul', target, v)]
+        if acc is not None:
+            body += [op('val_add', acc, target), op('assign', target, acc), op('val_div', target, 100), op('val_mul', target, 100),
+                     op('val_sub', acc, target), op('val_div', target, 100)]
+        else:
+            body += [op('val_div', target, 100)]
     elif s['kind'] == 'add':
         body += [op('val_add', target, v)] + ([op('val_max', target, hk['floor'])] if 'floor' in hk else [])
     else:
@@ -89,60 +106,91 @@ def correction(s, hk, v, target=None, cond=()):
 
 # ---- 시간 추적(ptw_tick): 매시간 플레이어 부대의 경험치·숙련도·레벨 변화를 재서 설정 배율·가감만큼 더 준다.
 # 병종 슬롯 180~189(상수 사용처 없음, 2026-11-24 slot_usage 확인)에 마지막 값+1을 둔다(0 = 아직 기준 없음).
+# 수정 지시서 5(2026-12-04, port_features.slot_usage_text로 fin1의 모든 단계 txt에서 상수 사용처 없음 확인):
+# - 영웅 병종의 슬롯 906·907·908 = 레벨당 속성·스킬·무기 포인트의 음수 가감에서 빼지 못한 몫(빚). 0 = 없음(PTW-C10)
+# - 병사 병종의 슬롯 181 = 마지막으로 본 추적 번호(ptw_tick_n) + 1. 영웅은 181을 레벨 기준으로 쓴다(PTW-C11)
 SLOT_XP, SLOT_LEVEL, SLOT_PROF0, SLOT_PROF_PTS = 180, 181, 182, 189
+SLOT_SEEN = SLOT_LEVEL
+SLOT_DEBT = dict(attr_points_add=906, skill_points_add=907, weapon_points_add=908)
 TICK_KEYS = ('player_xp_pct', 'hero_xp_pct', 'troop_xp_pct', 'prof_pct', 'attr_points_add', 'skill_points_add', 'weapon_points_add')
 TICK_TRIGGER = 2          # 간격 1시간, 훈련장 위치 한 번 고정하는 트리거(조건이 try 안이라 매시간 끝까지 돈다)
 TICK_EXPECT_OPS = ['try_begin', 'eq training_ground_position_changed 0']
 
 
-def _scale(delta, pct, out):
-    """out = delta*(pct-100)/100 (pct가 0이거나 100이면 실패해 블록을 건너뛴다)"""
-    return [f'gt {pct} 0', f'!eq {pct} 100', f'store_sub {out} {pct} 100', f'val_mul {out} {delta}', f'val_div {out} 100']
+def _scale(delta, pct, out, acc=None):
+    """out = delta*(pct-100)/100 (pct가 0이거나 100이면 실패해 블록을 건너뛴다).
+    곱하기 전에 delta를 ±(MUL_LIMIT / |pct-100|)로 자른다(:l16에 한계, PTW-C07). acc(누적 변수)가 있으면 나머지를 쌓는다(PTW-C05)."""
+    ops = [f'gt {pct} 0', f'!eq {pct} 100', f'store_sub {out} {pct} 100',
+           f'assign :l16 {out}', 'val_abs :l16', f'store_div :l16 {MUL_LIMIT} :l16', f'val_min {delta} :l16', 'store_sub :l16 0 :l16', f'val_max {delta} :l16',
+           f'val_mul {out} {delta}']
+    if acc:
+        return ops + [f'val_add {acc} {out}', f'assign {out} {acc}', f'val_div {out} 100', f'val_mul {out} 100', f'val_sub {acc} {out}', f'val_div {out} 100']
+    return ops + [f'val_div {out} 100']
 
 
 def _points(get, set_, key):
-    return ['try_begin', f'!eq ptw_{key} 0', f'{get} :l8 :l2', f'store_mul :l7 :l5 ptw_{key}', 'val_add :l8 :l7', 'val_max :l8 0',
-            f'{set_} :l2 :l8', 'end_try']
+    """레벨당 포인트 가감(:l5 = 오른 레벨 수). 음수 가감에서 남은 포인트가 모자라 빼지 못한 몫은 빚 슬롯에 더해 둔다(PTW-C10)."""
+    return ['try_begin', f'!eq ptw_{key} 0', f'{get} :l8 :l2', f'store_mul :l7 :l5 ptw_{key}', 'val_add :l8 :l7',
+            'try_begin', '!ge :l8 0', f'troop_get_slot :l7 :l2 {SLOT_DEBT[key]}', 'val_sub :l7 :l8', f'troop_set_slot :l2 {SLOT_DEBT[key]} :l7', 'end_try',
+            'val_max :l8 0', f'{set_} :l2 :l8', 'end_try']
 
 
-TICK_OPS = (
-    ['party_get_num_companion_stacks :l0 p_main_party', 'try_for_range :l1 0 :l0', 'party_stack_get_troop_id :l2 p_main_party :l1',
-     'try_begin', 'troop_is_hero :l2',
-     # 경험치(영웅): 플레이어와 동료를 따로
-     'troop_get_xp :l3 :l2',
-     'try_begin', 'eq :l2 trp_player', 'assign :l6 ptw_player_xp_pct', 'else_try_begin', 'assign :l6 ptw_hero_xp_pct', 'end_try',
-     f'troop_get_slot :l4 :l2 {SLOT_XP}',
-     'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
-    + _scale(':l5', ':l6', ':l7')
-    + ['add_xp_to_troop :l7 :l2', 'troop_get_xp :l3 :l2', 'end_try',
-       'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
-       # 레벨당 포인트: 오른 레벨 수 x 가감
-       # :l15 = 이번 추적에서 레벨이 오른 것을 감지했는가(아래 숙련도 판정에 쓴다)
-       'store_character_level :l10 :l2', f'troop_get_slot :l4 :l2 {SLOT_LEVEL}', 'assign :l15 0',
-       'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l10 :l4', 'gt :l5 0', 'assign :l15 1']
-    + _points('troop_get_attribute_points', 'troop_set_attribute_points', 'attr_points_add')
-    + _points('troop_get_skill_points', 'troop_set_skill_points', 'skill_points_add')
-    + _points('troop_get_proficiency_points', 'troop_set_proficiency_points', 'weapon_points_add')
-    + ['end_try', 'store_add :l8 :l10 1', f'troop_set_slot :l2 {SLOT_LEVEL} :l8',
-       # 숙련도: 직전 시간에 미사용 숙련 포인트를 썼으면(캐릭터 화면 배분) 이번에는 보정하지 않고 기준만 새로 잡는다.
-       # 레벨이 오른 시간도 같다(최종 검수 PTW-C04): 그때 받은 포인트를 바로 쓰면 포인트가 기준 아래로 내려가지 않아 위 판정이 서지 않는다
-       'troop_get_proficiency_points :l11 :l2', f'troop_get_slot :l12 :l2 {SLOT_PROF_PTS}', 'assign :l13 1',
-       'try_begin', 'gt :l12 0', 'val_sub :l12 1', '!ge :l11 :l12', 'assign :l13 0', 'end_try',
-       'try_begin', 'eq :l15 1', 'assign :l13 0', 'end_try',
-       'try_for_range :l9 0 7', 'store_proficiency_level :l3 :l2 :l9', f'store_add :l14 :l9 {SLOT_PROF0}', 'troop_get_slot :l4 :l2 :l14',
-       'try_begin', 'gt :l4 0', 'eq :l13 1', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
-    + _scale(':l5', 'ptw_prof_pct', ':l7')
-    + ['troop_raise_proficiency_linear :l2 :l9 :l7', 'store_proficiency_level :l3 :l2 :l9', 'end_try',
-       'store_add :l8 :l3 1', 'troop_set_slot :l2 :l14 :l8', 'end_try',
-       'troop_get_proficiency_points :l11 :l2', 'store_add :l8 :l11 1', f'troop_set_slot :l2 {SLOT_PROF_PTS} :l8',
-       # 경험치(일반 병종): 스택 경험치
-       'else_try_begin', 'party_stack_get_experience :l3 p_main_party :l1', f'troop_get_slot :l4 :l2 {SLOT_XP}',
-       'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
-    + _scale(':l5', 'ptw_troop_xp_pct', ':l7')
-    + ['party_add_xp_to_stack p_main_party :l1 :l7', 'party_stack_get_experience :l3 p_main_party :l1', 'end_try',
-       'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
-       'end_try', 'end_try']
-)
+def _repay(get, set_, key):
+    """빚이 있고 포인트가 남아 있으면 그만큼 뺀다(매 시간. 빚 슬롯이 0이면 아무것도 하지 않는다)."""
+    d = SLOT_DEBT[key]
+    return ['try_begin', f'troop_get_slot :l7 :l2 {d}', 'gt :l7 0', f'{get} :l8 :l2', 'gt :l8 0',
+            'assign :l16 :l7', 'val_min :l16 :l8', 'val_sub :l8 :l16', f'{set_} :l2 :l8', 'val_sub :l7 :l16', f'troop_set_slot :l2 {d} :l7', 'end_try']
+
+
+POINTS = (('troop_get_attribute_points', 'troop_set_attribute_points', 'attr_points_add'),
+          ('troop_get_skill_points', 'troop_set_skill_points', 'skill_points_add'),
+          ('troop_get_proficiency_points', 'troop_set_proficiency_points', 'weapon_points_add'))
+
+
+def tick_ops(prof_acc=None):
+    """ptw_tick의 기호 연산. prof_acc = 숙련도 배율의 나머지 누적 변수 이름(prof_pct의 tick 훅에 carry가 있을 때)."""
+    return (
+        ['val_add ptw_tick_n 1',
+         'party_get_num_companion_stacks :l0 p_main_party', 'try_for_range :l1 0 :l0', 'party_stack_get_troop_id :l2 p_main_party :l1',
+         'try_begin', 'troop_is_hero :l2',
+         # 경험치(영웅): 플레이어와 동료를 따로
+         'troop_get_xp :l3 :l2',
+         'try_begin', 'eq :l2 trp_player', 'assign :l6 ptw_player_xp_pct', 'else_try_begin', 'assign :l6 ptw_hero_xp_pct', 'end_try',
+         f'troop_get_slot :l4 :l2 {SLOT_XP}',
+         'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
+        + _scale(':l5', ':l6', ':l7')
+        + ['add_xp_to_troop :l7 :l2', 'troop_get_xp :l3 :l2', 'end_try',
+           'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
+           # 레벨당 포인트: 오른 레벨 수 x 가감
+           # :l15 = 이번 추적에서 레벨이 오른 것을 감지했는가(아래 숙련도 판정에 쓴다)
+           'store_character_level :l10 :l2', f'troop_get_slot :l4 :l2 {SLOT_LEVEL}', 'assign :l15 0',
+           'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l10 :l4', 'gt :l5 0', 'assign :l15 1']
+        + [x for g, s_, k in POINTS for x in _points(g, s_, k)]
+        + ['end_try', 'store_add :l8 :l10 1', f'troop_set_slot :l2 {SLOT_LEVEL} :l8',
+           # 숙련도: 직전 시간에 미사용 숙련 포인트를 썼으면(캐릭터 화면 배분) 이번에는 보정하지 않고 기준만 새로 잡는다.
+           # 레벨이 오른 시간도 같다(최종 검수 PTW-C04): 그때 받은 포인트를 바로 쓰면 포인트가 기준 아래로 내려가지 않아 위 판정이 서지 않는다
+           'troop_get_proficiency_points :l11 :l2', f'troop_get_slot :l12 :l2 {SLOT_PROF_PTS}', 'assign :l13 1',
+           'try_begin', 'gt :l12 0', 'val_sub :l12 1', '!ge :l11 :l12', 'assign :l13 0', 'end_try',
+           'try_begin', 'eq :l15 1', 'assign :l13 0', 'end_try',
+           'try_for_range :l9 0 7', 'store_proficiency_level :l3 :l2 :l9', f'store_add :l14 :l9 {SLOT_PROF0}', 'troop_get_slot :l4 :l2 :l14',
+           'try_begin', 'gt :l4 0', 'eq :l13 1', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
+        + _scale(':l5', 'ptw_prof_pct', ':l7', prof_acc)
+        + ['troop_raise_proficiency_linear :l2 :l9 :l7', 'store_proficiency_level :l3 :l2 :l9', 'end_try',
+           'store_add :l8 :l3 1', 'troop_set_slot :l2 :l14 :l8', 'end_try']
+        # 포인트 빚 갚기: 숙련도 판정(위)이 읽은 뒤, 아래 포인트 기준을 적기 전에 한다(빚을 갚은 것이 '포인트를 썼다'로 읽히지 않게)
+        + [x for g, s_, k in POINTS for x in _repay(g, s_, k)]
+        + ['troop_get_proficiency_points :l11 :l2', 'store_add :l8 :l11 1', f'troop_set_slot :l2 {SLOT_PROF_PTS} :l8',
+           # 경험치(일반 병종): 스택 경험치. 기준값은 바로 앞 추적에서 본 병종일 때만 쓴다(PTW-C11): 스택이 부대를 떠났다 돌아오면 그 사이의 차이에는
+           # 배율을 곱하지 않고 기준만 새로 잡는다. 슬롯 181이 0이면(이 판 이전의 세이브) 전처럼 기준값을 쓴다
+           'else_try_begin', 'party_stack_get_experience :l3 p_main_party :l1', f'troop_get_slot :l4 :l2 {SLOT_XP}',
+           'try_begin', 'gt :l4 0', f'or:troop_slot_eq :l2 {SLOT_SEEN} 0', f'troop_slot_eq :l2 {SLOT_SEEN} ptw_tick_n',
+           'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
+        + _scale(':l5', 'ptw_troop_xp_pct', ':l7')
+        + ['party_add_xp_to_stack p_main_party :l1 :l7', 'party_stack_get_experience :l3 p_main_party :l1', 'end_try',
+           'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
+           'store_add :l8 ptw_tick_n 1', f'troop_set_slot :l2 {SLOT_SEEN} :l8',
+           'end_try', 'end_try']
+    )
 
 
 def ops_line(ops, iv=None):
@@ -229,11 +277,27 @@ def load_layout(p):
     return None
 
 
-def var_list(keys):
+def carries(s):
+    """설정 s에 나머지를 쌓는 훅(carry)이 있는가."""
+    return any(h.get('carry') for h in s.get('hooks', []))
+
+
+def extra_vars(keys, catalog):
+    """설정 값·화면 변수 밖의 변수(수정 지시서 5): 곱 한계 임시 변수 ptw_lim, carry 훅이 있는 설정마다 나머지 누적 ptw_acc_<키>,
+    시간 추적 설정이 있으면 추적 번호 ptw_tick_n. 모두 0에서 시작하고 0이면 고치기 전과 같은 동작이다."""
+    if not keys:
+        return []
+    out = ['ptw_lim'] + [f'ptw_acc_{k}' for k in keys if carries(catalog[k])]
+    if any(h['type'] == 'tick' for k in keys for h in catalog[k].get('hooks', [])):
+        out.append('ptw_tick_n')
+    return out
+
+
+def var_list(keys, catalog=None):
     want = list(COMMON_VARS)
     for k in keys:
         want += [f'ptw_{k}', f'ptw_ui_{k}']
-    return want
+    return want + (extra_vars(keys, catalog) if catalog else [])
 
 
 def label(s):
@@ -269,11 +333,11 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     lay = layout or dict(base=n_in + PAD, vars=[])
     pv = list(lay.get('pad_vars', []))
     if layout:                             # 배치가 있으면 새 변수는 채움 칸에(vars는 늘리지 않는다)
-        pv += [v for v in var_list(keys) if v not in lay['vars'] and v not in pv]
+        pv += [v for v in var_list(keys, catalog) if v not in lay['vars'] and v not in pv]
     if n_in + len(pv) > lay['base']:
         raise PortError(f'입력 변수 {n_in}개와 채움 칸 변수 {len(pv)}개가 배치 base {lay["base"]}를 넘는다. 기존 세이브의 ptw_ 값이 밀린다 — 배치를 새로 정하기 전 확인')
     pads = [f'ptw_pad_{i}' for i in range(lay['base'] - n_in - len(pv))] + pv[::-1]
-    order = list(lay['vars']) + [v for v in var_list(keys) if v not in lay['vars'] and v not in pv]
+    order = list(lay['vars']) + [v for v in var_list(keys, catalog) if v not in lay['vars'] and v not in pv]
     L = read_lines(os.path.join(out, 'variables.txt')); body, tail = split_tail(L)
     write_lines(os.path.join(out, 'variables.txt'), body + pads + order + [''] * max(tail, 1))
     V = {n: i for i, n in enumerate(N['var'] + pads + order)}
@@ -389,6 +453,30 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
             w = f'{s["key"]}:{hk["type"]}'
             if hk['type'] == 'tick':
                 tick_keys.append(s['key']); continue
+            if hk['type'] == 'guard':
+                # 감싸는 훅(수정 지시서 5 PTW-C06): 설정 변수를 새 지역 변수에 담아 0으로 했다가 되돌린다. 그 사이의 호출은 보정 없이 돈다
+                # (0이면 보정 블록이 건너뛴다). 'after'(표식 연산)가 있으면 그 바로 뒤 연산 하나('expect'와 같아야 함)만, 없으면 스크립트 전체를 감싼다.
+                # 새 지역 변수는 원본의 가장 큰 번호 + 1. 뒤 단계의 감싸는 훅(:l90~, 18단계 DFES)과 겹치지 않게 WRAP_LOCAL 아래여야 한다
+                line, ops = script_ops(hk['script'], w)
+                fresh = wrap_locals(w, ops) + 1
+                if fresh >= WRAP_LOCAL:
+                    raise PortError(f'{w}: {hk["script"]}의 새 지역 변수 :l{fresh}이 감싸는 훅의 :l{WRAP_LOCAL} 이상과 겹친다')
+                a, z = 0, len(ops)
+                if 'after' in hk:
+                    want = asm([hk['after']], w)[0]; at = [i for i, o in enumerate(ops) if o == want]
+                    if len(at) != 1:
+                        raise PortError(f'{w}: {hk["script"]}의 표식 연산 "{hk["after"]}" {len(at)}개(1개여야 함)')
+                    a = at[0] + 1; z = a + 1
+                    if a >= len(ops) or ops[a] != asm([hk['expect']], w)[0]:
+                        raise PortError(f'{w}: {hk["script"]}의 표식 연산 뒤가 expect "{hk["expect"]}"와 다르다')
+                elif 'expect' in hk:
+                    raise PortError(f'{w}: after 없는 감싸는 훅에는 expect를 쓰지 않는다')
+                vn = f'ptw_{s["key"]}'
+                pre = asm([f'assign :l{fresh} {vn}', f'assign {vn} 0'], w); post = asm([f'assign {vn} :l{fresh}'], w)
+                ops[z:z] = post; ops[a:a] = pre; sb[line] = ops_line(ops)
+                for at_, n_ in ((z, len(post)), (a, len(pre))):      # 넣은 순서대로 적는다(시험이 역순으로 빼 원본과 견준다)
+                    results.append(dict(key=s['key'], target=f'script:{hk["script"]}', script=hk['script'], type='guard', at=at_, n=n_, hook=hno))
+                continue
             if 'menu' in hk:
                 tgt = f'menu:{hk["menu"]}'; mline, mt, mend, ops = menu_ops(hk['menu'], w)
             elif 'prsnt' in hk:
@@ -440,7 +528,8 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
             else:
                 if target is None:
                     raise PortError(f'{w}: arg 또는 custom이 필요하다')
-                blk = correction(s, hk, var(f'ptw_{s["key"]}'), target, cond)
+                blk = correction(s, hk, var(f'ptw_{s["key"]}'), target, cond, lim=var('ptw_lim'),
+                                 acc=var(f'ptw_acc_{s["key"]}') if hk.get('carry') else None)
             ops[at:at] = blk
             if 'menu' in hk:
                 ML[mline] = ' '.join(mt[:4] + block_tokens(ops) + mt[mend:]) + ' '; menus_changed = True
@@ -464,7 +553,8 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
         miss = [k for k in TICK_KEYS if k not in keys]
         if miss:
             raise PortError(f'시간 추적 설정은 함께 골라야 한다. 빠진 키: {miss}')
-        tick = asm(TICK_OPS, 'ptw_tick'); new_scripts.append('ptw_tick')
+        prof = catalog.get('prof_pct', {})
+        tick = asm(tick_ops('ptw_acc_prof_pct' if 'prof_pct' in keys and carries(prof) else None), 'ptw_tick'); new_scripts.append('ptw_tick')
     sb[1] = sb[1].replace(sb[1].strip(), str(nsc + len(new_scripts)))
     sb += ['ptw_validate -1', ops_line(validate), 'ptw_reset -1', ops_line(reset)]
     if tick:
@@ -482,7 +572,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
         ops[0:0] = [op('call_script', tg('script', nsc + new_scripts.index('ptw_tick')))]
         tb[k] = f'{iv}  ' + ' '.join(block_tokens(ops)) + ' '
         write_lines(os.path.join(out, 'simple_triggers.txt'), tb + [''] * max(tt, 1))
-        tick_hook = dict(trigger=TICK_TRIGGER, keys=tick_keys, slots=f'{SLOT_XP}~{SLOT_PROF_PTS}')
+        tick_hook = dict(trigger=TICK_TRIGGER, keys=tick_keys, slots=f'{SLOT_XP}~{SLOT_PROF_PTS}', debt_slots=dict(SLOT_DEBT))
 
     # ---- 화면
     mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}

@@ -42,8 +42,9 @@ RENAMED = ('script', 'var')
 SLOT_KINDS = ('trp', 'p', 'fac', 'scn', 'pt', 'agent', 'qst', 'itm', 'player', 'team', 'prop')
 SLOT_BASES = (500, 520, 540, 560)
 SLOT_MAX = 1000          # 재배정 번호 상한(슬롯 배열이 0번부터 저장되므로 낮을수록 좋다)
-# 뒤 빌드 단계가 쓰는 구역(이 단계 입력에는 아직 없음): Pendor Tweaks ptw_tick 병종 슬롯 180~189(11단계, 2026-11-28 예약)
-SLOT_RESERVED = {'trp': set(range(180, 190))}
+# 뒤 빌드 단계가 쓰는 구역(이 단계 입력에는 아직 없음): Pendor Tweaks ptw_tick 병종 슬롯 180~189(11단계, 2026-11-28 예약),
+# 포인트 빚 906~908(11단계, 2026-12-04 예약. ptw_tweaks.SLOT_DEBT)
+SLOT_RESERVED = {'trp': set(range(180, 190)) | {906, 907, 908}}
 
 
 def slot_op(opc):

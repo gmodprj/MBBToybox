@@ -130,6 +130,18 @@ def locals_in(ops):
     return {a & IDX_MASK for _, args in ops for a in args if a > 0 and a >> TAG_SHIFT == LOCAL}
 
 
+WRAP_LOCAL = 90      # 원본 스크립트를 감싸는 훅(omcs_lord, dfes_sites)이 쓰는 지역 변수의 시작 번호(:l90~:l99)
+
+
+def wrap_locals(where, ops, lo=WRAP_LOCAL):
+    """원본 연산열 ops를 감싸는 훅이 자기 지역 변수(:l<lo> 이상)를 쓰기 전에 부른다(수정 지시서 5 OMCS-C06).
+    ops의 가장 큰 지역 변수 번호를 돌려준다(없으면 -1). 그 번호가 lo 이상이면 감싸는 훅의 지역 변수와 겹치므로 중단한다."""
+    m = max(locals_in(ops), default=-1)
+    if m >= lo:
+        raise pi.PortError(f'{where}: 원본의 지역 변수 :l{m}이 감싸는 훅이 쓰는 :l{lo} 이상과 겹친다')
+    return m
+
+
 def relocal(ops, fresh_from, base):
     out = []
     for opc, args in ops:

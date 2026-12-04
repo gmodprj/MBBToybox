@@ -143,6 +143,10 @@ def mini(ops, V, var_names, world):
             raise ZeroDivisionError
         return int(x / y)
 
+    def w32(x):
+        """게임의 정수는 32비트다: 곱이 범위를 넘으면 돌아간다(수정 지시서 5 PTW-C07 시험)."""
+        return (x + (1 << 31)) % (1 << 32) - (1 << 31)
+
     def step(opc, n, a):
         if n in ('eq', 'gt', 'ge', 'is_between'):
             ok = val(a[0]) == val(a[1]) if n == 'eq' else val(a[0]) > val(a[1]) if n == 'gt' else val(a[0]) >= val(a[1]) if n == 'ge' else val(a[1]) <= val(a[0]) < val(a[2])
@@ -150,10 +154,12 @@ def mini(ops, V, var_names, world):
             put(a[0], val(a[1])); return None
         elif n in ('val_add', 'val_sub', 'val_mul', 'val_div', 'val_min', 'val_max'):
             x, y = val(a[0]), val(a[1])
-            put(a[0], x + y if n == 'val_add' else x - y if n == 'val_sub' else x * y if n == 'val_mul' else div(x, y) if n == 'val_div' else min(x, y) if n == 'val_min' else max(x, y)); return None
+            put(a[0], w32(x + y if n == 'val_add' else x - y if n == 'val_sub' else x * y if n == 'val_mul' else div(x, y) if n == 'val_div' else min(x, y) if n == 'val_min' else max(x, y))); return None
+        elif n == 'val_abs':
+            put(a[0], abs(val(a[0]))); return None
         elif n in ('store_add', 'store_sub', 'store_mul', 'store_div'):
             x, y = val(a[1]), val(a[2])
-            put(a[0], x + y if n == 'store_add' else x - y if n == 'store_sub' else x * y if n == 'store_mul' else div(x, y)); return None
+            put(a[0], w32(x + y if n == 'store_add' else x - y if n == 'store_sub' else x * y if n == 'store_mul' else div(x, y))); return None
         elif n == 'val_clamp':
             put(a[0], max(val(a[1]), min(val(a[0]), val(a[2]) - 1))); return None
         else:
@@ -192,7 +198,7 @@ def audit(cat, keys, tmp, o1, No, So, Mo, Po):
     import json
     import re
     K = dict(pi.KINDS); sym = lambda ops: [ph.sym(o, No, K) for o in ops]  # noqa: E731
-    # PTW-C01: 범위가 네 자리를 넘는 설정은 글자 상자(너비 100, 높이 배율 900), 나머지는 숫자 상자
+    # PTW-C01: 범위가 네 자리를 넘는 설정은 글자 상자(너비 100, 높이 배율 1000 — 수정 지시서 5 PTW-N01: oso_ui.py num과 같은 값), 나머지는 숫자 상자
     wide = [k for k in keys if cat[k]['max'] > 9999 or cat[k]['min'] < -999]
     ls = sym(parse_block(Po[pt.PRSNT][1].split(), 1)[0])
     ev = parse_block(next(x for x in Po[pt.PRSNT][1:] if float(x.split()[0]) == -62.0).split(), 1)[0]
@@ -201,8 +207,8 @@ def audit(cat, keys, tmp, o1, No, So, Mo, Po):
         s = cat[k]
         if k in wide:
             i = ls.index(f'create_simple_text_box_overlay ptw_ui_{k}') if f'create_simple_text_box_overlay ptw_ui_{k}' in ls else -1
-            check(i >= 0 and ls[i + 1:i + 4] == ['position_set_x 1 100', 'position_set_y 1 900', f'overlay_set_size ptw_ui_{k} 1']
-                  and not any(x.startswith(f'create_number_box_overlay ptw_ui_{k} ') for x in ls), f'PTW-C01: {k}가 글자 상자(너비 100, 높이 900)가 아님')
+            check(i >= 0 and ls[i + 1:i + 4] == ['position_set_x 1 100', 'position_set_y 1 1000', f'overlay_set_size ptw_ui_{k} 1']
+                  and not any(x.startswith(f'create_number_box_overlay ptw_ui_{k} ') for x in ls), f'PTW-C01·N01: {k}가 글자 상자(너비 100, 높이 1000)가 아님')
         else:
             check(f'create_number_box_overlay ptw_ui_{k} {s["min"]} {s["max"] + 1}' in ls, f'PTW-C01: {k} 숫자 상자 범위')
 
@@ -342,6 +348,244 @@ def audit(cat, keys, tmp, o1, No, So, Mo, Po):
         check(got is ok, f'PTW-C09: {kind} 기본 {d} 범위 {lo}~{hi}: {"받음" if got else "거부"}(기대 {"받음" if ok else "거부"})')
 
 
+def audit5(cat, keys, tmp, No, So, blocks):
+    """수정 지시서 5(2026-12-04) PTW-C05(나머지 누적)·C06(관계 목표값 보호)·C07(곱 넘침)·C10(포인트 빚)·C11(병사 경험치 기준)."""
+    import re
+    from wbfmt import write_lines
+    K = dict(pi.KINDS); MK = (1 << pt.TAG_SHIFT) - 1
+    LIM = 2000000000
+
+    def strict(n, a, val, put):
+        raise AssertionError(f'해석기 밖 연산 {n}')
+
+    def feed(blk, V, x):
+        """보정 블록에 값 x를 넣어 돌린 결과(대상 = 블록의 첫 val_mul이 곱하는 변수)."""
+        a = next(o for o in blk if pi.op_name(o[0]) == 'val_mul')[1][0]
+        t = f'reg{a & MK}' if a >> pt.TAG_SHIFT == 1 else f'l{a & MK}'
+        V[t] = x; mini(blk, V, No['var'], strict); return V[t]
+
+    def of(key):
+        return [(r, blk) for r, blk in blocks if r['key'] == key and r['type'] != 'guard']
+
+    # ---- PTW-C05: 1 단위 변화의 나머지를 쌓는다(명예·관계·번영도는 보정 블록, 숙련도는 아래 ptw_tick)
+    for key in ('honor_pct', 'relation_pct', 'prosperity_pct'):
+        if key not in keys:
+            continue
+        check(of(key), f'PTW-C05: {key} 보정 블록이 없다')
+        for r, blk in of(key):
+            hk = cat[key]['hooks'][r['hook']]
+            for pct, x, want in ((150, 1, 15), (50, 1, 5), (150, -1, -15), (50, -1, -5), (101, 1, 10), (199, 1, 19), (100, 1, 10), (100, -1, -10), (0, 1, 10)):
+                if hk.get('positive_only') and x < 0:
+                    want = -10
+                V = {n: 0 for n in No['var']}; V[f'ptw_{key}'] = pct
+                got = sum(feed(blk, V, x) for _ in range(10))
+                check(got == want, f'PTW-C05: {r["script"]}({key}) {pct}%에서 {x:+d}을 10번: 합계 {got}(기대 {want})')
+                if pct in (0, 100):
+                    check(V.get(f'ptw_acc_{key}', 0) == 0, f'PTW-C05: {key} {pct}%에서 누적 변수를 건드림')
+
+    # ---- PTW-C07: 큰 배율의 곱이 32비트를 넘지 않는다
+    for key in ('wage_pct', 'prisoner_price_pct', 'honor_pct', 'prosperity_pct'):
+        if key not in keys:
+            continue
+        for r, blk in of(key):
+            V = {n: 0 for n in No['var']}; V[f'ptw_{key}'] = 40000; got = feed(blk, V, 100000)
+            check(0 < got <= LIM and got == 20000000, f'PTW-C07: {r["script"]}({key}) 40000%에 100000: {got}(기대 20000000)')
+            V = {n: 0 for n in No['var']}; V[f'ptw_{key}'] = 100; got = feed(blk, V, 100000000)
+            check(got == 100000000, f'PTW-C07: {key} 100%에서 큰 값이 잘림 {got}')
+            V = {n: 0 for n in No['var']}; V[f'ptw_{key}'] = 300; got = feed(blk, V, 1234)
+            check(got == 3702, f'PTW-C07: {key} 보통 값의 결과가 달라짐 {got}')
+
+    # ---- ptw_tick 해석기
+    if 'ptw_tick' not in So:
+        return
+    GET = dict(troop_get_attribute_points='attr', troop_get_skill_points='skill', troop_get_proficiency_points='wp')
+    SET = dict(troop_set_attribute_points='attr', troop_set_skill_points='skill', troop_set_proficiency_points='wp')
+
+    def troop(hero, **kw):
+        return dict(dict(hero=hero, xp=1000, level=10, attr=0, skill=0, wp=0, prof=[100] * 7, slots={}, sxp=1000), **kw)
+
+    def tick(V, stacks, T):
+        """ptw_tick 한 번. stacks = 지금 부대의 병종 번호들, T[병종] = troop(). 보정 기록 [(종류, 병종·무기, 양)]을 돌려준다."""
+        rec = []
+
+        def world(n, a, val, put):
+            if n == 'party_get_num_companion_stacks':
+                put(a[0], len(stacks))
+            elif n == 'party_stack_get_troop_id':
+                put(a[0], stacks[val(a[2])])
+            elif n == 'troop_is_hero':
+                return T[val(a[0])]['hero']
+            elif n == 'troop_get_xp':
+                put(a[0], T[val(a[1])]['xp'])
+            elif n == 'add_xp_to_troop':
+                T[val(a[1])]['xp'] += val(a[0]); rec.append(('xp', val(a[1]), val(a[0])))
+            elif n == 'troop_get_slot':
+                put(a[0], T[val(a[1])]['slots'].get(val(a[2]), 0))
+            elif n == 'troop_set_slot':
+                T[val(a[0])]['slots'][val(a[1])] = val(a[2])
+            elif n == 'troop_slot_eq':
+                return T[val(a[0])]['slots'].get(val(a[1]), 0) == val(a[2])
+            elif n == 'store_character_level':
+                put(a[0], T[val(a[1])]['level'])
+            elif n in GET:
+                put(a[0], T[val(a[1])][GET[n]])
+            elif n in SET:
+                T[val(a[0])][SET[n]] = val(a[1])
+            elif n == 'store_proficiency_level':
+                put(a[0], T[val(a[1])]['prof'][val(a[2])])
+            elif n == 'troop_raise_proficiency_linear':
+                T[val(a[0])]['prof'][val(a[1])] += val(a[2]); rec.append(('prof', val(a[1]), val(a[2])))
+            elif n == 'party_stack_get_experience':
+                put(a[0], T[stacks[val(a[2])]]['sxp'])
+            elif n == 'party_add_xp_to_stack':
+                t = stacks[val(a[1])]; T[t]['sxp'] += val(a[2]); rec.append(('sxp', t, val(a[2])))
+            else:
+                raise AssertionError(f'해석기 밖 연산 {n}')
+            return None
+        mini(So['ptw_tick'][2], V, No['var'], world)
+        return rec
+
+    def fresh(**kw):
+        V = {x: 0 for x in No['var']}
+        V.update(ptw_player_xp_pct=100, ptw_hero_xp_pct=100, ptw_troop_xp_pct=100, ptw_prof_pct=100); V.update(kw)
+        return V
+
+    # PTW-C05(숙련도): 한 시간에 1씩 10번 오르면 150%는 더 준 양의 합이 5, 50%는 -5, 100%는 없음
+    for pct, want in ((150, 5), (50, -5), (100, 0)):
+        V = fresh(ptw_prof_pct=pct); T = {5: troop(True)}; tick(V, [5], T); extra = 0
+        for _ in range(10):
+            T[5]['prof'][0] += 1; extra += sum(x[2] for x in tick(V, [5], T) if x[0] == 'prof')
+        check(extra == want and T[5]['prof'][0] == 110 + want, f'PTW-C05: 숙련도 {pct}%에서 +1을 10번: 더 준 합 {extra}(기대 {want})')
+        if pct == 100:
+            check(V.get('ptw_acc_prof_pct', 0) == 0, 'PTW-C05: 숙련도 100%에서 누적 변수를 건드림')
+
+    # PTW-C07(ptw_tick): 40000%에서 경험치 100000이 올라도 더 주는 양이 양수이고 2,000,000,000을 넘지 않는다
+    V = fresh(ptw_player_xp_pct=40000); T = {0: troop(True)}; tick(V, [0], T); T[0]['xp'] += 100000; rec = tick(V, [0], T)
+    check(len(rec) == 1 and rec[0][0] == 'xp' and 0 < rec[0][2] <= LIM, f'PTW-C07: 플레이어 경험치 40000%에 100000: {rec}')
+    V = fresh(ptw_hero_xp_pct=200, ptw_troop_xp_pct=50); T = {5: troop(True), 7: troop(False)}; tick(V, [5, 7], T); T[5]['xp'] += 100; T[7]['sxp'] += 100
+    check(tick(V, [5, 7], T) == [('xp', 5, 100), ('sxp', 7, -50)], 'PTW-C07: 보통 값의 경험치 보정이 달라짐')
+
+    # ---- PTW-C10: 레벨당 포인트의 음수 가감에서 빼지 못한 몫을 빚으로 적고 나중에 받은 포인트에서 뺀다
+    for name, key in (('attr', 'attr_points_add'), ('skill', 'skill_points_add'), ('wp', 'weapon_points_add')):
+        V = fresh(**{f'ptw_{key}': -1}); T = {0: troop(True)}; tick(V, [0], T)
+        T[0]['level'] += 1; tick(V, [0], T)                  # 받은 포인트를 이미 다 써서 0
+        check(T[0][name] == 0, f'PTW-C10: {name} 포인트가 0에 머물지 않음 {T[0][name]}')
+        tick(V, [0], T); check(T[0][name] == 0, f'PTW-C10: {name} 다음 시간에 값이 달라짐')
+        T[0]['level'] += 1; T[0][name] = 3; tick(V, [0], T)
+        check(T[0][name] == 1, f'PTW-C10: {name} 다음 레벨에서 받은 3에서 2가 빠지지 않음(남은 {T[0][name]}, 기대 1)')
+        T[0]['level'] += 1; T[0][name] = 4; tick(V, [0], T)
+        check(T[0][name] == 3, f'PTW-C10: {name} 빚을 갚은 뒤에도 더 뺌(남은 {T[0][name]}, 기대 3)')
+        # 양수 가감·0에서는 그대로이고 빚 칸을 쓰지 않는다
+        for add, want in ((2, 3), (0, 1)):
+            V = fresh(**{f'ptw_{key}': add}); T = {0: troop(True)}; tick(V, [0], T); T[0]['level'] += 1; T[0][name] = 1; tick(V, [0], T); tick(V, [0], T)
+            check(T[0][name] == want and not any(v for s, v in T[0]['slots'].items() if s >= 900), f'PTW-C10: {name} 가감 {add}: {T[0][name]}(기대 {want}), 슬롯 {T[0]["slots"]}')
+    # 빚 3에 포인트 2: 2만 빼고 빚 1이 남는다. 빚을 갚은 시간에도 전투로 오른 숙련도 보정은 그대로다
+    V = fresh(ptw_weapon_points_add=-3, ptw_prof_pct=200); T = {0: troop(True)}; tick(V, [0], T); T[0]['level'] += 1; tick(V, [0], T); tick(V, [0], T)
+    T[0]['wp'] = 2; T[0]['prof'][0] += 3; rec = tick(V, [0], T)
+    check(T[0]['wp'] == 0 and rec == [('prof', 0, 3)], f'PTW-C10: 빚 3에 포인트 2: 남은 {T[0]["wp"]}, 숙련도 보정 {rec}')
+    T[0]['wp'] = 5; T[0]['prof'][0] += 2; rec = tick(V, [0], T)
+    check(T[0]['wp'] == 4 and rec == [('prof', 0, 2)], f'PTW-C10: 남은 빚 1: 남은 {T[0]["wp"]}, 숙련도 보정 {rec}')
+
+    # ---- PTW-C11: 부대를 떠났다 돌아온 병사 스택은 돌아온 시간에 기준만 새로 잡는다
+    V = fresh(ptw_troop_xp_pct=200); T = {7: troop(False), 9: troop(False)}
+    check(tick(V, [7, 9], T) == [], 'PTW-C11: 첫 추적에서 보정함')
+    T[7]['sxp'] += 100; T[9]['sxp'] += 30
+    check(tick(V, [7, 9], T) == [('sxp', 7, 100), ('sxp', 9, 30)], 'PTW-C11: 계속 부대에 있던 스택의 보정이 달라짐')
+    tick(V, [9], T); T[7]['sxp'] = 5000                 # 7번 스택이 한 시간 빠졌다가 경험치가 달라져 돌아온다
+    T[9]['sxp'] += 10; rec = tick(V, [7, 9], T)
+    check(rec == [('sxp', 9, 10)], f'PTW-C11: 돌아온 시간에 보정함 {rec}')
+    T[7]['sxp'] += 50; rec = tick(V, [7, 9], T)
+    check(rec == [('sxp', 7, 50)], f'PTW-C11: 돌아온 다음 시간의 보정 {rec}')
+    # 옛 세이브(추적 번호 0, 슬롯 181 = 0, 기준 슬롯에 값): 고치기 전처럼 첫 추적부터 보정한다
+    V = fresh(ptw_troop_xp_pct=200); T = {8: troop(False, sxp=1100, slots={pt.SLOT_XP: 1001})}
+    check(tick(V, [8], T) == [('sxp', 8, 100)], 'PTW-C11: 옛 세이브의 기준값을 쓰지 않음')
+    # 영웅의 슬롯 181은 레벨 기준 그대로
+    V = fresh(); T = {5: troop(True, level=17)}; tick(V, [5], T)
+    check(T[5]['slots'].get(pt.SLOT_LEVEL) == 18, 'PTW-C11: 영웅의 슬롯 181이 레벨 기준이 아님')
+
+    # ---- PTW-C06: 관계를 목표값에 맞추는 원본 호출은 관계 배율을 받지 않는다
+    if 'relation_pct' not in keys:
+        return
+    fac = lambda n: No['fac'].index(n)  # noqa: E731
+    K1, SUP = fac('fac_kingdom_1'), fac('fac_player_supporters_faction')
+    MODEL = ('set_player_relation_with_faction', 'player_leave_faction', 'change_player_relation_with_faction')
+    NOOP = ('party_set_slot', 'party_set_banner_icon', 'troop_set_faction', 'str_store_troop_name', 'display_message', 'unlock_achievement', 'party_set_flags',
+            'str_store_faction_name_link', 'troop_remove_gold')
+
+    def relation_vm(scripts, V, rel, name, *params):
+        """스크립트 name을 인수와 함께 돌린다. rel = {frozenset(세력 둘): 관계}. 부른 다른 스크립트 이름 목록을 돌려준다."""
+        calls = []; stack = []
+
+        def call(nm, ps):
+            saved = {k: V.pop(k) for k in [k for k in V if re.fullmatch(r'l\d+', k)]}
+            stack.append(ps); mini(scripts[nm], V, No['var'], world); stack.pop()
+            for k in [k for k in V if re.fullmatch(r'l\d+', k)]:
+                del V[k]
+            V.update(saved)
+
+        def world(n, a, val, put):
+            if n in ('store_script_param_1', 'store_script_param_2'):
+                put(a[0], stack[-1][int(n[-1]) - 1])
+            elif n == 'store_script_param':
+                put(a[0], stack[-1][val(a[1]) - 1])
+            elif n == 'call_script':
+                nm = No['script'][a[0] & MK]
+                if nm in MODEL:
+                    call(nm, [val(x) for x in a[1:]])
+                else:
+                    calls.append(nm)
+            elif n == 'store_relation':
+                put(a[0], rel.get(frozenset((val(a[1]), val(a[2]))), 0))
+            elif n == 'set_relation':
+                rel[frozenset((val(a[0]), val(a[1])))] = val(a[2])
+            elif n in ('party_slot_eq', 'quest_slot_eq'):
+                return False
+            elif n in ('party_get_slot', 'faction_get_slot', 'troop_get_slot', 'store_troop_gold'):
+                put(a[0], 0)
+            elif n not in NOOP:
+                raise AssertionError(f'해석기 밖 연산 {n}')
+            return None
+        call(name, list(params))
+        return calls
+    scripts = {n: So[n][2] for n in MODEL}
+    amod = type('M', (), {})(); amod.kinds = dict(pi.KINDS); amod.N = No
+    # 18단계 DFES가 같은 스크립트를 한 번 더 감싼 모양(dfes_sites.py: :l90에 담았다가 되돌린다)
+    outer = dict(scripts, set_player_relation_with_faction=ph.assemble(['assign :l90 ptw_relation_pct', 'assign ptw_relation_pct 0'], amod, 't')
+                 + [list(o) for o in scripts['set_player_relation_with_faction']] + ph.assemble(['assign ptw_relation_pct :l90'], amod, 't'))
+    for pct in (200, 50, 100, 0):
+        for label, sc in (('11단계', scripts), ('DFES 훅이 겹친 모양', outer)):
+            V = {x: 0 for x in No['var']}; V.update(ptw_relation_pct=pct, players_kingdom=K1); rel = {frozenset((K1, SUP)): 10}
+            relation_vm(sc, V, rel, 'player_leave_faction', 0)
+            check(rel[frozenset((K1, SUP))] == -40, f'PTW-C06: {label} {pct}%에서 player_leave_faction 뒤 옛 세력 관계 {rel[frozenset((K1, SUP))]}(기대 -40)')
+            check(V['ptw_relation_pct'] == pct and V.get('ptw_acc_relation_pct', 0) == 0, f'PTW-C06: {label} {pct}%: 호출 뒤 배율 {V["ptw_relation_pct"]}, 누적 {V.get("ptw_acc_relation_pct")}')
+            V = {x: 0 for x in No['var']}; V.update(ptw_relation_pct=pct); rel = {frozenset((K1, SUP)): -7}
+            relation_vm(sc, V, rel, 'set_player_relation_with_faction', K1, 25)
+            check(rel[frozenset((K1, SUP))] == 25 and V['ptw_relation_pct'] == pct, f'PTW-C06: {label} {pct}%에서 set_player_relation_with_faction 25 -> {rel[frozenset((K1, SUP))]}, 배율 {V["ptw_relation_pct"]}')
+    # 보호 밖의 보통 호출은 배율을 그대로 받는다
+    V = {x: 0 for x in No['var']}; V.update(ptw_relation_pct=200); rel = {frozenset((K1, SUP)): 0}
+    relation_vm(scripts, V, rel, 'change_player_relation_with_faction', K1, 5)
+    check(rel[frozenset((K1, SUP))] == 10, f'PTW-C06: 보통 관계 변화 +5가 200%에서 {rel[frozenset((K1, SUP))]}')
+    # 감싸는 자리를 못 찾거나(표식 연산·expect), 원본의 지역 변수가 감싸는 훅의 번호와 겹치면 멈춘다
+    gi = [i for i, h in enumerate(cat['relation_pct']['hooks']) if h['type'] == 'guard' and 'after' in h]
+    check(len(gi) == 1, f'PTW-C06: 표식 연산이 있는 감싸는 훅 {len(gi)}개')
+    for ch, why in ((dict(expect='call_script update_all_notes'), 'expect'), (dict(after='store_sub :l7 -41 :l6'), '표식 연산')):
+        if not gi:
+            break
+        c2 = dict(cat); s2 = dict(cat['relation_pct']); s2['hooks'] = list(s2['hooks']); s2['hooks'][gi[0]] = dict(s2['hooks'][gi[0]], **ch); c2['relation_pct'] = s2
+        try:
+            pt.build(SRC, os.path.join(tmp, 'guard_' + why[:2]), keys, c2); check(False, f'PTW-C06: 어긋난 감싸는 훅 {ch}를 막지 않음')
+        except pi.PortError as e:
+            check(why in str(e), f'PTW-C06: 어긋난 감싸는 훅 {ch}: 다른 이유로 막힘 {e}')
+    d = os.path.join(tmp, 'l90'); shutil.copytree(SRC, d, ignore=lambda dd, fs: [f for f in fs if not f.endswith('.txt') and f != 'module.ini'])
+    L = read_lines(os.path.join(d, 'scripts.txt')); i = L.index('set_player_relation_with_faction -1') + 1
+    l3, l90 = str((17 << pt.TAG_SHIFT) | 3), str((17 << pt.TAG_SHIFT) | 90); check(l3 in L[i].split(), '시험 준비: :l3이 없다')
+    L[i] = ' '.join(l90 if x == l3 else x for x in L[i].split(' ')); write_lines(os.path.join(d, 'scripts.txt'), L)
+    try:
+        pt.build(d, os.path.join(tmp, 'l90_out'), keys, cat); check(False, 'PTW-C06·OMCS-C06: 원본이 :l90을 쓰는 스크립트를 감싸는 것을 막지 않음')
+    except pi.PortError as e:
+        check('지역 변수' in str(e), f'PTW-C06·OMCS-C06: 다른 이유로 막힘 {e}')
+
+
 def main():
     cat = pt.load_catalog(pt.DEF_CATALOG); keys = pt.read_select(pt.DEF_SELECT, cat)
     check(keys, '빌드 선택 목록이 비어 있다')
@@ -405,7 +649,12 @@ def main():
         for r in reversed(log['results']):
             ops = cur[r['target']]; blk = ops[r['at']:r['at'] + r['n']]; cur[r['target']] = ops[:r['at']] + ops[r['at'] + r['n']:]
             sb_ = [ph.sym(o, No, K) for o in blk]
-            check(sb_[0] == 'try_begin' and sb_[-1] == 'end_try' and any(f'ptw_{r["key"]}' in x for x in sb_), f'{r["script"]} 보정 블록 모양({r["key"]})')
+            if r['type'] == 'guard':     # 감싸는 훅(수정 지시서 5 PTW-C06): 설정 변수를 지역 변수에 담아 0으로 / 되돌리기
+                v_ = f'ptw_{r["key"]}'
+                check((len(sb_) == 2 and sb_[0].startswith('assign :l') and sb_[0].endswith(' ' + v_) and sb_[1] == f'assign {v_} 0')
+                      or (len(sb_) == 1 and sb_[0].startswith(f'assign {v_} :l')), f'{r["script"]} 감싸는 훅 모양 {sb_}')
+            else:
+                check(sb_[0] == 'try_begin' and sb_[-1] == 'end_try' and any(f'ptw_{r["key"]}' in x for x in sb_), f'{r["script"]} 보정 블록 모양({r["key"]})')
             blocks.append((r, blk))
         for n in hooked_scripts:
             a = [list(o) for o in Ss[n][2]]
@@ -487,10 +736,12 @@ def main():
         real = pt.load_layout(pt.DEF_LAYOUT); old_keys = [k for k in keys if f'ptw_{k}' in real['vars']]; new_keys = [k for k in keys if k not in old_keys]
         old_lay = dict(base=real['base'], vars=real['vars'])
         d0, d1 = os.path.join(tmp, 'p0'), os.path.join(tmp, 'p1'); pt.build(SRC, d0, old_keys, cat, old_lay); log1 = pt.build(SRC, d1, keys, cat, old_lay); V0, V1 = pi.names_of(d0)['var'], pi.names_of(d1)['var']
-        pv = log1['layout'].get('pad_vars', []); check(pv == [x for k in new_keys for x in (f'ptw_{k}', f'ptw_ui_{k}')] and len(pv) == 8, f'채움 칸 변수 {pv}')
+        pv = log1['layout'].get('pad_vars', []); extra = ['ptw_lim', 'ptw_acc_prof_pct', 'ptw_acc_honor_pct', 'ptw_acc_relation_pct', 'ptw_acc_prosperity_pct', 'ptw_tick_n']      # 수정 지시서 5: 곱 한계, 나머지 누적, 추적 번호
+        check(pv == [x for k in new_keys for x in (f'ptw_{k}', f'ptw_ui_{k}')] + extra and len(pv) == 14, f'채움 칸 변수 {pv}')
         check(log1['layout']['vars'] == real['vars'] and len(V0) == len(V1), '배치 vars가 늘어남')
         check([V1.index(x) for x in pv] == [real['base'] - 1 - j for j in range(len(pv))], '채움 칸 자리')
-        moved = [x for x in V0 if x not in V1 or V0.index(x) != V1.index(x)]; check(sorted(moved) == sorted(f'ptw_pad_{real["base"] - n_in - 1 - j}' for j in range(len(pv))), f'채움 밖 변수가 밀림 {moved[:5]}')
+        # 설정 밖 변수(extra)는 옛 설정만 골라도 채움 칸에 들어가므로(d0) 자리 비교에서 뺀다: 그 밖에는 새 설정이 차지한 채움 칸만 달라야 한다
+        moved = [x for x in V0 if x not in extra and (x not in V1 or V0.index(x) != V1.index(x))]; check(sorted(moved) == sorted(f'ptw_pad_{real["base"] - n_in - 1 - j}' for j in range(len(extra), len(pv))), f'채움 밖 변수가 밀림 {moved[:5]}')
         check(real.get('pad_vars', pv) == pv, '저장된 배치 파일의 pad_vars')
         d2 = os.path.join(tmp, 'p2'); pt.build(o3, d2, keys, cat, dict(old_lay, pad_vars=pv)); V2 = pi.names_of(d2)['var']; check([V2.index(x) for x in pv + real['vars']] == [V1.index(x) for x in pv + real['vars']], '입력 변수가 늘어도 번호 그대로')
         d3 = os.path.join(tmp, 'p3'); pt.build(SRC, d3, old_keys, cat, dict(old_lay, pad_vars=pv)); check(pi.names_of(d3)['var'] == V1, '새 설정을 빼도 번호 그대로')
@@ -532,19 +783,22 @@ def main():
         print('5. 보정 블록 해석')
         simulated = 0
         MK = (1 << pt.TAG_SHIFT) - 1
+
+        def strict(n, a, val, put):
+            raise AssertionError(f'해석기 밖 연산 {n}')
         for r, blk in blocks:
             s = cat[r['key']]; v = f'ptw_{r["key"]}'
             hk = s['hooks'][r['hook']] if 'hook' in r else next(h for h in s['hooks'] if (h.get('script') or h.get('menu') or h.get('prsnt') or r['target']) == r['script'])
-            if hk.get('custom') or s['kind'] == 'val':
-                continue                      # 직접 쓴 블록은 모양 검사만(위 2)
+            if hk.get('custom') or s['kind'] == 'val' or r['type'] == 'guard':
+                continue                      # 직접 쓴 블록·감싸는 훅은 모양 검사만(위 2)
             names = [pi.op_name(o[0]) for o in blk]
-            if any(n not in ('try_begin', 'end_try', 'eq', 'gt', 'val_mul', 'val_div', 'val_add', 'val_max') for n in names) \
-                    or any(o[0] & 0xC0000000 for o in blk):
+            if any(n not in ('try_begin', 'end_try', 'eq', 'gt', 'val_mul', 'val_div', 'val_add', 'val_sub', 'val_max', 'val_min', 'store_div', 'store_sub', 'assign') for n in names) \
+                    or any(o[0] & 0x40000000 or (o[0] & 0x80000000 and pi.op_name(o[0]) != 'eq') for o in blk):
                 continue                      # or:·슬롯 조건이 있는 블록은 모양 검사만(위 2)
             body = [o for o in blk if pi.op_name(o[0]) in ('val_mul', 'val_add')]
             target = body[0][1][0]
             tname = f'reg{target & MK}' if target >> pt.TAG_SHIFT == 1 else f'l{target & MK}'
-            cond = [o for o in blk[1:] if pi.op_name(o[0]) == 'eq']      # when의 eq :lN 값 → 통과하도록 맞춘다
+            cond = [o for o in blk[1:] if pi.op_name(o[0]) == 'eq' and not o[0] & 0x80000000 and o[1][0] >> pt.TAG_SHIFT == 17]      # when의 eq :lN 값 → 통과하도록 맞춘다
             for start in (120, -120):
                 cases = [(0, start)]
                 if s['kind'] == 'pct':
@@ -556,10 +810,10 @@ def main():
                 for given, want in cases:
                     V = {x: 0 for x in No['var']}; V[v] = given; V[tname] = start
                     for c in cond:
-                        V[f'l{c[1][0] & MK}'] = c[1][1]
+                        V[f'l{c[1][0] & MK}'] = c[1][1] & MK if c[1][1] > 0 else c[1][1]
                     if hk.get('positive_only') and start < 0:
                         want = start
-                    run_ops(blk, V, No['var'])
+                    mini(blk, V, No['var'], strict)
                     check(V[tname] == want, f'{r["script"]}({r["key"]}): {v}={given}, 값 {start} → {V[tname]}(기대 {want})')
             simulated += 1
         check(simulated >= 10, f'해석한 보정 블록이 적다({simulated})')
@@ -635,6 +889,9 @@ def main():
         # 8. 최종 검수 결함
         print('8. 최종 검수 결함(PTW-C01~C09)')
         audit(cat, keys, tmp, o1, No, So, Mo, Po)
+        # 9. 수정 지시서 5
+        print('9. 수정 지시서 5(PTW-C05·C06·C07·C10·C11)')
+        audit5(cat, keys, tmp, No, So, blocks)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
