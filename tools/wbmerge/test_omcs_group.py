@@ -142,6 +142,15 @@ def order_tests(vm):
     # 유지비 부족·전투·동결
     g = G(vm, 3).grp(); g.at(60, 1, 2); g.w.a(1, C.A_FLAG, 1); vm.parties[g.w.a(2, 0)]['battle'] = 4; g.order(3, g.t2, 5); check(g.cm(0, 1, 2) == [3, 0, 0], '못 받는 군대'); g.hours(); check(g.cm(1, 2) == [0, 0], '아직'); g.w.a(1, C.A_FLAG, 0); vm.parties[g.w.a(2, 0)]['battle'] = -1; g.hours(); check(g.cm(0, 1, 2) == [3] * 3, '나중에 받음'); vm.s('omcs_off', 1); vm.run('omcs_gr_run', 0); check(g.cm(0, 1, 2) == [3] * 3, '꺼짐'); vm.party_fac[g.sh] = g.w.kf; g.hours(2); check(g.gs(GR.G_CMD) == 3, '동결 중에도 임무는 남음'); vm.s('omcs_off', 0); g.hours(2); check(g.cm(0, 1, 2) == [3] * 3, '풀리면 이어감')
     g = G(vm, 2).grp(2); g.at(60, 1); vm.s('omcs_frozen', 1); g.order(3, g.t2, 5); check(g.cm(0, 1) == [0, 0], '동결이면 전달하지 않음')
+    # 최종 검수 OMCS-C02: 그룹 임무를 하던 군대가 주간 정산에서 유지비를 못 내면 명령을 거두되 마친 것으로 적지 않는다. 다음 정산에 내면 같은 임무를 다시 받는다
+    vm.s('omcs_frozen', 0); g = G(vm, 3).grp(); g.at(60, 1, 2); g.order(3, g.t2, 5); st = lambda k: [g.w.a(i, k) for i in range(3)]; got0 = st(GR.A_GOT); done0 = st(GR.A_DONE)  # noqa: E731
+    check(g.cm(0, 1, 2) == [3] * 3 and g.gc(0, 1, 2) == [1] * 3 and all(x > 0 for x in got0) and done0 != got0, f'OMCS-C02 준비: 세 군대가 그룹 임무 중 {g.cm(0, 1, 2)} {got0} {done0}')
+    b_ = vm.g('omcs_budget'); vm.s('omcs_budget', 0); vm.run('omcs_settle')
+    check(g.cm(0, 1, 2) == [0] * 3 and [x % 2 for x in st(C.A_FLAG)] == [1] * 3, f'OMCS-C02 준비: 유지비를 못 내면 명령을 거둠 {g.cm(0, 1, 2)} {st(C.A_FLAG)}')
+    check(st(GR.A_DONE) == done0, f'OMCS-C02: 미납으로 거둔 임무를 마친 것으로 적음(마친 번호 {st(GR.A_DONE)}, 받은 번호 {got0})')
+    g.hours(2); check(g.cm(0, 1, 2) == [0] * 3 and g.gs(GR.G_CMD) == 3, f'미납 중에는 받지 않고 그룹 임무는 남음 {g.cm(0, 1, 2)} {g.gs(GR.G_CMD)}')
+    vm.s('omcs_budget', 10 ** 8); vm.run('omcs_settle'); check([x % 2 for x in st(C.A_FLAG)] == [0] * 3, '다음 정산에 내면 미납 표시가 풀림'); g.at(60, 0, 1, 2); g.hours(2)
+    check(g.cm(0, 1, 2) == [3] * 3, f'OMCS-C02: 유지비를 낸 뒤 같은 그룹 임무를 다시 받지 못함 {g.cm(0, 1, 2)} 마친 번호 {st(GR.A_DONE)}'); vm.s('omcs_budget', b_)
     # 공격 임무: 명령을 받을 수 없게 된 목표(평화)
     g = G(vm, 3).grp(); e = g.foe(60); g.order(5, e); vm.relation[TS.FOE] = 0; vm.relation[(g.w.psf, TS.FOE)] = 0; g.hours(2); check(g.cm(0, 1, 2) == [0] * 3 and g.gs(GR.G_CMD) == 0, '평화')
     # 공략: 합산해 포위하고 함락하면 끝

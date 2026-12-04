@@ -105,8 +105,8 @@ def presentations(mesh, place, text, keep, army):
            'str_store_party_name 1 omcs_od_sel', 'str_store_string 1 qstr_oso_omcs_ot_sel',
            ELSE, *gbutton('omcs_ot_back', 500, 24, UT + ROWS + 5, 190, 42), 'end_try',
            'create_text_overlay reg20 1 0', 'try_begin', 'eq :l10 1', 'try_begin', *siege, *place(412, 126), ELSE, *place(412, 114), 'end_try', *O.size(920), ELSE, *place(412, 114), *O.size(900), *O.color(O.MUTED), 'end_try', *keep(st)]
-    ev = ['store_trigger_param_1 :l0', *[x for k in range(len(D.KINDS_)) for x in on(TAB + k, ['!eq :l2 -1', f'assign omcs_od_kind {k}', 'assign omcs_od_page 0', me])],
-          *[x for k in range(len(D.OWNS_)) for x in on(TAB + 4 + k, ['!eq :l2 -1', f'troop_set_slot {S3} {D.OD_OWN} {k}', 'assign omcs_od_page 0', me])], *on(UT + ROWS + 1, ['!eq :l2 -1', 'val_add omcs_od_rad 1', f'val_mod omcs_od_rad {len(D.RADII)}', me]),
+    ev = ['store_trigger_param_1 :l0', *[x for k in range(len(D.KINDS_)) for x in on(TAB + k, ['!eq :l2 -1', f'assign omcs_od_kind {k}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', me])],      # 탭을 바꾸면 선택도 비운다(최종 검수 OMCS-C04)
+          *[x for k in range(len(D.OWNS_)) for x in on(TAB + 4 + k, ['!eq :l2 -1', f'troop_set_slot {S3} {D.OD_OWN} {k}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', me])], *on(UT + ROWS + 1, ['!eq :l2 -1', 'val_add omcs_od_rad 1', f'val_mod omcs_od_rad {len(D.RADII)}', me]),
           *on(UT + ROWS + 2, ['!eq :l2 -1', 'val_sub omcs_od_page 1', me]), *on(UT + ROWS + 3, ['!eq :l2 -1', 'val_add omcs_od_page 1', me]),
           *[x for r in range(ROWS) for x in on(UT + r, ['!eq :l2 -1', f'store_mul :l3 omcs_od_page {ROWS}', f'val_add :l3 {r}', *A.at('omcs_od_sel', D.OD_AT, ':l3'), me])],
           *on(UT + ROWS + 4, ['!eq :l2 -1', 'assign :l7 0', *A.disp('omcs_od_rad', len(D.RADII), lambda k: [f'assign :l7 {D.RADII[k]}']),
