@@ -561,9 +561,9 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
             out += [op('try_begin'), op('eq', L(37), j), op('create_game_button_overlay', L(9), q[f't_filter{j}']),
                     op('troop_set_slot', D, T_OV + TK_FILTER, L(9)), *k.size(216, 36), *place(L(9), 152, 630), op('try_end')]
         out += [op('create_simple_text_box_overlay', L(9)), op('troop_set_slot', D, T_OV + TK_SEARCH, L(9)),
-                *place(L(9), 272, 631), *k.text_box(216), op('str_store_troop_name', 9, search_trees), op('overlay_set_text', L(9), 9),
-                *text('search_hint', 876, 638, 800, MUTED)]
-        for key, label, x, w in ((TK_FIND, 'ws_find', 562, 124), (TK_CLEAR, 'ws_clear', 708, 144)):
+                *place(L(9), 356, 631), *k.text_box(200), op('str_store_troop_name', 9, search_trees), op('overlay_set_text', L(9), 9),
+                op('create_text_overlay', L(9), q['search_hint'], 0), *place(L(9), 272, 636), *k.size(900)]     # 라벨 '이름 검색'(DSN-40)
+        for key, label, x, w in ((TK_FIND, 'ws_find', 630, 124), (TK_CLEAR, 'ws_clear', 776, 144)):
             out += [op('create_game_button_overlay', L(9), q[label]), op('troop_set_slot', D, T_OV + key, L(9)),
                     *k.size(w, 36), *place(L(9), x, 630)]
         return out
@@ -784,8 +784,9 @@ def build_editor(o, c, editor_id, trees_id, workshop_id, check_id=0):
         op('try_begin'), (NEG | o['str_is_empty'], 9), op('assign', L(44), 1), op('try_end'),
         op('try_begin'), op('eq', L(2), E_NORMAL),
         op('create_simple_text_box_overlay', L(16)), op('troop_set_slot', D, E_OV + K_SEARCH, L(16)),
-        *place(L(16), 226, 631), *k.text_box(224), op('overlay_set_text', L(16), 9), *text('search_hint', 860, 638, 800, MUTED),
-        *action(K_SEARCH_GO, 'e_search_go', 524, 630, 124, 36), *action(K_SEARCH_CLEAR, 'ws_clear', 670, 630, 144, 36),
+        *place(L(16), 310, 631), *k.text_box(196), op('overlay_set_text', L(16), 9),
+        op('create_text_overlay', L(16), q['search_hint'], 0), *place(L(16), 226, 636), *k.size(900),     # 라벨 '이름 검색'(DSN-40)
+        *action(K_SEARCH_GO, 'e_search_go', 580, 630, 124, 36), *action(K_SEARCH_CLEAR, 'ws_clear', 726, 630, 144, 36),
         op('try_end'),
         op('try_begin'), (lt, L(2), E_REMOVE),      # 목록 화면
         op('troop_get_slot', L(43), D, UI_E_FILTER),
@@ -1989,7 +1990,7 @@ def build_settings(o, c, settings_id, main_id):
         *place(L(16), XF_NEW_X + 112, 143), *k.text_box(216),
         op('str_store_troop_name', 1, c.get('x_name_buf', 0)), op('overlay_set_text', L(16), 1),
         *k.icon('save', XF_NEW_X + 340, 146, 30), *action(K_SET_X_NEW, 'x_new', XF_NEW_X + 474, 142, 216, 38),
-        *k.icon('clear', 42, 27, 32), *action(K_SET_RESET, 'set_reset', 198, 24, 248, 38, DANGER),
+        *k.icon('clear', 42, 27, 32), *action(K_SET_RESET, 'set_reset', 209, 24, 270, 38, DANGER),
         *action(K_SET_BACK, 'e_back', 878, 24, 145, 38),
         op('try_end'),
         op('presentation_set_duration', 999999),
@@ -2227,7 +2228,7 @@ def build_equip_editor(o, c, eq_id, workshop_id):
         if j:
             load += [op('try_begin'), op('eq', L(4), im), op('assign', L(5), j), op('try_end')]
     load += [op('overlay_set_val', L(19), L(5)),
-             *text('ws_search_lbl', CX, 546, flags=0, sz=880),
+             *text('search_hint', CX, 546, flags=0, sz=880),      # 라벨 '이름 검색'
              op('create_simple_text_box_overlay', L(19)), keep(XK_BOX, L(19)), *place(L(19), EQ_BOX[0], 541), *k.text_box(EQ_BOX[1]),
              op('str_clear', 9), *load_query, op('overlay_set_text', L(19), 9),
              *button('x_find', XK_FIND, *EQ_BTN['x_find']), *button('x_clear', XK_CLEAR, *EQ_BTN['x_clear'])]

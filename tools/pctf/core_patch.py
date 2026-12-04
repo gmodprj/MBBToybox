@@ -359,9 +359,9 @@ def patch(d):
               (o['troop_get_slot'], reg(0), ctx['data'], S_STATE), (NEG | o['eq'], reg(0), STATE_VALID)]
     menu_confirm = tagged('menu', mbase + 2)
     options = [     # 시험용 항목(시험 병종·오류 넣기·바로 초기화)은 게임 메뉴에 두지 않는다.
-        ('workshop', '{!}PCTF 열기', [(o['start_presentation'], tagged('prsnt', pbase + 1))], usable),
+        ('workshop', '{!}병종 공방 열기', [(o['start_presentation'], tagged('prsnt', pbase + 1))], usable),
         ('status', '{!}상태 보기', call('pctf_report'), []),
-        ('enable', '{!}PCTF 다시 켜기', call('pctf_toggle'), disabled),
+        ('enable', '{!}병종 공방 다시 켜기', call('pctf_toggle'), disabled),
         ('repair', '{!}데이터 오류: 전체 초기화', [(o['jump_to_menu'], menu_confirm)], broken),
         ('back', '{!}돌아가기', [(o['jump_to_menu'], tagged('menu', names['menu'].index('menu_camp_action')))], []),
     ]
@@ -406,9 +406,9 @@ def patch(d):
         ('default', '{!}기본 장비로 되돌리기', [], [(o['call_script'], sid['pctf_selected']),
                                             (o['call_script'], sid['pctf_default_equipment'], reg(0)),
                                             (o['display_message'], q['eq_default_done'])]),
-        ('apply', '{!}적용하고 공방으로', [], [(o['call_script'], sid['pctf_eq_end']),
+        ('apply', '{!}적용하고 병종 편집으로', [], [(o['call_script'], sid['pctf_eq_end']),
                                           (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
-        ('cancel', '{!}취소하고 공방으로', [], [(o['call_script'], sid['pctf_eq_cancel']), (o['display_message'], q['eq_cancelled']),
+        ('cancel', '{!}취소하고 병종 편집으로', [], [(o['call_script'], sid['pctf_eq_cancel']), (o['display_message'], q['eq_cancelled']),
                                           (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
     ]
     eq_line = ' ' + ' '.join(f'mno_pctf_eq_{a} {block(u)} {txt(b)} {block(c)} . ' for a, b, u, c in eq_options)
@@ -419,7 +419,7 @@ def patch(d):
         ('cancel', '{!}취소', [(o['jump_to_menu'], menu_new)]),
     ]
     confirm_line = ' ' + ' '.join(f'mno_pctf_reset_{a} {block([])} {txt(b)} {block(c)} . ' for a, b, c in confirm_options)
-    confirm_title = txt('{!}PCTF 데이터에 오류가 있습니다.^모든 트리와 병종 이름, 장비 편집을 지우고 처음 상태로 되돌립니다.^되돌릴 수 없습니다.')
+    confirm_title = txt('{!}병종 공방 데이터에 오류가 있습니다.^모든 트리와 병종 이름, 장비 편집을 지우고 처음 상태로 되돌립니다.^되돌릴 수 없습니다.')
     M = M[:-1] + [f'menu_pctf_reset_confirm 4096 {confirm_title} none {block([])} {len(confirm_options)}', confirm_line, '']
     equip_menu = tagged('menu', mbase + 1)
     ench_options = [(f'e{j}', '{!}' + e[0], [(o['troop_set_slot'], ctx['data'], UI_EQ_IMOD, e[1]), (o['jump_to_menu'], equip_menu)])

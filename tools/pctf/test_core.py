@@ -2281,8 +2281,33 @@ def build_tests():
             for t in texts:
                 odd = sorted({ch for ch in t if ord(ch) > 127 and not ('가' <= ch <= '힣' and len(ch.encode('euc-kr', 'ignore')) == 2)})
                 assert not odd, (menus[i].split()[0], '금지 기호', odd)
+        # 용어(DSN-40): 모드 이름은 '병종 공방', 메뉴 제목의 (PCTF) 병기만 남긴다. 생성된 문구에 옛 낱말이 없다
+        seen = []
+        for i in mk:
+            seen += [menus[i].split()[2].replace('_', ' ')] + [t.replace('_', ' ') for t in menus[i + 1].split() if t.startswith('{!}')]
+        camp = next(l for l in menus if 'mno_action_pctf ' in l)
+        seen += [t.replace('_', ' ') for t in camp.split() if t.startswith('{!}') and 'PCTF' in t]
+        assert '{!}병종 공방 열기' in seen and '{!}병종 공방 다시 켜기' in seen, seen[:8]
+        old = [t for t in seen if 'PCTF' in t.replace('병종 공방 (PCTF)', '') or '공방으로' in t or '캠프' in t or '세요' in t]
+        assert not old, ('메뉴에 남은 옛 낱말', old)
+        qs = [l.split(' ', 1)[1].replace('_', ' ') for l in open(os.path.join(tmp, 'quick_strings.txt'), encoding='utf-8').read().split(chr(10)) if l.startswith('qstr_pctf_')]
+        assert len(qs) == len(C.QSTR) and not old_words(qs), ('생성된 문구에 남은 옛 낱말', old_words(qs))
         ask = next(menus[i].split()[2] for i in mk if menus[i].startswith('menu_pctf_reset_confirm '))
         assert '능력치' not in ask and '트리' in ask and '장비' in ask, '데이터 오류 확인 문구는 되돌리는 것만 말한다'
+
+
+def old_words(texts):
+    """수정 지시서 4의 2절(DSN-40)이 없앤 낱말이 남은 문구."""
+    import re
+    part = re.compile(r'PCTF|공방에서|공방으로|캠프|세요|\}디나르|검사|트리 쪽|입력 후 \[')
+    whole = {'닫기', '이전 쪽', '다음 쪽', '- 1', '+ 1', '지우기', '설정', '도움말'}
+    keep = {'s01_help', 's01_settings'}     # 메인의 버튼 이름(도움말·설정)은 그대로
+    out = []
+    for t in texts:
+        body = t.replace('{!}', '')
+        if part.search(body) or body in whole:
+            out.append(t)
+    return [t for t in out if not any(C.QSTR[k] == t and t.replace('{!}', '') in ('설정', '도움말') for k in keep)]
 
 
 def equip_editor_tests():
@@ -2876,7 +2901,9 @@ def layout_tests(report=False):
     def t_equip_search():
         vm, load, event = equip()
         bx = shot(vm, load, PLANE)
-        lbl, box = named(bx, 'ws_search_lbl')[1], [b for ov, k, _, b in bx if ov == vm.slot(C.XK + C.XK_BOX)][0]
+        lbl = [b for ov, k, n, b in bx if k == 'text' and vm.labels[ov][2] == '이름 검색']
+        assert lbl, '이름 검색 라벨'
+        lbl, box = lbl[0], [b for ov, k, _, b in bx if ov == vm.slot(C.XK + C.XK_BOX)][0]
         find, clear = named(bx, 'x_find'), named(bx, 'x_clear')
         assert vm.labels[find[0]][2] == '이름 찾기' and vm.labels[clear[0]][2] == '검색 지우기'
         assert lbl[1] <= box[0] and box[1] <= find[1][0] and find[1][1] <= clear[1][0], ('이름 검색 | 입력칸 | 이름 찾기 | 검색 지우기', lbl, box, find[1], clear[1])
@@ -3074,7 +3101,62 @@ def layout_tests(report=False):
         bad['082'] = in_zone(shot(vm, C.build_help(vm.o, ctx, HELP, MAIN)[0], PLANE))
         assert not any(bad.values()), {k: v for k, v in bad.items() if v}
 
-    checks = [('DSN-23 장비 편집 구역', t_equip_zone), ('DSN-23 장비 편집 틀·하단 줄', t_equip_frame), ('DSN-23 쪽당 20', t_equip_page),
+    # ---- 2절: 용어와 버튼 이름(DSN-40, DSN-21d)
+    def t_words():
+        Q = {k: v.replace('{!}', '') for k, v in C.QSTR.items()}
+        assert not old_words(list(C.QSTR.values())), old_words(list(C.QSTR.values()))
+        want = dict(ws_title='병종 편집', s01_workshop='병종 편집', s10_open='병종 편집 열기', ws_close='뒤로', s_back='뒤로', e_back='뒤로',
+                    s01_camp='야영 메뉴로', set_title='병종 공방 설정', set_reset='병종 공방 전체 초기화', h_title='병종 공방 도움말',
+                    e_check='검증', c_recheck='다시 검증', t_prev='이전', t_next='다음', x_prev='이전', x_next='다음', e_prev='이전', e_next='다음',
+                    u_minus='-1', u_plus='+1', search_hint='이름 검색', x_clear='검색 지우기', ws_clear='검색 지우기')
+        assert {k: Q[k] for k in want} == want, {k: Q[k] for k in want if Q[k] != want[k]}
+        assert Q['set_info'].startswith('병종 공방 사용: ') and '병종 편집: 필터와' in Q['h_text'] and '미리 만든 병종 270개' in Q['h_text']
+        assert Q['s01_invalid'].endswith('고치십시오. 고칠 수 없으면 진입 메뉴의 "데이터 오류: 전체 초기화"를 쓰십시오.')
+        for k in ('u_info', 'u_total', 'r_info', 'r_cost', 'r_total', 'r_confirm_text', 'set_info'):
+            assert ' 디나르' in Q[k] and '}디나르' not in Q[k], (k, Q[k])
+        for v in Q.values():                            # 게임 글꼴(한글 완성형 2,350자 + ASCII)
+            odd = sorted({ch for ch in v if ord(ch) > 127 and not ('가' <= ch <= '힣' and len(ch.encode('euc-kr', 'ignore')) == 2)})
+            assert not odd, (v, odd)
+
+    def search_row(vm, bx, box_ov, find, clear):
+        lbl = named(bx, 'search_hint')
+        assert vm.labels[lbl[0]][2] == '이름 검색' and not vm.labels[lbl[0]][1] & 16, '라벨은 왼쪽 맞춤'
+        box = [b for ov, _, _, b in bx if ov == box_ov][0]
+        f, c = [b for ov, _, _, b in bx if ov == find][0], [b for ov, _, _, b in bx if ov == clear][0]
+        assert vm.labels[find][2] == '이름 찾기' and vm.labels[clear][2] == '검색 지우기'
+        assert lbl[1][1] <= box[0] and box[1] <= f[0] and f[1] <= c[0] and c[1] <= 964, ('이름 검색 | 입력칸 | 이름 찾기 | 검색 지우기', lbl[1], box, f, c)
+        assert abs(f[2] - box[2]) <= 4 and f[2] == c[2] and abs(lbl[1][2] - box[2]) <= 16, '한 줄'
+        apart([b for _, k, _, b in bx if k in ('button', 'box')])
+
+    def t_search_rows():
+        vm, ctx = machine()
+        _, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        bx = shot(vm, trees_load, PLANE)
+        search_row(vm, bx, vm.slot(C.T_OV + C.TK_SEARCH), vm.slot(C.T_OV + C.TK_FIND), vm.slot(C.T_OV + C.TK_CLEAR))
+        vm.run('pctf_e_open', 0)
+        bx = shot(vm, C.build_editor(vm.o, ctx, EDITOR, TREES, WS)[0], PLANE)
+        search_row(vm, bx, vm.slot(C.E_OV + C.K_SEARCH), vm.slot(C.E_OV + C.K_SEARCH_GO), vm.slot(C.E_OV + C.K_SEARCH_CLEAR))
+        vm, load, event = equip()
+        bx = shot(vm, load, PLANE)
+        search_row(vm, bx, vm.slot(C.XK + C.XK_BOX), vm.slot(C.XK + C.XK_FIND), vm.slot(C.XK + C.XK_CLEAR))
+        vm, load, event = workshop()                    # 069는 처음부터 이 구성(라벨 문구만 확인)
+        bx = shot(vm, load, PLANE)
+        assert vm.labels[named(bx, 'ws_search_lbl')[0]][2] == '이름 검색'
+
+    def t_long_buttons():
+        vm, ctx = machine()
+        main_load, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        bx = shot(vm, main_load, PLANE)
+        margins(vm, bx, ('s01_camp',)); apart([b for _, k, _, b in bx if k == 'button'])
+        assert vm.labels[named(bx, 's01_camp')[0]][2] == '야영 메뉴로'
+        bx = shot(vm, trees_load, PLANE)
+        margins(vm, bx, ('s10_open', 's10_edit')); apart([b for _, k, _, b in bx if k in ('button', 'icon')])
+        vm, bx = settings(2)
+        margins(vm, bx, ('set_reset',)); apart([b for _, k, _, b in bx if k in ('button', 'icon')])
+        assert not in_zone(bx)
+
+    checks = [('DSN-40 용어', t_words), ('DSN-40 검색 줄', t_search_rows), ('DSN-40 길어진 버튼', t_long_buttons),
+              ('DSN-23 장비 편집 구역', t_equip_zone), ('DSN-23 장비 편집 틀·하단 줄', t_equip_frame), ('DSN-23 쪽당 20', t_equip_page),
               ('DSN-18 강화 선택기와 구분선', t_equip_combo), ('DSN-23 검색 줄', t_equip_search), ('DSN-09 검증 센터', t_check_zone),
               ('DSN-09 설정 구역', t_settings_zone), ('DSN-12 설정 파일 버튼', t_settings_buttons), ('DSN-30 능력치', t_stats_zone),
               ('DSN-12 프리셋 버튼', t_preset_buttons), ('DSN-36 슬롯 문구', t_preset_slots), ('DSN-36 병종 목록 버튼', t_list_buttons),
