@@ -749,8 +749,12 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     csv_log = port_translations(src, dst, out, tr_added, ko)
     new_layout = dict(vars=[p.out_name('var', n) for n in p.added['var']], simple=simple, trp=[n for n in p.added['trp'] if n in p.holders or n in p.troops_full],
                       pt=list(p.added['pt']), trigger=trig)
-    return dict(features=keys, identity=False, **p.report(), hooks=hooks, translations=csv_log, layout=new_layout,
-                **(pf_settings.add(out, skeys, catalog) if skeys else dict(settings=None)))
+    res = dict(features=keys, identity=False, **p.report(), hooks=hooks, translations=csv_log, layout=new_layout,
+               **(pf_settings.add(out, skeys, catalog) if skeys else dict(settings=None)))
+    if pf_settings.VASSAL_FEATURE in keys:      # 최종 검수 DSN-25: 이 기능이 여는 봉신 칭호 설정 화면(PoP 원본)을 공통 틀로, 문구는 번역 줄 고침으로
+        res['vassal_title'] = pf_settings.restyle_vassal_title(out)
+        res['ko_terms'] = fix_ko_terms(dst, out, pf_settings.VASSAL_KO)
+    return res
 
 
 CSV_FILES = {'str': 'game_strings.csv', 'qstr': 'quick_strings.csv', 'menu': 'game_menus.csv', 'trp': 'troops.csv', 'dlg': 'dialogs.csv', 'pt': 'party_templates.csv'}
@@ -819,6 +823,38 @@ def port_translations(src, dst, out, added, ko=None):
                 data += b'\n'
             with open(os.path.join(out, 'languages', 'en', f), 'wb') as fh:
                 fh.write(data + ('\n'.join(new) + '\n').encode('utf-8'))
+    return res
+
+
+def fix_ko_terms(dst, out, table):
+    """이미 있는 번역 줄의 문구 고침(최종 검수 DSN-25). table = {csv: {키: (지금 문구, 바꿀 문구)}}.
+    정해 둔 키의 줄만 바꿔 out/languages/en에 쓴다(입력 폴더와 설치된 번역 파일은 그대로. KO_FIX와 같은 원칙).
+    줄이 없거나 지금 문구가 표와 다르면 중단한다(다시 쓴 화면이 이 문구에 기대므로). 입력에 languages 폴더가 없으면 건너뛴다."""
+    if not os.path.isdir(os.path.join(dst, 'languages', 'en')):
+        return dict(skipped='입력에 languages/en 없음')
+    res = dict(fixed=[])
+    for f, rows in table.items():
+        po = os.path.join(out, 'languages', 'en', f)
+        with open(po if os.path.exists(po) else os.path.join(dst, 'languages', 'en', f), 'rb') as fh:
+            lines = fh.read().split(b'\n')
+        seen = set()
+        for i, ln in enumerate(lines):
+            if b'|' not in ln:
+                continue
+            k, v = ln.split(b'|', 1); key = k.decode('utf-8', 'replace').lstrip('\ufeff')
+            if key not in rows:
+                continue
+            cr = v.endswith(b'\r'); cur = v.rstrip(b'\r').decode('utf-8', 'replace'); old, new = rows[key]
+            if cur not in (old, new):
+                raise pi.PortError(f'{f} {key}: 번역 줄이 예상과 다르다({cur!r}). pf_settings.VASSAL_KO 확인')
+            lines[i] = k + b'|' + fix_glyphs(new, f'{f} {key}').encode('utf-8') + (b'\r' if cr else b''); seen.add(key)
+            if cur == old:
+                res['fixed'].append(key)
+        if seen != set(rows):
+            raise pi.PortError(f'{f}: 번역 줄이 없다 {sorted(set(rows) - seen)}')
+        os.makedirs(os.path.join(out, 'languages', 'en'), exist_ok=True)
+        with open(po, 'wb') as fh:
+            fh.write(b'\n'.join(lines))
     return res
 
 

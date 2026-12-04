@@ -149,7 +149,7 @@ def build_workshop(o, c, prsnt):
         op('str_store_troop_name', 1, L(25)), op('overlay_add_item', L(9), 1),
         op('try_end'),
         op('store_sub', L(28), L(15), L(26)), op('overlay_set_val', L(9), L(28)),
-        op('assign', reg(1), L(6)), op('store_add', reg(2), L(26), 1), op('assign', reg(3), L(27)),
+        op('assign', reg(1), L(6)), op('store_add', reg(2), L(15), 1),      # 고른 병종의 순번(걸러진 목록에서 L(15)번째, DSN-36 마)
         op('create_text_overlay', L(9), q['ws_count'], 16), *place(L(9), 830, 542), *size(L(9), 880),
         op('try_begin'), op('gt', L(19), 0), *wbutton(WK_PREV, 'ws_prev', 122, 476, 130, 36), op('try_end'),
         op('try_begin'), op('gt', L(6), L(27)), *wbutton(WK_NEXT, 'ws_next', 878, 476, 130, 36), op('try_end'),
@@ -179,10 +179,10 @@ def build_workshop(o, c, prsnt):
         op('else_try'), op('str_store_troop_name', 7, L(3)), op('try_end'),
         op('overlay_set_text', L(9), 7),
         *label('ws_type_lbl', 44, 282),
-        *k.icon('save', 48, 217, 32), *button(OV_APPLY, 'ws_apply', 162, 214, 164, 38),
+        *k.icon('save', 48, 217, 32), *button(OV_APPLY, 'ws_apply', 171, 214, 186, 38),
         op('try_begin'), op('gt', L(40), 0),
         op('create_text_overlay', L(9), q['ws_dirty'], 16), *place(L(9), 254, 174), *size(L(9), 800), *k.color(0x8A4B08),
-        *k.icon('reset', 256, 217, 32), *wbutton(WK_REVERT, 'ws_revert', 366, 214, 150, 38),
+        *k.icon('reset', 272, 217, 32), *wbutton(WK_REVERT, 'ws_revert', 384, 214, 172, 38),
         op('try_end'),
         op('create_combo_label_overlay', L(9)), keep(OV_TYPE, L(9)), *place(L(9), 276, 276),
     ]
@@ -226,9 +226,9 @@ def build_workshop(o, c, prsnt):
         *k.icon('preview', 784, 102, 34),
         op('create_game_button_overlay', L(9), q['ws_preview']), op('troop_set_slot', D, UI_WS_PREVIEW_OV, L(9)),
         *k.size(144, 38), *place(L(9), 888, 100),
-        *k.icon('copy', 44, 27, 32), *button(OV_SRC, 'ws_src', 162, 24, 176, 38),
-        *k.icon('load', 264, 27, 32), *button(OV_PASTE, 'ws_paste', 383, 24, 178, 38),
-        *k.icon('reset', 490, 27, 32), *button(OV_RESET, 'ws_reset', 611, 24, 184, 38, DANGER),
+        *k.icon('copy', 44, 27, 32), *button(OV_SRC, 'ws_src', 171, 24, 194, 38),
+        *k.icon('load', 280, 27, 32), *button(OV_PASTE, 'ws_paste', 407, 24, 194, 38),
+        *k.icon('reset', 516, 27, 32), *button(OV_RESET, 'ws_reset', 643, 24, 194, 38, DANGER),
         op('try_end'),      # 목록이 비면 상세와 병종 동작 버튼을 만들지 않는다.
         *button(OV_CLOSE, 'ws_close', 885, 24, 135, 38),
         op('try_end'),      # 확인창이 아닐 때
@@ -561,9 +561,9 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
             out += [op('try_begin'), op('eq', L(37), j), op('create_game_button_overlay', L(9), q[f't_filter{j}']),
                     op('troop_set_slot', D, T_OV + TK_FILTER, L(9)), *k.size(216, 36), *place(L(9), 152, 630), op('try_end')]
         out += [op('create_simple_text_box_overlay', L(9)), op('troop_set_slot', D, T_OV + TK_SEARCH, L(9)),
-                *place(L(9), 272, 631), *k.text_box(216), op('str_store_troop_name', 9, search_trees), op('overlay_set_text', L(9), 9),
-                *text('search_hint', 876, 638, 800, MUTED)]
-        for key, label, x, w in ((TK_FIND, 'ws_find', 562, 124), (TK_CLEAR, 'ws_clear', 708, 144)):
+                *place(L(9), 356, 631), *k.text_box(200), op('str_store_troop_name', 9, search_trees), op('overlay_set_text', L(9), 9),
+                op('create_text_overlay', L(9), q['search_hint'], 0), *place(L(9), 272, 636), *k.size(900)]     # 라벨 '이름 검색'(DSN-40)
+        for key, label, x, w in ((TK_FIND, 'ws_find', 630, 124), (TK_CLEAR, 'ws_clear', 776, 144)):
             out += [op('create_game_button_overlay', L(9), q[label]), op('troop_set_slot', D, T_OV + key, L(9)),
                     *k.size(w, 36), *place(L(9), x, 630)]
         return out
@@ -778,14 +778,15 @@ def build_editor(o, c, editor_id, trees_id, workshop_id, check_id=0):
         op('store_add', L(30), G_TREE_BASE, L(0)), op('troop_get_slot', L(31), D, L(30)),
         op('try_begin'), op('gt', L(31), 0),
         op('store_sub', L(32), L(31), 1), op('val_add', L(32), c['pool']), op('str_store_troop_name', 1, L(32)),
-        *text('e_root_ok', 524, 98, 880),
-        op('else_try'), *text('e_root_none', 524, 98, 880, 0x8A4B08), op('try_end'),
+        *text('e_root_ok', 540, 98, 880),      # 가장 긴 병종 이름으로도 왼쪽 끝이 알림 구역(x 360) 밖
+        op('else_try'), *text('e_root_none', 540, 98, 880, 0x8A4B08), op('try_end'),
         op('str_store_troop_name', 9, c.get('search_holder', 0)), op('assign', L(44), 0),
         op('try_begin'), (NEG | o['str_is_empty'], 9), op('assign', L(44), 1), op('try_end'),
         op('try_begin'), op('eq', L(2), E_NORMAL),
         op('create_simple_text_box_overlay', L(16)), op('troop_set_slot', D, E_OV + K_SEARCH, L(16)),
-        *place(L(16), 226, 631), *k.text_box(224), op('overlay_set_text', L(16), 9), *text('search_hint', 860, 638, 800, MUTED),
-        *action(K_SEARCH_GO, 'e_search_go', 524, 630, 124, 36), *action(K_SEARCH_CLEAR, 'ws_clear', 670, 630, 144, 36),
+        *place(L(16), 310, 631), *k.text_box(196), op('overlay_set_text', L(16), 9),
+        op('create_text_overlay', L(16), q['search_hint'], 0), *place(L(16), 226, 636), *k.size(900),     # 라벨 '이름 검색'(DSN-40)
+        *action(K_SEARCH_GO, 'e_search_go', 580, 630, 124, 36), *action(K_SEARCH_CLEAR, 'ws_clear', 726, 630, 144, 36),
         op('try_end'),
         op('try_begin'), (lt, L(2), E_REMOVE),      # 목록 화면
         op('troop_get_slot', L(43), D, UI_E_FILTER),
@@ -840,7 +841,7 @@ def build_editor(o, c, editor_id, trees_id, workshop_id, check_id=0):
         op('store_sub', L(12), L(6), L(7)), op('val_add', L(6), 1),
         op('ge', L(12), 0), op('gt', E_ROWS, L(12)),
         op('store_mul', L(17), L(12), 52), op('store_sub', L(17), 568, L(17)),
-        *target(L(12), L(8), 172, L(17), 244, 38),
+        *target(L(12), L(8), 172, L(17), LIST_BTN_W, 38),
         op('try_begin'), op('eq', L(8), L(21)), op('eq', L(2), E_NORMAL),
         *k.color(RED), op('val_add', L(17), 7), *text('e_mark', 34, L(17), 950, RED), op('try_end'),
         op('try_end'),
@@ -1176,13 +1177,13 @@ def build_upgrade(o, c, upgrade_id, main_id):
         op('store_sub', L(12), L(6), L(7)), op('val_add', L(6), 1),
         op('ge', L(12), 0), op('gt', U_ROWS, L(12)),
         op('store_mul', L(17), L(12), 54), op('store_sub', L(17), 584, L(17)),
-        *target(L(12), L(11), 172, L(17), 244, 38),
+        *target(L(12), L(11), 172, L(17), LIST_BTN_W, 38),
         op('store_add', L(13), L(11), 1),
         op('try_begin'), op('eq', L(13), L(1)), *k.color(RED), op('try_end'),
         op('val_add', L(17), 7),
         op('party_stack_get_num_upgradeable', reg(1), party, L(9)),
         op('party_stack_get_size', reg(2), party, L(9)),
-        *text('u_row', 344, L(17), 900),
+        *text('u_row', 348, L(17), 900),
         op('try_begin'), op('gt', reg(1), 0), *k.color(GREEN), op('else_try'), *k.color(MUTED), op('try_end'),
         op('try_begin'), op('eq', L(13), L(1)), *text('e_mark', 34, L(17), 950, RED), op('try_end'),
         op('try_end'),
@@ -1228,7 +1229,7 @@ def build_upgrade(o, c, upgrade_id, main_id):
         op('try_end'),
         op('store_mul', L(36), L(33), 50), op('store_sub', L(36), 384, L(36)),
         op('store_add', L(37), K_U_TARGET, L(30)),
-        *target(L(37), L(31), L(35), L(36), 244, 38),
+        *target(L(37), L(31), L(35), L(36), LIST_BTN_W, 38),
         op('try_begin'), op('eq', L(29), L(2)), *k.color(RED), op('try_end'),
         op('val_add', L(30), 1),
         op('try_end'),
@@ -1333,7 +1334,7 @@ def build_stats(o, c, stats_id, workshop_id):
         op('store_sub', L(4), L(0), 1), op('val_add', L(4), c['pool']), op('str_store_troop_name', 1, L(4)),
         *k.frame('stats'),
         op('try_begin'), op('eq', L(3), 0),
-        *k.rule(40, 606, 920), *k.card(140, 114, 720, 476),
+        *k.rule(40, 606, 920), *k.card(140, 190, 720, 400),
         *[x for t in range(len(STAT_TABS)) for x in (
             op('try_begin'), op('eq', L(1), t), *k.plate(185 + t * 210 - 78, 615, 156, 3, RED, 0xFF), op('try_end'))],
         op('try_end'),
@@ -1354,7 +1355,7 @@ def build_stats(o, c, stats_id, workshop_id):
         load += [op('try_begin'), op('eq', L(1), t)]
         for row_i, g in enumerate(rows):
             _, _, _, step, lo, hi = STAT_ALL[g]
-            y = 534 - row_i * 60
+            y = STAT_ROW_Y0 - row_i * STAT_ROW_PITCH      # 7번째 줄의 아래 끝이 y 200(알림 구역 위, DSN-30)
             load += [
                 *text(f'stat{g}', 180, y + 6, 940, flags=0),
                 *action(row_i, 's_minus', 520, y, 56, 36),
@@ -1634,10 +1635,10 @@ def build_check(o, c, check_id, main_id, editor_id):
         *tree_page_vars(L(30), L(31)),
         *k.frame('check'),
         *k.rule(40, 624, 920),
-        *k.card(42, 114, 916, 496),
+        *k.card(42, 190, 916, 420),
     ]
     for j in range(1, TREE_ROWS, 2):
-        y = 558 - j * 58
+        y = CHECK_ROW_Y0 - j * CHECK_ROW_PITCH
         load += [op('store_mul', L(32), L(30), TREE_ROWS), op('val_add', L(32), j),
                  op('try_begin'), op('gt', L(31), L(32)), *k.plate(46, y - 6, 908, 48, 0x3A2B18, 0x16), op('try_end')]
     load += [
@@ -1649,7 +1650,7 @@ def build_check(o, c, check_id, main_id, editor_id):
         op('try_begin'), op('eq', L(0), STATE_VALID), *k.color(GREEN), op('else_try'), *k.color(DANGER), op('try_end'),
     ]
     for j in range(TREE_ROWS):
-        y = 558 - j * 58
+        y = CHECK_ROW_Y0 - j * CHECK_ROW_PITCH      # 8번째 줄의 띠 아래 끝이 y 196(알림 구역 위, DSN-09)
         t = L(32)
         load += [
             op('store_mul', t, L(30), TREE_ROWS), op('val_add', t, j),
@@ -1712,9 +1713,9 @@ def build_help(o, c, help_id, main_id):
     load = [
         op('set_fixed_point_multiplier', 1000),
         *k.frame('help'),
-        *k.card(50, 102, 900, 560),
+        *k.card(50, 190, 900, 472),      # 카드 아래 끝은 알림 구역 위(y 190)
         op('create_text_overlay', L(0), q['h_title'], 16), *place(L(0), 500, 692), *k.size(1200),
-        op('create_text_overlay', L(0), q['h_text'], 0), *place(L(0), 74, 380), *k.size(1000),
+        op('create_text_overlay', L(0), q['h_text'], 0), *place(L(0), 74, HELP_TEXT_Y), *k.size(1000),      # 자리 y는 마지막 줄의 아래 끝. 첫 줄 위 끝이 카드 위쪽(662)에서 20 안팎 아래
         op('create_game_button_overlay', L(0), q['e_back']), op('troop_set_slot', D, UI_SCREEN_OV + 21, L(0)),
         *k.size(145, 38), *place(L(0), 878, 24),
         op('presentation_set_duration', 999999),
@@ -1760,7 +1761,7 @@ def build_presets(o, c, preset_id, main_id):
         op('try_begin'), op('eq', L(2), 0),
         *k.rule(310, 92, 2, 578), *k.rule(604, 92, 2, 578),
         *k.card(626, 488, 330, 128), *k.rule(642, 316, 298),
-        *k.icon('save', 630, 415, 36), *k.icon('load', 630, 355, 36), *k.icon('cancel', 630, 249, 36),
+        *k.icon('save', 628, 416, 34), *k.icon('load', 628, 356, 34), *k.icon('cancel', 628, 250, 34),
         op('try_end'),
         *text('p_title', 500, 692, 1200),
         op('try_begin'), op('eq', L(2), 1), *text('p_confirm_over', 500, 440, 950),
@@ -1806,20 +1807,23 @@ def build_presets(o, c, preset_id, main_id):
     for s in range(PRESETS):
         y = 582 - s * 66
         load += [*used(L(5), s),
+                 op('assign', reg(1), s + 1),     # 슬롯 번호를 문구 앞에 붙인다(DSN-36 다)
                  op('try_begin'), op('eq', L(5), 1), op('store_add', L(4), preset_titles, s), op('str_store_troop_name', 6, L(4)),
-                 op('else_try'), op('str_store_string', 6, q['p_empty']), op('try_end'),
-                 op('create_game_button_overlay', L(16), q['name6']), op('troop_set_slot', D, P_OV + K_P_SLOT + s, L(16)),
-                 *k.size(244, 42), *place(L(16), 466, y),
+                 op('create_game_button_overlay', L(16), q['t_page']),      # 찬 슬롯: '슬롯 n: 제목'(문구 레코드 t_page를 다시 쓴다)
+                 op('else_try'), op('create_game_button_overlay', L(16), q['p_empty']), op('try_end'),
+                 op('troop_set_slot', D, P_OV + K_P_SLOT + s, L(16)),
+                 *k.size(254, 42), *place(L(16), 471, y),
                  op('try_begin'), op('eq', L(1), s), *k.color(RED), *text('e_mark', 328, y + 9, 950, RED), op('try_end')]
     load += [
+        op('store_add', reg(1), L(1), 1),      # 슬롯 버튼이 reg1을 썼으므로 고른 슬롯 번호를 다시 둔다
         *used(L(5), L(1)),
         op('try_begin'), op('eq', L(5), 1),
         op('store_add', L(4), preset_titles, L(1)), op('str_store_troop_name', 6, L(4)),
         op('store_mul', L(6), L(1), PS_STRIDE), op('val_add', L(6), PS_BASE + 1), op('troop_get_slot', reg(2), D, L(6)),
         *text('p_info_used', 791, 523, 920),
         op('else_try'), *text('p_info_empty', 791, 533, 920), op('try_end'),
-        *action(K_P_SAVE, 'p_save', 808, 412, 290, 42), *action(K_P_LOAD, 'p_load', 808, 352, 290, 42),
-        *action(K_P_DELETE, 'p_delete', 808, 246, 290, 42, DANGER), *action(K_P_BACK, 'e_back', 878, 24, 145, 38),
+        *action(K_P_SAVE, 'p_save', 808, 414, 296, 38), *action(K_P_LOAD, 'p_load', 808, 354, 296, 38),
+        *action(K_P_DELETE, 'p_delete', 808, 248, 296, 38, DANGER), *action(K_P_BACK, 'e_back', 878, 24, 145, 38),
         *tree_page_button([*action(K_P_PAGE, 't_next', 350, 24, 145, 38)], L(30), L(31), L(32),
                           [*action(K_P_PREV, 't_prev', 114, 24, 145, 38)], [*text('t_pages', 232, 33, 850, INK)]),
         op('try_end'),
@@ -1917,7 +1921,7 @@ def build_settings(o, c, settings_id, main_id):
         *k.frame('settings'),
         op('try_begin'), op('eq', L(0), 0),
         *k.card(140, 556, 720, 110),
-        *k.rule(40, 428, 920), *k.rule(60, 206, 880),
+        *k.rule(40, 428, 920), *k.rule(XF_NEW_X - 2, 188, 572),
         op('try_end'),
         *text('set_title', 500, 692, 1200),
         op('try_begin'), op('gt', L(0), 0),       # 확인창: 실행·취소만
@@ -1972,21 +1976,21 @@ def build_settings(o, c, settings_id, main_id):
         op('try_end'),
         op('overlay_set_val', L(16), L(33)),
         op('assign', reg(1), L(32)), op('assign', reg(2), X_FILES), *text('x_count', 670, 300, 900),
-        *k.icon('save', 36, 232, 30), *action(K_SET_X_SAVE, 'x_save', 159, 228, 190, 38),
-        *k.icon('load', 268, 232, 30), *action(K_SET_X_LOAD, 'x_load', 403, 228, 214, 38),
-        *k.icon('cancel', 768, 232, 30), *action(K_SET_X_DEL, 'x_del', 880, 228, 168, 38, DANGER),
+        *k.icon('save', XF_ICON[0], XF_ROW[0] + 4, 30), *action(K_SET_X_SAVE, 'x_save', XF_BTN[0], XF_ROW[0], XF_W, 38),
+        *k.icon('load', XF_ICON[1], XF_ROW[0] + 4, 30), *action(K_SET_X_LOAD, 'x_load', XF_BTN[1], XF_ROW[0], XF_W, 38),
+        *k.icon('cancel', XF_ICON[1], XF_ROW[1] + 4, 30), *action(K_SET_X_DEL, 'x_del', XF_BTN[1], XF_ROW[1], XF_W, 38, DANGER),
         op('else_try'), *text('x_nofiles', 500, 300, 900, 16, MUTED),
         op('try_end'),
-        op('try_begin'), op('eq', L(37), 0), *k.icon('link', 524, 232, 30), *action(K_SET_X_TOGGLE, 'x_sync_btn_off', 647, 228, 190, 38),
-        op('else_try'), op('gt', L(32), 0), *k.icon('link', 524, 232, 30), *action(K_SET_X_TOGGLE, 'x_sync_btn_on', 647, 228, 190, 38),
+        op('try_begin'), op('eq', L(37), 0), *k.icon('link', XF_ICON[0], XF_ROW[1] + 4, 30), *action(K_SET_X_TOGGLE, 'x_sync_btn_off', XF_BTN[0], XF_ROW[1], XF_W, 38),
+        op('else_try'), op('gt', L(32), 0), *k.icon('link', XF_ICON[0], XF_ROW[1] + 4, 30), *action(K_SET_X_TOGGLE, 'x_sync_btn_on', XF_BTN[0], XF_ROW[1], XF_W, 38),
         op('try_end'),
         op('dict_free', L(30)),
-        *text('x_new_lbl', 80, 148, 900, 0),
+        *text('x_new_lbl', XF_NEW_X, 148, 900, 0),
         op('create_simple_text_box_overlay', L(16)), op('troop_set_slot', D, SET_OV + K_SET_X_NAME, L(16)),
-        *place(L(16), 216, 143), *k.text_box(290),
+        *place(L(16), XF_NEW_X + 112, 143), *k.text_box(216),
         op('str_store_troop_name', 1, c.get('x_name_buf', 0)), op('overlay_set_text', L(16), 1),
-        *k.icon('save', 514, 146, 30), *action(K_SET_X_NEW, 'x_new', 652, 142, 216, 38),
-        *k.icon('clear', 42, 27, 32), *action(K_SET_RESET, 'set_reset', 198, 24, 248, 38, DANGER),
+        *k.icon('save', XF_NEW_X + 340, 146, 30), *action(K_SET_X_NEW, 'x_new', XF_NEW_X + 474, 142, 216, 38),
+        *k.icon('clear', 42, 27, 32), *action(K_SET_RESET, 'set_reset', 209, 24, 270, 38, DANGER),
         *action(K_SET_BACK, 'e_back', 878, 24, 145, 38),
         op('try_end'),
         op('presentation_set_duration', 999999),
@@ -2089,11 +2093,11 @@ def build_preview(o, c, preview_id, workshop_id):
         op('store_mul', L(2), L(0), PROFILE_STRIDE), op('val_add', L(2), PROFILE_BASE + F_TYPE), op('troop_get_slot', L(3), D, L(2)),
         *k.frame('preview'),
         *k.rule(40, 626, 920),
-        *k.card(46, 114, 436, 498), *k.rule(66, 506, 396), *k.rule(66, 396, 396),
-        *k.card(502, 114, 452, 498),
+        *k.card(46, 190, 436, 422), *k.rule(66, 506, 396), *k.rule(66, 396, 396),      # 카드 아래 끝은 알림 구역 위(y 190)
+        *k.card(502, 190, 452, 422),
     ]
     for ek in range(len(SLOT_NAMES)):
-        y = 562 - ek * 50
+        y = 562 - ek * 44      # 9번째 줄(말)이 y 210: 카드 안
         load += [op('troop_get_inventory_slot', L(4), L(1), ek),
                  op('try_begin'), op('ge', L(4), 0),
                  op('create_mesh_overlay_with_item_id', L(16), L(4)),
@@ -2112,7 +2116,7 @@ def build_preview(o, c, preview_id, workshop_id):
         load.append(op('store_skill_level', reg(1 + j), idx, L(1)))
     load += text('v_skill', 68, 286, 900, flags=0)
     for ek in range(len(SLOT_NAMES)):
-        y = 562 - ek * 50
+        y = 562 - ek * 44      # 9번째 줄(말)이 y 210: 카드 안
         load += [op('str_store_string', 3, q[f'slotname{ek}']), op('str_store_string', 4, q['none']),
                  op('troop_get_inventory_slot', L(4), L(1), ek),
                  op('try_begin'), op('ge', L(4), 0), op('str_store_item_name', 4, L(4)), op('try_end'),
@@ -2169,9 +2173,10 @@ def build_equip_editor(o, c, eq_id, workshop_id):
 
     def frame(xv, yv):
         gold = 0xFFE0B040
-        # 착용 칸(mesh_inv_slot x0.80)은 화면에서 약 79x79 단위
-        return (plane_at(xv, yv, 0, 0, 79, 79, gold, 0x50) + plane_at(xv, yv, 0, 0, 79, 3, gold) +
-                plane_at(xv, yv, 0, 76, 79, 3, gold) + plane_at(xv, yv, 0, 0, 3, 79, gold) + plane_at(xv, yv, 76, 0, 3, 79, gold))
+        # 착용 칸(mesh_inv_slot x0.70)은 화면에서 약 69x69 단위
+        c_ = EQ_SLOT_W
+        return (plane_at(xv, yv, 0, 0, c_, c_, gold, 0x50) + plane_at(xv, yv, 0, 0, c_, 3, gold) +
+                plane_at(xv, yv, 0, c_ - 3, c_, 3, gold) + plane_at(xv, yv, 0, 0, 3, c_, gold) + plane_at(xv, yv, c_ - 3, 0, 3, c_, gold))
 
     def prefix(imod):
         out = [op('try_begin'), op('gt', imod, 0)]
@@ -2187,34 +2192,35 @@ def build_equip_editor(o, c, eq_id, workshop_id):
 
     load_query = [op('assign', L(9), 0), op('try_begin'), op('troop_slot_eq', D, X_HASQ, 1), (NEG | o['str_is_empty'], QX),
                   op('str_store_string', 9, QX), op('assign', L(9), 1), op('try_end')]
-    # 착용 칸 배치(칸 왼쪽 아래): 2열 x 5행
-    # 줄 간격 110: 칸 79 + 이름표(y+82, 높이 24) + 여백
-    SLOT_POS = [(28, 562), (118, 562), (28, 452), (118, 452), (28, 342), (118, 342), (28, 232), (118, 232), (28, 122)]
+    # 공통 틀(최종 검수 DSN-23): 제목은 위쪽 가운데, 실행 버튼은 하단 바. 착용 칸·후보 격자는 왼쪽 아래 알림 구역(x 20~360, y 85~190) 위에 둔다.
+    # 착용 칸 배치(칸 왼쪽 아래): 2열 x 5행. 줄 간격 94 = 칸 69 + 이름표(y+72) + 여백. 맨 아래(말) 칸의 아래 끝이 y 192
+    SLOT_POS = [(x, EQ_SLOT_Y0 - r * EQ_SLOT_PITCH) for r in range(5) for x in EQ_SLOT_X][:len(SLOT_NAMES)]
+    CX, RX = EQ_COL_X, EQ_RIGHT_X
     load = [op('set_fixed_point_multiplier', 1000), op('presentation_set_duration', 999999), op('close_item_details'),
-            *k.frame('equip', 28), *k.rule(210, 82, 2, 588), *k.rule(650, 82, 2, 588), *k.rule(668, 304, 290),
+            *k.frame('equip'), *k.rule(EQ_RULE_L, 190, 2, 480), *k.rule(EQ_RULE_R, 82, 2, 588), *k.rule(EQ_RULE_R + 10, 304, 284),
             op('call_script', sid['pctf_selected']), op('assign', L(0), reg(0)), op('store_add', L(1), L(0), c['pool']),
-            op('str_store_troop_name', 1, L(1)), *text('x_title', 62, 692, flags=0, sz=1050),
-            *k.icon('reset', 40, 27, 32), *button('x_default', XK_DEFAULT, 146, 24, 150, 38, DANGER),
-            *k.icon('cancel', 562, 690, 32), *button('x_cancel', XK_CANCEL, 655, 688, 126, 36),
-            *k.icon('save', 726, 690, 32), *button('x_apply', XK_APPLY, 860, 688, 206, 36),
+            op('str_store_troop_name', 1, L(1)), *text('x_title', 500, 692, sz=1150),
+            *k.icon('reset', 44, 27, 32), *button('x_default', XK_DEFAULT, *EQ_BTN['x_default'], DANGER),
+            *k.icon('cancel', 636, 27, 32), *button('x_cancel', XK_CANCEL, *EQ_BTN['x_cancel']),
+            *k.icon('save', 798, 27, 32), *button('x_apply', XK_APPLY, *EQ_BTN['x_apply']),
             op('troop_get_slot', L(2), D, X_SLOT)]
     for ek, (x, y) in enumerate(SLOT_POS):
-        load += [op('create_image_button_overlay', L(19), cell, cell), *size(L(19), 800), *place(L(19), x, y),
+        load += [op('create_image_button_overlay', L(19), cell, cell), *size(L(19), EQ_SLOT_SIZE), *place(L(19), x, y),
                  op('troop_set_slot', D, X_SOV + ek, L(19)),
-                 op('str_store_string', 5, q[f'slotname{ek}']), *text('x_slot_label', x + 40, y + 82, sz=800),
+                 op('str_store_string', 5, q[f'slotname{ek}']), *text('x_slot_label', x + EQ_SLOT_W // 2, y + EQ_SLOT_W + 3, sz=800),
                  op('try_begin'), op('eq', L(2), ek), op('assign', L(15), x), op('assign', L(16), y), *frame(L(15), L(16)), op('try_end'),
                  op('troop_set_slot', D, X_SMS + ek, -1),
                  op('troop_get_inventory_slot', L(3), L(1), ek),
-                 op('try_begin'), op('ge', L(3), 0), op('create_mesh_overlay_with_item_id', L(19), L(3)), *size(L(19), 640),
-                 *place(L(19), x + 39, y + 40), op('troop_set_slot', D, X_SMS + ek, L(19)), op('try_end')]
-    # 가운데 머리: 후보 종류·무기 분류·강화 등급·검색
+                 op('try_begin'), op('ge', L(3), 0), op('create_mesh_overlay_with_item_id', L(19), L(3)), *size(L(19), 560),
+                 *place(L(19), x + EQ_SLOT_W // 2, y + EQ_SLOT_W // 2 + 1), op('troop_set_slot', D, X_SMS + ek, L(19)), op('try_end')]
+    # 가운데 머리: 후보 종류·무기 분류·강화 등급·검색(이름 검색 라벨 + 입력칸 + 이름 찾기 + 검색 지우기, DSN-40)
     load += [op('troop_set_slot', D, XK + XK_WGRP, -1),
-             op('try_begin'), (lt, L(2), 4), *text('x_cand_w', 222, 642, flags=0, sz=880),
+             op('try_begin'), (lt, L(2), 4), *text('x_cand_w', CX, 642, flags=0, sz=880),
              op('create_combo_label_overlay', L(19)), keep(XK_WGRP, L(19)), *place(L(19), 488, 638), *k.size(880)]
     load += [op('overlay_add_item', L(19), q[f'eq_group{g}']) for g in range(WEAPON_GROUPS)]
     load += [op('troop_get_slot', L(4), D, X_WGRP), op('overlay_set_val', L(19), L(4)),
-             op('else_try'), *slot_name(2, L(2)), *text('x_cand', 222, 642, flags=0, sz=880), op('try_end'),
-             *text('x_ench', 222, 598, flags=0, sz=880),
+             op('else_try'), *slot_name(2, L(2)), *text('x_cand', CX, 642, flags=0, sz=880), op('try_end'),
+             *text('x_ench', CX, 598, flags=0, sz=880),
              op('create_combo_label_overlay', L(19)), keep(XK_ENCH, L(19)), *place(L(19), 464, 594), *k.size(880)]
     load += [op('overlay_add_item', L(19), q[f'ench_s{j}']) for j in range(len(ENCHANTS))]
     load += [op('troop_get_slot', L(4), D, UI_EQ_IMOD), op('assign', L(5), 0)]
@@ -2222,14 +2228,15 @@ def build_equip_editor(o, c, eq_id, workshop_id):
         if j:
             load += [op('try_begin'), op('eq', L(4), im), op('assign', L(5), j), op('try_end')]
     load += [op('overlay_set_val', L(19), L(5)),
-             op('create_simple_text_box_overlay', L(19)), keep(XK_BOX, L(19)), *place(L(19), 222, 541), *k.text_box(180),
+             *text('search_hint', CX, 546, flags=0, sz=880),      # 라벨 '이름 검색'
+             op('create_simple_text_box_overlay', L(19)), keep(XK_BOX, L(19)), *place(L(19), EQ_BOX[0], 541), *k.text_box(EQ_BOX[1]),
              op('str_clear', 9), *load_query, op('overlay_set_text', L(19), 9),
-             *button('x_find', XK_FIND, 474, 540, 120, 36), *button('x_clear', XK_CLEAR, 592, 540, 96, 36)]
+             *button('x_find', XK_FIND, *EQ_BTN['x_find']), *button('x_clear', XK_CLEAR, *EQ_BTN['x_clear'])]
     # 후보 격자
     load += [op('call_script', sid['pctf_q_count']), op('assign', L(20), reg(0)),
              op('troop_get_slot', L(21), D, X_PAGE), op('store_add', L(22), L(20), X_PER - 1), op('val_div', L(22), X_PER),
              op('val_max', L(22), 1), op('troop_set_slot', D, X_CELLS, 0),
-             op('try_begin'), op('eq', L(20), 0), *text('x_none', 430, 320, sz=900, color=MUTED),
+             op('try_begin'), op('eq', L(20), 0), *text('x_none', 428, 350, sz=900, color=MUTED),
              op('else_try'), *load_query,
              op('store_mul', L(6), L(21), X_PER), op('store_add', L(7), L(6), X_PER),
              op('assign', L(10), 0), op('assign', L(12), 0),
@@ -2238,8 +2245,8 @@ def build_equip_editor(o, c, eq_id, workshop_id):
              op('try_begin'), op('eq', reg(0), 1),
              op('try_begin'), op('ge', L(10), L(6)), (lt, L(10), L(7)),
              op('store_div', L(13), L(12), X_COLS), op('store_mod', L(14), L(12), X_COLS),
-             op('store_mul', L(15), L(14), 83), op('val_add', L(15), 224),
-             op('store_mul', L(16), L(13), 84), op('store_sub', L(16), 446, L(16)),
+             op('store_mul', L(15), L(14), EQ_GRID[2]), op('val_add', L(15), EQ_GRID[0]),
+             op('store_mul', L(16), L(13), EQ_GRID[3]), op('store_sub', L(16), EQ_GRID[1], L(16)),
              op('create_image_button_overlay', L(19), cell, cell), *size(L(19), 780),
              op('position_set_x', 1, L(15)), op('position_set_y', 1, L(16)), op('overlay_set_position', L(19), 1),
              op('store_add', L(17), L(12), X_COV), op('troop_set_slot', D, L(17), L(19)),
@@ -2256,29 +2263,29 @@ def build_equip_editor(o, c, eq_id, workshop_id):
              op('troop_set_slot', D, X_CELLS, L(12)),
              op('try_end'),
              op('troop_set_slot', D, XK + XK_PREV, -1), op('troop_set_slot', D, XK + XK_NEXT, -1),
-             op('try_begin'), op('gt', L(21), 0), *button('x_prev', XK_PREV, 284, 24, 115, 38), op('try_end'),
+             op('try_begin'), op('gt', L(21), 0), *button('x_prev', XK_PREV, *EQ_BTN['x_prev']), op('try_end'),
              op('assign', reg(3), L(20)), op('store_add', reg(4), L(21), 1), op('assign', reg(5), L(22)),
-             *text('x_page', 430, 33, sz=850, color=INK),
-             op('try_begin'), op('store_add', L(23), L(21), 1), (lt, L(23), L(22)), *button('x_next', XK_NEXT, 576, 24, 115, 38), op('try_end')]
-    # 오른쪽: 선택한 칸
-    load += [*slot_name(3, L(2)), *text('x_sel', 812, 642, sz=920),
+             *text('x_page', 440, 33, sz=850, color=INK),
+             op('try_begin'), op('store_add', L(23), L(21), 1), (lt, L(23), L(22)), *button('x_next', XK_NEXT, *EQ_BTN['x_next']), op('try_end')]
+    # 오른쪽: 선택한 칸. 강화 선택기는 세로 구분선 오른쪽으로 띄운다(DSN-18: 콤보는 자리 x에서 왼쪽으로 159까지 나간다)
+    load += [*slot_name(3, L(2)), *text('x_sel', RX, 642, sz=920),
              op('troop_set_slot', D, XK + XK_BIG, -1), op('troop_set_slot', D, XK + XK_SIMOD, -1), op('troop_set_slot', D, XK + XK_STRIP, -1),
              op('troop_get_inventory_slot', L(30), L(1), L(2)),
              op('try_begin'), op('ge', L(30), 0),
              op('troop_get_inventory_slot_modifier', L(31), L(1), L(2)),
-             op('str_store_item_name', 1, L(30)), *prefix(L(31)), *text('x_name', 812, 606, sz=940, color=RED),
-             op('create_mesh_overlay_with_item_id', L(19), L(30)), *size(L(19), 1100), *place(L(19), 812, 522), keep(XK_BIG, L(19)),
-             op('create_combo_label_overlay', L(19)), keep(XK_SIMOD, L(19)), *place(L(19), 812, 434), *k.size(820),
+             op('str_store_item_name', 1, L(30)), *prefix(L(31)), *text('x_name', RX, 606, sz=940, color=RED),
+             op('create_mesh_overlay_with_item_id', L(19), L(30)), *size(L(19), 1100), *place(L(19), RX, 522), keep(XK_BIG, L(19)),
+             op('create_combo_label_overlay', L(19)), keep(XK_SIMOD, L(19)), *place(L(19), EQ_SIMOD_X, 434), *k.size(EQ_SIMOD_SIZE),
              op('assign', L(32), 0), op('assign', L(33), 0)]
     for i in IM.SHOP_ORDER:
         load += [op('try_begin')] + ([] if i == 0 else [op('item_has_modifier', L(30), i)]) + [
             op('overlay_add_item', L(19), q[f'x_im{i}']), op('store_add', L(34), L(32), X_IMAP), op('troop_set_slot', D, L(34), i),
             op('try_begin'), op('eq', L(31), i), op('assign', L(33), L(32)), op('try_end'), op('val_add', L(32), 1), op('try_end')]
-    load += [op('overlay_set_val', L(19), L(33)), *text('x_imod_hint', 812, 396, sz=800, color=MUTED),
-             *k.icon('remove', 698, 338, 34), *button('x_strip', XK_STRIP, 812, 336, 165, 38),
-             op('else_try'), *text('x_empty', 812, 520, sz=900, color=MUTED),
+    load += [op('overlay_set_val', L(19), L(33)), *text('x_imod_hint', RX, 396, sz=800, color=MUTED),
+             *k.icon('remove', RX - 114, 338, 34), *button('x_strip', XK_STRIP, RX, 336, 165, 38),
+             op('else_try'), *text('x_empty', RX, 520, sz=900, color=MUTED),
              op('try_end'),
-             *text('x_help', 812, 200, sz=800, color=MUTED)]
+             *text('x_help', RX, 200, sz=800, color=MUTED)]
 
     reload_ = [op('close_item_details'), op('start_presentation', tagged('prsnt', eq_id))]
     back = [op('close_item_details'), op('start_presentation', tagged('prsnt', workshop_id))]

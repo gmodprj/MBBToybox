@@ -1632,7 +1632,33 @@ def screen(vm, d):
     check(vm.g('dfes_day') == 60 and [g.get(k, D.HEAL) for k in range(D.N)] == [1] * D.N and vm.tslots[(g.S, U.POP_SLOT)] == 0, '기본값 적용')
     show(SET)
     check(vm.overlays[slot(h)][2] == 1, '기본값 뒤의 일괄 보충 상자')
-    check(press(SET, 14) == [MAIN], '현황으로')
+    check(press(SET, 14) == [MAIN], '세력 목록으로')
+    # 최종 검수 DSN-21c: 085로 돌아가는 버튼 이름은 086·087 모두 '세력 목록으로', Esc 안내도 같은 낱말
+    T = dict(U.TEXTS)
+    check(T['btn_back'] == T['btn_list'] == '세력 목록으로' and T['esc_back'] == 'Esc: 목록으로', '복귀 버튼 이름 통일(DSN-21c)')
+    check(not [k for k, v in U.TEXTS if '현황으로' in v], "화면 문구에 '현황으로'가 남지 않는다(DSN-21c)")
+    qs = [x for x in read_lines(os.path.join(d, 'quick_strings.txt')) if x.startswith('qstr_dfes_')]
+    check(len(qs) == len(P.TEXTS) and not [x for x in qs if P.txt('현황으로') in x] and sum(x.endswith(' ' + P.txt('세력 목록으로')) for x in qs) == 2, "생성된 문구에도 없다(DSN-21c)")
+    # DSN-34: 세력 상세의 처지 아이콘. 대기 모래시계(영웅 칸 x 68, 가신 칸 x 514)는 가는 선 그림이라 한 단계 짙은 색(U.THIN_MUTED)으로,
+    # 같은 칸의 면이 채워진 흐린 아이콘(해골, 기사, 왕관)은 O.MUTED 그대로 그린다. 생성된 화면의 연산에서 읽는다
+    mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(os.path.join(d, 'meshes.txt')) if x.startswith('mesh_'))}
+    dops = [(TO.REV[o[0] & 0x3FFFFFFF], o[1]) for o in P_[DET][0]]
+
+    def fate_icons(name):      # 아이콘 연산 묶음: 만들기, 색, 크기 3개, 자리 x, 자리 y, 자리 두기. 처지 줄(x 68·514)의 것만 [(x, 색)]
+        got = []
+        for i, (n, a) in enumerate(dops):
+            if n == 'create_mesh_overlay' and a[1] & ((1 << TAG_SHIFT) - 1) == mesh[f'mesh_ic_{name}'] and dops[i + 1][0] == 'overlay_set_color' and dops[i + 5][0] == 'position_set_x' and dops[i + 5][1][1] in (68, 514):
+                got.append((dops[i + 5][1][1], dops[i + 1][1][1]))
+        return sorted(got)
+    if 'mesh_ic_hourglass' in mesh:
+        thin = getattr(U, 'THIN_MUTED', None)
+        check(thin == 0x2B1D12 == U.O.INK_CARD[0] and thin != U.O.MUTED, f'가는 선 아이콘용 흐린 색 상수(DSN-34) {thin}')
+        check(fate_icons('hourglass') == [(68, thin), (514, thin)], f'대기 모래시계 두 곳은 짙은 흐린 색(DSN-34) {fate_icons("hourglass")}')
+        check(fate_icons('skull') == [(68, U.O.MUTED)] and fate_icons('knight') == sorted([(68, U.O.GREEN), (68, U.O.MUTED)])
+              and fate_icons('lord') == sorted([(514, U.O.GREEN), (514, U.O.MUTED)]) and fate_icons('prisoner') == [(68, U.AMBER), (514, U.AMBER)],
+              f'같은 칸의 다른 처지 아이콘 색은 그대로(DSN-34) {fate_icons("skull")} {fate_icons("knight")} {fate_icons("lord")} {fate_icons("prisoner")}')
+        check(sum(n == 'create_mesh_overlay' and a[1] & ((1 << TAG_SHIFT) - 1) == mesh['mesh_ic_hourglass'] and dops[i + 1][1][1] == U.AMBER
+                  for i, (n, a) in enumerate(dops)) >= 1, '쇠퇴 상태의 제목 옆 모래시계는 그대로 호박색(DSN-34)')
     show(SET)
     press(SET, 15)
     check(vm.closed, '설정 닫기')

@@ -3,7 +3,7 @@
  "features": [
   {
    "key": "inventory_sort",
-   "name": "인벤토리 정렬",
+   "name": "소지품 정렬",
    "stage": 1,
    "seeds": [
     "script:sort_troop_inventory_by_item_type",
@@ -1407,7 +1407,7 @@
   },
   {
    "key": "lord_title",
-   "name": "작위·봉신",
+   "name": "칭호·봉신",
    "stage": 4,
    "seeds": [
     "var:g_lord_title",

@@ -67,6 +67,7 @@ class VM:
         self.vars, self.regs, self.inv, self.pslots = {}, {}, {}, {}
         self.msgs = []; self.rolls = []; self.result = None; self.opened = []; self.closed = False; self.duration = None
         self.next_ov = 0; self.overlays = {}; self.trigger = (0, 0)
+        self.preg, self.pos, self.sizes, self.made = {}, {}, {}, {}      # 배치 시험(DSN-26): 자리 레지스터, 겹침별 자리·크기·만든 연산
         self.qtext = {}
         for ln in read_lines(os.path.join(d, 'quick_strings.txt'))[1:]:
             t = ln.split(' ', 1)
@@ -226,7 +227,13 @@ class VM:
                 self.msgs.append(self.text(a[0]))
             elif n == 'set_result_string':
                 self.result = self.text(a[0])
-            elif n in ('set_trigger_result', 'set_fixed_point_multiplier', 'position_set_x', 'position_set_y', 'overlay_set_position'):
+            elif n in ('position_set_x', 'position_set_y'):
+                self.preg.setdefault(a[0], [0, 0])[n[-1] == 'y'] = v(1)
+            elif n == 'overlay_set_position':
+                self.pos[v(0)] = tuple(self.preg[a[1]])
+            elif n == 'overlay_set_size':
+                self.sizes[v(0)] = tuple(self.preg[a[1]])
+            elif n in ('set_trigger_result', 'set_fixed_point_multiplier', 'overlay_set_color', 'overlay_set_alpha'):
                 pass
             elif n == 'call_script':
                 self.run(self.N['script'][v(0)], *[v(k) for k in range(1, len(a))])
@@ -235,9 +242,11 @@ class VM:
             elif n == 'presentation_set_duration':
                 self.closed = v(0) == 0; self.duration = v(0)
             elif n.startswith('create_'):
-                ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
+                ov = self.next_ov; self.next_ov += 1
+                self.made[ov] = (n, a[1] & 0xFFFFFFFF if len(a) > 1 else 0, a[2] if len(a) > 2 else 0)
                 self.overlays[ov] = [n, self.text(a[1]) if n in ('create_text_overlay', 'create_game_button_overlay') else
                                      (v(1), v(2)) if n == 'create_number_box_overlay' else None, None]
+                self.put(a[0], ov, loc)      # 글자는 겹침 번호를 레지스터에 넣기 전에 푼다(엔진과 같은 순서: reg1에 넣어 둔 개수가 문구에 나온다)
             elif n == 'overlay_set_val':
                 self.overlays[v(0)][2] = v(1)
             elif n in ('store_trigger_param_1', 'store_trigger_param_2'):
@@ -496,9 +505,57 @@ def presentation_tests(out):
     check(vm.count(gem) == 2 and vm.g('qgp_pouch') == 3 and vm.closed, '화면: 2개 꺼내고 닫힘')
     vm, gem, pouch = fresh(out, pouch=5, filler=CAP - 1)          # 빈 칸 0
     vm.ops(trig[0])
-    check(vm.g('qgp_ov_box') == -1 and vm.g('qgp_ov_ok') == -1 and any(o[1] == '인벤토리에 빈 칸이 없습니다.' for o in vm.overlays.values()),
-          '화면: 빈 칸 없으면 상자·꺼내기 없음')
+    check(vm.g('qgp_ov_box') == -1 and vm.g('qgp_ov_ok') == -1 and any(o[1] == '소지품에 빈칸이 없습니다.' for o in vm.overlays.values()),
+          '화면: 빈칸 없으면 상자·꺼내기 없음')
     vm.ops(trig[2], vm.g('qgp_ov_cancel'), 0); check(vm.closed and vm.g('qgp_pouch') == 5, '화면: 취소')
+    layout_tests(out, trig)
+
+
+def layout_tests(out, trig):
+    """최종 검수 DSN-26·41: 꺼내기 화면의 공통 틀(제목 위쪽 가운데 + 왼쪽 아이콘, 꺼내기·취소는 맨 아래 줄 대칭), 알림 구역, 문구."""
+    ZONE = (20, 360, 85, 190)      # 왼쪽 아래 알림 구역 x 20~360, y 85~190
+    gw = lambda t: sum(18 if ord(ch) > 127 else 8 if ch == ' ' else 9 for ch in t)      # 글자 폭(크기 1000, 넉넉한 값)
+    mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}
+    for label, filler in (('빈칸 있음', CAP - 3), ('빈칸 없음', CAP - 1)):
+        vm, gem, pouch = fresh(out, pouch=5, filler=filler)
+        vm.ops(trig[0])
+        bx = {}
+        for o, (made, arg, flags) in vm.made.items():
+            if o not in vm.pos:
+                continue
+            (x, y), sz, t = vm.pos[o], vm.sizes.get(o), vm.overlays[o][1]
+            if made == 'create_game_button_overlay':      # 크기를 정하지 않은 게임 버튼: 가운데 x, [x - 69, x + 69] x [y - 2, y + 39](캡처 064 실측)
+                bx[o] = ('button', t, (x - 69, x + 69, y - 2, y + 39))
+            elif made == 'create_text_overlay':
+                w = gw(t); bx[o] = ('text', t, (x - w / 2, x + w / 2, y + 6, y + 19))      # 가운데 정렬(플래그 16)
+                check(flags == 16, f'{label}: 글자 정렬 {t}')
+            elif made == 'create_number_box_overlay':
+                bx[o] = ('num', None, (x, x + 64, y, y + 25))
+            elif made == 'create_mesh_overlay' and arg == mesh['mesh_white_plane']:
+                bx[o] = ('plate', None, (x, x + sz[0] / 50, y, y + sz[1] / 50))
+            elif made == 'create_mesh_overlay':
+                bx[o] = ('icon', arg, (x, x + 0.07 * sz[0], y, y + sz[1] / 10))
+        of = lambda kind, t=None: [b for k, tt, b in bx.values() if k == kind and (t is None or tt == t)]
+        title = of('text', '쿠알리스 보석 꺼내기'); icon = of('icon'); cancel = of('button', '취소'); ok = of('button', '꺼내기'); plates = of('plate')
+        check(len(title) == 1 and (title[0][0] + title[0][1]) / 2 == 500 and 680 <= title[0][2] <= 700, f'{label}: 제목은 위쪽 가운데 {title}')
+        check(len(icon) == 1 and icon[0][1] <= title[0][0] and icon[0][2] >= 678 and [k for k, tt, b in bx.values() if k == 'icon'] == ['icon']
+              and [tt for k, tt, b in bx.values() if k == 'icon'] == [mesh['mesh_ic_' + Q.TITLE_ICON]], f'{label}: 제목 왼쪽 아이콘 {icon}')
+        check(sorted(plates) == [(36, 964, 14, 74), (50, 950, 678, 680)], f'{label}: 틀(제목 아래 선, 하단 바) {plates}')
+        check(len(cancel) == 1 and cancel[0][3] <= 74 and cancel[0][2] >= 14 and (cancel[0][0] + cancel[0][1]) / 2 > 500, f'{label}: 취소는 맨 아래 줄 오른쪽 {cancel}')
+        if filler == CAP - 3:
+            check(len(ok) == 1 and ok[0][2:] == cancel[0][2:] and abs((ok[0][0] + cancel[0][1]) / 2 - 500) < 1e-6 and ok[0][1] < cancel[0][0],
+                  f'{label}: 꺼내기(왼쪽)·취소(오른쪽)는 x 500 기준 대칭 {ok} {cancel}')
+            num = of('num'); lab = of('text', '꺼낼 개수')
+            check(len(num) == len(lab) == 1 and 300 <= num[0][2] <= 500 and 300 <= lab[0][2] <= 500, f'{label}: 개수 상자와 라벨은 가운데 높이 {num} {lab}')
+            check(of('text', '주머니 5개, 소지품 빈칸 2칸') and 400 <= of('text', '주머니 5개, 소지품 빈칸 2칸')[0][2] <= 600, f'{label}: 안내 줄 {[t for k, t, b in bx.values() if k == "text"]}')
+        else:
+            check(not ok and of('text', '소지품에 빈칸이 없습니다.') and of('text', '주머니 5개, 소지품 빈칸 0칸'), f'{label}: 빈칸 없음 문구 {[t for k, t, b in bx.values() if k == "text"]}')
+        hit = [(k, t, tuple(round(v) for v in b)) for k, t, b in bx.values() if k != 'plate' and not (b[0] >= ZONE[1] or b[2] >= ZONE[3] or b[3] <= ZONE[2])]
+        check(not hit, f'{label}: 알림 구역 침범 {hit}')
+        it = [x for x in bx.values() if x[0] != 'plate']
+        clash = [(p[1], q[1]) for i, p in enumerate(it) for q in it[i + 1:] if not (p[2][0] >= q[2][1] or q[2][0] >= p[2][1] or p[2][2] >= q[2][3] or q[2][2] >= p[2][3])]
+        check(not clash, f'{label}: 겹침 {clash}')
+    check(not [t for _, t in Q.TEXTS if '인벤토리' in t or '빈 칸' in t], f"문구에 인벤토리·빈 칸이 없다(DSN-41) {[t for _, t in Q.TEXTS if '인벤토리' in t or '빈 칸' in t]}")
 
 
 def error_tests(src, out, tmp):
