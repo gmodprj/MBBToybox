@@ -2182,7 +2182,7 @@ def vm_p11_tests(out, cfg):
     click(5, 60); click(6, 12); check([rs(0, f_) for f_ in (O.F_RET, O.F_RADIUS)] == [60, 12], '숫자 상자')
     click(3); check(vm.tslots[(T[O.STORE], O.RS_REQ)] == 1 and vm.jumped[-1:] == ['menu_stronghold'] and vm.closed, '인원 선택 버튼')
     set_roster(0, {pk: 10, ps: 15}); tx = load(); check('기본 인원 25명, 2개 병종' in tx and '순찰대 1: 편성 전 (기본 25명)' in tx and 'trp_phoenix_knight 0/10' in tx and ov(13) != -1 and ov(15) != -1, f'기본 인원 표시 {tx}')
-    put(0, STATE=O.ST_WAIT); tx = load(); check('순찰대 1: 재편성 대기 (기본 25명, 지금 25명 가능, 15명부터 출동)' in tx, f'대기 줄 {tx}')
+    put(0, STATE=O.ST_WAIT); tx = load(); check('순찰대 1: 재편성 대기 (기본 25명, 현재 25명 가능, 15명부터 출동)' in tx, f'대기 줄 {tx}')
     put(0, STATE=O.ST_UNPAID); tx = load(); check('순찰대 1: 운영비 부족으로 대기 (기본 25명, 다음 정산에서 확인)' in tx and ov(13) == -1 and ov(15) != -1, '운영비 대기 줄')
     put(0, STATE=O.ST_WAIT, REST=vm.hours + 50); tx = load(); check('순찰대 1: 전멸 뒤 정비 중 (기본 25명, 50시간 뒤 출동, 편성을 누르면 바로)' in tx and ov(13) != -1, f'정비 줄 {tx}'); put(0, REST=0)
     set_roster(0, {pk: 9}); put(0, STATE=0); tx = load(); check('순찰대 1: 기본 인원 9명 (최소 10명이라야 출동)' in tx and ov(13) == -1, f'최소 인원 줄 {tx}'); set_roster(0, {pk: 10, ps: 15})
@@ -3220,6 +3220,13 @@ def vm_p19_tests(src, out, cfg):
     check(not bad('PCTF 병종') and '병종 공방 병종' in Q['ei_pv_refund'] and 70 + text_width(Q['ei_pv_refund'].replace('{reg1}', '9999').replace('{reg2}', '9999999')) * 0.88 <= 930,
           f"DSN-40a 환급 안내 {Q['ei_pv_refund']}")
     check(not bad('인벤토리', '파티', '캠프'), f'DSN-41 OSO 문구의 용어 {bad("인벤토리", "파티", "캠프")}')
+    # 수정 지시서 3 추가 작업 E(DSN-21f): 가져오기 미리보기 줄은 갈래 이름 바로 뒤에 같은 낱말을 다시 쓰지 않는다('시설: 시설 n개' → '시설: n개')
+    dup = sorted(k for k, v in Q.items() if k.startswith('ei_pv_') and re.match(r'(\S+): \1 ', v))
+    check(not dup and Q['ei_pv_bld'] == '시설: {reg1}개의 등급이 오릅니다.', f"DSN-21f 미리보기 줄의 낱말 겹침 {dup} / {Q['ei_pv_bld']}")
+    # 수정 지시서 3 추가 작업 F(DSN-39 나): 값 앞의 표시 라벨은 '현재'. 문장 속 부사 '지금은 ...'은 그대로 둔다
+    now_ = sorted(k for k, v in Q.items() if re.search(r'(?<![가-힣])지금 (\{reg\d\}|설정)', v))      # '소지금 {reg1}'은 다른 낱말
+    check(not now_ and '현재 {reg4}명 가능' in Q['op_row_wait'] and '^현재 설정(수치 설정, 치트)이' in Q['fs_cf_load'] and '파일에 현재 설정을 덮어씁니다.' in Q['fs_cf_save'] and Q['rc_none'].startswith('지금은 '),
+          f"DSN-39 표시 라벨 '현재' {now_} / {Q['op_row_wait']} / {Q['fs_cf_load']} / {Q['fs_cf_save']}")
 
 
 # ---------------------------------------------------------------- 3-P19. UX 흐름(묶음 다, R18~R22)
