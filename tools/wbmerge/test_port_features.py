@@ -199,6 +199,8 @@ def check_port(keys, cat, src_tab, NP, base_tab, NB):
                 if S[x] in D and S[y] in D and set(S[x:y]) == set(D[D.index(S[x]):D.index(S[y])]):
                     res.append([opc, args]); continue
                 keep = [i for i in range(x, y) if S[i] in D]
+                if opc & 0x80000000:      # 부정 범위는 원소별 neq(수정 지시서 5 PF-C07·PF-N01)
+                    res += [[pi.OPC['eq'] | 0x80000000, [args[0], (tg_[0] << TAG_SHIFT) | i]] for i in keep]; continue
                 res += [[pi.OPC['eq'] | (0x40000000 if (opc & 0x40000000 or i != keep[-1]) else 0), [args[0], (tg_[0] << TAG_SHIFT) | i]] for i in keep]
                 if not keep:
                     res.append([(opc & ~0x3FFFFFFF) | pi.OPC['eq'], [0, 1]])
@@ -482,8 +484,159 @@ def audit_tests(cat, selected):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def audit5_tests(cat, selected):
+    """수정 지시서 5(2026-12-04): PF-C06·C08·C09·C10·C11·C14, PF-C07의 부정 범위, PF-N01, PF-N02."""
+    import copy
+    import json
+    import pf_hooks
+    import pf_settings
+    import port_skin_hair as psh
+    print('8. 수정 지시서 5(PF-C06~C14, PF-N01·N02)')
+    lay = pf.load_layout(pf.DEF_LAYOUT)
+    count = lambda d, f: int(pf.raw_lines(os.path.join(d, f))[1])
+    tmp = tempfile.mkdtemp(prefix='pf_test_')
+    try:
+        # PF-C06 (가) 편집이 0개여도 배치의 자리표가 붙는다
+        d0 = os.path.join(tmp, 'apply'); os.makedirs(d0)
+        for f in os.listdir(DST):
+            if f.endswith('.txt'):
+                shutil.copyfile(os.path.join(DST, f), os.path.join(d0, f))
+        pf_hooks.apply(d0, [], ['x#0', 'x#1'], ['y#0'])
+        check(count(d0, 'simple_triggers.txt') == count(DST, 'simple_triggers.txt') + 2, 'PF-C06: 편집 0개일 때 단순 트리거 자리표가 붙지 않음')
+        check(count(d0, 'triggers.txt') == count(DST, 'triggers.txt') + 1, 'PF-C06: 편집 0개일 때 트리거 자리표가 붙지 않음')
+        last = pf.raw_lines(os.path.join(d0, 'simple_triggers.txt'))[1 + count(d0, 'simple_triggers.txt')].split()
+        check(last == [pf_hooks.PLACEHOLDER_INTERVAL, '0'], f'PF-C06: 단순 트리거 자리표 모양 {last}')
+        # PF-C06 (나) 기능을 뺀 선택에서도 단순 트리거·트리거 수(= 뒤 단계가 붙이는 레코드의 번호)가 전체 선택과 같다
+        full = os.path.join(tmp, 'full'); log = pf.port(pf.DEF_SRC, DST, full, selected, cat, layout=lay)
+        want = (count(full, 'simple_triggers.txt'), count(full, 'triggers.txt'))
+        owners = [k for k in selected if any(h['type'] in ('simple_trigger', 'trigger') for h in cat[k].get('hooks', []))]
+        for tag, sel in (('하나 뺌', [k for k in selected if k != owners[0]]), ('트리거 기능 모두 뺌', [k for k in selected if k not in owners])):
+            o = os.path.join(tmp, 'less_' + str(len(sel)))
+            try:
+                pf.port(pf.DEF_SRC, DST, o, sel, cat, layout=lay)
+                got = (count(o, 'simple_triggers.txt'), count(o, 'triggers.txt'))
+                check(got == want, f'PF-C06: {tag}({len(sel)}개) 단순 트리거·트리거 수 {got} != 전체 선택 {want}')
+            except pi.PortError as e:
+                check(False, f'PF-C06: {tag} 이식 실패 {str(e)[:200]}')
+        # PF-C08: 배치와 결과가 다르면 --update-layout 없이는 실패 종료. 지금 배치로는 성공 종료
+        run = lambda o, layout: subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.join(HERE, 'port_features.py'), DST, o, '--layout', layout, '--log', o + '_log.json'],
+                                               capture_output=True, text=True, encoding='utf-8')
+        r = run(os.path.join(tmp, 'c08_ok'), pf.DEF_LAYOUT)
+        check(r.returncode == 0 and '배치 고정 목록과 다름' not in r.stdout + r.stderr, f'PF-C08: 지금 배치로 실패하거나 경고 {r.returncode} {(r.stdout + r.stderr)[-200:]}')
+        bad = dict(lay); bad['vars'] = lay['vars'][:-1]; bp = os.path.join(tmp, 'bad_layout.json')
+        with open(bp, 'w', encoding='utf-8') as fh:
+            json.dump(bad, fh, ensure_ascii=False)
+        r = run(os.path.join(tmp, 'c08_bad'), bp)
+        check(r.returncode != 0, 'PF-C08: 어긋난 배치로도 성공 종료')
+        with open(bp, encoding='utf-8') as fh:
+            check(json.load(fh) == bad, 'PF-C08: --update-layout 없이 배치 파일이 바뀜')
+        # PF-C09: toggles가 있는 기능의 menu_option 조건 변수 = 설정 화면이 바꾸는 변수
+        c = copy.deepcopy(cat); f = c['inventory_sort']; f['toggles'] = ['g_blood_inc']; f['seeds'] = f['seeds'] + ['var:g_blood_inc']
+        o = os.path.join(tmp, 'c09')
+        try:
+            log9 = pf.port(pf.DEF_SRC, DST, o, ['inventory_sort'], c)
+            h = next(h for h in f['hooks'] if h['type'] == 'menu_option'); M = pf_hooks.Module(o, names(o))
+            opt = next(x for x in M.menus()[h['menu']][5] if x[0] == h['id']); first = M.sym(opt[1][:1])
+            sv = log9['settings']['rows'][0]['vars'][0]
+            check(first == [f'!eq {sv} 0'] and sv == 'pf_g_blood_inc', f'PF-C09: 선택지 조건 {first}, 설정 화면 변수 {sv}')
+        except pi.PortError as e:
+            check(False, f'PF-C09: 이식 실패 {str(e)[:200]}')
+        # PF-C10: mode all인 splice 훅에 expect가 없으면 멈춘다
+        key, hk = next((k, i) for k in selected for i, h in enumerate(cat[k].get('hooks', [])) if h['type'] == 'splice' and h['mode'] == 'all')
+        c = copy.deepcopy(cat); del c[key]['hooks'][hk]['expect']
+        try:
+            pf.port(pf.DEF_SRC, DST, os.path.join(tmp, 'c10'), [key], c); check(False, f'PF-C10: expect 없는 mode all 훅({key})이 통과함')
+        except pi.PortError as e:
+            check('expect' in str(e), f'PF-C10: 다른 까닭으로 멈춤 {str(e)[:120]}')
+        # PF-C11: 이식 병종의 장면 칸이 0이 아니면 멈춘다(지금 124개는 위의 전체 이식이 통과)
+        victim = cat['npc_companions_pilot']['troops'][0]; real = pf.raw_lines
+
+        def fake(path):
+            L = real(path)
+            if os.path.basename(path) == 'troops.txt' and os.path.dirname(os.path.abspath(path)) == os.path.abspath(pf.DEF_SRC):
+                k = next(i for i, x in enumerate(L) if x.split()[:1] == [victim]); t = L[k].split(); t[5] = '589921'; L[k] = ' '.join(t)
+            return L
+        pf.raw_lines = fake
+        try:
+            pf.port(pf.DEF_SRC, DST, os.path.join(tmp, 'c11'), ['npc_companions_pilot'], cat); check(False, 'PF-C11: 장면 칸에 값이 있는 병종이 통과함')
+        except pi.PortError as e:
+            check(victim in str(e) and '장면' in str(e), f'PF-C11: 다른 까닭으로 멈춤 {str(e)[:120]}')
+        finally:
+            pf.raw_lines = real
+        # PF-C14: module.ini의 리소스 줄 빼기는 줄 끝에 기대지 않는다
+        drop = getattr(psh, 'drop_resource_line', None)
+        check(drop is not None, 'PF-C14: 리소스 줄을 찾는 함수 없음')
+        if drop:
+            body = ['# c', 'load_mod_resource = a', 'load_mod_resource = pandol_port_mat_hair', 'load_mod_resource = pandol_port_meshes_hair', 'scan_module_textures = 1', '']
+            for nl in ('\r\n', '\n'):
+                b = nl.join(body).encode('latin-1'); old = b.replace(b'load_mod_resource = pandol_port_mat_hair\r\n', b'')
+                got = drop(b, 'pandol_port_mat_hair'); wantb = nl.join(body[:2] + body[3:]).encode('latin-1')
+                check(got == wantb and (nl != '\r\n' or got == old), f'PF-C14: 줄 끝 {nl!r} 입력의 결과가 다름')
+            try:
+                drop('\r\n'.join(body[:2] + body[3:]).encode('latin-1'), 'pandol_port_mat_hair'); check(False, 'PF-C14: 리소스 줄이 없는 입력이 통과함')
+            except pi.PortError:
+                pass
+        # 아래는 번역 csv가 있는 입력에 빌드 선택 목록을 이식해 본다
+        if not os.path.isdir(LANG_BASE):
+            check(False, f'번역 csv 입력 없음: {LANG_BASE}'); return
+        dst = os.path.join(tmp, 'in'); out = os.path.join(tmp, 'out'); os.makedirs(dst)
+        for f_ in os.listdir(DST):
+            if f_.endswith('.txt'):
+                shutil.copyfile(os.path.join(DST, f_), os.path.join(dst, f_))
+        shutil.copytree(LANG_BASE, os.path.join(dst, 'languages', 'en'))
+        try:
+            log = pf.port(pf.DEF_SRC, dst, out, selected, cat, layout=lay)
+        except pi.PortError as e:
+            check(False, f'지시서 5 시험 이식 실패 {str(e)[:300]}'); return
+        NO = names(out); M = pf_hooks.Module(out, NO); NP = names(pf.DEF_SRC); MP = pf_hooks.Module(pf.DEF_SRC, NP)
+        # PF-C07(남은 부분): 동료 대화의 부정 범위가 원소별 neq 목록이 된다. pandol 범위 안의 병종은 거짓, 밖은 참
+        tw = 'dlga_member_talk:member_toggle_weapons'; cond = M.sym(M.dialog(tw)['cond'])
+        rng = NP['trp'][NP['trp'].index('trp_npc_azrael'):NP['trp'].index('trp_quick_battle_troops_end')]
+        inside = [n for n in rng if n in NO['trp']]; neq = {s.split()[2] for s in cond if s.startswith('!eq g_talk_troop trp_')}
+        holds = lambda n: n not in neq          # 나란히 놓인 neq가 모두 참인가(이 병종이 목록에 없을 때만)
+        check(not [x for x in log['range_warnings'] if x[0] == f'dlg {tw}'], 'PF-C07: 동료 대화의 범위 경고가 남음')
+        check(not any('is_between' in s and 'trp_npc_azrael' in s for s in cond), 'PF-C07: 동료 대화에 pandol 동료 범위 비교가 남음')
+        check(len(inside) == 10 and not any(holds(n) for n in inside), f'PF-C07: 범위 안 병종에서 조건이 참 {[n for n in inside if holds(n)]}')
+        check(all(holds(n) for n in NO['trp'] if n not in rng), 'PF-C07: 범위 밖 병종에서 조건이 거짓')
+        check(sorted(n for n in rng if n not in NO['trp']) == ['trp_npc_pending_11'], f"PF-C07: 대상에 없어 뺀 병종 {sorted(n for n in rng if n not in NO['trp'])}")
+        # PF-N01: lance_broke의 부정 아이템 범위 4개(pandol 5·3·5·17개가 Complete에서는 388·661·663·685개)가 원소별 neq가 된다
+        lb = M.sym(M.scripts()['pf_lance_broke'][2])
+        ends = (('itm_Excalibur', 'itm_Falcon_Lance'), ('itm_Fightingpriest_Sword', 'itm_Nizza_Throwing_Knives'), ('itm_Zangetsu', 'itm_crown1'), ('itm_Gladiator_Champion_Longsword', 'itm_monvtou_2'))
+        wantn = [n for a, b in ends for n in NP['itm'][NP['itm'].index(a):NP['itm'].index(b)]]
+        check(not [x for x in log['range_warnings'] if x[0] == 'script lance_broke'], 'PF-N01: lance_broke 범위 경고가 남음')
+        check(len(wantn) == 30 and all(f'!eq :l14 {n}' in lb for n in wantn) and not any(f'!is_between :l14 {a} {b}' in lb for a, b in ends),
+              f"PF-N01: lance_broke 목록 비교 {sum(1 for n in wantn if f'!eq :l14 {n}' in lb)}/{len(wantn)}")
+        check(not log['range_warnings'], f"남은 범위 경고 {[x[0] for x in log['range_warnings']]}")
+        # PF-N02: 병사 합류 알림은 reg0(더한 인원: party_add_members가 채운다)과 s1(병종 이름)을 쓴다. 번역 줄이 그 순서와 맞는다
+        qn = 'qstr_popg_soldier_add'; uses = bad_use = 0
+        for did, hits in M.dialogs().items():
+            for h in hits:
+                cs = M.sym(h['cons'])
+                for i, s in enumerate(cs):
+                    if s == f'display_message {qn}':
+                        uses += 1; prev = cs[:i]
+                        a = max((k for k, x in enumerate(prev) if x.startswith('party_add_members ')), default=-1)
+                        b = max((k for k, x in enumerate(prev) if x.startswith('str_store_troop_name 1 ')), default=-1)
+                        if a < 0 or b < 0 or any(x.split()[:2] in (['assign', 'reg0'], ['str_store_string', '1']) for x in prev[a + 1:]):
+                            bad_use += 1
+        check(uses == 61 and bad_use == 0, f'PF-N02: 병사 합류 알림 {uses}곳 가운데 reg0·s1을 채우지 않는 곳 {bad_use}')
+        csvp = os.path.join(out, 'languages', 'en', 'quick_strings.csv')
+        rows = dict(ln.split('|', 1) for ln in open(csvp, encoding='utf-8-sig').read().split('\n') if '|' in ln)
+        check(rows.get(qn) == '{reg0}명의 {s1}이(가) 부대에 합류했습니다.', f'PF-N02: 병사 합류 번역 줄 {rows.get(qn)!r}')
+        prow = dict(ln.rstrip('\n').split('|', 1) for ln in open(os.path.join(pf.DEF_SRC, 'languages', 'en', 'quick_strings.csv'), encoding='utf-8-sig') if '|' in ln)
+        ko = {k: v for key in selected for k, v in list(cat[key].get('ko', {}).items()) + list(cat[key].get('qstrs', {}).items())}
+        other = [n for n in log['translations']['added'] if n.startswith('qstr_') and n != qn and n not in ko and rows.get(n) != pf.fix_glyphs(prow[n], n)]
+        check(not other, f'PF-N02: 다른 번역 줄이 pandol 번역과 다름 {other[:3]}')
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def main():
     cat = pf.load_catalog(pf.DEF_CATALOG)
+    if '--audit5' in sys.argv:     # 수정 지시서 5 시험만
+        audit5_tests(cat, pf.read_select(pf.DEF_SELECT, cat))
+        print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
+        sys.exit(1 if fails else 0)
     if '--audit' in sys.argv:      # 최종 검수 시험만
         audit_tests(cat, pf.read_select(pf.DEF_SELECT, cat))
         print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
@@ -538,6 +691,7 @@ def main():
             shutil.rmtree(out, ignore_errors=True)
     t0_tests(cat, src_tab, NP, base_tab, NB)
     audit_tests(cat, selected)
+    audit5_tests(cat, selected)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

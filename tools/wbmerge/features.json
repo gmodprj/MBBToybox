@@ -450,6 +450,9 @@
    "toggles": [
     "g_lance_broke"
    ],
+   "range_lists": [
+    "script lance_broke"
+   ],
    "note": "pandol 스크립트의 set_trigger_result(원래 피해)가 마지막 피격 트리거로 돌면 Immersive·아이템 효과의 피해 변경을 덮으므로 뺐다."
   },
   {
@@ -769,6 +772,9 @@
      "trp_npc_azrael": "trp_quick_battle_troops_end"
     }
    },
+   "range_lists": [
+    "dlg dlga_member_talk:member_toggle_weapons"
+   ],
    "dialogs": {
     "vars": [
      "all_toggle_weapons_set",
