@@ -485,13 +485,13 @@ def audit_tests(cat, selected):
 
 
 def audit5_tests(cat, selected):
-    """수정 지시서 5(2026-12-04): PF-C06·C08·C09·C10·C11·C14, PF-C07의 부정 범위, PF-N01, PF-N02."""
+    """수정 지시서 5(2026-12-04): PF-C06·C08·C09·C10·C11·C14, PF-C07의 부정 범위, PF-N01, PF-N02, 재확인에서 더한 PF-N03."""
     import copy
     import json
     import pf_hooks
     import pf_settings
     import port_skin_hair as psh
-    print('8. 수정 지시서 5(PF-C06~C14, PF-N01·N02)')
+    print('8. 수정 지시서 5(PF-C06~C14, PF-N01~N03)')
     lay = pf.load_layout(pf.DEF_LAYOUT)
     count = lambda d, f: int(pf.raw_lines(os.path.join(d, f))[1])
     tmp = tempfile.mkdtemp(prefix='pf_test_')
@@ -625,8 +625,20 @@ def audit5_tests(cat, selected):
         check(rows.get(qn) == '{reg0}명의 {s1}이(가) 부대에 합류했습니다.', f'PF-N02: 병사 합류 번역 줄 {rows.get(qn)!r}')
         prow = dict(ln.rstrip('\n').split('|', 1) for ln in open(os.path.join(pf.DEF_SRC, 'languages', 'en', 'quick_strings.csv'), encoding='utf-8-sig') if '|' in ln)
         ko = {k: v for key in selected for k, v in list(cat[key].get('ko', {}).items()) + list(cat[key].get('qstrs', {}).items())}
-        other = [n for n in log['translations']['added'] if n.startswith('qstr_') and n != qn and n not in ko and rows.get(n) != pf.fix_glyphs(prow[n], n)]
+        other = [n for n in log['translations']['added'] if n.startswith('qstr_') and n not in pf.KO_FIX and n not in ko and rows.get(n) != pf.fix_glyphs(prow[n], n)]
         check(not other, f'PF-N02: 다른 번역 줄이 pandol 번역과 다름 {other[:3]}')
+        # PF-N03: 처치 시 체력 회복 알림(pf_blood_inc)은 강인함 레벨만큼 되돌린 체력을 reg10에 담아 띄우고 reg2는 채우지 않는다. 번역 줄이 reg10을 쓴다
+        q3 = 'qstr_popg_player_add_skill_24'; bi = M.sym(M.scripts()['pf_blood_inc'][2])
+        at = [i for i, s in enumerate(bi) if s.split()[:2] == ['display_message', q3]]
+        check(len(at) == 1 and any(s.split()[:2] == ['assign', 'reg10'] for s in bi[:at[0]]) and not any('reg2' in s.split() for s in bi),
+              f"PF-N03: pf_blood_inc의 알림 {len(at)}곳, 그 앞의 reg10 대입 {[s for s in bi if s.startswith('assign reg10')]}, reg2를 쓰는 연산 {[s for s in bi if 'reg2' in s.split()]}")
+        # 이 문자열을 쓰는 레코드는 pf_blood_inc 하나뿐이다. 다른 곳이 쓰기 시작하면 고친 번역이 그 문맥과 맞지 않으므로 여기서 멈춘다
+        tok = (next(k for k, v in pi.KINDS.items() if v == 'qstr') << TAG_SHIFT) | NO['qstr'].index(q3)
+        users = sorted(n for n, r in M.scripts().items() if any(tok in a for _, a in r[2]))
+        cnt = {f_: open(os.path.join(out, f_), encoding='utf-8', errors='replace').read().split().count(str(tok)) for f_ in sorted(os.listdir(out)) if f_.endswith('.txt')}
+        check(users == ['pf_blood_inc'] and {k: v for k, v in cnt.items() if v} == {'scripts.txt': 1}, f'PF-N03: 체력 회복 알림 문자열을 쓰는 스크립트 {users}, 파일별 참조 수 { {k: v for k, v in cnt.items() if v} }')
+        check(rows.get(q3) == '강인함으로 체력을 {reg10} 회복했습니다.' and pf_settings.font_ok(rows.get(q3, '')), f'PF-N03: 체력 회복 알림 번역 줄 {rows.get(q3)!r}')
+        check(sorted(log['translations'].get('ko_fixed', [])) == sorted(pf.KO_FIX) == [q3, qn], f"PF-N03: 고친 번역 줄 {log['translations'].get('ko_fixed')} (KO_FIX {sorted(pf.KO_FIX)})")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

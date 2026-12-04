@@ -164,7 +164,10 @@ GLYPH_FIX = ((' · ', ', '), ('·', ', '), ('—', '-'), ('–', '-'), ('【', '
 # pandol 원본 csv는 건드리지 않고, pandol 번역이 적어 둔 글과 다르면(pandol이 고쳤으면) 그대로 둔다.
 # qstr_popg_soldier_add: 원문은 '{reg0} {s1}'이고 이 알림을 띄우는 대화 결과는 모두 party_add_members(더한 인원을 reg0에 돌려준다) 뒤에
 # str_store_troop_name 1(병종 이름을 s1에)을 한 다음 display_message를 한다. 그래서 reg0이 인원, s1이 병종 이름이다.
-KO_FIX = {'qstr_popg_soldier_add': ('{s1}명의 {reg0}이(가) 부대에 합류했습니다.', '{reg0}명의 {s1}이(가) 부대에 합류했습니다.')}
+# qstr_popg_player_add_skill_24(PF-N03): 이 문자열을 쓰는 곳은 blood_inc(처치 시 체력 회복) 하나뿐이고, 그 스크립트는 강인함 레벨만큼 체력을 되돌린 뒤
+# 그 양을 reg10에 담아 display_message를 한다. reg2는 채우지 않아 원문·pandol 번역의 {reg2}에는 남아 있던 값이 찍힌다. 그래서 reg10(회복한 체력)으로 적는다.
+KO_FIX = {'qstr_popg_soldier_add': ('{s1}명의 {reg0}이(가) 부대에 합류했습니다.', '{reg0}명의 {s1}이(가) 부대에 합류했습니다.'),
+          'qstr_popg_player_add_skill_24': ('당신의 강인함이 {reg2}포인트 상승했습니다.', '강인함으로 체력을 {reg10} 회복했습니다.')}
 
 
 def fix_glyphs(s, where):
