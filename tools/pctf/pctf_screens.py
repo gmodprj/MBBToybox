@@ -192,21 +192,22 @@ def build_workshop(o, c, prsnt):
         op('overlay_set_val', L(9), L(42)),
         # 오른쪽: 승급 비용·주급·승급 경험치(0은 기본, 입력 즉시 저장)와 레벨.
         # 숫자 상자는 값만 저장하고 다시 그리지 않는다(입력 중 끊기지 않게).
+        # 숫자 상자의 위 끝은 넣을 수 없는 값이라 상한 + 1을 준다(레벨·능력치 상자와 같은 규칙).
         op('store_mul', L(47), L(0), UW_STRIDE), op('val_add', L(47), UW_BASE),
         op('troop_get_slot', L(48), D, L(47)), op('troop_set_slot', D, L(47), 0),
         op('call_script', sid['pctf_u_cost'], L(0)), op('assign', L(49), reg(0)), op('troop_set_slot', D, L(47), L(48)),
         *label('ws_ucost', NX_LABEL, 336, 860),
-        op('create_number_box_overlay', L(9), 0, UW_MAX_COST), op('troop_set_slot', D, WS_OV + WK_UCOST, L(9)),
+        op('create_number_box_overlay', L(9), 0, UW_MAX_COST + 1), op('troop_set_slot', D, WS_OV + WK_UCOST, L(9)),
         *place(L(9), NX_BOX, 330), op('overlay_set_val', L(9), L(48)),
         op('assign', reg(1), L(49)), op('assign', reg(2), L(48)), *label('ws_ucost_hint', NX_HINT, 336, 800, MUTED),
         op('val_add', L(47), 1), op('troop_get_slot', L(48), D, L(47)),
         *label('ws_wage', NX_LABEL, 290, 860),
-        op('create_number_box_overlay', L(9), 0, UW_MAX_WAGE), op('troop_set_slot', D, WS_OV + WK_WAGE, L(9)),
+        op('create_number_box_overlay', L(9), 0, UW_MAX_WAGE + 1), op('troop_set_slot', D, WS_OV + WK_WAGE, L(9)),
         *place(L(9), NX_BOX, 284), op('overlay_set_val', L(9), L(48)),
         op('assign', reg(1), L(48)), *label('ws_wage_hint', NX_HINT, 290, 800, MUTED),
         op('store_add', L(47), L(0), UXP_BASE), op('troop_get_slot', L(48), D, L(47)),
         *label('ws_uxp', NX_LABEL, 244, 860),
-        op('create_number_box_overlay', L(9), 0, UXP_MAX), op('troop_set_slot', D, WS_OV + WK_UXP, L(9)),
+        op('create_number_box_overlay', L(9), 0, UXP_MAX + 1), op('troop_set_slot', D, WS_OV + WK_UXP, L(9)),
         *place(L(9), NX_BOX, 238), op('overlay_set_val', L(9), L(48)),
         op('assign', reg(1), L(48)), *label('ws_uxp_hint', NX_HINT, 244, 800, MUTED),
         # 레벨: 숫자 상자는 입력만 보관, 올리기 버튼으로 적용(낮추기는 엔진이 못 함)

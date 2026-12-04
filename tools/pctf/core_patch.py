@@ -419,7 +419,7 @@ def patch(d):
         ('cancel', '{!}취소', [(o['jump_to_menu'], menu_new)]),
     ]
     confirm_line = ' ' + ' '.join(f'mno_pctf_reset_{a} {block([])} {txt(b)} {block(c)} . ' for a, b, c in confirm_options)
-    confirm_title = txt('{!}PCTF 데이터에 오류가 있습니다.^모든 트리·병종 이름·장비·능력치 편집을 지우고 처음 상태로 되돌립니다.^되돌릴 수 없습니다.')
+    confirm_title = txt('{!}PCTF 데이터에 오류가 있습니다.^모든 트리와 병종 이름, 장비 편집을 지우고 처음 상태로 되돌립니다.^되돌릴 수 없습니다.')
     M = M[:-1] + [f'menu_pctf_reset_confirm 4096 {confirm_title} none {block([])} {len(confirm_options)}', confirm_line, '']
     equip_menu = tagged('menu', mbase + 1)
     ench_options = [(f'e{j}', '{!}' + e[0], [(o['troop_set_slot'], ctx['data'], UI_EQ_IMOD, e[1]), (o['jump_to_menu'], equip_menu)])
