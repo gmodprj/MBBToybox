@@ -25,7 +25,7 @@ Dec 02, 2026 · @claude
 
 | 갈래 | 저장 위치 | 내보낼 값 |
 | --- | --- | --- |
-| 건물 등급 | 변수 `oso_lv_<시설>` 12개: barracks·training·school·storage·stable·supply·admin·infirmary·command·armory·warhq·quarters | 완공된 등급만. 공사 중(`oso_build_fac`·`_lv`·`_paid`·`_done`)은 내보내지 않음 |
+| 건물 등급 | 변수 `oso_lv_<시설>` 12개: barracks·training·school·storage·stable·supply·admin·infirmary·command·armory·warhq·quarters (`OSO_19`가 13번째 `cko`(개인 기사단 지부)를 더해 지금은 13개다) | 완공된 등급만. 공사 중(`oso_build_fac`·`_lv`·`_paid`·`_done`)은 내보내지 않음 |
 | 창고 물품 | 병종 `trp_oso_store_1~10`의 인벤토리(쪽 수는 창고 등급에 따름). 장비 칸 뒤부터 | 칸마다 아이템 번호·변형(`troop_get_inventory_slot_modifier`)·수량(음식 등 `troop_inventory_slot_get_item_amount`) |
 | 주둔군 | 파티 `p_snake_stronghold`의 동료 칸 | 칸마다 병종·인원·부상 인원·경험치(WSE2 `party_stack_get_experience`). 영웅 칸 제외 |
 | 기사단 자금 | `oso_funds`(OSO 재정, 상한 10억), `omcs_budget`(OMCS 군사 예산) | 두 값. OMCS가 꺼져 있으면 `omcs_budget`은 이미 `oso_funds`로 옮겨져 0 |
@@ -108,6 +108,8 @@ PCTF 병종은 병종 번호가 고정된 Pool 270개(`trp_pctf_*`)이고, 이�
 
 순찰대·기사단 순찰대, OMCS 지휘관·군대·작전 그룹·영주·기사단 깃발, 수치 설정(`osoconfig`는 이미 모든 세이브 공용), 보고서 기록, 자동 승급·자동 보충·훈련 대상 같은 운영 설정, 주간 장부.
 
+`OSO_19`~`OSO_23`이 더한 상태도 들지 않는다(2026-12-04 정리): 고른 기사단, 귀족 신병 인원, 전투력 강화 단계, 개인 기사단 장비·신병 성별, 치트 설정, 순찰대 기록과 프리셋(프리셋은 공용 파일 `osopreset`이 따로 있다). 예외는 개인 기사단 지부 등급 하나다. 시설 등급 갈래가 시설 목록 전체를 쓰므로 `b13`으로 나가고, 가져오면 건물의 '높은 쪽' 규칙대로 지부가 생긴다(건설 조건인 명예·쿠알리스 보석을 보지 않는다. `OSO_19_ORDERS.md` 3-2절).
+
 ## 8. 작업량 추정
 
 | 단계 | 내용 |
@@ -130,7 +132,7 @@ PCTF 병종은 병종 번호가 고정된 Pool 270개(`trp_pctf_*`)이고, 이�
 | --- | --- |
 | 진입 | 기사단 본부 → `재정` 분류 → `내보내기/가져오기`(아이콘 `save`). 재정 분류의 기능이 2개에서 3개 |
 | 화면 `prsnt_oso_eximp` | 파일 3칸(줄 버튼: 날짜·기사단·아이템 수·병력·자금, 비어 있음, 읽을 수 없음, 더 새 빌드), 갈래 체크 4개와 `전체`, 미리보기(가져오기 계획), 상태 줄, `내보내기`·`가져오기`·`본부로`. 실행은 원본 모양 확인 팝업을 거친다. Esc는 팝업만 닫거나 본부로 |
-| 파일 | WSE2 JSON `osoexport1~3`(모든 세이브 공용). 키: `magic`·`ver`·`nitm`·`ntrp`(빌드 지문)·`day`·`knight`·`mask`, 건물 `b1~b12`, 창고 `i<k>`·`m<k>`(접두사)·`a<k>`(수량, 없으면 -1), 주둔군 `gt`·`gc`·`gw`·`gx`(병종·인원·부상·경험치), PCTF `gp`·`gn`(이름)·`ga`(트리 이름)·`gd`(깊이)·`gy`(유형)·`gv`(환급 단가), 자금 `funds`·`budget`, 합계 `items`·`stacks`·`men` |
+| 파일 | WSE2 JSON `osoexport1~3`(모든 세이브 공용). 키: `magic`·`ver`·`nitm`·`ntrp`(빌드 지문)·`day`·`knight`·`mask`, 건물 `b1~b13`(이 절을 쓸 때는 `b1~b12`. `OSO_19`의 개인 기사단 지부가 `b13`), 창고 `i<k>`·`m<k>`(접두사)·`a<k>`(수량, 없으면 -1), 주둔군 `gt`·`gc`·`gw`·`gx`(병종·인원·부상·경험치), PCTF `gp`·`gn`(이름)·`ga`(트리 이름)·`gd`(깊이)·`gy`(유형)·`gv`(환급 단가), 자금 `funds`·`budget`, 합계 `items`·`stacks`·`men` |
 | 지문 | 파일의 아이템·병종 수가 이 빌드보다 많으면(더 새 빌드) 거부, 같거나 적으면 받는다(목록 끝에만 더하므로 옛 번호는 그대로) |
 | 가져오기 | 성채를 쓸 수 있을 때(`oso_validate` 0)만. 갈래는 (고름 AND 파일에 있음 AND 아직 안 가져옴). 건물 → 창고 → 주둔군 → 자금 순 |
 | 건물 | 높은 쪽. 진행 중인 공사의 목표 등급 이상이 되면 원래 취소 규칙(일부 환불)으로 공사를 취소 |
@@ -169,7 +171,7 @@ PCTF 병종은 병종 번호가 고정된 Pool 270개(`trp_pctf_*`)이고, 이�
 | 항목 | 내용 |
 | --- | --- |
 | 변수 | `oso_ei_done` 1개(`oso_layout.json` 끝, 번호 2197). 이 자리는 OMCS 배치 앞 빈칸이었고 OMCS 변수(2400~)·DFES 변수(2700~) 번호는 그대로 |
-| 병종 슬롯 | `trp_oso_store_2` 0~59(화면), 100~102(고른 파일·갈래·상태 문구), 110~126(계획 결과), 130~159(파일 머리), 170~181(미리보기 때 등급 보관), 200~469(PCTF 깊이). 이 병종의 슬롯은 처음 쓴다 |
+| 병종 슬롯 | `trp_oso_store_2` 0~59(화면), 100~102(고른 파일·갈래·상태 문구), 110~126(계획 결과), 130~159(파일 머리), 170~182(미리보기 때 등급 보관. 시설 13개, `OSO_19` 전에는 170~181), 200~469(PCTF 깊이). 이 병종의 슬롯은 처음 쓴다 |
 | 병종·파티 틀·트리거·메뉴 | 늘지 않음 |
 | 스크립트·화면·문구 | 스크립트 7개, 화면 1개, 문구는 목록 끝에(기존 문구 번호 그대로). 뒤 단계의 번호만 밀려 `menus`·`simple_triggers`의 호출 번호가 바뀐다 |
 | 빌드 | `chain.py build\ei1`(8b~18단계) 통과. 설치본 `dfes_17`과 다른 txt는 menus·presentations·quick_strings·scripts·simple_triggers·variables 6개, troops·party_templates 같음 |
