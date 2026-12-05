@@ -166,6 +166,26 @@ def banner_tests(base, out):
     # 기사단 순찰대의 세력: 국가 상태가 바뀌면 따라가고, 전투 중이거나 다른 부대면 그대로
     for kind, bat, pk, want in ((O.OP_PT, -1, 0, None), (O.OP_PT, -1, ALLY, ALLY), (O.OP_PT, 4, 0, FOE), (O.OP_PT, 0, 0, None), (C.PT, -1, 0, FOE), ('pt_stronghold_patrol', -1, 0, FOE)):
         g = G(vm); e = g.foe(); vm.parties[e].update(pt=vm.N['pt'].index(kind), battle=bat); vm.s('players_kingdom', pk); vm.run('omcs_banner_all'); check(vm.party_fac[e] == (g.w.psf if want is None else want), f'순찰대 세력 {kind} {bat} {pk}: {vm.party_fac[e]}')
+    # 중립 세력 관계를 플레이어와 같게(2026-12-05 사용자 요청): 군대 세력(플레이어 왕국, 용병·봉신이면 소속 왕국)과 왕국이 아닌 세력의 관계를 플레이어 관계로
+    F = vm.N['fac'].index; NOL, CAS, KN, DF, PF = F('fac_noldor_elves'), F('fac_noldor_castle'), F('fac_player_knights'), F('fac_jatu'), F('fac_player_faction')
+    for pk in (0, ALLY):
+        g = G(vm); vm.s('players_kingdom', pk); tf = g.w.psf if pk == 0 else ALLY
+        vm.relation = {(PF, NOL): 30, (NOL, PF): 30, (tf, NOL): -40, (NOL, tf): -40, (PF, CAS): 50, (tf, CAS): -10, (PF, KN): 100, (tf, KN): 0, (PF, DF): 20, (tf, DF): -20}
+        vm.fslots[(DF, BN.DFES_ON)] = 1
+        vm.run('omcs_banner_all')
+        check(vm.relation[(tf, NOL)] == 30 and vm.relation[(NOL, tf)] == 30, f'관계 맞춤 {pk}: 군대 세력과 놀도르 = 플레이어 관계 30 ({vm.relation[(tf, NOL)]})')
+        check(vm.relation[(tf, CAS)] == -10 and vm.relation[(tf, KN)] == 0 and vm.relation[(tf, DF)] == -20, f'관계 맞춤 {pk}: 놀도르 성·기사단 세력·DFES 국가는 그대로')
+        check(vm.relation.get((tf, tf), 0) == 0, f'관계 맞춤 {pk}: 자기 자신은 건드리지 않음')
+        vm.fslots.pop((DF, BN.DFES_ON), None)
+    # 기사단 부대가 하나도 없으면 맞추지 않는다(OSO·OMCS를 안 쓰는 용병·봉신의 왕국 정치를 건드리지 않음)
+    vm.relation = {(PF, NOL): 30, (ALLY, NOL): -40}; vm.s('players_kingdom', ALLY)
+    own = [vm.N['pt'].index(k) for k in BN.KINDS]; off = {x: d.get('active', True) for x, d in vm.parties.items() if d.get('pt', -1) in own}
+    for x in off:
+        vm.parties[x]['active'] = False
+    vm.run('omcs_banner_all'); check(vm.relation[(ALLY, NOL)] == -40, f'기사단 부대가 없으면 관계를 맞추지 않음 (끈 부대 {len(off)})')
+    for x, a in off.items():
+        vm.parties[x]['active'] = a
+    vm.s('players_kingdom', 0); vm.relation = {}
     # 전투 문장: 더한 연산만 실행해 :l2(문장을 빌릴 인물)를 본다
     ops = vm.scripts[BN.MESH_SCRIPT]; b4 = TC.VM(base).scripts[BN.MESH_SCRIPT]; n = len(ops) - len(b4); i = next(i for i in range(len(b4) + 1) if ops[:i] == b4[:i] and ops[i + n:] == b4[i:] and TO.REV[ops[i][0] & 0x3FFFFFFF] == 'try_begin' and TO.REV[ops[i + n - 1][0] & 0x3FFFFFFF] == 'end_try'); check(n > 0, '문장 훅')
     P0 = vm.trp['trp_player']

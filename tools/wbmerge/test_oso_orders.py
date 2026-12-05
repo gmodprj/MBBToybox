@@ -271,9 +271,35 @@ def wardrobe_tests(out):
     h = [i for i, x in enumerate(L) if x.split()[:1] == [OD.WARDROBE] and len(x.split()) == 2]
     s = [sym(o, N, k2) for o in parse_block(L[h[0] + 1].split(), 0)[0]]
     check(not any('troop_can_use_item' in x for x in s), '사용 가능 판정이 남음')
-    for w in ('item_get_type :l10 :l9', 'eq :l10 :l1', '!item_slot_eq :l9 65 0', 'call_script troop_is_right_gender_to_use_item :l0 :l9', '!ge :l11 :l2', 'ge :l11 :l3'):
+    for w in ('item_get_type :l10 :l9', 'eq :l10 :l1', 'call_script troop_is_right_gender_to_use_item :l0 :l9', '!ge :l11 :l2', 'ge :l11 :l3'):
         check(w in s, f'남아야 할 조건 없음: {w}')
     check(s.count('troop_add_item trp_wardrobe :l9 0') == 2, '상점에 넣는 곳 둘')
+    # 2026-12-05 사용자 보고(머스킷·권총 등도 안 나옴)·결정(고유 아이템까지, 갈래 자동 나눔): 범위 끝 = 전체 아이템 수, 해금 표시 거르기 없음, 연습 아이템만 뺌
+    items = OD.shop_items(out)
+    check(not any('item_slot_eq' in x for x in s), '해금 표시(슬롯 65) 거르기가 남음')
+    check(f'try_for_range :l9 0 {len(items)}' in s and len(items) == len(N['itm']), f'아이템 범위 끝이 전체 수가 아님: {[x for x in s if x.startswith("try_for_range :l9")]}')
+    rng = [tuple(int(v) for v in x.split()[2:]) for x in s if x.startswith('!is_between :l9 ')]
+    check(rng == OD.train_ranges(items) and rng, f'연습 아이템 구간 {rng[:3]}')
+    out_of = lambda i: any(a <= i < b for a, b in rng)  # noqa: E731
+    check(all(out_of(i) == n.startswith(OD.TRAIN) for i, n, _, _ in items), '연습 아이템 구간이 이름과 다름')
+    # 갈래: 상점 조건(종류, 최저가 <= 값 < 최고가, 연습 아이템 아님)으로 고른 후보가 조각마다 96칸 안이고, 원본 갈래의 후보를 빠짐·겹침 없이 나눈다
+    cats = OD.categories(out, N, dict(KINDS))
+    pick = lambda t, hi, lo: [i for i, n, tt, v in items if tt == t and lo <= v < hi and not out_of(i)]  # noqa: E731
+    check(all(len(pick(t, hi, lo)) <= OD.SHOP_CAP for _, t, hi, lo, _, _ in cats), f'96칸을 넘는 조각 {[(t, hi, lo, len(pick(t, hi, lo))) for _, t, hi, lo, _, _ in cats if len(pick(t, hi, lo)) > OD.SHOP_CAP]}')
+    groups = {}
+    for c in cats:
+        groups.setdefault(c[0], []).append(c)
+    for name, g in groups.items():
+        t = g[0][1]; hi0, lo0 = g[0][2], g[-1][3]
+        whole = pick(t, hi0, lo0); parts = [x for c in g for x in pick(t, c[2], c[3])]
+        check(sorted(parts) == sorted(whole) and [c[4] for c in g] == list(range(1, len(g) + 1)) and all(c[5] == len(g) for c in g)
+              and all(g[k][3] == g[k + 1][2] for k in range(len(g) - 1)), f'{name}: 조각이 원본 갈래를 빠짐·겹침 없이 나누지 않음')
+    for t, want in ((17, 9), (16, 6), (18, 2)):      # 머스킷·권총·탄환(고유 포함 전부)
+        got = sum(len(pick(t, c[2], c[3])) for c in cats if c[1] == t)
+        check(got == want, f'갈래 {t} 후보 {got}개(기대 {want})')
+    check(len(cats) > 25 and max(c[5] for c in cats) >= 2, f'나뉜 갈래가 없다({len(cats)}개)')
+    lab = OD.cat_labels(out, cats)
+    check(all((c[5] == 1) != lab[k].endswith(f' {c[4]}/{c[5]}') for k, c in enumerate(cats)), '나눈 갈래 이름에 조각 번호가 없다')
 
 
 def screen_tests(out):
@@ -304,9 +330,9 @@ def screen_tests(out):
     vm.ops(S[2], ov(1)); tx = load()
     for w in ('신병 성별 기준', '기사: 남성, 하사관: 남성', '기사 남성만', '하사관 여성만', '장비 고르기', '이전', '다음'):
         check(w in tx, f'개인 기사단 탭 문구 없음: {w}')
-    check(any(t.startswith('갈래: 말') for t in tx), f'갈래 {[t for t in tx if t.startswith("갈래")]}')
+    check(any(t.startswith('갈래: 말') for t in tx), f'갈래 {[t for t in tx if t.startswith("갈래")]}'); c0 = [t for t in tx if t.startswith('갈래:')]
     check(not TO.overlaps(vm), f'개인 기사단 탭 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 880 for t in tx), '폭')
-    vm.ops(S[2], ov(27)); tx = load(); check(vm.g('oso_ck_cat') == 1 and not any(t.startswith('갈래: 말') for t in tx), '다음 갈래')
+    vm.ops(S[2], ov(27)); tx = load(); check(vm.g('oso_ck_cat') == 1 and [t for t in tx if t.startswith('갈래:')] != c0, f'다음 갈래 {c0}')      # 말이 둘로 나뉘면 다음도 '말 2/2'
     vm.ops(S[2], ov(26)); vm.ops(S[2], ov(26)); check(vm.g('oso_ck_cat') > 1, '앞에서 이전은 끝으로')
     vm.ops(S[2], ov(21)); check(('select_cko_gender', T['trp_player_knight'], 2) in vm.stub, '성별 기준')
     vm.ttype[T['trp_player_knight']] = 2; tx = load(); check('기사: 여성, 하사관: 남성' in tx, '여성(원본 종류 값 2) 표시'); vm.ttype = {}

@@ -133,11 +133,13 @@ def presentation(mesh, text, place, keep):
           *reset(list(range(SLOT0, SLOT0 + 10)) + [GQ.OPEN_SLOT, PRESET_SLOT]),
           *frame(mesh, place, TITLE_ICON['ch_title'], foot=True),
           *text('ch_title', 500, 690, TF_CENTER | TF_OUTLINE)]
-    y = {'oso': 616, 'omcs': 402}
-    ld += [*card(mesh, place, 50, 446, 900, 216), *text('ch_oso', 70, 628),
-           'assign reg1 oso_funds', *text('hq_funds', 930, 630, TF_RIGHT), *size(900), *color(MUTED),
-           *rule(mesh, place, 70, 616, 860),
-           *card(mesh, place, 50, 300, 900, 136), *text('ch_omcs', 70, 414), *rule(mesh, place, 70, 402, 860),
+    # 두 묶음의 안쪽 여백을 같게: 판 위 선 → 제목 30, 제목 → 선 12, 마지막 줄 → 판 아래 14
+    # (예전에는 군사 지휘 판 위가 제목에 22로 붙어 제목이 위로 치우쳐 보였다. 2026-12-05 사용자 보고)
+    y = {'oso': 620, 'omcs': 402}
+    ld += [*card(mesh, place, 50, 454, 900, 208), *text('ch_oso', 70, 632),
+           'assign reg1 oso_funds', *text('hq_funds', 930, 634, TF_RIGHT), *size(900), *color(MUTED),
+           *rule(mesh, place, 70, 620, 860),
+           *card(mesh, place, 50, 296, 900, 148), *text('ch_omcs', 70, 414), *rule(mesh, place, 70, 402, 860),
            *card(mesh, place, 50, 190, 900, 98)]
     k = {'oso': 0, 'omcs': 0}
     rows = [(grp, var, SLOT0 + i, f'ch_r{i}') for i, (grp, var, _, _) in enumerate(ROWS)]

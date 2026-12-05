@@ -226,7 +226,54 @@ def categories(out, N, kinds):
             cats.append((name, *tmm(get(name, 1), name)))
     if len(cats) < 10:
         raise PortError(f'장비 갈래가 {len(cats)}개뿐이다')
-    return cats
+    return split_cats(cats, shop_items(out))
+
+
+# 장비 개선 상점 범위(2026-12-05 사용자 결정 '고유 아이템까지'·'갈래 자동 나눔'): 연습·튜토리얼·투기장 아이템과 값 0만 빼고 모두.
+# 상점 병종(trp_wardrobe)은 인벤토리 관리 15라 빈칸이 최대(96)다. 한 갈래 후보가 SHOP_CAP를 넘으면 가격대로 나눈다
+SHOP_CAP = 90
+TRAIN = ('itm_tutorial', 'itm_practice', 'itm_arena')
+
+
+def shop_items(out):
+    """item_kinds1.txt → [(번호, 이름, 종류, 값)]."""
+    r = []
+    for x in [x.split() for x in read_lines(os.path.join(out, 'item_kinds1.txt'))]:
+        if x[:1] and x[0].startswith('itm_'):
+            k = 4 + 2 * int(x[3])
+            r.append((len(r), x[0], int(x[k]) & 0xFF, int(x[k + 2])))
+    return r
+
+
+def shop_ok(item):
+    return item[3] > 0 and not item[1].startswith(TRAIN)
+
+
+def split_cats(cats, items):
+    """후보가 SHOP_CAP를 넘는 갈래를 값 경계로 나눈다(같은 값은 한 조각에). → [(대화 이름, 갈래, 최고가, 최저가, 조각 번호, 조각 수)].
+    상점은 최저가 <= 값 < 최고가를 고르므로 조각의 경계 값은 위 조각의 최저가이자 아래 조각의 최고가다. 값이 큰 조각부터(원본 갈래 순서와 같게)."""
+    out = []
+    for name, t, mx, mn in cats:
+        vs = sorted(it[3] for it in items if it[2] == t and mn <= it[3] < mx and shop_ok(it))
+        n = -(-len(vs) // SHOP_CAP) if vs else 1
+        cut = []                      # 아래에서부터 조각 경계(위 조각의 최저가)
+        lo = 0
+        for k in range(1, n):
+            j = max(lo + 1, round(len(vs) * k / n))
+            while j < len(vs) and vs[j] == vs[j - 1]:
+                j += 1
+            if j >= len(vs):
+                break
+            cut.append(vs[j]); lo = j
+        edges = [mn] + cut + [mx]
+        parts = [(edges[k + 1], edges[k]) for k in range(len(edges) - 1)][::-1]
+        for k, (hi, lo_v) in enumerate(parts):
+            out.append((name, t, hi, lo_v, k + 1, len(parts)))
+    for name, t, hi, lo_v, k, n in out:
+        c = sum(1 for it in items if it[2] == t and lo_v <= it[3] < hi and shop_ok(it))
+        if c > 96:
+            raise PortError(f'{name} 조각 {k}/{n} 후보 {c}개가 상점 칸(96)을 넘는다')
+    return out
 
 
 def cat_labels(src, cats):
@@ -240,11 +287,11 @@ def cat_labels(src, cats):
                 lab.setdefault(k, v.strip().rstrip('.'))
             break
     out = []
-    for name, *_ in cats:
+    for name, _, _, _, k, n in cats:
         t = '말' if name == DLG_HORSE else lab.get(name, '')
         if not t or not font_ok(t) or '{' in t:
             t = f'갈래 {len(out) + 1}'
-        out.append(t)
+        out.append(t if n == 1 else f'{t} {k}/{n}')       # 나눈 갈래(split_cats)는 조각 번호를 붙인다
     return out
 
 
@@ -287,7 +334,7 @@ def scripts(cfg, cats):
                         'display_message qstr_oso_nb_week 4474111', 'end_try']
     # 장비 갈래 <번호> → g_pop_upgrade_type·max·min, s1 이름
     B['oso_ck_setcat'] = ['store_script_param_1 :l0', f'val_clamp :l0 0 {len(cats)}',
-                       *[x for i, (_, t, mx, mn) in enumerate(cats) for x in ('try_begin', f'eq :l0 {i}', f'assign g_pop_upgrade_type {t}',
+                       *[x for i, (_, t, mx, mn, *_) in enumerate(cats) for x in ('try_begin', f'eq :l0 {i}', f'assign g_pop_upgrade_type {t}',
                                                                           f'assign g_pop_upgrade_max_price {mx}', f'assign g_pop_upgrade_min_price {mn}',
                                                                           f'str_store_string 1 qstr_oso_ck_c{i}', 'end_try')]]
     # 장비 고르기(기사단 화면): 교체 중이면 안내, 아니면 원본 장비 화면으로(원본 대화의 결과와 같은 준비). 돌아오면 oso_ck_back
@@ -316,11 +363,30 @@ WARDROBE = 'prepare_dummy_and_wardrobe_for_upgrade'
 CAN_USE = ['call_script troop_can_use_item :l0 :l9 0', 'eq reg0 1']
 
 
-def wardrobe_fix(sb, N, kinds):
-    """장비 개선 상점(원본 menu_upgrade_screen이 부르는 WARDROBE)에서 troop_can_use_item 거르기를 뺀다(2026-12-05 사용자 보고:
-    방패와 일부 장비가 나오지 않음). 원본 판정은 무기·방어구 종류 검사를 eq 여러 개로 이어 써(AND) 늘 거짓이라 요구 힘이 1 이상인 무기·방어구가
-    모두 빠지고(양손 무기 47개 중 0개, 몸통 방어구 345개 중 50개), 방패는 병종의 방패 숙련으로 걸러 기사(2)·하사관(1)에게 방패 131개 중 41·18개만 보였다.
-    남는 조건: 종류, 맞춤 병종용 표시(아이템 슬롯 65), 성별, 가격대. sb = scripts.txt 본문 줄(고친다). 돌려주는 값: 뺀 연산 수."""
+SLOT65 = '!item_slot_eq :l9 65 0'
+LOOP = 'try_for_range :l9 0 itm_strange_rune_dagger'
+
+
+def train_ranges(items):
+    """연습·튜토리얼·투기장 아이템 번호 → [(처음, 끝+1)] 이어진 구간."""
+    r = []
+    for i, n, _, _ in items:
+        if n.startswith(TRAIN):
+            if r and r[-1][1] == i:
+                r[-1][1] = i + 1
+            else:
+                r.append([i, i + 1])
+    return [tuple(x) for x in r]
+
+
+def wardrobe_fix(sb, N, kinds, asm, items):
+    """장비 개선 상점(원본 menu_upgrade_screen이 부르는 WARDROBE)의 거르기를 고친다. sb = scripts.txt 본문 줄(고친다).
+    1) troop_can_use_item 거르기를 뺀다(2026-12-05 사용자 보고: 방패와 일부 장비가 나오지 않음). 원본 판정은 무기·방어구 종류 검사를 eq 여러 개로
+       이어 써(AND) 늘 거짓이라 요구 힘이 1 이상인 무기·방어구가 모두 빠지고, 방패는 병종의 방패 숙련으로 걸렀다.
+    2) (2026-12-05 사용자 보고: 머스킷·권총 등도 안 나옴, 결정 '고유 아이템까지') 아이템 범위 끝(itm_strange_rune_dagger, 1572)을 전체 아이템 수로,
+       맞춤 병종용 표시(아이템 슬롯 65 = PoP의 해금 표시) 거르기를 연습·튜토리얼·투기장 아이템 구간 빼기로 바꾼다. 원본 구간 뒤의 총기(화승총·나팔총·권총)와
+       이식 아이템이 모두 빠졌고 머스킷·권총·탄환 갈래는 비어 있었다. 슬롯 값은 원본 해금 대화가 쓰므로 건드리지 않는다.
+    남는 조건: 종류, 연습 아이템 아님, 성별, 가격대(값 0은 최저가 1 이상으로 빠짐). 돌려주는 값: 넣은 구간 조건 수."""
     from pf_hooks import sym
     k2 = dict(kinds); k2[20] = 'mesh'
     h = [i for i, x in enumerate(sb) if x.split()[:1] == [WARDROBE] and len(x.split()) == 2]
@@ -329,11 +395,20 @@ def wardrobe_fix(sb, N, kinds):
     t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
     s = [sym(o, N, k2) for o in ops]
     at = [k for k in range(len(s)) if s[k:k + 2] == CAN_USE]
-    if end != len(t) or len(at) != 1 or s.count('troop_add_item trp_wardrobe :l9 0') != 2:
+    if end != len(t) or len(at) != 1 or s.count('troop_add_item trp_wardrobe :l9 0') != 2 or s.count(SLOT65) != 1 or s.count(LOOP) != 1:
         raise PortError(f'{WARDROBE}의 거르기 구간이 예상과 다르다({len(at)}곳)')
-    ops = ops[:at[0]] + ops[at[0] + 2:]
-    sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops)) + ' '
-    return len(CAN_USE)
+    if len(items) != len(N['itm']):
+        raise PortError(f'아이템 수가 다르다: item_kinds1 {len(items)}, 이름 {len(N["itm"])}')
+    li = s.index(LOOP); ops[li] = [ops[li][0], ops[li][1][:2] + [len(items)]]
+    tr = train_ranges(items)
+    ex = asm([f'!is_between :l9 {a} {b}' for a, b in tr], WARDROBE)
+    si = s.index(SLOT65)
+    keep = [k for k in range(len(ops)) if not (at[0] <= k < at[0] + 2)]
+    new = []
+    for k in keep:
+        new += ex if k == si else [ops[k]]
+    sb[h[0] + 1] = ' ' + ' '.join(block_tokens(new)) + ' '
+    return len(tr)
 
 
 NAME_CSV = {'factions.csv': (ORDER_FAC,), 'troops.csv': tuple(k for ts in ORDER_TROOPS for t in ts for k in (t, t + '_pl'))}

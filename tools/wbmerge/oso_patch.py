@@ -249,7 +249,7 @@ def build(src, out, cfg, layout=None):
             if len(h) != 1:
                 raise PortError(f'{name} 위치 {len(h)}개')
             sb[h[0] + 1] = line(ops, name)
-    OD.wardrobe_fix(sb, N, amod.kinds)      # 개인 기사단 장비 상점: 원본 사용 가능 판정 거르기를 뺀다(2026-12-05)
+    OD.wardrobe_fix(sb, N, amod.kinds, asm, OD.shop_items(out))      # 개인 기사단 장비 상점: 사용 가능 판정·범위 끝·해금 표시 거르기를 고친다(2026-12-05)
     for n in NEW_SCRIPTS:
         sb += [f'{n} -1', ' ' + ' '.join(block_tokens(extracted[n])) + ' ' if n in EXTRACTED else line(bodies[n], n)]
     sb[1] = sb[1].replace(sb[1].strip(), str(len(N['script']) + len(NEW_SCRIPTS)))

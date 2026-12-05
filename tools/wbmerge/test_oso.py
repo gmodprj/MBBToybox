@@ -494,6 +494,8 @@ class VM:
                 self.put(a[0], self.members.get(self.ix(v(1)), {}).get(self.ix(v(2)), 0), loc)
             elif n == 'store_relation':
                 self.put(a[0], self.relation.get((self.ix(v(1)), self.ix(v(2))), self.relation.get(self.ix(v(2)), 0)), loc)
+            elif n == 'set_relation':      # 엔진처럼 양쪽 방향 모두
+                x, y = self.ix(v(0)), self.ix(v(1)); self.relation[(x, y)] = v(2); self.relation[(y, x)] = v(2)
             elif n == 'display_message':
                 self.msgs.append(self.text(a[0])); self.seq.append(('msg', self.msgs[-1]))
             elif n == 'set_trigger_result':
@@ -605,11 +607,21 @@ def identity_tests(src, out):
             p_ = next(j for j in range(len(B[k]) - 3) if names[j:j + 4] == ['try_begin', 'eq', 'call_script', 'else_try_begin'] and B[k][j + 1][1][0] >> TAG_SHIFT == 2)
             q_ = p_ + 4 + 4
             check(names[q_] == 'end_try' and B[k][:p_] + B[k][p_ + 4:q_] + B[k][q_ + 1:] == A[k], f'{k}: 원본 연산이 그대로 있지 않다')
-        elif k == ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1):     # 연산 2개(troop_can_use_item 호출, eq reg0 1)만 빠지고 나머지 그대로
-            NS = load_names(src)['script']
-            cut = [j for j in range(len(A[k]) - 1) if A[k][:j] + A[k][j + 2:] == B[k] and REV[A[k][j][0] & 0x3FFFFFFF] == 'call_script'
-                   and NS[A[k][j][1][0] & 0xFFFFFFFF] == 'troop_can_use_item' and REV[A[k][j + 1][0] & 0x3FFFFFFF] == 'eq']
-            check(len(cut) == 1, f'{k}: 사용 가능 판정 2개만 빠져야 한다 {cut}')
+        elif k == ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1):
+            # 사용 가능 판정 2개(troop_can_use_item 호출, eq reg0 1)가 빠지고, 해금 표시(!item_slot_eq 65 0) 하나가 연습 아이템 구간 빼기(!is_between)들로,
+            # 아이템 범위 끝이 전체 아이템 수로 바뀐 것 말고는 원본 그대로(2026-12-05)
+            NS, NI = load_names(src)['script'], load_names(src)['itm']
+            nm = lambda o: REV[o[0] & 0x3FFFFFFF]  # noqa: E731
+            a2 = [o for j, o in enumerate(A[k]) if not (nm(o) == 'call_script' and NS[o[1][0] & 0xFFFFFFFF] == 'troop_can_use_item')
+                  and not (j > 0 and nm(A[k][j - 1]) == 'call_script' and NS[A[k][j - 1][1][0] & 0xFFFFFFFF] == 'troop_can_use_item')]
+            s65 = [j for j, o in enumerate(a2) if nm(o) == 'item_slot_eq' and o[0] & 0x80000000 and o[1][1:] == [65, 0]]
+            ib = [j for j, o in enumerate(B[k]) if nm(o) == 'is_between' and o[0] & 0x80000000]
+            ok = len(a2) == len(A[k]) - 2 and len(s65) == 1 and ib and ib == list(range(ib[0], ib[0] + len(ib))) and ib[0] == s65[0]
+            if ok:
+                b2 = B[k][:ib[0]] + [a2[s65[0]]] + B[k][ib[-1] + 1:]
+                lp = [j for j, o in enumerate(a2) if nm(o) == 'try_for_range' and o[1][2] & 0xFFFFFFFFFFFFFF == NI.index('itm_strange_rune_dagger')]      # 아이템 상수는 종류 표시(4 << 56)가 붙는다
+                ok = len(lp) == 1 and b2[lp[0]][1][2] == len(NI) and b2[:lp[0]] + b2[lp[0] + 1:] == a2[:lp[0]] + a2[lp[0] + 1:]
+            check(ok, f'{k}: 사용 가능 판정·해금 표시·범위 끝만 바뀌어야 한다')
         elif k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 4개, 나머지는 원본 그대로
             check(B[k][:2] == A[k][:2] and B[k][6:] == A[k][2:] and len(B[k]) == len(A[k]) + 4, f'{k}: 원본 연산이 그대로 있지 않다')
         else:
