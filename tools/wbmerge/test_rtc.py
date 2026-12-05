@@ -1,13 +1,15 @@
 """전장 지휘(19단계 rtc_patch.py) 시험. 사용: py -I -X utf8 test_rtc.py [18단계 출력(기본 build\\fin12\\module)]
 
-1 범위: 바뀐 파일은 다섯 개, 기존 줄은 훅 자리(모드 옵션 불러오기·이벤트, 개수 줄)만 바뀌고 나머지는 그대로, 전투 템플릿 9곳 끝에 트리거 4개
+1 범위: 바뀐 파일은 다섯 개, 기존 줄은 훅 자리(모드 옵션 불러오기·이벤트, 개수 줄)만 바뀌고 나머지는 그대로, 전투 템플릿 9곳 끝에 트리거 5개
 2 validate.py 오류 0
-3 해석기 실행(출력 txt를 기호로 풀어 돌린다. 지형 높이·마우스 광선·장면 경계는 가짜 엔진):
-  설정 파일, 켜기·끄기(사망 카메라 넘기기 포함), 이동·회전·높이·경계, 지면 찾기, 대형 고르기, 클릭 이동·돌격·정지, 힌트 줄, 설정 화면, 모드 옵션 버튼, 전투 트리거
+3 해석기 실행(출력 txt를 기호로 풀어 돌린다. 지형 높이·마우스 광선·장면 경계·에이전트는 가짜 엔진):
+  설정 파일, 켜기·끄기(사망 카메라 넘기기 포함), 몸 숨기기·지키기·되돌리기(말 포함), 이동·회전·높이·경계(엔진 카메라를 다시 읽지 않음, 시간 0 대체),
+  지면 찾기, 대형 고르기, 클릭 이동·돌격·정지, 힌트 줄, 설정 화면, 모드 옵션 버튼, 전투 트리거
 4 중단 조건: 다시 적용, 원본 지도 클릭 처리를 못 찾을 때, Modules 아래 출력"""
 import difflib
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -22,7 +24,8 @@ import pf_hooks as H  # noqa: E402
 import port_features as pf  # noqa: E402
 import rtc_patch as R  # noqa: E402
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'fin12', 'module')
+CRLF, LF = chr(13) + chr(10), chr(10)
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'fin18', 'base18')
 FAIL = []
 
 
@@ -74,6 +77,10 @@ class VM:
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.ovl = {}; self.nov = 0
         self.prsnt = set(); self.started = []; self.duration = None
         self.fallen = False; self.alive = True; self.player = 7; self.team = 1
+        self.horse = -1; self.body = {7: Pos()}; self.nodyn = {}; self.vis = {}; self.hp = {7: 63}; self.hp_set = []
+        # 대역: 만든 에이전트는 100부터(말은 그 다음 번호), 에이전트별 말·팀, 쓰러진 에이전트, 사라지게 한 것, 준 피해
+        self.horses = {}; self.teams = {}; self.dead = set(); self.spawned = []; self.faded = []; self.damage = []
+        self.spawn_pos = Pos(); self.next_ag = 100; self.spawn_horse = False; self.spawn_hp = 80; self.spawn_flag = []; self.aslot = {}
         self.class_names = {k: f'C{k}' for k in range(9)}
 
     # 값
@@ -110,9 +117,13 @@ class VM:
 
     def fmt(self, q):
         t = self.text(q)
-        for k in (1, 2):
-            t = t.replace('{s%d}' % k, self.s.get(k, ''))
-        return t
+        t = re.sub(r'\{s(\d+)\}', lambda m: self.s.get(int(m.group(1)), ''), t)
+        return re.sub(r'\{reg(\d+)\}', lambda m: str(self.regs.get(int(m.group(1)), 0)), t)
+
+    def gkey(self, g, alt=0):
+        """전장 지휘 게임 키(gk_custom_N)에 배정된 키: 시험에서는 module_controls.ini 기본값."""
+        c = R.CUSTOM[g - R.GK_BASE]
+        return c[2 + alt]
 
     # 실행
     def run_script(self, name, *args):
@@ -200,10 +211,14 @@ class VM:
             return v(0) in self.down
         if n == 'key_clicked':
             return v(0) in self.clicked
+        if n == 'game_key_is_down':
+            return self.gkey(v(0)) in self.down or self.gkey(v(0), 1) in self.down
+        if n == 'game_key_clicked':
+            return self.gkey(v(0)) in self.clicked or self.gkey(v(0), 1) in self.clicked
         if n == 'class_is_listening_order':
             return v(1) in self.listen or 9 in self.listen
         if n == 'agent_is_alive':
-            return self.alive
+            return self.alive if v(0) == self.player else (v(0) in self.body and v(0) not in self.dead)
         if n == 'main_hero_fallen':
             return self.fallen
         if n == 'is_presentation_active':
@@ -218,7 +233,7 @@ class VM:
     def op(self, n, a, loc, params):
         v = lambda k: self.val(a[k], loc)  # noqa: E731
         put = lambda k, x: self.put(a[k], x, loc)  # noqa: E731
-        conds = ('eq', 'gt', 'ge', 'is_between', 'key_is_down', 'key_clicked', 'class_is_listening_order', 'agent_is_alive', 'main_hero_fallen',
+        conds = ('eq', 'gt', 'ge', 'is_between', 'key_is_down', 'key_clicked', 'game_key_is_down', 'game_key_clicked', 'class_is_listening_order', 'agent_is_alive', 'main_hero_fallen',
                  'is_presentation_active', 'dict_load_file_json')
         if n in conds:
             return self.cond(n, a, loc)
@@ -278,6 +293,8 @@ class VM:
             self.P(v(0)).rot(2, self.fl(v(1)))
         elif n == 'position_rotate_x_floating':
             self.P(v(0)).rot(0, self.fl(v(1)))
+        elif n == 'position_rotate_z':
+            self.P(v(0)).rot(2, v(1))
         elif n == 'position_get_rotation_around_z':
             f = self.P(v(1)).axis(1); put(0, int(round(math.degrees(math.atan2(-f[0], f[1])))))
         elif n == 'position_set_z_to_ground_level':
@@ -301,8 +318,53 @@ class VM:
         # 명령
         elif n == 'get_player_agent_no':
             put(0, self.player)
+        # 몸
+        elif n == 'agent_get_position':
+            self.pos[int(v(0))] = self.body[v(1)].copy()
+        elif n == 'agent_set_position':
+            self.body[v(0)] = self.P(v(1)).copy()
+            if v(0) == self.horse and self.player in self.body:      # 탄 사람은 말을 따라간다
+                self.body[self.player] = self.P(v(1)).copy()
+            for r, h in self.horses.items():
+                if h == v(0) and r in self.body:
+                    self.body[r] = self.P(v(1)).copy()
+        elif n == 'agent_get_horse':
+            put(0, self.horse if v(1) == self.player else self.horses.get(v(1), -1))
+        elif n == 'set_spawn_position':
+            self.spawn_pos = self.P(v(0)).copy()
+        elif n == 'spawn_agent':
+            i = self.next_ag; self.next_ag += 2; self.body[i] = self.spawn_pos.copy(); self.hp[i] = self.spawn_hp; self.spawned.append((a[0], i))
+            self.spawn_flag.append(self.g.get('rtc_spawn', 0))
+            if self.spawn_horse:
+                self.body[i + 1] = self.spawn_pos.copy(); self.horses[i] = i + 1
+            self.regs[0] = i
+        elif n == 'agent_get_slot':
+            put(0, self.aslot.get((v(1), v(2)), 0))
+        elif n == 'agent_set_slot':
+            self.aslot[(v(0), v(1))] = v(2)
+        elif n == 'agent_set_team':
+            self.teams[v(0)] = v(1)
+        elif n == 'agent_fade_out':
+            self.faded.append(v(0))
+        elif n == 'agent_set_horse':
+            if v(1) < 0:
+                self.horses.pop(v(0), None)
+            else:
+                self.horses[v(0)] = v(1)
+        elif n == 'agent_deliver_damage_to_agent':
+            self.damage.append((v(0), v(1), v(2)))
+            if v(1) == self.player and v(2) >= self.hp.get(self.player, 0):
+                self.alive = False; self.fallen = True
+        elif n == 'agent_set_no_dynamics':
+            self.nodyn[v(0)] = v(1)
+        elif n == 'agent_set_visibility':
+            self.vis[v(0)] = v(1)
+        elif n == 'store_agent_hit_points':
+            put(0, self.hp[v(1)])
+        elif n == 'agent_set_hit_points':
+            self.hp[v(0)] = v(1); self.hp_set.append((v(0), v(1)))
         elif n == 'agent_get_team':
-            put(0, self.team)
+            put(0, self.teams.get(v(1), self.team))
         elif n == 'team_set_order_listener':
             k = v(1); add = v(2) if len(a) > 2 else 0
             if k == -1:
@@ -332,6 +394,12 @@ class VM:
             self.ovl[v(0)]['pos'] = (self.fx(self.P(v(1)).o[0]), self.fx(self.P(v(1)).o[1]))
         elif n in ('overlay_set_size', 'overlay_set_color', 'overlay_set_alpha', 'overlay_set_val'):
             self.ovl[v(0)][n] = v(1) if n != 'overlay_set_size' else None
+        elif n == 'game_key_get_key':
+            put(0, self.gkey(v(1), v(2) if len(a) > 2 else 0))
+        elif n == 'game_key_get_mapped_key_name':
+            self.s[v(0)] = f'<{R.CUSTOM[v(1) - R.GK_BASE][0]}>'
+        elif n == 'omit_key_once':
+            self.omitted = getattr(self, 'omitted', []) + [v(0)]
         elif n == 'presentation_set_duration':
             self.duration = v(0)
         elif n == 'start_presentation':
@@ -364,9 +432,115 @@ def prsnt_ops(mod, d, name):
     return L[i], out
 
 
+def fire(vm, tr):
+    """전투 트리거 (조건, 결과): 조건이 통과하면 결과를 실행하고 True."""
+    if vm.block(tr[0], 0, len(tr[0]), {}, []):
+        vm.exec(tr[1]); return True
+    return False
+
+
+def decoy_tests(vm, cam, run, trig):
+    Q = R.Q
+    keep, fell, fix = trig[4], trig[-2], trig[-1]
+    home = Pos(); home.o = [5.0, 5.0, 10.5]; home.rot(2, 30)
+
+    def on(horse=-1, spawn_horse=False):
+        vm.reset(); vm.files = {}; vm.g['deathcam_on'] = 0; vm.spawn_horse = spawn_horse; vm.horse = horse
+        vm.body = {vm.player: home.copy()}
+        if horse >= 0:
+            vm.body[horse] = home.copy()
+        vm.teams = {vm.player: 3}; vm.aslot = {(vm.player, R.SLOT_COURAGE): 4321}; vm.exec(cam[-60.0])
+    # 켜기: 같은 병종·팀·체력의 대역을 몸 자리에
+    on()
+    d = vm.g['rtc_dec']; dp = vm.body.get(d, Pos())
+    check(vm.spawned == [('trp_player', 100)] and d == 100 and vm.teams.get(d) == 3 and vm.hp[d] == 63
+          and [round(c, 2) for c in dp.o] == [5.0, 5.0, 10.5] and d not in vm.faded and vm.vis.get(d, 1) == 1 and vm.nodyn.get(d, 0) == 0,
+          f'대역: 플레이어 병종(trp_player)·팀·체력으로 몸 자리에 ({vm.spawned}, 팀 {vm.teams.get(d)}, 체력 {vm.hp.get(d)})')
+    check(vm.spawn_flag == [1] and vm.g['rtc_spawn'] == 0 and vm.aslot.get((d, R.SLOT_COURAGE)) == 4321,
+          '대역: 만드는 동안만 rtc_spawn 1(원본 부대 조회 생성 트리거를 건너뜀), 건너뛴 슬롯은 플레이어 값으로')
+    # 켜 있는 동안: 몸의 체력을 대역에 맞춘다
+    vm.hp[d] = 20; fire(vm, keep)
+    check(vm.g['rtc_hp'] == 20 and vm.hp[vm.player] == 20 and vm.g['rtc_fell'] == 0, '켜 있는 동안: 몸 체력 = 대역 체력')
+    # 끄기: 몸을 대역 자리·방향으로, 대역 체력, 대역은 숨겨 사라지게
+    np = Pos(); np.o = [30.0, 40.0, 2.0]; np.rot(2, 90); vm.body[d] = np.copy(); vm.hp[d] = 17
+    vm.exec(vm.scripts['rtc_cam_off'])
+    b = vm.body[vm.player]; ang = math.degrees(math.atan2(-b.axis(1)[0], b.axis(1)[1]))
+    check([round(c, 2) for c in b.o] == [30.0, 40.0, 2.0] and abs(ang - 90) < 0.1 and vm.hp[vm.player] == 17 and vm.vis[vm.player] == 1 and vm.nodyn[vm.player] == 0,
+          f'대역과 끄기: 몸을 대역 자리·방향으로, 대역 체력으로 ({[round(c, 2) for c in b.o]}, {ang:.1f}도, 체력 {vm.hp[vm.player]})')
+    check(vm.faded == [d] and vm.vis[d] == 0 and vm.nodyn[d] == 1 and abs(vm.body[d].o[0] + 98) < 0.01 and vm.g['rtc_dec'] == -1 and not vm.damage,
+          '대역과 끄기: 대역을 숨기고 사라지게(agent_fade_out, 부대 인원 그대로), 기절 없음')
+    # 걸어서 싸우던 중: 대역이 말을 받아 나오면 내리고 말을 지운다
+    on(spawn_horse=True)
+    check(100 not in vm.horses and vm.faded == [101] and vm.vis.get(101) == 0, '걸어서 켜기: 대역의 말을 내리고 사라지게')
+    # 말을 탄 채: 대역도 말을 타고, 끄면 플레이어 말을 대역 말 자리로
+    on(horse=9, spawn_horse=True)
+    check(vm.horses.get(100) == 101 and 101 not in vm.faded, '말 탄 채 켜기: 대역도 말을 탄다')
+    mp = Pos(); mp.o = [50.0, 50.0, 0.0]; vm.body[101] = mp.copy(); vm.body[100] = mp.copy()
+    vm.exec(vm.scripts['rtc_cam_off'])
+    check([round(c, 2) for c in vm.body[9].o] == [50.0, 50.0, 0.0] and [round(c, 2) for c in vm.body[vm.player].o] == [50.0, 50.0, 0.0] and sorted(vm.faded) == [100, 101],
+          '말 탄 채 끄기: 플레이어 말을 대역 말 자리로, 대역과 그 말을 사라지게')
+    # 대역이 쓰러짐: 전투 트리거가 알리고 끈다. 몸은 대역 자리에서 기절, 사망 카메라가 이어받고 화면은 닫힌다
+    on()
+    d = vm.g['rtc_dec']; vm.hp[d] = 30; fire(vm, keep)
+    vm.dead.add(d); cp = Pos(); cp.o = [12.0, 13.0, 1.0]; vm.body[d] = cp.copy()
+    fire(vm, keep); check(vm.g['rtc_fell'] == 1, '대역이 쓰러지면 rtc_fell = 1')
+    ok = fire(vm, fell)
+    check(ok and vm.msgs == [Q['fell']] and vm.g['rtc_cam'] == -1 and vm.damage == [(vm.player, vm.player, 1000)] and not vm.alive
+          and [round(c, 2) for c in vm.body[vm.player].o] == [12.0, 13.0, 1.0] and vm.g['rtc_fell'] == 0 and vm.g['rtc_dec'] == -1,
+          f'대역이 쓰러짐: 알리고 끄고, 몸을 대역 자리에서 기절({vm.damage}, {[round(c, 2) for c in vm.body[vm.player].o]})')
+    check(vm.faded == [d] and vm.vis[d] == 0 and [round(c, 2) for c in vm.body[d].o] == [12.0, 13.0, 1.0] and vm.g['deathcam_on'] == 1,
+          '대역이 쓰러짐: 쓰러진 대역은 그 자리에서 숨겨 사라지게, 사망 카메라가 이어받음')
+    vm.duration = None; vm.exec(run); check(vm.duration == 0, '전투 트리거가 끈 뒤 자유 카메라 화면은 다음 프레임에 닫힌다')
+    check(not fire(vm, fell) and not fire(vm, keep), '끈 뒤에는 쓰러짐·몸 지키기 트리거 없음')
+    # 원본 명령 키 정지 덮기: 누른 뒤 1·6프레임째에 고른 대형 정지, 알림은 한 번
+    on(); vm.listen = {2}; vm.calls = []; vm.msgs = []
+    vm.clicked = {R.K_FN[0]}; fire(vm, fix); vm.clicked = set()
+    check(vm.g['rtc_fix'] == R.ORDER_FIX and vm.calls == [], 'F1을 누른 프레임: 세기 시작(아직 명령 없음)')
+    seq = []
+    for _ in range(R.ORDER_FIX + 2):
+        n0 = len(vm.calls); fire(vm, fix); seq.append(len(vm.calls) - n0)
+    stand = ('team_give_order_from_order_panel', vm.player, R.ORD_STAND)
+    check(seq == [1, 0, 0, 0, 0, 1, 0, 0, 0, 0] and vm.calls == [stand, stand] and vm.msgs == [Q['ordfix']] and vm.g['g_formation_group2_selected'] == 1 and vm.g['rtc_fix'] == 0,
+          f'정지 덮기: 1·6프레임째 고른 대형(2)에 정지, 알림 한 번 ({seq})')
+    vm.calls = []; vm.clicked = {R.K_FN[0]}; fire(vm, fix); vm.clicked = set(); fire(vm, fix); fire(vm, fix)
+    vm.clicked = {R.K_EQ}; fire(vm, fix); vm.clicked = set(); fire(vm, fix)
+    check(vm.g['rtc_fix'] == R.ORDER_FIX - 1 and len(vm.calls) == 2, '세는 중 다시 누르면(=) 처음부터 다시 센다')
+    vm.g['rtc_fix'] = 0; vm.clicked = {R.K_MINUS}; frames(vm, run, 1)
+    check(vm.g['rtc_fix'] == R.ORDER_FIX, '자유 카메라 화면에서도 원본 명령 키(-)를 보고 세기 시작')
+    vm.exec(vm.scripts['rtc_cam_off']); check(vm.g['rtc_fix'] == 0, '끄면 정지 덮기 세기도 멈춘다')
+    vm.g['rtc_cam'] = 0; vm.clicked = {R.K_FN[0]}; check(not fire(vm, fix), '꺼져 있으면 정지 덮기 없음')
+    vm.clicked = set()
+
+
 def frames(vm, run, n, dt=16):
     for _ in range(n):
         vm.time += dt; vm.exec(run); vm.clicked = set()
+
+
+def top_blocks(ops):
+    """기호 연산 목록을 맨 위 깊이 단위로 나눈다: try 블록은 통째로 하나, 나머지는 연산 하나씩."""
+    out, d, cur = [], 0, []
+    for o in ops:
+        n = o.split()[0].lstrip('!').replace('or:', '')
+        if n == 'end_try':
+            d -= 1
+        elif n.startswith('try_'):
+            d += 1
+        cur.append(o)
+        if d == 0:
+            out.append(cur); cur = []
+    return out
+
+
+def hud_wrap(ops):
+    """시험 쪽 독립 구현: HUD 화면을 여는 맨 위 try 블록을 '!eq rtc_cam 1' 블록으로 감싼다. (감싼 목록, 감싼 블록들)"""
+    out, got = [], []
+    for b in top_blocks(ops):
+        if b[0] == 'try_begin' and any(o.split()[:1] == ['start_presentation'] and o.split()[1] in R.HUD for o in b):
+            out += ['try_begin', '!eq rtc_cam 1', *b, 'end_try']; got.append(b)
+        else:
+            out += b
+    return out, got
 
 
 def scope(out):
@@ -378,18 +552,63 @@ def scope(out):
         check(N1[k][:len(N0[k])] == N0[k], f'이름표 {k}: 앞부분 그대로, 끝에만 더함 (+{len(N1[k]) - len(N0[k])})')
     check(N1['var'].index('rtc_on') == R.BASE and N1['var'][-1] == R.VARS[-1], f'변수 base {R.BASE}')
     # 줄 단위: 기존 줄이 순서대로 남고(바뀐 줄은 개수 줄과 모드 옵션 두 줄), 더한 줄은 정해진 것만
-    for f, allow in (('scripts.txt', 1), ('quick_strings.txt', 1), ('variables.txt', 0), ('presentations.txt', 3), ('mission_templates.txt', len(R.TARGETS))):
+    mod0, mod1 = H.Module(SRC, N0), H.Module(out, N1)
+    nwrap = sum(1 for m in R.TARGETS for h, bl in mod0.mission_triggers(m) if hud_wrap(mod0.sym(bl[1]))[1])
+    spawn_party = lambda h, s0: h[0] == '-25.000000' and any(s.startswith(('call_script agent_reassign_team', 'agent_get_party_id ')) for s in s0)  # noqa: E731
+    sg = {m: [i for i, (h, bl) in enumerate(mod0.mission_triggers(m)) if spawn_party(h, mod0.sym(bl[1]))] for m in R.TARGETS}
+    sg = {m: v for m, v in sg.items() if v}
+    check(sg == {'mst_lead_charge': [18], 'mst_castle_attack_walls_defenders_sally': [9]}, f'부대를 조회하는 원본 생성 트리거 {sg}')
+    nspawn = sum(len(v) for v in sg.values()) if R.DECOY else 0
+    for f, allow in (('scripts.txt', 1), ('quick_strings.txt', 1), ('variables.txt', 0), ('presentations.txt', 3), ('mission_templates.txt', len(R.TARGETS) + nwrap + nspawn)):
         a, b = read_lines(os.path.join(SRC, f)), read_lines(os.path.join(out, f))
         sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
         rep = sum(i2 - i1 for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag in ('replace', 'delete'))
         check(rep <= allow, f'{f}: 바뀌거나 지워진 기존 줄 {rep}(허용 {allow})')
-    mod0, mod1 = H.Module(SRC, N0), H.Module(out, N1)
+    kinds = {}
     for m in R.TARGETS:
         t0, t1 = mod0.mission_triggers(m), mod1.mission_triggers(m)
-        same = [(h, [mod0.sym(b) for b in bl]) for h, bl in t0] == [(h, [mod1.sym(b) for b in bl]) for h, bl in t1[:len(t0)]]
+        exp_old, kc, wraps = [], [], []
+        for h, bl in t0:
+            c0, s0 = mod0.sym(bl[0]), mod0.sym(bl[1])
+            check(not hud_wrap(c0)[1], f'{m}: 조건에서 HUD를 열지 않는다')
+            s1, got = hud_wrap(s0)
+            exp_old.append((h, [(['!eq rtc_spawn 1'] + c0) if R.DECOY and spawn_party(h, s0) else c0, s1]))      # 대역을 만드는 동안 건너뜀
+            for b in got:
+                nm = sorted({o.split()[1] for o in b if o.split()[:1] == ['start_presentation']})
+                wraps.append(' '.join(nm)); kc += [b] if R.KILLCOUNT in nm else []
+        kinds[m] = wraps
+        same = exp_old == [(h, [mod1.sym(b) for b in bl]) for h, bl in t1[:len(t0)]]
         new = [(h, [mod1.sym(b) for b in bl]) for h, bl in t1[len(t0):]]
         exp = [(list(h), [c, s]) for h, c, s in R.TRIGGERS]
-        check(same and new == exp, f'{m}: 기존 트리거 {len(t0)}개 그대로, 끝에 {len(new)}개')
+        if len(kc) == 1:
+            exp[R.OFF_TRIGGER][1][1] = exp[R.OFF_TRIGGER][1][1] + ['try_begin', f'!is_presentation_active {R.BATTLE}', *[f'!is_presentation_active {p}' for p in R.HUD[:3]], *kc[0], 'end_try']
+        check(len(kc) == 1 and same and new == exp, f'{m}: 기존 트리거 {len(t0)}개(HUD 여는 블록 {len(wraps)}개만 감쌈, 부대 조회 생성 트리거 {len(sg.get(m, []))}개에 조건), 끝에 {len(new)}개(끄기 뒤 처치 수 HUD 다시 열기 포함)')
+    # 조작 설정의 전장 지휘 키: module_controls.ini(기본 키)와 ui.csv 이름표(1부터, ui_custom_key_N = gk_custom_N)
+    raw = open(os.path.join(out, 'module_controls_template.ini'), 'rb').read()
+    want = []
+    for i in range(20):      # WSE2 SDK 틀처럼 Custom1~20 모두, 쓰지 않는 칸과 보조 키는 -1
+        n = f'Custom{i + 1}'; c = R.CUSTOM[i] if i < len(R.CUSTOM) else (0, 0, -1, -1)
+        want.append((n, [f'{n}[0]={c[2]}', f'{n}[0][0]=-1', f'{n}[0][1]=-1', f'{n}[1]={c[3]}', f'{n}[1][0]=-1', f'{n}[1][1]=-1']))
+    exp = CRLF.join(x for _, L in sorted(want) for x in L) + CRLF
+    check(raw == exp.encode('ascii') and b'Custom1[0]=68' + CRLF.encode() in raw and b'Custom10[1]=54' + CRLF.encode() in raw,
+          f'module_controls_template.ini: 전장 지휘 키 {len(R.CUSTOM)}개 기본값(F10, W S A D, 화살표, PgUp/PgDn, Shift, V, B), CRLF')
+    check(len(R.CUSTOM) <= R.CUSTOM_MAX and all(R.GK[c[0]] == R.GK_BASE + i for i, c in enumerate(R.CUSTOM)) and R.GK_BASE == 75, f'게임 키 gk_custom_1~{len(R.CUSTOM)} = 75~{74 + len(R.CUSTOM)}')
+    for lang in ('en', 'ko'):
+        a = open(os.path.join(SRC, 'languages', lang, 'ui.csv'), 'rb').read(); b = open(os.path.join(out, 'languages', lang, 'ui.csv'), 'rb').read()
+        nl = CRLF.encode() if CRLF.encode() in a else LF.encode()
+        add = b''.join(f'ui_custom_key_{i + 1}|{c[1]}'.encode('utf-8') + nl for i, c in enumerate(R.CUSTOM))
+        base = a if a.endswith(nl) else a + nl
+        check(b == base + add, f'languages/{lang}/ui.csv: 원본 그대로, 끝에 이름표 {len(R.CUSTOM)}줄')
+    extra = sorted(os.path.relpath(os.path.join(d, f), out).replace(os.sep, '/') for d, _, fs in os.walk(out) for f in fs if not f.endswith('.txt'))
+    check(extra == ['languages/en/ui.csv', 'languages/ko/ui.csv', 'module_controls_template.ini'], f'txt 밖 출력 {extra}')
+    fell, last = R.TRIGGERS[-2], R.TRIGGERS[-1]
+    check(fell[1] == ['eq rtc_cam 1', 'eq rtc_fell 1'] and fell[2] == [f'display_message {R.Q["fell"]}', 'call_script rtc_cam_off'],
+          '미션 트리거: 대역이 쓰러지면 알리고 전장 지휘를 끈다')
+    check(last[1] == ['eq rtc_cam 1'] and last[2] == R.order_fix() and R.ORDER_KEYS == [*range(0x3B, 0x43), 0x0D, 0x0C]
+          and not any(s.startswith('omit_key_once') for s in last[2]), '미션 트리거: 켜 있는 동안 F1~F8·=·-를 정지 명령으로 덮기(막기 연산 없음)')
+    allk = [w for v in kinds.values() for w in v]
+    check(sum(R.KILLCOUNT in w for w in allk) == len(R.TARGETS) and sum(w == 'prsnt_mini_map' for w in allk) == 4 and len(allk) == len(R.TARGETS) + 4,
+          f'감싼 블록: 처치 수 {len(R.TARGETS)}곳, 작은 지도 4곳 ({len(allk)})')
     others = [m for m in N0['mst'] if m not in R.TARGETS]
     check(all(len(mod0.mission_triggers(m)) == len(mod1.mission_triggers(m)) for m in others), f'다른 미션 {len(others)}개 트리거 수 그대로')
     _, ev0 = prsnt_ops(mod0, SRC, R.MODOPT)
@@ -428,18 +647,37 @@ def run_vm(mod, out):
     # 켜기
     vm.reset(); vm.files = {}
     vm.ground = lambda x, y: 10.0 + 0.1 * x
-    vm.cam.o = [5.0, 5.0, 12.0]; vm.cam.rot(2, 30); vm.g['deathcam_on'] = 0; vm.time = 1000
+    vm.cam.o = [40.0, 40.0, 3.0]                                  # 엔진 카메라(쓰지 않음)
+    home = Pos(); home.o = [5.0, 5.0, 10.5]; home.rot(2, 30); vm.body = {vm.player: home.copy()}; vm.g['deathcam_on'] = 0; vm.time = 1000
     vm.exec(cam[-60.0])
-    g0 = vm.ground(5, 5)
     check(vm.g['rtc_cam'] == 1 and vm.g['deathcam_on'] == 2 and vm.g['rtc_dc'] == 0 and vm.cam_mode == 1, '켜기: 상태 1, 사망 카메라 멈춤(2), 수동 카메라')
-    check(abs(vm.cam.o[2] - (12 + 8)) < 0.02 and vm.g['rtc_yaw'] == 3000 and vm.g['rtc_pitch'] == R.PITCH0, f'켜기: 8 m 위로, 방향 30도, 내려다보기 35도 (z {vm.cam.o[2]:.2f})')
+    ez = 10.5 + (R.EYE + R.RAISE0) / 100
+    check(abs(vm.cam.o[2] - ez) < 0.02 and vm.cam.o[:2] == [5.0, 5.0] and vm.g['rtc_yaw'] == 3000 and vm.g['rtc_pitch'] == R.PITCH0,
+          f'켜기: 몸 눈높이에서 {R.RAISE0 / 100:.0f} m 위로, 방향 30도, 내려다보기 35도 (cam {[round(c, 2) for c in vm.cam.o]})')
+    # 몸 숨기기: 투명·무물리, 장면 구석(경계 -100,-100에서 2 m 안) 지면 아래 50 m, 원래 자리·방향·체력 기억
+    bo = vm.body[vm.player].o; gz = vm.ground(-98, -98)
+    check(vm.nodyn == {vm.player: 1} and vm.vis == {vm.player: 0} and abs(bo[0] + 98) < 0.01 and abs(bo[1] + 98) < 0.01 and abs(bo[2] - (gz - 50)) < 0.02,
+          f'켜기: 몸을 투명·무물리로 구석 땅속에 ({[round(c, 2) for c in bo]})')
+    check((vm.g['rtc_ag'], vm.g['rtc_ride'], vm.g['rtc_hx'], vm.g['rtc_hy'], vm.g['rtc_hz'], vm.g['rtc_hr'], vm.g['rtc_hp']) == (vm.player, -1, 500, 500, 1050, 30, 63),
+          '켜기: 원래 자리·방향·체력 기억')
     f = vm.cam.axis(1)
     check(abs(math.degrees(math.asin(f[2])) - R.PITCH0 / 100) < 0.1, '카메라 앞 방향이 아래로 35도')
     texts = [o.get('text') for o in vm.ovl.values()]
-    check(dict(R.TEXTS)['h1'] in texts and dict(R.TEXTS)['h2'] in texts, '힌트 두 줄')
+    keyed = lambda s: re.sub(r'[{]s(\d+)[}]', lambda m: f'<{R.CUSTOM[int(m.group(1)) - 40][0]}>', s)  # noqa: E731
+    h1, h2 = keyed(dict(R.TEXTS)['h1']), keyed(dict(R.TEXTS)['h2'])
+    check(h1 in texts and h2 in texts and '<toggle>' in h2 and '<rotl>' in h1 and all('{' not in (x or '') for x in texts),
+          f'힌트 두 줄: 조작 설정에 배정된 키 이름으로 ({h2[:40]}…)')
+    inks = [o.get('overlay_set_color') for o in vm.ovl.values() if o.get('text') is not None]
+    check(len(inks) == 3 and all(c == R.HINT_INK for c in inks), f'힌트 세 줄 글자 흰색 {inks}')
     poss = [o.get('pos') for o in vm.ovl.values() if o.get('pos')]
     check(all(not (20 <= x <= 360 and 85 <= y <= 190) for x, y in poss) and all(y < 85 for x, y in poss), f'힌트 줄은 엔진 알림 구역 밖, 화면 아래 {poss}')
     run = cam[-61.0]
+    # 엔진의 카메라 위치가 몸 시점으로 바뀌어도 들고 다니는 위치를 쓴다
+    c0 = vm.cam.o[:]; vm.cam.o = [0.0, 0.0, 1.0]; frames(vm, run, 1)
+    check(math.dist(c0, vm.cam.o) < 0.05, f'매 프레임: 엔진 카메라를 다시 읽지 않는다 ({[round(c, 2) for c in vm.cam.o]})')
+    # 시간이 늘지 않아도(0 ms) 프레임마다 DT0만큼 움직인다
+    st0 = vm.cam.o[:]; vm.down = {R.K_W}; frames(vm, run, 10, 0); vm.down = set()
+    check(math.dist(st0[:2], vm.cam.o[:2]) > 0.5, f'시간이 0으로 읽혀도 W로 움직인다 ({math.dist(st0[:2], vm.cam.o[:2]):.2f} m)')
     # 앞으로(W) 1초
     st0 = vm.cam.o[:]; h = st0[2] - vm.ground(*st0[:2])
     vm.down = {R.K_W}; frames(vm, run, 50, 20); vm.down = set()
@@ -454,15 +692,15 @@ def run_vm(mod, out):
     dd = math.dist(st0[:2], vm.cam.o[:2]); exp = (R.SPEED0 + h * 100 * R.SPEED_H / 2) * R.FAST / 100 * 0.2
     check(abs(dd - exp) / exp < 0.1, f'Shift+S 0.2초: 세 배 속도로 뒤로 {dd:.2f} m (예상 {exp:.2f})')
     # 높이: F를 오래 누르면 지면 위 1.5 m, R을 오래 누르면 150 m
-    vm.down = {R.K_F}; frames(vm, run, 300, 50); vm.down = set()
+    vm.down = {R.K_DOWN}; frames(vm, run, 300, 50); vm.down = set()
     check(abs(vm.cam.o[2] - vm.ground(*vm.cam.o[:2]) - R.MIN_H / 100) < 0.02, f'F: 지면 위 {R.MIN_H / 100} m에서 멈춘다')
-    vm.down = {R.K_R}; frames(vm, run, 400, 100); vm.down = set()
+    vm.down = {R.K_UP}; frames(vm, run, 400, 100); vm.down = set()
     check(abs(vm.cam.o[2] - vm.ground(*vm.cam.o[:2]) - R.MAX_H / 100) < 0.02, f'R: 지면 위 {R.MAX_H / 100} m에서 멈춘다')
     z0 = vm.cam.o[2]; vm.clicked = {R.K_WUP}; frames(vm, run, 1); check(vm.cam.o[2] < z0 - 1, '휠 위로: 내려간다')
     z0 = vm.cam.o[2]; vm.down = set(); vm.clicked = {R.K_WDN}; vm.time += 16; vm.exec(run); vm.clicked = set()
     check(vm.cam.o[2] > z0 - 0.01, '휠 아래로: 올라간다(한계면 그대로)')
     # 회전: Q 1초면 +90도, 오른쪽 끌기
-    y0 = vm.g['rtc_yaw']; vm.down = {R.K_Q}; frames(vm, run, 50, 20); vm.down = set()
+    y0 = vm.g['rtc_yaw']; vm.down = {R.K_ROTL}; frames(vm, run, 50, 20); vm.down = set()
     check(abs(vm.g['rtc_yaw'] - y0 - 9000) <= 20, f'Q 1초: 왼쪽으로 90도 ({(vm.g["rtc_yaw"] - y0) / 100})')
     y0, p0 = vm.g['rtc_yaw'], vm.g['rtc_pitch']
     vm.down = {R.K_RMB}; vm.mouse = (600, 395); frames(vm, run, 1); vm.down = set()
@@ -478,7 +716,7 @@ def run_vm(mod, out):
     check(math.dist(st0[:2], vm.cam.o[:2]) < 1e-6, '끄는 중(오른쪽 버튼)에는 가장자리 이동 없음')
     vm.mouse = (500, 375)
     # 경계
-    vm.cam.o[0] = 99.5; vm.down = {R.K_D, R.K_LSHIFT}; vm.g['rtc_yaw'] = 0; frames(vm, run, 100, 50); vm.down = set()
+    vm.g['rtc_px'] = 9950; vm.down = {R.K_D, R.K_LSHIFT}; vm.g['rtc_yaw'] = 0; frames(vm, run, 100, 50); vm.down = set()
     check(abs(vm.cam.o[0] - 100.0) < 0.02, f'장면 경계에서 멈춘다 (x {vm.cam.o[0]:.2f})')
     # 지면 찾기: 평지 z=0, 카메라 (0,0,30)에서 앞 아래 45도 → (0,30,0)
     vm.ground = lambda x, y: 0.0
@@ -512,20 +750,44 @@ def run_vm(mod, out):
     check('form_cavalry' in names and 'set_formation_position' in names, f'PoP 대형: 기병 대형 스크립트 {names}')
     vm.g['g_option_formations'] = 0
     # 돌격·정지
-    vm.listen = {1}; vm.calls = []; vm.clicked = {R.K_G}; frames(vm, run, 1)
+    vm.listen = {1}; vm.calls = []; vm.clicked = {R.K_CHARGE}; frames(vm, run, 1)
     check(vm.calls == [('team_give_order_from_order_panel', vm.player, R.ORD_CHARGE)] and vm.g['g_formation_group1_selected'] == 1, f'G: 원본 명령 패널 스크립트로 돌격 {vm.calls}')
-    vm.calls = []; vm.clicked = {R.K_X}; frames(vm, run, 1)
+    vm.calls = []; vm.clicked = {R.K_STAND}; frames(vm, run, 1)
     check(vm.calls == [('team_give_order_from_order_panel', vm.player, R.ORD_STAND)], 'X: 그 자리에 정지')
     # 힌트 줄
     vm.listen = {0, 2}; vm.alive = True; frames(vm, run, 1)
     t = vm.ovl[vm.g['rtc_hint']]['text']
-    check(t == '고른 대형: C0 C2      (몸은 그 자리에 서 있습니다)', f'힌트: 고른 대형과 생존 안내 ({t})')
+    alive = dict(R.TEXTS)['alive'].replace('{s1}', '')
+    check(t == '고른 대형: C0 C2' + alive, f'힌트: 고른 대형과 생존 안내 ({t})')
+    for ls, want in (({0, 1, 2}, '고른 대형: C0 C1 C2'), ({0, 2, 5, 8}, '고른 대형: 1 3 6 9'), (set(range(9)), '고른 대형: 전체')):
+        vm.listen = ls; frames(vm, run, 1)
+        t = vm.ovl[vm.g['rtc_hint']]['text']
+        check(t == want + alive, f'힌트: {len(ls)}개 고름 → {t}')
     vm.alive = False; vm.listen = set(); frames(vm, run, 1)
     check(vm.ovl[vm.g['rtc_hint']]['text'] == '고른 대형: 없음', '힌트: 없음, 쓰러진 뒤에는 안내 없음')
+    # 원본 동작 막기: 매 프레임 쓰는 키 전부, Tab·Esc·Backspace·F1은 막지 않음
+    vm.omitted = []; vm.clicked = set(); frames(vm, run, 1)
+    want = R.FIXED_OMIT + [c[2] for c in R.CUSTOM] + [c[3] for c in R.CUSTOM if c[3] > 0]
+    check(sorted(vm.omitted) == sorted(want) and {0x3B, 0x42, R.K_EQ, R.K_MINUS, R.K_LMB, R.K_WUP, R.K_V, R.K_RSHIFT} <= set(vm.omitted)
+          and not {0x0F, 0x01, 0x0E} & set(vm.omitted), f'원본 키 동작 막기 {len(vm.omitted)}개(숫자·F1~F8·=·- 원본 명령, 전장 지휘 키), Tab·Esc·Backspace는 그대로')
+    # 기본 키는 원본 전투 키 중 해로운 것과 겹치지 않는다(2026-12-05 조작 설정 화면 확인: Q 임무 창, G 무기 버리기, C·I·P·L 창, H 방패 버리기, R 시점 전환, X 무기 모드, E 발차기, F 동작, Z 웅크리기, T·Y 말하기, Tab 떠나기, F12 빠른 저장)
+    harm = {0x10, 0x22, 0x2E, 0x17, 0x19, 0x26, 0x23, 0x13, 0x2D, 0x12, 0x21, 0x2C, 0x14, 0x15, 0x0F, 0x58, *R.K_DIGIT, R.K_ZERO, *R.K_FN, R.K_EQ, R.K_MINUS, 0x0E}
+    dflt = {k for c in R.CUSTOM for k in c[2:] if k > 0}
+    check(not dflt & harm, f'기본 키가 원본의 해로운 키와 겹치지 않음 {sorted(hex(k) for k in dflt & harm)}')
     vm.alive = True
+    # 켜 있는 동안 몸 지키기(전투 트리거): 움직였거나 다쳐도 구석 땅속·원래 체력으로
+    vm.body[vm.player].o = [1.0, 1.0, 0.0]; vm.hp[vm.player] = 5
+    keep = trig[4]
+    if vm.block(keep[0], 0, len(keep[0]), {}, []):
+        vm.exec(keep[1])
+    check(abs(vm.body[vm.player].o[0] + 98) < 0.01 and vm.hp[vm.player] == 63, '켜 있는 동안: 몸을 구석 땅속에, 체력 그대로')
     # 끄기(살아 있음)
     vm.clicked = {R.K_F10}; frames(vm, run, 1)
     check(vm.g['rtc_cam'] == -1 and vm.g['deathcam_on'] == 0 and vm.cam_mode == 0 and vm.duration == 0, '끄기: 원래 시점, 사망 카메라 되돌림, 화면 닫음')
+    b = vm.body[vm.player]; ang = math.degrees(math.atan2(-b.axis(1)[0], b.axis(1)[1]))
+    check([round(c, 2) for c in b.o] == [5.0, 5.0, 10.5] and abs(ang - 30) < 0.1 and vm.nodyn[vm.player] == 0 and vm.vis[vm.player] == 1 and vm.g['rtc_ag'] == -1,
+          f'끄기: 몸을 원래 자리·방향으로, 물리와 보이기를 되돌림 ({[round(c, 2) for c in b.o]}, {ang:.1f}도)')
+    check(not vm.block(keep[0], 0, len(keep[0]), {}, []), '끈 뒤에는 몸 지키기 없음')
     vm.down = {R.K_F10}; ok = vm.block(trig[3][0], 0, len(trig[3][0]), {}, [])
     check(not ok, 'F10을 누르고 있는 동안은 다시 켤 준비가 안 된다')
     vm.down = set()
@@ -537,19 +799,38 @@ def run_vm(mod, out):
     # 켠 그 프레임에 매 프레임 트리거가 같은 F10 눌림을 보아도 닫지 않는다(게임에서 바로 닫히던 문제)
     vm.clicked = {R.K_F10}; vm.exec(run); vm.clicked = set()
     check(vm.g['rtc_cam'] == 1 and vm.duration != 0, '켠 그 프레임의 F10: 닫지 않는다')
-    vm.clicked = {R.K_F10}; frames(vm, run, 1, R.ARM_MS - 40)
-    check(vm.g['rtc_cam'] == 1 and vm.duration != 0, f'켠 뒤 {R.ARM_MS} ms 안의 F10: 닫지 않는다')
-    vm.time += 40
-    vm.fallen = True; vm.cam.o = [3.0, 4.0, 20.0]
+    for _ in range(R.ARM_FRAMES - 1):
+        vm.clicked = {R.K_F10}; frames(vm, run, 1, 0)
+    check(vm.g['rtc_cam'] == 1 and vm.duration != 0, f'켠 뒤 {R.ARM_FRAMES} 프레임 안의 F10: 닫지 않는다(시간이 늘지 않아도)')
+    vm.fallen = True; vm.g.update(rtc_px=300, rtc_py=400, rtc_pz=2000)
     vm.clicked = {R.K_F10}; frames(vm, run, 1)
     check(vm.g['deathcam_on'] == 1 and vm.cam_mode == 1 and vm.g['deathcam_death_pos_x'] == 30000 and vm.g['deathcam_death_pos_z'] == 200000,
           '쓰러진 뒤 끄기: 사망 카메라가 이어받는다(Home 위치 = 지금 카메라)')
     # 이어 가기: 원본 지도가 닫힌 뒤 다시 켤 때는 위치를 그대로
-    vm.fallen = False; vm.g['rtc_cam'] = 0; vm.exec(cam[-60.0]); vm.cam.o = [1.0, 2.0, 30.0]; y0 = vm.g['rtc_yaw']
+    vm.fallen = False; vm.g['rtc_cam'] = 0; vm.exec(cam[-60.0]); vm.g.update(rtc_px=100, rtc_py=200, rtc_pz=3000); vm.cam.o = [7.0, 7.0, 1.0]; y0 = vm.g['rtc_yaw']
     check(vm.block(trig[2][0], 0, len(trig[2][0]), {}, []) is True, '자유 카메라 화면이 닫혀 있고 지도가 없으면 이어 간다')
-    vm.exec(cam[-60.0]); check(vm.cam.o[:2] == [1.0, 2.0] and vm.g['rtc_yaw'] == y0 and vm.g['deathcam_on'] == 2, '이어 갈 때: 위치·방향 그대로')
+    nd = dict(vm.nodyn); vm.cam_mode = 0
+    vm.exec(cam[-60.0]); check(vm.cam.o[:2] == [1.0, 2.0] and vm.g['rtc_yaw'] == y0 and vm.g['deathcam_on'] == 2 and vm.cam_mode == 1 and vm.nodyn == nd,
+                               '이어 갈 때: 들고 다니는 위치·방향 그대로, 수동 카메라 다시, 몸은 다시 숨기지 않음')
     vm.prsnt = {R.CAM}; check(not vm.block(trig[2][0], 0, len(trig[2][0]), {}, []), '화면이 떠 있으면 이어 가기 없음')
     vm.prsnt = set()
+    # 말을 탔을 때: 말을 옮기고(탄 사람이 따라감) 둘 다 투명·무물리, 끄면 말을 원래 자리로
+    vm.reset(); vm.files = {}; vm.horse = 9; hp = Pos(); hp.o = [10.0, -20.0, 0.0]; hp.rot(2, -45); vm.body = {vm.player: hp.copy(), 9: hp.copy()}
+    vm.exec(cam[-60.0])
+    check(vm.g['rtc_ride'] == 9 and vm.nodyn == {vm.player: 1, 9: 1} and vm.vis == {vm.player: 0, 9: 0} and abs(vm.body[9].o[0] + 98) < 0.01 and abs(vm.body[vm.player].o[0] + 98) < 0.01,
+          '말 탄 채 켜기: 말과 몸을 함께 숨김')
+    vm.body[9].o = [0.0, 0.0, 0.0]; vm.exec(trig[4][1]); check(abs(vm.body[9].o[0] + 98) < 0.01, '말 탄 채: 매 프레임 말을 구석에')
+    vm.exec(vm.scripts['rtc_cam_off'])
+    check([round(c, 2) for c in vm.body[9].o] == [10.0, -20.0, 0.0] and (vm.nodyn[vm.player], vm.nodyn[9], vm.vis[vm.player], vm.vis[9]) == (0, 0, 1, 1),
+          '말 탄 채 끄기: 말과 몸을 대역 자리(움직이지 않았으면 원래 자리)로')
+    if R.DECOY:
+        decoy_tests(vm, cam, run, trig)
+    else:
+        vm.reset(); vm.files = {}; vm.exec(cam[-60.0])
+        check(vm.spawned == [] and vm.g.get('rtc_dec', -1) == -1, '대역 끔(기본): 켜도 대역을 만들지 않는다')
+    # 쓰러진 뒤 켜면 몸은 건드리지 않는다(카메라는 지금 시점에서)
+    vm.reset(); vm.files = {}; vm.alive = False; vm.cam.o = [3.0, 3.0, 5.0]; vm.exec(cam[-60.0])
+    check(vm.g['rtc_ag'] == -1 and vm.nodyn == {} and abs(vm.cam.o[2] - (5 + R.RAISE0 / 100)) < 0.02, '쓰러진 뒤 켜기: 몸은 그대로, 지금 시점에서 위로')
     # 설정 화면
     vm.reset(); vm.files = {Q['cfg']: {Q['k_off']: 1}}; vm.exec(st[-60.0])
     cb = [o for o in vm.ovl.values() if o['kind'] == 'create_check_box_overlay']
@@ -567,18 +848,68 @@ def run_vm(mod, out):
     check(hit == [f'position_set_x 1 {R.OPEN_BUTTON[0]}', f'position_set_y 1 {R.OPEN_BUTTON[1]}'], f'버튼 위치 {R.OPEN_BUTTON}')
 
 
+def hud_vm(mod):
+    print('4 전투 HUD')
+    vm = VM(mod)
+    t = [(h, [mod.sym(b) for b in bl]) for h, bl in mod.mission_triggers('mst_lead_charge')]
+    mini = [s for h, (c, s) in t if any(o == 'start_presentation prsnt_mini_map' for o in s)]
+    off = [s for h, (c, s) in t if c == R.TRIGGERS[R.OFF_TRIGGER][1]]
+    check(len(mini) == 1 and len(off) == 1, '돌격 미션: 작은 지도 트리거·끄기 트리거 하나씩')
+    for cam, want in ((1, []), (0, ['prsnt_mini_map'])):
+        vm.reset(); vm.g['pf_g_mini_map'] = 1; vm.g['rtc_cam'] = cam; vm.exec(mini[0])
+        check(vm.started == want, f'작은 지도: rtc_cam {cam}이면 {want or "열지 않음"}')
+    for opt, want in (((1, 0), ['prsnt_killcount']), ((0, 1), ['prsnt_troop_ratio_bar']), ((1, 1), ['prsnt_killcount_and_troop_ratio_bar']), ((0, 0), [])):
+        vm.reset(); vm.g['rtc_cam'] = -1; vm.g['g_option_show_killcount'], vm.g['g_option_show_ratio_bar'] = opt; vm.exec(off[0])
+        check(vm.g['rtc_cam'] == 0 and vm.started == want, f'끄기 뒤 F10을 떼면: 옵션 {opt} → {want or "열지 않음"}')
+    vm.reset(); vm.g['rtc_cam'] = -1; vm.g['g_option_show_killcount'] = 1; vm.prsnt = {'prsnt_killcount'}; vm.exec(off[0])
+    check(vm.started == [], '처치 수 HUD가 이미 떠 있으면 다시 열지 않는다')
+    vm.reset(); vm.g['rtc_cam'] = -1; vm.g['g_option_show_killcount'] = 1; vm.prsnt = {R.BATTLE}; vm.exec(off[0])
+    check(vm.started == [], '원본 명령 지도가 떠 있으면 열지 않는다(닫힐 때 원본이 연다)')
+
+
 def refusals(out):
-    print('4 중단 조건')
+    print('5 중단 조건')
     tmp = tempfile.mkdtemp(prefix='rtc_t_')
     try:
         try:
             R.build(out, os.path.join(tmp, 'again')); check(False, '다시 적용 거부')
         except PortError as e:
             check('이미' in str(e), f'다시 적용 거부: {e}')
+        inst = os.path.join(tmp, 'inst'); os.makedirs(inst)
+        for f in os.listdir(SRC):
+            if f.endswith('.txt'):
+                shutil.copyfile(os.path.join(SRC, f), os.path.join(inst, f))
+        shutil.copytree(os.path.join(out, 'languages'), os.path.join(inst, 'languages'))
+        shutil.copyfile(os.path.join(out, 'module_controls_template.ini'), os.path.join(inst, 'module_controls_template.ini'))
+        R.build(inst, os.path.join(tmp, 'o_inst'))
+        same = all(open(os.path.join(out, f), 'rb').read() == open(os.path.join(tmp, 'o_inst', f), 'rb').read()
+                   for f in ('module_controls_template.ini', 'languages/en/ui.csv', 'languages/ko/ui.csv', 'presentations.txt', 'mission_templates.txt'))
+        check(same, '설치본의 이름표 줄·template 파일이 입력에 있어도 똑같이 다시 만든다(빌드 체인은 설치본 languages·ini를 읽음)')
+        q = os.path.join(inst, 'module_controls_template.ini'); open(q, 'ab').write(b'x')
+        try:
+            R.build(inst, os.path.join(tmp, 'o_inst2')); check(False, '내용이 다른 template 파일이면 멈춤')
+        except PortError as e:
+            check('module_controls_template.ini' in str(e), '내용이 다른 template 파일이면 멈춤')
         bad = os.path.join(tmp, 'bad'); os.makedirs(bad)
         for f in os.listdir(SRC):
             if f.endswith('.txt'):
                 shutil.copyfile(os.path.join(SRC, f), os.path.join(bad, f))
+        shutil.copytree(os.path.join(SRC, 'languages'), os.path.join(bad, 'languages'))
+        for lang in ('en', 'ko'):      # 다른 데서 게임 키 이름표를 이미 쓰면 멈춘다
+            q = os.path.join(bad, 'languages', lang, 'ui.csv'); old = open(q, 'rb').read()
+            open(q, 'ab').write(b'ui_custom_key_1|x' + LF.encode())
+            try:
+                R.build(bad, os.path.join(tmp, 'o_' + lang)); check(False, f'{lang}/ui.csv에 ui_custom_key_가 있으면 멈춤')
+            except PortError as e:
+                check('ui_custom_key_' in str(e), f'{lang}/ui.csv에 ui_custom_key_가 있으면 멈춤')
+            open(q, 'wb').write(old)
+        for f in ('module_controls.ini', 'module_controls_template.ini'):
+            open(os.path.join(bad, f), 'w').write('x')
+            try:
+                R.build(bad, os.path.join(tmp, 'o_ctl')); check(False, f'{f}가 있으면 멈춤')
+            except PortError as e:
+                check(f in str(e), f'{f}가 있으면 멈춤')
+            os.remove(os.path.join(bad, f))
         p = os.path.join(bad, 'presentations.txt'); L = read_lines(p)
         i = next(k for k, x in enumerate(L) if x.split()[:1] == [R.BATTLE])
         N = load_names(SRC)
@@ -609,12 +940,19 @@ def main():
         out = os.path.join(tmp, 'out')
         r = R.build(SRC, out)
         print(f'생성: {r}')
+        check(r['spawn'] == ({'mst_lead_charge': [18], 'mst_castle_attack_walls_defenders_sally': [9]} if R.DECOY else {}), f'생성 트리거 조건 위치 {r["spawn"]}')
         mod, N = scope(out)
         print('2 validate.py')
         p = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.join(HERE, 'validate.py'), out], capture_output=True, text=True, encoding='utf-8')
         check('오류 0건' in p.stdout, 'validate.py 오류 0건')
         run_vm(mod, out)
+        hud_vm(mod)
         refusals(out)
+        if not R.DECOY:
+            print('6 대역 실험판(RTC_DECOY=1)')
+            p = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.abspath(__file__), *sys.argv[1:]], capture_output=True, text=True, encoding='utf-8',
+                               env=dict(os.environ, RTC_DECOY='1'))
+            check(p.returncode == 0 and '결과: 실패 0건' in p.stdout, '대역 실험판 시험 실패 0건' + ('' if p.returncode == 0 else ' ' + p.stdout[-800:]))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f'결과: 실패 {len(FAIL)}건')

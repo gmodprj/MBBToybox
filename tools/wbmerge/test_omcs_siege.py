@@ -145,7 +145,7 @@ def order_tests(vm):
             g.hours(24)
         g.slot(g.t1, X, -1); vm.party_fac[g.t1] = g.w.psf; check(g.w.val() == 0 and g.state()[0] == CMD, '무결성이 함락 마무리를 가로채지 않음'); n = g.w.c(0, M.C_SIEGE); g.hours(); check(g.w.c(0, M.C_SIEGE) == n + 1 and g.state() == (0, 0) and g.said('함락에 공을') and g.ps(8) == 0 and g.ps(4) == 0 and vm.parties[g.p]['flag'] == 0 and vm.lifted == 0 and g.q()[0] == 0, f'함락 {st} {g.state()}'); g.hours(); check(g.w.c(0, M.C_SIEGE) == n + 1, '공로는 한 번')
     # 함락·평화 뒤에도 엔진이 그 거점을 전투 상대로 돌려주면 전투로 치지 않는다
-    for nm, fn, won in (('함락', lambda: (vm.party_fac.update({g.t1: g.w.psf}), vm.relation.update({(g.w.psf, g.w.psf): -100})), 1), ('평화', lambda: vm.relation.update({(g.w.psf, FOE): 0}), 0), ('우호', lambda: vm.relation.update({(g.w.psf, FOE): 5}), 0)):
+    for nm, fn, won in (('함락', lambda: (vm.party_fac.update({g.t1: g.w.psf}), vm.relation.update({(g.w.psf, g.w.psf): -100})), 1), ('평화', lambda: vm.relation.update({(g.w.psf, FOE): 0, (g.w.pf, FOE): 0}), 0), ('우호', lambda: vm.relation.update({(g.w.psf, FOE): 5, (g.w.pf, FOE): 5}), 0)):
         g = G(vm); g.set(CMD, g.t1); g.move(40); g.hours(); vm.s('omcs_c_sg_assault', 100); g.hours(24); vm.parties[g.p]['battle'] = g.t1; g.hours(); check(g.state()[0] == CMD, '전투 중에는 그대로'); fn(); vm.run('omcs_sg_check', 0); check(vm.regs[0] == 0, f'남은 전투 상대 {nm}: 명령'); g.hours(); check(g.state()[0] == 0 and g.q()[0] == 0 and g.w.c(0, M.C_SIEGE) == won, f'남은 전투 상대 {nm} {g.state()}')
     vm.relation.pop((g.w.psf, g.w.psf), None)
     for opp, want in ((-1, -1), (0, 0), (g.t1, 'self'), (1999, 1999)):
@@ -170,7 +170,7 @@ def order_tests(vm):
         fixed(pw * mul + add); g.hours(1 if what != '강습' else 25); vm.run = real; check((g.q()[0] if what == '강습' else int(g.slot(g.t1) == g.p)) == want, f'정확한 경계 {what} {add}')
     # 평화·국가 상태·취소·다른 명령이면 해제
     def peace():
-        vm.relation[(g.w.psf, FOE)] = 0
+        vm.relation[(g.w.psf, FOE)] = vm.relation[(g.w.pf, FOE)] = 0
     for nm, fn, lost in (('평화', peace, 1), ('봉신', lambda: g.mode('vassal'), 1), ('무소속', lambda: g.mode('free'), 1), ('취소', lambda: vm.run('omcs_order_stop', 0), 0), ('순찰', lambda: g.set(3, g.t2, 5), 0), ('후퇴', lambda: g.set(13), 0), ('다른 거점', lambda: g.set(CMD, g.c), 0)):
         g = G(vm); g.set(CMD, g.t1); g.move(40); g.hours(); check(g.slot(g.t1) == g.p, '준비'); fn(); g.hours(); check(g.slot(g.t1) == -1 and vm.lifted == 1 and g.ps(8) == 0, f'해제 {nm} {g.slot(g.t1)} {vm.lifted}'); check(not lost or g.state()[0] == 0 and g.said('명령 목표가'), f'명령 끝 {nm}')
     g = G(vm); g.set(CMD, g.t1); g.move(40); g.hours(); check(g.set(CMD, g.t1) == 0 and vm.lifted == 0 and g.slot(g.t1) == g.p and g.state()[1] in (2, 6), '같은 명령은 포위를 풀지 않음'); g.hours(); check(g.state() == (CMD, 6), '계속 포위'); check(g.set(4, g.t1) == 7 and g.slot(g.t1) == g.p and vm.lifted == 0 and g.state()[0] == CMD, '거부된 명령은 포위를 풀지 않음')

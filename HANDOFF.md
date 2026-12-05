@@ -10,9 +10,9 @@
 | --- | --- |
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나. `Modules\pandol`은 참고 원본 |
-| 현재 설치본 | `build\fin14\module`(2026-12-05, 전장 지휘 19단계를 더한 빌드). `build\fin12`에서 `fin13` 설치 때 5개(`mission_templates`·`presentations`·`quick_strings`·`scripts`·`variables`.txt), `fin14` 설치 때 2개(`presentations`·`variables`.txt, F10 수정)가 바뀌었다. 그 전 `build\fin12\module`(최종 검수 뒤 수정 빌드)은 최종 검수 빌드 `build\fin7`에서 11개 파일(`factions`·`item_kinds1`·`menus`·`presentations`·`quick_strings`·`scripts`·`troops`.txt와 `languages\en`·`ko`의 `factions.csv`·`troops.csv`)이 바뀌었다. 바뀐 내용은 7절 첫 항목. 최종 검수 빌드 `build\fin7\module`의 검수 전 설치본 `build\ps3\module`(2026-12-03)에서 14개 파일(`conversation`·`menus`·`presentations`·`quick_strings`·`scripts`·`simple_triggers`·`troops`·`variables`.txt와 `languages\en`·`ko`의 `dialogs.csv`·`game_menus.csv`·`quick_strings.csv`)이 바뀌었다. `module.ini`와 `Resource\`는 `ps3` 때 그대로다. 그 전 이력은 보관 문서 1절 |
+| 현재 설치본 | `build\fin23\module`(2026-12-05, 전장 지휘 대역 끔). `fin14` 뒤 `fin15`~`fin23`의 설치와 백업은 `docs/rtc/RTC_02_IMPLEMENTATION.md` 4-3절에 있다(`fin15`에 OMCS 관계 맞추기·전투 진입 문구·치트 화면 여백, `fin16`에 개인 기사단 장비 상점이 함께 들어갔다). `fin19`부터 모듈 폴더에 `module_controls_template.ini`가 새로 있고 `languages\en`·`ko\ui.csv` 끝에 12줄이 붙는다. 그 전 `build\fin14`는 `build\fin12`에서 `fin13` 설치 때 5개(`mission_templates`·`presentations`·`quick_strings`·`scripts`·`variables`.txt), `fin14` 설치 때 2개(`presentations`·`variables`.txt, F10 수정)가 바뀌었다. 그 전 `build\fin12\module`(최종 검수 뒤 수정 빌드)은 최종 검수 빌드 `build\fin7`에서 11개 파일(`factions`·`item_kinds1`·`menus`·`presentations`·`quick_strings`·`scripts`·`troops`.txt와 `languages\en`·`ko`의 `factions.csv`·`troops.csv`)이 바뀌었다. 바뀐 내용은 7절 첫 항목. 최종 검수 빌드 `build\fin7\module`의 검수 전 설치본 `build\ps3\module`(2026-12-03)에서 14개 파일(`conversation`·`menus`·`presentations`·`quick_strings`·`scripts`·`simple_triggers`·`troops`·`variables`.txt와 `languages\en`·`ko`의 `dialogs.csv`·`game_menus.csv`·`quick_strings.csv`)이 바뀌었다. `module.ini`와 `Resource\`는 `ps3` 때 그대로다. 그 전 이력은 보관 문서 1절 |
 | 구성 | PoP 3.9.5 + PoP Optimized Textures 3.5 + Al-Aziz 1.5 + Immersive Pendor 0.45b(우선) ⊕ Pendor Enhanced 1.0 + 위키 트윅 11개 + 후처리 FIX-1·2 + pandol 한글화·아이템 오버레이 + 아래 자체 모드 |
-| 규모(설치본 기준) | 병종 3,242, 아이템 2,835, 전역 변수 2,814, 빠른 문자열 6,861, 스크립트 1,336, 화면 135, 메뉴 398 |
+| 규모(설치본 기준) | 병종 3,242, 아이템 2,835, 전역 변수 2,828, 빠른 문자열 6,882, 스크립트 1,340, 화면 135, 메뉴 398 |
 | 게임 언어 | `ko`(`%APPDATA%\Mount&Blade Warband WSE2\language.txt`). 본체 `languages\ko`와 모듈 `languages\ko`(빌드 13단계가 `en`을 복사)를 쓴다. 런처 문구는 글꼴 때문에 영어로 둠 |
 | 공유 | 개인용. Immersive와 pandol 모두 재배포 불가. 모듈·번역·오버레이를 git이나 외부에 올리지 않는다 |
 | git | 로컬 전용(원격 없음). 작업 브랜치 → `develop` `--no-ff` 병합 → 릴리스 때 `main`. 푸시·PR 없음 |
@@ -31,7 +31,7 @@
 | 16 | 기사단 요새 통합 운영(OSO, 시설 13종, 수치 설정 156개) | 기사단 요새 메뉴 → `기사단 본부` | `docs/oso/README.md` |
 | 17 | 기사단 군사 지휘(OMCS) | 기사단 본부 → 군사 지휘 본부 | `docs/omcs/README.md` |
 | 18 | 중립 세력 국가화(DFES, 기본 꺼짐) | 야영 → 행동 → `중립 세력 국가화 (현황과 설정)` | `docs/dfes/README.md` |
-| 19 | 전장 지휘(RTC, 자유 카메라·클릭 명령, 기본 켜짐) | 전투 중 F10, 설정은 야영 → 모드 설정 → `전장 지휘` | `docs/rtc/RTC_02_IMPLEMENTATION.md` |
+| 19 | 전장 지휘(RTC, 자유 카메라·클릭 명령, 기본 켜짐) | 전투 중 F10(키는 `설정 > 조작 설정`), 설정은 야영 → 모드 설정 → `전장 지휘` | `docs/rtc/RTC_02_IMPLEMENTATION.md` |
 
 ## 2. 다시 만들기와 설치
 
@@ -43,9 +43,9 @@
 
 ## 3. 시험
 
-| 시험 | 명령 | 기준(2026-12-05, `build\fin12`. 전체 묶음은 `build\fin14`) |
+| 시험 | 명령 | 기준(2026-12-05, `build\fin12`. 전체 묶음은 `build\fin23`) |
 | --- | --- | --- |
-| 전체 묶음 | `bash tools/wbmerge/runall.sh <빌드>/logs <빌드>` | 55건 통과(`build\fin14`, 한 번의 묶음 실행에서 실패 0건, 약 21분). 요약 `<로그 폴더>\summary.txt`. 전장 지휘 시험 `test_rtc.py`(입력 `base18`)가 55번째다 |
+| 전체 묶음 | `bash tools/wbmerge/runall.sh <빌드>/logs <빌드>` | 55건 통과(`build\fin23`, 한 번의 묶음 실행에서 실패 0건, 약 21분. 로그 `build\runall_fin23`). 요약 `<로그 폴더>\summary.txt`. 전장 지휘 시험 `test_rtc.py`(입력 `base18`)가 55번째다. 이 시험은 대역 끔으로 돈 뒤 `RTC_DECOY=1`로 자신을 한 번 더 돌린다 |
 | pandol 이식 | `py -I -X utf8 tools/wbmerge/test_port_features.py "<빌드>\09_pctf"` | `build\fin12` 입력으로 통과(약 5분) |
 | 빌드 도구 | `py -I -X utf8 tools/wbmerge/test_build_tools.py` | 통과 |
 | 묶음 밖 4건 | `test_identity`·`test_semantic`·`test_port_items`·`test_port_resources` | 체인 출력이 아닌 1~8단계 입력이 있어야 돈다. 최종 검수에서는 돌리지 않았다 |
@@ -63,10 +63,10 @@
 | 세이브 폴더 | `문서\Mount&Blade Warband WSE2\Prophesy of Pendor Complete\Savegames`. 2026-12-05 기준 파일은 `sg02.sav`(사용자 것), `sg04.sav`(`p23`), `last_savegame_backup.sav` |
 | 시험 세이브 | `p23`(`sg04.sav`) 하나만 쓴다. 불러오기만 하고 저장하지 않는다. `sg00`~`sg02`는 사용자 것이라 불러오지도 덮어쓰지도 않는다. 빈 칸을 시험 세이브로 채우지 않는다 |
 | WSE 문서 폴더 | `문서\Mount&Blade Warband WSE2\WSE\Prophesy of Pendor Complete`. 공용 설정·파일(`osoconfig.json`, `rtcconfig.json`(전장 지휘 켜기, 키 `off`), `ososetindex.json`과 `ososet<n>.json`(병종 세트), PCTF 공용 파일, 프리셋 파일)이 있다. 랜섬웨어 방지 때문에 에이전트의 스크립트는 이 폴더와 세이브 폴더에 쓰지 못한다(게임은 쓴다) |
-| 최종 검수 백업 | `backup\final_2026-12-05\module`(`ps3` 때의 14개), `backup\final_2026-12-05_2\module`(`fin5` 때의 2개: `presentations.txt`·`quick_strings.txt`), `backup\final_2026-12-05_3\module`(`fin6a` 때의 1개: `presentations.txt`). 검수 뒤 수정 백업(2026-12-05): `backup\cko_rename_2026-12-05\module`(`fin7` 때의 10개: 이름 바꾸기·교환 창 승급 버튼 설치 전), `backup\shop_fix_2026-12-05\module`(`fin9` 때의 `scripts.txt`), `backup\name_value_fix_2026-12-05\module`(`fin10` 때의 5개: `item_kinds1`·`menus`·`presentations`·`quick_strings`·`scripts`.txt). 최종 검수 빌드(`fin7`)로 되돌리려면 이 세 폴더를 새것부터 거꾸로(name_value_fix → shop_fix → cko_rename) 게임 모듈 폴더에 복사한다. 각 폴더의 `manifest.json`에 파일별 해시가 있다. 전장 지휘 백업: `backup\rtc_2026-12-05\module`(`fin12` 때의 5개, `fin13` 설치 전), `backup\rtc_2026-12-05b\module`(`fin13` 때의 2개, `fin14` 설치 전). `fin12`로 되돌리려면 둘째 폴더(b) → 첫 폴더 순으로 복사한다. 설정 파일 `rtcconfig.json`은 WSE 문서 폴더에 있고 지워도 기본(켜짐)으로 돌아간다. 검수 전(`ps3`)으로 되돌리려면 첫 폴더의 14개를, 수정 7 전(`fin5`)으로 되돌리려면 둘째 폴더의 2개를, 수정 8 전(`fin6a`)으로 되돌리려면 셋째 폴더의 1개를 게임 모듈 폴더에 되돌려 복사한다 |
+| 최종 검수 백업 | `backup\final_2026-12-05\module`(`ps3` 때의 14개), `backup\final_2026-12-05_2\module`(`fin5` 때의 2개: `presentations.txt`·`quick_strings.txt`), `backup\final_2026-12-05_3\module`(`fin6a` 때의 1개: `presentations.txt`). 검수 뒤 수정 백업(2026-12-05): `backup\cko_rename_2026-12-05\module`(`fin7` 때의 10개: 이름 바꾸기·교환 창 승급 버튼 설치 전), `backup\shop_fix_2026-12-05\module`(`fin9` 때의 `scripts.txt`), `backup\name_value_fix_2026-12-05\module`(`fin10` 때의 5개: `item_kinds1`·`menus`·`presentations`·`quick_strings`·`scripts`.txt). 최종 검수 빌드(`fin7`)로 되돌리려면 이 세 폴더를 새것부터 거꾸로(name_value_fix → shop_fix → cko_rename) 게임 모듈 폴더에 복사한다. 각 폴더의 `manifest.json`에 파일별 해시가 있다. 전장 지휘 백업: `backup\rtc_2026-12-05\module`(`fin12` 때의 5개, `fin13` 설치 전), `backup\rtc_2026-12-05b\module`(`fin13` 때의 2개, `fin14` 설치 전). `fin12`로 되돌리려면 둘째 폴더(b) → 첫 폴더 순으로 복사한다. 그 뒤 `fin15`~`fin23`의 설치 백업 13개(`rtc_fix`, `oso_shop`, `rtc_hud`, `rtc_keys`, `rtc_controls`, `rtc_probe`·`b`, `rtc_decoy`·`b`, `rtc_probe_decoy`·`b`, `rtc_orderfix`, 모두 `_2026-12-05`)는 `RTC_02_IMPLEMENTATION.md` 4-3절 표에 순서와 뜻이 있다. 설치본 `fin23`에서 직전 설치본 `fin20`으로는 `backup\rtc_orderfix_2026-12-05\module`의 5개만 복사하면 된다. 더 앞으로는 그 표의 백업을 새것부터 거꾸로 복사하고, `fin19` 전으로 가면 새로 생긴 `module_controls_template.ini`를 게임 모듈 폴더에서 빼고 `ui.csv` 두 개를 `rtc_controls`의 것으로 되돌린다. 설정 파일 `rtcconfig.json`은 WSE 문서 폴더에 있고 지워도 기본(켜짐)으로 돌아간다. 검수 전(`ps3`)으로 되돌리려면 첫 폴더의 14개를, 수정 7 전(`fin5`)으로 되돌리려면 둘째 폴더의 2개를, 수정 8 전(`fin6a`)으로 되돌리려면 셋째 폴더의 1개를 게임 모듈 폴더에 되돌려 복사한다 |
 | 세이브 호환 | 기존 레코드의 순서·번호는 고정, 새 레코드는 목록 끝에만. `ps3` 이후에 저장한 세이브는 `pk2` 이전 빌드로 되돌릴 수 없다(순찰대 기록이 `trp_oso_store_5`로 옮겨진다). OMCS P23 이후 세이브는 P23 이전 빌드로 못 돌린다 |
 | 기능 빼기 | `features_selected.txt`·`tweaks_selected.txt`에서 항목을 빼면 병종·부대 틀·변수 번호가 당겨져 지금 세이브가 깨진다. 기능을 끄는 것은 게임 안 설정 화면으로만 한다 |
-| 옛 백업 | `backup\`(git 제외)에 단계별 변경 전 파일과 세이브(2026-12-05 기준 폴더 162개 + 파일 6개, `final_*` 3개 포함). 이름은 `<작업>_<YYYY-MM-DD>`. 목록과 뜻은 보관 문서 3절 끝 행 |
+| 옛 백업 | `backup\`(git 제외)에 단계별 변경 전 파일과 세이브(2026-12-05 저녁 기준 폴더 179개 + 파일 6개, `final_*` 3개 포함). 이름은 `<작업>_<YYYY-MM-DD>`. 목록과 뜻은 보관 문서 3절 끝 행 |
 
 ## 5. 핵심 파일
 
@@ -85,16 +85,16 @@
 | `tools/wbmerge/oso_*.py`, `oso.json`, `oso_layout.json` | 16단계. 변수 2000~2225(226개), 병종 `trp_oso_store_1~10`. 화면 도구 `oso_ui.py`(공통 틀 `frame`) |
 | `tools/wbmerge/omcs_*.py`, `omcs.json`, `omcs_ranges.json`, `omcs_layout.json` | 17단계. 파일별 역할은 `docs/omcs/OMCS_06_NEXT.md` 3절 |
 | `tools/wbmerge/dfes_*.py` | 18단계 |
-| `tools/wbmerge/rtc_patch.py`, `test_rtc.py` | 19단계 전장 지휘 생성기와 해석기 시험. 변수 base 2800(채움 칸 `rtc_gap_*`), 전투 템플릿 9곳 트리거 끝에 4개, 원본 `prsnt_battle`의 지도 클릭 연산을 빌드 때 뽑아 씀 |
+| `tools/wbmerge/rtc_patch.py`, `test_rtc.py` | 19단계 전장 지휘 생성기와 해석기 시험. 변수 base 2800(채움 칸 `rtc_gap_*`), 전투 템플릿 9곳 트리거 끝에 7개와 원본 HUD 블록 감싸기, 원본 `prsnt_battle`의 지도 클릭 연산을 빌드 때 뽑아 씀. 키는 WSE2 게임 키(`CUSTOM`)라 `module_controls_template.ini`와 `ui.csv` 줄도 만든다. 대역 병사는 `RTC_DECOY=1`일 때만 |
 | `tools/wbmerge/ui_icons.py`, `oso_meshes.py` | 아이콘과 목록 줄 메시(리소스 파일을 만든다. 체인의 8b·16b단계) |
 | `tools/l10n/` | 번역 키 추출, 본체 `languages\ko` UI 문구 조립 |
 | `docs/final/` | 2026-12-04~05 최종 검수: 단위별 계획·작업·진행·결과(`01_pctf`~`09_build_docs`), 디자인 검수(`10_design`), 수정 지시서·보고서·재확인(`11_fix`), 완료 보고 `COMPLETION.md` |
-| `build\`(git 제외) | 남길 것: `txt`(체인 입력), `fin14`(설치본), `fin13`(F10 수정 전), `fin12`(전장 지휘 전 설치본), `fin7`(최종 검수 빌드, 시험 기본 입력), `fin6a`(수정 8 전 설치본), `fin5`(수정 7 전 설치본), `ps3`(검수 전 설치본), `ps2\res`(`oso_ui.brf`), `pandol_overlay`, `pandol_audit`, `wiki`, `pctf_tree`, 시험 기본 입력(`tweaks_build`·`features_build`·`qst_pre15`·`pctf_build`), `final`(검수 캡처와 스크립트). 나머지는 정리 후보다(삭제는 사용자 확인 뒤. `full_iso*`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다) |
+| `build\`(git 제외) | 남길 것: `txt`(체인 입력), `fin23`(설치본), `fin20`(`fin23` 직전 설치본), `fin18`(`test_rtc` 기본 입력 `base18`), `fin14`·`fin13`(전장 지휘 초기), `fin12`(전장 지휘 전 설치본), `fin7`(최종 검수 빌드, 시험 기본 입력), `fin6a`(수정 8 전 설치본), `fin5`(수정 7 전 설치본), `ps3`(검수 전 설치본), `ps2\res`(`oso_ui.brf`), `pandol_overlay`, `pandol_audit`, `wiki`, `pctf_tree`, 시험 기본 입력(`tweaks_build`·`features_build`·`qst_pre15`·`pctf_build`), `final`(검수 캡처와 스크립트). 나머지는 정리 후보다(삭제는 사용자 확인 뒤. `full_iso*`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다) |
 
 ## 6. 결정 기록
 
 - 빌드 방식, 충돌 처리, pandol 아이템·기능 이관 범위, Pendor Tweaks·PCTF 공용 파일·OSO의 기본 결정은 보관 문서 4절에 있고 지금도 유효하다.
-- 모드별 결정: `docs/oso/OSO_DECISIONS.md`(A1~A143), `docs/omcs/OMCS_DECISIONS.md`(B1~B68), `docs/dfes/DFES_DECISIONS.md`.
+- 모드별 결정: `docs/oso/OSO_DECISIONS.md`(A1~A145), `docs/omcs/OMCS_DECISIONS.md`(B1~B69), `docs/dfes/DFES_DECISIONS.md`.
 - 2026-12-04~05 최종 검수의 결정(`docs/final/11_fix/3_PROGRESS.md` 2절, 화면 규칙 `docs/final/10_design/RULES.md`):
   - 왼쪽 아래 알림 구역(x 20~360, y 85~190)에 모드의 글자·버튼·상자를 두지 않는다.
   - 화면의 공통 틀: 왼쪽 위 아이콘(54, 682), 제목 위쪽 가운데, 제목 아래 선, 하단 바, 실행 버튼은 맨 아래 줄.
@@ -110,7 +110,10 @@
   - 장비 개선 상점은 원본의 사용 가능 판정(`troop_can_use_item`, 결함으로 늘 거짓)을 빼고 나머지 조건만으로 거른다(A141).
   - 개인 기사단 이름은 번역 키를 빼고 txt 이름에 한국어를 쓴다. 기존 세이브의 세력 이름은 불러올 때 기본 이름으로 맞추되 원본 변수 `players_order_name_set`은 건드리지 않는다(A142·A143).
   - 보급 마차는 전체 상점에서 500 디나르 고정으로 팔고, 게임 정보창도 같은 값을 보이도록 아이템 값을 500으로 둔다(`uis_patch.SPECIAL_PRICE`).
-- 전장 지휘(2026-12-05, 사용자 결정. `docs/rtc/RTC_02_IMPLEMENTATION.md` 2절): 이번 범위는 기본 기능(자유 카메라, 지면 클릭 이동, 대형 고르기, 돌격·정지)이다. 대기열·깃발 표시·후방 지휘는 뒤로 미뤘다. 시간 조절은 넣지 않는다. 살아 있어도 자유 카메라를 허용하고 몸은 멈춰 둔다(경고 문구). 키는 RTS식(F10, WASD, Q/E, 휠·R/F, 숫자, 왼쪽 클릭, G, X)이다. 설정 화면에서 켜며 기본은 켜짐이다. 모든 전투(템플릿 9곳)에 넣었다. 클릭하면 그 자리로 가서 고수한다.
+  - 장비 개선 상점은 연습·튜토리얼·투기장 아이템과 값 0만 빼고 고유 아이템까지 모두 넣는다(사용자 결정 '고유 아이템까지', A144). 90개가 넘는 갈래는 가격대로 나눈다(사용자 결정 '갈래를 자동으로 나눔', A145).
+  - OMCS 군대·순찰대의 중립 세력 관계를 플레이어 관계로 맞춘다. 용병·봉신이면 소속 왕국의 관계를 바꾼다(사용자 결정 '왕국 관계도 맞춤', B69).
+  - 전투 진입 문구는 한글 번역 줄의 자리표시자를 원문 순서로 고친다(10단계 `ENCOUNTER_KO`). 치트 화면 두 판의 안쪽 여백을 같게 했다(`oso_cheat.py`).
+- 전장 지휘(2026-12-05, 사용자 결정. `docs/rtc/RTC_02_IMPLEMENTATION.md` 2절): 이번 범위는 기본 기능(자유 카메라, 지면 클릭 이동, 대형 고르기, 돌격·정지)이다. 대기열·깃발 표시·후방 지휘는 뒤로 미뤘다. 시간 조절은 넣지 않는다. 살아 있을 때 켜면 몸(말 포함)을 전장 밖 땅속에 숨기고 끄면 되돌린다(처음 '멈춰 둠'에서 바꿈). 키는 `설정 > 조작 설정`에서 바꾸는 WSE2 게임 키다(기본 F10, WASD, ←/→, 휠·PgUp/PgDn, Shift, V, B. 숫자·왼쪽 클릭은 고정). 막을 수 없는 원본 명령 키(F1~F8·=·-)는 누르면 고른 대형을 그 자리에 다시 세워 덮는다. 몸을 NPC처럼 싸우게 하는 것은 멀티용 조종 연산이 듣지 않아 '대역 AI 병사'를 골랐으나, 부작용이 있어 실험 스위치로 내렸다(7절 결정 대기). 설정 화면에서 켜며 기본은 켜짐이다. 모든 전투(템플릿 9곳)에 넣었다. 클릭하면 그 자리로 가서 고수한다.
 
 ## 7. 남은 일·알려진 문제
 
@@ -121,15 +124,22 @@
 | OSO 가져오기와 개인 기사단 지부 | 내보낸 파일의 시설 등급을 가져오면 개인 기사단 지부가 명예·보석 조건 없이 그 등급이 된다(OSX-D02). 지금은 문서에 알려진 제한으로만 적었다. 막을지 둘지 정해야 한다 |
 | 정리 후보 삭제 | 옛 빌드 폴더, 도구 상태 폴더(`.omc`·`__pycache__`), 게임 모듈 폴더의 `.omc\state`와 `languages\en\ui.csv.bak`, WSE 문서 폴더의 시험 잔재, `oso_wprobe` 폴더. 목록은 완료 보고 9절. 삭제는 사용자 확인 뒤에 한다. `full_iso*`·`build\`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다 |
 | PCTF 미지원 기능 | 불사조 군단 설계서에서 빼 둔 기능의 검토안 `docs/pctf-unsupported-features-plan.md`(2026-11-27). 구현하지 않았고 그 문서의 사용자 결정이 필요하다 |
+| 전장 지휘 대역 병사 방식 | 켜는 동안 몸 대신 싸울 대역을 `trp_player`로 만들면 숫자 키 대형 고르기가 듣지 않고, 지우면 플레이어가 '1 사망'으로 잡히며 사망 카메라가 켜졌다(`fin22`). 부대 영웅으로 만들면 지울 때 그 영웅이 사망으로 잡혔다. 그래서 기본 빌드는 대역 없이 몸만 숨긴다(`fin23`). 남은 방식: 대역 전용 병종을 새로 더하기 / 대역 없이 지금대로 / 일반 병종으로 대역(장비·능력치가 다름). 2026-12-05 물었으나 답을 받지 않았다. `RTC_02_IMPLEMENTATION.md` 5절 |
 | 전장 지휘(RTC) 다음 범위 | 기본 기능은 구현했다(아래 남은 일). 미룬 기능(명령 대기열, 깃발·경로 표시, 후방에서 지휘, 병사 따라가기)과 병사 조종(빙의, 계획 5-4절 1번)을 할지는 정하지 않았다 |
 | `osoconfig.json`의 사용자 값 | 옛 인계 문서의 "사용자가 바꾼 값 16개"는 지금 파일과 다시 대조하지 않았다(DOC-D22). 파일은 156키다 |
 
 남은 일과 알려진 문제.
 
-- **전장 지휘(2026-12-05, 설치본 `build\fin14`). 전투 안 동작은 게임에서 아직 확인하지 않았다.**
-  - 게임 확인(`p23` 저장 없이, `fin13`): 모드 설정의 `전장 지휘` 버튼과 설정 화면 모양을 봤다. 끄기·켜기가 `rtcconfig.json`에 저장되고 다시 열 때 그 값을 읽는다. Esc·완료로 돌아간다. 들판 전투가 `lead_charge`로 열린다. 세이브 해시는 그대로였다.
-  - 찾아 고친 것: `fin13`에서는 전투 중 F10을 눌러도 아무 일이 없었다. 전투 트리거가 화면을 연 그 프레임에 화면의 매 프레임 트리거가 같은 F10 눌림을 보고 바로 닫았다. 켠 뒤 0.3초 안의 F10은 무시하게 고쳤다(`fin14`). 해석기 시험에 그 프레임의 경우를 더했다. **`fin14`는 게임에서 아직 보지 않았다.**
-  - 다음에 게임에서 볼 것(`RTC_02_IMPLEMENTATION.md` 4-2절): F10 켜기·끄기, 화면이 떠 있는 동안 몸이 멈추는지, 이동·회전·휠·오른쪽 끌기, 클릭 지면 위치와 고수 명령(PoP 대형 켜짐·꺼짐), 숫자 키·G·X, 힌트 줄과 대형 이름, Backspace 뒤 이어 가기, 쓰러진 뒤 사망 카메라 넘기기, 공성·마을·은신처 템플릿.
+- **전장 지휘(2026-12-05, 설치본 `build\fin23`, `p23` 저장 없이 게임 확인).** 빌드별로 찾고 고친 것과 확인은 `RTC_02_IMPLEMENTATION.md` 4-1절.
+  - `fin23` 들판 전투: F10(0.3초 누름) → 몸이 숨고 `(몸은 숨겨 두었습니다)`, 1 → `고른 대형: Infantry`, F1 두 번 → 덮기 안내 두 번과 'Infantry, 여기서 대기!', F10 → 원래 자리·시점과 처치 수 HUD, 사망 카메라 없음, Tab 퇴각 → 아군 사상자 없음. `rgl_log.txt` SCRIPT ERROR 0건, 세이브 해시 그대로.
+  - 그 전 빌드에서 본 것: 카메라 이동·회전·높이·휠·Shift, 오른쪽 끌기, 클릭 이동(고수), V 돌격, B 정지, Backspace 뒤 이어 가기, 조작 설정의 `전장 지휘: …` 12줄과 기본 키, 힌트의 키 이름과 폭.
+  - 아직 못 본 것: 공성·마을·은신처 템플릿, 말 탄 채 켜고 끄기, 쓰러진 뒤 끌 때 사망 카메라 넘기기(해석기 시험만), `fin23` 설정 화면의 경고 문구 폭(같은 문구를 `fin15`~`fin20`에서 봄).
+  - 대역 병사 실험(`fin21`·`fin22`·`probe_decoy`)의 결과와 결정 대기는 위 표.
+- **같은 날 함께 고친 것(설치본 `fin15`·`fin16`, `p23` 저장 없이 게임 확인).**
+  - 전투 진입 문구: '아군 634명이 적군 22명과 맞서 싸웁니다.'로 바르게 나옴.
+  - 치트 화면: `기사단 요새`·`군사 지휘` 제목이 판 안에서 같은 높이.
+  - 개인 기사단 장비 상점: 머스킷 9·권총 6·탄환 2(전에는 0), 고유 Claudius 장착 견적(6.6M, 모자란 금액 표시), 탄환 주문(4.98M → 4.62M, 2일), 42갈래(`최상급 몸통 방어구 1/4` 목록 끝 빈칸). 원본 작전실 대화로 여는 상점은 나누지 않은 25갈래라 넘치는 갈래는 비싼 96개만 보인다.
+  - OMCS 관계 맞추기: 해석기 시험만. `p23`이 용병·봉신 상태가 아니라 게임 장면은 보지 못했다.
 - **최종 검수 뒤 수정(2026-12-05, 설치본 `build\fin12`, `p23` 저장 없이 게임 확인).**
   - 교환 화면의 승급 버튼 중복(FIX_NOTE_9): 교환 계열 모드(1·6·7)에서도 쌍둥이 병종으로 바꾸고, 상대 부대로 넘어간 쌍둥이는 다음 지도 프레임에 모든 부대를 훑어 되돌린다(`39c29cd`). 게임: 요새 주둔군 교환에서 승급 대상이 하나인 `불사조 약탈자`의 버튼 하나, 승급과 1명 넘기기 뒤 다시 열어도 정상.
   - 개인 기사단 이름 바꾸기(OSO 기사단 관리 → 개인 기사단 → `이름 바꾸기`, 지부 완공 뒤): 기사단·기사·하사관 이름, 이름마다 1~20자. 게임: `Rose Order`·`Rose Knight`로 바꾸자 목록과 장비 개선 줄에 바로 나옴. OMCS에는 개인 기사단을 다루는 화면이 없어 OSO에만 있다.
@@ -163,8 +173,10 @@
 - PowerShell 변수·함수 이름은 대소문자 구분이 없다(`$A`/`$a` 충돌, 함수 `Py`가 `py` 명령을 가림).
 - 수치 설정 화면의 `기본값` 확인을 누르면 모든 세이브 공용 `osoconfig.json`이 다시 쓰인다. 시험 중에는 누르지 않는다. 값을 하나만 바꿔도 파일이 통째로 다시 쓰이고 파일에 없던 키가 기본값으로 더해진다(2026-12-05에 152 → 156키. 있던 값은 그대로). 게임 전후 해시 비교에서 이 파일만 달라지는 것은 정상이다.
 - PoP 원본 화면 `prsnt_set_vassal_title`은 이벤트 트리거가 오버레이를 만든 순서로 가린다. 버튼을 더할 때는 원본 버튼 뒤에 만들고 이벤트 분기도 뒤에 더한다(`pf_settings.restyle_vassal_title`).
-- 원격 게임 확인: 런처와 게임 창은 따로 조작 허락이 필요하다. 요새 `잠시 휴식`은 마우스를 1초 넘게 눌렀다 떼야 끊긴다. 스페이스는 시간을 빨리 돌린다. 다른 앱이 앞에 오면 클릭이 막힌다. 3D 장면은 원격 조작으로 인물 찾기가 어렵다. 게임을 끄면 화면 조작도 끝낸다. 게임 창의 조작 허락 이름은 `mb_warband_wse2_x64.exe`이고 허락 뒤 `Mb_warband_wse2_x64`로 연다. 클릭이 '바탕 화면이 앞'이라며 막히면 창 제목 줄을 한 번 눌러 앞으로 가져온다. 메뉴는 버튼을 누를 때 넘어가므로 마우스를 떼기 전에 다음 화면의 같은 자리에 무엇이 있는지 본다. `게임 불러오기`를 누른 뒤 같은 자리에서 떼자 그 자리의 세이브 칸이 바로 불러와진 일이 있다(2026-12-05). 누른 뒤 빈 곳으로 옮기고 뗀다. 전투 중 화면에 키를 줄 때는 `hold_key`로 0.2초쯤 누른다. 관리자 권한 창(작업 관리자)은 화면 조작 때 숨겨지지 않아 게임 화면 가운데를 가린다. 사용자 창이라 닫지 않고, 가려진 곳은 게임 창을 줄여 확대 캡처로 본 뒤 조작은 다시 최대화해서 한다(줄인 창에서는 클릭 위치가 맞지 않는다).
-- 전투 트리거가 `key_clicked`로 화면을 열면 그 프레임에 그 화면의 매 프레임 트리거(-61)도 돌아 같은 키 눌림을 본다. 같은 키로 닫는 화면은 연 뒤 잠시 그 키를 무시한다(`rtc_patch.ARM_MS`).
+- 원격 게임 확인: 런처와 게임 창은 따로 조작 허락이 필요하다. 요새 `잠시 휴식`은 마우스를 1초 넘게 눌렀다 떼야 끊긴다. 스페이스는 시간을 빨리 돌린다. 다른 앱이 앞에 오면 클릭이 막힌다. 3D 장면은 원격 조작으로 인물 찾기가 어렵다. 게임을 끄면 화면 조작도 끝낸다. 게임 창의 조작 허락 이름은 `mb_warband_wse2_x64.exe`이고 허락 뒤 `Mb_warband_wse2_x64`로 연다. 클릭이 '바탕 화면이 앞'이라며 막히면 창 제목 줄을 한 번 눌러 앞으로 가져온다. 메뉴는 버튼을 누를 때 넘어가므로 마우스를 떼기 전에 다음 화면의 같은 자리에 무엇이 있는지 본다. `게임 불러오기`를 누른 뒤 같은 자리에서 떼자 그 자리의 세이브 칸이 바로 불러와진 일이 있다(2026-12-05). 누른 뒤 빈 곳으로 옮기고 뗀다. 전투 중 화면에 키를 줄 때는 `hold_key`로 0.3초쯤 누른다(게임 키 확인 `game_key_clicked`는 길이 0인 누름을 놓친다). 전투 전 대화의 '계속'은 마우스를 0.3초 눌렀다 뗀다(그냥 클릭은 안 먹었다). 관리자 권한 창(작업 관리자)은 화면 조작 때 숨겨지지 않아 게임 화면 가운데를 가린다. 사용자 창이라 닫지 않고, 가려진 곳은 게임 창을 줄여 확대 캡처로 본 뒤 조작은 다시 최대화해서 한다(줄인 창에서는 클릭 위치가 맞지 않는다).
+- 전투 트리거가 `key_clicked`로 화면을 열면 그 프레임에 그 화면의 매 프레임 트리거(-61)도 돌아 같은 키 눌림을 본다. 같은 키로 닫는 화면은 연 뒤 잠시 그 키를 무시한다(`rtc_patch.ARM_FRAMES`, 3프레임).
+- `chain.py`는 게임 모듈 폴더의 ini·languages를 입력에 덮는다. 그래서 설치본의 파일을 다시 입력으로 받는 생성기는 앞서 설치한 자기 출력을 받아들여야 한다(`rtc_patch`의 `module_controls_template.ini`·`ui.csv` 끝 줄). 같은 이유로 그런 파일을 손으로 바꾸면 다음 빌드가 거부할 수 있다.
+- 전장 지휘의 실험 기능(대역 병사)은 환경 변수 `RTC_DECOY=1`을 둔 셸에서 체인을 돌릴 때만 들어간다. 평소 빌드에서는 그 변수가 없는지 본다.
 - pandol 이식의 주의(대화 상태 `pf_dlg_<번호>`, 같은 이름 빠른 문자열, 전용 세력 대체, 처음 보는 영웅의 대화, 시험용 임시 메뉴, 새 영웅의 소지품)는 보관 문서 6절의 마지막 여섯 항목과 `tools/wbmerge/README.md`에 있다.
 - 배너로드 이식은 별도 저장소 `E:\Toybox's\MB2B Toybox`에서 한다. `docs/bannerlord/`는 원본 보관이다.
 
@@ -181,7 +193,7 @@
 | 2026-12-03까지의 인계 기록 | `docs/archive/HANDOFF_2026-12-03.md` |
 | 겪은 문제를 증상으로 찾기(빌드·설치·시험·세이브·엔진·화면·모드별·작업 환경) | `docs/TROUBLESHOOTING.md` |
 | 조사·설치·문제 해결 정리 문서 | `reports/` |
-| 전장 지휘 계획과 구현 | `docs/rtc/README.md`(RTS Camera 기능 이식 계획, 40개 판정), `docs/rtc/RTC_02_IMPLEMENTATION.md`(기본 기능 결정·구현·시험·남은 확인) |
+| 전장 지휘 계획과 구현 | `docs/rtc/README.md`(RTS Camera 기능 이식 계획, 40개 판정), `docs/rtc/RTC_02_IMPLEMENTATION.md`(기본 기능 결정·구현·시험·빌드별 백업·대역 실험·남은 확인) |
 | 계획만 있고 구현하지 않은 것 | `docs/pctf-unsupported-features-plan.md`(PCTF 미지원 기능 검토안) |
 | 끝난 작업 계획 | `docs/ptw-build-time-plan.md`(Pendor Tweaks 건설 시간, 2026-11-29 완료) |
 | 배너로드 이식 원본 보관 | `docs/bannerlord/`(작업은 `E:\Toybox's\MB2B Toybox`) |
