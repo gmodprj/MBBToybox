@@ -225,7 +225,7 @@ if ($NoOverlay) {
   Step '13. 한국어 언어(ko) 폴더: 건너뜀'
 } else {
   # 게임 언어가 en이면 엔진이 UI 문구에 내장 영어를 써서 번역이 안 나온다(2026-11-26 실측). 한국어 csv가 든 languages\en을
-  # languages\ko로 그대로 복사하고, 게임 언어를 ko로 둔다(본체 languages\ko는 tools\l10n\root_ui.py, HANDOFF 2절).
+  # languages\ko로 그대로 복사하고, 게임 언어를 ko로 둔다(본체 languages\ko는 tools\l10n\root_ui.py, HANDOFF 1절 '게임 언어' 행).
   Step '13. 한국어 언어(ko) 폴더 (languages\en → languages\ko 복사)'
   $en = Join-Path $Dst 'languages\en'; $ko = Join-Path $Dst 'languages\ko'
   Need (Test-Path $en) "languages\en 없음: $en"

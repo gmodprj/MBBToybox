@@ -74,6 +74,15 @@ WSE2 SDK(`<게임 폴더>\WSE2 SDK\header_common_addon.py:83-90`)의 부대 창 
 - 문서: 이 기록, `HANDOFF.md` 7절, `docs/FEATURES.md` 3절·13절, `docs/final/COMPLETION.md` 10절, `3_PROGRESS.md` 3-12절, `games/mount-blade-warband.md` 5절(부대 창 모드 값).
 - 고칠 때의 순서: 5절의 1~3을 정해 수정 지시서(`FIX_ORDER_9.md`)로 쓰고, 하위 에이전트에 넘겨 재확인한 뒤 전체 시험, 게임을 끈 상태에서 설치(사용자 확인 뒤), `p23`으로 저장 없이 확인한다.
 
+## 7. 고친 뒤(2026-12-05)
+
+사용자가 다시 고치라고 해 고쳤다(`39c29cd`, 브랜치 `fix/pctf-exchange-upgrade`). 5절에서 정한 것:
+
+- 1번(상대 부대로 넘어간 쌍둥이): 후보 (가). 교환 계열 모드(1·6·7)로 열리면 `LEAF_VIEW`를 2로 두고, 다음 지도 프레임의 `pctf_leaf_off`가 모든 부대를 한 번 훑어 쌍둥이·연결 병종을 원래 병종으로 되돌린다.
+- 승급 즉시 합침·병과 기록은 `LEAF_VIEW` 1 이상에서 동작. 새 스크립트·슬롯은 없다(`scripts.txt`의 스크립트 5개만 바뀜). 시험 해석기에 여러 부대와 `try_for_parties`, 교환 창 되돌림 시험을 더했다.
+- 게임 확인(`build\fin12`, `p23` 저장 없이): 요새 주둔군 교환에서 승급 대상이 하나인 `불사조 약탈자`(18명, `+`)의 승급 버튼이 하나(`불사조 처형자(으)로 승급(600 디나르)`). 한 명 승급 → 17명과 `불사조 처형자`(1), 소지금 600 차감. 한 명을 요새에 넘기고 닫은 뒤 다시 열어도 양쪽 목록이 정상.
+- 아직 보지 못한 것: 2·3번(OMCS 군대 병력 넘기기 뒤 초과분 회수, 순찰대 인원 선택 화면), 4번(상대에서 넘어온 스택의 버튼), 6번(임무 장면 안에서 연 창).
+
 ## 출처
 
 - 코드: `tools/pctf/core_patch.py`, `tools/pctf/pctf_scripts.py`, `tools/pctf/pctf_const.py`, `tools/wbmerge/oso_patch.py`, `tools/wbmerge/oso_scripts.py`, `tools/wbmerge/omcs_army.py`

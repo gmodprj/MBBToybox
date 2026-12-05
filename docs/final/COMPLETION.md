@@ -131,7 +131,7 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 
 시험과 빌드.
 
-- pandol 이식 시험은 `build\fin6a`와 `build\fin7`로 다시 돌리지 않았다. `build\fin6` → `build\fin6a` → `build\fin7`의 차이는 이 시험이 보는 10단계와 무관한 화면 쪽이다(화면 다섯 개).
+- pandol 이식 시험은 `build\fin6a`와 `build\fin7`로 다시 돌리지 않았다. `build\fin6` → `build\fin6a` → `build\fin7`의 차이는 이 시험이 보는 10단계와 무관한 화면 쪽이다(화면 네 개: `prsnt_pctf_equip`·`ptw_settings`·`oso_orderpatrol`·`omcs_orders`. 2026-12-05 문서 정합성 점검에서 "다섯 개"를 바로잡음).
 - 묶음 밖 시험 4건(`test_identity`·`test_semantic`·`test_port_items`·`test_port_resources`)은 1~8단계 입력이 있어야 돌아 돌리지 않았다.
 - 전체 빌드(1~18단계, `build_complete.ps1`)는 다시 돌리지 않았다(8b~18단계 체인만).
 - 시험이 보지 않는 곳 세 가지는 `docs/FEATURES.md` 14절에 있다: DFES 변이 810개 가운데 못 잡는 29개, 프리셋 순찰대의 `oso_ps_opfill`, 치트 `oso_ch_rank`·`oso_ch_state` 일부.
@@ -175,6 +175,8 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 
 검수를 마친 뒤 사용자가 알린 한 건(2026-12-05): 승급 대상이 하나인 PCTF 병종이 주둔군 교환 화면에서 같은 승급 버튼 두 개로 나온다. 2026-11-26의 버튼 정리가 내 부대 보기 창에만 걸려 있어서이고 이번 검수의 수정과는 무관하다. 사용자가 고치라고 한 뒤 조사 중에 마무리를 지시해 고치지 않았다. 조사 기록은 `11_fix/FIX_NOTE_9.md`, 남은 일은 `HANDOFF.md` 7절에 있다.
 
+그 뒤 같은 날 고친 것(설치본이 `build\fin7`에서 `build\fin12`로 바뀜): 교환 화면의 승급 버튼(`FIX_NOTE_9.md` 7절), OSO 개인 기사단 이름 바꾸기(새 기능), 장비 개선 상점에서 빠지던 장비, 보급창고에서 사라졌던 보급 마차, 기존 세이브의 개인 기사단 세력 이름. 내용과 게임 확인은 `HANDOFF.md` 7절 첫 항목. `build\fin12`로 전체 묶음 54건과 pandol 이식 시험이 통과했다. 이 문서의 1~9절 수치는 `fin7` 기준 그대로다.
+
 ## 11. 진행에서 틀렸던 것
 
 이 세션이 쓴 지시서의 오류가 12건의 되돌림 가운데 대부분의 원인이었다. 목록은 `11_fix/4_RESULT.md` 4절에 있다(고치기 전부터 참이던 통과 조건, 만족할 수 없는 수치, 미치는 곳 누락, 틀린 전제). 그 밖에 전체 시험을 두 벌 겹쳐 돌려 거짓 실패 세 건을 냈고(버리고 다시 돌림), 처음 화면 검수에서 PCTF 확인 창과 036을 찍지 않아 재검수에서야 지적이 나왔다. 재발을 막는 주의는 `HANDOFF.md` 3절과 8절에 넣었다.
@@ -193,7 +195,7 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 | `README.md`(루트) | 저장소 소개와 문서 안내 |
 | `HANDOFF.md` | 지금 상태 기준으로 새로 쓴 인계 문서 |
 | `docs/archive/HANDOFF_2026-12-03.md` | 2026-12-03까지의 인계 기록(그때 값 그대로) |
-| `games/mount-blade-warband.md` | 게임별 사실(설치본, 경로, 알려진 문제) |
+| `games/mount-blade-warband.md` | 게임별 사실(경로, 모드 방식, 알려진 문제. 설치본 이름은 `HANDOFF.md` 1절) |
 
 git: 작업 브랜치 `docs/final-audit`에 수정 브랜치 `fix/final-audit-1`~`8`을 `--no-ff`로 모으고, `docs/final-audit` → `develop` → `main` 순서로 `--no-ff` 병합한 뒤 작업 브랜치를 지웠다. 수정 8은 `docs/final-audit-2`에 `fix/final-audit-9`·`10`을 모아 같은 순서로 병합하고 브랜치를 지웠다. 원격이 없어 푸시와 PR은 없다.
 

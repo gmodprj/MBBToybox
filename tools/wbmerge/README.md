@@ -9,6 +9,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 
 | 파일 | 역할 |
 | --- | --- |
+| `logs/` | 2026-11-20 병합 기록(git 추적): `assets_log.json`, `build_output.txt`, `complete_txt_sha256.txt`, `merge_log.json`, `module.ini.merged`, `port_log.txt` |
 | `wbfmt.py` | txt 파서·ID 목록(`load_names`, 중복 이름은 `name#2`로 고유화), 연산 블록 파싱 |
 | `sigs.py` | 연산 시그니처 표: 연산 코드별 매개변수 ID 종류. 근거 `third_party/wreck/header_operations.py` |
 | `diff3.py` | 시퀀스 3-way 병합(우선 측 I, 충돌 기록) |

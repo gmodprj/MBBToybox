@@ -23,7 +23,7 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 마지막으
 | 항목 | 결과 |
 | --- | --- |
 | git | `develop` 깨끗함(446 커밋), 브랜치 `main`·`develop`. 이 작업 브랜치 `docs/final-audit` |
-| 설치본 | 게임 모듈 폴더의 txt 34개가 `build\ps3\module`과 바이트 일치. `module.ini`는 `oso_ui` 줄만 다름(알려진 차이, `HANDOFF.md` 6절) |
+| 설치본 | 게임 모듈 폴더의 txt 34개가 `build\ps3\module`과 바이트 일치. `module.ini`는 `oso_ui` 줄만 다름(알려진 차이, `HANDOFF.md` 2절 4항) |
 | 자원 | 설치본 `Resource`에 `ic_ui`·`ic_dfes`·`ic_od`·`oso_ui` brf 있음 |
 | 게임 | 실행 중 아님(Warband·Bannerlord 프로세스 없음) |
 | 전체 시험 | `runall.sh build/final/base_logs build/ps3` — 결과는 `09_build_docs/3_PROGRESS.md` |
@@ -83,4 +83,5 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 마지막으
 | 설치·게임 확인 | 완료 | 최종 빌드 `build\fin7` 설치, 게임 확인 세 번(`11_fix/3_PROGRESS.md` 3-7절·3-9절·3-11절) |
 | 최종 문서 | 완료 | `COMPLETION.md`, `docs/FEATURES.md`, 루트 `README.md`, `HANDOFF.md` |
 | 정리·병합 | 완료 | `docs/final-audit` → `develop` → `main`, 작업 브랜치 삭제. 수정 8은 `docs/final-audit-2`로 같은 순서 |
-| 검수 뒤 보고(교환 화면의 승급 버튼 중복) | 조사만 | 2026-12-05 사용자 보고. 회귀가 아님을 확인하고 고치지 않음. `11_fix/FIX_NOTE_9.md`, `11_fix/3_PROGRESS.md` 3-12절. 문서만 `docs/pctf-exchange-upgrade` → `develop` |
+| 검수 뒤 보고(교환 화면의 승급 버튼 중복) | 고침 | 2026-12-05 사용자 보고. 처음엔 조사만 하고 둠(`docs/pctf-exchange-upgrade`), 다시 고치라는 지시로 `39c29cd`. `11_fix/FIX_NOTE_9.md` 7절, `HANDOFF.md` 7절 |
+| 검수 뒤 수정(이름 바꾸기, 장비 개선 상점, 보급 마차) | 고침 | 2026-12-05 사용자 요청·보고. 설치본 `build\fin12`. `HANDOFF.md` 6절·7절, `docs/oso/OSO_19_ORDERS.md` 6-3절 |

@@ -119,6 +119,15 @@ Dec 02, 2026 · @claude
 
 시험 보강: 시험 해석기(`test_oso.py`)가 `set_fixed_point_multiplier`를 위치·크기에 반영하고, `test_oso_orders.py`가 여성(값 2) 표시와 주문 패널 위치(견적 뒤)를 본다. 수정 전 코드로 돌리면 이 둘이 실패하는 것을 확인했다.
 
+### 6-3. 검수 뒤 추가와 수정(2026-12-05, 사용자 요청·보고)
+
+| 항목 | 내용 | 확인 |
+| --- | --- | --- |
+| 이름 바꾸기 | 개인 기사단 탭 하단 바에 `이름 바꾸기`(지부 완공 뒤). 확인 패널에 기사단·기사·하사관 입력 상자 셋(이름마다 1~20자, 앞뒤 공백 제거). 입력 글은 안 쓰는 보관 병종 셋의 복수 이름에 담았다가 확인에서 `faction_set_name`·`troop_set_name`·`troop_set_plural_name`으로 쓴다(기사·하사관은 `_save` 병종까지). 적용하면 `players_order_name_set` = 1 | 시험(`test_oso_orders` 5절), 게임(`Rose Order`·`Rose Knight`) |
+| 번역 키 | 실행 중 이름이 보이도록 다섯 레코드의 키를 en·ko csv에서 빼고 한국어를 txt 이름에 쓴다(`order_names`). A142 | 시험 6절 |
+| 기존 세이브의 세력 이름 | 세이브에 저장된 `New Order!`가 보이던 것을 `game_start`·`wse_savegame_loaded` 끝에서 `players_order_name_set` = 0이면 `신 기사단!`으로 맞춘다. A143 | 시험 6절, 게임 |
+| 장비 개선 상점 | 원본 `prepare_dummy_and_wardrobe_for_upgrade`의 `troop_can_use_item` 호출과 `eq reg0 1`을 뺀다(`wardrobe_fix`, 표식이 다르면 빌드 중단). A141 | 시험 7절, `test_oso` 항등(빠진 연산 두 개만), 게임(방패·양손 무기·몸통 방어구) |
+
 ## 출처
 
 - 원본: `conversation.txt`의 `pop2_war_room_*` 대화, `generate_noble_recruits`, `get_knighthood_order_info`, `menu_upgrade_screen`
