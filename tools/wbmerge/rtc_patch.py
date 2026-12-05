@@ -3,7 +3,8 @@
 사용: py -I -X utf8 rtc_patch.py <입력 모듈> <출력 폴더>
 
 전투 중 F10으로 자유 카메라를 켜고, 카메라를 움직이며 숫자 키로 대형을 고르고, 지면을 왼쪽 클릭해 그 자리로 보낸다.
-- 목록 끝에만 더한다: 스크립트, 빠른 문자열, 화면 2(prsnt_rtc_cam·prsnt_rtc_settings), 변수(base 2800). 병종·메뉴·단순 트리거는 더하지 않는다.
+- 목록 끝에만 더한다: 스크립트, 빠른 문자열, 화면 2(prsnt_rtc_cam·prsnt_rtc_settings), 변수(base 2800), 병종 1(대역 전용 trp_rtc_decoy, RTC_DECOY=0이면 없음).
+  메뉴·단순 트리거는 더하지 않는다.
 - 전투 템플릿 TARGETS의 트리거 목록 끝에 트리거 5개(시작 때 설정 읽기, F10 켜기, 원본 명령 지도를 닫은 뒤 이어 가기, 끈 뒤 F10을 떼면 다시 켤 수 있게,
   켜 있는 동안 숨긴 몸 지키기). 살아 있을 때 켜면 몸(타던 말 포함)을 투명·무물리로 장면 구석 땅속에 두고 끄면 되돌린다.
 - 모드 옵션 화면(prsnt_mod_options)의 불러오기 끝에 '전장 지휘' 버튼, 이벤트 앞에 그 분기.
@@ -26,11 +27,47 @@ import port_features as pf  # noqa: E402
 import oso_ui as U  # noqa: E402
 
 BASE = 2800
-# 대역 병사(켤 때 플레이어 자리에 AI 대역을 만든다)는 실험 기능이라 기본으로 끈다. RTC_DECOY=1일 때만 넣는다.
+# 대역 병사: 켤 때 플레이어 자리에 AI 대역을 만들어 싸우게 한다. 기본으로 넣고, RTC_DECOY=0이면 빼서 몸만 숨긴다.
 # 2026-12-05 게임 내 확인: trp_player로 만든 대역이 있으면 숫자 키 대형 고르기가 듣지 않고, 대역을 agent_fade_out으로 지우면
 # 전투 결과에 플레이어가 '1 사망'으로 잡히며 사망 카메라가 켜졌다. 부대 안 영웅으로 만들어도 지우면 그 영웅이 '사망'으로 잡혔다
-# (일반 병종으로 만든 시험판은 대형 고르기·끄기가 정상). 방식(대역 전용 병종 등)은 사용자 결정 대기
-DECOY = os.environ.get('RTC_DECOY') == '1'
+# (일반 병종으로 만든 시험판은 대형 고르기·끄기가 정상). 2026-12-06 사용자 결정: 대역 전용 병종(DECOY_TRP)을 병종 목록 끝에 더하고,
+# 켤 때마다 플레이어의 이름·속성·스킬·숙련·병과·장비(0~9칸, 개조 포함)·얼굴·성별을 복사해 만든다. 어느 부대에도 들지 않는다
+DECOY = os.environ.get('RTC_DECOY', '1') != '0'
+DECOY_TRP = 'trp_rtc_decoy'
+DECOY_MODEL = 'trp_dfes_store'            # 빈 영웅 병종 레코드(18단계 끝)를 본떠 이름·세력만 바꾼다
+DECOY_FACE_S = 38                         # 얼굴 키를 잠깐 담는 문자열 레지스터(s40~는 키 이름)
+# 전투가 끝날 때 원본 사상자 집계(count_mission_casualties_from_agents)는 모든 에이전트를 돌며 살아 있지 않은 아군을 동맹 사상자로,
+# 소속이 플레이어 부대가 아닌 아군이 있으면 동맹과 함께 싸운 것으로 센다. agent_fade_out으로 지운 대역도 여기에 걸려
+# 결과 화면에 '동맹 사상자: (플레이어 이름) n 사망'이 찍혔다(2026-12-06 게임 내 확인, F10 두 번 → 2 사망). 둘째 순회 첫머리에서 대역 병종을 건너뛴다
+CASUALTY = 'count_mission_casualties_from_agents'
+CASUALTY_SKIP = ['agent_get_troop_id :l12 :l1', f'!eq :l12 {DECOY_TRP}']
+# 전투 결과의 처치 수(PoP pf_print_kill_count_to_s0_new, 원본 print_kill_count_to_s0)는 같은 편 영웅 에이전트마다 한 줄을 적는다. 대역은 영웅 병종이고
+# 플레이어 이름을 복사해 'Velkaressia(아군): 2'처럼 따로 찍혔고, 그 처치는 플레이어 누적 기록(병종 슬롯 199·179·401·402)에 들지 않았다(2026-12-06 fin25 게임 확인).
+# 사용자 결정: 플레이어 처치로 합친다. 본 순회 앞에서 대역의 처치·기절 수를 :l20·:l21에 모으고, 본 순회에서는 대역을 건너뛰고 플레이어 몫에 더한다
+KILLS = ('print_kill_count_to_s0', 'pf_print_kill_count_to_s0_new')
+KILL_SUM = ['assign :l20 0', 'assign :l21 0', 'try_for_agents :l22', 'agent_get_troop_id :l23 :l22', f'eq :l23 {DECOY_TRP}',
+            'agent_get_kill_count :l24 :l22', 'agent_get_kill_count :l25 :l22 1', 'val_add :l20 :l24', 'val_add :l21 :l25', 'end_try']
+
+
+def kills_plan(ss):
+    """처치 수 스크립트의 기호 줄에서 (순회, 병종 줄, 기절 수 줄의 위치, 병종·처치·기절 변수). 모양이 예상과 다르면 None."""
+    loops = [k for k, s in enumerate(ss) if s.split()[0] == 'try_for_agents']
+    if len(loops) != 1 or any(f':l{n}' in s.split() for s in ss for n in range(20, 26)):
+        return None
+    a = ss[loops[0]].split()[1]
+    tr = [k for k, s in enumerate(ss) if s.split()[:1] == ['agent_get_troop_id'] and s.split()[2:] == [a]]
+    kc = [k for k, s in enumerate(ss) if s.split()[:1] == ['agent_get_kill_count'] and s.split()[2:3] == [a]]
+    if len(tr) != 1 or len(kc) != 2 or kc[1] != kc[0] + 1 or ss[kc[0]].split()[3:] != [] or ss[kc[1]].split()[3:] != ['1'] \
+            or not loops[0] < tr[0] < kc[0]:
+        return None
+    return loops[0], tr[0], kc[1], ss[tr[0]].split()[1], ss[kc[0]].split()[1], ss[kc[1]].split()[1]
+
+
+def kills_ops(ops, plan, asm, w):
+    lp, tr, kc, t, k, ko = plan
+    return (ops[:lp] + asm(KILL_SUM, w) + ops[lp:tr + 1] + asm([f'!eq {t} {DECOY_TRP}'], w) + ops[tr + 1:kc + 1]
+            + asm(['try_begin', f'eq {t} trp_player', f'val_add {k} :l20', f'val_add {ko} :l21', 'end_try'], w) + ops[kc + 1:])
+EQUIP_SLOTS = 10                          # 장비 칸 0~9(무기 4, 머리, 몸, 발, 손, 말, 음식)
 VARS = ['rtc_on', 'rtc_cam', 'rtc_yaw', 'rtc_pitch', 'rtc_mx', 'rtc_my', 'rtc_t', 'rtc_dc', 'rtc_hint', 'rtc_selm',
         'rtc_ui_open', 'rtc_ui_cb', 'rtc_ui_done', 'rtc_t0',
         # 2026-12-05 뒤에 더함(끝에만): 카메라 위치(cm), 숨긴 몸(에이전트·말, 없으면 -1), 몸의 원래 자리(cm)·방향(도)·체력
@@ -135,7 +172,7 @@ TEXTS = [
     ('on_note', '끄면 전투에 아무것도 더하지 않습니다. 이 설정은 모든 세이브에 함께 적용됩니다.'),
     ('keys', '전투 중 조작   (키는 설정 > 조작 설정의 "전장 지휘" 항목에서 바꿉니다)'),
     *KEY_LINES,
-    ('warn', '켜면 몸(말 포함)을 땅속에 숨기고 같은 병종의 대역이 싸웁니다. 끄면 대역 자리로 돌아오고, 대역이 쓰러지면 기절합니다.' if DECOY
+    ('warn', '켜면 몸(말 포함)을 숨기고 같은 장비와 능력치의 대역이 싸웁니다. 끄면 대역 자리로 돌아오고, 대역이 쓰러지면 기절합니다.' if DECOY
      else '살아 있을 때 켜면 몸(타던 말 포함)을 전장 구석 땅속에 숨기고, 끄면 원래 자리로 돌아옵니다.'),
     ('done', '완료'),
     ('h1', '{s41} {s43} {s42} {s44} 이동   {s45} {s46} 회전   휠 {s47} {s48} 높이   {s49} 빠르게'),      # 엔진 키 이름이 길어(Left Arrow 등) 첫째 줄을 줄였다(2026-12-05 게임 내 확인: 오른쪽 아래 초상화와 겹침)
@@ -215,9 +252,18 @@ def decoy_gone():
     return [*iff('ge rtc_dec 0', 'agent_get_horse :l3 rtc_dec', *body_stash(), *hide('rtc_dec'), *iff('ge :l3 0', *hide(':l3'))), 'assign rtc_dec -1']
 
 
+def decoy_copy():
+    """대역 전용 병종을 지금의 플레이어로 맞춘다: 원본 copy_complete_troop(이름·속성·스킬·숙련·병과) + 장비 칸·개조 + 얼굴·성별."""
+    return ['call_script copy_complete_troop trp_player %s 0' % DECOY_TRP,
+            f'try_for_range :l5 0 {EQUIP_SLOTS}', 'troop_get_inventory_slot :l6 trp_player :l5', f'troop_set_inventory_slot {DECOY_TRP} :l5 :l6',
+            'troop_get_inventory_slot_modifier :l7 trp_player :l5', f'troop_set_inventory_slot_modifier {DECOY_TRP} :l5 :l7', 'end_try',
+            f'str_store_troop_face_keys {DECOY_FACE_S} trp_player', f'troop_set_face_keys {DECOY_TRP} {DECOY_FACE_S}',
+            'troop_get_type :l8 trp_player', f'troop_set_type {DECOY_TRP} :l8']
+
+
 def decoy_spawn():
-    """P_BODY(몸 자리)에 플레이어 병종·팀·체력의 대역을 만든다(RTC_DECOY=1일 때만)."""
-    return [f'set_spawn_position {P_BODY}', 'assign rtc_spawn 1', 'spawn_agent trp_player', 'assign rtc_spawn 0', 'assign rtc_dec reg0', 'assign rtc_fell 0',
+    """P_BODY(몸 자리)에 플레이어를 복사한 대역 전용 병종을 같은 팀·체력으로 만든다(DECOY일 때만)."""
+    return [*decoy_copy(), f'set_spawn_position {P_BODY}', 'assign rtc_spawn 1', f'spawn_agent {DECOY_TRP}', 'assign rtc_spawn 0', 'assign rtc_dec reg0', 'assign rtc_fell 0',
             f'agent_get_slot :l4 :l0 {SLOT_COURAGE}', f'agent_set_slot rtc_dec {SLOT_COURAGE} :l4',
             'agent_get_team :l2 :l0', 'agent_set_team rtc_dec :l2', 'agent_set_hit_points rtc_dec rtc_hp 1',
             *iff('eq rtc_ride -1', 'agent_get_horse :l3 rtc_dec', 'ge :l3 0', 'agent_set_horse rtc_dec -1',          # 걸어서 싸우던 중이면 대역도 말 없이
@@ -226,7 +272,8 @@ def decoy_spawn():
 
 def body_scripts():
     """살아 있을 때 켜면 몸(타던 말 포함)을 투명하게 하고 물리를 끈 채 숨길 자리로 옮긴다(2026-12-05 사용자 결정: 전장 밖 땅속).
-    그 자리에 같은 병종(trp_player)·팀·체력의 AI 대역을 만든다(2026-12-05 사용자 결정: 대역이 싸움. 싱글에서는 player_control_agent로 조종을 옮길 수 없다).
+    그 자리에 플레이어를 복사한 대역 전용 병종(DECOY_TRP)으로 같은 팀·체력의 AI 대역을 만든다(2026-12-05 사용자 결정: 대역이 싸움. 싱글에서는
+    player_control_agent로 조종을 옮길 수 없다. 2026-12-06 사용자 결정: 대역 전용 병종).
     켜 있는 동안 매 프레임(전투 트리거) 몸을 그 자리에 두고 체력을 대역에 맞춘다. 대역이 쓰러지면 rtc_fell = 1(전투 트리거가 끈다).
     끄면 몸을 대역 자리·방향으로 옮기고(대역이 없으면 원래 자리) 대역을 지운다. 대역이 쓰러졌으면 몸을 기절시킨다. 말을 탔으면 말을 옮긴다(탄 사람이 따라간다)."""
     hide = ['assign rtc_ag -1', 'assign rtc_ride -1', 'assign rtc_dec -1', 'assign rtc_fell 0', 'get_player_agent_no :l0',
@@ -567,6 +614,11 @@ def build(src, out):
     ui_base = {lang: ui_src(src, lang) for lang in ('en', 'ko')}
     if 'trp_dfes_store' not in N['trp']:
         raise PortError('18단계(DFES) 출력이 아니다')
+    if DECOY_TRP in N['trp'] or N['trp'][-1] != DECOY_MODEL:
+        raise PortError(f'병종 목록 끝이 {DECOY_MODEL}가 아니거나 {DECOY_TRP}가 이미 있다')
+    for s_ in ('copy_complete_troop',):
+        if DECOY and s_ not in N['script']:
+            raise PortError(f'원본 스크립트 없음: {s_}')
     if len(N['var']) > BASE:
         raise PortError(f'변수 {len(N["var"])}개가 base {BASE}를 넘는다')
     for v in ('deathcam_on', 'deathcam_death_pos_x', 'g_option_formations', *[f'g_formation_group{k}_selected' for k in range(9)]):
@@ -598,6 +650,8 @@ def build(src, out):
     amod.N['script'] += NAMES
     amod.N['qstr'] += list(Q.values())
     amod.N['prsnt'] += SCREENS
+    if DECOY:
+        amod.N['trp'] += [DECOY_TRP]
     asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
     blk = lambda L_, w: ' '.join(block_tokens(asm(L_, w)))  # noqa: E731
     map_ops = map_click_ops(src, N)
@@ -614,6 +668,29 @@ def build(src, out):
         bodies = scripts(map_ops)
         if list(bodies) != NAMES:
             raise PortError('스크립트 목록')
+        if DECOY:
+            h = [k for k, x in enumerate(L) if x.split()[:1] == [CASUALTY]]
+            if len(h) != 1:
+                raise PortError(f'{CASUALTY} {len(h)}개')
+            t = L[h[0] + 1].split()
+            ops, e = parse_block(t, 0)
+            ss = [sym(o, N, kinds) for o in ops]
+            loops = [k for k, s in enumerate(ss) if s == 'try_for_agents :l1']
+            if e != len(t) or len(loops) != 2 or ss[loops[1] + 1:loops[1] + 3] != ['agent_is_human :l1', 'agent_get_party_id :l2 :l1'] \
+                    or any(':l12' in s.split() for s in ss):
+                raise PortError(f'{CASUALTY} 구조가 예상과 다르다')
+            k = loops[1] + 1
+            L[h[0] + 1] = ' ' + ' '.join(block_tokens(ops[:k] + asm(CASUALTY_SKIP, CASUALTY) + ops[k:])) + ' '
+            for n in KILLS:
+                h = [k for k, x in enumerate(L) if x.split()[:1] == [n]]
+                if len(h) != 1:
+                    raise PortError(f'{n} {len(h)}개')
+                t = L[h[0] + 1].split()
+                ops, e = parse_block(t, 0)
+                plan = kills_plan([sym(o, N, kinds) for o in ops])
+                if e != len(t) or plan is None:
+                    raise PortError(f'{n} 구조가 예상과 다르다')
+                L[h[0] + 1] = ' ' + ' '.join(block_tokens(kills_ops(ops, plan, asm, n))) + ' '
         for n in NAMES:
             L += [f'{n} -1', ' ' + blk(bodies[n], n) + ' ']
         L[1] = L[1].replace(L[1].strip(), str(len(N['script']) + len(NAMES)))
@@ -707,11 +784,25 @@ def build(src, out):
         os.makedirs(d, exist_ok=True)
         t, nl = ui_base[lang]
         open(os.path.join(d, 'ui.csv'), 'w', encoding='utf-8', newline='').write(t + ''.join(f'{line}{nl}' for line in ui_lines()))
+    def trp(L):
+        """대역 전용 병종(목록 끝). 빈 영웅 레코드(DECOY_MODEL)를 본떠 이름과 세력(플레이어와 같게)만 바꾼다."""
+        if int(L[1]) != len(N['trp']):
+            raise PortError('troops.txt 개수')
+        at = {x.split()[0]: i for i, x in enumerate(L) if x.startswith('trp_')}
+        s, pl = at[DECOY_MODEL], at['trp_player']
+        if L[s].split()[8:10] != ['0', '0'] or not int(L[s].split()[4]) & 0x10 or L[s + 1].split()[0::2].count('-1') != len(L[s + 1].split()[0::2]):
+            raise PortError(f'{DECOY_MODEL}이 빈 영웅 병종이 아니다')
+        h = L[s].split()
+        h[0], h[1], h[2], h[7] = DECOY_TRP, 'Decoy', 'Decoys', L[pl].split()[7]
+        L[1] = L[1].replace(L[1].strip(), str(len(N['trp']) + 1))
+        return L + ['', ' '.join(h), *L[s + 1:s + 6]]
+    if DECOY:
+        edit('troops.txt', trp)
     edit('quick_strings.txt', qs)
     edit('scripts.txt', scr)
     edit('presentations.txt', pres)
     edit('mission_templates.txt', msts)
-    return dict(vars=len(pads) + len(VARS), scripts=len(NAMES), texts=len(TEXTS), screens=SCREENS, targets=TARGETS, map_ops=len(map_ops), hud=guarded, controls=len(CUSTOM), spawn=spawn_guarded)
+    return dict(vars=len(pads) + len(VARS), scripts=len(NAMES), texts=len(TEXTS), screens=SCREENS, targets=TARGETS, map_ops=len(map_ops), hud=guarded, controls=len(CUSTOM), spawn=spawn_guarded, troops=[DECOY_TRP] if DECOY else [])
 
 
 def main():
@@ -726,7 +817,7 @@ def main():
         print('중단:', e)
         sys.exit(1)
     print(f'  전장 지휘: 전투 {len(r["targets"])}곳에 트리거 {len(TRIGGERS)}개, 스크립트 {r["scripts"]}, 화면 {len(r["screens"])}, 문구 {r["texts"]}, '
-          f'변수 {r["vars"]}(base {BASE}), 지도 이동 연산 {r["map_ops"]}줄')
+          f'변수 {r["vars"]}(base {BASE}), 지도 이동 연산 {r["map_ops"]}줄, 병종 {len(r["troops"])}' + (f'({", ".join(r["troops"])})' if r['troops'] else ''))
 
 
 if __name__ == '__main__':

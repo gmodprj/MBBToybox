@@ -52,7 +52,8 @@ SETS = 'prsnt_oso_sets'           # 설정 파일(OSO_20, oso_sets.PRSNT)
 GMQ = 'prsnt_oso_gmq'             # 기사단 관계와 기사단장 퀘스트(OSO_21, oso_gmq.PRSNT)
 PICK = 'prsnt_oso_pick'           # 순찰대 거점 고르기(OSO_22, oso_pick.PRSNT)
 PRESETS, PEDIT = 'prsnt_oso_presets', 'prsnt_oso_preset_edit'      # 순찰대·군대 프리셋 목록·구성(OSO_23, oso_preset)
-NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS, CHEAT, SETS, GMQ, PICK, PRESETS, PEDIT]
+CKSTAT = 'prsnt_oso_ckstat'      # 개인 기사단 능력치 수정(OSO_24, oso_ckstat.PRSNT)
+NEW_PRSNT = [HQ, SETTINGS, RECRUIT, FINANCE, PROMOTE, GARRISON, FACILITY, TRAINING, STORAGE, PATROL, CONFIG, OPATROL, REPORT, STOCK, EIMP, ORDERS, CHEAT, SETS, GMQ, PICK, PRESETS, PEDIT, CKSTAT]
 NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_troop_wage', 'oso_upkeep', 'oso_log', 'oso_recruit_calc', 'oso_recruit_do', 'oso_deposit', 'oso_withdraw',
                'oso_convert_cost', 'oso_healthy', 'oso_wounded', 'oso_move', 'oso_convert_plan', 'oso_convert_do',
@@ -79,7 +80,8 @@ NEW_SCRIPTS = ['oso_validate', 'oso_init', 'oso_garrison_limit',
                'oso_gq_rel', 'oso_gq_pts', 'oso_gq_rank', 'oso_gq_join', 'oso_gq_leave', 'oso_gq_step', 'oso_gq_reset', 'oso_gq_rebuild',      # OSO_21(oso_gmq.SCRIPTS)
                'oso_pick_add', 'oso_pick_list', 'oso_pick_open', 'oso_pick_apply',      # OSO_22(oso_pick.SCRIPTS)
                'oso_ps_prep', 'oso_ps_price', 'oso_ps_check', 'oso_ps_load', 'oso_ps_write', 'oso_ps_name', 'oso_ps_cands', 'oso_ps_add',      # OSO_23(oso_preset.SCRIPTS)
-               'oso_ps_open', 'oso_ps_edit', 'oso_ps_apply_op', 'oso_ps_opcan', 'oso_ps_opfill', 'oso_ps_ext']
+               'oso_ps_open', 'oso_ps_edit', 'oso_ps_apply_op', 'oso_ps_opcan', 'oso_ps_opfill', 'oso_ps_ext',
+               'oso_ck_bonus', 'oso_cks_get', 'oso_cks_add', 'oso_cks_cost', 'oso_cks_apply', 'oso_cks_mark', 'oso_cks_show', 'oso_cks_open', 'oso_cks_equip']      # OSO_24(oso_ckstat.SCRIPTS)
 EXTRACTED = {'oso_troop_wage', 'oso_convert_cost', 'oso_upgrade_cost', 'oso_lines', 'oso_imp_cost', 'oso_imp_do', 'oso_ck_quote', 'oso_ck_buy', 'oso_ck_remove'}   # 빌드 때 원본·자료에서 만드는 스크립트
 OPENS = {'recruit': RECRUIT, 'finance': FINANCE, 'promote': PROMOTE, 'garrison': GARRISON, 'facility': FACILITY,
          'training': TRAINING, 'storage': STORAGE, 'patrol': PATROL, 'opatrol': OPATROL, 'report': REPORT, 'eximp': EIMP, 'orders': ORDERS, 'presets': PRESETS}      # 본부 기능 버튼 중 화면이 있는 것(나머지는 '준비 중')
@@ -95,7 +97,7 @@ LOG_KINDS = {'recruit': 1, 'deposit': 2, 'withdraw': 3, 'convert': 4, 'convert_g
              'op_refuge': 26, 'auto_recruit': 27, 'shop': 28, 'sell': 29, 'op_xend': 30,
              'cmd_recruit': 31, 'cmd_disband': 32, 'cmd_order': 33, 'cmd_settle': 34, 'cmd_rank': 35, 'cmd_lord': 36, 'cmd_loyal': 37, 'cmd_retire': 38, 'bg_in': 39, 'bg_out': 40,
              'army_new': 41, 'army_fill': 42, 'army_unpaid': 43, 'cmd_escape': 44,
-             'ei_out': 45, 'ei_in': 46, 'noble': 47, 'improve': 48, 'ck_order': 49, 'op_preset': 50, 'op_recruit': 51}   # P24: OMCS(17단계)가 쓰는 종류
+             'ei_out': 45, 'ei_in': 46, 'noble': 47, 'improve': 48, 'ck_order': 49, 'op_preset': 50, 'op_recruit': 51, 'ck_stat': 52}   # P24: OMCS(17단계)가 쓰는 종류
 # P6 주간 정산: 게임 날짜가 7의 배수가 될 때마다(A38). 정지 중 교환 화면은 연 때 인원(+1, 0 = 기록 없음)을 슬롯에 두고 그만큼만 허용(A39)
 WEEK_DAYS = 7
 PRE_EXCHANGE_SLOT = 281
@@ -637,6 +639,8 @@ def make_params(cfg):
     for lv in range(1, cm['max'] + 1):
         put(cm['patrols'], str(lv), f'command_n{lv}', 0, OP_MAX, f'{lv}등급 기사단 순찰대 수', pgc)
     put(op, 'recruit_mul', 'ps_mul', 1, 1000, '프리셋: 원본 계열 병종 모집가 (주급 x 배수)', pg)
+    import oso_ckstat as CKS      # OSO_24: 개인 기사단 강화(B 단계별 추가 수치 4쪽, A 비용은 지부 쪽). 변수 배치 끝(oso_patch late25)
+    CKS.params(rc, put)
     for key, dv, lo, hi, label, pg in P:
         if not (isinstance(dv, int) and lo <= dv <= hi):
             raise PortError(f'oso.json {key} = {dv}: 허용 범위 {lo}~{hi} 밖')
