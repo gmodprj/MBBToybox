@@ -1,0 +1,168 @@
+# 전장 지휘(RTC) — RTS Camera 기능 이식 계획
+
+Dec 05, 2026 · @claude
+
+Bannerlord 모드 RTS Camera와 RTS Camera Command System(v5.5.5)의 기능을 코드·동봉 문서로 확인하고, 이 저장소의 Warband 모듈 `Prophesy of Pendor Complete`에 새 자체 모드 **전장 지휘(RTC, RTS-style Command)**로 넣는 계획이다. 기능 40개를 Warband·WSE2 연산으로 옮길 수 있는지 판정해 가능 20, 실측 뒤 판정 12, 불가·대체·넣지 않음 7, 해당 없음 1로 나눴고, 실측 10건(R0)부터 시작해 6묶음으로 진행한다. **이 문서는 계획이고 코드는 아직 없다.**
+
+## 1. 기준 정보
+
+| 항목 | 내용 |
+| --- | --- |
+| 대상 | Warband 1.174 (Steam) + WSE2 x64 + PoP 3.9.5 Complete, 기준 빌드 `build\fin8`(2026-12-05), 기준일 2026-12-05 |
+| 참고 모드 | RTS Camera v5.5.5, RTS Camera Command System v5.5.5 (Bannerlord v1.5.7용, 2026-11-23). MIT, Copyright (c) 2020 Li Zhenhuan. 설치본 `E:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord\Modules\RTSCamera*` |
+| 참고 소스 | [lzh-mb-mod/RTSCamera](https://github.com/lzh-mb-mod/RTSCamera) 태그 `release-v5.5.5-for-bannerlord-v1.5.7`(커밋 `bb795fb`), 공용 틀 [lzh-mb-mod/MissionLibrary](https://github.com/lzh-mb-mod/MissionLibrary)(MIT). 기준일 별 30개, 릴리스 ZIP 다운로드 186회 |
+| 넥서스 | 두 모드가 한 페이지 [mods/355](https://www.nexusmods.com/mountandblade2bannerlord/mods/355)에 파일 두 개로 있다. **페이지는 열지 못했다**(자동 조회가 HTTP 403). 다운로드 수·추천·갱신일은 미확인 |
+| 코드 사용 | 엔진이 달라(C#/Harmony ↔ Warband 모듈 txt) 코드를 옮기지 않는다. 기능과 동작 규칙만 참고해 이 저장소의 Python 생성기로 새로 쓴다. 라이선스가 MIT라 동작을 참고하는 데 제한은 없다 |
+| 범위 | 싱글 플레이 전용(`CLAUDE.md` 3-1). 멀티플레이 템플릿에는 넣지 않는다 |
+
+## 2. 참고 모드 요약
+
+| 묶음 | RTS Camera | Command System |
+| --- | --- | --- |
+| 카메라 | 자유 카메라 전환(F10), WASD·가장자리·휠 이동, 높이에 비례한 속도, 지형·경계 제한, 대형 고정 시점, 명령 UI를 열면 들어 올린 카메라 | — |
+| 제어 | 자유 카메라 중 플레이어 몸은 AI가 조종, 병사 따라가기·조종(E), 사망 뒤 아군으로 넘어가기, 부상 상태로 전투 지휘(캠페인 메뉴) | — |
+| 시간 | 일시정지, 감속(배율 0~2), 빨리 감기(2~10), 은신처 자동 빨리 감기 | — |
+| 명령 | — | 명령 대기열(Shift), 깃발·화살표·대형 틀로 경로 표시, 여러 대형 상대 위치 고정, 속도 맞추기, 가운데 클릭으로 대형 선택·특정 적 대형 집중 공격, 일제 사격(H·J·K), 수비 고수, 투척병 거리 유지, 원·사각 대형 보정 |
+| UI | 모드 메뉴(L), 단축키 설정·힌트, HUD 끄기 | 병사 강조(외곽선·바닥 표시) |
+
+설정은 `문서\Mount and Blade II Bannerlord\Configs\RTSCamera\`의 XML에 바로 저장되고 세이브는 건드리지 않는다. 세부 표는 6절 출처의 소스 경로.
+
+## 3. Warband에서 쓸 수 있는 것 (연산 확인)
+
+연산 이름은 `tools/wbmerge/third_party/wreck/header_operations.py`와 `WSE2 SDK\header_operations_addon.py`로 확인했다. 게임 안 동작은 아직 보지 않았다(R0에서 본다).
+
+| 용도 | 연산 | 메모 |
+| --- | --- | --- |
+| 카메라 | `mission_cam_set_mode`(2001), `mission_cam_set_position`(2011), `mission_cam_animate_to_position`(2012), `mission_cam_get_position`, `mission_cam_set_aperture`, `mission_cam_set_target_agent`, WSE2 `get_camera_position` | PoP 원본도 장면 시작 연출에 2001을 11곳, 2011을 27곳 쓴다(`build\fin7\module`) |
+| 입력 | `key_is_down`, `key_clicked`, WSE2 `key_released`, `game_key_is_down`, `mouse_get_position`(화면 좌표) | 마우스 이동량은 프레임 사이 좌표 차로 구한다 |
+| 지면 좌표 | `cast_ray`(1900), `position_set_z_to_ground_level` | 화면 좌표 → 광선은 카메라 위치·회전·화각으로 계산해야 한다 |
+| 시간 | `mission_set_time_speed`(2003), `mission_time_speed_move_to_value`(2004), WSE2 `agent_set_time_speed_multiplier` | 치트 모드가 아닐 때 듣는지 미확인 |
+| 명령 | `team_give_order`, `team_set_order_position`, `team_get_order_position`, `team_set_order_listener`, `class_is_listening_order`, 트리거 `ti_on_order_issued` | PoP에는 motomataru 대형 스크립트(`player_order_formations`, `formation_*`)가 있어 충돌을 본다 |
+| 병사 제어 | `agent_set_scripted_destination`(+`_no_attack`), `agent_force_rethink`, WSE2 `agent_ai_set_can_aim`·`agent_ai_set_can_fight`·`agent_ai_set_simple_behavior`·`agent_ai_get_move_target_position`·`agent_set_division` | 일제 사격·집중 공격·속도 맞추기의 재료 |
+| 표시 | 장면 소품 생성·이동(`set_spawn_position`, `spawn_scene_prop`, `prop_instance_set_position`), 화면(presentation) 겹침 | 바닥 외곽선·병사 외곽선 연산은 없다 |
+| 트리거 | 전투 템플릿에 공통 트리거를 덧붙이거나, WSE2 Lua의 `add_mst_trig`로 템플릿 목록에 트리거를 단다(`WSE2 SDK\luaGuide.html`) | Lua 쪽은 모듈 txt를 덜 바꾸지만 이 저장소에 아직 쓴 적이 없다 |
+
+없는 것: 플레이어가 다른 병사를 조종하게 바꾸는 연산(Native·WSE2 헤더에 없음), 플레이어 몸을 AI에 넘기는 연산, 병사 외곽선. pandol의 `perform_a_soilder`는 `set_player_troop`로 병종을 바꾸는 방식이라 병종 템플릿의 말을 지우는 부작용 때문에 2026-11-28에 보류했다(`reports/`의 pandol 미이식 기능 정리 문서).
+
+## 4. 기능별 판정
+
+판정: **가능**(연산이 있고 방법이 정해짐), **실측**(R0 실측 결과에 달림), **대체**(그대로는 안 되고 비슷하게), **불가**.
+
+### 4-1. 카메라
+
+| 기능 | 판정 | Warband 방법 |
+| --- | --- | --- |
+| 자유 카메라 전환 키 | 실측 | 전투 템플릿 프레임 트리거에서 키를 받아 `mission_cam_set_mode 1` + 매 프레임 `mission_cam_set_position`. 플레이어 몸이 같은 키(WASD)로 움직이지 않게 막는 방법이 핵심(R0-1) |
+| WASD·Space·앉기 키로 이동, 높이 비례 속도 | 가능 | 위치 레지스터 계산. 속도 = 기본 x (1 + 높이/기준), Shift 가속 |
+| 휠로 높이 | 실측 | 휠은 무기 바꾸기 키와 겹친다. 휠 대신 PageUp/PageDown 또는 Ctrl+W/S로 둘 수도 있다(R0-8) |
+| 마우스 회전 | 실측 | 커서를 숨긴 상태의 이동량을 얻을 수 있는지(R0-1) |
+| 화면 가장자리 이동 | 가능 | `mouse_get_position`이 가장자리면 이동 |
+| 지형·경계 제한 | 가능 | `position_set_z_to_ground_level` + 최소·최대 높이, 장면 경계(`get_scene_boundaries`) |
+| 대형 고정 시점 | 가능 | 대형 평균 위치(PoP `formation_current_position`)를 바라보며 보간 |
+| 명령 UI를 열 때 들어 올린 카메라 | 실측 | 명령 패널(Backspace) 열림을 알 수 있는지. 못 알면 별도 키 |
+| 시야각 | 가능 | `mission_cam_set_aperture` |
+| 캠페인 거리 제한(전술·정찰 스킬) | 가능 | 플레이어 전술·관찰 스킬로 최대 거리 |
+
+### 4-2. 제어
+
+| 기능 | 판정 | Warband 방법 |
+| --- | --- | --- |
+| 자유 카메라 중 플레이어 몸을 AI가 조종 | 불가·대체 | 넘기는 연산이 없다. 대체: 자유 카메라 동안 플레이어를 멈추게 하거나(입력 차단 방법은 R0-1), 플레이어가 죽거나 기절한 뒤에만 자유 카메라 |
+| 병사 따라가기 | 가능 | `mission_cam_set_target_agent`로 선택 병사 시점 |
+| 병사 조종(빙의) | 실측 | 연산 없음. pandol 방식은 보류 상태. WSE2 Lua로 할 수 있는지만 R0-7에서 본다. 안 되면 '따라가기'까지만 |
+| 사망 뒤 처리 | 가능 | 플레이어가 쓰러지면 자유 카메라로 넘어가 지휘를 이어 간다(명령은 스크립트 `team_give_order`라 플레이어 생존과 무관한지 R0-6) |
+| 부상 상태로 전투 지휘 | 실측 | 전투 직전 메뉴에 `후방에서 지휘한다` 선택지. 플레이어를 뒤쪽에 불사(`agent_set_no_death_knock_down_only`)로 두고 자유 카메라. PoP 전투 메뉴와 OMCS·pandol 전투 메뉴 훅의 순서를 본다 |
+
+### 4-3. 시간
+
+| 기능 | 판정 | Warband 방법 |
+| --- | --- | --- |
+| 일시정지 | 실측 | `mission_set_time_speed 0`이 비치트 상태에서 듣는지(R0-2). 안 되면 매우 느린 값(0.05) |
+| 감속(0~2배) | 실측 | 같은 연산 |
+| 빨리 감기 | 실측 | 같은 연산으로 1 초과 값. 엔진 상한 확인 |
+| 자유 카메라에서 자동 감속 | 가능 | 위 연산이 들으면 |
+| 은신처 자동 빨리 감기 | 대체 | PoP 은신처 템플릿에서 플레이어가 죽은 뒤만 |
+
+### 4-4. 명령
+
+| 기능 | 판정 | Warband 방법 |
+| --- | --- | --- |
+| 클릭한 지면으로 이동 명령 | 실측 | 마우스 화면 좌표 → 카메라 광선 → `cast_ray`로 지면 → `team_set_order_position` + `mordr_hold`(R0-3) |
+| 대형 선택(숫자 키·클릭) | 가능 | 원본 숫자 키 선택을 그대로 쓰고, 클릭 선택은 가장 가까운 대형(평균 위치) |
+| 명령 대기열(Shift) | 가능 | 대형별 대기 명령을 슬롯에 두고, 프레임 트리거가 도착(평균 위치와 목표 거리)을 판정해 다음 명령 |
+| 경로·도착 위치 표시 | 실측 | 깃발 소품을 목표에 놓고 매 프레임 옮긴다. 소품 수·성능(R0-5). 화살표·대형 틀은 소품 여러 개로 근사 |
+| 여러 대형 상대 위치 유지 | 가능 | 고른 대형들의 평균 위치에서의 오프셋을 유지해 각각 위치를 준다 |
+| 대형 속도 맞추기 | 가능 | 가장 느린 대형 기준으로 `agent_set_speed_limit` |
+| 특정 적 대형 집중 공격 | 가능 | 대상 대형 평균 위치로 `agent_set_scripted_destination`을 주기적으로 갱신(사거리 안이면 해제) |
+| 일제 사격(H 자동·J 대기·K 발사) | 가능 | WSE2 `agent_ai_set_can_aim`/`can_fight`로 사격을 막았다 푼다 |
+| 수비 고수(방패벽) | 대체 | 원본 `방패 들기`(PoP·pandol 방패 AI)와 겹친다. 넣지 않거나 pandol 방패 AI 설정과 묶는다 |
+| 투척병 거리 유지 | 가능 | 투척 무기 병사의 목표 위치를 적과 일정 거리로 |
+| 원·사각 대형 보정 | 불가 | Warband 엔진 대형 배치를 바꾸는 연산이 없다. PoP motomataru 대형이 대신 |
+| 공성 무기 사용 중지 | 불가 | Warband 공성 무기 구조가 다르다 |
+| 병사 강조(외곽선·바닥 표시) | 대체 | 외곽선 연산이 없다. 선택 대형 위에 작은 깃발·입자를 띄우는 정도 |
+
+### 4-5. UI·기타
+
+| 기능 | 판정 | Warband 방법 |
+| --- | --- | --- |
+| 설정 화면 | 가능 | 이 저장소의 공통 틀 화면 하나(야영 → 모드 설정 → `전장 지휘`). 값은 세이브 밖 `rtcconfig.json`(OSO `osoconfig.json`과 같은 방식) |
+| 단축키 설정 | 가능 | 설정 화면에서 키 값 선택(키 이름표는 생성기가 만든다) |
+| 단축키 힌트 | 가능 | 전투 중 읽기 전용 화면 한 줄(왼쪽 아래 알림 구역 x 20~360, y 85~190은 피한다) |
+| HUD 끄기 | 실측 | 엔진 HUD를 끄는 연산이 있는지 R0에서 본다 |
+| 정찰·전술 경험치 | 가능 | 자유 카메라 시간·명령 횟수로 전투 뒤 경험치 |
+| 전원 불사·팀 바꾸기(치트) | 넣지 않음 | 영상용 기능이라 목적과 맞지 않는다 |
+| 해전·TOR 보정 | 해당 없음 | — |
+
+판정 집계(40개): 가능 20(카메라 6·제어 2·시간 1·명령 7·UI 4), 실측 12(카메라 4·제어 2·시간 3·명령 2·UI 1), 불가·대체·넣지 않음 7(제어 1·시간 1·명령 4·UI 1), 해당 없음 1.
+
+## 5. 진행 계획
+
+### 5-1. 묶음
+
+| 묶음 | 내용 | 통과 조건 |
+| --- | --- | --- |
+| R0 실측 | 아래 10건을 임시 빌드로 게임에서 본다. 시험 세이브 `p23`(`sg04`), 저장하지 않음 | 각 건의 결과와 채택한 방법을 `docs/rtc/RTC_01_SPIKES.md`에 적는다. R0-1·R0-2·R0-3 결과로 4절 판정을 고친다 |
+| R1 자유 카메라 | 전환 키, 이동·회전·높이, 지형·경계 제한, 플레이어 사망 뒤 자동 전환, 병사 따라가기 | 들판 전투·공성·마을 습격에서 카메라가 땅 밑·경계 밖으로 가지 않고, 끄면 원래 시점 |
+| R2 시간 | 일시정지·감속·빨리 감기, 자유 카메라 자동 감속 | 시간 배율이 전투 결과 화면 뒤에 남지 않는다 |
+| R3 클릭 명령 | 지면 클릭 이동, 대형 선택, 여러 대형 상대 위치, 집중 공격, 일제 사격 | 원본 명령(F1~F3, Backspace 패널)과 PoP 대형 명령이 그대로 동작 |
+| R4 대기열·표시 | Shift 대기열, 깃발 표시, 속도 맞추기 | 대기열이 끝까지 실행되고 표시 소품이 전투 뒤 남지 않는다 |
+| R5 지휘 흐름 | 후방에서 지휘(전투 직전 메뉴), 설정 화면, 단축키 힌트, 경험치 | 설정 기본값은 모두 꺼짐 또는 원본과 같은 동작 |
+| R6 검수 | 전체 시험 묶음, 디자인 규칙(`docs/final/10_design/RULES.md`) 대조, 게임 확인 | `docs/review-checklist.md` 통과 |
+
+### 5-2. R0 실측 목록
+
+| 번호 | 물음 | 볼 것 |
+| --- | --- | --- |
+| R0-1 | 수동 카메라 동안 플레이어 몸이 WASD·마우스에 움직이지 않게 할 수 있나 | 읽기 전용이 아닌 화면을 띄운 상태의 입력, `agent_set_speed_limit 0`, 말 위·걷기 |
+| R0-2 | 비치트 상태에서 `mission_set_time_speed`가 듣나, 0이 가능한가, 1 초과 상한 | 값 0·0.2·1·3 |
+| R0-3 | 마우스 화면 좌표로 지면 위치를 구할 수 있나 | 카메라 위치·회전·화각으로 광선, `cast_ray` 결과와 실제 클릭 위치 차이 |
+| R0-4 | `ti_on_order_issued`로 원본 명령을 알 수 있나, 스크립트 명령이 원본 명령 패널과 섞이나 | F1 이동 뒤 스크립트 `team_give_order` |
+| R0-5 | 표시용 소품 몇 개까지 매 프레임 옮겨도 되나 | 깃발 10·50·100개 FPS |
+| R0-6 | 플레이어가 쓰러진 뒤 카메라·명령 연산이 듣나 | 기절 직후, 전투 끝까지 |
+| R0-7 | 플레이어를 다른 병사로 넘길 길이 WSE2 Lua에 있나 | `luaGuide.html`, 실험 1회 |
+| R0-8 | 키 충돌 | 원본(F1~F12, Backspace, 휠), PoP 대형 키, pandol 전장 미니맵·전투 키, OMCS. 쓸 키 목록 확정 |
+| R0-9 | 넣을 전투 템플릿 | `mission_templates.txt`의 전투 템플릿 목록(들판, 공성 3종, 마을 습격, 은신처, `lead_charge` 등)과 공통 트리거를 덧붙이는 방법(txt 직접 vs WSE2 Lua) |
+| R0-10 | 화면 좌표·글꼴 | 힌트 줄의 위치와 한글 표시 |
+
+### 5-3. 구조 원칙
+
+- 새 빌드 단계 19(`tools/wbmerge/rtc_*.py`, DFES 다음). 레코드는 각 목록 끝에만 더한다(스크립트·화면·빠른 문자열·전역 변수). 세이브에 남는 상태는 최소로 하고, 설정은 `rtcconfig.json`에 둔다. 새 전역 변수가 필요하면 Pendor Tweaks 채움 칸(남은 53)에서 쓴다(`HANDOFF.md` 8절).
+- 전투 템플릿에 트리거를 더해도 세이브에는 영향이 없다(임무 템플릿은 세이브되지 않음). 단 트리거 순서가 원본 트리거의 `ti_*` 처리와 겹치지 않는지 R0-9에서 본다.
+- 기본은 꺼짐. 설정 화면에서 켠다. 꺼져 있으면 원본 전투와 연산이 같도록(프레임 트리거 첫 줄에서 바로 빠져나감) 만든다.
+- 시험: 해석기 시험(`test_rtc.py`)으로 카메라 위치 계산·대기열·설정 읽기를 보고 `runall.sh`에 넣는다. 화면과 전투 동작은 게임에서 본다.
+- OMCS와의 관계: OMCS는 지도 위 군대 지휘라 겹치지 않는다. 다만 전투에 OMCS 군대가 합류했을 때 그 병사들의 팀·대형이 플레이어 명령을 받는지는 R3에서 본다.
+
+### 5-4. 사용자 결정이 필요한 것
+
+1. 병사 조종(빙의): R0-7에서 길이 없으면 '따라가기'까지만 할지, pandol 방식(병종 바꾸기)을 병종 템플릿을 건드리지 않게 다시 쓸지.
+2. 자유 카메라 중 플레이어 몸: 멈춰 두기(위험)와 '쓰러진 뒤에만 자유 카메라' 가운데 기본값.
+3. 휠 대신 쓸 높이 조절 키.
+
+## 6. 출처
+
+- RTS Camera 소스: https://github.com/lzh-mb-mod/RTSCamera (태그 `release-v5.5.5-for-bannerlord-v1.5.7`, `source/RTSCamera/src/`, `source/RTSCamera.CommandSystem/src/`)
+- MissionLibrary: https://github.com/lzh-mb-mod/MissionLibrary
+- 넥서스(열지 못함): https://www.nexusmods.com/mountandblade2bannerlord/mods/355
+- 설치본 문서: `E:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord\Modules\RTSCamera\README.html`, `CHANGELOG.html`, `ModuleData\Languages\std_RTSCamera.xml`, `RTSCamera.CommandSystem\ModuleData\Languages\std_RTSCamera.CommandSystem.xml`
+- Warband 연산: `tools/wbmerge/third_party/wreck/header_operations.py`, `E:\SteamLibrary\steamapps\common\MountBlade Warband\WSE2 SDK\header_operations_addon.py`, `luaGuide.html`
+- pandol 병사 조종 보류 기록: `reports/Mount & Blade Warband PoP pandol 미이식 기능 정리 (가능·불가 판정·적용 계획).md`, `tools/wbmerge/features.json`의 `perform_soldier`

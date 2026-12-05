@@ -63,7 +63,8 @@ class VM:
         self.rev = {}
         for name, code in self.o.items():
             self.rev.setdefault(code, name)
-        for n in ('assign', 'eq', 'ge', 'gt', 'try_begin', 'try_end', 'else_try', 'try_for_range', 'try_for_range_backwards'):
+        for n in ('assign', 'eq', 'ge', 'gt', 'try_begin', 'try_end', 'else_try', 'try_for_range', 'try_for_range_backwards',
+                  'try_for_parties'):
             self.rev[self.o[n]] = n
         names = list(C.QSTR)
         self.q = {k: tagged('qstr', 9000 + j) for j, k in enumerate(names)}
@@ -89,6 +90,7 @@ class VM:
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
         self.labels, self.meshes = {}, {}     # 배치 시험: 겹침 -> (문구 이름, 정렬, 실제 글), 메시 겹침 -> 메시
         self.stacks, self.gold, self.levels, self.xp = [], 0, {}, {}
+        self.parties = {}     # 부대 0(본대) 밖의 부대 -> 스택 목록. 없는 번호는 본대 스택(self.stacks)을 쓴다
         self.classes = {}
         self.stats, self.capacity = {}, 100
         self.dicts = {}
@@ -99,6 +101,9 @@ class VM:
 
     def slot(self, i):
         return self.slots.get(i, 0)
+
+    def party(self, p):
+        return self.parties[p] if p in self.parties else self.stacks
 
     def text_of(self, s):
         """화면에 나올 글: 문구의 {regN}·{sN}을 지금 레지스터 값으로 바꾼다(배치 시험의 글자 폭 계산용)."""
@@ -128,7 +133,7 @@ class VM:
         depth, elses = 0, []
         for k in range(i + 1, len(ops)):
             n = self.rev.get(ops[k][0] & 0x3FFFFFFF)
-            if n in ('try_begin', 'try_for_range', 'try_for_range_backwards'):
+            if n in ('try_begin', 'try_for_range', 'try_for_range_backwards', 'try_for_parties'):
                 depth += 1
             elif n == 'else_try' and depth == 0:
                 elses.append(k)
@@ -155,9 +160,12 @@ class VM:
                         pass
                 i = close + 1
                 continue
-            if n in ('try_for_range', 'try_for_range_backwards'):
+            if n in ('try_for_range', 'try_for_range_backwards', 'try_for_parties'):
                 _, close = self.match(ops, i)
-                xs = range(v(1), v(2)) if n == 'try_for_range' else range(v(2) - 1, v(1) - 1, -1)
+                if n == 'try_for_parties':      # 본대 0과 시험이 만든 부대
+                    xs = [0] + sorted(self.parties)
+                else:
+                    xs = range(v(1), v(2)) if n == 'try_for_range' else range(v(2) - 1, v(1) - 1, -1)
                 for x in xs:
                     self.put(a[0], x, loc)
                     try:
@@ -266,45 +274,45 @@ class VM:
             elif n == 'display_message':
                 self.msgs.append(self.qname.get(a[0], a[0]))
             elif n == 'party_add_members':
-                for st in self.stacks:
+                for st in self.party(v(0)):
                     if st[0] == v(1):
                         st[1] += v(2)
                         break
                 else:
-                    self.stacks.append([v(1), v(2), 0, 0])
+                    self.party(v(0)).append([v(1), v(2), 0, 0])
             elif n == 'party_remove_members':
-                for st in list(self.stacks):
+                for st in list(self.party(v(0))):
                     if st[0] == v(1):
                         healthy = st[1] - st[2]
                         count = v(2)
                         st[2] -= max(0, count - healthy)
                         st[1] -= count
                         if st[1] <= 0:
-                            self.stacks.remove(st)
+                            self.party(v(0)).remove(st)
             elif n == 'party_get_num_companion_stacks':
-                self.put(a[0], len(self.stacks), loc)
+                self.put(a[0], len(self.party(v(1))), loc)
             elif n == 'party_stack_get_troop_id':
-                self.put(a[0], self.stacks[v(2)][0], loc)
+                self.put(a[0], self.party(v(1))[v(2)][0], loc)
             elif n == 'party_stack_get_size':
-                self.put(a[0], self.stacks[v(2)][1], loc)
+                self.put(a[0], self.party(v(1))[v(2)][1], loc)
             elif n == 'party_stack_get_num_wounded':
-                self.put(a[0], self.stacks[v(2)][2], loc)
+                self.put(a[0], self.party(v(1))[v(2)][2], loc)
             elif n == 'party_stack_get_num_upgradeable':
-                self.put(a[0], self.stacks[v(2)][3], loc)
+                self.put(a[0], self.party(v(1))[v(2)][3], loc)
             elif n == 'party_stack_set_num_upgradeable':
-                self.stacks[v(1)][3] = v(2)
+                self.party(v(0))[v(1)][3] = v(2)
             elif n == 'party_stack_get_experience':
-                st = self.stacks[v(2)]
+                st = self.party(v(1))[v(2)]
                 self.put(a[0], st[4] if len(st) > 4 else 0, loc)
             elif n == 'party_add_xp_to_stack':
-                st = self.stacks[v(1)]
+                st = self.party(v(0))[v(1)]
                 if len(st) < 5:
                     st.append(0)
                 st[4] += v(2)
             elif n == 'party_switch_stacks':
-                self.stacks[v(1)], self.stacks[v(2)] = self.stacks[v(2)], self.stacks[v(1)]
+                self.party(v(0))[v(1)], self.party(v(0))[v(2)] = self.party(v(0))[v(2)], self.party(v(0))[v(1)]
             elif n == 'party_wound_members':
-                for st in self.stacks:
+                for st in self.party(v(0)):
                     if st[0] == v(1):
                         st[2] = min(st[1], st[2] + v(2))
             elif n == 'troop_get_class':
@@ -2271,6 +2279,11 @@ def build_tests():
         k = next(i for i, l in enumerate(S) if l.startswith('wse_window_opened '))      # 부대 창에서 다른 창으로 바로 넘어갈 때: 쌍둥이·병과를 되돌린 다음 표시를 지운다
         toks = S[k + 1].split(); off = str(tagged('script', sc.index('pctf_leaf_off')))
         assert off in toks and toks.index(off) < toks.index(str(C.LEAF_VIEW)), '표시를 지우기 전에 pctf_leaf_off'
+        on = str(tagged('script', sc.index('pctf_leaf_on')))
+        assert toks.count(on) == 1 + len(C.PWM_EXCHANGE), '내 부대 보기와 교환 계열 모드에서 쌍둥이를 켠다'
+        for m in C.PWM_EXCHANGE:
+            want = [str(load_opcodes()['eq']), '2', str(C.local(1)), str(m)]      # eq <모드 l1> m
+            assert any(toks[j:j + 4] == want for j in range(len(toks))), m
         k = next(i for i, l in enumerate(S) if l.startswith('game_get_troop_wage '))
         assert S[k + 1].split()[1:4] == [str(load_opcodes()['store_script_param_1']), '1', str(C.local(0))], '인수 읽기가 맨 앞'
         k = next(i for i, l in enumerate(S) if l.startswith('game_get_total_wage '))
@@ -2485,6 +2498,23 @@ def link_tests():
     vm.run('pctf_leaf_on', 0)
     assert [st[:3] for st in vm.stacks] == [[7, 1, 0], [LEAF + 20, 9, 2], [POOL + 0, 5, 0]], vm.stacks
     assert vm.stacks[1][4] == 900, '합쳐진 스택의 경험치 유지'
+    # 교환 창(2026-12-05 FIX_NOTE_9): 쌍둥이·연결 병종이 상대 부대로 넘어가도 되돌릴 때 모든 부대를 훑어 원래 병종으로
+    vm.stacks = [[7, 1, 0, 0, 0], [LEAF + 20, 4, 0, 0, 30]]
+    vm.parties = {5: [[LEAF + 20, 3, 1, 0, 50], [7, 2, 0, 0, 0], [LEAF + C.POOL + 1, 2, 0, 1, 0]], 6: [[UPF + 0, 2, 0, 0, 0]]}
+    vm.slots[C.LEAF_VIEW] = C.LEAF_ON_VIEW
+    vm.run('pctf_leaf_off', 0)
+    assert vm.parties[5][0][0] == LEAF + 20 and vm.parties[6][0][0] == UPF + 0, '내 부대 보기 뒤에는 본대만 되돌린다'
+    assert [st[0] for st in vm.stacks] == [7, POOL + 20]
+    vm.stacks = [[7, 1, 0, 0, 0], [LEAF + 20, 4, 0, 0, 30]]
+    vm.slots[C.LEAF_VIEW] = C.LEAF_ON_EXCHANGE
+    vm.run('pctf_leaf_off', 0)
+    assert vm.slot(C.LEAF_VIEW) == 0, '한 번 훑으면 표시를 지운다'
+    assert [st[0] for st in vm.stacks] == [7, POOL + 20], vm.stacks
+    assert [st[:3] for st in vm.parties[5]] == [[POOL + 20, 3, 1], [7, 2, 0], [POOL + 1, 2, 0]], vm.parties[5]
+    assert vm.parties[5][0][4] == 50 and vm.parties[5][2][3] == 1, '상대 부대 스택의 경험치·승급 가능 수 유지'
+    assert [st[:2] for st in vm.parties[6]] == [[POOL + 1, 2]], '상대 부대의 연결 병종도 실제 병종으로'
+    vm.parties = {}
+    vm.slots[C.CLS_BASE + 20] = vm.slots[C.CLS_BASE + 0] = 0
     # 승급 비용: 병종별 값이 있으면 그 값
     vm.levels[POOL + 0] = 7
     vm.run('pctf_u_cost', 0); assert vm.regs[0] == 20

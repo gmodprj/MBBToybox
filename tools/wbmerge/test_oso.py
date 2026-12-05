@@ -27,13 +27,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
 import oso_patch as O  # noqa: E402
+import oso_orders as OD  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
-CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt'}
+CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt',
+           'factions.txt'}     # 개인 기사단 세력 이름(oso_orders.order_names, 2026-12-05)
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
 ORDERS = [
@@ -111,7 +113,7 @@ class VM:
         self.reset()
 
     def reset(self):
-        self.vars, self.regs, self.strs = {}, {}, {}
+        self.vars, self.regs, self.strs = {}, {}, {}; self.fnames = {}
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None; self.fpm = 1000
         self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovmesh = {}; self.ovflag = {}; self.ovcol = {}; self.ovalpha = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
@@ -551,6 +553,8 @@ class VM:
                 self.ovsize[v(0)] = (self.posreg[(v(1), 'x')] * 1000 // self.fpm, self.posreg[(v(1), 'y')] * 1000 // self.fpm)
             elif n == 'set_fixed_point_multiplier':
                 self.fpm = v(0)
+            elif n == 'faction_set_name':      # 개인 기사단 기본 이름(2026-12-05)
+                self.fnames[self.ix(v(0))] = self.text(a[1]) if a[1] >> TAG_SHIFT == 22 else self.strs.get(v(1), '')
             elif n == 'overlay_set_alpha':      # 판의 불투명도(DSN-29: 확인 패널이 뜨면 하단 바 띠를 0으로 숨긴다)
                 self.ovalpha[v(0)] = v(1)
             elif n in ('set_background_mesh', 'store_encountered_party', 'check_quest_active'):
@@ -572,7 +576,8 @@ def blocks(d):
 
 
 HOOKS = {('scripts', 'uis_balance', 1), ('scripts', 'uis_pay', 1), ('menus', 'menu_stronghold', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1),
-         ('presentations', 'prsnt_mod_options', 1), ('presentations', 'prsnt_mod_options', 3), ('menus', 'menu_upgrade_screen', 1)}      # OSO_19 장비 화면 복귀
+         ('presentations', 'prsnt_mod_options', 1), ('presentations', 'prsnt_mod_options', 3), ('menus', 'menu_upgrade_screen', 1),      # OSO_19 장비 화면 복귀
+         ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1)}      # 장비 개선 상점의 사용 가능 판정 거르기 뺌(2026-12-05)
 
 
 def n_simple(d):
@@ -600,6 +605,11 @@ def identity_tests(src, out):
             p_ = next(j for j in range(len(B[k]) - 3) if names[j:j + 4] == ['try_begin', 'eq', 'call_script', 'else_try_begin'] and B[k][j + 1][1][0] >> TAG_SHIFT == 2)
             q_ = p_ + 4 + 4
             check(names[q_] == 'end_try' and B[k][:p_] + B[k][p_ + 4:q_] + B[k][q_ + 1:] == A[k], f'{k}: 원본 연산이 그대로 있지 않다')
+        elif k == ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1):     # 연산 2개(troop_can_use_item 호출, eq reg0 1)만 빠지고 나머지 그대로
+            NS = load_names(src)['script']
+            cut = [j for j in range(len(A[k]) - 1) if A[k][:j] + A[k][j + 2:] == B[k] and REV[A[k][j][0] & 0x3FFFFFFF] == 'call_script'
+                   and NS[A[k][j][1][0] & 0xFFFFFFFF] == 'troop_can_use_item' and REV[A[k][j + 1][0] & 0x3FFFFFFF] == 'eq']
+            check(len(cut) == 1, f'{k}: 사용 가능 판정 2개만 빠져야 한다 {cut}')
         elif k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 4개, 나머지는 원본 그대로
             check(B[k][:2] == A[k][:2] and B[k][6:] == A[k][2:] and len(B[k]) == len(A[k]) + 4, f'{k}: 원본 연산이 그대로 있지 않다')
         else:
@@ -621,7 +631,11 @@ def identity_tests(src, out):
     check(NB['var'].index('oso_version') == O.BASE_DEFAULT, f'oso_version 번호 {NB["var"].index("oso_version")} != base')
     check(NB['trp'][:len(NA['trp'])] == NA['trp'] and NB['trp'][len(NA['trp']):] == O.STORES, '병종 목록이 끝에만 보관 병종이 늘지 않았다')
     TA, TB = read_lines(os.path.join(src, 'troops.txt')), read_lines(os.path.join(out, 'troops.txt'))
-    check(TB[2:len(TA) - 1] == TA[2:len(TA) - 1], '기존 병종 레코드가 바뀌었다')
+    names_only = lambda L: [' '.join(x.split(' ')[:1] + x.split(' ')[3:]) if x.split(' ')[0] in OD.NAME_CSV['troops.csv'][0::2] else x for x in L]  # noqa: E731
+    check(names_only(TB[2:len(TA) - 1]) == names_only(TA[2:len(TA) - 1]), '기존 병종 레코드가 바뀌었다(개인 기사단 이름 칸 밖)')
+    FA, FB = (open(os.path.join(x, 'factions.txt'), 'rb').read().split() for x in (src, out))     # 바이트로(latin-1 글자 0xA0은 str.split의 공백)
+    fk = FA.index(OD.ORDER_FAC.encode()) + 1
+    check(len(FA) == len(FB) and [x for j, x in enumerate(FA) if j != fk] == [x for j, x in enumerate(FB) if j != fk], 'factions.txt: 개인 기사단 이름 밖이 바뀌었다')
     MA = read_lines(os.path.join(src, 'menus.txt')); MB = read_lines(os.path.join(out, 'menus.txt'))
     PA, PB = read_lines(os.path.join(src, 'party_templates.txt')), read_lines(os.path.join(out, 'party_templates.txt'))
     check(NB['pt'] == NA['pt'] + [O.OP_PT] and PB[2:2 + len(NA['pt'])] == PA[2:2 + len(NA['pt'])], '파티 틀이 끝에 하나만 늘지 않았다')

@@ -143,6 +143,9 @@
 | 2026-12-05 | 게임 창을 캡처하면 가끔 검은 그림이 저장된다(화면을 연 직후, 125장 가운데 2장) | 화면 전환 중에 찍힌 것으로 본다(미확인) | 찍은 뒤 파일 크기나 모아보기로 확인하고 검은 것은 다시 찍는다 |
 | 2026-12-05 | PoP의 새 게임은 시작 선택지 메뉴를 차례로 거친다. pandol 이식의 시작 주둔군 안내 메뉴(`menu_start_game_open_ammo_decrease_or_not`)도 그 사이에 뜨며, `돌아가기`로 나오면 세이브 칸이 만들어지지 않는다 | — | 새 게임 흐름의 문구 확인은 세이브를 만들지 않고 할 수 있다 |
 | 2026-12-05 | PoP 원본 화면 `prsnt_set_vassal_title`(봉신 칭호 설정)의 이벤트 트리거는 입력칸 2개와 버튼 2개를 전역 변수에 담은 첫 오버레이 번호 + 만든 순서로 가린다. 원본 문구 레코드에 `qstr_Close`(`닫기`)·`qstr_Done`(`완료`)·`qstr_Back.`(`뒤로.`)가 있다 | — | 원본 화면에 버튼을 더할 때 새 문구 레코드 없이 이 레코드를 쓸 수 있다 |
+| 2026-12-05 | PoP 원본 `troop_can_use_item`의 무기·방어구 종류 검사가 `eq` 여러 개로 이어져(AND) 늘 거짓이라 비교값이 0이 된다. 장비 개선 상점(`prepare_dummy_and_wardrobe_for_upgrade`)에서 요구 힘 1 이상인 무기·방어구가 모두 빠지고, 방패는 병종의 방패 숙련(개인 기사단 기사 2, 하사관 1)으로 걸러진다 | 원본 스크립트 결함 | OSO 단계가 그 상점의 사용 가능 판정 거르기를 뺀다(`oso_orders.wardrobe_fix`). 남는 조건: 종류, 아이템 슬롯 65(맞춤 병종용), 성별, 가격대 |
+| 2026-12-05 | 보급 마차(`itm_baggage_train`)는 값 0이고 음식 표식(0x80000)이 있다. 원본은 작전실 관리인이 500 디나르(14일에 한 번), 선술집 주인이 전리품 2개로 준다. 게임 정보창(`show_item_details`)의 구매가는 엔진이 아이템 값 x 넷째 인수(%)로 계산해 값 0이면 무엇을 넘겨도 0이다(게임 내 확인) | — | 전체 상점은 값 0 아이템을 빼되 보급 마차만 500 디나르 고정 값으로 판다(`uis_patch.SPECIAL_PRICE`). `item_kinds1.txt`의 값도 500으로 쓰고 정보창 계수를 100으로 둔다. 상인 판매 표식(0x10000)이 없고 무역품이 아니어서 판매 계수가 100 미만이라 되팔기 이득은 없다(Pendor Tweaks 판매 배율을 올리면 예외) |
+| 2026-12-05 | 번역 키(`languages` csv)가 있는 세력·병종은 실행 중에 이름을 바꿔도 화면에 번역 이름이 나온다(2026-11-25 병종 기록과 같은 동작으로 판단). 세력 이름은 세이브에 저장된다: `sg04.sav`에 `New Order!`가 있고, 키를 뺀 뒤 그 세이브를 불러오면 영어 이름이 보였다. 일반 병종 이름(`New Order Knight` 등)은 세이브에서 찾지 못했다(병종 이름 변경이 저장되는지는 미확인). 원본 PoP도 작전실에서 기사단을 세운 뒤 `players_order_name_set`이 0이면 이름 짓기(`menu_auto_name_order`, `prsnt_name_order`)로 보낸다 | 번역 키 삭제의 부작용 | 개인 기사단 이름 바꾸기는 `fac_player_knights`·`trp_player_knight(_save)`·`trp_player_sergeant(_save)`의 키를 en·ko csv에서 빼고 같은 한국어를 txt 이름에 쓴다. `game_start`·`wse_savegame_loaded` 끝에서 `players_order_name_set`이 0이면 세력 이름을 `신 기사단!`으로 맞춘다(변수는 그대로, `oso_orders.DEFAULT_NAME_OPS`). 게임 내 확인 |
 | 2026-12-05 | 게임의 한국어 옵션 이름은 `전투 규모`다(게임 폴더 `languages\ko\ui.csv`의 `ui_battle_size`) | — | 화면 문구에서 게임 옵션을 가리킬 때 이 이름을 쓴다 |
 
 - 지도에서 도시 위에 마우스를 올리면 도시 이름·총원과 **수비대 병종별 인원** 정보창이 나온다(2026-11-28, 시작 주둔군 확인에 씀).
@@ -193,6 +196,9 @@
 - `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md` — Nov 24, 2026 (pandol 전용 기능 62개 분류, 24개 이식·설치(기본 꺼짐, 설정 화면). C·P는 병종 슬롯 16개와 부대 슬롯 2개를 서로 다른 뜻으로 사용, 엔진 콜백 `game_get_party_speed_multiplier`는 Complete에 없었음)
 - `reports/Mount & Blade Warband PoP PCTF 불사조 군단 트리 정리 (설계서 호환성·장비·능력치).md` — Nov 27, 2026 (설계서 → 공용 파일 `불사조 군단` 35병종, `tools/pctf/tree_cfg.py` 명세 컴파일·검사, 게임 안 불러오기 검증)
 - `reports/Mount & Blade Warband PoP PCTF 불사조 군단 12트리 정리 (설계서 호환성·장비 등급·모집비).md` — Nov 27, 2026 (12개 독립 트리 84병종, 공용 파일 자리 4, PoP 모집 공식 `((레벨+5)^2+40)/5`·말 탄 병종 2배)
+- `reports/Mount & Blade Warband PoP PCTF Phase 1 Core 정리 (Pool·저장·검증).md` — PCTF Pool·저장·검증 구현 기록
+- `reports/Mount & Blade Warband PoP pandol 미이식 기능 정리 (가능·불가 판정·적용 계획).md` — pandol 기능 가운데 옮기지 않은 것의 판정(기절 후 병사 조종 보류 포함)
+- `reports/Mount & Blade Warband PoP 아이템 접두사 정리 (상태·강화·가격 배율).md`와 `... 상점 강화 단계 누락 장비 목록.csv` — 접두사 표와 상점 강화 누락 목록
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·다시 만들기와 설치·시험·세이브와 백업·결정·남은 일). 2026-12-03까지의 단계별 기록은 `docs/archive/HANDOFF_2026-12-03.md`
 - `docs/FEATURES.md` — 자체 모드 9개의 기능 정의, `docs/final/COMPLETION.md` — 2026-12-05 최종 검수 완료 보고

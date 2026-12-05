@@ -24,6 +24,7 @@
 """
 import argparse
 import json
+import re
 import os
 import shutil
 import sys
@@ -48,6 +49,9 @@ LOCK_HORSE, LOCK_FOOD, LOCK_ARMS = 1, 2, 3      # 3(P17 무기고) = 무기·방
 ARMS_TYPES = (2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18)
 MUL_LIMIT = 2000000000                     # 합계(단가 x 수량)의 한계(32비트 정수 범위 안. 수정 지시서 5 UIS-C03)
 ITP_FOOD = 0x80000
+# 값 0이지만 파는 아이템과 그 고정 값(거래 계수 없이, 진입 할인만): 보급 마차 = 원본 작전실 관리인 가격(dlga_pop2_war_room_menu:steward_menu2, 500 디나르).
+# 보급 마차는 음식 표식이 있어 보급창고(식량 고정)에도 나온다
+SPECIAL_PRICE = {'itm_baggage_train': 500}
 OV = dict(cat=210, uniq=211, box=212, find=213, clear=214, close=215, prev=220, next=221, buy=222, qtybox=223,
           sum=224, after=225, free=226, bigicon=227, imodbox=338)
 OVC, MSH, ITM = 230, 230 + PER, 230 + 2 * PER     # 칸 버튼·아이콘 오버레이, 칸 아이템(각 PER개)
@@ -158,6 +162,24 @@ def zero_value_items(d):
     return out
 
 
+def special_values(d, special):
+    """고정 값 아이템(SPECIAL_PRICE, 원래 값 0)의 item_kinds1.txt 값을 고정 값으로 바꾼다. 줄의 다른 부분과 공백은 그대로 둔다."""
+    p = os.path.join(d, 'item_kinds1.txt'); L = read_lines(p); i = 0; done = set()
+    for n, ln in enumerate(L):
+        t = ln.split()
+        if t and t[0].startswith('itm_'):
+            if i in special:
+                parts = re.split(r'(\s+)', ln); w = [k for k, x in enumerate(parts) if x and not x.isspace()]
+                k = w[6 + 2 * int(t[3])]
+                if parts[k] != '0':
+                    raise PortError(f'{t[0]} 값이 0이 아니다: {parts[k]}')
+                parts[k] = str(special[i]); L[n] = ''.join(parts); done.add(i)
+            i += 1
+    if done != set(special):
+        raise PortError(f'고정 값 아이템을 찾지 못함: {sorted(set(special) - done)}')
+    write_lines(p, L)
+
+
 def excluded_ranges(item_names, no_mesh=()):
     """목록에서 뺄 아이템 구간 [시작, 끝): 0번(itm_no_item), 튜토리얼·연습용(PCTF와 같은 기준), no_mesh로 받은 번호(모델 없는 아이템·값 0 아이템)."""
     out = []
@@ -263,7 +285,12 @@ def build(src, out):
                        ('script', 'game_get_item_buy_price_factor')):
         if name not in N[kind]:
             raise PortError(f'입력에 {name}이 없다')
-    n_items = len(N['itm']); excl = excluded_ranges(N['itm'], no_mesh_items(out) | zero_value_items(out))
+    # 보급 마차는 값 0이어도 판다(2026-12-05 사용자 보고: 보급창고에서 사라짐. 11-28 값 0 제외의 회귀). 값은 원본 작전실 관리인 가격(SPECIAL_PRICE)
+    special = {N['itm'].index(k): v for k, v in SPECIAL_PRICE.items() if k in N['itm']}
+    n_items = len(N['itm']); excl = excluded_ranges(N['itm'], no_mesh_items(out) | (zero_value_items(out) - set(special)))
+    # 게임 정보창(show_item_details)의 구매가는 엔진이 '아이템 값 x 계수'로 계산해 값 0이면 0으로 보인다(2026-12-05 게임 내 확인).
+    # 고정 값 아이템은 item_kinds1.txt의 값을 그 값으로 쓰고 정보창 계수를 100으로 둔다. 상인 판매 표식이 없고 판매 계수는 100 미만이라 되팔기 이득은 없다
+    special_values(out, special)
     bad = [t for _, t in TEXTS + [('', ENTRY_TEXT)] if not font_ok(t)]
     if bad:
         raise PortError(f'글꼴에 없는 문자: {bad}')
@@ -306,6 +333,7 @@ def build(src, out):
     price += ['assign :l1 g_encountered_party', s('assign', 'g_encountered_party', TEMP_PARTY),
               'call_script game_get_item_buy_price_factor :l0', 'assign :l2 reg0', 'assign g_encountered_party :l1',
               'store_item_value :l3 :l0', 'val_mul :l3 :l4', 'val_div :l3 100', 'val_mul :l3 :l2', 'val_div :l3 100',
+              *[x for i, v in special.items() for x in ('try_begin', f'eq :l0 {i}', f'assign :l3 {v}', 'assign :l2 100', 'end_try')],     # 고정 값(거래 계수 없음, 정보창 계수 100)
               'val_max :l3 1', slot_get(':l6', 'disc'), 'try_begin', 'gt :l6 0', 'store_sub :l6 100 :l6', 'val_max :l6 0',
               'val_mul :l3 :l6', 'val_div :l3 100', 'val_max :l3 1', 'end_try', 'assign reg0 :l3', 'assign reg1 :l2']
     # 합계 = 단가 x 수량이 32비트를 넘지 않게, 곱하기 전에 단가가 MUL_LIMIT / 수량보다 크면 부족으로 끝낸다. 합계가 0 이하여도 부족(수정 지시서 5 UIS-C03).

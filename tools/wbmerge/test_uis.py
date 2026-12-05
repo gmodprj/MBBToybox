@@ -31,7 +31,7 @@ from wbfmt import read_lines, write_lines, load_names, parse_block, TAG_SHIFT, I
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'tweaks_build')
-CHANGED = ('menus.txt', 'scripts.txt', 'presentations.txt', 'quick_strings.txt')
+CHANGED = ('menus.txt', 'scripts.txt', 'presentations.txt', 'quick_strings.txt', 'item_kinds1.txt')
 FACTOR = 130
 fails = []
 
@@ -313,10 +313,16 @@ def main():
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-300:])
 
         print('3. 해석기')
-        items = items_of(out); nm = U.no_mesh_items(out); zv = U.zero_value_items(out); excl = U.excluded_ranges(No['itm'], nm | zv)
-        check(zv == {i for i, it in enumerate(items) if it[3] == 0} and 121 in zv and No['itm'][121] == 'itm_baggage_train', '값 0 아이템(보급 마차 포함)')
-        check(sum(b - a for a, b in excl) == len({0} | nm | zv | {i for i, n in enumerate(No['itm']) if 'tutorial' in n or 'practice' in n}), '제외 구간')
+        items = items_of(out); nm = U.no_mesh_items(out); zv = U.zero_value_items(src); BT = No['itm'].index('itm_baggage_train'); excl = U.excluded_ranges(No['itm'], nm | (zv - {BT}))
+        items_src = items_of(src)
+        check(zv == {i for i, it in enumerate(items_src) if it[3] == 0} and 121 in zv and No['itm'][121] == 'itm_baggage_train', '값 0 아이템(보급 마차 포함)')
+        check(sum(b - a for a, b in excl) == len({0} | nm | (zv - {BT}) | {i for i, n in enumerate(No['itm']) if 'tutorial' in n or 'practice' in n}), '제외 구간')
         print(f'  모델 없는 아이템 {len(nm)}개, 값 0 아이템 {len(zv)}개 제외')
+        ka, kb = read_lines(os.path.join(src, 'item_kinds1.txt')), read_lines(os.path.join(out, 'item_kinds1.txt'))
+        kd = [i for i, (x, y) in enumerate(zip(ka, kb)) if x != y]
+        check(len(ka) == len(kb) and len(kd) == 1 and kb[kd[0]].split()[0] == 'itm_baggage_train' and items[BT][3] == 500
+              and [x for j, x in enumerate(ka[kd[0]].split()) if j != 10] == [x for j, x in enumerate(kb[kd[0]].split()) if j != 10],
+              'item_kinds1.txt: 보급 마차 값만 0 → 500(정보창 구매가)')
         vm = VM(out, items); T = vm.T; P = vm.P
         slot = lambda k: vm.slots.get((T, U.SLOT[k]), 0)
         setslot = lambda k, x: vm.slots.__setitem__((T, U.SLOT[k]), x)
@@ -516,7 +522,10 @@ def main():
                 setslot('lock', lock); setslot('cat', cat); vm.run('uis_count')
                 check(vm.regs[0] == len(want), f'고정 {lock} 분류 {cat}: {vm.regs[0]} != {len(want)}')
         check(len(food) > 0 and all(items[i][0] == 11 for i in food), f'식량 {len(food)}개(무역품 중 음식)')
-        check(not any(items[i][3] == 0 for c in range(len(U.CATS)) for i in want_of(c, 0, '')), '어느 분류에도 값 0 아이템 없음')
+        check(not any(items[i][3] == 0 and i != BT for c in range(len(U.CATS)) for i in want_of(c, 0, '')), '어느 분류에도 값 0 아이템 없음(보급 마차만 예외)')
+        check(BT in food, '보급 마차가 보급창고(식량)에 나옴(2026-12-05 회귀)')
+        setslot('disc', 0); vm.run('uis_price', BT, 0); check(vm.regs[0] == U.SPECIAL_PRICE['itm_baggage_train'] and vm.regs[1] == 100, f'보급 마차 값 {vm.regs[0]}, 정보창 계수 {vm.regs[1]}')
+        setslot('disc', 10); vm.run('uis_price', BT, 0); check(vm.regs[0] == 450, f'보급 마차 할인 10% {vm.regs[0]}'); setslot('disc', 0)
         print(f'  식량 {len(food)}개')
         setslot('lock', U.LOCK_FOOD); setslot('cat', 0); setslot('page', 0); setslot('sel', 0); setslot('res', 0); cells, icons = draw()
         check(icons == food[:U.PER], '식량 고정 화면 칸')
