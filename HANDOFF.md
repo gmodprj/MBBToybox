@@ -10,7 +10,7 @@
 | --- | --- |
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나. `Modules\pandol`은 참고 원본 |
-| 현재 설치본 | `build\fin6a\module`(2026-12-05 최종 검수 빌드). 앞 설치본 `build\ps3\module`(2026-12-03)에서 14개 파일(`conversation`·`menus`·`presentations`·`quick_strings`·`scripts`·`simple_triggers`·`troops`·`variables`.txt와 `languages\en`·`ko`의 `dialogs.csv`·`game_menus.csv`·`quick_strings.csv`)이 바뀌었다. `module.ini`와 `Resource\`는 `ps3` 때 그대로다. 그 전 이력은 보관 문서 1절 |
+| 현재 설치본 | `build\fin7\module`(2026-12-05 최종 검수 빌드). 검수 전 설치본 `build\ps3\module`(2026-12-03)에서 14개 파일(`conversation`·`menus`·`presentations`·`quick_strings`·`scripts`·`simple_triggers`·`troops`·`variables`.txt와 `languages\en`·`ko`의 `dialogs.csv`·`game_menus.csv`·`quick_strings.csv`)이 바뀌었다. `module.ini`와 `Resource\`는 `ps3` 때 그대로다. 그 전 이력은 보관 문서 1절 |
 | 구성 | PoP 3.9.5 + PoP Optimized Textures 3.5 + Al-Aziz 1.5 + Immersive Pendor 0.45b(우선) ⊕ Pendor Enhanced 1.0 + 위키 트윅 11개 + 후처리 FIX-1·2 + pandol 한글화·아이템 오버레이 + 아래 자체 모드 |
 | 규모(설치본 기준) | 병종 3,242, 아이템 2,835, 전역 변수 2,716, 빠른 문자열 6,826, 스크립트 1,328, 화면 133, 메뉴 398 |
 | 게임 언어 | `ko`(`%APPDATA%\Mount&Blade Warband WSE2\language.txt`). 본체 `languages\ko`와 모듈 `languages\ko`(빌드 13단계가 `en`을 복사)를 쓴다. 런처 문구는 글꼴 때문에 영어로 둠 |
@@ -35,23 +35,23 @@
 ## 2. 다시 만들기와 설치
 
 1. 전체 빌드(1~18단계): PowerShell에서 `pwsh -File tools\build_complete.ps1 -Dst build\<폴더>`. Git Bash에서 돌리면 GNU tar가 잡혀 1단계에서 실패한다. `download\`의 입력 압축과 `build\pandol_overlay`(약 1.16GB, 이 PC에만 있음)가 있어야 한다. 단계 구성과 스위치는 `tools/wbmerge/README.md`. `-NoOverlay`·`-NoTweaks`는 지금 세이브와 함께 쓸 수 없고 시작할 때 오류로 멈춘다.
-2. 8b~18단계만 다시 만들기(보통의 작업): `py -I -X utf8 tools\wbmerge\chain.py "<Windows 절대 경로의 새 폴더>" --compare "<설치본>\module"`(약 80초). 입력은 `build\txt`다. 출력은 `<폴더>\module`과 단계 폴더(`09_pctf`, `10_features`, `11_tweaks`, `12_uis`, `base14`~`base17`, `16_oso`, `18_dfes` 등)이고, 끝에 기준 빌드와 다른 파일을 알린다.
+2. 8b~18단계만 다시 만들기(보통의 작업): `py -I -X utf8 tools\wbmerge\chain.py "<Windows 절대 경로의 새 폴더>" --compare "<설치본>\module"`(약 80초). 입력은 `build\txt`다. 출력은 `<폴더>\module`과 단계 폴더(`09_pctf`, `10_features`, `11_tweaks`, `12_uis`, `base14`~`base17`, `16_oso`, `16b_oso_meshes`, `18_dfes` 등)이고, 끝에 기준 빌드와 다른 파일을 알린다.
 3. 설치(게임이 꺼져 있을 때, 사용자 확인 뒤): `pwsh -File tools\install_plan.ps1 -Build "<빌드의 절대 경로>"`로 게임 모듈 폴더와 해시가 다른 파일을 나열한다(읽기 전용. 상대 경로를 주면 경로가 어긋나 모든 파일이 새 파일로 나온다) → `pwsh -File tools\install_apply.ps1 -Build "<빌드의 절대 경로>" -Backup "<저장소>\backup\<작업>_<날짜>"`가 그 파일의 지금 판을 백업하고 복사한 뒤 해시를 확인한다 → 설치 계획을 다시 돌려 차이 0 확인. `languages\en`과 `languages\ko`는 같은 내용이라 함께 복사한다.
-4. **체인 출력의 `module.ini`는 설치하지 않는다.** 설치본에만 있는 `load_mod_resource = oso_ui` 줄이 빠진다(체인에 `oso_meshes.py` 단계가 없다). `oso_ui.brf`는 `build\ps2\res\Resource\oso_ui.brf`에 있고 게임 폴더의 것과 같다. 새 리소스 줄이 생기면 그 줄만 설치본 `module.ini`에 더한다.
+4. **체인 출력의 `module.ini`는 설치하지 않는다.** 설치 스크립트는 체인 출력 `module` 폴더의 파일만 견주고 `module.ini`는 건너뛴다. 체인에는 `oso_meshes.py` 단계(16b)가 있어 체인 출력의 `module.ini`에도 `load_mod_resource = oso_ui` 줄이 있지만, `ic_ui`·`ic_od` 줄의 자리가 설치본과 다르다(줄의 집합은 같다. 2026-12-05 `build\fin7`로 대조). `oso_ui.brf`는 `<빌드>\16b_oso_meshes\Resource\oso_ui.brf`에 생기고 게임 폴더의 것, `build\ps2\res`의 것과 해시가 같다. 체인 출력의 `module` 폴더에는 `Resource\`가 없으므로 리소스 파일과 새 리소스 줄은 설치 스크립트가 옮기지 않는다. 새 리소스 줄이 생기면 그 줄만 설치본 `module.ini`에 더하고 파일은 따로 복사한다.
 5. 오버레이(8단계)는 PCTF·pandol 기능 미적용 상태가 기준이다. 9단계 뒤가 바꾸는 파일은 Complete에서 직접 고치지 말고 생성기를 고쳐 다시 빌드한다. 오버레이를 다시 저장하는 절차는 보관 문서 2절 4항.
 
 ## 3. 시험
 
-| 시험 | 명령 | 기준(2026-12-05, `build\fin6a`) |
+| 시험 | 명령 | 기준(2026-12-05, `build\fin7`) |
 | --- | --- | --- |
 | 전체 묶음 | `bash tools/wbmerge/runall.sh <빌드>/logs <빌드>` | 54건 통과(16~22분). 요약 `<빌드>\logs\summary.txt` |
-| pandol 이식 | `py -I -X utf8 tools/wbmerge/test_port_features.py "<빌드>\09_pctf"` | `build\fin6` 입력으로 통과(약 5분). `fin6` → `fin6a`는 이 단계와 무관한 화면 세 줄만 달라 다시 돌리지 않았다 |
+| pandol 이식 | `py -I -X utf8 tools/wbmerge/test_port_features.py "<빌드>\09_pctf"` | `build\fin6` 입력으로 통과(약 5분). `fin6` → `fin6a` → `fin7`은 이 단계와 무관한 화면 다섯 개만 달라 다시 돌리지 않았다 |
 | 빌드 도구 | `py -I -X utf8 tools/wbmerge/test_build_tools.py` | 통과 |
 | 묶음 밖 4건 | `test_identity`·`test_semantic`·`test_port_items`·`test_port_resources` | 체인 출력이 아닌 1~8단계 입력이 있어야 돈다. 최종 검수에서는 돌리지 않았다 |
 
 - 시험이 도는 동안 소스를 고치거나 브랜치를 바꾸지 않는다(묶음이 단계마다 생성기를 새로 불러온다).
 - 전체 묶음을 두 벌 겹쳐 돌리지 않는다(같은 임시 폴더와 `summary.txt`를 써서 거짓 실패가 난다). 백그라운드 실행이 중단으로 표시돼도 시험 프로세스는 남으므로, 다시 돌리기 전에 명령줄에 빌드 폴더 이름이 든 `bash`·`timeout`·`py`·`python` 프로세스가 없는지 본다.
-- 인자 없이 돌리는 시험의 기본 입력은 `build\fin6a`의 단계 폴더다. 새 최종 빌드를 만들면 그 이름으로 바꾼다.
+- 인자 없이 돌리는 시험의 기본 입력은 `build\fin7`의 단계 폴더다. 새 최종 빌드를 만들면 그 이름으로 바꾼다.
 - 변이 시험(OMCS 성장·부대 묶음, DFES)의 '같은 결과 변이' 목록은 (스크립트, 연산 글자, 몇 번째)로 적는다. DFES 변이 가운데 못 잡은 것은 종료 코드에 들어가지 않는다(`docs/dfes/`의 시험 문서).
 - 시험은 화면을 해석기로 그려 요소의 상자를 구한다. 글자 폭은 추정이라 화면 배치를 바꾸면 게임에서 다시 본다.
 
@@ -62,7 +62,7 @@
 | 세이브 폴더 | `문서\Mount&Blade Warband WSE2\Prophesy of Pendor Complete\Savegames`. 2026-12-05 기준 파일은 `sg02.sav`(사용자 것), `sg04.sav`(`p23`), `last_savegame_backup.sav` |
 | 시험 세이브 | `p23`(`sg04.sav`) 하나만 쓴다. 불러오기만 하고 저장하지 않는다. `sg00`~`sg02`는 사용자 것이라 불러오지도 덮어쓰지도 않는다. 빈 칸을 시험 세이브로 채우지 않는다 |
 | WSE 문서 폴더 | `문서\Mount&Blade Warband WSE2\WSE\Prophesy of Pendor Complete`. 공용 설정·파일(`osoconfig.json`, `ososetindex.json`과 `ososet<n>.json`(병종 세트), PCTF 공용 파일, 프리셋 파일)이 있다. 랜섬웨어 방지 때문에 에이전트의 스크립트는 이 폴더와 세이브 폴더에 쓰지 못한다(게임은 쓴다) |
-| 최종 검수 백업 | `backup\final_2026-12-05\module`(`ps3` 때의 14개)과 `backup\final_2026-12-05_2\module`(`fin5` 때의 2개: `presentations.txt`·`quick_strings.txt`). 각 폴더의 `manifest.json`에 파일별 해시가 있다. 검수 전(`ps3`)으로 되돌리려면 앞 폴더의 14개를, 수정 7 전(`fin5`)으로 되돌리려면 뒤 폴더의 2개를 게임 모듈 폴더에 되돌려 복사한다 |
+| 최종 검수 백업 | `backup\final_2026-12-05\module`(`ps3` 때의 14개), `backup\final_2026-12-05_2\module`(`fin5` 때의 2개: `presentations.txt`·`quick_strings.txt`), `backup\final_2026-12-05_3\module`(`fin6a` 때의 1개: `presentations.txt`). 각 폴더의 `manifest.json`에 파일별 해시가 있다. 검수 전(`ps3`)으로 되돌리려면 첫 폴더의 14개를, 수정 7 전(`fin5`)으로 되돌리려면 둘째 폴더의 2개를, 수정 8 전(`fin6a`)으로 되돌리려면 셋째 폴더의 1개를 게임 모듈 폴더에 되돌려 복사한다 |
 | 세이브 호환 | 기존 레코드의 순서·번호는 고정, 새 레코드는 목록 끝에만. `ps3` 이후에 저장한 세이브는 `pk2` 이전 빌드로 되돌릴 수 없다(순찰대 기록이 `trp_oso_store_5`로 옮겨진다). OMCS P23 이후 세이브는 P23 이전 빌드로 못 돌린다 |
 | 기능 빼기 | `features_selected.txt`·`tweaks_selected.txt`에서 항목을 빼면 병종·부대 틀·변수 번호가 당겨져 지금 세이브가 깨진다. 기능을 끄는 것은 게임 안 설정 화면으로만 한다 |
 | 옛 백업 | `backup\`(git 제외)에 단계별 변경 전 파일과 세이브 165개 폴더. 이름은 `<작업>_<YYYY-MM-DD>`. 목록과 뜻은 보관 문서 3절 끝 행 |
@@ -84,10 +84,10 @@
 | `tools/wbmerge/oso_*.py`, `oso.json`, `oso_layout.json` | 16단계. 변수 2000~2225(226개), 병종 `trp_oso_store_1~10`. 화면 도구 `oso_ui.py`(공통 틀 `frame`) |
 | `tools/wbmerge/omcs_*.py`, `omcs.json`, `omcs_ranges.json`, `omcs_layout.json` | 17단계. 파일별 역할은 `docs/omcs/OMCS_06_NEXT.md` 3절 |
 | `tools/wbmerge/dfes_*.py` | 18단계 |
-| `tools/wbmerge/ui_icons.py`, `oso_meshes.py` | 아이콘과 목록 줄 메시(리소스 파일을 만든다. 체인에는 `oso_meshes.py` 단계가 없다) |
+| `tools/wbmerge/ui_icons.py`, `oso_meshes.py` | 아이콘과 목록 줄 메시(리소스 파일을 만든다. 체인의 8b·16b단계) |
 | `tools/l10n/` | 번역 키 추출, 본체 `languages\ko` UI 문구 조립 |
 | `docs/final/` | 2026-12-04~05 최종 검수: 단위별 계획·작업·진행·결과(`01_pctf`~`09_build_docs`), 디자인 검수(`10_design`), 수정 지시서·보고서·재확인(`11_fix`), 완료 보고 `COMPLETION.md` |
-| `build\`(git 제외) | 남길 것: `txt`(체인 입력), `fin6a`(설치본, 시험 기본 입력), `fin5`(수정 7 전 설치본), `ps3`(검수 전 설치본), `ps2\res`(`oso_ui.brf`), `pandol_overlay`, `pandol_audit`, `wiki`, `pctf_tree`, 시험 기본 입력(`tweaks_build`·`features_build`·`qst_pre15`·`pctf_build`), `final`(검수 캡처와 스크립트). 나머지는 정리 후보다(삭제는 사용자 확인 뒤. `full_iso*`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다) |
+| `build\`(git 제외) | 남길 것: `txt`(체인 입력), `fin7`(설치본, 시험 기본 입력), `fin6a`(수정 8 전 설치본), `fin5`(수정 7 전 설치본), `ps3`(검수 전 설치본), `ps2\res`(`oso_ui.brf`), `pandol_overlay`, `pandol_audit`, `wiki`, `pctf_tree`, 시험 기본 입력(`tweaks_build`·`features_build`·`qst_pre15`·`pctf_build`), `final`(검수 캡처와 스크립트). 나머지는 정리 후보다(삭제는 사용자 확인 뒤. `full_iso*`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다) |
 
 ## 6. 결정 기록
 
@@ -114,7 +114,6 @@
 | OSO 가져오기와 개인 기사단 지부 | 내보낸 파일의 시설 등급을 가져오면 개인 기사단 지부가 명예·보석 조건 없이 그 등급이 된다(OSX-D02). 지금은 문서에 알려진 제한으로만 적었다. 막을지 둘지 정해야 한다 |
 | 정리 후보 삭제 | 옛 빌드 폴더, 도구 상태 폴더(`.omc`·`__pycache__`), 게임 모듈 폴더의 `.omc\state`와 `languages\en\ui.csv.bak`, WSE 문서 폴더의 시험 잔재, `oso_wprobe` 폴더. 목록은 완료 보고 9절. 삭제는 사용자 확인 뒤에 한다. `full_iso*`·`build\`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다 |
 | `osoconfig.json`의 사용자 값 | 옛 인계 문서의 "사용자가 바꾼 값 16개"는 지금 파일과 다시 대조하지 않았다(DOC-D22). 파일은 156키다 |
-| 화면의 작은 어긋남 2건 | 기사단 순찰대에서 임무가 세력 추적일 때 `바꾸기` 버튼의 아래 테두리가 가로 구분선을 약 3픽셀 가린다(`oso_screens.py`의 기사단 순찰대 화면). PCTF 장비 편집 하단 바에서 `취소`의 X 아이콘이 `적용`과 `취소`의 한가운데에 있다(`tools/pctf/pctf_screens.py`의 장비 편집). 수정 7 뒤의 마지막 화면 확인에서 나왔고 고치지 않았다(`docs/final/10_design/3_PROGRESS.md` 9-2절). 고치면 빌드·전체 시험·설치·게임 확인이 한 번 더 필요하다 |
 
 남은 일과 알려진 문제.
 
@@ -122,7 +121,7 @@
 - 시험이 보지 않는 곳 세 가지는 `docs/FEATURES.md` 14절에 있다(DFES 변이 가운데 못 잡는 29개, 프리셋 순찰대의 `oso_ps_opfill`, 치트 `oso_ch_rank`·`oso_ch_state` 일부).
 - 묶음 밖 시험 4건(`test_identity`·`test_semantic`·`test_port_items`·`test_port_resources`)은 1~8단계 입력이 있어야 돌아 최종 검수에서 돌리지 않았다.
 - 고치지 않고 둔 세 건은 6절 끝 항목.
-- 체인에는 `oso_meshes.py` 단계가 없다(2절 4항). 리소스를 바꾸는 작업을 하면 전체 빌드 쪽 절차를 따른다.
+- 설치 스크립트는 `module.ini`와 `Resource\`를 옮기지 않는다(2절 4항). 리소스를 바꾸는 작업을 하면 그 파일과 `module.ini`의 줄을 따로 옮긴다.
 - `main`에 들어간 뒤에도 `develop` 직접 커밋 2건(`77febea`, `beb9288`. 모두 문서)은 기록으로 남아 있다(DOC-D19).
 - 모드별 옛 남은 일은 보관 문서 5절에 있다. 최종 검수가 다시 판정한 항목은 `docs/final/<단위>/4_RESULT.md`가 우선한다.
 

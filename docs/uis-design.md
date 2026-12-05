@@ -449,7 +449,7 @@ v4는 격자 그리는 부분만 바꿨고 구매·검색·쪽 로직은 v3과 �
 
 - 슬롯 229(분류 고정) = 3: 무기·방어구 유형만(유형 2~10, 12~18). 분류 콤보는 그대로 쓴다. 슬롯 385(값 상한)가 있으면 적용하고 '값 n 이하'를 보인다. 제목은 '무기고'.
 - 쓰는 곳: OSO 무기고(`docs/oso/OSO_08_ARMORY_LOGISTICS.md`). 시험: `test_uis.py` 3b(분류 14 x 상한 3).
-- UIS를 바꿨을 때 다시 만들기: `py -I -X utf8 tools/wbmerge/chain.py <새 폴더> [--compare build\ps3\module]`로 8b~18단계를 한 번에 다시 만든다. 12단계의 입력은 그 출력의 `11_tweaks`다(최종 빌드에서는 `build\fin6a\11_tweaks`). 2026-11-29 당시에는 12~15단계만 손으로 이었다(`uis_patch.py build\ptw42_tweaks <A>` → `latefix.py <A>` → `qualis_stack.py <A> <B>`, `build\p16_base_txt`와 바이트 일치 확인). 그 입력 `build\ptw42_tweaks`·`tweaks_build`는 지금의 11단계 출력과 txt 7개(`conversation`·`meshes`·`presentations`·`quick_strings`·`scripts`·`simple_triggers`·`triggers`)가 달라 그대로 쓰면 뒤에 바뀐 8b~11단계 내용이 빠진다.
+- UIS를 바꿨을 때 다시 만들기: `py -I -X utf8 tools/wbmerge/chain.py <새 폴더> [--compare build\ps3\module]`로 8b~18단계를 한 번에 다시 만든다. 12단계의 입력은 그 출력의 `11_tweaks`다(최종 빌드에서는 `build\fin7\11_tweaks`). 2026-11-29 당시에는 12~15단계만 손으로 이었다(`uis_patch.py build\ptw42_tweaks <A>` → `latefix.py <A>` → `qualis_stack.py <A> <B>`, `build\p16_base_txt`와 바이트 일치 확인). 그 입력 `build\ptw42_tweaks`·`tweaks_build`는 지금의 11단계 출력과 txt 7개(`conversation`·`meshes`·`presentations`·`quick_strings`·`scripts`·`simple_triggers`·`triggers`)가 달라 그대로 쓰면 뒤에 바뀐 8b~11단계 내용이 빠진다.
 
 ### 10-13. 2026-12-04 최종 검수에서 바뀐 것 (수정 지시서 4·5)
 

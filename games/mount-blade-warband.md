@@ -121,7 +121,7 @@
 | 2026-12-02 | 요새 `잠시 휴식`은 짧은 클릭으로 끊기지 않고 마우스를 1초 넘게 눌렀다 떼야 메뉴로 돌아온다(원격 조작 실측) | — | 실측(OSO·OMCS 작업 중) |
 | 2026-12-02 | WSE2 `wse_initial_window_start`(시작 메뉴 훅)는 `bMainMenuScene=true`일 때만 불린다(SDK `module_scripts_addon.py` 주석, 실측: PoP Complete에서 훅을 넣어도 실행되지 않음). WSE2에는 세이브를 불러오는 연산이 없고, 헤드리스 캠페인 서버 콘솔에도 세이브를 고르는 명령이 없다. 화면 입력 없이 게임 안 확인은 어렵다 | — | 실측(OSO·OMCS 작업 중) |
 | 2026-12-02 | WSE2 `dict_save_json`은 정수 값도 JSON 문자열(`"26121"`)로 쓰고, `dict_get_int`는 그 값을 숫자로 읽는다. 없는 파일을 `dict_load_file_json`해도 경고가 나오지 않는다(OSO_18 내보내기 파일) | — | 실측(OSO·OMCS 작업 중) |
-| 2026-12-03 | 모듈 목록 줄 버튼(OSO `mesh_oso_row_*`)은 설치본 `module.ini`의 `load_mod_resource = oso_ui`로 읽는 자원이다. 이 줄이 빠지면 메시가 엉뚱한 그림(왼쪽에 쌓인 하얀 톱니)으로 그려지고 눌리지 않는다. 체인 출력의 `module.ini`에는 이 줄이 없다 | 설치본 `module.ini`에 새 자원 줄만 더한다 | OSO_20 게임 확인 |
+| 2026-12-03 | 모듈 목록 줄 버튼(OSO `mesh_oso_row_*`)은 설치본 `module.ini`의 `load_mod_resource = oso_ui`로 읽는 자원이다. 이 줄이 빠지면 메시가 엉뚱한 그림(왼쪽에 쌓인 하얀 톱니)으로 그려지고 눌리지 않는다. 2026-12-03에는 체인 출력의 `module.ini`에 이 줄이 없었다. 2026-12-05 최종 검수에서 체인에 `oso_meshes.py` 단계(16b)를 넣어 지금은 체인 출력에도 있다(`ic_ui`·`ic_od` 줄의 자리만 설치본과 다르다) | 설치본 `module.ini`에 새 자원 줄만 더한다 | OSO_20 게임 확인 |
 | 2026-12-03 | 빌드가 새 메시(예: OSO `oso_row_c`)를 `meshes.txt`에 넣으면 그 메시의 BRF(`Resource\oso_ui.brf`, `tools\wbmerge\oso_meshes.py`로 생성)도 같이 설치해야 한다. txt만 설치하면 메시가 자원에 없어 그려지지 않는다 | — | OSO_23 설치 |
 | 2026-12-03 | OSO 프리셋 공용 파일은 `문서\Mount&Blade Warband WSE2\WSE\Prophesy of Pendor Complete\osopreset.json`(세이브 밖, 모든 세이브 공용). 지우면 프리셋 목록이 빈다 | — | OSO_23 게임 확인 |
 | 2026-12-03 | WSE2 `dict_save_json`으로 빈 사전을 쓰면 파일 내용이 `null`이 되고, 다시 읽으면 빈 사전으로 읽힌다(설정 파일 목록을 모두 지운 뒤) | — | OSO_20 설정 파일 |

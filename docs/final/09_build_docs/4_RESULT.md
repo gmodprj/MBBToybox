@@ -2,7 +2,7 @@
 
 Dec 05, 2026 · @claude
 
-`3_PROGRESS.md`의 판정과 수정 왕복, 최종 빌드의 시험, 게임 확인을 모은 결과다. 코드 지적 9건 가운데 9건을 고쳤고 0건은 사유를 적어 두었다. 문서 지적 22건은 모두 반영했다. 기준점은 Warband 1.174 + WSE2 x64 + PoP 3.9.5 Complete, 최종 빌드 `build\fin6a`(게임에 설치됨), 시험 세이브 `p23`, 기준일 2026-12-05.
+`3_PROGRESS.md`의 판정과 수정 왕복, 최종 빌드의 시험, 게임 확인을 모은 결과다. 코드 지적 9건 가운데 9건을 고쳤고 0건은 사유를 적어 두었다. 문서 지적 22건은 모두 반영했다. 기준점은 Warband 1.174 + WSE2 x64 + PoP 3.9.5 Complete, 최종 빌드 `build\fin7`(게임에 설치됨), 시험 세이브 `p23`, 기준일 2026-12-05.
 
 ## 1. 최종 판정
 
@@ -10,7 +10,7 @@ Dec 05, 2026 · @claude
 
 | 통과 조건(`1_PLAN.md` 4절) | 결과 |
 | --- | --- |
-| 전체 시험 통과 | `build\fin6a`에서 54건 통과(53건은 묶음 실행에서 통과, 아이콘 시험 1건은 시험 기대값 한 줄을 고친 뒤 다시 돌려 통과)(`build\fin6a\logs\summary.txt`) |
+| 전체 시험 통과 | `build\fin7`에서 54건 통과(한 번의 묶음 실행에서 실패 0건)(`build\fin7\logs\summary.txt`) |
 | 확정 지적이 모두 수정 또는 사유가 적힌 남김 | 코드 9건: 수정 9(FIX-1 7, FIX-5 2), 그 밖 0(4절). 문서 22건: 문서 정정(FIX-2) 6(그 가운데 1건은 최종 문서에서도 반영), 최종 문서에서만 반영 16 |
 | 문서의 수치·경로·설치본 이름이 설치본과 맞음 | 수정 2와 최종 문서 정리에서 맞춤(`../11_fix/3_PROGRESS.md` 3-5절, 새 `HANDOFF.md`) |
 | 게임 확인에서 스크립트 오류 없음 | 없음(5절) |
@@ -36,6 +36,7 @@ Dec 05, 2026 · @claude
 | 2026-12-05 | `FIX_ORDER_2.md` | 문서 지적 6건 수정(커밋 `6867c72`, 1-9절). 시험 기본 입력 13개 파일 18곳을 최종 빌드 `build\fin5`로(`7661590`, BLD-C04의 마무리), 설계 문서의 인계 문서 절 번호 참조를 새 판과 보관본으로(`b11badf`), `-NoOverlay`·`-NoTweaks` 미지원과 `port.ps1`의 `-SrcDir`을 `tools/wbmerge/README.md`에 |
 | 2026-12-05 | `FIX_ORDER_6.md` | 문서 1건 수정(커밋 `b11ea16`, DOC-N01b): `docs/oso/OSO_PLAN.md`·`docs/ptw-build-time-plan.md`의 "HANDOFF 6절 방식"을 `docs/archive/HANDOFF_2026-12-03.md` 6절로. 설치 계획·설치 스크립트 `tools/install_plan.ps1`·`tools/install_apply.ps1` 추가(이 세션, 커밋 `f3abb77`) |
 | 2026-12-05 | `FIX_ORDER_7.md` | 추가 작업 Task 7-C(커밋 `aa1d78c`): 인자 없이 돌리는 시험 13개의 기본 입력 폴더를 `build\fin5`에서 최종 빌드 `build\fin6a`로. DSN-65(커밋 `8c35c00`): `docs/uis-design.md`·`docs/pendor-tweaks-design.md`의 옛 수치 정정 |
+| 2026-12-05 | `FIX_ORDER_8.md` | 추가 작업 Task 8-C(커밋 `bbcde1f`): 인자 없이 돌리는 시험 13개의 기본 입력 폴더를 `build\fin6a`에서 최종 빌드 `build\fin7`로 |
 
 ## 4. 남긴 것과 이유
 
@@ -56,16 +57,17 @@ Dec 05, 2026 · @claude
 
 ## 5. 시험과 게임 확인
 
-시험: `build\fin6a`에서 전체 시험 묶음 54건 통과(53건은 묶음 실행에서 통과, 아이콘 시험 1건은 시험 기대값 한 줄을 고친 뒤 다시 돌려 통과). 이 단위의 시험 파일과 건수는 `tools/wbmerge/README.md`와 `build\fin6a\logs\summary.txt`에 있다.
+시험: `build\fin7`에서 전체 시험 묶음 54건 통과(한 번의 묶음 실행에서 실패 0건). 이 단위의 시험 파일과 건수는 `tools/wbmerge/README.md`와 `build\fin7\logs\summary.txt`에 있다.
 
-게임 확인(2026-12-05, `p23`을 불러와 저장하지 않음. 전체 기록은 `../11_fix/3_PROGRESS.md` 3-7절(`build\fin5`)과 3-9절(`build\fin6a`, 수정 7의 화면)).
+게임 확인(2026-12-05, `p23`을 불러와 저장하지 않음. 전체 기록은 `../11_fix/3_PROGRESS.md` 3-7절(`build\fin5`)과 3-9절(`build\fin6a`, 수정 7의 화면), 3-11절(`build\fin7`, 수정 8의 두 화면)).
 
 | 본 것 | 결과 |
 | --- | --- |
-| 최종 빌드 | `build\fin6a`(이 세션이 병합된 소스로 만듦). 전체 시험 54건 통과(53건은 묶음 실행에서 통과, 아이콘 시험 1건은 시험 기대값 한 줄을 고친 뒤 다시 돌려 통과), `test_port_features`·`test_build_tools` 통과 |
+| 최종 빌드 | `build\fin7`(이 세션이 병합된 소스로 만듦). 전체 시험 54건 통과(한 번의 묶음 실행에서 실패 0건), `test_build_tools` 통과. `test_port_features`는 작업자가 `build\fin6`에서 통과시켰고 그 뒤 바뀐 것은 화면뿐이라 다시 돌리지 않음 |
 | 설치 | 사용자 확인 뒤 `tools\install_apply.ps1`로 바뀐 파일만 복사. 복사 뒤 빌드와 게임 폴더의 해시가 같음. 백업과 목록은 `../11_fix/3_PROGRESS.md` |
-| 세이브·WSE | 두 번의 게임 확인 모두 전후 세이브 3개의 해시가 같음. WSE 문서 폴더는 `build\fin5` 확인 때 `osoconfig.json`만 달라졌고(빠져 있던 키 4개가 기본값으로 더해짐) `build\fin6a` 확인 때는 43개 모두 같음 |
+| 세이브·WSE | 세 번의 게임 확인 모두 전후 세이브 3개의 해시가 같음. WSE 문서 폴더는 `build\fin5` 확인 때 `osoconfig.json`만 달라졌고(빠져 있던 키 4개가 기본값으로 더해짐) `build\fin6a`와 `build\fin7` 확인 때는 43개 모두 같음 |
 | `build\fin6a` 설치 | `build\fin5` 설치본과 다른 파일은 `presentations.txt`·`quick_strings.txt` 둘. 백업 `backup\final_2026-12-05_2`, 설치 뒤 차이 0 |
+| `build\fin7` 설치 | `build\fin6a` 설치본과 다른 파일은 `presentations.txt` 하나. 백업 `backup\final_2026-12-05_3`, 설치 뒤 차이 0 |
 
 ## 6. 확인하지 못한 것
 
@@ -76,5 +78,5 @@ Dec 05, 2026 · @claude
 
 - 지적과 판정: 이 폴더의 `2_WORK.md`, `3_PROGRESS.md`
 - 수정 지시서·보고서·재확인: `../11_fix/FIX_ORDER_<n>.md`, `FIX_REPORT_<n>.md`, `../11_fix/3_PROGRESS.md`
-- 화면 대조: `../10_design/3_PROGRESS.md` 7~9절, `../10_design/4_RESULT.md`
-- 시험 기록: `build\fin6a\logs\summary.txt`, 캡처 `build\final\screens2\`와 `build\final\agy3\screens\`(git 제외)
+- 화면 대조: `../10_design/3_PROGRESS.md` 7~10절, `../10_design/4_RESULT.md`
+- 시험 기록: `build\fin7\logs\summary.txt`, 캡처 `build\final\screens2\`, `build\final\agy3\screens\`, `build\final\fin7_screens\`(git 제외)
