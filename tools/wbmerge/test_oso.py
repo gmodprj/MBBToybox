@@ -1,6 +1,6 @@
 """OSO 생성기(oso_patch.py) 시험 — P1 기반(docs/oso/OSO_PLAN.md P1, OSO_13_IMPLEMENTATION_LOG.md).
 
-실행: py -I -X utf8 tools/wbmerge/test_oso.py [입력 모듈(기본 build\\qst_full2 = 15단계 뒤 = 설치본과 같은 상태)]
+실행: py -I -X utf8 tools/wbmerge/test_oso.py [입력 모듈(기본 build\\fin6a\\base15 = 15단계 뒤)]
 
 1. 항등: 바뀌는 txt(menus·presentations·quick_strings·scripts·troops·variables) 외에는 바이트 동일.
    원본의 모든 연산 블록이 출력에 그대로 있고, 달라진 블록은 정해진 훅(요새 메뉴 머리, game_start·wse_savegame_loaded 끝,
@@ -32,7 +32,7 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fa4', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin6a', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
 CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt'}
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
@@ -114,10 +114,11 @@ class VM:
         self.vars, self.regs, self.strs = {}, {}, {}
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None; self.fpm = 1000
-        self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovflag = {}; self.ovcol = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
+        self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovmesh = {}; self.ovflag = {}; self.ovcol = {}; self.ovalpha = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
         self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True; self.stackxp = {}   # 엔진이 부상자부터 지운다고 보는 엄한 모형
+        self.shslots = {}      # 세계(parties)에 넣지 않은 요새 파티의 슬롯(최종 검수 OSX-C12: 지부 공사에 쓴 보석 수)
         self.defaults()
 
     def defaults(self):
@@ -168,6 +169,8 @@ class VM:
         if self.overlays.get(p1, [''])[0] == 'create_simple_text_box_overlay':      # 글자 상자 이벤트는 글자를 s0으로 준다(게임 내 실측)
             self.strs[0] = str(p2)
         self.trigger = (p1, p2); self.block(ops, 0, len(ops), {}, [])
+        if len(ops) > 20 and REV.get(ops[0][0] & 0x3FFFFFFF) == 'presentation_set_duration':      # 화면 불러오기: 알림 구역 침범을 모아 둔다(zone_sweep)
+            zone_note(self); danger_note(self)
 
     def cond(self, ops):
         try:
@@ -329,9 +332,14 @@ class VM:
             elif n == 'party_get_template_id':
                 self.put(a[0], self.parties[self.ix(v(1))]['pt'], loc)
             elif n == 'party_get_slot':
-                self.put(a[0], self.parties.get(self.ix(v(1)), {}).get('slots', {}).get(v(2), 0), loc)
+                p_ = self.ix(v(1))
+                self.put(a[0], (self.shslots if p_ not in self.parties and p_ == self.N['p'].index(O.SH) else self.parties.get(p_, {}).get('slots', {})).get(v(2), 0), loc)
             elif n == 'party_set_slot':
-                self.parties[self.ix(v(0))]['slots'][v(1)] = v(2)
+                p_ = self.ix(v(0))
+                if p_ not in self.parties and p_ == self.N['p'].index(O.SH):      # 요새는 지도에 늘 있는 파티다. 세계에 넣지 않은 시험에서도 슬롯을 쓴다
+                    self.shslots[v(1)] = v(2)
+                else:
+                    self.parties[p_]['slots'][v(1)] = v(2)
             elif n == 'party_set_ai_initiative':
                 self.parties[self.ix(v(0))]['ini'] = v(1)
             elif n == 'party_set_ai_behavior':
@@ -500,6 +508,8 @@ class VM:
                     self.regs[0] = self.gems
                 elif nm == 'qgp_take':
                     assert 0 < v(1) <= self.gems; self.gems -= v(1)
+                elif nm == 'qgp_give':                 # 주머니에 바로 넣는다(인벤토리 빈칸과 무관)
+                    assert v(1) > 0; self.gems += v(1)
                 elif nm != 'initialize_exchange_screen_extensions':
                     self.run(nm, *[v(k) for k in range(1, len(a))])
             elif n == 'start_presentation':
@@ -513,7 +523,8 @@ class VM:
             elif n.startswith('create_'):
                 # 문구는 결과 레지스터에 번호를 넣은 '뒤' 만든다고 본다(더 엄한 쪽): 문구 레지스터와 결과 레지스터가 겹치면 시험이 잡는다
                 ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
-                self.ovpos.pop(ov, None); self.ovsize.pop(ov, None); self.ovcol.pop(ov, None); self.ovflag[ov] = v(2) if n == 'create_text_overlay' else 0
+                self.ovpos.pop(ov, None); self.ovsize.pop(ov, None); self.ovcol.pop(ov, None); self.ovalpha.pop(ov, None); self.ovflag[ov] = v(2) if n == 'create_text_overlay' else 0
+                self.ovmesh[ov] = self.meshn[v(1) & IDX_MASK] if n == 'create_mesh_overlay' else None      # 판·아이콘 메시 이름(알림 구역 검사)
                 if n == 'create_image_button_overlay':
                     self.ovrow[ov] = {'oso_row_s': 's', 'oso_row_l': 'l', 'oso_row_c': 'c'}.get(self.meshn[v(1) & IDX_MASK].removesuffix('_down'))
                 if n in ('create_text_overlay', 'create_game_button_overlay', 'create_button_overlay'):
@@ -540,7 +551,9 @@ class VM:
                 self.ovsize[v(0)] = (self.posreg[(v(1), 'x')] * 1000 // self.fpm, self.posreg[(v(1), 'y')] * 1000 // self.fpm)
             elif n == 'set_fixed_point_multiplier':
                 self.fpm = v(0)
-            elif n in ('set_background_mesh', 'store_encountered_party', 'check_quest_active', 'overlay_set_alpha'):
+            elif n == 'overlay_set_alpha':      # 판의 불투명도(DSN-29: 확인 패널이 뜨면 하단 바 띠를 0으로 숨긴다)
+                self.ovalpha[v(0)] = v(1)
+            elif n in ('set_background_mesh', 'store_encountered_party', 'check_quest_active'):
                 pass
             elif self.extra(n, a, v, loc):
                 pass
@@ -720,7 +733,7 @@ def vm_tests(out):
         check(w in texts, f'본부 문구 없음: {w}')
     ov = lambda slot: vm.tslots[(T[O.STORE], O.UI_SLOT + slot)]  # noqa: E731
     # 대분류(A79): 분류 5개 + 고른 분류의 기능만. 적어 둔 표와 비교
-    table = [('병력', ['모집소', '승급소', '주둔군', '훈련', '기사단 관리']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대', '기사단 순찰대 프리셋'])]
+    table = [('병력', ['모집소', '승급소', '주둔군', '훈련', '기사단 관리']), ('시설', ['시설']), ('재정', ['재정', '보고서', '내보내기/가져오기']), ('군수', ['창고', '마구간', '보급창고', '무기고']), ('순찰', ['관리인 순찰대', '기사단 순찰대', '기사단 순찰대 프리셋'])]
     for c, (nm, items) in enumerate(table):
         vm.opened = []; vm.ops(P[O.HQ][2], ov(22 + c))
         if len(items) == 1:
@@ -1319,12 +1332,12 @@ def vm_p5_tests(out, cfg):
     vm.ops(P[O.FACILITY][2], ov(fs(10))); check(vm.g('oso_confirm') == 7, '건설 -> 패널')
     txts = load(); check('훈련장 1등급을 짓습니다.^비용 15000 디나르(기사단 자금에서), 기간 7일' in txts, f'건설 패널 {txts[-2:]}')
     vm.ops(P[O.FACILITY][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_build_fac') == idx['training'] and vm.g('oso_confirm') == 0, '패널 확인 -> 건설')
-    txts = load(); check('건설 중: 훈련장 1등급, 완공까지 168시간' in txts and '다른 공사가 진행 중입니다.' in txts and ov(fs(11)) != -1, f'공사 중 표시 {txts[:3]}')
+    txts = load(); check('건설 중: 훈련장 1등급, 완공까지 168시간' in txts and '공사가 진행 중이라 지금은 건설할 수 없습니다.' in txts and ov(fs(11)) != -1, f'공사 중 표시 {txts[:3]}')
     vm.ops(P[O.FACILITY][2], ov(fs(11))); txts = load()
     check('훈련장 1등급 공사를 취소합니다.^7500 디나르를 돌려받습니다.' in txts, '취소 패널')
     vm.ops(P[O.FACILITY][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_build_fac') == 0 and vm.g('oso_funds') == 10 ** 6 - 7500, '취소 확인')
     vm.s('oso_fc_sel', idx['school']); txts = load()
-    check('선행 조건: 훈련장 2등급 이상 (미충족)' in txts and '선행 조건을 먼저 갖추세요.' in txts and ov(fs(10)) == -1, '선행 미충족 표시')
+    check('선행 조건: 훈련장 2등급 이상 (미충족)' in txts and '선행 조건을 먼저 갖추십시오.' in txts and ov(fs(10)) == -1, '선행 미충족 표시')
     vm.s('oso_fc_sel', idx['admin']); vm.s('oso_lv_admin', 3); txts = load(); check('최대 등급이라 더 지을 수 없습니다.' in txts and '다음: 최대 등급입니다.' in txts, '최대 표시')
     vm.s('oso_fc_sel', idx['barracks']); vm.s('oso_funds', 5); txts = load(); check('기사단 자금이 모자랍니다.' in txts, '자금 부족 표시')
     setup(); vm.s('oso_fc_sel', idx['training']); vm.s('oso_confirm', 0); vm.s('oso_c_training_cost1', 0); txts = load()      # P19 R5
@@ -1577,7 +1590,7 @@ def vm_p7_tests(out, cfg):
         vm.overlays.clear(); vm.next_ov = 0; vm.opened = []; hq_cat(vm, [k for k, _ in O.FEATURES].index(key)); vm.ops(P[O.HQ][0])
         vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + [k for k, _ in O.FEATURES].index(key))])
         return vm.overlays[vm.tslots[(T[O.STORE], O.UI_SLOT + 20)]][1]
-    setup(); st = hq('stable'); check(st == '마구간: 1등급 이상이어야 엽니다 (시설에서 건설).' and not vm.opened, f'본부 마구간 0등급 {st}')
+    setup(); st = hq('stable'); check(st == '마구간: 1등급 이상이어야 열립니다 (시설에서 건설).' and not vm.opened, f'본부 마구간 0등급 {st}')
     setup(supply=1); vm.s('oso_suspended', 1); st = hq('supply'); check(st == '보급창고: 유지비 부족으로 닫혀 있습니다.', f'본부 보급 정지 {st}')
     setup(stable=2); hq('stable'); check(vm.opened == [U.PRSNT], '본부 마구간 → 상점')
     setup(); hq('training'); check(vm.opened == [O.TRAINING], '본부 훈련 → 훈련 화면')
@@ -1681,6 +1694,10 @@ def vm_p8_tests(out, cfg):
     check(f'party{ids[0]}: 병력 20명, 포로 5명' in txts and f'{tn} 주변 순찰 중' in txts and f'{nm1}: 병력 15명, 포로 0명' in txts and '요새로 귀환 중 (도착하면 해산)' in txts      # 2줄 카드(OSO_21)
           and '관리인 순찰대 2/3개 (새 순찰대는 요새 관리인과 대화해 만듭니다)' in txts, f'순찰대 줄 {txts}')
     check(ov(pts(1)) != -1 and ov(pts(2)) == -1 and ov(pts(4)) != -1 and ov(pts(5)) != -1, '귀환 버튼은 귀환 중이 아닐 때만')
+    check(vm.ovcol.get(ov(pts(1))) == DANGER and vm.ovcol.get(ov(pts(4))) == DANGER, f'DSN-33 귀환·해산 버튼은 위험 버튼 색(붉은 글자) {vm.ovcol.get(ov(pts(1)))} {vm.ovcol.get(ov(pts(4)))}')
+    # 수정 지시서 7 DSN-44: 귀환 버튼 왼쪽 아이콘도 해산 아이콘과 같은 붉은색
+    ic44 = {n_: sorted({c_ for m_, _x, _y, c_ in icons(vm) if m_ == n_}, key=str) for n_ in ('home', 'remove')}
+    check(ic44 == {'home': [ICON_RED], 'remove': [ICON_RED]}, f'DSN-44 귀환·해산 아이콘 색 {ic44}')
     vm.parties[ids[0]]['beh'] = 1; txts = load(); check(f'{tn}에 포로 인계하러 이동 중' in txts, '포로 인계 이동 상태')
     vm.ops(P[O.PATROL][2], ov(pts(1))); check(vm.g('oso_confirm') == 16 and vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] != 0, '귀환 → 확인 패널(OSO_21)')
     load(); vm.ops(P[O.PATROL][2], ov(O.CONFIRM_SLOTS[0])); check(vm.parties[ids[0]]['slots'][O.PATROL_TARGET_SLOT] == 0 and vm.g('oso_confirm') == 0 and vm.opened[-1:] == [O.PATROL], '귀환 확인')
@@ -1731,6 +1748,16 @@ def vm_p10_tests(out, cfg):
           f'파일 값·범위 자름·없는 키 기본값 {(vm.g("oso_c_barracks_limit2"), vm.g("oso_c_training_xp"), vm.g("oso_c_refund"), vm.g("oso_c_gem_knight"), hi_xp)}')
     vm.files = {}; vm.reset(); vm.s('oso_c_rc_knight', 55); vm.run('oso_cfg_save')
     check(set(vm.files['osoconfig']) == {k.replace('_', ' ') for k in keys} and vm.files['osoconfig']['rc knight'] == 55, '파일에 전부 저장')
+    # 최종 검수 OSO-C03: 병영 한도는 등급에 따라 줄지 않게 맞춘다(파일을 읽은 직후, 바꾼 값을 저장할 때). 기본값에서는 아무것도 바뀌지 않는다
+    bmax = cfg['facilities']['barracks']['max']; lim_d = [cfg['facilities']['barracks']['limit'][str(lv)] for lv in range(1, bmax + 1)]
+    lims = lambda: [vm.g(f'oso_c_barracks_limit{lv}') for lv in range(1, bmax + 1)]  # noqa: E731
+    up = lambda xs: [max(xs[:i + 1]) for i in range(len(xs))]  # noqa: E731     (앞 등급보다 작으면 앞 등급 값으로)
+    big = lim_d[1] + 300; vm.files = {'osoconfig': {'barracks limit1': big}}; vm.reset(); vm.run('oso_cfg_load')
+    check(big > lim_d[1] and lims() == up([big] + lim_d[1:]) != [big] + lim_d[1:], f'OSO-C03: 파일의 1등급 한도가 2등급보다 크면 2등급 이후가 따라 올라가야 한다 {lims()}')
+    vm.files = {}; vm.reset(); vm.run('oso_cfg_load'); check(lims() == lim_d, f'OSO-C03: 기본값은 읽어도 그대로 {lims()}')
+    vm.run('oso_cfg_save'); check(lims() == lim_d and all(vm.files['osoconfig'][k.replace('_', ' ')] == d for k, d, *_ in P_), 'OSO-C03: 기본값은 저장해도 그대로')
+    vm.s('oso_c_barracks_limit2', lim_d[-1] + 500); vm.run('oso_cfg_save')
+    check(lims() == up([lim_d[0], lim_d[-1] + 500] + lim_d[2:]) and vm.files['osoconfig'][f'barracks limit{bmax}'] == lim_d[-1] + 500, f'OSO-C03: 저장할 때 뒤 등급을 맞춰 파일에도 {lims()}')
     # 3. 게임 시작·세이브 로드: 설정 읽기 → 초기화 순서
     L = read_lines(os.path.join(out, 'scripts.txt'))
     for name in ('game_start', 'wse_savegame_loaded'):
@@ -1776,6 +1803,15 @@ def vm_p10_tests(out, cfg):
     txts = load(); check('병영 (2/15쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
     rows1 = [x for x in P_ if x[5] == 1]; j = [x[0] for x in rows1].index('barracks_limit3')
     vm.ops(P[O.CONFIG][2], ov(cs(j)), 1234); check(vm.g('oso_c_barracks_limit3') == 1234, '병영 한도 입력')
+    # 최종 검수 OSO-C03: 1등급 한도를 2등급보다 크게 넣으면 2등급 이후가 따라 올라가고, 화면의 그 줄들(글자 상자, 현재 값)도 바뀐다
+    load(); vm.ops(P[O.CONFIG][2], ov(cs(22))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); load(); check(lims() == lim_d, 'OSO-C03: 화면 시험 전 기본값')
+    k1 = [x[0] for x in rows1]; big = lim_d[2] + 50; vm.ops(P[O.CONFIG][2], ov(cs(k1.index('barracks_limit1'))), big); want = up([big] + lim_d[1:])
+    check(lims() == want != [big] + lim_d[1:] and [vm.files['osoconfig'][f'barracks limit{lv}'] for lv in range(1, bmax + 1)] == want, f'OSO-C03: 화면에서 1등급 한도를 올리면 뒤 등급이 따라 올라가야 한다 {lims()}')
+    for lv in range(1, bmax + 1):
+        jj = k1.index(f'barracks_limit{lv}')
+        check(vm.overlays[ov(cs(jj))][1] == str(want[lv - 1]) and vm.overlays[vm.tslots[(T[O.STORE], O.CFG_RANGE + jj)]][1] == f'현재 {want[lv - 1]} (기본 {lim_d[lv - 1]}, 1~10000)',
+              f'OSO-C03: {lv}등급 줄의 글자가 값과 다름 {vm.overlays[ov(cs(jj))][1]} / {vm.overlays[vm.tslots[(T[O.STORE], O.CFG_RANGE + jj)]][1]}')
+    load(); check(lims() == want, 'OSO-C03: 다시 열어도 값 그대로')
     load(); vm.ops(P[O.CONFIG][2], ov(cs(22))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_c_barracks_limit3') == cfg['facilities']['barracks']['limit']['3'] and vm.g('oso_c_rc_knight') == 1000,
                                                    '이 쪽 기본값(다른 쪽 값은 그대로)')
     load(); vm.ops(P[O.CONFIG][2], ov(cs(23))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_c_rc_knight') == cfg['recruit']['wage_mul_knight'] and vm.files['osoconfig']['rc knight'] == cfg['recruit']['wage_mul_knight'],
@@ -1789,6 +1825,15 @@ def vm_p10_tests(out, cfg):
     for pg in pages:
         vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; txts = load()
         check(len([t for t in txts if t.startswith('현재 ') and '(기본 ' in t]) == len([x for x in P_ if x[5] == pg]), f'{pg}쪽 줄 수')
+        # 최종 검수 수정 지시서 3 DSN-28: 줄 간격 32(위아래 입력칸 사이 4 이상), 14줄 모두 알림 구역 위. 기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 구역 오른쪽
+        h = zone_hits(vm); ys = sorted({vm.ovpos[k][1] for k, o in vm.overlays.items() if o[1] and o[1].startswith('현재 ') and '(기본 ' in o[1]}, reverse=True)
+        inp = sorted((b for b in boxes(vm) if b[0].startswith(('숫자 상자', '글자 상자'))), key=lambda b: -b[3]); sym, fb = foot_sym(vm); gap = [round(p[3] - q[4]) for p, q in zip(inp, inp[1:])]
+        check(not h and ys[0] == 608 and all(a - b == 32 for a, b in zip(ys, ys[1:])) and ys[-1] >= 192, f'DSN-28 수치 설정 {pg}쪽: 줄 자리 {ys}, 구역 침범 {h[:2]}')
+        check(len(inp) == len(ys) and all(g_ >= 4 for g_ in gap), f'DSN-28 수치 설정 {pg}쪽: 입력칸 세로 간격 {gap}')
+        # 수정 지시서 7 DSN-50: 닫는 버튼(완료)이 맨 오른쪽. 순서는 이 쪽 기본값(260), 모두 기본값(500), 완료(740)이고 붉은 아이콘은 자기 버튼 왼쪽
+        ic50 = sorted((x_, n_) for n_, x_, y_, _c in icons(vm) if y_ == 27)
+        check(sym and [(b[0], (b[1] + b[2]) / 2) for b in fb] == [('이 쪽 기본값', 260), ('모두 기본값', 500), ('완료', 740)] and ic50 == [(138, 'reset'), (378, 'clear')],
+              f'DSN-28·DSN-50 수치 설정 {pg}쪽: 하단 바 {fb}, 아이콘 {ic50}')
 
 
 # ---------------------------------------------------------------- 3-P11. 지휘부·기사단 순찰대
@@ -2097,6 +2142,10 @@ def vm_p11_tests(out, cfg):
     check((rs(0, O.F_STATE), rs(1, O.F_STATE)) == (O.ST_WAIT, O.ST_UNPAID), '낼 수 있는 만큼만 풀림')
     setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.pos[q] = 130; vm.day = 14; vm.ops(daily); check(rs(0, O.F_STATE) == O.ST_REFILL, '오는 길에 다음 정산을 내면 보충 복귀')
     setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.parties[q]['active'] = False; vm.ops(tick); check(rs(0, O.F_STATE) == O.ST_UNPAID, '부르던 중 전멸은 운영비 대기')
+    # 최종 검수 OSO-C02: 운영비 비율이 0이라 낼 것이 없어도 부르던 순찰대는 정산에서 바로 보충 복귀로 풀린다
+    setup(); q = form(); put(0, STATE=O.ST_RECALL); vm.pos[q] = 130; vm.s('oso_c_op_upkeep', 0); vm.run('oso_op_cost'); c0_ = vm.regs[0]; f0_ = vm.g('oso_funds'); vm.run('oso_upkeep'); u0_ = vm.regs[0]
+    vm.day = 14; vm.ops(daily)
+    check(c0_ == 0 and rs(0, O.F_STATE) == O.ST_REFILL and vm.g('oso_funds') == f0_ - u0_, f'OSO-C02: 운영비 0이면 부르던 순찰대가 풀리지 않음(운영비 {c0_}, 상태 {rs(0, O.F_STATE)})')
     # 4-2. 인원 선택(교환 화면): 사본만, 실제 병력·주 부대 보존
     head = next(ops for f, w, ops in pa.walk(out) if f == 'menus' and w == 'menu_stronghold')
     R, L = (N['p'].index(x) for x in (O.RS_RIGHT, O.RS_LEFT)); sn = lambda: ({k: dict(x) for k, x in vm.members.items() if k not in (R, L)}, total())  # noqa: E731
@@ -2133,13 +2182,13 @@ def vm_p11_tests(out, cfg):
         load(); vm.ops(P[O.OPATROL][2], vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[k])])
     setup(lv=2); hq_cat(vm, 11); load(O.HQ); vm.ops(P[O.HQ][2], vm.tslots[(T[O.STORE], O.UI_SLOT + 11)]); check(vm.opened[-1:] == [O.OPATROL], '본부 버튼')
     tx = load()
-    check(f'지휘부 2등급: 기사단 순찰대 최대 6개 (주둔군에서 편성, 주간 운영비 = 병력 주급 x {op["upkeep_pct"]}%)' in tx and '순찰대 1: 비어 있음' in tx
-          and '6. 비어 있음' in tx and '7. 잠김' in tx and '10. 잠김' in tx and '11. 잠김' not in tx and '기준 거점: p_town_1' in tx and ov(14) == -1, f'화면 {tx}')
-    check('기본 인원이 없습니다. 인원 선택을 누르세요.' in tx and ov(13) == -1 and ov(15) == -1, '기본 인원 없음')
+    check(f'지휘부 2등급: 기사단 순찰대 최대 6개 (주둔군에서 편성, 주간 운영비 = 병력 주급 x {op["upkeep_pct"]}%)' in tx and '순찰대 1: (빈 자리)' in tx
+          and '6. (빈 자리)' in tx and '7. 잠김' in tx and '10. 잠김' in tx and '11. 잠김' not in tx and '기준 거점: p_town_1' in tx and ov(14) == -1, f'화면 {tx}')
+    check('기본 인원이 없습니다. 인원 선택을 누르십시오.' in tx and ov(13) == -1 and ov(15) == -1, '기본 인원 없음')
     click(5, 60); click(6, 12); check([rs(0, f_) for f_ in (O.F_RET, O.F_RADIUS)] == [60, 12], '숫자 상자')
     click(3); check(vm.tslots[(T[O.STORE], O.RS_REQ)] == 1 and vm.jumped[-1:] == ['menu_stronghold'] and vm.closed, '인원 선택 버튼')
     set_roster(0, {pk: 10, ps: 15}); tx = load(); check('기본 인원 25명, 2개 병종' in tx and '순찰대 1: 편성 전 (기본 25명)' in tx and 'trp_phoenix_knight 0/10' in tx and ov(13) != -1 and ov(15) != -1, f'기본 인원 표시 {tx}')
-    put(0, STATE=O.ST_WAIT); tx = load(); check('순찰대 1: 재편성 대기 (기본 25명, 지금 25명 가능, 15명부터 출동)' in tx, f'대기 줄 {tx}')
+    put(0, STATE=O.ST_WAIT); tx = load(); check('순찰대 1: 재편성 대기 (기본 25명, 현재 25명 가능, 15명부터 출동)' in tx, f'대기 줄 {tx}')
     put(0, STATE=O.ST_UNPAID); tx = load(); check('순찰대 1: 운영비 부족으로 대기 (기본 25명, 다음 정산에서 확인)' in tx and ov(13) == -1 and ov(15) != -1, '운영비 대기 줄')
     put(0, STATE=O.ST_WAIT, REST=vm.hours + 50); tx = load(); check('순찰대 1: 전멸 뒤 정비 중 (기본 25명, 50시간 뒤 출동, 편성을 누르면 바로)' in tx and ov(13) != -1, f'정비 줄 {tx}'); put(0, REST=0)
     set_roster(0, {pk: 9}); put(0, STATE=0); tx = load(); check('순찰대 1: 기본 인원 9명 (최소 10명이라야 출동)' in tx and ov(13) == -1, f'최소 인원 줄 {tx}'); set_roster(0, {pk: 10, ps: 15})
@@ -2688,17 +2737,144 @@ def boxes(vm):
     return out
 
 
+ZONE = (20, 360, 85, 190)      # 왼쪽 아래 엔진 알림 구역 x 20~360, y 85~190(1000 x 750, 왼쪽 아래가 0, 0). 최종 검수 수정 지시서 3
+ZONE_LOG = {}                  # {화면 제목: {(이름, x0, x1, y0, y1)}}: 시험이 불러온 모든 화면 상태에서 구역과 겹친 상자
+
+
+def mesh_boxes(vm):
+    """판(카드·목록 바탕·선)과 아이콘 메시의 자리 [(이름, x0, x1, y0, y1)]. 흰 판은 크기 1000 = 20, 아이콘은 크기 = 높이 x 10, 너비 = 높이 x 0.7.
+    확인 패널의 판(oso_popup), 초상·아이템 그림은 넣지 않는다."""
+    out = []
+    for k, (kind, _, _) in vm.overlays.items():
+        m = vm.ovmesh.get(k) if kind == 'create_mesh_overlay' else None
+        if not m or k not in vm.ovpos or k not in vm.ovsize:
+            continue
+        (x, y), (sx, sy) = vm.ovpos[k], vm.ovsize[k]
+        if m == 'white_plane':
+            well = vm.ovcol.get(k) == O.INK_WELL[0]
+            out.append((f'{"목록 바탕" if well else "판"} ({x}, {y}, {sx // 50} x {sy // 50})', x, x + sx / 50, y, y + sy / 50))
+        elif m.startswith('ic_'):
+            out.append((f'아이콘 {m[3:]} ({x}, {y})', x, x + sy * 0.07, y, y + sy / 10))
+    return out
+
+
+def zone_hits(vm):
+    """알림 구역과 겹치는 글자·버튼·입력칸·목록 줄·목록 바탕(list_well)·아이콘 [(이름, x0, x1, y0, y1)].
+    침범이 아니려면 x0 >= 360 또는 y0 >= 190 또는 y1 <= 85. 옅은 카드 판과 구분선('판 ...')은 보지 않는다(DSN-03: 상세 상자는 구역에 걸쳐도 되고 그 안의 글자를 옮긴다)."""
+    return [b for b in boxes(vm) + mesh_boxes(vm) if not b[0].startswith('판 ') and not (b[1] >= ZONE[1] or b[3] >= ZONE[3] or b[4] <= ZONE[2] or b[2] <= ZONE[0])]
+
+
+def popup_up(vm):
+    return any(vm.ovmesh.get(k) == 'oso_popup' for k, o in vm.overlays.items() if o[0] == 'create_mesh_overlay')
+
+
+def zone_note(vm):
+    """불러온 화면(확인 패널이 아닌 평소 상태)의 구역 침범을 ZONE_LOG에 적는다. 화면 이름은 제목(외곽선 글자)."""
+    if popup_up(vm):
+        return
+    title = next((o[1] for k, o in vm.overlays.items() if o[0] == 'create_text_overlay' and vm.ovflag.get(k, 0) & O.TF_OUTLINE), '(제목 없음)')
+    for b in zone_hits(vm):
+        ZONE_LOG.setdefault(title, set()).add((b[0], *[round(x) for x in b[1:]]))
+
+
+# 구역 검사에서 빼는 화면(제목): 까닭을 적는다
+ZONE_SKIP = {}      # 예외 없음(DSN-02 시설 화면은 Task 3-A에서 목록을 오른쪽 열로 옮겨 풀었다)
+
+
+def zone_sweep(check_, what, danger=()):
+    """이 시험이 불러온 모든 화면 상태(확인 패널이 아닌 평소 상태)에서 알림 구역 침범이 없어야 한다. 화면은 VM.ops 끝의 zone_note가 모은다."""
+    for title, hits in sorted(ZONE_LOG.items()):
+        if any(title.endswith(k) for k in ZONE_SKIP):
+            continue
+        check_(False, f'{what}: 알림 구역 침범 [{title}] {sorted(hits)[:4]} (모두 {len(hits)}개)')
+    # 수정 지시서 3 DSN-33: 위험 버튼 왼쪽에 아이콘이 붙어 있으면 붉은색이다. danger에 든 버튼은 이 시험에서 붉은 글자 + 붉은 아이콘 하나로 보여야 한다
+    for t in sorted(DANGER_LOG):
+        for _, ic in sorted(DANGER_LOG[t], key=str):
+            check_(all(c == ICON_RED for _, c in ic), f'{what}: 위험 버튼 [{t}]의 왼쪽 아이콘이 붉은색이 아니다 {ic}')
+    for t in danger:
+        got = DANGER_LOG.get(t, set())
+        check_(any(c == DANGER and len(ic) == 1 and ic[0][1] == ICON_RED for c, ic in got), f'{what}: 위험 버튼 [{t}]의 글자색과 왼쪽 아이콘 {sorted(got, key=str)}')
+
+
 def overlaps(vm):
     b = boxes(vm)
     return [(p[0], q[0]) for i, p in enumerate(b) for q in b[i + 1:] if p[1] < q[2] and q[1] < p[2] and p[3] < q[4] and q[3] < p[4] and not label_in(p, q)]
 
 
-def oso_strings(out):
+def btn_slack(t, w, h=42):
+    """게임 버튼(폭 w, 높이 h) 안에서 문구 한쪽에 남는 여백. 게임 캡처에서 잰 모형(tools/pctf/test_core.py의 btn_margin과 같다): 안쪽 폭 0.78 x w,
+    글자 폭은 높이 38에서 한글 17·빈칸 12·그 밖 10(높이에 비례). 10 이상이면 글자가 줄지 않고 테두리에 닿지 않는다."""
+    return (0.78 * w - sum(17 if ord(c) > 127 else 12 if c == ' ' else 10 for c in t) * h / 38) / 2
+
+
+def game_buttons(vm, y=None):
+    """크기를 정한 게임 버튼의 상자 [(문구, x0, x1, y0, y1)], 왼쪽부터. y를 주면 아래 끝이 그 값인 것만(하단 바의 버튼 줄은 24)."""
+    out = [(o[1], vm.ovpos[k][0] - vm.ovsize[k][0] / 2, vm.ovpos[k][0] + vm.ovsize[k][0] / 2, vm.ovpos[k][1], vm.ovpos[k][1] + vm.ovsize[k][1])
+           for k, o in vm.overlays.items() if o[0] == 'create_game_button_overlay' and k in vm.ovpos and k in vm.ovsize]
+    return sorted((b for b in out if y is None or b[3] == y), key=lambda b: b[1])
+
+
+def foot_sym(vm):
+    """하단 바(y 24)의 버튼 상자가 x 500 기준으로 대칭인가: (대칭 여부, [(문구, x0, x1)]). 수정 지시서 3 DSN-13."""
+    b = game_buttons(vm, 24)
+    return bool(b) and all(abs(p[1] + q[2] - 1000) <= 1 for p, q in zip(b, reversed(b))), [(x[0], x[1], x[2]) for x in b]
+
+
+def right_end(vm, sub):
+    """문구에 sub가 든 글자의 오른쪽 끝 x 목록. 오른쪽 정렬(TF_RIGHT)이 아니면 None을 넣는다. 수정 지시서 3 DSN-35(목록 머리의 건수 표시)."""
+    return [vm.ovpos[k][0] if vm.ovflag.get(k, 0) & O.TF_RIGHT else None for k, o in vm.overlays.items() if o[0] == 'create_text_overlay' and o[1] and sub in o[1] and k in vm.ovpos]
+
+
+def foot_band(vm):
+    """하단 바 띠(frame이 그리는 FOOT 판)의 불투명도. 띠가 없으면 None. 수정 지시서 3 DSN-29."""
+    x, y, w, h = O.FOOT
+    for k, o in vm.overlays.items():
+        if o[0] == 'create_mesh_overlay' and vm.ovmesh.get(k) == 'white_plane' and vm.ovpos.get(k) == (x, y) and vm.ovsize.get(k) == (w * 50, h * 50):
+            return vm.ovalpha.get(k)
+    return None
+
+
+def icons(vm):
+    """아이콘 메시 [(이름, x, y, 색)]. 붉은 아이콘의 실제 색은 ICON_RED(oso_ui.icon이 RED를 어둡게 바꾼 값). 수정 지시서 3 DSN-19·33·34."""
+    return [(vm.ovmesh[k][3:], *vm.ovpos[k], vm.ovcol.get(k)) for k, o in vm.overlays.items() if o[0] == 'create_mesh_overlay' and (vm.ovmesh.get(k) or '').startswith('ic_') and k in vm.ovpos]
+
+
+def title_icon(vm):
+    """화면 제목 왼쪽 아이콘의 이름 목록(oso_ui.frame이 (54, 682)에 그린다). 수정 지시서 3 DSN-34."""
+    return [n for n, x, y, _ in icons(vm) if (x, y) == (54, 682)]
+
+
+def title_text(vm):
+    """화면 제목 글자(가운데 위 (500, 690)에 놓인 글자). 수정 지시서 3 DSN-38."""
+    return [o[1] for k, o in vm.overlays.items() if o[0] == 'create_text_overlay' and vm.ovpos.get(k) == (500, 690)]
+
+
+def text_color(vm, t):
+    """문구가 t인 글자·버튼의 색 목록(색을 정하지 않았으면 None)."""
+    return [vm.ovcol.get(k) for k, o in vm.overlays.items() if o[1] == t]
+
+
+DANGER, ICON_RED = 0xA01818, 0x600000      # 위험 버튼의 글자색, 붉은 아이콘의 실제 색
+DANGER_BTN = ('퇴역', '강등', '벗기기', '비율 초기화', '해산', '임무 취소', '그룹 해산', '영주 해임', '영지 회수', '군사 지휘 정리',      # 수정 지시서 3 DSN-33이 든 OMCS 위험 버튼
+              '명령 취소', '긴급 후퇴')      # 표에 없지만 같은 붉은 글자 버튼(군사 명령 화면)
+DANGER_LOG = {}                # {문구: {(글자색, ((아이콘, 색), ...))}}: 시험이 불러온 화면에서 본 위험 버튼과 그 왼쪽 아이콘
+
+
+def danger_note(vm):
+    """불러온 화면의 위험 버튼(DANGER_BTN)마다 글자색과 왼쪽에 붙은 아이콘(버튼 왼쪽 끝에서 60 안, 같은 줄)을 DANGER_LOG에 적는다."""
+    ic = icons(vm)
+    for k, o in vm.overlays.items():
+        if o[0] == 'create_game_button_overlay' and o[1] in DANGER_BTN and k in vm.ovpos and k in vm.ovsize:
+            x0, y0 = vm.ovpos[k][0] - vm.ovsize[k][0] / 2, vm.ovpos[k][1]
+            DANGER_LOG.setdefault(o[1], set()).add((vm.ovcol.get(k), tuple(sorted((n, c) for n, x, y, c in ic if 0 <= x0 - x <= 60 and abs(y - y0) <= 12))))
+
+
+def oso_strings(out, pre='qstr_oso_'):
     q = {}
     for ln in read_lines(os.path.join(out, 'quick_strings.txt'))[1:]:
         t = ln.split(' ', 1)
-        if len(t) == 2 and t[0].startswith('qstr_oso_'):
-            q[t[0][9:]] = t[1].translate(_RESTORE).encode('latin-1').decode('utf-8').replace('_', ' ')
+        if len(t) == 2 and t[0].startswith(pre):
+            q[t[0][len(pre):]] = t[1].translate(_RESTORE).encode('latin-1').decode('utf-8').replace('_', ' ')
     return q
 
 
@@ -2740,15 +2916,18 @@ def vm_p19_tests(src, out, cfg):
 
     def clean(what):
         bad = overlaps(vm); check(not bad, f'{what}: 글자·버튼이 겹침 {bad[:3]}')
-        off = [b for b in boxes(vm) if (b[1] < 0 or b[2] > 1000) and not b[0].startswith('귀환: 요새로')]   # 관리인 순찰대 안내는 그대로 둔 긴 줄(어림이 넉넉해 걸린다)
+        off = [b for b in boxes(vm) if b[1] < 0 or b[2] > 1000]
         check(not off, f'{what}: 화면 밖 {off[:2]}')
 
     # R9 기사단 순찰대 화면, 유지비 정지
+    Q47 = oso_strings(out)
     note = '유지비 부족: 새로 편성하거나 자동 출동하지 않습니다'
     put = lambda k, f_, x: vm.tslots.__setitem__((T[O.OPS], O.OP_BASE + O.OP_W * k + f_), x)  # noqa: E731
+    # 수정 지시서 7 DSN-46: 칸의 짧은 글 (빈 자리)·잠김은 고르지 않은 상태에서 흐린 색(MUTED). 편성된 칸은 기본색, 고른 칸은 고른 색
+    bad46 = []; tile_col = lambda j: [vm.ovcol.get(k_) for k_, o_ in vm.overlays.items() if o_[0] == 'create_text_overlay' and vm.ovpos.get(k_) == (50 + 182 * (j % 5) + 86, 574 - 42 * (j // 5))]  # noqa: E731
     for lv, per, susp in [(a, b, c) for a in range(4) for b in (1, 2) for c in (0, 1)]:      # OSO_23(A132): 등급별 3·6·10, 옛 '등급당 수'(per)는 쓰지 않음
         setup(command=lv); vm.s('oso_c_command_per', per); vm.s('oso_suspended', susp); tx = load(O.OPATROL); n_ = (0, 3, 6, 10)[lv]
-        rows = [f'{k + 1}. ' + ('비어 있음' if k < n_ else '잠김') for k in range(O.OP_MAX)]
+        rows = [f'{k + 1}. ' + ('(빈 자리)' if k < n_ else '잠김') for k in range(O.OP_MAX)]
         check(f'지휘부 {lv}등급: 기사단 순찰대 최대 {n_}개 (주둔군에서 편성, 주간 운영비 = 병력 주급 x {cfg["order_patrol"]["upkeep_pct"]}%)' in tx
               and all(r_ in tx for r_ in rows), f'R9 {lv}등급 x {per} 정지 {susp}: {tx[:7]}')
         check((note in tx) == bool(susp), f'R9 정지 안내 {lv} {susp}'); clean(f'R9 기사단 순찰대 {lv}등급 정지 {susp}')
@@ -2763,6 +2942,27 @@ def vm_p19_tests(src, out, cfg):
                 vm.tslots[(T[O.OPS], O.RS_BASE + O.RS_W * k + j)] = x
             vm.tslots[(T[O.STORE], O.OP_SEL_SLOT)] = k; load(O.OPATROL)
             check((ov(O.OP_UI + 13) != -1) == (not susp and k < n_), f'R9 편성 버튼 {lv} x {per} 정지 {susp} 순찰대 {k}')
+            tc = [tile_col(j) for j in range(O.OP_MAX)]      # 칸 0~k는 기본 인원이 있다(편성된 칸), k가 고른 칸, 그 뒤는 (빈 자리)나 잠김
+            if tc != [[O.ROW_SEL] if j == k else [None] if j < k else [O.MUTED] for j in range(O.OP_MAX)]:
+                bad46.append((lv, per, susp, k, tc))
+    check(not bad46, f'DSN-46 순찰대 칸의 (빈 자리)·잠김 글 색: 어긋난 상태 {len(bad46)}개 {bad46[:1]}')
+    # 수정 지시서 7 DSN-47: 임무 버튼 줄(지역 방어·약탈군 추적·원정 등)의 아래 끝과 그 아래 고르기 버튼의 위 끝 사이 6 이상. 겹침·구역 침범 없음, 임무 아이콘은 자기 버튼 줄과 함께(버튼 아래 끝 + 3)
+    bad47 = []; mn_ = [Q47[f'op_m{i}'] for i in range(5)]
+    for m in range(5):
+        setup(command=3); vm.s('oso_confirm', 0); vm.run('oso_op_defaults', 0); put(0, O.F_SIZE, 20); put(0, O.F_MISSION, m); vm.tslots[(T[O.STORE], O.OP_SEL_SLOT)] = 0; load(O.OPATROL)
+        gb = game_buttons(vm); ms = [b for b in gb if b[0] in mn_]; pb = [b for b in gb if b[0] == Q47['op_pick']]; mi = sorted((b for b in mesh_boxes(vm) if b[0].startswith('아이콘') and 300 < b[3] < 340), key=lambda b: b[1])
+        gap = min(b[3] for b in ms) - max(b[4] for b in pb) if len(ms) == 5 and len(pb) == 1 else None
+        hit = [(i_[0], b[0]) for i_ in mi for b in boxes(vm) if not (i_[2] <= b[1] or b[2] <= i_[1] or i_[4] <= b[3] or b[4] <= i_[3])]
+        if gap is None or gap < 6 or overlaps(vm) or zone_hits(vm) or hit or len(mi) != 5 or {round(i_[3] - b[3]) for b, i_ in zip(ms, mi)} != {3}:
+            bad47.append((m, gap, overlaps(vm)[:2], zone_hits(vm)[:2], hit[:2], [(b[0], b[3], b[4]) for b in ms + pb]))
+    check(not bad47, f'DSN-47 임무 버튼과 고르기 버튼 사이 6 이상: 어긋난 임무 {len(bad47)}개 {bad47[:1]}')
+    # 수정 지시서 7 추가 작업 DSN-64: 임무 1(약탈군 추적)의 추적 세력 줄(글과 다음 버튼). 고르기 버튼의 아래 끝과 다음 버튼의 위 끝 사이 6, 그 줄과 아래 요소 사이 5 이상
+    setup(command=3); vm.s('oso_confirm', 0); vm.run('oso_op_defaults', 0); put(0, O.F_SIZE, 20); put(0, O.F_MISSION, 1); vm.tslots[(T[O.STORE], O.OP_SEL_SLOT)] = 0; load(O.OPATROL)
+    gb = game_buttons(vm); pb = [b for b in gb if b[0] == Q47['op_pick']]; nb = [b for b in gb if b[0] == Q47['op_next']]; bx64 = boxes(vm)
+    row64 = [b for b in bx64 if nb and b[3] < nb[0][4] and b[4] > nb[0][3]]
+    under = [round(e[3] - b[4], 1) for e in row64 for b in bx64 if b not in row64 and b[3] < e[3] and b[4] > e[3] - 60 and b[1] < e[2] and e[1] < b[2]]
+    check(len(pb) == len(nb) == 1 and len(row64) == 2 and pb[0][3] - nb[0][4] == 6 and under and min(under) >= 5 and not overlaps(vm) and not zone_hits(vm),
+          f'DSN-64 추적 세력 줄: 고르기와 다음 사이 {pb[0][3] - nb[0][4] if pb and nb else None}(6), 줄 {[(b[0], b[3], b[4]) for b in row64]}, 아래 요소와의 틈 {sorted(under)[:3]}')
     setup(command=3); vm.s('oso_suspended', 1); vm.s('oso_confirm', 10); tx = load(O.OPATROL)
     check(note not in tx and '순찰대 1: 완전히 해산합니다.^병력과 포로는 요새로 돌아오고 기본 인원은 지워집니다.' in tx, f'해산 패널 {tx}'); clean('해산 패널')
 
@@ -2802,7 +3002,7 @@ def vm_p19_tests(src, out, cfg):
 
     # R13 하루 비용 상한의 현재 값
     setup(training=1, school=3); vm.s('oso_ap_cap', 5000); tx = load(O.TRAINING); cap = ov(O.TR_UI + 13)
-    check(cap in vm.overlays and vm.overlays[cap][1] == '현재 5000 디나르' and vm.ovpos[cap] == (560, 254), f'R13 현재 값 {cap} {tx}'); clean('R13')
+    check(cap in vm.overlays and vm.overlays[cap][1] == '현재 5000 디나르' and vm.ovpos[cap] == (560, 264), f'R13 현재 값 {cap} {tx}'); clean('R13')
     others = snap(cap)
     for x, want in ((12000, 12000), (0, 0), (5 * 10 ** 6, 10 ** 6)):
         vm.opened = []; vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 6), x)
@@ -2835,8 +3035,12 @@ def vm_p19_tests(src, out, cfg):
             check(n_ != 'create_number_box_overlay' or (a[2] >> TAG_SHIFT == 0 and a[2] <= 10000), f'A120 {w}: 다섯 자리 숫자 상자')
     hi = {f: fac[f]['max'] for f in O.FACILITIES}
 
+    popped = set()
+
     def popup(what):
         x_, y_, w_, h_ = O.POPUP
+        if popup_up(vm):        # 모집소는 자금이 0이면 수량이 0이라 확인 패널이 뜨지 않는다(그 상태는 게임에서 나오지 않는다)
+            popped.add(what); check(foot_band(vm) == 0, f'DSN-29 {what}: 확인 패널이 떠 있는데 하단 바 띠가 보인다(불투명도 {foot_band(vm)})')
         for b in boxes(vm):
             check(b[0] in ('모집소',) or not (b[3] < y_ + h_ and b[4] > y_) or (b[1] >= x_ + 8 and b[2] <= x_ + w_ - 8), f'A121 {what}: 팝업 밖으로 나간 글자 {b}')
     for lv in ({}, hi):
@@ -2856,6 +3060,7 @@ def vm_p19_tests(src, out, cfg):
                 vm.s('oso_confirm', 0)
             for pg in range(O.CFG_ROWS):
                 vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; load(O.CONFIG); clean(f'A120 수치 설정 {pg}쪽')
+    check(len(popped) == 11, f'DSN-29 확인 패널을 띄워 본 화면·종류 {sorted(popped)}')
     # 글자 상자: 숫자가 아니면 그대로, 범위 밖이면 자름, 상자 글자도 고침
     setup(); vm.s('oso_ar_min', 10000); load(O.RECRUIT)
     for x_, want in ((1234567, 1234567), ('abc', 1234567), ('', 1234567), (99999999, 10000000), (-5, 0)):
@@ -2905,6 +3110,162 @@ def vm_p19_tests(src, out, cfg):
     for scr, want in (('oso_patrol_return', f'party{pid}: 요새로 귀환합니다. 도착하면 해산합니다.'), ('oso_patrol_disband', f'party{pid}: 해산했습니다. 포로 0명을 요새로 넘겼습니다.')):
         setup(); vm.parties[pid] = dict(pt=N['pt'].index(O.PATROL_PT), slots={O.PATROL_TARGET_SLOT: 1}, pris={}, beh=3); vm.pos[pid] = 5000; vm.companions[pid] = 10; vm.msgs = []
         vm.run(scr, pid); check(vm.msgs == [want], f'R16 {scr}: {vm.msgs}')
+
+    # ---- 최종 검수 수정 지시서 3, 1절: 알림 구역(x 20~360, y 85~190)에 글자·버튼·목록 바탕·아이콘이 걸치지 않는다
+    def zone(what):
+        h = zone_hits(vm); check(not h, f'{what}: 알림 구역 침범 {h[:3]}'); clean(what)
+    # DSN-03 기사단 순찰대: 병종 20개(최대). 앞 6개는 x 370 이상 두 열, 나머지는 '외 n개 병종'
+    setup(command=1); vm.run('oso_op_defaults', 0); vm.tslots[(T[O.OPS], O.RS_BASE)] = O.RS_MAX
+    for i in range(O.RS_MAX):
+        vm.tslots[(T[O.OPS], O.RS_BASE + 1 + 2 * i)] = pk + i; vm.tslots[(T[O.OPS], O.RS_BASE + 2 + 2 * i)] = 2
+    tx = load(O.OPATROL); zone('DSN-03 병종 20개'); ent = [b for b in boxes(vm) if re.search(r' 0/2$', b[0])]; more = f'외 {O.RS_MAX - 6}개 병종'
+    check(len(ent) == 6 and all(b[1] >= 370 and b[2] <= 950 for b in ent) and more in tx and at(more) == [(370, 90)], f'DSN-03 병종 줄 {ent}')
+    # DSN-04 모집소: 자동 보충 요약 줄(가장 긴 값)과 임금 안내
+    for dest in (0, 1):
+        setup(**hi); vm.s('oso_rc_dest', dest); vm.s('oso_ar_min', 10000000); tx = load(O.RECRUIT); zone(f'DSN-04 모집소 대상 {dest}')
+        check([at(t) for t in tx if t.startswith('주둔군 ') and '남겨 둘 자금 10000000 디나르' in t] == [[(370, 154)]], f'DSN-04 요약 줄 자리 {tx}')
+    # DSN-05 주둔군(안내, 고른 병종 줄과 수량 버튼), 창고(쪽 줄 바로 아래 안내), 관리인 순찰대 3개
+    setup(**hi); tx = load(O.GARRISON); zone('DSN-05 주둔군'); check(at(Q['gs_hint']) == [(370, 166)], f'DSN-05 주둔군 안내 자리 {at(Q["gs_hint"])}')
+    vm.tslots[(T[O.STORE], O.GS_SEL)] = pk; tx = load(O.GARRISON); zone('DSN-05 주둔군 병종 고름')
+    check(Q['gs_hint'] not in tx and [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and o_[1].startswith('해산: ')] == [(370, 166)] and at('해산') == [(834 + 110 // 2, 126 + 13 - O.TB_H // 2)], f'DSN-05 고른 병종 줄 {at("해산")} {tx}')
+    vm.tslots[(T[O.STORE], O.GS_SEL)] = 0
+    for lv, pages in ((1, 1), (2, 2), (3, 3), (3, 4), (3, 5), (3, 10)):
+        setup(storage=lv); vm.s(f'oso_c_storage_pages{lv}', pages); load(O.STORAGE); zone(f'DSN-05 창고 {pages}쪽'); n_ = min(pages, 5)
+        check(at(Q['sto_note']) == [(70, 528 - 62 * n_)], f'DSN-05 창고 안내는 왼쪽 열 마지막 줄 바로 아래 {pages}쪽: {at(Q["sto_note"])}')
+    setup(); t1 = N['p'].index('p_town_1')
+    for k in range(3):
+        vm.parties[len(N['p']) + k] = dict(pt=N['pt'].index(O.PATROL_PT), slots={O.PATROL_TARGET_SLOT: t1}, pris={}, beh=3); vm.pos[len(N['p']) + k] = 5000; vm.companions[len(N['p']) + k] = 10
+    load(O.PATROL); zone('DSN-05 관리인 순찰대 3개'); check(at(Q['pt_note']) == [(70, 258)], f'DSN-05 관리인 순찰대 안내 자리 {at(Q["pt_note"])}')
+    # DSN-06 본부: 대분류마다, 그리고 상태 줄(슬롯 20)에 뜰 수 있는 가장 긴 문구로
+    for c in range(len(O.CATS)):
+        setup(**hi); vm.tslots[(T[O.STORE], O.HQ_CAT_SLOT)] = c; load(O.HQ); zone(f'DSN-06 본부 대분류 {c}')
+    seen = set()
+    for n_, (key, _) in enumerate(O.FEATURES):
+        if key in O.SHOP_LOCK:
+            setup(); hq_cat(vm, n_); load(O.HQ); vm.ops(P[O.HQ][2], ov(n_)); seen.add(vm.overlays[ov(20)][1]); zone(f'DSN-06 본부 잠긴 기능 {key}')
+    check(len(seen) == len(O.SHOP_LOCK) and all('1등급 이상이어야' in t for t in seen), f'DSN-06 잠긴 기능 안내 {seen}')
+    long_ = max((nm for _, nm in O.FEATURES), key=text_width); setup(); load(O.HQ); o_ = vm.overlays[ov(20)]
+    for q in ('shop_need', 'shop_closed', 'shop_no_uis', 'hq_soon', 'hq_status'):
+        vm.overlays[ov(20)] = type(o_)((o_[0], Q[q].replace('{s0}', long_), *o_[2:])); zone(f'DSN-06 본부 상태 줄 {q}')
+    vm.overlays[ov(20)] = o_
+
+    # ---- 최종 검수 수정 지시서 3, 2절: 배치와 겹침
+    named = lambda t_: [b for b in boxes(vm) if b[0] == t_]  # noqa: E731
+    icon_boxes = lambda nm: [b for b in mesh_boxes(vm) if b[0].startswith(f'아이콘 {nm} ')]  # noqa: E731
+    apart = lambda p, q: p[2] <= q[1] or q[2] <= p[1] or p[4] <= q[3] or q[4] <= p[3]  # noqa: E731
+    # DSN-11 기사단 순찰대: 프리셋 버튼의 오른쪽 끝을 옆의 병력 아이콘이 덮지 않는다. 인원 선택 버튼과 8 이상 떨어지고 폭은 tb_width 이상
+    setup(command=1); vm.run('oso_op_defaults', 0); load(O.OPATROL); pb, rb, ic = named(Q['op_preset']), named(Q['op_roster']), icon_boxes('force')
+    check(len(pb) == 1 and len(rb) == 1 and ic and all(apart(pb[0], i_) for i_ in ic) and min(i_[1] for i_ in ic) - pb[0][2] >= 8 and rb[0][1] - pb[0][2] >= 8
+          and pb[0][2] - pb[0][1] >= O.tb_width('op_preset'), f'DSN-11 프리셋 버튼 {pb} 인원 선택 {rb} 아이콘 {ic}')
+    # DSN-12 본부 기능 버튼: 같은 줄의 버튼은 폭이 같고, 문구 양옆 여백이 10 이상(글자가 줄지 않는다), 이웃과 겹치지 않고 상자(x 50~950) 안
+    for c, (ck, _, ks) in enumerate(O.CATS):
+        setup(**hi); vm.tslots[(T[O.STORE], O.HQ_CAT_SLOT)] = c; load(O.HQ); fb = game_buttons(vm, 226); sl_ = [(b[0], b[2] - b[1], round(btn_slack(b[0], b[2] - b[1], 44), 1)) for b in fb]
+        check(len(fb) == len(ks) and len({b[2] - b[1] for b in fb}) == 1 and all(p[2] <= q[1] for p, q in zip(fb, fb[1:])) and fb[0][1] >= 50 and fb[-1][2] <= 950, f'DSN-12 본부 기능 버튼 줄 {ck}: {sl_}')
+        check(all(s_ >= (10 if ck in ('money', 'scout') else 9) for *_, s_ in sl_), f'DSN-12 본부 기능 버튼 문구 여백 {ck}: {sl_}')
+    # DSN-29 평소 화면의 하단 바 띠는 보인다(확인 패널 상태는 위 popup이 본다)
+    setup(**hi); vm.s('oso_confirm', 0); load(O.HQ); check(foot_band(vm) == O.INK_BAR[1], f'DSN-29 평소 하단 바 띠 {foot_band(vm)}')
+    # DSN-29 보정: 띠 번호를 FOOT_L에 두는 연산은 foot=True(OSO·OMCS 화면)일 때만 들어간다. 같은 틀을 쓰는 DFES·보석 꺼내기 화면(foot 없이 부른다)의 생성 결과는 그대로다
+    fr = lambda **kw: O.frame({'mesh_white_plane': 1}, lambda x, y: [], 'x', **kw)  # noqa: E731
+    check(fr() == [x for x in fr(foot=True) if O.FOOT_L not in x] and sum(O.FOOT_L in x for x in fr(foot=True)) == 1 and not any(O.FOOT_L in x for x in fr()),
+          f'DSN-29 틀의 띠 번호 저장은 foot=True일 때만 {fr(foot=True)}')
+    # DSN-31 승급소: 변환·승급 버튼 줄(아래 끝 582)과 그 아래 설명 줄 사이. 글자 상자 모형으로 10 이상(게임에서는 2~3 덜 떨어져 보인다. 고치기 전 8)
+    for dest in (0, 1):
+        setup(**hi); vm.s('oso_pm_party', dest); vm.s('oso_pm_tab', 0); vm.s('oso_pm_row', 0); vm.s('oso_confirm', 0); load(O.PROMOTE)
+        wb = [b for b in boxes(vm) if ' - 대상: ' in b[0]]; tabs = [b for b in game_buttons(vm) if b[3] == 582]; well = [b for b in mesh_boxes(vm) if b[0].startswith('목록 바탕')]
+        check(len(wb) == 1 and len(tabs) >= 2 and min(t_[3] for t_ in tabs) - wb[0][4] >= 10 and well and wb[0][3] >= max(b[4] for b in well), f'DSN-31 승급소 설명 줄 {wb} 버튼 {tabs} 대상 {dest}')
+
+    # DSN-02 시설(Task 3-A): 목록 13줄은 오른쪽 열(줄 589~944, 바탕 583~950), 상세는 왼쪽 열(판 50~565, 바탕과 18 떨어짐). 상세의 글자·아이콘·버튼은 그리는 모든 상태에서
+    # 알림 구역 밖(y 192 이상)이고 판 안(위 끝 586, 좌우 70~557)이며 서로 겹치지 않는다. 구역 검사 예외(ZONE_SKIP)는 없다
+    check(not ZONE_SKIP, f'DSN-02 구역 검사 예외 없음 {ZONE_SKIP}')
+    rb_ = lambda **kw: O.row_button({'mesh_oso_row_s': 1, 'mesh_oso_row_s_down': 2}, lambda x, y: [f'place {x} {y}'], 's', 100, [], **kw)  # noqa: E731
+    check(rb_() == rb_(x=O.ROW_X['s']) and f'place 589 {100 + O.ROW_DY}' in rb_(x=589) and rb_(x=589) != rb_(), f'DSN-02 줄 왼쪽 끝 인자: 주지 않으면 ROW_X 그대로 {rb_(x=589)[-1:]}')
+    fseen = set(); ci = idx['cko']; seen43 = {}
+
+    def fac_state(what):
+        tx = [o[1] for o in vm.overlays.values() if o[1]]; h = zone_hits(vm); check(not h, f'DSN-02 {what}: 알림 구역 침범 {h[:3]}'); clean(f'DSN-02 {what}')
+        mb = mesh_boxes(vm); rows_ = sorted((b for b in boxes(vm) if b[0] == IMG), key=lambda b: -b[3]); well = [b for b in mb if b[0].startswith('목록 바탕')]; cd = [b for b in mb if b[0].startswith('판 (50, 94, ') and b[4] - b[3] > 100]
+        check([b[1:] for b in rows_] == [(589, 589 + 355, 548 + O.ROW_DY - 37 * i_, 548 + O.ROW_DY - 37 * i_ + O.ROW_H) for i_ in range(13)], f'DSN-02 {what}: 줄 13개의 자리 {rows_[:2]}')
+        check(len(well) == 1 and len(cd) == 1 and (well[0][1], well[0][2]) == (583, 950) and cd[0][1] == 50 and well[0][1] - cd[0][2] == 18 and cd[0][4] == 586, f'DSN-02 {what}: 목록 바탕 {well} 상세 판 {cd}')
+        ic = [m for m in mb if m[0].startswith('아이콘') and 85 < m[4] and m[3] < 592]; det = [b for b in boxes(vm) + ic if b[1] < 583 and 85 < b[4] and b[3] < 592]
+        out_ = [b for b in det if not (70 <= b[1] and b[2] <= 557 and 192 <= b[3] and b[4] <= 586)]; check(len(det) >= 3 and not out_, f'DSN-02 {what}: 상세 판 밖이거나 y 192 아래 {out_[:3]}')
+        hit = [(i_[0], b[0]) for i_ in ic for b in boxes(vm) if not apart(i_, b)]; check(not hit, f'DSN-02 {what}: 아이콘과 겹침 {hit[:3]}')
+        gb = {b[0]: b for b in game_buttons(vm) if b[3] != 24}; check(all(b[3] >= 197 and b[2] - b[1] == 184 for b in gb.values()) and set(gb) <= {'건설', '공사 취소'}, f'DSN-02 {what}: 버튼 {gb}')
+        for t_, ic_ in (('건설', 'workshop'), ('공사 취소', 'cancel')):      # 수정 지시서 7 DSN-43: 버튼 자리와 그 왼쪽 아이콘(자리, 색)을 모은다
+            if t_ in gb:
+                seen43.setdefault(t_, set()).add((gb[t_][1], gb[t_][2], gb[t_][3], tuple(sorted((x_, y_, c_ if t_ != '건설' else None) for n_, x_, y_, c_ in icons(vm) if n_ == ic_ and 85 < y_ < 592))))
+        fseen.update(k for k in ('fc_why_max', 'fc_why_busy', 'fc_why_cko_both', 'fc_why_cko_honor', 'fc_why_cko_gems', 'fc_why_req', 'fc_why_funds', 'fc_next_max', 'fc_susp', 'fc_idle') if Q[k] in tx)
+        fseen.update(k for k, on_ in (('build', '건설' in gb), ('cancel', '공사 취소' in gb), ('build+cancel', '건설' in gb and '공사 취소' in gb), ('max+cancel', '공사 취소' in gb and Q['fc_why_max'] in tx), ('building', any(t.startswith('건설 중: ') for t in tx)),
+                                      ('next', any(t.startswith('다음 등급 비용 ') for t in tx)), ('req_ok', any(t.startswith('선행 조건: ') and t.endswith('(충족)') for t in tx)),
+                                      ('req_no', any(t.startswith('선행 조건: ') and t.endswith('(미충족)') for t in tx)), ('cko_req', any(t.startswith('선행 조건: 명예 ') for t in tx))) if on_)
+    for i_, f_ in enumerate(O.FACILITIES, 1):
+        for lv_ in range(fac[f_]['max'] + 1):
+            for base in ({}, hi):
+                for mode in ('보통', '자금 0', '이 시설 공사 중', '다른 공사 중 + 유지비 정지'):
+                    setup(**{**base, f_: lv_}); vm.s('oso_confirm', 0); vm.s('oso_fc_sel', i_); vm.s('player_honor', 10 ** 5); vm.gems = 99; vm.s('oso_funds', 0 if mode == '자금 0' else 10 ** 8)
+                    if '공사 중' in mode:
+                        bf = i_ if mode.startswith('이') else 1 + i_ % 13; vm.s('oso_build_fac', bf); vm.s('oso_build_lv', 1); vm.s('oso_build_paid', 15000); vm.s('oso_build_done', vm.hours + 100)
+                    vm.s('oso_suspended', int('정지' in mode)); load(O.FACILITY); fac_state(f'{f_} {lv_}등급 {"최고 등급 바탕" if base else "처음 등급 바탕"} {mode}')
+    for h_, g_ in ((0, 0), (0, 99), (10 ** 5, 0), (10 ** 5, 99)):
+        for susp in (0, 1):
+            setup(**{**hi, 'cko': 0}); vm.s('oso_confirm', 0); vm.s('oso_fc_sel', ci); vm.s('player_honor', h_); vm.gems = g_; vm.s('oso_funds', 10 ** 8); vm.s('oso_suspended', susp); load(O.FACILITY)
+            fac_state(f'개인 기사단 지부 명예 {h_} 보석 {g_} 정지 {susp}')
+    want_ = {'fc_why_max', 'fc_why_busy', 'fc_why_cko_both', 'fc_why_cko_honor', 'fc_why_cko_gems', 'fc_why_req', 'fc_why_funds', 'fc_next_max', 'fc_susp', 'fc_idle', 'build', 'cancel', 'max+cancel', 'building', 'next',
+             'req_ok', 'req_no', 'cko_req'}
+    check(fseen == want_, f'DSN-02 상세의 모든 상태를 그려 봤다: 빠진 것 {sorted(want_ - fseen)}')
+    # 수정 지시서 7 DSN-43: (가) 공사 중 사유 문구는 자신·다른 시설 모두에 맞는 글. (나) 공사 취소는 건설과 같은 자리(아이콘 x 74, 버튼 x 108~292, y 197). 두 버튼이 함께 그려지는 상태는 없다. (다) 공사 취소 아이콘은 붉은색
+    b43, c43 = sorted(seen43.get('건설', ())), sorted(seen43.get('공사 취소', ()))
+    check(Q['fc_why_busy'] == '공사가 진행 중이라 지금은 건설할 수 없습니다.', f'DSN-43 공사 중 사유 문구 {Q["fc_why_busy"]}')
+    check(len(b43) == 1 and len(c43) == 1 and b43[0][:3] == c43[0][:3] == (108, 292, 197) and [x[:2] for x in b43[0][3]] == [x[:2] for x in c43[0][3]] == [(74, 201)], f'DSN-43 공사 취소 = 건설 자리: 건설 {b43} 공사 취소 {c43}')
+    check(len(c43) == 1 and [x[2] for x in c43[0][3]] == [ICON_RED], f'DSN-43 공사 취소 아이콘은 붉은색 {c43}')
+    check('build+cancel' not in fseen, 'DSN-43 건설과 공사 취소가 함께 그려지는 상태는 없다')
+    vm.s('player_honor', 0); vm.gems = 0
+
+    # ---- 최종 검수 수정 지시서 3, 3절: 표시 규칙
+    fname = dict(O.FEATURES)
+    # DSN-19 수치 설정: 이 쪽 기본값도 모두 기본값과 같은 위험 버튼 색(왼쪽 아이콘도 붉은색)
+    setup(**hi); vm.s('oso_confirm', 0); vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = 0; load(O.CONFIG)
+    check(col('이 쪽 기본값') == [DANGER] and col('모두 기본값') == [DANGER] and sorted((n_, c_) for n_, _, _, c_ in icons(vm) if n_ in ('reset', 'clear')) == [('clear', ICON_RED), ('reset', ICON_RED)],
+          f"DSN-19 기본값 버튼 색 {col('이 쪽 기본값')} {col('모두 기본값')} {icons(vm)}")
+    # DSN-32 본부: 시설이 없어 잠긴 상점 버튼은 흐린 글자(지으면 보통 색). 같은 줄의 다른 기능 버튼은 그대로
+    for n_, (key, nm) in enumerate(O.FEATURES):
+        if key in O.SHOP_LOCK:
+            oth = [k2 for _, _, ks in O.CATS if key in ks for k2 in ks if k2 not in O.SHOP_LOCK]
+            for lv_ in (0, 1):
+                setup(**{**hi, key: lv_}); hq_cat(vm, n_); load(O.HQ)
+                check(col(nm) == [O.MUTED if lv_ == 0 else None] and all(col(fname[k2]) == [None] for k2 in oth), f'DSN-32 본부 {key} 버튼({lv_}등급) 글자색 {col(nm)}')
+    check(not [k for k, v in Q.items() if '비어 있음' in v], f"DSN-32 빈 항목 표기는 (빈 자리): {[k for k, v in Q.items() if '비어 있음' in v]}")
+    # DSN-34 제목 아이콘 = 그 화면으로 들어가는 버튼의 아이콘(본부의 기능 버튼, 창고의 재고 버튼, 설정의 수치 설정 버튼)
+    pairs, titles = {}, {}
+    for n_, (key, nm) in enumerate(O.FEATURES):
+        if key in O.OPENS and O.OPENS[key] in P and key != 'presets':      # 프리셋 화면의 제목 아이콘은 test_oso_preset.py가 본다(이 해석기에 없는 연산을 쓴다)
+            setup(**hi); vm.s('oso_confirm', 0); hq_cat(vm, n_); load(O.HQ); b_ = [b for b in game_buttons(vm, 226) if b[0] == nm]
+            ic_ = [i_[0] for i_ in icons(vm) if b_ and i_[2] == 278 and i_[1] == (b_[0][1] + b_[0][2]) / 2 - 17]
+            load(O.OPENS[key]); pairs[nm] = (ic_, title_icon(vm)); titles[nm] = title_text(vm)
+    setup(**hi); vm.s('oso_confirm', 0); load(O.STORAGE); ic_ = [i_[0] for i_ in icons(vm) if (i_[1], i_[2]) == (209, 27)]; load(O.STOCK); pairs['창고 재고'] = (ic_, title_icon(vm))
+    load(O.SETTINGS); ic_ = [i_[0] for i_ in icons(vm) if (i_[1], i_[2]) == (357, 395)]; vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = 0; load(O.CONFIG); pairs['수치 설정'] = (ic_, title_icon(vm))
+    check(len(pairs) == len(O.OPENS) + 1 and all(len(a_) == 1 and a_ == b_ for a_, b_ in pairs.values()), f'DSN-34 진입 버튼 아이콘과 제목 아이콘 {pairs}')
+    # ---- 수정 지시서 3의 4절: 문구
+    bad = lambda *ws: sorted(k for k, v in Q.items() if any(w in v for w in ws))  # noqa: E731
+    feat = dict(O.FEATURES)
+    check(len(titles) == len(O.OPENS) - 1 and all(v == [k] for k, v in titles.items()), f'DSN-38 본부 기능 버튼 이름 = 도착 화면 제목 {titles}')
+    check(feat['supply'] == O.FAC_NAMES['supply'] == '보급창고' and Q['od_title'] == feat['orders'] == '기사단 관리' and Q['gq_title'] == Q['gq_open'] == '기사단 관계와 퀘스트' and Q['ei_title'] == feat['eximp'],
+          f"DSN-38 진입 버튼 이름과 제목 {feat['supply']} / {Q['od_title']} / {Q['gq_title']} / {Q['ei_title']}")
+    check(not bad('세요'), f'DSN-22b OSO 문구의 -세요 {bad("세요")}')
+    check(not bad('이전 쪽', '다음 쪽') and (Q['cfg_prev'], Q['cfg_next']) == ('이전', '다음'), f'DSN-21e 쪽 넘김 버튼 이름 {bad("이전 쪽", "다음 쪽")}')
+    check(not bad('성채', '건물'), f'DSN-21f 요새·시설 용어 {bad("성채", "건물")}')
+    check(not bad('돌아가기') and Q['gq_back'] == '뒤로' and Q['op_sel'] == '지휘 본부로' and Q['to_hq'] == '본부로', f"DSN-21d 복귀 버튼 이름 {Q['gq_back']} / {Q['op_sel']}")
+    check('이상이어야 열립니다' in Q['shop_need'], f"DSN-22a {Q['shop_need']}")
+    check(Q['ps_name'] == '이름:', f"DSN-22c {Q['ps_name']}")
+    check(not bad('PCTF 병종') and '병종 공방 병종' in Q['ei_pv_refund'] and 70 + text_width(Q['ei_pv_refund'].replace('{reg1}', '9999').replace('{reg2}', '9999999')) * 0.88 <= 930,
+          f"DSN-40a 환급 안내 {Q['ei_pv_refund']}")
+    check(not bad('인벤토리', '파티', '캠프'), f'DSN-41 OSO 문구의 용어 {bad("인벤토리", "파티", "캠프")}')
+    # 수정 지시서 3 추가 작업 E(DSN-21f): 가져오기 미리보기 줄은 갈래 이름 바로 뒤에 같은 낱말을 다시 쓰지 않는다('시설: 시설 n개' → '시설: n개')
+    dup = sorted(k for k, v in Q.items() if k.startswith('ei_pv_') and re.match(r'(\S+): \1 ', v))
+    check(not dup and Q['ei_pv_bld'] == '시설: {reg1}개의 등급이 오릅니다.', f"DSN-21f 미리보기 줄의 낱말 겹침 {dup} / {Q['ei_pv_bld']}")
+    # 수정 지시서 3 추가 작업 F(DSN-39 나): 값 앞의 표시 라벨은 '현재'. 문장 속 부사 '지금은 ...'은 그대로 둔다
+    now_ = sorted(k for k, v in Q.items() if re.search(r'(?<![가-힣])지금 (\{reg\d\}|설정)', v))      # '소지금 {reg1}'은 다른 낱말
+    check(not now_ and '현재 {reg4}명 가능' in Q['op_row_wait'] and '^현재 설정(수치 설정, 치트)이' in Q['fs_cf_load'] and '파일에 현재 설정을 덮어씁니다.' in Q['fs_cf_save'] and Q['rc_none'].startswith('지금은 '),
+          f"DSN-39 표시 라벨 '현재' {now_} / {Q['op_row_wait']} / {Q['fs_cf_load']} / {Q['fs_cf_save']}")
 
 
 # ---------------------------------------------------------------- 3-P19. UX 흐름(묶음 다, R18~R22)
@@ -3145,6 +3506,54 @@ def vm_p19c_tests(out, cfg):
     setup({xb: 10, pk: 50}); vm.s('oso_gs_filter', 0); press(O.GARRISON, gs(10)); press(O.GARRISON, gs(7)); menu(); vm.members[sh][ps] = 400; vm.companions[sh] += 400; menu(); tx = load(O.GARRISON)
     check((xb in vm.members[sh]) == bool(sel()[0]) == bool(rows(tx)), f'R22 반환 뒤 인원 기준 {sel()} {vm.members[sh]}')
 
+    # ---- 수정 지시서 3 DSN-20(추가 작업 B): 마지막으로 누른 정렬 기준의 버튼만 붉은 글자(필터 버튼의 고른 표시와 같은 색). 자기 화면을 다시 그릴 때는 남고, 다른 곳에서 열면 지워진다
+    import port_features as PF
+    QS = oso_strings(out); sn = [QS[f'gs_sort{m}'] for m in range(3)]; SK = (6, 25, 9); SS = O.GS_SORT_SLOT; G3 = {xb: 100, pk: 50, ps: 20}
+    marks = lambda: [text_color(vm, t) for t in sn]  # noqa: E731
+    want = lambda m: [[0xAA2200] if i == m else [None] for i in range(3)]  # noqa: E731
+
+    def sorted_by(m, g=G3):
+        setup(g); vm.s('oso_gs_filter', 0); vm.s('oso_gs_page', 0); vm.s('oso_confirm', 0); put(SS, 0); put(O.GS_SEL, 0); put(O.GS_UNIT, 0); press(O.GARRISON, gs(SK[m]))
+    check(SS == 909 and SS in PF.SLOT_RESERVED['trp'], f'DSN-20 정렬 표시 슬롯 {SS}은 10단계 재배정이 고르지 않는 번호 {sorted(PF.SLOT_RESERVED["trp"])[-5:]}')
+    users = {w for f, w, ops in blk for code, a in ops if REV.get(code & 0x3FFFFFFF) in ('troop_set_slot', 'troop_get_slot', 'troop_slot_eq', 'troop_slot_ge') and SS in a[1:] and ST in [x & IDX_MASK for x in a]}
+    check(users == {O.GARRISON, O.HQ, 'menu_stronghold', 'menu_stronghold.mno_oso_garrison'}, f'DSN-20 슬롯 {SS}을 쓰는 곳 {sorted(users)}')
+    setup(G3); vm.s('oso_gs_filter', 0); vm.s('oso_confirm', 0); vm.tslots.pop((ST, SS), None); load(O.GARRISON); check(marks() == want(-1), f'DSN-20 옛 세이브(슬롯 0): 표시 없음 {marks()}')
+    for m in range(3):
+        sorted_by(m); check((ov(SS), vm.opened, vm.msgs) == (m + 1, [O.GARRISON], [QS[f'gs_sorted{m}']]), f'DSN-20 정렬 {m}: 슬롯 {ov(SS)} 알림 {vm.msgs}')
+        load(O.GARRISON); check(marks() == want(m), f'DSN-20 정렬 {m}: 그 버튼만 붉은 글자 {marks()}')
+    # 자기 화면 다시 그리기(필터, 줄 고르기, 단위, 해산 취소, 해산, 쪽 넘김)에는 남는다
+    sorted_by(2); n0 = vm.companions[sh]
+    for what, ks in (('필터', (gs(1),)), ('필터 전체', (gs(0),)), ('줄 고르기', (gs(10),)), ('단위', (gs(21),)), ('해산 취소', (gs(24), no_s)), ('해산', (gs(24), ok_s))):
+        hit = [press(O.GARRISON, k) for k in ks]; load(O.GARRISON); check(all(hit) and ov(SS) == 3 and marks() == want(2), f'DSN-20 {what} 뒤에도 표시가 남는다 {hit} {ov(SS)} {marks()}')
+    check(vm.companions[sh] == n0 - 5, f'DSN-20 해산이 실제로 됐다 {n0} -> {vm.companions[sh]}')
+    sorted_by(1, {t: 3 for t in range(T['trp_rav_recruit'], T['trp_rav_recruit'] + 12)}); hit = press(O.GARRISON, gs(5)); load(O.GARRISON)
+    check(hit and vm.g('oso_gs_page') == 1 and ov(SS) == 2 and marks() == want(1), f'DSN-20 쪽 넘김 뒤에도 표시가 남는다 {vm.g("oso_gs_page")} {marks()}')
+    # 다른 곳에서 열면 지워진다: 본부의 주둔군 버튼(본부로 버튼이나 Esc로 나간 뒤), 교환 화면에서 돌아올 때, 요새 메뉴의 주둔군 관리(교환 화면을 바로 연다)
+    sorted_by(0); press(O.GARRISON, gs(8)); check(vm.opened == [O.HQ] and ov(SS) == 1, f'DSN-20 본부로 나가는 차례에는 그대로 {ov(SS)}'); hq_cat(vm, 2); press(O.HQ, O.UI_SLOT + 2)
+    check(vm.opened == [O.GARRISON] and ov(SS) == 0, f'DSN-20 본부의 주둔군 버튼으로 열면 지운다 {vm.opened} {ov(SS)}'); load(O.GARRISON); check(marks() == want(-1), f'DSN-20 본부에서 다시 열면 셋 다 보통 색 {marks()}')
+    sorted_by(1); esc(O.GARRISON); check(vm.opened == [O.HQ], 'DSN-20 Esc'); hq_cat(vm, 2); press(O.HQ, O.UI_SLOT + 2); load(O.GARRISON); check(ov(SS) == 0 and marks() == want(-1), f'DSN-20 Esc로 나갔다 와도 지운다 {ov(SS)}')
+    sorted_by(2); press(O.GARRISON, gs(7)); menu(); check(vm.screen == ('exchange', 1) and vm.opened == [], 'DSN-20 교환 화면을 여는 차례'); menu(); check(vm.opened == [O.GARRISON] and ov(SS) == 0, f'DSN-20 교환 화면에서 돌아오면 지운다 {vm.opened} {ov(SS)}')
+    load(O.GARRISON); check(marks() == want(-1), f'DSN-20 교환 뒤 셋 다 보통 색 {marks()}')
+    sorted_by(1); vm.screen = None; vm.ops(g_s); check(vm.screen == ('exchange', 1) and ov(SS) == 0, f'DSN-20 요새 메뉴의 주둔군 관리도 지운다 {vm.screen} {ov(SS)}')
+    # ---- 수정 지시서 7 DSN-45: 정렬 표시가 남은 채 해산을 확정하면 그 기준으로 다시 정렬해 순서와 표시를 맞춘다(표시를 지우지 않고 다시 정렬하는 쪽). 정렬 표시가 없으면 다시 정렬하지 않는다
+    G45 = {xb: 100, pk: 80, ps: 48}; bad45 = []; s45 = [QS[f'gs_sorted{i}'] for i in range(3)]
+
+    def dismiss1(m):
+        """기준 m(없으면 -1)으로 정렬한 뒤 첫 줄 병종 1명을 해산 확정 → 해산 뒤 스택 순서, 확정 차례의 알림."""
+        if m >= 0:
+            sorted_by(m, G45)
+        else:
+            setup(G45); vm.s('oso_gs_filter', 0); vm.s('oso_gs_page', 0); vm.s('oso_confirm', 0); put(SS, 0); put(O.GS_SEL, 0); put(O.GS_UNIT, 0)
+        hit = [press(O.GARRISON, k) for k in (gs(10), gs(20), gs(24), ok_s)]; assert all(hit), hit
+        return list(vm.members[sh].items()), list(vm.msgs)
+    for m in range(3):
+        got, ms_ = dismiss1(m); load(O.GARRISON); mk = (ov(SS), marks()); vm.run('oso_sort_garrison', m); exp_ = list(vm.members[sh].items())
+        if not (sum(n_ for _, n_ in got) == sum(G45.values()) - 1 and mk == (m + 1, want(m)) and got == exp_ and s45[m] in ms_):
+            bad45.append((m, got, exp_, mk, ms_))
+    check(not bad45, f'DSN-45 정렬한 뒤 해산을 확정하면 그 기준으로 다시 정렬한다: 어긋난 기준 {len(bad45)}개 {bad45[:1]}')
+    got, ms_ = dismiss1(1); check([n_ for _, n_ in got] == [99, 80, 48], f'DSN-45 인원순 정렬 뒤 1명 해산: 인원 내림차순 {[n_ for _, n_ in got]}')
+    got, ms_ = dismiss1(-1); check(ov(SS) == 0 and got == [(pk, 80), (ps, 48), (xb, 99)] and not [x for x in ms_ if x in s45], f'DSN-45 정렬 표시가 없으면 다시 정렬하지 않는다 {got} {ms_}')
+
 
 # ---------------------------------------------------------------- 3-P19. 게임 내 시험 도구(묶음 라, R26)
 def probe_build(out, keys, tmp):
@@ -3254,14 +3663,25 @@ def vm_p9_tests(out, cfg):
         vm.day = k; a = 2 if 8 <= k <= 10 else pk if k in (1, 4, 5, 6, 7, 13, 24, 27) else 0
         vm.run('oso_log', k, a, 3, 400)
     n = 30; tx = load()
-    check(f'최근 {n}건 (1/2쪽)' in tx and tx.index('23일: 기사단 순찰대 재편성 대기') < tx.index('22일: 기사단 순찰대 기본 인원 3명으로 변경') and ov(0) == -1 and ov(1) != -1, f'최근 순서 {tx}')
+    check(f'최근 {n}건 (1/3쪽)' in tx and tx.index('23일: 기사단 순찰대 재편성 대기') < tx.index('22일: 기사단 순찰대 기본 인원 3명으로 변경') and ov(0) == -1 and ov(1) != -1, f'최근 순서 {tx}')
     check('29일: 창고 물건 3개를 팔아 400 디나르' in tx and '30일: 기사단 순찰대 원정 종료, 병력 3명' in tx, 'P17 문구')
     check('28일: 상점에서 기사단 자금 400 디나르 사용' in tx, '상점 문구')
     check('27일: 주둔군에 trp_phoenix_knight 3명 자동 보충, 400 디나르' in tx and '26일: 기사단 순찰대 3명이 강한 적을 피해 가까운 거점으로 대피' in tx, f'P15 문구 {tx}')
     tx2 = list(tx); vm.ops(P[2], ov(1)); tx = tx2 + load(); vm.ops(P[2], ov(0)); load()
     check('12일: 유지비 400 디나르 부족, 시설 효과 정지' in tx and '13일: trp_phoenix_knight 3명으로 자동 승급, 400 디나르' in tx and '11일: 시설 유지비 400 디나르 정산' in tx, f'문구 {tx}')
-    vm.ops(P[2], ov(1)); tx = load(); check(f'최근 {n}건 (2/2쪽)' in tx and '1일: trp_phoenix_knight 3명 모집, 400 디나르' in tx and '2일: 입금 400 디나르' in tx and ov(1) == -1, f'2쪽 {tx}')
-    check('5일: trp_phoenix_knight 400명 변환에 보석 3개 사용' in tx, '보석 문구'); vm.ops(P[2], ov(0)); check(f'최근 {n}건 (1/2쪽)' in load() and '24일: 주둔군 trp_phoenix_knight 3명 해산' in load(), '이전 쪽')
+    # DSN-30: 한 쪽 14줄, 기록 30건이면 3쪽(14 + 14 + 2)
+    vm.ops(P[2], ov(1)); tx = load(); h = zone_hits(vm); check(not h and min(b[3] for b in boxes(vm) if re.match(r'\d+일: ', b[0])) >= 190, f'DSN-30 보고서 14줄이 알림 구역 위 {h[:3]}')
+    check(f'최근 {n}건 (2/3쪽)' in tx and '5일: trp_phoenix_knight 400명 변환에 보석 3개 사용' in tx and ov(0) != -1 and ov(1) != -1 and len([x for x in tx if re.match(r'\d+일: ', x)]) == 14, f'2쪽 {tx}')
+    vm.ops(P[2], ov(1)); tx = load(); check(f'최근 {n}건 (3/3쪽)' in tx and '1일: trp_phoenix_knight 3명 모집, 400 디나르' in tx and '2일: 입금 400 디나르' in tx and ov(1) == -1 and len([x for x in tx if re.match(r'\d+일: ', x)]) == 2, f'3쪽 {tx}')
+    vm.ops(P[2], ov(0)); load(); vm.ops(P[2], ov(0)); check(f'최근 {n}건 (1/3쪽)' in load() and '24일: 주둔군 trp_phoenix_knight 3명 해산' in load(), '이전 쪽')
+    # DSN-31: 이전·쪽 표시·다음은 한 묶음으로 고정 자리(묶음 가운데 x 500 = 목록 가운데). 1쪽·가운데 쪽·마지막 쪽에서 자리가 같다
+    tbp = lambda x_: (x_ + 96 // 2, 104 + 13 - O.TB_H // 2); posd = lambda t_: [vm.ovpos[k] for k, o in vm.overlays.items() if o[1] == t_]  # noqa: E731
+    for pg_, (pv, nx) in enumerate(((0, 1), (1, 1), (1, 0))):
+        vm.tslots[(T[O.STORE], O.REP_PAGE)] = pg_; load()
+        check(posd(f'{pg_ + 1}/3쪽') == [(500, 104)] and posd('이전') == [tbp(364)] * pv and posd('다음') == [tbp(540)] * nx and not zone_hits(vm) and not overlaps(vm),
+              f'DSN-31 보고서 쪽 줄 묶음 {pg_ + 1}쪽: 쪽 표시 {posd(f"{pg_ + 1}/3쪽")} 이전 {posd("이전")} 다음 {posd("다음")}')
+    check(364 + (540 + 96) == 2 * (50 + 900 // 2), 'DSN-31 묶음 가운데 = 목록(상자 50~950) 가운데')
+    vm.tslots[(T[O.STORE], O.REP_PAGE)] = 0; load()
     ov2 = ov(2)
     for k in range(31, 41):      # P24 OMCS 기록
         vm.day = k; vm.run('oso_log', k, pk, 3, 400)
@@ -3272,8 +3692,9 @@ def vm_p9_tests(out, cfg):
     check(sorted(O.LOG_KINDS.values()) == list(range(1, 52)), '기록 종류 번호')
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
-    tx = load(); check('최근 30건 (1/2쪽)' in tx and '139일: 입금 139 디나르' in tx and '125일: 입금 125 디나르' in tx and '124일: 입금 124 디나르' not in tx, f'30건 순환 {tx[:4]}')
-    vm.ops(P[2], ov(1)); tx = load(); check('110일: 입금 110 디나르' in tx and len([x for x in tx if '일: 입금' in x]) == 15, '가장 오래된 줄')
+    tx = load(); check('최근 30건 (1/3쪽)' in tx and '139일: 입금 139 디나르' in tx and '126일: 입금 126 디나르' in tx and '125일: 입금 125 디나르' not in tx, f'30건 순환 {tx[:4]}')
+    vm.ops(P[2], ov(1)); tx = load(); check('125일: 입금 125 디나르' in tx and len([x for x in tx if '일: 입금' in x]) == 14, '둘째 쪽 14줄')
+    vm.ops(P[2], ov(1)); tx = load(); check('110일: 입금 110 디나르' in tx and len([x for x in tx if '일: 입금' in x]) == 2, '가장 오래된 줄')
     vm.ops(P[2], ov(2)); check(vm.opened[-1:] == [O.HQ], '본부로')
 
 
@@ -3351,6 +3772,7 @@ def main():
         error_tests(src, cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    zone_sweep(check, 'test_oso')
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

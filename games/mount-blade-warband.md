@@ -2,7 +2,7 @@
 
 > 사실만 적는다. 규칙은 `CLAUDE.md`에 둔다.
 
-마지막 갱신: 2026-12-02
+마지막 갱신: 2026-12-05
 
 ## 1. 기본
 
@@ -117,10 +117,10 @@
 | 2026-11-26 | 파티 창 승급 버튼: 엔진은 병종 파일(`troops.txt`)의 승급 대상 수만큼 버튼을 그린다(대상 0개면 버튼 없음, 1개면 1개). 승급 가능 수는 경험치를 얻을 때 스택에 쌓이는 값이라 `game_get_upgrade_xp`를 바꿔도 이미 쌓인 수는 남는다(WSE2 `party_stack_set_num_upgradeable`로 설정 가능). 스택을 지웠다 다시 넣고 `party_add_xp_to_stack`으로 경험치를 넣으면 승급 가능 수가 0으로 다시 세어진다. `game_get_upgrade_cost`는 파티 창이 열린 동안 버튼을 그릴 때(승급 직후 포함) 불려, 그 안에서 스택을 바꿔도 화면이 바로 반영되고 멈추지 않는다 | 엔진 | 병종 승급 대상을 바꾸는 연산은 Native·WSE2 SDK·WSE2 Lua에 없음. PCTF는 승급 대상이 다른 쌍둥이 병종으로 스택을 바꿔 해결 |
 | 2026-11-26 | WSE2 런처(`wse2_launcher.exe`)는 게임 언어 폴더의 `uimain.csv` 전체, `ui.csv`의 `ui_options`·`ui_exit`·`ui_save`·`ui_cancel`, `wse2.csv`의 소리 필터 3개를 쓰고, 글꼴에 한글이 없어 한글 한 글자가 '.'로 나온다. 'Language'·'Disable sound' 등은 런처 내장 영어 | 런처 글꼴 | 이 키들은 `ko`에서도 영어로 둔다(`tools\l10n\root_ui.py`) |
 | 2026-11-26 | WSE2 x64 실행에서 게임 옵션 Battle 탭에 전투 규모 숫자 칸이 따로 있고, 슬라이더 끝이 9100. `module.ini` `battle_size_max`(원본 530)를 1000으로 바꿔도 9100까지 가므로 이 키는 WSE2에서 상한으로 쓰이지 않음 | — | Pendor Tweaks 전투 규모 검토에서 확인(실제 대규모 전투 성능은 미확인) |
-| 2026-12-02 | PoP 원본 `get_item_upgrade_cost_and_time`은 `set_fixed_point_multiplier 100`을 하고 되돌리지 않는다. 화면(presentation)에서 부른 뒤 위치를 잡으려면 배율을 다시 정해야 한다. `select_cko_gender`는 여성을 종류 값 2로 넣는다(`troop_get_type`이 2) |
-| 2026-12-02 | 요새 `잠시 휴식`은 짧은 클릭으로 끊기지 않고 마우스를 1초 넘게 눌렀다 떼야 메뉴로 돌아온다(원격 조작 실측) |
-| 2026-12-02 | WSE2 `wse_initial_window_start`(시작 메뉴 훅)는 `bMainMenuScene=true`일 때만 불린다(SDK `module_scripts_addon.py` 주석, 실측: PoP Complete에서 훅을 넣어도 실행되지 않음). WSE2에는 세이브를 불러오는 연산이 없고, 헤드리스 캠페인 서버 콘솔에도 세이브를 고르는 명령이 없다. 화면 입력 없이 게임 안 확인은 어렵다 |
-| 2026-12-02 | WSE2 `dict_save_json`은 정수 값도 JSON 문자열(`"26121"`)로 쓰고, `dict_get_int`는 그 값을 숫자로 읽는다. 없는 파일을 `dict_load_file_json`해도 경고가 나오지 않는다(OSO_18 내보내기 파일) |
+| 2026-12-02 | PoP 원본 `get_item_upgrade_cost_and_time`은 `set_fixed_point_multiplier 100`을 하고 되돌리지 않는다. 화면(presentation)에서 부른 뒤 위치를 잡으려면 배율을 다시 정해야 한다. `select_cko_gender`는 여성을 종류 값 2로 넣는다(`troop_get_type`이 2) | — | 실측(OSO·OMCS 작업 중) |
+| 2026-12-02 | 요새 `잠시 휴식`은 짧은 클릭으로 끊기지 않고 마우스를 1초 넘게 눌렀다 떼야 메뉴로 돌아온다(원격 조작 실측) | — | 실측(OSO·OMCS 작업 중) |
+| 2026-12-02 | WSE2 `wse_initial_window_start`(시작 메뉴 훅)는 `bMainMenuScene=true`일 때만 불린다(SDK `module_scripts_addon.py` 주석, 실측: PoP Complete에서 훅을 넣어도 실행되지 않음). WSE2에는 세이브를 불러오는 연산이 없고, 헤드리스 캠페인 서버 콘솔에도 세이브를 고르는 명령이 없다. 화면 입력 없이 게임 안 확인은 어렵다 | — | 실측(OSO·OMCS 작업 중) |
+| 2026-12-02 | WSE2 `dict_save_json`은 정수 값도 JSON 문자열(`"26121"`)로 쓰고, `dict_get_int`는 그 값을 숫자로 읽는다. 없는 파일을 `dict_load_file_json`해도 경고가 나오지 않는다(OSO_18 내보내기 파일) | — | 실측(OSO·OMCS 작업 중) |
 | 2026-12-03 | 모듈 목록 줄 버튼(OSO `mesh_oso_row_*`)은 설치본 `module.ini`의 `load_mod_resource = oso_ui`로 읽는 자원이다. 이 줄이 빠지면 메시가 엉뚱한 그림(왼쪽에 쌓인 하얀 톱니)으로 그려지고 눌리지 않는다. 체인 출력의 `module.ini`에는 이 줄이 없다 | 설치본 `module.ini`에 새 자원 줄만 더한다 | OSO_20 게임 확인 |
 | 2026-12-03 | 빌드가 새 메시(예: OSO `oso_row_c`)를 `meshes.txt`에 넣으면 그 메시의 BRF(`Resource\oso_ui.brf`, `tools\wbmerge\oso_meshes.py`로 생성)도 같이 설치해야 한다. txt만 설치하면 메시가 자원에 없어 그려지지 않는다 | — | OSO_23 설치 |
 | 2026-12-03 | OSO 프리셋 공용 파일은 `문서\Mount&Blade Warband WSE2\WSE\Prophesy of Pendor Complete\osopreset.json`(세이브 밖, 모든 세이브 공용). 지우면 프리셋 목록이 빈다 | — | OSO_23 게임 확인 |
@@ -135,6 +135,15 @@
 | 2026-11-28 | 저장 이름 입력 칸에 한 번에 여러 글자를 보내면(원격 입력) 마지막 글자만 남는다. 한 글자씩 간격을 두고 누르면 들어간다 | 입력 처리 | 시험 세이브 `qgp5` 저장 때 |
 | 2026-11-28 | 캠프 → 행동 메뉴(`menu_camp_action`)에 선택지를 7개 더 넣으면 마지막 '캠프 메뉴로' 항목이 화면 밖으로 잘린다 | 메뉴 화면 높이 | 시험 선택지는 개수를 줄이거나 위쪽에 넣는다 |
 | 2026-11-25 | 첫 메시가 `null`인 아이템 5개(토너먼트 갑옷 등)는 아이콘이 없음 | 모델 없는 내부 아이템 | UIS 목록에서 제외 |
+| 2026-12-04 | 화면 왼쪽 아래에 엔진이 알림 문구(획득·경험치·경고)를 찍는다. 화면(presentation)이 떠 있어도 그 위에 겹쳐 나온다 | 엔진 동작. 화면 좌표(1000 x 750)로 x 20~360, y 85~190 범위(1920 x 1080 캡처에서 왼쪽 38~690px, 위에서 750~900px) | 모드 화면은 이 구역에 글자·버튼·상자를 두지 않는다(시험이 화면마다 검사) |
+| 2026-12-04 | 게임 버튼(`create_game_button_overlay`)의 글자는 버튼 안쪽 폭을 넘으면 엔진이 줄여 그린다. 한글은 안쪽 폭을 거의 채우면 양 끝 글자가 테두리에 닿아 보인다 | 엔진 동작(캡처 실측) | 버튼 폭을 글자 수에 맞춰 정한다. 화면별 판정은 `docs/final/10_design/3_PROGRESS.md` |
+| 2026-12-04 | 메뉴 선택지 문구가 `{!}`로 시작하면 번역 csv를 거치지 않고 txt의 글이 그대로 보인다. pandol 이식 기능·PCTF·전체 아이템 상점의 메뉴 선택지는 이 방식이라 `languages` csv에서 찾으면 나오지 않는다 | 엔진 동작 | 문구를 찾을 때 `menus.txt`를 본다 |
+| 2026-12-05 | 이 PC의 설치 전 백업은 2026-11-20부터 `backup\<작업>_<YYYY-MM-DD>` 꼴로 쌓였다. 그보다 앞선 모드 설치 백업은 `B_…`·`C_…`·`U_…`처럼 모드 이름을 쓴 폴더다 | — | 새 백업은 `<작업>_<YYYY-MM-DD>`(`docs/backup-rollback.md`) |
+| 2026-12-05 | 수치 설정 화면에서 값을 하나라도 바꾸면 WSE 문서 폴더의 `osoconfig.json`이 통째로 다시 쓰이고, 파일에 없던 키가 기본값으로 더해진다(152 → 156키: `command n1`·`n2`·`n3`, `ps mul`) | 모드 동작. 저장할 때 지금 판의 키 전부를 쓴다. 있던 값은 그대로다 | 문제 아님. 게임 전후 해시 비교에서 이 파일만 달라지는 것은 정상이다 |
+| 2026-12-05 | 게임 창을 캡처하면 가끔 검은 그림이 저장된다(화면을 연 직후, 125장 가운데 2장) | 화면 전환 중에 찍힌 것으로 본다(미확인) | 찍은 뒤 파일 크기나 모아보기로 확인하고 검은 것은 다시 찍는다 |
+| 2026-12-05 | PoP의 새 게임은 시작 선택지 메뉴를 차례로 거친다. pandol 이식의 시작 주둔군 안내 메뉴(`menu_start_game_open_ammo_decrease_or_not`)도 그 사이에 뜨며, `돌아가기`로 나오면 세이브 칸이 만들어지지 않는다 | — | 새 게임 흐름의 문구 확인은 세이브를 만들지 않고 할 수 있다 |
+| 2026-12-05 | PoP 원본 화면 `prsnt_set_vassal_title`(봉신 칭호 설정)의 이벤트 트리거는 입력칸 2개와 버튼 2개를 전역 변수에 담은 첫 오버레이 번호 + 만든 순서로 가린다. 원본 문구 레코드에 `qstr_Close`(`닫기`)·`qstr_Done`(`완료`)·`qstr_Back.`(`뒤로.`)가 있다 | — | 원본 화면에 버튼을 더할 때 새 문구 레코드 없이 이 레코드를 쓸 수 있다 |
+| 2026-12-05 | 게임의 한국어 옵션 이름은 `전투 규모`다(게임 폴더 `languages\ko\ui.csv`의 `ui_battle_size`) | — | 화면 문구에서 게임 옵션을 가리킬 때 이 이름을 쓴다 |
 
 - 지도에서 도시 위에 마우스를 올리면 도시 이름·총원과 **수비대 병종별 인원** 정보창이 나온다(2026-11-28, 시작 주둔군 확인에 씀).
 - 관계 막대·진행 막대 UI 리소스(`talk_relation_bar`·`talk_reln_pointer`·`progressbar`·`progressbar_handle`)는 게임 본체 `CommonRes\core_ui_meshes.brf`에 있다. 모듈 `meshes.txt`에 메시 줄만 넣으면 쓸 수 있다(2026-11-28).
@@ -184,7 +193,8 @@
 - `reports/Mount & Blade Warband PoP PCTF 불사조 군단 트리 정리 (설계서 호환성·장비·능력치).md` — Nov 27, 2026 (설계서 → 공용 파일 `불사조 군단` 35병종, `tools/pctf/tree_cfg.py` 명세 컴파일·검사, 게임 안 불러오기 검증)
 - `reports/Mount & Blade Warband PoP PCTF 불사조 군단 12트리 정리 (설계서 호환성·장비 등급·모집비).md` — Nov 27, 2026 (12개 독립 트리 84병종, 공용 파일 자리 4, PoP 모집 공식 `((레벨+5)^2+40)/5`·말 탄 병종 2배)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
-- `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)
+- `HANDOFF.md` — 인계 문서(현재 상태·다시 만들기와 설치·시험·세이브와 백업·결정·남은 일). 2026-12-03까지의 단계별 기록은 `docs/archive/HANDOFF_2026-12-03.md`
+- `docs/FEATURES.md` — 자체 모드 9개의 기능 정의, `docs/final/COMPLETION.md` — 2026-12-05 최종 검수 완료 보고
 
 ## 중립 세력과 왕국 구간 (실측 2026-12-01)
 

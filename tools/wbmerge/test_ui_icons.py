@@ -1,5 +1,5 @@
 """화면 아이콘 검사(A124): 모든 PCTF·OSO·OMCS 화면에 제목 아이콘이 있고, 화면마다 정한 수 이상의 기능 아이콘이 있고,
-쓰지 않는 그림과 없는 그림이 없는지 본다. 사용: py -I -X utf8 test_ui_icons.py <17단계 출력 모듈>"""
+쓰지 않는 그림과 없는 그림이 없는지 본다. 사용: py -I -X utf8 test_ui_icons.py [<18단계까지 끝난 모듈>(기본 build/fin6a/module)]"""
 import os
 import sys
 
@@ -9,11 +9,12 @@ from wbfmt import read_lines, parse_block  # noqa: E402
 from port_items import OPC  # noqa: E402
 import ui_icons  # noqa: E402
 
-M = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fa4', 'module')
+M = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fin6a', 'module')      # 18단계까지 끝난 모듈(체인 출력의 module)
 # 화면 → 제목 말고 있어야 하는 기능 아이콘(빠지면 실패)
 NEED = {
     'prsnt_pctf_main': 'tree workshop promote recruit check checklist preset settings help', 'prsnt_pctf_trees': 'edit workshop rename active copy reset clear',
-    'prsnt_pctf_editor': 'add link unlink root edit remove check save', 'prsnt_pctf_workshop': 'equip stats preview save reset promote copy load', 'prsnt_pctf_upgrade': 'promote', 'prsnt_pctf_recruit': 'recruit active', 'prsnt_pctf_check': 'edit check', 'prsnt_pctf_stats': 'save reset',
+    # 수정 지시서 7 DSN-55: 068 병종 편집 버튼의 아이콘이 edit -> workshop으로 바뀌어 prsnt_pctf_editor의 기대값도 맞췄다(추가 작업 Task 7-B)
+    'prsnt_pctf_editor': 'add link unlink root workshop remove check save', 'prsnt_pctf_workshop': 'equip stats preview save reset promote copy load', 'prsnt_pctf_upgrade': 'promote', 'prsnt_pctf_recruit': 'recruit active', 'prsnt_pctf_check': 'edit check', 'prsnt_pctf_stats': 'save reset',
     'prsnt_pctf_presets': 'save load cancel', 'prsnt_pctf_settings': 'save load link cancel active clear', 'prsnt_pctf_equip': 'remove reset cancel save',
     'prsnt_oso_config': 'reset clear', 'prsnt_omcs_config': 'reset clear', 'prsnt_oso_hq': 'force workshop finance storage patrol cmd recruit promote army training report stable supply armory command', 'prsnt_oso_settings': 'check stats cmd cheat', 'prsnt_oso_orders': 'improve gender equip', 'prsnt_oso_cheat': '', 'prsnt_oso_sets': 'save load remove',
     'prsnt_oso_facility': 'barracks training school storage stable supply admin infirmary command armory warhq quarters workshop cancel', 'prsnt_oso_recruit': 'recruit switch_order',

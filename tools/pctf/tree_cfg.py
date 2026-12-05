@@ -259,6 +259,9 @@ def compile_spec(spec, m):
                                ('wage', C.UW_BASE + p * C.UW_STRIDE + C.UW_WAGE, C.UW_MAX_WAGE),
                                ('level', C.LV_BASE + p, C.LV_MAX), ('upgrade_xp', C.UXP_BASE + p, C.UXP_MAX)):
             if nd.get(key) is not None:
+                if not 0 <= int(nd[key]) <= lim:
+                    errs.append(f"{nd['key']}: {key} {nd[key]}는 범위(0~{lim}) 밖")
+                    continue
                 slots[base] = int(nd[key])
         if nd.get('class') is not None:
             slots[C.CLS_BASE + p] = CLASS_OF[nd['class']] + 1

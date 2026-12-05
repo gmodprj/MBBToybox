@@ -41,7 +41,7 @@ Pendor Tweaks(빌드 11단계)에 설정 4개(도시·성·마을 건설 시간 
 | W5 | `pwsh -File tools\build_complete.ps1 -Dst build\ptwbuild_full`, `overlay.py compare <Complete> build\ptwbuild_full` | 빌드 오류 0, 차이는 11단계 txt(`variables`·`quick_strings`·`scripts`·`menus`·`simple_triggers`·`presentations`)와 `languages` csv만. `tweaks_layout.json` 갱신분(끝에 8개) 커밋 |
 | W6 | 설치: 게임 종료 확인 → 바뀐 파일과 세이브를 `backup\ptwbuild_<날짜>`에 복사 → 바뀐 파일만 Complete에 복사 → 다시 compare | 차이 0 |
 | W7 | 게임 내 시험(마지막에 한 번, 에이전트가 직접, `sg01` 저장 안 함). 5절 | 5절 항목 모두 확인 |
-| W8 | 문서: 설계 17절에 결과, `HANDOFF.md` 1절 표·5-3절(설정 42개, 백업 위치, 미확인), `games/mount-blade-warband.md`에 새로 안 사실(있으면) | — |
+| W8 | 문서: 설계 17절에 결과, 인계 문서(옛 판 `docs/archive/HANDOFF_2026-12-03.md`) 1절 표·5-3절(설정 42개, 백업 위치, 미확인), `games/mount-blade-warband.md`에 새로 안 사실(있으면) | — |
 | W9 | 커밋 → `develop` 병합(로컬 전용, 푸시·PR 없음) | — |
 
 ## 5. 게임 내 시험 (W7)
@@ -51,7 +51,7 @@ Pendor Tweaks(빌드 11단계)에 설정 4개(도시·성·마을 건설 시간 
 | 설정 화면 | 모드 설정 → `Pendor Tweaks`, 새 묶음 `영지 건설` 3행, `기사단` 묶음에 재건 기간 1행. 값 입력·`기본값으로`·저장·재로드 | 기본 100·100·100·60, 글꼴 깨짐 없음 |
 | 건설 일수 표시 | 플레이어 소유 도시·성·마을에서 건물 선택 화면의 일수를 기본과 비교(도시 50%, 성 200%, 마을 1%) | 기본 대비 올림 비율, 마을은 1일, 비용 불변 |
 | 건설 진행·완료 | 1%로 시작 → 영지 관리의 남은 일수 1일 → 하루 대기 | 완료 메시지, 수입 반영 |
-| 요새 재건 | 실제 진행은 뱀 요새 점령·기사단장 추대가 필요해, 설치본 `menus.txt`에 임시 선택지(퀘스트 슬롯 11 = 6, `order_stronghold_upgrade_days` = 60)를 넣어 시험하고 끝나면 정식 파일로 되돌려 compare 0(HANDOFF 6절 방식) | 설정 1: 다음 일일 트리거에서 '재건 완료' 메시지·종소리. 설정 60: 하루 뒤 59 |
+| 요새 재건 | 실제 진행은 뱀 요새 점령·기사단장 추대가 필요해, 설치본 `menus.txt`에 임시 선택지(퀘스트 슬롯 11 = 6, `order_stronghold_upgrade_days` = 60)를 넣어 시험하고 끝나면 정식 파일로 되돌려 compare 0(`docs/archive/HANDOFF_2026-12-03.md` 6절의 방식) | 설정 1: 다음 일일 트리거에서 '재건 완료' 메시지·종소리. 설정 60: 하루 뒤 59 |
 | 회귀 | 위 시험 중 스크립트 오류 | 0, 정상 종료 |
 
 플레이어 소유 영지가 없으면 임시 선택지로 시험 세션 안에서만 소유를 준다(2026-11-26 예산 보고서 시험과 같은 방식, 세이브는 저장하지 않음).
@@ -73,4 +73,4 @@ Pendor Tweaks(빌드 11단계)에 설정 4개(도시·성·마을 건설 시간 
 ## 출처
 
 - 설치본 해석(2026-11-28): `Modules\Prophesy of Pendor Complete`의 `menus.txt`(`menu_center_improve`·`menu_center_manage`·`menu_stronghold`), `scripts.txt`(`get_improvement_details`), `simple_triggers.txt`(#76·#90), `conversation.txt`(`dlga_start:close_window.67`)
-- 저장소: `docs/pendor-tweaks-design.md` 15~17절, `HANDOFF.md` 5-3절, `tools/wbmerge/ptw_tweaks.py`·`tweaks.json`
+- 저장소: `docs/pendor-tweaks-design.md` 15~17절, 인계 문서 옛 판(`docs/archive/HANDOFF_2026-12-03.md`) 5-3절, `tools/wbmerge/ptw_tweaks.py`·`tweaks.json`

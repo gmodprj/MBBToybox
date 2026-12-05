@@ -1,7 +1,9 @@
-param([string]$OutDir, [string]$SrcDir = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Unified")
+param([string]$OutDir, [string]$SrcDir)
 # A안(비공식 패치) 전용 위키 트윅 11개를 Unified 모듈 파일에 이식한다.
 # 모든 위치 검사가 통과해야만 OutDir에 결과 파일을 쓴다(실패 시 예외로 중단).
 $ErrorActionPreference = 'Stop'
+# -SrcDir는 필수다(기본값이던 Unified 모듈은 지금 없다. 수정 지시서 5 BLD-C09). build_complete.ps1은 인자를 적어 부른다
+if (-not $SrcDir) { throw '중단: -SrcDir(트윅을 이식할 모듈 폴더)를 적어야 한다. 기본값은 없다' }
 . (Join-Path $PSScriptRoot 'wikicode.ps1')
 $dirU = $SrcDir
 $dirBase = "E:\SteamLibrary\steamapps\workshop\content\48700\875202420"

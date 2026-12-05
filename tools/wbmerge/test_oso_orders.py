@@ -1,6 +1,6 @@
 """OSO_19 기사단 확장 시험(oso_orders.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py [입력 모듈(기본 build\\fa4\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py [입력 모듈(기본 build\\fin6a\\base15)]
 
 1. 다른 기사단(A125): 목록(내 도시·성의 지부만, 개인 기사단은 지부 시설이 있을 때), 고르기(reg1~5), 못 고르면 소속으로, 바꾸기 순환,
    모집 계산·실행·변환·하사관이 고른 기사단을 따름.
@@ -25,7 +25,7 @@ import oso_orders as OD  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fa4', 'base15')
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin6a', 'base15')
 fails = []
 STUBS = {'change_player_relation_with_faction', 'change_rank_points_with_order', 'copy_complete_troop', 'select_cko_gender', 'enter_court',
          'find_item_to_upgrade', 'get_item_upgrade_cost_and_time'}
@@ -130,8 +130,27 @@ def vm_tests(out):
         check((vm.regs[0], vm.regs[1], vm.regs[2], vm.regs[4]) == (0, 1, 20000, ok), f'조건 명예 {honor} 보석 {gems}: {[vm.regs[k] for k in range(5)]}')
     world(vm); vm.s('player_honor', 40); vm.gems = 2; vm.run('oso_build_start', ix)
     check(vm.regs[0] == 1 and vm.gems == 1 and vm.g('oso_build_fac') == ix and vm.g('oso_funds') == 10 ** 7 - 20000, '건설 시작: 보석 1개')
-    vm.items[T and N['itm'].index(O.GEM)] = (1, 1, 0, 1); vm.run('oso_build_cancel')
-    check(any(x[0] == N['itm'].index(O.GEM) for (t, _), x in vm.inv.items() if t == T['trp_player']), '취소하면 보석을 돌려줌')
+    # 최종 검수 QGP-C01: 환불은 보석 주머니로. 인벤토리가 가득 차 있어도 보석 총수가 시작 전과 같다
+    vm.items[T and N['itm'].index(O.GEM)] = (1, 1, 0, 1)
+    vm.inv = {(T['trp_player'], O.EQUIP_SLOTS + j): [0, 0, 1] for j in range(96)}; inv0 = {k_: list(x) for k_, x in vm.inv.items()}
+    try:
+        vm.run('oso_build_cancel')
+    except StopIteration:          # 가득 찬 인벤토리에 troop_add_item(게임에서는 보석이 사라진다)
+        pass
+    check(vm.gems == 2 and vm.inv == inv0 and vm.g('oso_build_fac') == 0, f'QGP-C01: 인벤토리가 가득 찬 채 취소하면 보석 총수가 달라짐({vm.gems}, 2여야 함)')
+    vm.inv = {}
+    # 최종 검수 OSX-C12: 취소 때 돌려주는 보석은 공사를 시작할 때 쓴 수다(요새 파티 슬롯에 쓴 수 + 1). 슬롯 0(옛 세이브의 진행 중 공사)이면 지금 설정값
+    gslot = lambda: vm.shslots.get(O.CKO_GEM_SLOT, 0)  # noqa: E731
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix)
+    check(vm.gems == 4 and gslot() == 2, f'OSX-C12: 시작할 때 쓴 보석 수 + 1을 요새 슬롯에 적어야 한다 {gslot()}')
+    vm.s('oso_c_cko_gems', 3); vm.run('oso_build_cancel')
+    check(vm.gems == 5 and gslot() == 0 and vm.g('oso_build_fac') == 0, f'OSX-C12: 시작 뒤 설정값을 바꾸고 취소하면 시작 때 쓴 수(1)가 돌아와야 한다(보석 {vm.gems}, 5여야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix); vm.shslots.pop(O.CKO_GEM_SLOT, None); vm.s('oso_c_cko_gems', 3); vm.run('oso_build_cancel')
+    check(vm.gems == 7 and gslot() == 0, f'OSX-C12: 슬롯 0(옛 세이브)에서는 지금 설정값(3)을 돌려준다(보석 {vm.gems}, 7이어야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.s('oso_c_cko_gems', 0); vm.run('oso_build_start', ix); vm.s('oso_c_cko_gems', 4); vm.run('oso_build_cancel')
+    check(vm.gems == 5 and gslot() == 0, f'OSX-C12: 보석을 쓰지 않고 시작한 공사는 취소해도 보석을 주지 않는다(보석 {vm.gems}, 5여야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix); vm.hours += 24 * 400; vm.run('oso_build_check')
+    check(vm.g('oso_lv_cko') == 1 and vm.g('oso_build_fac') == 0 and gslot() == 0, f'OSX-C12: 공사가 끝나면 슬롯을 비워야 한다 {gslot()}')
     world(vm); vm.s('player_honor', 0); vm.gems = 0; vm.run('oso_build_start', ix); check(vm.regs[0] == 0 and vm.g('oso_build_fac') == 0, '조건 없으면 못 지음')
     world(vm, cko=1); vm.run('oso_fac_info', ix); check(vm.regs[0] == 1 and vm.regs[4] == 1, '지은 뒤에는 조건 검사 없음')
     vm.run('oso_fac_effect', ix, 1); check('개인 기사단 모집' in vm.strs.get(4, ''), f'효과 {vm.strs.get(4)}')
@@ -192,7 +211,7 @@ def screen_tests(out):
     CH = [('p_town_1', 'trp_player', 'trp_dragon_knight')]
     world(vm, chapters=CH, cko=1); vm.tslots[(T['trp_player'], 7)] = 500
     tx = load()
-    for w in ('기사단', '전투력 강화', '개인 기사단', '가용 명성 500', '본부로', '강화'):
+    for w in ('기사단 관리', '전투력 강화', '개인 기사단', '가용 명성 500', '본부로', '강화'):
         check(w in tx, f'문구 없음: {w}')
     rows = [t for t in tx if '/10단계' in t]
     check(len(rows) == 3 and all('50000 디나르, 명성 30' in t for t in rows), f'강화 줄 {rows}')
@@ -237,6 +256,12 @@ def screen_tests(out):
     # 시설 화면 13줄
     FC = PR[O.FACILITY]; world(vm); vm.s('oso_fc_sel', O.FACILITIES.index('cko') + 1); tx = load(FC)
     check('개인 기사단 지부: 0/1등급 (미건설)' in tx and not TO.overlaps(vm), f'시설 {TO.overlaps(vm)}')
+    # 최종 검수 OSX-C12: 취소 확인 패널의 보석 수도 실제로 돌려줄 수(시작 때 쓴 수, 슬롯 0이면 설정값)
+    ix = O.FACILITIES.index('cko') + 1; gem_tx = lambda: [t for t in load(FC) if '쿠알리스 보석' in t and '돌려받습니다' in t]  # noqa: E731
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.s('oso_fc_sel', ix); vm.run('oso_build_start', ix); vm.s('oso_c_cko_gems', 3); vm.s('oso_confirm', 8)
+    check(gem_tx() == ['쿠알리스 보석 1개도 함께 돌려받습니다.'], f'OSX-C12: 취소 패널의 보석 수 {gem_tx()}')
+    vm.shslots.pop(O.CKO_GEM_SLOT, None); check(gem_tx() == ['쿠알리스 보석 3개도 함께 돌려받습니다.'], f'OSX-C12: 슬롯 0이면 패널도 설정값 {gem_tx()}')
+    vm.s('oso_confirm', 0)
     del P
 
 
@@ -252,6 +277,7 @@ def main():
         screen_tests(out)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    TO.zone_sweep(check, 'test_oso_orders')
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

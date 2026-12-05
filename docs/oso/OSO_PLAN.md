@@ -2,7 +2,7 @@
 
 Nov 29, 2026 · @claude
 
-`OSO_01_SYSTEM_ARCHITECTURE.md`(결정 반영본) 설계를 구현하는 순서다. 명세 PART 19의 PHASE 0~9를 이 저장소 방식(컴파일 txt 생성기, 빌드 단계, 설치 전 compare, 게임 내 시험)에 맞춰 다시 짰다. **상태: P0~P17 완료(2026-11-29). 남은 일은 `OSO_16_NEXT.md`.**
+`OSO_01_SYSTEM_ARCHITECTURE.md`(결정 반영본) 설계를 구현하는 순서다. 명세 PART 19의 PHASE 0~9를 이 저장소 방식(컴파일 txt 생성기, 빌드 단계, 설치 전 compare, 게임 내 시험)에 맞춰 다시 짰다. **상태: P0~P21 완료(2026-11-29). 그 뒤 작업(`OSO_18`~`OSO_23`)과 지금 상태는 `README.md`, 남은 일은 `OSO_16_NEXT.md`.**
 
 ## 1. 기준 정보
 
@@ -24,7 +24,7 @@ Nov 29, 2026 · @claude
 - 브랜치: `develop`에서 `feat/oso-p<N>-<이름>`, 단계마다 `develop`에 병합(로컬 전용, 푸시 없음).
 - 다른 세션이 쓰는 파일(`tools/build_complete.ps1`, `features*.json`, `tweaks*.json`, `latefix.py`, `uis_patch.py` 등)을 바꾸는 단계는 시작 전에 `git status`·최근 커밋으로 다른 작업이 없는지 확인하고, 있으면 그 병합 뒤 시작.
 - 단계 끝마다(P2부터 실제 방식은 `README.md` 4절: 16단계만 다시 생성, `oso_probe.py` 임시 선택지로 게임 내 시험): 생성기 단위 시험(`tools/wbmerge/test_oso.py`) → `-Dst build\oso_p<N>` 빌드 → 정적 검증 오류 0 → 설치본과 `overlay.py compare`로 바뀐 파일 확인 → 백업(`backup\oso_p<N>_<날짜>`) → 설치 → 다시 compare 0 → 단계 문서 갱신(명세 40.6 항목: 수정 파일·스크립트·메뉴·변수·슬롯·UI·컴파일·시험·미해결) → 커밋.
-- 게임 내 시험은 작업을 끝낸 뒤 한 번 몰아서, 시험용 세이브 사본에서. 퀘스트 상태는 설치본 `menus.txt`의 **임시 선택지**로 맞춘 뒤 끝나면 정식 파일로 되돌려 compare 0(HANDOFF 6절 방식). 원래 세이브는 덮어쓰지 않는다.
+- 게임 내 시험은 작업을 끝낸 뒤 한 번 몰아서, 시험용 세이브 사본에서. 퀘스트 상태는 설치본 `menus.txt`의 **임시 선택지**로 맞춘 뒤 끝나면 정식 파일로 되돌려 compare 0(`docs/archive/HANDOFF_2026-12-03.md` 6절의 방식). 원래 세이브는 덮어쓰지 않는다.
 
 ## 3. 단계
 

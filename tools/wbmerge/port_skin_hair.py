@@ -16,6 +16,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import port_resources as PR  # noqa: E402
+from port_items import PortError  # noqa: E402
 
 DEF_SRC = r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\pandol'
 SUFFIX = '_hair'
@@ -39,6 +40,18 @@ def hair_at(L, skin):
     return i + 3, names
 
 
+def drop_resource_line(b, name):
+    """module.ini 바이트에서 'load_mod_resource = <name>' 줄 하나를 뺀다. 줄 끝이 \\r\\n이든 \\n이든 찾고, 남는 줄의 줄 끝은 그대로 둔다.
+    그 줄이 정확히 하나가 아니면 중단한다(수정 지시서 5 PF-C14: 전에는 \\r\\n일 때만 찾았고 못 찾아도 지나갔다)."""
+    L = b.split(b'\n')      # 줄 끝의 \r은 줄에 붙은 채로 둔다
+    key = lambda x: [t.strip() for t in x.decode('latin-1').split('#', 1)[0].split('=', 1)]  # noqa: E731
+    hits = [k for k, x in enumerate(L) if key(x) == ['load_mod_resource', name]]
+    if len(hits) != 1:
+        raise PortError(f'module.ini에서 리소스 줄 load_mod_resource = {name}을 {len(hits)}곳 찾음(1곳이어야 함)')
+    del L[hits[0]]
+    return b'\n'.join(L)
+
+
 def port(dst, out, src=DEF_SRC, skins=('pretty_woman',)):
     D, nl = lines(dst); S, _ = lines(src)
     plan, need = {}, []
@@ -58,7 +71,7 @@ def port(dst, out, src=DEF_SRC, skins=('pretty_woman',)):
         ini = os.path.join(out, 'module.ini')
         with open(ini, 'rb') as f:
             b = f.read()
-        b = b.replace(f'load_mod_resource = {PR.MAT_BRF}\r\n'.encode('latin-1'), b'')
+        b = drop_resource_line(b, PR.MAT_BRF)
         with open(ini, 'wb') as f:
             f.write(b)
     if os.path.isdir(os.path.join(out, 'Textures')) and not os.listdir(os.path.join(out, 'Textures')):

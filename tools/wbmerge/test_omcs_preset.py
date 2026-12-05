@@ -171,8 +171,11 @@ def ui_tests(out):
     tx = load(U.HQ); check('군대 프리셋' in tx, '본부 군대 프리셋 버튼'); vm.opened = []; vm.ops(S[U.HQ][2], ov(U.U + 8), 0); check(vm.opened == [PS.PRESETS] and x.e(PS.KIND) == 2 and x.e(PS.MODE) == 0, f'본부 → 목록 {vm.opened}')
     tx = load(KA.COMPOSE); check('프리셋' in tx and '비율 초기화' in tx, '자동 편성 화면')
     lo = vm.trp['trp_looter']; x.setp([(x.kn, 3), (x.dr, 2), *[(lo + j, 1) for j in range(8)]])
-    tx = load(KA.COMPOSE); check('자동 편성으로' in tx and '다음 쪽' in tx and any('편성 방식: 프리셋 (병종 10종)' == s for s in tx), f'프리셋 편성 화면 {tx[:6]}')
+    tx = load(KA.COMPOSE); check('자동 편성으로' in tx and '다음' in tx and '다음 쪽' not in tx and any('편성 방식: 프리셋 (병종 10종)' == s for s in tx), f'프리셋 편성 화면 {tx[:6]}')
     check(sum(1 for s in tx if s.startswith('주둔군 +')) == PSO.PAGE_ROWS, '한 쪽 7줄')
+    # 수정 지시서 3 DSN-35: 프리셋 편성의 오른쪽 위 첫 줄도 왼쪽 상자 첫 줄(y 600)과 같은 높이, 쪽 넘김 버튼은 오른쪽 아래 상자(504~950, 위 끝 274) 안
+    y1 = [vm.ovpos[k][1] for k, o_ in vm.overlays.items() if o_[1] and k in vm.ovpos and ': ' in o_[1] and o_[1].split(': ')[-1].replace('/', '').isdigit()]; pgb = vm.ovpos[ov(KA.UC + 17)]
+    check(len(y1) == PSO.PAGE_ROWS and max(y1) == 600 and pgb[0] + 48 <= 950 - 12 and pgb[1] + 36 <= 274, f'DSN-35 프리셋 편성 첫 줄 {sorted(y1)[-2:]}, 쪽 넘김 버튼 {pgb}')
     click(KA.COMPOSE, KA.UC + 17); check(x.e(PSO.PG) == 1, '다음 쪽'); tx = load(KA.COMPOSE); check(sum(1 for s in tx if s.startswith('주둔군 +')) == 3, '둘째 쪽 3줄')
     vm.opened = []; click(KA.COMPOSE, KA.UC + 16); check(vm.opened == [PS.PRESETS] and x.e(PS.MODE) == 1 and x.e(PS.TGT) == 0, f'편성 → 목록 고르기 {vm.opened}')
     vm.opened = []; vm.run('oso_ps_ext', 2); check(vm.opened == [KA.COMPOSE], f'고르기 뒤 편성 화면 {vm.opened}')
@@ -180,8 +183,43 @@ def ui_tests(out):
     click(KA.COMPOSE, KA.UC + 12); check(x.e(PSO.DP) == 0, '자동 편성으로')
 
 
+def end_hook_tests(B0):
+    """최종 검수 OSX-C05: 스크립트 끝에 끼우는 치트 훅(OMCS 쪽 3곳: omcs_price, omcs_rank_wage, omcs_upkeep)은 끝 연산이 기대한 표식일 때만 끼운다.
+    지금 입력에서는 고치기 전과 같은 결과, 대상 스크립트의 끝을 바꾼 가짜 입력에서는 멈춘다."""
+    import copy
+    from port_items import PortError
+    CH = P.CH; B = copy.deepcopy(B0); CH.omcs_hooks(B)
+    on = ['try_begin', 'eq oso_ch_mfree 1']
+    want = {'omcs_price': B0['omcs_price'][:-1] + [*on, 'assign :l2 0', 'end_try'] + B0['omcs_price'][-1:],
+            'omcs_rank_wage': B0['omcs_rank_wage'] + [*on, 'assign reg0 0', 'end_try'], 'omcs_upkeep': B0['omcs_upkeep'] + [*on, 'assign reg0 0', 'end_try']}
+    for n, w in want.items():
+        check(B[n] == w, f'OSX-C05: {n}의 훅 결과가 고치기 전과 다르다 {B[n][-8:]}')
+    fakes = [(n, lambda x: x + ['val_max reg0 1'], '끝에 연산이 더 붙음') for n in want]
+    fakes += [('omcs_price', lambda x: x[:-1] + ['assign reg0 :l3'], '결과 연산이 바뀜'), ('omcs_rank_wage', lambda x: x[:-1] + ['assign reg0 :l2'], '결과 연산이 바뀜'),
+              ('omcs_upkeep', lambda x: x[:-2] + ['assign reg0 :l1', 'end_try'], '끝 순서가 바뀜')]
+    for n, f, why in fakes:
+        B = copy.deepcopy(B0); B[n] = f(B[n])
+        try:
+            CH.omcs_hooks(B); stopped = False
+        except PortError:
+            stopped = True
+        check(stopped, f'OSX-C05: {n}의 끝을 바꾼 가짜 입력({why})에서 멈추지 않는다')
+
+
 def main():
-    tmp = tempfile.mkdtemp(prefix='omcs_ps_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay)
+    import copy
+    tmp = tempfile.mkdtemp(prefix='omcs_ps_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8'))
+    saved = []; orig = P.CH.omcs_hooks
+
+    def capture(B):              # 치트 훅을 끼우기 직전의 스크립트 본문을 받아 둔다(OSX-C05)
+        saved.append(copy.deepcopy(B))
+        return orig(B)
+    P.CH.omcs_hooks = capture
+    try:
+        P.build(TC.SRC, out, lay)
+    finally:
+        P.CH.omcs_hooks = orig
+    print('[0] 끝에 끼우는 치트 훅(OSX-C05)'); end_hook_tests(saved[0])
     N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
 
     def vmof(d):
@@ -203,7 +241,7 @@ def main():
         del bad[n0:]; shutil.rmtree(d, ignore_errors=True)
         if not caught:
             print('  변이를 잡지 못함:', k, a); bad.append(f'변이 {k} {a}'); n0 += 1
-    shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
+    TO.zone_sweep(check, 'test_omcs_preset'); shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
 
 
 if __name__ == '__main__':

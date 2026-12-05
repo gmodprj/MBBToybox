@@ -36,6 +36,7 @@ from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens
 from port_items import split_tail, PortError, KINDS, OPC  # noqa: E402
 from pf_settings import txt, font_ok  # noqa: E402
 from pf_hooks import assemble  # noqa: E402
+import oso_ui as OU  # noqa: E402      공통 틀(제목 아래 선, 하단 바, 제목 아이콘)만 불러 쓴다
 
 GEM, POUCH = 'itm_qualis', 'itm_qualis_pouch'
 PRSNT = 'prsnt_qgp_take_out'
@@ -50,7 +51,8 @@ TOWN_ANCHOR = 'mno_town_leave'
 SYNC_MENUS = ['menu_town', 'menu_town_trade', 'menu_access_companions_inventory', 'menu_total_victory', 'menu_camp_action',
               'menu_manage_loot_pool', 'menu_village', 'menu_village_take_food', 'menu_village_loot_complete',
               'menu_village_infestation_removed', 'menu_train_peasants_against_bandits_success', 'menu_cattle_herd_kill',
-              'menu_camp_autoloot', 'menu_bandit_lair', 'menu_noldor_castle_victory', 'menu_upgrade_screen', 'menu_camp']
+              'menu_camp_autoloot', 'menu_bandit_lair', 'menu_noldor_castle_victory', 'menu_upgrade_screen', 'menu_camp',
+              'menu_stronghold']      # 요새(최종 검수 QGP-C03): 요새 상인, 창고 화면에서 돌아오는 메뉴
 LOOT_SCRIPT = 'loot_player_items'
 ELSE = 'else_try_begin'
 NEG, OR = 0x80000000, 0x40000000
@@ -58,9 +60,9 @@ TEXTS = [
     ('tip', '쿠알리스 보석 {reg1}개'),
     ('menu', '쿠알리스 보석 꺼내기 (주머니 {reg1}개)'),
     ('title', '쿠알리스 보석 꺼내기'),
-    ('have', '주머니 {reg1}개, 인벤토리 빈 칸 {reg2}칸'),
+    ('have', '주머니 {reg1}개, 소지품 빈칸 {reg2}칸'),
     ('label', '꺼낼 개수'),
-    ('nospace', '인벤토리에 빈 칸이 없습니다.'),
+    ('nospace', '소지품에 빈칸이 없습니다.'),
     ('ok', '꺼내기'),
     ('cancel', '취소'),
     ('done', '쿠알리스 보석 {reg1}개를 꺼냈습니다.'),
@@ -69,6 +71,9 @@ TEXTS = [
     ('lost', '패배로 쿠알리스 보석 {reg1}개를 잃었습니다.'),
 ]
 POUCH_NAME = '쿠알리스 보석 주머니'
+# 꺼내기 화면 배치(최종 검수 DSN-26, 공통 틀): 제목은 위쪽 가운데, 제목 아이콘은 틀의 자리(왼쪽 위), 꺼내기·취소는 맨 아래 줄에 x 500 기준 대칭
+TITLE_POS, TITLE_ICON = (500, 690), 'storage'
+OK_POS, CANCEL_POS = (420, 24), (580, 24)
 NEW_SCRIPTS = ['qgp_count', 'cf_qgp_has', 'qgp_take', 'qgp_give', 'qgp_take_out', 'qgp_sync', 'qgp_init',
                'cf_qgp_has_item', 'qgp_remove_item', 'qgp_loot_pouch']
 
@@ -86,7 +91,9 @@ def script_bodies():
     loose = f'store_item_kind_count :l1 {GEM} trp_player'
     count = [loose, 'store_add :l0 qgp_pouch :l1', 'assign reg0 :l0']          # 호출자가 reg0을 원할 때만 쓰는 조회
     has = ['store_script_param_1 :l0', loose, 'val_add :l1 qgp_pouch', 'ge :l1 :l0']
-    take = ['store_script_param_1 :l0', loose, 'store_add :l2 qgp_pouch :l1',
+    # 빼기 전에 정리를 먼저 불러 아직 흡수되지 않은 낱개를 주머니로 모은다(수정 지시서 5 QGP-C02). 그러면 남은 낱개는 꺼내 둔 몫뿐이라
+    # 주머니 -> 꺼내 둔 몫 순으로 줄어든다(전에는 흡수되지 않은 낱개를 빼면서 꺼내 둔 몫을 줄였다)
+    take = ['store_script_param_1 :l0', 'call_script qgp_sync', loose, 'store_add :l2 qgp_pouch :l1',
             'try_begin', 'ge :l2 :l0',
             'store_sub :l3 :l0 qgp_pouch', 'val_max :l3 0',            # 주머니로 모자라는 만큼 낱개에서(A31: 주머니 먼저)
             'store_sub :l4 :l0 :l3', 'val_sub qgp_pouch :l4',
@@ -413,17 +420,19 @@ def build(src, out, layout=None):
         raise PortError('입력에 mesh_load_window가 없다')
     place = lambda x, y: [f'position_set_x 1 {x}', f'position_set_y 1 {y}', 'overlay_set_position reg1 1']  # noqa: E731
     text = lambda q, x, y: [f'create_text_overlay reg1 qstr_qgp_{q} 16', *place(x, y)]  # noqa: E731
+    place20 = lambda x, y: [f'position_set_x 1 {x}', f'position_set_y 1 {y}', 'overlay_set_position reg20 1']  # noqa: E731
+    mesh_t = {n: (20 << 56) | i for n, i in mesh.items()}      # oso_ui 도구는 꼬리표가 붙은 메시 값을 그대로 쓴다. 아이콘 메시가 없는 입력에서는 아이콘만 빠진다
     # 화면 유지: 불러오기에서 지속 시간을 주지 않으면 열리자마자 닫힌다(2026-11-28 W5 게임 내 발견, UIS·Pendor Tweaks와 같은 방식)
     load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'assign qgp_ov_box -1', 'assign qgp_ov_ok -1',
-            *text('title', 500, 560),
+            *OU.frame(mesh_t, place20, TITLE_ICON), *text('title', *TITLE_POS),
             'store_free_inventory_capacity :l1 trp_player', 'assign reg1 qgp_pouch', 'assign reg2 :l1', *text('have', 500, 500),
             'store_add :l2 qgp_pouch 0', 'val_min :l2 :l1',
             'try_begin', 'gt :l2 0',
             *text('label', 420, 430), 'store_add :l3 :l2 1', 'create_number_box_overlay reg1 1 :l3', *place(560, 425),
             'assign qgp_ov_box reg1', 'val_clamp qgp_take_n 1 :l3', 'overlay_set_val reg1 qgp_take_n',
-            'create_game_button_overlay reg1 qstr_qgp_ok', *place(420, 340), 'assign qgp_ov_ok reg1',
+            'create_game_button_overlay reg1 qstr_qgp_ok', *place(*OK_POS), 'assign qgp_ov_ok reg1',
             ELSE, *text('nospace', 500, 430), 'end_try',
-            'create_game_button_overlay reg1 qstr_qgp_cancel', *place(580, 340), 'assign qgp_ov_cancel reg1']
+            'create_game_button_overlay reg1 qstr_qgp_cancel', *place(*CANCEL_POS), 'assign qgp_ov_cancel reg1']
     run = ['try_begin', 'key_clicked 1', 'presentation_set_duration 0', 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
           'try_begin', 'eq :l0 qgp_ov_box', 'assign qgp_take_n :l1',

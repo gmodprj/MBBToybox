@@ -9,6 +9,7 @@ features.json의 hooks 항목 종류:
   pandol 연산은 src·src_part에서 src_from으로 시작하는 try 블록 blocks개. fresh_locals_from 이상 지역 변수는
   대상의 빈 번호로 바꾸고, 그보다 작은 번호는 대상과 같은 뜻으로 보고 그대로 둔다.
 - script_insert: 이식한 pandol 스크립트의 anchor 앞에 기호 연산을 끼운다(optional이면 그 스크립트가 없을 때 건너뜀).
+- dialog_guard: 이식한 pandol 대화 줄(dialog)의 조건 맨 앞에 '토글 변수 != 0'을 둔다(설정에서 꺼 두면 그 줄이 나오지 않는다).
 - replace_record: pandol 레코드가 대상 레코드에 연산을 '끼워 넣기만' 한 경우(기호 비교로 확인) pandol 레코드로 바꾼다.
 
 연산 기호: '[!][or:]연산이름 인수…'. 인수는 레코드 이름, regN, :lN(지역 변수), 정수.
@@ -52,8 +53,10 @@ def sym(op, N, kinds):
 
 
 def toggle_var(p, f):
-    """기능의 첫 토글 변수 번호(대상 기준). toggles가 없으면 pf_on_<키>를 만든다."""
-    v = f['toggles'][0] if f.get('toggles') else 'on_' + f['key']
+    """기능의 첫 토글 변수 번호(대상 기준). 어느 변수인지는 설정 화면과 같은 규칙(pf_settings.toggle_vars: toggles 우선,
+    없으면 pf_on_<키>)으로 정한다. 훅의 조건(menu_option, mission_trigger의 guard, dialog_guard)은 모두 이 함수를 쓴다(PF-C09)."""
+    import pf_settings
+    v = pf_settings.toggle_vars(f)[0][len(pf.PREFIX):]
     if v not in p.dst_ix['var']:
         p._append_name('var', v)
     return p.dst_ix['var'][v]
@@ -125,6 +128,18 @@ def blocks_from(ops, start, n, where):
 
 def locals_in(ops):
     return {a & IDX_MASK for _, args in ops for a in args if a > 0 and a >> TAG_SHIFT == LOCAL}
+
+
+WRAP_LOCAL = 90      # 원본 스크립트를 감싸는 훅(omcs_lord, dfes_sites)이 쓰는 지역 변수의 시작 번호(:l90~:l99)
+
+
+def wrap_locals(where, ops, lo=WRAP_LOCAL):
+    """원본 연산열 ops를 감싸는 훅이 자기 지역 변수(:l<lo> 이상)를 쓰기 전에 부른다(수정 지시서 5 OMCS-C06).
+    ops의 가장 큰 지역 변수 번호를 돌려준다(없으면 -1). 그 번호가 lo 이상이면 감싸는 훅의 지역 변수와 겹치므로 중단한다."""
+    m = max(locals_in(ops), default=-1)
+    if m >= lo:
+        raise pi.PortError(f'{where}: 원본의 지역 변수 :l{m}이 감싸는 훅이 쓰는 :l{lo} 이상과 겹친다')
+    return m
 
 
 def relocal(ops, fresh_from, base):
@@ -305,7 +320,12 @@ def collect(p, keys, catalog):
                 if k is None:
                     raise pi.PortError(f'{w}: 이식된 스크립트가 아님 {name}')
                 j, head, ops = lines[k]
-                lines[k] = (j, head, [o for o, ok in zip(ops, keep) if ok])
+                # 원본 연산 하나가 여러 연산이 된 레코드(범위 -> 이름 목록, range_lists)는 바뀐 뒤의 자리로 옮겨 뺀다
+                pos = [p.out_pos(f'script {name}', i) for i in range(len(sops) + 1)]
+                if pos[-1] != len(ops):
+                    raise pi.PortError(f'{w}: 이식된 {name}의 연산 수 {len(ops)}가 원본에서 계산한 {pos[-1]}과 다름')
+                gone = {x for i, ok in enumerate(keep) if not ok for x in range(pos[i], pos[i + 1])}
+                lines[k] = (j, head, [o for i, o in enumerate(ops) if i not in gone])
                 edits.append(dict(kind='script_drop', key=key, script=name, dropped=len(keep) - sum(keep)))
             elif t == 'script_insert':
                 # 이식한 pandol 스크립트(원래 이름 기준)의 anchor 연산 앞에 기호 연산을 끼운다. optional이면 그 스크립트가 이번 이식에 없을 때 건너뛴다
@@ -315,10 +335,19 @@ def collect(p, keys, catalog):
                     if h.get('optional'):
                         continue
                     raise pi.PortError(f'{w}: 이식된 스크립트가 아님 {name}')
-                at = find(src.scripts()[name][2], h['anchor'], src.N, src.kinds, w)
+                at = p.out_pos(f'script {name}', find(src.scripts()[name][2], h['anchor'], src.N, src.kinds, w))
                 j, head, ops = lines[k]
                 lines[k] = (j, head, ops[:at] + p.remap(assemble(h['ops'], src, w), w) + ops[at:])
                 edits.append(dict(kind='script_insert', key=key, script=name, at=at, n=len(h['ops'])))
+            elif t == 'dialog_guard':
+                # 이식한 대화 줄의 조건 맨 앞에 '토글 != 0'(최종 검수 PF-C03). 토글 변수는 그 기능의 메뉴 선택지가 쓰는 것과 같다
+                ks = [k for k, n in enumerate(p.added['dlg']) if n == h['dialog']]
+                if len(ks) != 1:
+                    raise pi.PortError(f'{w}: 이식된 대화 {h["dialog"]} {len(ks)}줄(1줄이어야 함)')
+                tk = p.dlg_lines[ks[0]].split(); cond, i = parse_block(tk, 3)
+                guard = [pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | toggle_var(p, catalog[key]), 0]]
+                p.dlg_lines[ks[0]] = ' '.join(tk[:3] + block_tokens([guard] + cond) + tk[i:]) + ' '
+                edits.append(dict(kind='dialog_guard', key=key, dialog=h['dialog']))
             elif t == 'menu_option':
                 if 'ops' in h:          # 기호로 쓴 새 결과(pandol에 진입점이 없는 기능)
                     cond, cons = [], p.remap(assemble(h['ops'], src, w), w)
@@ -326,10 +355,7 @@ def collect(p, keys, catalog):
                     r = src.menus()[h['src_menu']]; o = next(x for x in r[5] if x[0] == h['src_option'])
                     cond, cons = p.remap(o[1], w), p.remap(o[3], w)
                 if not h.get('always'):          # always: 토글 없이 늘 보이는 선택지(시작 옵션 등)
-                    var = 'on_' + key
-                    if var not in p.dst_ix['var']:
-                        p._append_name('var', var)
-                    cond = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | p.dst_ix['var'][var], 0]]] + cond
+                    cond = [[pi.OPC['eq'] | NEG, [(2 << TAG_SHIFT) | toggle_var(p, catalog[key]), 0]]] + cond      # 설정 화면이 바꾸는 변수(PF-C09)
                 if h.get('after') and not any(x[0] == h['after'] for x in dst.menus()[h['menu']][5]):
                     raise pi.PortError(f'{w}: 대상 메뉴에 기준 선택지 없음 {h["after"]}')
                 edits.append(dict(kind='menu_option', key=key, menu=h['menu'], id=h['id'], text='{!}' + h['text'], cond=cond, cons=cons,
@@ -360,8 +386,10 @@ def collect(p, keys, catalog):
                 if h['mode'] == 'end':
                     at, cut = len(tops), 0
                 elif h['mode'] == 'all':
-                    # 부분 전체 교체: 대상이 expect(기호)와 같을 때만(원본이 바뀌었으면 중단)
-                    if 'expect' in h and dst.sym(tops) != list(h['expect']):
+                    # 부분 전체 교체: 대상이 expect(기호)와 같을 때만(원본이 바뀌었으면 중단). expect는 꼭 적는다(PF-C10)
+                    if 'expect' not in h:
+                        raise pi.PortError(f'{w}: mode all인 splice 훅에 expect가 없음({tgt} {part})')
+                    if dst.sym(tops) != list(h['expect']):
                         raise pi.PortError(f'{w}: 대상 {tgt} {part}가 기대와 다름')
                     at, cut = 0, len(tops)
                 else:
@@ -397,8 +425,9 @@ PLACEHOLDER_INTERVAL = '1000000.000000'
 
 def apply(out, edits, simple_layout=None, trigger_layout=None):
     """out 폴더의 txt에 편집을 적용한다. 같은 레코드의 splice는 뒤 위치부터 적용한다.
-    simple_layout: 추가 단순 트리거의 고정 순서(슬롯 이름). 고르지 않은 슬롯은 빈 트리거로 자리를 지킨다."""
-    if not edits:
+    simple_layout·trigger_layout: 추가 단순 트리거·트리거의 고정 순서(슬롯 이름). 고르지 않은 슬롯은 빈 트리거로 자리를 지킨다.
+    편집이 하나도 없어도 배치가 있으면 자리표는 붙인다(PF-C06: 기능을 빼도 뒤 단계가 붙이는 트리거의 번호가 그대로다)."""
+    if not edits and not simple_layout and not trigger_layout:
         return []
     names = pi.names_of(out); mod = Module(out, names)
     groups = {}
@@ -467,13 +496,14 @@ def apply(out, edits, simple_layout=None, trigger_layout=None):
             i = int(tgt.split(':')[1]); iv = T[2 + i].split()[0]
             T[2 + i] = f'{iv}  ' + _ops_line(ops) + ' '; changed = True
     add = [e for e in edits if e['kind'] == 'simple_append']
-    if add and simple_layout:
+    if add or simple_layout:      # 트리거(아래)와 같은 조건, 같은 순서 규칙(PF-C06)
         by = {e['slot']: e for e in add}
-        add = [by.get(sl, dict(kind='simple_append', key='', slot=sl, interval=PLACEHOLDER_INTERVAL, ops=[])) for sl in simple_layout]
+        order = list(simple_layout or []) + [e['slot'] for e in add if e['slot'] not in (simple_layout or [])]
+        add = [by.get(sl, dict(kind='simple_append', key='', slot=sl, interval=PLACEHOLDER_INTERVAL, ops=[])) for sl in order]
     if add:
         body, tail = pi.split_tail(T); n = int(body[1].strip())
         body[1] = body[1].replace(body[1].strip(), str(n + len(add)))
-        body += [f'{e["interval"]}  ' + _ops_line(e['ops']) + ' ' for e in add]
+        body += [f'{float(e["interval"]):.6f}  ' + _ops_line(e['ops']) + ' ' for e in add]      # 다른 줄과 같은 소수 6자리(최종 검수 PF-C12)
         T = body + [''] * max(tail, 1); changed = True
     if changed:
         write_lines(os.path.join(out, 'simple_triggers.txt'), T)

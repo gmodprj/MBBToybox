@@ -87,6 +87,7 @@ class VM:
         self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}; self.made = {}
         self.kinds, self.details, self.colors = {}, [], {}     # 겹침 종류(장비 편집기), 정보창 기록, 색
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
+        self.labels, self.meshes = {}, {}     # 배치 시험: 겹침 -> (문구 이름, 정렬, 실제 글), 메시 겹침 -> 메시
         self.stacks, self.gold, self.levels, self.xp = [], 0, {}, {}
         self.classes = {}
         self.stats, self.capacity = {}, 100
@@ -98,6 +99,13 @@ class VM:
 
     def slot(self, i):
         return self.slots.get(i, 0)
+
+    def text_of(self, s):
+        """화면에 나올 글: 문구의 {regN}·{sN}을 지금 레지스터 값으로 바꾼다(배치 시험의 글자 폭 계산용)."""
+        import re
+        t = C.QSTR[self.qname[s]].replace('{!}', '') if s in self.qname else str(self.strs.get(s) or '')
+        t = re.sub(r'\{reg(\d+)\}', lambda m: str(self.regs.get(int(m.group(1)), 0)), t)
+        return re.sub(r'\{s(\d+)\}', lambda m: str(self.strs.get(int(m.group(1))) or ''), t)
 
     def val(self, a, loc):
         tag = a >> 56 if a > 0 else 0
@@ -364,7 +372,7 @@ class VM:
             elif n == 'create_mesh_overlay_with_item_id':
                 self.put(a[0], self.next_ov, loc); self.kinds[self.next_ov] = ('icon', v(1)); self.next_ov += 1
             elif n == 'create_mesh_overlay':
-                self.put(a[0], self.next_ov, loc); self.kinds[self.next_ov] = ('plane', None); self.next_ov += 1
+                self.put(a[0], self.next_ov, loc); self.kinds[self.next_ov] = ('plane', None); self.meshes[self.next_ov] = a[1]; self.next_ov += 1
             elif n in ('overlay_set_color', 'overlay_set_alpha'):
                 self.colors.setdefault(v(0), []).append(v(1))
             elif n == 'overlay_get_position':
@@ -385,6 +393,9 @@ class VM:
             elif n in ('create_text_overlay', 'create_button_overlay', 'create_game_button_overlay',
                        'create_simple_text_box_overlay'):
                 self.put(a[0], self.next_ov, loc); self.sizes.pop(self.next_ov, None); self.made[self.next_ov] = n
+                self.kinds.pop(self.next_ov, None); self.boxes.pop(self.next_ov, None); self.items.pop(self.next_ov, None)
+                if len(a) > 1:
+                    self.labels[self.next_ov] = (self.qname.get(a[1], a[1]), a[2] if len(a) > 2 else 0, self.text_of(a[1]))
                 if n == 'create_text_overlay':
                     self.kinds[self.next_ov] = ('text', self.qname.get(a[1], a[1]))
                 self.next_ov += 1
@@ -526,7 +537,67 @@ def main():
     equip_copy_tests()
     shared_tests()
     multi_file_tests()
+    audit_tests()
+    layout_tests()
     print('공용 파일·Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
+
+
+def audit_tests():
+    """최종 검수(2026-12-04) PCTF-C01~C03·C05: 프리셋 불러오기·전체 초기화·새 게임 초기화 뒤 병과가 기대 병과와 같아
+    내 부대 보기 창을 닫을 때(cls_record) '직접 고른 병과'가 생기지 않는다. 병종 초기화 확인 문구는 실제 동작을 말한다."""
+    bad = []
+
+    def chk(cond, label):
+        if not cond:
+            bad.append(label)
+
+    def record(vm):
+        """내 부대 보기 창을 닫은 것처럼 pctf_leaf_off를 돌리고 CLS_BASE에 생긴 기록을 돌려준다."""
+        vm.stacks = []; vm.slots[C.LEAF_VIEW] = 1
+        vm.run('pctf_leaf_off', 0)
+        vm.slots[C.LEAF_VIEW] = 0
+        return {p: vm.slot(C.CLS_BASE + p) for p in range(C.POOL) if vm.slot(C.CLS_BASE + p)}
+
+    def engine_default(vm):
+        for p in range(C.POOL):     # Pool 병종 플래그의 원거리 보장 때문에 엔진 기본 병과는 궁수(1)
+            vm.classes[POOL + p] = 1
+
+    # C03: 공용 파일이 없는 새 게임
+    vm = VM(); engine_default(vm)
+    vm.run('pctf_initialize')
+    chk(all(vm.classes[POOL + p] == 0 for p in range(C.POOL)), 'C03 새 게임 초기화 뒤 병과는 유형(신병 = 보병)')
+    chk(record(vm) == {}, 'C03 새 게임 초기화 직후 cls_record가 기록하지 않는다')
+    # C02: 유형만 바꾼 병종(이름·장비는 그대로)은 전체 초기화 뒤 기본 병과로
+    vm = VM(); engine_default(vm)
+    vm.run('pctf_initialize')
+    vm.slots[C.PROFILE_BASE + 3 * C.PROFILE_STRIDE + C.F_TYPE] = 6
+    vm.run('pctf_cls_apply', 3)
+    assert vm.classes[POOL + 3] == 2 and field(vm, 3, C.F_EDITED) == 0 and field(vm, 3, C.F_EQUIP_SET) == 0, '시험 자료: 유형만 기병'
+    vm.run('pctf_reset')
+    chk(vm.classes[POOL + 3] == 0, 'C02 전체 초기화 뒤 유형만 바꿨던 병종의 병과')
+    chk(record(vm) == {}, 'C02 전체 초기화 뒤 cls_record가 기록하지 않는다')
+    # C01: 유형이 다른 프리셋을 불러온 노드의 병과
+    vm = VM(); engine_default(vm)
+    vm.run('pctf_initialize')
+    for p in range(C.POOL):
+        vm.run('pctf_cls_apply', p)
+    assert record(vm) == {}, '시험 자료: 불러오기 전에는 기록 없음'
+    vm.slots[C.PROFILE_BASE + 1 * C.PROFILE_STRIDE + C.F_TYPE] = 6       # 트리 1의 둘째 노드: 기병
+    vm.slots[C.PROFILE_BASE + 2 * C.PROFILE_STRIDE + C.F_TYPE] = 4       # 셋째 노드: 궁병
+    vm.run('pctf_cls_apply', 1); vm.run('pctf_cls_apply', 2)             # 공방의 유형 적용이 하는 일
+    vm.run('pctf_p_save', 0, 1); assert vm.regs[0] == C.P_OK
+    vm.run('pctf_t_clear', 7)
+    vm.run('pctf_p_load', 1, 7); assert vm.regs[0] == C.P_OK
+    new = sorted(p for p in range(C.POOL) if vm.slot(C.G_NODE_BASE + p * C.G_NODE_STRIDE + C.N_OWNER) == 8)
+    assert field(vm, new[1], C.F_TYPE) == 6 and field(vm, new[2], C.F_TYPE) == 4, '시험 자료: 불러온 유형'
+    chk((vm.classes[POOL + new[0]], vm.classes[POOL + new[1]], vm.classes[POOL + new[2]]) == (0, 2, 1), 'C01 프리셋을 불러온 병종의 병과 = 유형의 병과')
+    chk(record(vm) == {}, 'C01 프리셋을 불러온 뒤 cls_record가 기록하지 않는다')
+    # C05: 병종 초기화 확인 문구가 pctf_reset_troop이 되돌리는 것을 모두 말하고, 한 줄이 화면 폭 안
+    msg = C.QSTR['ws_confirm_reset'].replace('{!}', '')
+    chk(all(w in msg for w in ('이름', '유형', '장비', '승급 비용', '주급', '목표 레벨', '승급 경험치', '병과')), 'C05 병종 초기화 확인 문구가 동작과 맞다')
+    wide = max(sum(18 if ord(ch) > 127 else 8 if ch == ' ' else 9 for ch in ln.replace('{s1}', '가' * 12)) for ln in msg.split('^')) * 950 // 1000
+    chk(wide <= 900, f'C05 확인 문구 한 줄 폭 {wide}')      # 글자 폭 어림(게임에서 잰 값): 한글 18, 빈칸 8, 나머지 9. 크기 950
+    assert not bad, bad
 
 
 def check_sizes(vm, load):
@@ -2172,6 +2243,16 @@ def build_tests():
             C.patch(tmp)
         trp = [l.split()[0] for l in open(os.path.join(tmp, 'troops.txt'), encoding='utf-8') if l.startswith('trp_')]
         holder = str(tagged('trp', trp.index('trp_pctf_status')))
+        # 한국어로 적는 보조 병종의 기본 이름은 모드의 한글 이름 '병종 공방'을 쓴다(DSN-40). 영문 내부 이름(PCTF_Name_000 등)과 레코드 ID는 그대로
+        tname = {l.split()[0]: l.split()[1:3] for l in open(os.path.join(tmp, 'troops.txt'), encoding='utf-8') if l.startswith('trp_pctf_')}
+        want = {'trp_pctf_upgrade_hint': '병종_공방_전용_승급_화면', 'trp_pctf_up000_a': '병종_공방_승급', f'trp_pctf_up{C.POOL - 1:03d}_b': '병종_공방_승급',
+                'trp_pctf_leaf_000': '병종_공방_병종', f'trp_pctf_one_{C.POOL - 1:03d}': '병종_공방_병종'}
+        assert {k: tname[k] for k in want} == {k: [v, v] for k, v in want.items()}, {k: tname[k] for k in want}
+        left = sorted({n for v in tname.values() for n in v if 'PCTF' in n and any(ord(ch) > 127 for ch in n)})
+        assert not left, ('한글 이름에 PCTF가 남음', left)
+        for v in want.values():                         # 게임 글꼴(한글 완성형 2,350자 + ASCII)
+            assert all(ord(ch) < 128 or ('가' <= ch <= '힣' and len(ch.encode('euc-kr', 'ignore')) == 2) for ch in v), v
+        assert tname['trp_pctf_name_000'] == ['PCTF_Name_000'] * 2 and tname['trp_pctf_wardrobe'] == ['PCTF_Items'] * 2, '영문 내부 이름은 그대로'
         lines = open(os.path.join(tmp, 'presentations.txt'), encoding='utf-8').read().split(chr(10))
         names = [k for k, l in enumerate(lines) if l.startswith('prsnt_pctf_')]
         assert len(names) == 13
@@ -2201,6 +2282,42 @@ def build_tests():
             if 'equip' not in lines[k]:      # Esc는 이벤트와 같은 연산(인수만 바꿈)이고, 버튼이 없으면 아무 일도 하지 않는다
                 assert str(o_['store_trigger_param_1']) not in run_line.split() and int(run_line.split()[1]) == int(event_line.split()[1]) + 3 + 5 * len(C.ESC_SLOTS[lines[k].split()[0][11:]]), lines[k]
             assert holder in load_line.split() and holder in event_line.split(), (lines[k].split()[0], '최근 결과 줄 누락')
+        # 메뉴 문구(PCTF-C04): 한글 완성형 2,350자와 ASCII만(가운뎃점·말줄임표·둥근 따옴표·화살표 금지)
+        menus = open(os.path.join(tmp, 'menus.txt'), encoding='utf-8').read().split(chr(10))
+        mk = [i for i, l in enumerate(menus) if l.startswith('menu_pctf_')]
+        assert len(mk) == 4
+        for i in mk:
+            texts = [menus[i].split()[2]] + [t for t in menus[i + 1].split() if t.startswith('{!}')]
+            for t in texts:
+                odd = sorted({ch for ch in t if ord(ch) > 127 and not ('가' <= ch <= '힣' and len(ch.encode('euc-kr', 'ignore')) == 2)})
+                assert not odd, (menus[i].split()[0], '금지 기호', odd)
+        # 용어(DSN-40): 모드 이름은 '병종 공방', 메뉴 제목의 (PCTF) 병기만 남긴다. 생성된 문구에 옛 낱말이 없다
+        seen = []
+        for i in mk:
+            seen += [menus[i].split()[2].replace('_', ' ')] + [t.replace('_', ' ') for t in menus[i + 1].split() if t.startswith('{!}')]
+        camp = next(l for l in menus if 'mno_action_pctf ' in l)
+        seen += [t.replace('_', ' ') for t in camp.split() if t.startswith('{!}') and 'PCTF' in t]
+        assert '{!}병종 공방 열기' in seen and '{!}병종 공방 다시 켜기' in seen, seen[:8]
+        old = [t for t in seen if 'PCTF' in t.replace('병종 공방 (PCTF)', '') or '공방으로' in t or '캠프' in t or '세요' in t]
+        assert not old, ('메뉴에 남은 옛 낱말', old)
+        qs = [l.split(' ', 1)[1].replace('_', ' ') for l in open(os.path.join(tmp, 'quick_strings.txt'), encoding='utf-8').read().split(chr(10)) if l.startswith('qstr_pctf_')]
+        assert len(qs) == len(C.QSTR) and not old_words(qs), ('생성된 문구에 남은 옛 낱말', old_words(qs))
+        ask = next(menus[i].split()[2] for i in mk if menus[i].startswith('menu_pctf_reset_confirm '))
+        assert '능력치' not in ask and '트리' in ask and '장비' in ask, '데이터 오류 확인 문구는 되돌리는 것만 말한다'
+
+
+def old_words(texts):
+    """수정 지시서 4의 2절(DSN-40)이 없앤 낱말이 남은 문구."""
+    import re
+    part = re.compile(r'PCTF|공방에서|공방으로|캠프|세요|\}디나르|검사|트리 쪽|입력 후 \[')
+    whole = {'닫기', '이전 쪽', '다음 쪽', '- 1', '+ 1', '지우기', '설정', '도움말'}
+    keep = {'s01_help', 's01_settings'}     # 메인의 버튼 이름(도움말·설정)은 그대로
+    out = []
+    for t in texts:
+        body = t.replace('{!}', '')
+        if part.search(body) or body in whole:
+            out.append(t)
+    return [t for t in out if not any(C.QSTR[k] == t and t.replace('{!}', '') in ('설정', '도움말') for k in keep)]
 
 
 def equip_editor_tests():
@@ -2389,7 +2506,7 @@ def link_tests():
     vm.next_ov, vm.vals, vm.boxes = 0, {}, {}
     vm.block(load, 0, len(load), {}, [])
     cost_box, wage_box = vm.slot(C.WS_OV + C.WK_UCOST), vm.slot(C.WS_OV + C.WK_WAGE)
-    assert vm.boxes[cost_box] == (0, C.UW_MAX_COST) and vm.vals[cost_box] == 75 and vm.vals[wage_box] == 33
+    assert vm.boxes[cost_box] == (0, C.UW_MAX_COST + 1) and vm.vals[cost_box] == 75 and vm.vals[wage_box] == 33
     assert vm.slot(W(0, C.UW_COST)) == 75, '기본값 계산 뒤 원래 값으로 되돌림'
     vm.opened, vm.trigger, vm.trigger2 = [], cost_box, 120
     vm.block(event, 0, len(event), {}, [])
@@ -2422,7 +2539,7 @@ def link_tests():
     assert (C.LV_BASE, C.LV_BASE + C.POOL) in C.SHARED_RANGES
     # 승급 경험치: 숫자 상자는 바로 저장, 복제는 복사, 병종 초기화·전체 초기화는 0, 공용 파일
     uxp_box = vm.slot(C.WS_OV + C.WK_UXP)
-    assert vm.boxes[uxp_box] == (0, C.UXP_MAX)
+    assert vm.boxes[uxp_box] == (0, C.UXP_MAX + 1) and vm.boxes[wage_box] == (0, C.UW_MAX_WAGE + 1), '입력 최대 = 상한(PCTF-C06)'
     vm.opened, vm.trigger, vm.trigger2 = [], uxp_box, 450
     vm.block(event, 0, len(event), {}, [])
     assert vm.slot(C.UXP_BASE) == 450 and vm.opened == []
@@ -2594,5 +2711,637 @@ def equip_copy_tests():
     assert vm.equip[POOL + 4] == want
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# 배치 시험(최종 검수 수정 지시서 4): 화면을 해석기로 그려 요소별 상자를 구하고 알림 구역·여백·문구를 단정한다.
+# 치수는 게임 캡처(build\final\screens, 1920 x 1009)에서 잰 값이다.
+#   게임 버튼: 상자 [x - w/2, x + w/2] x [y, y + h]. 글자가 들어가는 안쪽 폭은 0.78 x w, 글자 크기는 높이에 비례(h 38에서 한글 17, 빈칸 12, 나머지 10)
+#   글자: 크기 1000에서 한글 18, 빈칸 8, 나머지 9. 여러 줄이면 자리 y는 마지막 줄의 아래 끝이고 줄 간격 18로 위로 쌓인다
+#   콤보 선택기: 자리 x에서 왼쪽 159, 너비 317 x 배율. 글자 상자: [x, x + w]. 숫자 상자: 너비 90 안팎
+ZONE = (20, 360, 85, 190)       # 왼쪽 아래 알림 구역(x0, x1, y0, y1)
+LONGEST_NAME = '영원의 불사조 근위대'     # 기본 병종 이름 가운데 가장 긴 것
+
+
+def glyph_w(s, han, sp, etc):
+    return sum(han if ord(ch) > 127 else sp if ch == ' ' else etc for ch in s)
+
+
+def btn_margin(text, w, h=38):
+    """게임 버튼에서 글자 양옆에 남는 여백(한쪽)."""
+    return (0.78 * w - glyph_w(text, 17, 12, 10) * h / 38) / 2
+
+
+def zone_free(b):
+    return b[0] >= ZONE[1] or b[2] >= ZONE[3] or b[3] <= ZONE[2] or b[1] <= ZONE[0]
+
+
+def shot(vm, load, plane):
+    """화면을 새로 그리고 [(겹침, 종류, 문구 이름, (x0, x1, y0, y1))]을 낸다. 종류: button·text·box·num·combo·plate·rule·icon·cell."""
+    vm.next_ov = 0
+    for d in (vm.pos, vm.sizes, vm.kinds, vm.made, vm.labels, vm.boxes, vm.items, vm.vals, vm.colors, vm.meshes):
+        d.clear()
+    vm.block(load, 0, len(load), {}, [])
+    out = []
+    for ov in range(vm.next_ov):
+        if ov not in vm.pos:
+            continue
+        (x, y), sz, made, kind = vm.pos[ov], vm.sizes.get(ov), vm.made.get(ov), vm.kinds.get(ov, (None,))[0]
+        name = vm.labels.get(ov, (None,))[0]
+        if ov in vm.boxes:
+            out.append((ov, 'num', None, (x, x + 90, y, y + 30)))
+        elif ov in vm.items:
+            s = (sz or (1000,))[0] / 1000; out.append((ov, 'combo', None, (x - 159, x - 159 + 317 * s, y, y + 30 * s)))
+        elif kind == 'cell':
+            s = (sz or (1000,))[0] * 0.0986; out.append((ov, 'cell', None, (x, x + s, y, y + s)))
+        elif kind == 'plane' and vm.meshes.get(ov) == plane:
+            w, h = sz[0] / 50, sz[1] / 50; out.append((ov, 'rule' if min(w, h) <= 3 else 'plate', None, (x, x + w, y, y + h)))
+        elif kind == 'plane':
+            h = sz[0] / 10; out.append((ov, 'icon', None, (x, x + 0.7 * h, y, y + h)))
+        elif kind == 'icon':
+            continue                                    # 칸 안에 그리는 아이템 그림
+        elif made == 'create_game_button_overlay':
+            w, h = sz or (140, 40); out.append((ov, 'button', name, (x - w / 2, x + w / 2, y, y + h)))
+        elif made == 'create_simple_text_box_overlay':
+            out.append((ov, 'box', None, (x, x + sz[0], y, y + 28)))
+        elif made == 'create_text_overlay':
+            _, flags, t = vm.labels[ov]; s = (sz or (1000,))[0] / 1000; lines = t.split('^')
+            w = max(glyph_w(ln, 18, 8, 9) for ln in lines) * s
+            x0 = x - w / 2 if flags & 16 else x
+            out.append((ov, 'text', name, (x0, x0 + w, y + 6 * s, y + (18 * len(lines) + 1) * s)))
+    return out
+
+
+def layout_tests(report=False):
+    """수정 지시서 4의 1절(DSN-23·09·30·12·36): 자리·여백·문구. report=True면 항목별 통과 여부를 모아 낸다(고치기 전 판에서 실패 확인용)."""
+    WS, MAIN, TREES, EDITOR, UP, STATS, RECRUIT, CHECK, HELP, PRESET, SETTINGS, PREVIEW, EQ = range(13)
+    PLANE = tagged('mesh', 247)
+
+    class Icons(dict):
+        def __bool__(self):
+            return True
+
+        def get(self, k, d=None):
+            return tagged('mesh', 6000)
+
+    def machine(files=None):
+        vm = VM(files)
+        ctx = dict(data=tagged('trp', DATA), pool=POOL, holders=HOLDERS, q=vm.q, sid=vm.sid, item_count=ITEMS, main_party=0,
+                   player=tagged('trp', 0), equip_menu=tagged('menu', 386), tree_names=tagged('trp', 3500),
+                   search_holder=tagged('trp', 3990), search_ws=tagged('trp', 3991), search_trees=tagged('trp', 3992),
+                   ws_name_buf=tagged('trp', 3994), x_name_buf=tagged('trp', 3995), preset_titles=tagged('trp', PRESET_TITLES),
+                   preset_names=tagged('trp', PRESET_NAMES), mesh_slot=tagged('mesh', 253), mesh_plane=PLANE, icons=Icons())
+        vm.run('pctf_initialize')
+        for p in range(C.POOL):
+            vm.names[POOL + p] = LONGEST_NAME
+        for t in range(C.MAX_TREES):
+            vm.names[3500 + t] = f'트리 {t + 1}'
+        return vm, ctx
+
+    def fire(vm, event, ov, value=0):
+        assert ov >= 0, '버튼 없음'
+        vm.opened, vm.trigger, vm.trigger2 = [], ov, value
+        vm.block(event, 0, len(event), {}, [])
+
+    def in_zone(bx):
+        return [(k, n, tuple(round(v) for v in b)) for _, k, n, b in bx if k != 'rule' and not zone_free(b)]
+
+    def on_screen(bx):
+        return [(k, n, b) for _, k, n, b in bx if b[0] < 0 or b[1] > 1000 or b[2] < 0 or b[3] > 750]
+
+    def named(bx, name):
+        got = [(ov, b) for ov, k, n, b in bx if n == name]
+        assert got, f'{name} 없음'
+        return got[0]
+
+    def apart(boxes):
+        for i, p in enumerate(boxes):
+            for q in boxes[i + 1:]:
+                assert p[0] >= q[1] or q[0] >= p[1] or p[2] >= q[3] or q[2] >= p[3], ('겹침', p, q)
+
+    def margins(vm, bx, names, same_size=True):
+        """버튼 문구의 좌우 여백 각 10 이상, 같은 묶음이면 높이(= 글자 크기)가 같다."""
+        hs = set()
+        for nm in names:
+            ov, b = named(bx, nm)
+            w, h = b[1] - b[0], b[3] - b[2]; hs.add(h)
+            m = btn_margin(vm.labels[ov][2], w, h)
+            assert m >= 10, (nm, vm.labels[ov][2], w, h, round(m, 1))
+        assert not same_size or len(hs) == 1, ('글자 크기가 다름', names, hs)
+
+    # ---- 070 장비 편집(DSN-23, DSN-18)
+    def equip(extra=0):
+        vm, ctx = machine()
+        for i in range(extra):
+            ITEM_TYPES[2000 + i] = 2
+        load, run, event, hover = C.build_equip_editor(vm.o, ctx, EQ, WS)
+        vm.slots[C.WS_POOL] = 1
+        vm.run('pctf_apply_equipment', 0); vm.run('pctf_eq_begin', 0)
+        return vm, load, event
+
+    def cleanup():
+        for i in [i for i in ITEM_TYPES if i >= 2000]:
+            del ITEM_TYPES[i]
+
+    def t_equip_zone():
+        try:
+            vm, load, event = equip(45)
+            bx = shot(vm, load, PLANE)                  # 무기 1 칸(장비 있음): 후보 20, 오른쪽에 강화 선택기
+            assert not in_zone(bx), in_zone(bx)
+            assert not on_screen(bx), on_screen(bx)
+            cells = sorted((b for _, k, _, b in bx if k == 'cell'), key=lambda b: (b[0], -b[2]))
+            left = [b for b in cells if b[0] < 180]
+            assert len(left) == 9 and len({b[2] for b in left}) == 5 and min(b[2] for b in left) >= 190, '착용 칸 5행이 구역 위'
+            grid = [b for b in cells if b[0] >= 180]
+            assert len(grid) == 20 and len({b[2] for b in grid}) == 4 and len({b[0] for b in grid}) == 5 and min(b[2] for b in grid) >= 190, '후보 격자 5 x 4가 구역 위'
+            fire(vm, event, vm.slot(C.X_SOV + 4)); bx = shot(vm, load, PLANE)      # 빈 머리 칸: 안내 글
+            assert not in_zone(bx), in_zone(bx)
+        finally:
+            cleanup()
+
+    def t_equip_frame():
+        try:
+            vm, load, event = equip(45)
+            fire(vm, event, vm.slot(C.XK + C.XK_NEXT) if shot(vm, load, PLANE) else -1)
+            bx = shot(vm, load, PLANE)                  # 2 / 3 쪽: 이전·다음이 함께 있다
+            ov, b = named(bx, 'x_title')
+            assert vm.pos[ov][0] == 500 and vm.pos[ov][1] >= 686 and vm.labels[ov][1] & 16, ('제목은 위쪽 가운데', vm.pos[ov])
+            icons = [b for _, k, _, b in bx if k == 'icon' and b[2] >= 676]
+            assert icons and icons[0][1] <= b[0], '제목 왼쪽에 아이콘'
+            row = [named(bx, n) for n in ('x_default', 'x_prev', 'x_next', 'x_apply', 'x_cancel')]
+            assert all(vm.pos[ov][1] == 24 for ov, _ in row), ('실행 버튼은 하단 줄', [vm.pos[ov] for ov, _ in row])
+            xs = [b[0] for _, b in row]
+            assert xs == sorted(xs), '왼쪽부터 기본 장비로 | 이전 다음 | 적용 취소(DSN-57)'
+            page = named(bx, 'x_page')[1]
+            assert row[1][1][1] <= page[0] and page[1] <= row[2][1][0], '쪽 표시는 이전과 다음 사이'
+            apart([b for _, b in row] + [page] + [b for _, k, _, b in bx if k == 'icon' and b[3] <= 85])
+            assert vm.labels[row[3][0]][2] == '적용' and vm.labels[row[4][0]][2] == '취소'
+            margins(vm, bx, ('x_default', 'x_prev', 'x_next', 'x_cancel', 'x_apply'))
+        finally:
+            cleanup()
+
+    def t_equip_page():
+        try:
+            vm, load, event = equip(45)                 # 한손 무기 후보 4 + 45 = 49개 -> 3쪽
+            shot(vm, load, PLANE)
+            first = [vm.slot(C.X_CIT + k) for k in range(vm.slot(C.X_CELLS))]
+            want = [100, 101, 104, 1190] + [2000 + i for i in range(45)]
+            assert first == want[:20], ('한 쪽 20개', len(first))
+            assert vm.labels[named(shot(vm, load, PLANE), 'x_page')[0]][2] == '1 / 3 쪽, 49개'
+            fire(vm, event, vm.slot(C.XK + C.XK_NEXT)); shot(vm, load, PLANE)
+            assert vm.slot(C.X_CIT) == want[20] and vm.slot(C.X_CELLS) == 20, '21번째 후보가 2쪽 첫 칸'
+            fire(vm, event, vm.slot(C.XK + C.XK_NEXT)); shot(vm, load, PLANE)
+            assert [vm.slot(C.X_CIT + k) for k in range(vm.slot(C.X_CELLS))] == want[40:] and vm.slot(C.XK + C.XK_NEXT) == -1
+            fire(vm, event, vm.slot(C.X_COV + 8))       # 3쪽 마지막 후보를 입힌다
+            assert vm.gear[(POOL, 0)] == want[48]
+        finally:
+            cleanup()
+
+    def t_equip_combo():
+        vm, load, event = equip()
+        bx = shot(vm, load, PLANE)
+        combo = [b for ov, k, _, b in bx if ov == vm.slot(C.XK + C.XK_SIMOD)]
+        assert combo, '강화 선택기'
+        rules = [b for _, k, _, b in bx if k == 'rule' and b[1] - b[0] <= 3 and b[1] <= combo[0][0] + 40]
+        right = max(b[1] for b in rules)
+        assert combo[0][0] >= right + 8 and combo[0][1] <= 964, ('강화 선택기는 세로 구분선에서 8 이상', combo[0], right)
+        for key in (C.XK_WGRP, C.XK_ENCH):              # 가운데 열의 선택기도 구분선 사이에 든다
+            b = [b for ov, _, _, b in bx if ov == vm.slot(C.XK + key)][0]
+            left = max(r[1] for r in rules if r[1] <= b[0] + 40)
+            assert b[0] >= left + 8 and b[1] <= right - 2 - 8, (key, b)
+
+    def t_equip_search():
+        vm, load, event = equip()
+        bx = shot(vm, load, PLANE)
+        lbl = [b for ov, k, n, b in bx if k == 'text' and vm.labels[ov][2] == '이름 검색']
+        assert lbl, '이름 검색 라벨'
+        lbl, box = lbl[0], [b for ov, k, _, b in bx if ov == vm.slot(C.XK + C.XK_BOX)][0]
+        find, clear = named(bx, 'x_find'), named(bx, 'x_clear')
+        assert vm.labels[find[0]][2] == '이름 찾기' and vm.labels[clear[0]][2] == '검색 지우기'
+        assert lbl[1] <= box[0] and box[1] <= find[1][0] and find[1][1] <= clear[1][0], ('이름 검색 | 입력칸 | 이름 찾기 | 검색 지우기', lbl, box, find[1], clear[1])
+        margins(vm, bx, ('x_find', 'x_clear'))
+
+    # ---- 079 검증 센터, 081 설정(DSN-09), 072·073 능력치(DSN-30)
+    def t_check_zone():
+        vm, ctx = machine()
+        load, event = C.build_check(vm.o, ctx, CHECK, MAIN, EDITOR)
+        bx = shot(vm, load, PLANE)
+        assert sum(n == 'c_row' for _, _, n, _ in bx) == 8, '한 쪽 8줄'
+        assert not in_zone(bx), in_zone(bx)
+        assert not on_screen(bx), on_screen(bx)
+        apart([b for _, k, n, b in bx if n == 'c_edit'])
+        for _ in range(12):
+            vm.run('pctf_t_count', 1)
+        assert vm.slot(C.S_TREES) == 20
+        shot(vm, load, PLANE)
+        fire(vm, event, vm.slot(C.C_OV + C.K_C_PAGE)); fire(vm, event, vm.slot(C.C_OV + C.K_C_PAGE))
+        bx = shot(vm, load, PLANE)                      # 트리 20개의 3쪽: 4줄
+        assert vm.slot(C.UI_T_PAGE) == 2 and sum(n == 'c_row' for _, _, n, _ in bx) == 4 and vm.slot(C.C_OV + C.K_C_PAGE) == -1
+        fire(vm, event, vm.slot(C.C_OV + 3))
+        assert vm.opened == [EDITOR] and vm.slot(C.UI_S10_TREE) == 19, '3쪽 넷째 줄 = 트리 20'
+        assert not in_zone(bx), in_zone(bx)
+
+    def settings(files):
+        FILES = {}
+        vm, ctx = machine(FILES)
+        load, event = C.build_settings(vm.o, ctx, SETTINGS, MAIN)
+
+        def draw():
+            for k in range(C.SET_KEYS):
+                vm.slots[C.SET_OV + k] = -1
+            return shot(vm, load, PLANE)
+        draw()
+        for i in range(files):
+            vm.strs[0] = f'공용 {i + 1}'
+            fire(vm, event, vm.slot(C.SET_OV + C.K_SET_X_NAME)); fire(vm, event, vm.slot(C.SET_OV + C.K_SET_X_NEW)); draw()
+        return vm, draw()
+
+    def t_settings_zone():
+        for files in (0, 2):
+            vm, bx = settings(files)
+            assert not in_zone(bx), (files, in_zone(bx))
+            assert not on_screen(bx), on_screen(bx)
+        lbl = named(bx, 'x_new_lbl')[1]
+        assert lbl[2] >= 190 or lbl[0] >= 370, ('새 파일 이름 줄', lbl)
+
+    def t_settings_buttons():
+        vm, bx = settings(2)
+        four = ('x_save', 'x_load', 'x_sync_btn_off', 'x_del')
+        margins(vm, bx, four)
+        b = [named(bx, n)[1] for n in four]
+        assert len({x[0] for x in b}) == 2 and len({x[2] for x in b}) == 2 and len({x[1] - x[0] for x in b}) == 1, ('2 x 2, 같은 폭', b)
+        row = [x for _, k, n, x in bx if n in ('x_new_lbl', 'x_new') or (k == 'box')]
+        apart(b + row)
+        apart([x for _, k, _, x in bx if k == 'button'])
+        assert vm.labels[named(bx, 'x_sync_btn_off')[0]][2] == '자동 동기화 끄기'
+
+    def t_stats_zone():
+        vm, ctx = machine()
+        vm.run('pctf_s_open', 7)
+        load, event = C.build_stats(vm.o, ctx, STATS, WS)
+        for t, (_, rows) in enumerate(C.STAT_TABS):
+            shot(vm, load, PLANE)
+            fire(vm, event, vm.slot(C.S_OV + C.K_S_TAB + t))
+            bx = shot(vm, load, PLANE)
+            assert sum(k == 'num' for _, k, _, _ in bx) == len(rows), (t, len(rows))
+            assert not in_zone(bx), (t, in_zone(bx))
+            assert not on_screen(bx), on_screen(bx)
+            low = min(b[2] for _, k, _, b in bx if k == 'num')
+            assert low >= 190, ('맨 아래 줄 상자 아래 끝', t, low)
+            apart([b for _, k, _, b in bx if k == 'button'])
+
+    # ---- 080 프리셋(DSN-12, DSN-36 다)
+    def presets():
+        vm, ctx = machine()
+        load, event = C.build_presets(vm.o, ctx, PRESET, MAIN)
+        vm.names[PRESET_TITLES + 1] = '기병 트리'
+        vm.slots[C.PS_BASE + C.PS_STRIDE] = 1           # 슬롯 2가 차 있다
+        vm.slots[C.UI_P_SLOT] = 2                       # 슬롯 3을 골랐다
+
+        def draw():
+            for k in range(C.P_KEYS):
+                vm.slots[C.P_OV + k] = -1
+            return shot(vm, load, PLANE)
+        return vm, draw
+
+    def t_preset_buttons():
+        vm, draw = presets()
+        bx = draw()
+        margins(vm, bx, ('p_save', 'p_load', 'p_delete'))
+        b = [named(bx, n)[1] for n in ('p_save', 'p_load', 'p_delete')]
+        assert len({(x[0], x[1]) for x in b}) == 1, ('같은 열은 같은 폭', b)
+        apart([x for _, k, _, x in bx if k in ('button', 'icon')])
+        assert not in_zone(bx), in_zone(bx)
+
+    def t_preset_slots():
+        vm, draw = presets()
+        draw()
+        got = [vm.labels[vm.slot(C.P_OV + C.K_P_SLOT + s)][2] for s in range(C.PRESETS)]
+        assert got == ['슬롯 1: 빈 슬롯', '슬롯 2: 기병 트리', '슬롯 3: 빈 슬롯'], got
+        info = [t for n, _, t in vm.labels.values() if n == 'p_info_empty']
+        assert info and info[0].startswith('슬롯 3: 비어 있음'), ('고른 슬롯 안내는 그대로', info)
+        vm.slots[C.UI_P_SLOT] = 1; draw()
+        info = [t for n, _, t in vm.labels.values() if n == 'p_info_used']
+        assert info and info[0].startswith('슬롯 2: 기병 트리'), info
+
+    # ---- 068·076·077 병종 목록(DSN-36 가), 069 병종 편집(DSN-36 나·마), 082 도움말(DSN-36 라)
+    def t_list_buttons():
+        vm, ctx = machine()
+        load, event = C.build_editor(vm.o, ctx, EDITOR, TREES, WS)
+        vm.run('pctf_e_open', 0)
+        bx = shot(vm, load, PLANE)
+        rows = [b for ov, k, _, b in bx if ov in [vm.slot(C.E_OV + r) for r in range(C.E_ROWS)]]
+        assert len(rows) == C.E_ROWS
+        for b in rows:
+            assert btn_margin(LONGEST_NAME, b[1] - b[0], b[3] - b[2]) >= 10, ('편집기 목록 버튼', b)
+        assert max(b[1] for b in rows) <= min(r[0] for _, k, _, r in bx if k == 'rule' and r[1] - r[0] <= 3 and r[0] > 200), '목록 버튼이 세로 구분선 안'
+        vm, ctx = machine()
+        load, event = C.build_upgrade(vm.o, ctx, UP, MAIN)
+        vm.stacks = [[5, 3, 0, 0], [POOL, 10, 2, 6], [POOL + 2, 4, 0, 0]]
+        vm.gold = 1000
+        bx = shot(vm, load, PLANE)
+        fire(vm, event, vm.slot(C.U_OV)); bx = shot(vm, load, PLANE)          # 077: 병종을 고른 상태(승급 대상 버튼)
+        names = [(ov, b) for ov, k, n, b in bx if k == 'button' and vm.labels[ov][2] == LONGEST_NAME]
+        assert len(names) >= 4, len(names)
+        for ov, b in names:
+            assert btn_margin(LONGEST_NAME, b[1] - b[0], b[3] - b[2]) >= 10, ('승급 이름 버튼', b)
+        apart([b for _, k, _, b in bx if k == 'button'])
+        row = [b for _, _, n, b in bx if n == 'u_row']
+        assert all(r[0] >= max(b[1] for _, b in names if b[0] < 200) for r in row), '보유 수 글자가 목록 버튼과 겹치지 않는다'
+        assert not in_zone(bx), in_zone(bx)
+
+    def workshop():
+        vm, ctx = machine()
+        load, event = C.build_workshop(vm.o, ctx, WS)
+        return vm, load, event
+
+    def t_workshop_buttons():
+        vm, load, event = workshop()
+        bx = shot(vm, load, PLANE)
+        margins(vm, bx, ('ws_apply',), False)
+        margins(vm, bx, ('ws_src', 'ws_paste', 'ws_reset'))
+        apart([b for _, k, _, b in bx if k in ('button', 'icon')])
+        vm.slots[C.WS_NAME_SET], vm.slots[C.WS_EDIT_POOL] = 1, vm.slot(C.WS_POOL)     # 이름을 고친 상태: 입력 되돌리기 버튼
+        bx = shot(vm, load, PLANE)
+        if any(n == 'ws_revert' for _, _, n, _ in bx):
+            margins(vm, bx, ('ws_apply', 'ws_revert'))
+            apart([b for _, k, _, b in bx if k in ('button', 'icon')])
+
+    def t_workshop_count():
+        vm, load, event = workshop()
+        bx = shot(vm, load, PLANE)
+        assert vm.labels[named(bx, 'ws_count')[0]][2] == f'{C.POOL}개 중 1번째', vm.labels[named(bx, 'ws_count')[0]][2]
+        fire(vm, event, vm.slot(C.UI_OVERLAY + C.OV_NODE), 6)
+        bx = shot(vm, load, PLANE)
+        assert vm.labels[named(bx, 'ws_count')[0]][2] == f'{C.POOL}개 중 7번째', vm.labels[named(bx, 'ws_count')[0]][2]
+        fire(vm, event, vm.slot(C.WS_OV + C.WK_NEXT)); bx = shot(vm, load, PLANE)
+        assert vm.labels[named(bx, 'ws_count')[0]][2] == f'{C.POOL}개 중 {C.WS_ROWS + 1}번째', '다음 쪽의 첫 병종'
+
+    def t_help():
+        vm, ctx = machine()
+        load, event = C.build_help(vm.o, ctx, HELP, MAIN)
+        bx = shot(vm, load, PLANE)
+        ov, b = named(bx, 'h_text')
+        lines = vm.labels[ov][2].split('^')
+        assert len(lines) == 12 and lines[8] == '' and all(lines[:8]) and all(lines[9:]), '화면별 8줄 + 빈 줄 + 공통 3줄'
+        card = max((p for _, k, _, p in bx if k == 'plate' and p[3] > 600), key=lambda p: p[3] - p[2])
+        top = vm.pos[ov][1] + 18 * len(lines) + 1
+        assert 15 <= card[3] - top <= 25 and b[2] >= card[2] + 10, ('본문 위 여백 20 안팎, 카드 안', card, top, b)
+
+    # ---- 표에 없던 화면도 평소 상태에서 구역을 침범하지 않는다(066·067·068·069·075·076·078·082)
+    def t_other_zone():
+        vm, ctx = machine()
+        main_load, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        bad = {}
+        for name, load in (('066', main_load), ('067', trees_load)):
+            for k in range(C.TREES + 13):
+                vm.slots[C.UI_SCREEN_OV + k] = -1
+            bad[name] = in_zone(shot(vm, load, PLANE))
+        vm.run('pctf_e_open', 0)
+        bad['068'] = in_zone(shot(vm, C.build_editor(vm.o, ctx, EDITOR, TREES, WS)[0], PLANE))
+        bad['069'] = in_zone(shot(vm, C.build_workshop(vm.o, ctx, WS)[0], PLANE))
+        for ek in range(9):
+            vm.inv[(POOL, ek)] = 100                   # 미리보기: 9칸 모두 장비가 있는 병종
+        bx = shot(vm, C.build_preview(vm.o, ctx, PREVIEW, WS)[0], PLANE)
+        bad['075'] = in_zone(bx)
+        cards = [b for _, k, _, b in bx if k == 'plate' and b[3] - b[2] > 300]
+        rows = [b for _, _, n, b in bx if n == 'v_item']
+        assert len(rows) == 9 and len(cards) == 2 and all(r[2] >= c[2] + 10 for r in rows for c in cards), ('미리보기 장비 9줄이 카드 안', rows[-1], cards)
+        vm.stacks = [[5, 3, 0, 0], [POOL, 10, 2, 6], [POOL + 2, 4, 0, 0]]
+        bad['076'] = in_zone(shot(vm, C.build_upgrade(vm.o, ctx, UP, MAIN)[0], PLANE))
+        bad['078'] = in_zone(shot(vm, C.build_recruit(vm.o, ctx, RECRUIT, MAIN)[0], PLANE))
+        bad['082'] = in_zone(shot(vm, C.build_help(vm.o, ctx, HELP, MAIN)[0], PLANE))
+        assert not any(bad.values()), {k: v for k, v in bad.items() if v}
+
+    # ---- 2절: 용어와 버튼 이름(DSN-40, DSN-21d)
+    def t_words():
+        Q = {k: v.replace('{!}', '') for k, v in C.QSTR.items()}
+        assert not old_words(list(C.QSTR.values())), old_words(list(C.QSTR.values()))
+        want = dict(ws_title='병종 편집', s01_workshop='병종 편집', s10_open='병종 편집', ws_close='뒤로', s_back='뒤로', e_back='뒤로',
+                    s01_camp='야영 메뉴로', set_title='병종 공방 설정', set_reset='병종 공방 전체 초기화', h_title='병종 공방 도움말',
+                    e_check='검증', c_recheck='다시 검증', t_prev='이전', t_next='다음', x_prev='이전', x_next='다음', e_prev='이전', e_next='다음',
+                    u_minus='-1', u_plus='+1', search_hint='이름 검색', x_clear='검색 지우기', ws_clear='검색 지우기')
+        assert {k: Q[k] for k in want} == want, {k: Q[k] for k in want if Q[k] != want[k]}
+        assert Q['set_info'].startswith('병종 공방 사용: ') and '병종 편집: 필터와' in Q['h_text'] and '미리 만든 병종 270개' in Q['h_text']
+        assert Q['s01_invalid'].endswith('고치십시오. 고칠 수 없으면 진입 메뉴의 "데이터 오류: 전체 초기화"를 쓰십시오.')
+        for k in ('u_info', 'u_total', 'r_info', 'r_cost', 'r_total', 'r_confirm_text', 'set_info'):
+            assert ' 디나르' in Q[k] and '}디나르' not in Q[k], (k, Q[k])
+        for v in Q.values():                            # 게임 글꼴(한글 완성형 2,350자 + ASCII)
+            odd = sorted({ch for ch in v if ord(ch) > 127 and not ('가' <= ch <= '힣' and len(ch.encode('euc-kr', 'ignore')) == 2)})
+            assert not odd, (v, odd)
+
+    # ---- 6절: 공통 용어(DSN-41). 부대·야영·소지품·빈칸
+    def t_terms():
+        Q = {k: v.replace('{!}', '') for k, v in C.QSTR.items()}
+        left = {k: v for k, v in Q.items() if any(w in v for w in ('파티', '캠프', '인벤토리', '빈 칸'))}
+        assert not left, left
+        assert Q['x_empty'] == '빈칸입니다.^가운데 후보를 누르면 입힙니다.' and Q['u_list'].startswith('부대 병종') and Q['u_none'] == '부대에 병종 공방 병종이 없습니다'
+        assert '부대의 병력 수' in Q['s10_confirm'] and '부대 화면에서' in Q['h_text'] and '부대 인원' in Q['r_confirm_text'] and '부대 빈자리' in Q['r_err3']
+        vm, load, event = equip()                       # '가운데 후보'라는 말이 맞는지: 후보 격자가 두 세로 구분선 사이에 있다
+        bx = shot(vm, load, PLANE)
+        rules = sorted(b[0] for _, k, _, b in bx if k == 'rule' and b[1] - b[0] <= 3 and b[3] - b[2] > 300)
+        grid = [b for _, k, _, b in bx if k == 'cell' and b[0] >= 180]
+        assert len(rules) == 2 and all(rules[0] < b[0] and b[1] < rules[1] for b in grid), '후보 격자는 가운데 열'
+
+    def search_row(vm, bx, box_ov, find, clear):
+        lbl = named(bx, 'search_hint')
+        assert vm.labels[lbl[0]][2] == '이름 검색' and not vm.labels[lbl[0]][1] & 16, '라벨은 왼쪽 맞춤'
+        box = [b for ov, _, _, b in bx if ov == box_ov][0]
+        f, c = [b for ov, _, _, b in bx if ov == find][0], [b for ov, _, _, b in bx if ov == clear][0]
+        assert vm.labels[find][2] == '이름 찾기' and vm.labels[clear][2] == '검색 지우기'
+        assert lbl[1][1] <= box[0] and box[1] <= f[0] and f[1] <= c[0] and c[1] <= 964, ('이름 검색 | 입력칸 | 이름 찾기 | 검색 지우기', lbl[1], box, f, c)
+        assert abs(f[2] - box[2]) <= 4 and f[2] == c[2] and abs(lbl[1][2] - box[2]) <= 16, '한 줄'
+        apart([b for _, k, _, b in bx if k in ('button', 'box')])
+
+    def t_search_rows():
+        vm, ctx = machine()
+        _, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        bx = shot(vm, trees_load, PLANE)
+        search_row(vm, bx, vm.slot(C.T_OV + C.TK_SEARCH), vm.slot(C.T_OV + C.TK_FIND), vm.slot(C.T_OV + C.TK_CLEAR))
+        vm.run('pctf_e_open', 0)
+        bx = shot(vm, C.build_editor(vm.o, ctx, EDITOR, TREES, WS)[0], PLANE)
+        search_row(vm, bx, vm.slot(C.E_OV + C.K_SEARCH), vm.slot(C.E_OV + C.K_SEARCH_GO), vm.slot(C.E_OV + C.K_SEARCH_CLEAR))
+        vm, load, event = equip()
+        bx = shot(vm, load, PLANE)
+        search_row(vm, bx, vm.slot(C.XK + C.XK_BOX), vm.slot(C.XK + C.XK_FIND), vm.slot(C.XK + C.XK_CLEAR))
+        vm, load, event = workshop()                    # 069는 처음부터 이 구성(라벨 문구만 확인)
+        bx = shot(vm, load, PLANE)
+        assert vm.labels[named(bx, 'ws_search_lbl')[0]][2] == '이름 검색'
+
+    def t_long_buttons():
+        vm, ctx = machine()
+        main_load, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        bx = shot(vm, main_load, PLANE)
+        margins(vm, bx, ('s01_camp',)); apart([b for _, k, _, b in bx if k == 'button'])
+        assert vm.labels[named(bx, 's01_camp')[0]][2] == '야영 메뉴로'
+        bx = shot(vm, trees_load, PLANE)
+        margins(vm, bx, ('s10_open', 's10_edit')); apart([b for _, k, _, b in bx if k in ('button', 'icon')])
+        vm, bx = settings(2)
+        margins(vm, bx, ('set_reset',)); apart([b for _, k, _, b in bx if k in ('button', 'icon')])
+        assert not in_zone(bx)
+
+    # ---- 수정 지시서 7: DSN-42(확인·입력 상태의 하단 바 띠), DSN-55·56(병종 편집 버튼), DSN-57(장비 편집 하단 순서)
+    class Named(dict):
+        """아이콘 이름마다 다른 메시 번호를 준다(어느 아이콘인지 보려고)."""
+        def __bool__(self):
+            return True
+
+        def get(self, k, d=None):
+            return tagged('mesh', 7000 + self.setdefault(k, len(self)))
+
+    def icon_left_of(vm, bx, ic, name):
+        """name 버튼의 바로 왼쪽 아이콘: (아이콘 이름, 상자)."""
+        btn = named(bx, name)[1]
+        left = [(ov, b) for ov, k, _, b in bx if k == 'icon' and b[1] <= btn[0] + 4 and b[2] < btn[3] and b[3] > btn[2]]
+        assert left, f'{name} 왼쪽 아이콘 없음'
+        ov, b = max(left, key=lambda t: t[1][1])
+        return {tagged('mesh', 7000 + v): k for k, v in ic.items()}[vm.meshes[ov]], b
+
+    def band(vm, bx):
+        return sum(k == 'plate' and (b[0], b[2], b[1] - b[0], b[3] - b[2]) == (36, 14, 928, 60) and vm.colors.get(ov) == [0x2C2418, 0x70]
+                   for ov, k, _, b in bx)
+
+    def t_confirm_band():
+        got, bad = {}, []
+
+        def see(name, vm, load, event, slot, mode, cancel, want=None, back=0):
+            """상태 mode로 그려 띠 수를 적고, 확인·입력 상태면 취소 버튼이 상태를 back으로 되돌리는지 본다."""
+            vm.slots[slot] = mode; bx = shot(vm, load, PLANE); got[name, mode] = band(vm, bx)
+            want = (0 if mode else 1) if want is None else want
+            if got[name, mode] != want:
+                bad.append((name, mode, got[name, mode]))
+            low = [n for _, k, n, b in bx if k == 'button' and b[3] <= 74]
+            assert bool(low) == bool(want), ('하단 바의 버튼과 띠가 함께 있거나 함께 없다', name, mode, low)
+            assert not in_zone(bx), (name, mode, in_zone(bx))
+            if mode and cancel is not None:
+                fire(vm, event, vm.slot(cancel)); assert vm.slot(slot) == back, ('취소', name, mode, vm.slot(slot))
+
+        vm, load, event = workshop()                    # 069 병종 편집: 붙여넣기·초기화 확인
+        for m in (0, 1, 2):
+            see('069', vm, load, event, C.WS_DIALOG, m, C.WS_OV + C.WK_CANCEL)
+        vm, ctx = machine()                             # 067 트리 관리: 초기화·비우기 확인, 이름 변경·복제 입력
+        _, _, load, event = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        for m in (0, C.D_RESET, C.D_RENAME, C.D_CLEAR, C.D_CLONE):
+            see('067', vm, load, event, C.UI_DIALOG, m, C.UI_SCREEN_OV + C.S10_CANCEL)
+        for _ in range(12):
+            vm.run('pctf_t_count', 1)
+        assert vm.slot(C.S_TREES) == 20                 # 트리가 8개를 넘으면 복제 입력의 하단 바에 쪽 버튼이 있다: 띠가 남는다
+        vm.slots[C.UI_DIALOG] = C.D_CLONE; bx = shot(vm, load, PLANE)
+        assert vm.slot(C.UI_SCREEN_OV + C.S10_PAGE) >= 0 and band(vm, bx) == 1, ('복제 입력의 쪽 버튼과 띠', band(vm, bx))
+        vm, ctx = machine()                             # 068 트리 편집기: 제거·시작 지정 확인, 나가기 3버튼. 고르기 상태(추가·연결·해제)는 하단 바에 쪽 표시가 있다
+        load, event = C.build_editor(vm.o, ctx, EDITOR, TREES, WS)
+        vm.run('pctf_e_open', 0); vm.slots[C.UI_E_NODE] = 1
+        for m in (C.E_NORMAL, C.E_ADD, C.E_CONNECT, C.E_DISCONNECT):
+            vm.slots[C.UI_E_MODE] = m; bx = shot(vm, load, PLANE); got['068', m] = band(vm, bx)
+            if got['068', m] != 1:
+                bad.append(('068', m, got['068', m]))
+        for m in (C.E_REMOVE, C.E_ROOT, C.E_LEAVE):
+            see('068', vm, load, event, C.UI_E_MODE, m, C.E_OV + C.K_CANCEL, back=C.E_NORMAL)
+        vm, ctx = machine()                             # 071~074 능력치: 나가기 3버튼
+        vm.run('pctf_s_open', 7)
+        load, event = C.build_stats(vm.o, ctx, STATS, WS)
+        for m in (0, 1):
+            see('072', vm, load, event, C.UI_S_MODE, m, C.S_OV + C.K_S_STAY)
+        vm, ctx = machine()                             # 078 모집 확인
+        load, event = C.build_recruit(vm.o, ctx, RECRUIT, MAIN)
+        for m in (0, 1):
+            see('078', vm, load, event, C.UI_R_MODE, m, C.R_OV + C.K_R_CANCEL)
+        vm, draw = presets()                            # 080 프리셋 덮어쓰기·삭제 확인
+        load, event = C.build_presets(vm.o, machine()[1], PRESET, MAIN)
+        for m in (0, 1, 2):
+            see('080', vm, load, event, C.UI_P_MODE, m, C.P_OV + C.K_P_CANCEL)
+        vm, ctx = machine({})                           # 081 설정 확인 5종
+        load, event = C.build_settings(vm.o, ctx, SETTINGS, MAIN)
+        for m in (0, C.SET_M_RESET, C.SET_M_LOAD, C.SET_M_SYNC, C.SET_M_SAVE, C.SET_M_DEL):
+            see('081', vm, load, event, C.UI_SET_MODE, m, C.SET_OV + C.K_SET_CANCEL)
+        assert not bad, (f'띠 수가 다른 상태 {len(bad)}개(화면, 상태, 띠 수)', bad)
+        assert len([1 for (_, m), n in got.items() if n == 0]) == 18, got      # 확인·입력 상태 18가지
+
+    def t_always_band():
+        """확인·입력 상태가 없는 화면은 띠가 늘 하나다(066·070·075·076·079·082)."""
+        vm, ctx = machine()
+        main_load = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))[0]
+        vm.stacks = [[5, 3, 0, 0], [POOL, 10, 2, 6]]
+        loads = {'066': main_load, '075': C.build_preview(vm.o, ctx, PREVIEW, WS)[0], '076': C.build_upgrade(vm.o, ctx, UP, MAIN)[0],
+                 '079': C.build_check(vm.o, ctx, CHECK, MAIN, EDITOR)[0], '082': C.build_help(vm.o, ctx, HELP, MAIN)[0]}
+        got = {name: band(vm, shot(vm, load, PLANE)) for name, load in loads.items()}
+        vm, load, event = equip()
+        got['070'] = band(vm, shot(vm, load, PLANE))
+        assert set(got.values()) == {1}, got
+        for name, load in loads.items():                # 제목 아래 선과 제목 아이콘은 그대로
+            bx = shot(vm, load, PLANE)
+            assert any(k == 'rule' and (b[0], b[2], b[1] - b[0]) == (50, 678, 900) for _, k, _, b in bx), name
+            assert any(k == 'icon' and b[2] == 682 for _, k, _, b in bx), name
+
+    def t_confirm_frame():
+        """확인 상태에서도 제목 아래 선과 제목 아이콘은 남고, 확인 글·버튼 자리는 그대로다."""
+        vm, load, event = workshop()
+        vm.slots[C.WS_DIALOG] = 1; bx = shot(vm, load, PLANE)
+        assert any(k == 'rule' and (b[0], b[2], b[1] - b[0]) == (50, 678, 900) for _, k, _, b in bx), '제목 아래 선'
+        assert any(k == 'icon' and (b[0], b[2]) == (54, 682) for _, k, _, b in bx), '제목 아이콘'
+        ok, cancel = vm.slot(C.WS_OV + C.WK_OK), vm.slot(C.WS_OV + C.WK_CANCEL)
+        assert vm.pos[ok] == (360, 250) and vm.pos[cancel] == (640, 250) and vm.labels[cancel][2] == '취소', (vm.pos[ok], vm.pos[cancel])
+        assert [n for _, k, n, _ in bx if k == 'button'] == ['ws_ok', 'e_cancel'], '확인 상태의 버튼은 실행·취소 둘'
+
+    def t_troop_icon():
+        vm, ctx = machine(); ctx['icons'] = ic = Named()
+        load, event = C.build_editor(vm.o, ctx, EDITOR, TREES, WS)
+        vm.run('pctf_e_open', 0); bx = shot(vm, load, PLANE)
+        name, b = icon_left_of(vm, bx, ic, 'e_troop')
+        assert name == 'workshop' and (b[0], b[2], b[3] - b[2]) == (754, 216, 32), ('068 병종 편집 버튼의 아이콘', name, b)
+        vm, ctx = machine(); ctx['icons'] = ic = Named()
+        main_load, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        assert icon_left_of(vm, shot(vm, main_load, PLANE), ic, 's01_workshop')[0] == 'workshop'
+        assert icon_left_of(vm, shot(vm, trees_load, PLANE), ic, 's10_open')[0] == 'workshop'
+
+    def t_troop_label():
+        vm, ctx = machine()
+        main_load, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
+        bx = shot(vm, trees_load, PLANE)
+        got = vm.labels[named(bx, 's10_open')[0]][2]
+        assert got == '병종 편집', got
+        assert vm.labels[named(bx, 's10_edit')[0]][2] == '트리 편집'
+        assert vm.labels[named(shot(vm, main_load, PLANE), 's01_workshop')[0]][2] == got, '066과 같은 이름'
+        vm.run('pctf_e_open', 0)
+        bx = shot(vm, C.build_editor(vm.o, ctx, EDITOR, TREES, WS)[0], PLANE)
+        assert vm.labels[named(bx, 'e_troop')[0]][2] == got, '068과 같은 이름'
+
+    def t_equip_order():
+        vm, ctx = machine(); ctx['icons'] = ic = Named()
+        load, run, event, hover = C.build_equip_editor(vm.o, ctx, EQ, WS)
+        vm.slots[C.WS_POOL] = 1
+        vm.run('pctf_apply_equipment', 0); vm.run('pctf_eq_begin', 0)
+        bx = shot(vm, load, PLANE)
+        apply_, cancel = named(bx, 'x_apply')[1], named(bx, 'x_cancel')[1]
+        assert cancel[0] > apply_[0], ('취소가 적용의 오른쪽', apply_, cancel)
+        low = [(b, n) for _, k, n, b in bx if k == 'button' and b[3] <= 74]
+        assert max(low)[1] == 'x_cancel', ('맨 오른쪽 버튼', max(low))
+        assert icon_left_of(vm, bx, ic, 'x_apply')[0] == 'save' and icon_left_of(vm, bx, ic, 'x_cancel')[0] == 'cancel', '아이콘도 함께 옮긴다'
+        assert vm.slot(C.XK + C.XK_APPLY) == named(bx, 'x_apply')[0] and vm.slot(C.XK + C.XK_CANCEL) == named(bx, 'x_cancel')[0]
+        assert [named(bx, n)[1] for n in ('x_default',)] == [(72.0, 228.0, 24, 62)], '기본 장비로는 그대로'
+        apart([b for _, k, _, b in bx if k in ('button', 'icon') and b[3] <= 85])
+
+    checks = [('DSN-41 공통 용어', t_terms), ('DSN-40 용어', t_words), ('DSN-40 검색 줄', t_search_rows), ('DSN-40 길어진 버튼', t_long_buttons),
+              ('DSN-23 장비 편집 구역', t_equip_zone), ('DSN-23 장비 편집 틀·하단 줄', t_equip_frame), ('DSN-23 쪽당 20', t_equip_page),
+              ('DSN-18 강화 선택기와 구분선', t_equip_combo), ('DSN-23 검색 줄', t_equip_search), ('DSN-09 검증 센터', t_check_zone),
+              ('DSN-09 설정 구역', t_settings_zone), ('DSN-12 설정 파일 버튼', t_settings_buttons), ('DSN-30 능력치', t_stats_zone),
+              ('DSN-12 프리셋 버튼', t_preset_buttons), ('DSN-36 슬롯 문구', t_preset_slots), ('DSN-36 병종 목록 버튼', t_list_buttons),
+              ('DSN-36 병종 편집 버튼', t_workshop_buttons), ('DSN-36 순번', t_workshop_count), ('DSN-36 도움말', t_help),
+              ('구역: 표에 없던 화면', t_other_zone),
+              ('DSN-42 확인·입력 상태의 하단 바 띠', t_confirm_band), ('DSN-42 그 밖의 화면은 띠 하나', t_always_band),
+              ('DSN-42 확인 상태의 선·아이콘·버튼', t_confirm_frame), ('DSN-55 병종 편집 아이콘', t_troop_icon),
+              ('DSN-56 병종 편집 버튼 이름', t_troop_label), ('DSN-57 장비 편집 적용·취소 순서', t_equip_order)]
+    if not report:
+        for _, fn in checks:
+            fn()
+        return
+    for name, fn in checks:
+        try:
+            fn(); print(f'  통과  {name}')
+        except Exception as ex:      # noqa: BLE001
+            print(f'  실패  {name}: {type(ex).__name__} {str(ex)[:300]}')
+
+
 if __name__ == '__main__':
-    main()
+    if '--layout' in sys.argv:      # 배치 시험만, 항목별 결과
+        layout_tests(report=True)
+    else:
+        main()

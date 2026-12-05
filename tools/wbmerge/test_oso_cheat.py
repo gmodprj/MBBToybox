@@ -1,6 +1,6 @@
 """OSO_20 치트 시험(oso_cheat.py). 16단계 생성 결과를 test_oso.py의 해석기로 실행한다(OMCS 훅은 생성한 연산 확인).
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_cheat.py [입력 모듈(기본 build\\fa4\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_cheat.py [입력 모듈(기본 build\\fin6a\\base15)]
 
 1. 꺼짐(0): 원래 규칙 그대로(건설 기간, 기사단 목록, 비용, 한도).
 2. 즉시 건설, 모든 기사단 모집, 비용 무료(모집·하사관 -> 기사·변환·원본 계열 승급·강화·장비 견적), 한도·조건 해제, 자금 버튼.
@@ -8,6 +8,7 @@
 4. 화면: 치트 화면 문구·겹침·체크박스가 변수를 바꿈, 설정 화면의 치트 버튼.
 OMCS 훅은 17단계 빌드(splice가 표식 개수를 검사)와 test_omcs_* 해석기 시험으로 본다.
 """
+import copy
 import json
 import os
 import shutil
@@ -86,6 +87,10 @@ def screen_tests(out):
         check(w in tx, f'문구 없음: {w}')
     check(sum(1 for o in vm.overlays.values() if o[0] == 'create_check_box_overlay') == len(CH.ROWS) + 1, '체크박스 수')
     check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 880 for t in tx), f'폭 {[t for t in tx if TO.text_width(t) >= 880]}')
+    # 최종 검수 수정 지시서 3 DSN-12: 아래 버튼 줄의 문구 양옆 여백(넓힌 '기사단 관계와 퀘스트'는 10 이상, 검수 지적이 없는 옆 버튼은 지금 값 8 이상), 버튼과 아이콘이 서로 겹치지 않는다
+    row = TO.game_buttons(vm, CH.BTN_Y); ic = [b for b in TO.mesh_boxes(vm) if b[0].startswith('아이콘 ') and b[3] == CH.BTN_Y + 5]; seq = sorted(row + ic, key=lambda b: b[1])
+    check([b[0] for b in row] == ['기사단 자금 +100만', '기사단 관계와 퀘스트'] and len(ic) == 2 and all(TO.btn_slack(b[0], b[2] - b[1]) >= (10 if '퀘스트' in b[0] else 8) for b in row) and all(p[2] <= q[1] for p, q in zip(seq, seq[1:])) and seq[0][1] >= 50,
+          f'DSN-12 치트 버튼 줄 {[(b[0], b[1], b[2], round(TO.btn_slack(b[0], b[2] - b[1]), 1)) for b in row]} 아이콘 {[(b[1], round(b[2], 1)) for b in ic]}')
     ov = lambda k: vm.tslots[(T[O.STORE], O.UI_SLOT + k)]  # noqa: E731
     vm.ops(S[2], ov(CH.SLOT0 + 0), 1); check(vm.g('oso_ch_build') == 1, '체크박스 켬')
     vm.ops(S[2], ov(CH.SLOT0 + 0), 0); check(vm.g('oso_ch_build') == 0, '체크박스 끔')
@@ -96,18 +101,53 @@ def screen_tests(out):
     vm.opened = []; vm.ops(ST[2], ov(CH.SET_SLOT)); check(vm.opened == [CH.PRSNT], f'설정 → 치트 {vm.opened}')
 
 
+def end_hook_tests(B0, args):
+    """최종 검수 OSX-C05: 스크립트 끝에 끼우는 치트 훅(OSO 쪽 3곳)은 끝 연산이 기대한 표식일 때만 끼운다.
+    지금 입력에서는 고치기 전과 같은 결과가 나오고, 대상 스크립트의 끝을 바꾼 가짜 입력에서는 멈춘다. OMCS 쪽 3곳은 test_omcs_preset.py."""
+    print('[5] 끝에 끼우는 훅(OSX-C05)')
+    B = copy.deepcopy(B0); CH.oso_hooks(B, *args)
+    on = lambda v: ['try_begin', f'eq {v} 1']  # noqa: E731
+    st = list(B0['oso_build_start']); k = st.index('assign oso_build_done :l4'); st[k + 1:k + 1] = [*on('oso_ch_build'), 'store_current_hours oso_build_done', 'end_try']
+    st[-1:-1] = [*on('oso_ch_build'), 'eq :l9 1', 'call_script oso_build_check', 'end_try']
+    lim = [*on('oso_ch_limit'), f'assign reg0 {CH.LIMIT}', 'end_try']
+    want = {'oso_build_start': st, 'oso_barracks_limit': B0['oso_barracks_limit'] + lim, 'oso_garrison_limit': B0['oso_garrison_limit'] + lim}
+    for n, w in want.items():
+        check(B[n] == w, f'OSX-C05: {n}의 훅 결과가 고치기 전과 다르다 {B[n][-8:]}')
+    fakes = [(n, lambda x: x + ['assign reg0 1'], '끝에 연산이 더 붙음') for n in want]
+    fakes += [('oso_build_start', lambda x: x[:-1] + ['assign reg0 :l8'], '결과 연산이 바뀜'), ('oso_barracks_limit', lambda x: x[:-1], '끝 연산이 빠짐'),
+              ('oso_garrison_limit', lambda x: x[:-2] + ['assign reg0 1', 'end_try'], '정지 중 한도가 바뀜')]
+    for n, f, why in fakes:
+        B = copy.deepcopy(B0); B[n] = f(B[n])
+        try:
+            CH.oso_hooks(B, *args); stopped = False
+        except O.PortError:
+            stopped = True
+        check(stopped, f'OSX-C05: {n}의 끝을 바꾼 가짜 입력({why})에서 멈추지 않는다')
+
+
 def main():
     src = os.path.abspath(TT.SRC)
     with open(O.DEF_CONFIG, encoding='utf-8') as f:
         cfg = json.load(f)
     tmp = tempfile.mkdtemp(prefix='oso_ch_test_')
+    saved = []; orig = CH.oso_hooks
+
+    def capture(B, *a):          # 훅을 끼우기 직전의 스크립트 본문을 받아 둔다(OSX-C05)
+        saved.append((copy.deepcopy(B), a))
+        return orig(B, *a)
     try:
         out = os.path.join(tmp, 'out')
-        O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
+        CH.oso_hooks = capture
+        try:
+            O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
+        finally:
+            CH.oso_hooks = orig
         vm_tests(out)
         screen_tests(out)
+        end_hook_tests(*saved[0])
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    TO.zone_sweep(check, 'test_oso_cheat')
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

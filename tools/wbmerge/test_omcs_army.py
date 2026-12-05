@@ -180,6 +180,13 @@ def life_tests(vm):
             check(pri == 0 or not el or vm.members[p].get(UN[15][2][0][0][0], 0) > 0, '일반 먼저')
     g = G(vm); p = g.mk(0, 0); vm.members[p].popitem(); vm.companions[p] = 1 + g.size(p); n = g.size(p); vm.s('oso_suspended', 1); vm.run('omcs_fill_auto', 0, 0); check(g.size(p) == n, '정지 중에는 모집 없음')
     g = G(vm); p = g.mk(0, 0); vm.members[p][g.w.sol] = 500; vm.companions[p] += 500; n = g.size(p); vm.run('omcs_fill_auto', 0, 0); check(g.size(p) == n and vm.regs[1] == 0, '목표를 넘으면 보충하지 않고 빼지도 않음')
+    # 최종 검수 OSX-C01(= OMCS-C01): 치트 '비용, 유지비 면제'로 1명 값이 0이어도 보충 계획이 0으로 나누지 않고 모자란 인원을 전부 잡는다
+    g = G(vm); p = g.mk(0, 0); vm.members[p] = {g.w.c0: 1}; vm.companions[p] = 1; g.gar(); vm.s('oso_ch_mfree', 1); vm.s('omcs_budget', 0); err = ''
+    try:
+        vm.run('omcs_fill_auto', 0, 0)
+    except ZeroDivisionError:
+        err = '0으로 나눔'
+    check(not err and g.size(p) == 50 and vm.g('omcs_budget') == 0, f'OSX-C01: 비용 면제 보충 {err} {g.size(p)}명(50이어야 함)'); vm.s('oso_ch_mfree', 0)
     for nm, fn in [('전투', lambda: vm.parties[p].update(battle=4)), ('멀리', lambda: (vm.parties[p].pop('att'), vm.pos.update({p: 30})))]:
         g = G(vm); p = g.mk(0, 0); vm.members[p] = {g.w.c0: 1}; vm.companions[p] = 1; fn(); vm.run('omcs_fill', 0, 0, 10 ** 6); check(vm.regs[0] == 0 and g.size(p) == 0, f'보충 거부 {nm}')
     g = G(vm); p = g.mk(0, 0); t = max((x for x in vm.members[p] if x != g.w.c0), key=vm.members[p].get); vm.wounded[(p, t)] = 5; g.gar(m={t: (9, 0)}); tot = g.total(); vm.run('omcs_fill_auto', 0, 0); check(vm.wounded[(p, t)] == 0 and vm.wounded[(g.sh, t)] == 5 and g.total() == tot, '부상병 교대')
@@ -303,12 +310,12 @@ def ui_tests(out):
     L = KA.UA; g = G(vm); t = load(KA.ARMIES); check('조건에 맞는 군대가 없습니다.' in t and '군대 0개 (1/1쪽)' in t, '빈 목록')
     for i in range(12):
         g.mk(i, i % 5); vm.tnames[g.w.c0 + i] = f'불사조 이름{i}'
-    vm.s('omcs_budget', 10 ** 7); t = load(KA.ARMIES); check('군대 12개 (1/2쪽)' in t and any('50/50' in x and '대기' in x for x in t) and ov(L + 11) == -1, f'목록 {t[:8]}'); click(KA.ARMIES, L + 12); check(vm.g('omcs_al_page') == 1, '다음 쪽'); load(KA.ARMIES); click(KA.ARMIES, L + 1); check(vm.g('omcs_sel') == 11 and vm.opened == [KA.ARMY], '줄 → 상세')
+    vm.s('omcs_budget', 10 ** 7); t = load(KA.ARMIES); check('군대 12개 (1/2쪽)' in t and any('), 병력 50/50, 정예 ' in x and '대기' in x for x in t) and ov(L + 11) == -1 and not TO.overlaps(vm), f'목록(DSN-39 병력 표기) {t[:8]} {TO.overlaps(vm)[:3]}'); click(KA.ARMIES, L + 12); check(vm.g('omcs_al_page') == 1, '다음 쪽'); load(KA.ARMIES); click(KA.ARMIES, L + 1); check(vm.g('omcs_sel') == 11 and vm.opened == [KA.ARMY], '줄 → 상세')
     load(KA.ARMIES); click(KA.ARMIES, L + 10); check(vm.g('omcs_al_flt') == 1 and vm.g('omcs_al_page') == 0, '보기 바꾸기'); vm.s('omcs_al_flt', 0); load(KA.ARMIES); click(KA.ARMIES, L + 13); check(vm.opened == [K.LIST] and vm.g('omcs_ls_state') == 2, '대기 지휘관'); load(KA.ARMIES); click(KA.ARMIES, L + 14); check(vm.opened == [U.HQ], '본부로')
     # ---- 군대 상세
     B = {b: KA.UM + k for k, (b, _) in enumerate(KA.BTN)}
     g = G(vm); p = g.mk(0, 4); vm.s('omcs_sel', 0); vm.s('omcs_cp_back', 0); t = load(KA.ARMY); check(any(x == '병력: 500/500명 (최대 1000명)' for x in t) and '상태: 대기' in t and any('정예: 285명 (기사 95, 하사관 190)' in x for x in t) and sum(1 for x in t if x.split(':')[0] in A.CLASSES) == 5, f'군대 상세 {t}')
-    click(KA.ARMY, B['comp']); check(vm.opened == [KA.COMPOSE], '편성으로'); load(KA.ARMY); click(KA.ARMY, B['home']); check(say(KA.UM + 8) == '이미 요새에 있습니다.', '귀환'); click(KA.ARMY, B['fill']); check(say(KA.UM + 8) == '보충할 병력이 없습니다.', '보충 없음')
+    check('요새로 복귀' in t and '요새로 귀환' not in t, f'DSN-21a 군대 상세의 복귀 버튼 이름 {[x for x in t if "요새로" in x]}'); click(KA.ARMY, B['comp']); check(vm.opened == [KA.COMPOSE], '편성으로'); load(KA.ARMY); click(KA.ARMY, B['home']); check(say(KA.UM + 8) == '이미 요새에 있습니다.', '귀환'); click(KA.ARMY, B['fill']); check(say(KA.UM + 8) == '보충할 병력이 없습니다.', '보충 없음')
     click(KA.ARMY, B['group']); check(vm.opened == ['prsnt_omcs_groups'], '작전 그룹'); load(KA.ARMY)
     click(KA.ARMY, B['xc']); check(g.d(A.XC_REQ) == 1 and vm.closed and vm.jumped == [O.MENU], '병력 넘기기'); g.d(A.XC_REQ, 0); load(KA.ARMY); vm.s('omcs_remote', 1); click(KA.ARMY, B['xc']); check(say(KA.UM + 8) == '요새에 있거나 만난 군대만 할 수 있습니다.', '야영 교환'); click(KA.ARMY, B['comp']); check(say(KA.UM + 8) == '편성은 요새에서만 바꿀 수 있습니다.', '야영 편성'); click(KA.ARMY, B['fill']); check(say(KA.UM + 8) == '요새에서만 할 수 있습니다.', '야영 보충')
     vm.s('omcs_cp_back', 1); load(KA.ARMY); click(KA.ARMY, B['xc']); check(g.d(A.XC_REQ) == 1 and vm.jumped == [A.MENU], '만남 교환'); load(KA.ARMY); click(KA.ARMY, B['back']); check(vm.closed and vm.opened == [], '만남: 닫기'); vm.s('omcs_cp_back', 0); vm.s('omcs_remote', 0); load(KA.ARMY); click(KA.ARMY, B['back']); check(vm.opened == [KA.ARMIES], '목록으로')
@@ -318,6 +325,10 @@ def ui_tests(out):
     load(KA.ARMY); click(KA.ARMY, B['disband']); t = load(KA.ARMY); check(any('병력 500명은 주둔군' in y for y in t), '해산 문구'); vm.key = 1; vm.ops(S[KA.ARMY][1]); vm.key = None; check(vm.g('oso_confirm') == 0 and vm.parties[p].get('active', True), 'Esc = 취소'); vm.s('oso_confirm', KA.CF_DISBAND); load(KA.ARMY); click(KA.ARMY, ok); check(not vm.parties[p]['active'] and vm.opened == [KA.ARMIES], '해산 실행'); load(KA.ARMY); check(KA.ARMIES in vm.opened, '없는 군대')
     # ---- 편성: 새 군대
     Q = KA.UC; g = G(vm); g.cmd(0, 1); vm.s('omcs_sel', 0); load(K.DETAIL); click(K.DETAIL, K.UD + 2); check(vm.opened == [KA.COMPOSE] and g.d(A.D_CMD) == 0, '상세 → 편성'); t = load(KA.COMPOSE); check('합계 0/100명' in t and '비율 합계 100%' in t and '목표 병력 (최대 200)' in t and '정예 비율 % (20~30)' in t, f'편성 문구 {t}')
+    # 수정 지시서 3 DSN-35: 오른쪽 위 상자(위 끝 636)·아래 상자(위 끝 274)의 첫 줄 위 여백 = 왼쪽 상자(위 끝 636)의 첫 줄(목표 병력) 위 여백
+    yof = lambda f_: [vm.ovpos[k][1] for k, o_ in vm.overlays.items() if o_[1] and k in vm.ovpos and f_(o_[1])]  # noqa: E731
+    y0, y1, y2 = yof(lambda s: s.startswith('목표 병력 (')), yof(lambda s: ': ' in s and '/' in s and s.split(': ')[-1].replace('/', '').isdigit()), yof(lambda s: s.startswith('합계 '))
+    check(len(y0) == 1 and y1 and len(y2) == 1 and max(y1) == y0[0] == 600 and 274 - (y2[0] + 24) == 636 - (y0[0] + 24), f'DSN-35 편성 화면 첫 줄 자리: 왼쪽 {y0} 오른쪽 위 {sorted(y1)[-2:]} 오른쪽 아래 {y2}')
     check((ov(Q + 2 + 3) == -1) == (not UN[15][2][3]), '없는 병과에는 숫자 상자가 없음'); click(KA.COMPOSE, Q, 150); click(KA.COMPOSE, Q + 1, 30); check((g.d(A.D_T), g.d(A.D_E)) == (150, 30), '숫자 상자'); click(KA.COMPOSE, Q + 13); t = load(KA.COMPOSE); check('합계 0/150명' in t, '미리보기')
     click(KA.COMPOSE, Q + 2, 5); click(KA.COMPOSE, Q + 11); check(say(Q + 15) == '비율 합계가 100%가 아닙니다.' and vm.g('oso_confirm') == 0, '비율 합계'); click(KA.COMPOSE, Q + 12); load(KA.COMPOSE); check(sum(g.d(A.D_R + c) for c in range(5)) == 100 and g.d(A.D_E) == 25, '비율 초기화')
     for j, (k, n) in enumerate(((A.D_SRC, 3), (A.D_AUTO, 3), (A.D_PRI, 4))):
@@ -369,7 +380,7 @@ def main():
         del bad[n0:]; shutil.rmtree(d, ignore_errors=True)
         if not caught:
             print('  변이를 잡지 못함:', k, a); bad.append(f'변이 {k} {a}'); n0 += 1
-    shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
+    TO.zone_sweep(check, 'test_omcs_army', danger=('해산', '비율 초기화')); shutil.rmtree(tmp, ignore_errors=True); print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
 
 
 if __name__ == '__main__':

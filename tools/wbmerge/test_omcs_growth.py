@@ -284,17 +284,34 @@ def ui_tests(out):
     def esc(n):
         vm.key = 1; vm.opened = []; vm.ops(S[n][1]); vm.key = None
     okb, no = O.CONFIRM_SLOTS; R, u = W.RANK, W.UK; say = lambda: vm.overlays[ov(u + 4)][1]  # noqa: E731
-    g = G(vm); w = g.w; vm.s('omcs_sel', 0); vm.s('oso_confirm', 0); g.ready(); t = load(R); check(any('지금 계급: ' in x for x in t) and '복무 일수 30/30: 충족' in t and '전투 승리 5/5: 충족' in t and '공성 성공 0/0: 충족' in t and '승급할 수 있습니다.' in t and any(x.startswith('다음 계급: 기사대장, 승급 비용 ') for x in t) and '군사 본부 2등급 필요 (지금 5등급): 충족' in t and '자동 승급: 끔' in t, f'계급 {t}')
+    g = G(vm); w = g.w; vm.s('omcs_sel', 0); vm.s('oso_confirm', 0); g.ready(); t = load(R); check(any('현재 계급: ' in x for x in t) and '복무 일수 30/30: 충족' in t and '전투 승리 5/5: 충족' in t and '공성 성공 0/0: 충족' in t and '승급할 수 있습니다.' in t and any(x.startswith('다음 계급: 기사대장, 승급 비용 ') for x in t) and '군사 본부 2등급 필요 (현재 5등급): 충족' in t and '자동 승급: 끔' in t, f'계급 {t}')
     click(R, u + 3); check(w.c(0, W.C_AUTO) == 1, '자동'); t = load(R); check('자동 승급: 승인 후' in t, '자동 표시'); click(R, u + 3); load(R); click(R, u + 3); check(w.c(0, W.C_AUTO) == 0, '순환'); w.c(0, M.C_WIN, 0); t = load(R); check('전투 승리 0/5: 부족' in t and W.UP_WHY[7] in t, '부족'); click(R, u); check(vm.g('oso_confirm') == 0 and say() == W.UP_WHY[7], '거부'); click(R, u + 1); check(say() == W.UP_WHY[10], '강등 거부'); g.ready(); load(R); click(R, u); check(vm.g('oso_confirm') == W.CF_UP, '승급 확인'); t = load(R); check(any('승급합니다' in x for x in t), '확인 문구'); click(R, no); check(vm.g('oso_confirm') == 0 and w.c(0, C.C_RANK) == 0, '취소'); vm.s('oso_confirm', W.CF_UP); esc(R); check(vm.g('oso_confirm') == 0 and vm.opened == [R], '확인 Esc'); vm.s('oso_confirm', W.CF_UP); load(R); click(R, okb); check(w.c(0, C.C_RANK) == 1 and vm.opened == [R] and vm.g('oso_confirm') == 0, '승급')
     load(R); click(R, u + 1); check(vm.g('oso_confirm') == W.CF_DOWN, '강등 확인'); t = load(R); check(any('강등합니다' in x and '충성도가 15' in x for x in t), f'강등 문구 {t}'); click(R, okb); check(w.c(0, C.C_RANK) == 0, '강등'); load(R); click(R, u + 2); check(vm.opened == [K.DETAIL], '뒤로'); esc(R); check(vm.opened == [K.DETAIL], 'Esc'); w.c(0, C.C_RANK, 4); t = load(R); check('가장 높은 계급입니다.' in t and W.UP_WHY[4] in t, '최고 계급'); vm.s('omcs_sel', 40); load(R); check(vm.opened == [K.LIST], '없는 지휘관')
-    vm.s('omcs_sel', 0); L = W.LOYAL_P; vm.run('omcs_loyal', 0, 0); t = load(L); check(any(x.startswith('충성도 ') for x in t) and '전투 승리: 2' in t and '강등: -15' in t and any('오른 능력 0개' in x for x in t), f'충성도 {t}'); click(L, W.UL); check(vm.opened == [K.DETAIL], '뒤로'); esc(L); check(vm.opened == [K.DETAIL], 'Esc')
+    vm.s('omcs_sel', 0); L = W.LOYAL_P; vm.run('omcs_loyal', 0, 0); t = load(L); check(any(x.startswith('충성도 ') for x in t) and '전투 승리: 2' in t and '강등: -15' in t and any('오른 능력 0개' in x for x in t), f'충성도 {t}')
+    # 수정 지시서 3 DSN-37: 좌우 두 상자 위에 소제목(증가 요인·감소 요인). 머리 줄과 같은 높이, 왼쪽 상자의 왼쪽 끝·오른쪽 상자의 오른쪽 끝에 맞추고 서로 겹치지 않는다
+    hb = {b[0]: b for b in TO.boxes(vm) if b[0] in ('증가 요인', '감소 요인', '모집한 뒤 원인별로 바뀐 충성도')}
+    check(len(hb) == 3 and hb['증가 요인'][1] == 66 and hb['감소 요인'][2] == 934 and len({b[3] for b in hb.values()}) == 1 and hb['증가 요인'][3] >= 500 and not TO.overlaps(vm), f'DSN-37 충성도 소제목 {hb} {TO.overlaps(vm)}')
+    click(L, W.UL); check(vm.opened == [K.DETAIL], '뒤로'); esc(L); check(vm.opened == [K.DETAIL], 'Esc')
     for pg, name in ((7, '성장'), (8, '승급 조건 (기사대장, 고위기사)'), (9, '승급 조건 (군단장, 총사령관)')):
         vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; t = load(U.CONFIG); check(f'{name} ({pg + 1}/10쪽)' in t and all(p[4] in t for p in W.PARAMS if p[5] == pg), f'설정 {pg} {t[:6]}')
 
 
-# 다른 조건이 같은 결과를 내는 것
-EQ = {('omcs_bt_end', 12), ('omcs_bt_end', 23), ('omcs_bt_round', 17), ('omcs_bt_round', 28), ('omcs_bt_round', 48), ('omcs_bt_see', 8), ('omcs_bt_see', 19), ('omcs_bt_see', 32), ('omcs_bt_settle', 30), ('omcs_bt_tick', 5), ('omcs_dn_check', 16), ('omcs_exp', 98), ('omcs_exp', 108), ('omcs_loyal', 8), ('omcs_pb_end', 8), ('omcs_pb_end', 15), ('omcs_pb_end', 20), ('omcs_pb_end', 32), ('omcs_rk_check', 13), ('omcs_rk_cond', 27),
-      *[('omcs_rk_cond', i) for i in (33, 58, 83, 108)], ('omcs_rk_down', 12), ('omcs_rk_down', 14), ('omcs_rk_down', 26), *[('omcs_rk_stats', i) for i in (5, 9, *range(104 + 5 * (M.N_PROF - 6), 153 + 5 * (M.N_PROF - 6), 6))], ('omcs_bt_round', 47)}
+# 다른 조건이 같은 결과를 내는 것. (스크립트, 연산 글자). 같은 글자가 그 스크립트에 여러 번 나오면 (스크립트, 연산 글자, 몇 번째(0부터))로 적는다(수정 지시서 5 OMCS-C07)
+EQ = {('omcs_bt_end', 'gt :l22 0'), ('omcs_bt_end', 'ge :l23 0'), ('omcs_bt_round', 'gt :l22 0'), ('omcs_bt_round', 'ge :l23 0'), ('omcs_bt_round', 'val_min :l25 :l27'), ('omcs_bt_round', 'val_max :l27 1'),
+      ('omcs_bt_see', 'gt :l22 0'), ('omcs_bt_see', 'ge :l23 0'), ('omcs_bt_see', 'gt omcs_bt_on 0'), ('omcs_bt_settle', 'val_max :l5 0'), ('omcs_bt_tick', 'eq :l2 1'), ('omcs_dn_check', 'gt :l4 0'),
+      ('omcs_exp', '!ge :l24 10', 1), ('omcs_exp', 'val_sub :l9 1', 4), ('omcs_loyal', 'eq :l1 0'), ('omcs_pb_end', 'gt g_enemy_party 0'), ('omcs_pb_end', 'val_max :l3 0'), ('omcs_pb_end', 'gt g_ally_party 0', 0), ('omcs_pb_end', 'gt :l22 0'),
+      ('omcs_rk_check', 'eq :l5 0'), ('omcs_rk_cond', 'eq :l1 4', 0), *[('omcs_rk_cond', 'eq :l1 0', n) for n in (1, 2, 3, 4)], ('omcs_rk_down', 'eq :l5 1'), ('omcs_rk_down', 'gt :l3 0'), ('omcs_rk_down', 'ge :l8 0'),
+      ('omcs_rk_stats', 'eq :l1 0'), ('omcs_rk_stats', 'eq :l1 1'), *[('omcs_rk_stats', 'val_min :l7 10', n) for n in range(5, 14)]}      # val_min :l7 10의 앞 5개(숙련도 뒤의 것)는 변이 대상이다
+
+
+def eq_index(full):
+    """EQ가 가리키는 (스크립트, 연산 순번)들. 글자가 없거나, 몇 번째인지 적지 않았는데 여러 번 나오거나, 적었는데 한 번뿐이면 멈춘다."""
+    out = set()
+    for k, op, *nth in EQ:
+        at = [i for i, x in enumerate(full[k]) if x == op]
+        assert (len(at) > 1 and nth[0] < len(at)) if nth else len(at) == 1, (k, op, nth, at)
+        out.add((k, at[nth[0] if nth else 0]))
+    return out
 
 
 def main():
@@ -305,7 +322,7 @@ def main():
     parts = [loyal_tests, battle_tests, player_tests, rank_tests, heal_tests, up_msg_tests]
     for k, (n, f) in enumerate(zip(('충성도', '자동 전투', '플레이어 전투와 경험', '승급과 강등', '부상 회복', '능력 상승 알림'), parts), 1):
         print(f'[{k}] {n}'); f(vmof(out))
-    print('[7] 화면'); ui_tests(out); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = W.scripts(TC.SRC, ids); n = 0; jobs = []
+    print('[7] 화면'); ui_tests(out); TO.zone_sweep(check, 'test_omcs_growth', danger=('강등',)); print('[8] 변이'); quiet[0] = True; n0 = len(bad); full = W.scripts(TC.SRC, ids); n = 0; jobs = []; EQI = eq_index(full); rk0 = ('omcs_rk_stats', full['omcs_rk_stats'].index('eq :l1 0'))
     where = {'omcs_loyal': 0, 'omcs_gw_act': 0, 'omcs_gw_gear': 0, 'omcs_bt_see': 1, 'omcs_bt_round': 1, 'omcs_bt_settle': 1, 'omcs_bt_end': 1, 'omcs_gw_siege': 1, 'omcs_bt_tick': 1, 'omcs_pb_start': 2, 'omcs_pb_end': 2, 'omcs_exp': 2, 'omcs_rk_cond': 3, 'omcs_rk_check': 3, 'omcs_rk_stats': 3, 'omcs_rk_up': 3, 'omcs_dn_check': 3, 'omcs_rk_down': 3, 'omcs_gw_daily': 3, 'omcs_heal': 4}
     for k, part in where.items():
         for i, op in enumerate(full[k]):
@@ -314,7 +331,7 @@ def main():
                 alts = ['eq 0 0', 'eq 0 1']
             elif h in ('troop_set_health', 'display_message', 'troop_set_slot', 'party_set_slot', 'val_max', 'val_min', 'val_clamp', 'troop_set_skill', 'troop_set_attribute', 'troop_set_proficiency') or (h == 'val_add' and op.split()[2] not in ('100', '116')) or (h == 'val_sub') or (h == 'assign' and op.split()[1].startswith('omcs_')) or op.startswith(('call_script omcs_loyal', 'call_script omcs_bt_settle', 'call_script omcs_exp', 'call_script omcs_gw_', 'call_script omcs_rk_', 'call_script omcs_move')):
                 alts = ['assign :l99 0']
-            jobs += [(k, full[k][:i] + [b] + full[k][i + 1:], f'{k} {i} [{full[k][i - 1]}] {op} → {b}', part) for b in alts if not ((k, i) in EQ and (b != 'eq 0 1' or (k, i) == ('omcs_rk_stats', 5)))]
+            jobs += [(k, full[k][:i] + [b] + full[k][i + 1:], f'{k} {i} [{full[k][i - 1]}] {op} → {b}', part) for b in alts if not ((k, i) in EQI and (b != 'eq 0 1' or (k, i) == rk0))]
     step, off = (int(x) for x in os.environ.get('MUT_STEP', '1,0').split(',')); name = os.environ.get('MUT_NAME', ''); jobs = [x for x in jobs if name in x[2]]
     if os.environ.get('MUT_PART') == '-1':
         jobs = []

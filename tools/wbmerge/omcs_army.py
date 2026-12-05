@@ -192,7 +192,8 @@ def compose_scripts(U, known):
         *at(':l28', W, ':l16'), *at(':l29', H, ':l16'), 'val_sub :l28 :l29', 'val_min :l28 :l15', 'gt :l28 0', 'assign :l30 0',
         'try_begin', '!eq :l5 2', 'call_script omcs_avail_row :l16', 'assign :l30 reg0', 'val_min :l30 :l28', 'end_try',
         'store_sub :l31 :l28 :l30', 'try_begin', 'eq :l5 1', 'assign :l31 0', 'end_try', 'try_begin', '!eq oso_suspended 0', 'assign :l31 0', 'end_try',
-        'try_begin', 'eq :l1 0', 'store_div :l32 :l23 :l33', 'val_max :l32 0', 'val_min :l31 :l32', 'end_try',
+        # 1명 값이 0(치트 '비용, 유지비 면제')이면 예산으로 줄이지 않는다(최종 검수 OSX-C01 = OMCS-C01: 0으로 나누지 않게)
+        'try_begin', 'eq :l1 0', 'gt :l33 0', 'store_div :l32 :l23 :l33', 'val_max :l32 0', 'val_min :l31 :l32', 'end_try',
         *put(G, ':l16', ':l30'), *put(R, ':l16', ':l31'), 'store_mul :l34 :l31 :l33', 'val_sub :l23 :l34', 'val_add :l22 :l34', 'val_add :l20 :l30', 'val_add :l21 :l31', 'val_sub :l15 :l30', 'val_sub :l15 :l31', 'end_try',
         *ss(SUM_G, ':l20'), *ss(SUM_R, ':l21'), *ss(SUM_C, ':l22')]
     return B
@@ -339,7 +340,9 @@ def money_scripts():
         'try_begin', 'eq :l21 0', 'eq :l26 1', 'call_script omcs_upkeep :l4', 'assign :l10 reg0', *army_of(':l4', ':l11'), *fget(':l12', S2, ':l11', C.A_FLAG), 'store_mod :l13 :l12 2',
         'try_begin', 'ge omcs_budget :l10', 'val_sub omcs_budget :l10', 'val_add omcs_wk_up :l10', 'val_add :l0 :l10', 'try_begin', 'eq :l13 1', 'val_sub :l12 1', *fset(S2, ':l11', C.A_FLAG, ':l12'), 'end_try',
         ELSE, 'val_add :l22 1', 'try_begin', 'eq :l13 0', 'val_add :l12 1', *fset(S2, ':l11', C.A_FLAG, ':l12'), f'store_add :l14 {C0} :l4', log('army_unpaid', ':l14', 0, ':l10'), 'end_try',
-        *fget(':l25', S2, ':l11', C.A_CMD), 'try_begin', f'!eq :l25 {C.CMD_DISBAND}', 'call_script omcs_order_clear :l4', 'end_try', 'call_script omcs_loyal :l4 3', 'party_get_battle_opponent :l15 :l9', 'try_begin', '!gt :l15 0', 'call_script omcs_go_home :l9', 'end_try', 'end_try',
+        # 미납으로 거두는 명령은 그룹 임무를 마친 것으로 적지 않는다(최종 검수 OMCS-C02, OMCS_06_NEXT K9): 거두기 전에 칸 35(그룹이 내린 명령)를 0으로.
+        # 그래야 다음 정산에 낸 뒤 omcs_gr_run이 같은 임무를 다시 준다
+        *fget(':l25', S2, ':l11', C.A_CMD), 'try_begin', f'!eq :l25 {C.CMD_DISBAND}', *fset(S2, ':l11', 35, '0'), 'call_script omcs_order_clear :l4', 'end_try', 'call_script omcs_loyal :l4 3', 'party_get_battle_opponent :l15 :l9', 'try_begin', '!gt :l15 0', 'call_script omcs_go_home :l9', 'end_try', 'end_try',
         ELSE, 'eq :l21 1', 'call_script omcs_wage :l4', 'assign :l10 reg0',
         'try_begin', 'ge omcs_budget :l10', 'val_sub omcs_budget :l10', 'val_add omcs_wk_pay :l10', 'val_add :l1 :l10', *fset(S1, ':l5', M.C_UNPAID, '0'), 'call_script omcs_loyal :l4 2', 'call_script omcs_loyal :l4 11',
         ELSE, 'val_add :l2 1', *fget(':l16', S1, ':l5', M.C_UNPAID), 'val_add :l16 1', *fset(S1, ':l5', M.C_UNPAID, ':l16'), 'call_script omcs_loyal :l4 3', 'end_try', 'end_try', 'end_try', 'end_try', 'end_try',

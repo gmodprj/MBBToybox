@@ -37,7 +37,7 @@ CF_STEP, CF_RESET, CF_JOIN, CF_LEAVE, CF_FIN = 1, 2, 3, 4, 5
 OPEN_SLOT = 50                           # 치트 화면(trp_oso_store_1 화면 슬롯)의 이 화면 버튼: 치트 40~48, OMCS 예산 49
 SCRIPTS = ['oso_gq_rel', 'oso_gq_pts', 'oso_gq_rank', 'oso_gq_join', 'oso_gq_leave', 'oso_gq_step', 'oso_gq_reset', 'oso_gq_rebuild']
 STAGES = ['퀘스트 없음', '회관에서 기사와 이야기', '술집 여행자에게 묻기', '기사에게 보고', '뱀 요새 공격', '점령 보고', '기사단장(완료)']
-TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사단 관계와 기사단장 퀘스트'),
+TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사단 관계와 퀘스트'),
             ('gq_page', '{reg1}/{reg2}쪽'), ('gq_prev', '이전'), ('gq_next', '다음'),
             ('gq_row_name', '{!}{s1}'), ('gq_row_info', '관계 {reg1} / {reg2}급'),
             ('gq_name', '{!}{s1}'), ('gq_member', '소속 기사단'), ('gq_nomember', '소속 아님'),
@@ -49,10 +49,10 @@ TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사�
             ('gq_q_head', '기사단장 퀘스트(게임 전체에 하나)'),
             ('gq_stage', '{reg1}/6단계: {s3}'), *[(f'gq_st{i}', t) for i, t in enumerate(STAGES)],
             ('gq_giver', '맡긴 기사단: {s4}'), ('gq_giver0', '맡긴 기사단: 없음'),
-            ('gq_where', '시작 거점 {s5}, 요새 근처 {s6}'), ('gq_where1', '시작 거점 {s5}'),
+            ('gq_where', '시작 거점 {s5}, 요새 근처 {s4}'), ('gq_where1', '시작 거점 {s5}'),
             ('gq_rebuild', '요새 재건 {reg1}일 남음'), ('gq_rebuilt', '요새 재건 끝'),
             ('gq_need', '다음 단계는 소속 기사단이 있어야 함'),
-            ('gq_step', '다음 단계로'), ('gq_reset', '처음으로'), ('gq_fin', '재건 끝내기'), ('gq_back', '돌아가기'),
+            ('gq_step', '다음 단계로'), ('gq_reset', '처음으로'), ('gq_fin', '재건 끝내기'), ('gq_back', '뒤로'),
             ('gq_cf_step', '기사단장 퀘스트를 {reg1}단계로 진행합니다: {s3}'), ('gq_cf_step2', '대화와 전투 없이 그 단계의 결과만 적용합니다'),
             ('gq_cf_reset', '기사단장 퀘스트를 처음(0단계)으로 되돌립니다'), ('gq_cf_reset2', '진행 중인 퀘스트가 취소되고 0단계로 돌아갑니다'),
             ('gq_cf_join', '{s1}을 소속 기사단으로 정합니다'), ('gq_cf_join2', '원본 가입 시험과 관계 변화는 없습니다'),
@@ -65,13 +65,13 @@ TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사�
             ('gq_m_reset', '기사단장 퀘스트를 처음으로 되돌렸습니다'), ('gq_m_noreset', '5단계부터는 되돌릴 수 없습니다'),
             ('gq_m_fin', '요새 재건을 끝냈습니다'),
             ('gq_list_head', '기사단 목록'), ('gq_row_name_mem', '* {s1}'), ('gq_mem_legend', '* 표시: 현재 소속 기사단'),
-            ('gq_top_mem', '현재 소속: {s7}'), ('gq_top_mem0', '현재 소속: 없음'), ('gq_top_q', '퀘스트 {reg1}/6단계: {s3}'),
+            ('gq_top_mem', '현재 소속: {s0}'), ('gq_top_mem0', '현재 소속: 없음'), ('gq_top_q', '퀘스트 {reg1}/6단계: {s3}'),
             ('gq_rank_gm', '기사단장 계급 고정'), ('gq_lock_done', '기사단장 완료: 소속 변경 불가'),
-            ('gq_target_same', '현재 소속(진행 대상): {s7}'), ('gq_target_diff', '진행 대상(소속): {s7} (선택과 다름)'),
-            ('gq_target_none', '현재 소속 기사단: 없음'), ('gq_next_st', '다음({reg2}단계): {s8}'),
-            ('gq_next_s4_same', '다음(5단계): {s7} 점령'), ('gq_next_s4_diff', '다음(5단계): {s7} 점령 (선택과 다름)'),
+            ('gq_target_same', '현재 소속(진행 대상): {s0}'), ('gq_target_diff', '진행 대상(소속): {s0} (선택과 다름)'),
+            ('gq_target_none', '현재 소속 기사단: 없음'), ('gq_next_st', '다음({reg2}단계): {s3}'),
+            ('gq_next_s4_same', '다음(5단계): {s0} 점령'), ('gq_next_s4_diff', '다음(5단계): {s0} 점령 (선택과 다름)'),
             ('gq_all_done', '퀘스트와 요새 재건이 모두 끝났습니다.'),
-            ('gq_cf_step_mem', '현재 소속 기사단: {s7}'), ('gq_cf_step_diff', '진행 기사단(현재 소속): {s7} (고른 기사단과 다름)'),
+            ('gq_cf_step_mem', '현재 소속 기사단: {s0}'), ('gq_cf_step_diff', '진행 기사단(현재 소속): {s0} (고른 기사단과 다름)'),
             ('gq_cf_step_nomem', '현재 소속 기사단: 없음'),
             ('gq_cf_reset2_s4', '진행 기록이 지워지고 요새가 다시 숨겨집니다'),
             ('gq_cf_fin', '요새 재건을 즉시 끝냅니다 ({reg1}일 남음)'), ('gq_cf_fin2', '장면이 완공 상태로 바뀌며 되돌릴 수 없습니다'),
@@ -128,13 +128,14 @@ def scripts():
         ELSE, 'eq :l0 1', f'quest_set_slot {Q} 11 2', *note('qstr_Question_travelers_i'),
         ELSE, 'eq :l0 2',
         # 술집 여행자 대화: 시작 거점에서 가장 가까운 요새 자리로 요새를 옮기고, 요새에서 가장 가까운 거점을 기록
-        f'quest_get_slot :l0 {Q} 12', 'assign :l1 1000000', 'assign :l2 -1', 'store_add :l3 p_stronghold_pos1 6',
-        'try_for_range :l4 p_stronghold_pos1 :l3', 'store_distance_to_party_from_party :l5 :l0 :l4', '!ge :l5 :l1', 'assign :l1 :l5', 'assign :l2 :l4', 'end_try',
+        # (최종 검수 OSX-C09: 이 분기와 다음 분기는 거점·거리를 :l10·:l11에 둔다. :l0(단계)·:l1(소속)을 덮어쓰면 끝의 '단계가 바뀌었나' 비교가 틀린다)
+        f'quest_get_slot :l10 {Q} 12', 'assign :l11 1000000', 'assign :l2 -1', 'store_add :l3 p_stronghold_pos1 6',
+        'try_for_range :l4 p_stronghold_pos1 :l3', 'store_distance_to_party_from_party :l5 :l10 :l4', '!ge :l5 :l11', 'assign :l11 :l5', 'assign :l2 :l4', 'end_try',
         'party_get_position 0 :l2', f'party_set_position {SH} 0',
-        'assign :l1 1000000', 'assign :l6 -1',
-        f'try_for_range :l7 {CENTERS[0]} {CENTERS[1]}', f'store_distance_to_party_from_party :l5 :l7 {SH}', '!ge :l5 :l1', 'assign :l1 :l5', 'assign :l6 :l7', 'end_try',
+        'assign :l11 1000000', 'assign :l6 -1',
+        f'try_for_range :l7 {CENTERS[0]} {CENTERS[1]}', f'store_distance_to_party_from_party :l5 :l7 {SH}', '!ge :l5 :l11', 'assign :l11 :l5', 'assign :l6 :l7', 'end_try',
         f'quest_set_slot {Q} 1 :l6', 'str_store_party_name 8 :l6', f'quest_set_slot {Q} 11 3', *note('qstr_Report_back_to_the_O'),
-        ELSE, 'eq :l0 3', f'party_set_flags {SH} 256 0', f'quest_get_slot :l0 {Q} 1', 'str_store_party_name 8 :l0', f'quest_set_slot {Q} 11 4', *note('qstr_Find_and_destroy_the'),
+        ELSE, 'eq :l0 3', f'party_set_flags {SH} 256 0', f'quest_get_slot :l10 {Q} 1', 'str_store_party_name 8 :l10', f'quest_set_slot {Q} 11 4', *note('qstr_Find_and_destroy_the'),
         ELSE, 'eq :l0 4', *member,
         # 요새 공격 승리 메뉴(stronghold_victory)
         *drake(':l7', ':l1'), 'store_faction_of_troop :l2 :l1', 'faction_set_slot :l2 49 :l7', f'party_set_faction {SH} :l2',
@@ -178,13 +179,16 @@ def presentation(mesh, text, place):
     def on3(slot, acts):
         return [f'troop_get_slot :l2 {S3} {slot}', 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
     st = lambda k, v: [f'troop_set_slot {S3} {k} {v}']  # noqa: E731
-    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['gq_title']),
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *frame(mesh, place, TITLE_ICON['gq_title'], foot=True),
           *text('gq_title', 500, 690, TF_CENTER | TF_OUTLINE),
           *[f'troop_set_slot {S3} {k} -1' for k in range(80)], f'troop_set_slot {S3} {ok_s} -1', f'troop_set_slot {S3} {cancel_s} -1',
           f'troop_get_slot :l30 {S3} {SEL}', f'val_clamp :l30 0 {N_ORD}', f'troop_get_slot :l31 {S3} {PAGE}', f'val_clamp :l31 0 {(N_ORD - 1) // PER_PAGE + 1}',
           f'troop_get_slot :l32 {S3} {CONFIRM}', f'quest_get_slot :l33 {Q} 11', 'val_clamp :l33 0 7', f'troop_get_slot :l34 trp_player {SLOT_ORDER}',
           f'store_add :l35 {K0} :l30', 'store_faction_of_troop :l36 :l35',
-          'assign :l25 0', 'try_begin', f'is_between :l34 {K0} {K_END}', 'store_faction_of_troop :l26 :l34', 'str_store_faction_name 7 :l26', 'assign :l25 1', 'end_try',
+          # 화면 문구의 문자열 레지스터(최종 검수 OSX-C10, OSO_10_UI_UX 2절: s6~s8을 쓰지 않는다):
+          # s0 소속 기사단 이름(화면을 그리는 내내 쓴다. 이 화면에는 글자 상자가 없어 s0이 바뀌지 않는다), s1 이름, s2 계급, s3 단계 문구(지금·다음, 쓰기 직전에 채운다),
+          # s4 맡긴 기사단 → 요새 근처 거점(차례로, 쓰기 직전에 채운다), s5 시작 거점
+          'assign :l25 0', 'try_begin', f'is_between :l34 {K0} {K_END}', 'store_faction_of_troop :l26 :l34', 'str_store_faction_name 0 :l26', 'assign :l25 1', 'end_try',
           'try_begin', 'eq :l32 0',
           # 상단 요약 띠: 현재 소속 기사단과 퀘스트 단계 상시 표시
           'try_begin', 'eq :l25 1', *text('gq_top_mem', 60, 648), *size(920), *color(GREEN),
@@ -210,7 +214,7 @@ def presentation(mesh, text, place):
                *text('gq_row_info', 387, y, TF_RIGHT), *size(800),
                'try_begin', 'eq :l30 :l37', f'overlay_set_color reg20 {ROW_SEL}', ELSE, 'eq :l34 :l38', f'overlay_set_color reg20 {GREEN}', 'end_try',
                'end_try']
-    # 범례는 알림 구역(x 0~380, y 85~190)을 피해 목록 카드 머리줄(gq_list_head_mem)에 둔다
+    # 범례는 알림 구역(x 20~360, y 85~190)을 피해 목록 카드 머리줄(gq_list_head_mem)에 둔다
     # 오른쪽 위: 고른 기사단
     x0, xb = 462, 930           # 글자 왼쪽, 버튼 줄 오른쪽 끝
     bw = 68
@@ -259,12 +263,12 @@ def presentation(mesh, text, place):
            'try_begin', '!ge :l33 6',
            'try_begin', 'eq :l33 4', 'eq :l25 1', 'eq :l34 :l35', *text('gq_next_s4_same', x0, 226), *size(880), *color(GREEN),
            ELSE, 'eq :l33 4', 'eq :l25 1', *text('gq_next_s4_diff', x0, 226), *size(840), *color(RED),
-           ELSE, 'store_add reg2 :l33 1', *stage_text(8, 'reg2'), *text('gq_next_st', x0, 226), *size(880), *color(MUTED), 'end_try',
+           ELSE, 'store_add reg2 :l33 1', *stage_text(3, 'reg2'), *text('gq_next_st', x0, 226), *size(880), *color(MUTED), 'end_try',
            ELSE, f'assign reg1 {REBUILD_VAR}', 'try_begin', 'gt reg1 0', *text('gq_rebuild', x0, 226), *size(900),
            ELSE, *text('gq_rebuilt', x0, 226), *size(900), *color(GREEN), 'end_try', 'end_try',
            'try_begin', 'eq :l33 0', *text('gq_giver0', x0, 196), *size(880), *color(MUTED),
            ELSE, f'quest_get_slot :l29 {Q} 12', f'is_between :l29 {CENTERS[0]} {CENTERS[1]}', 'str_store_party_name 5 :l29',
-           'try_begin', 'ge :l33 3', f'quest_get_slot :l28 {Q} 1', f'is_between :l28 {CENTERS[0]} {CENTERS[1]}', 'str_store_party_name 6 :l28', *text('gq_where', x0, 196),
+           'try_begin', 'ge :l33 3', f'quest_get_slot :l28 {Q} 1', f'is_between :l28 {CENTERS[0]} {CENTERS[1]}', 'str_store_party_name 4 :l28', *text('gq_where', x0, 196),
            ELSE, *text('gq_where1', x0, 196), 'end_try', *size(880), *color(MUTED), 'end_try',
            *rule(mesh, place, x0, 174, 468),
            # 버튼 줄: 동적 중앙 배치(1버튼/2버튼), 아이콘·경고색
@@ -323,8 +327,8 @@ def presentation(mesh, text, place):
 
 def cheat_button(gbutton, mesh=None, place=None):
     """치트 화면의 이 화면 버튼: (불러오기 끝에 더할 연산, 이벤트 끝에 더할 연산). 들어갈 때 확인 대기를 비운다."""
-    from oso_cheat import BTN_Y, BTN_W
-    ic = icon(mesh, place, 'grandmaster', 358, BTN_Y + 5, 30) if mesh is not None and place is not None else []
-    ld = [*ic, *gbutton('gq_open', 514, BTN_Y, OPEN_SLOT, BTN_W, 42)]
+    from oso_cheat import BTN_Y, BTN_X, GQ_W
+    ic = icon(mesh, place, 'grandmaster', BTN_X[1] - GQ_W // 2 - 28, BTN_Y + 5, 30) if mesh is not None and place is not None else []
+    ld = [*ic, *gbutton('gq_open', BTN_X[1], BTN_Y, OPEN_SLOT, GQ_W, 42)]
     ev = [f'troop_get_slot :l2 {STORE} {UI_SLOT + OPEN_SLOT}', 'try_begin', 'eq :l0 :l2', f'troop_set_slot {S3} {CONFIRM} 0', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev

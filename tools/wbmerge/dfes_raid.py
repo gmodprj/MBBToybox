@@ -27,7 +27,9 @@ def scripts():
     # ---- 영웅 출현: 지도에 없는 생존 영웅(중립 세력) 가운데 하나를 원본 출현 자리에
     spots = [y for n in NATIONS for t, p in n['heroes'] for y in ('try_begin', f'eq :l8 {p}', f'assign :l12 {D.SPOTS[p][0]}', f'assign :l13 {D.SPOTS[p][1]}', 'end_try')]
     can = ['assign :l10 0', *tri(['eq :l6 1', *arr(':l9', ':l3', KILL, ':l5'), 'store_num_parties_destroyed_by_player :l11 :l8', '!gt :l11 :l9', 'store_num_parties_of_template :l11 :l8', '!gt :l11 0', 'assign :l10 1'],
-                                 ['eq :l6 0', 'call_script dfes_hero_party :l0 :l5', 'eq reg0 -1', '!troop_slot_ge :l7 8 1', 'call_script unique_hero_can_spawn :l7 :l8', 'eq reg34 1', 'assign :l10 1'])]
+                                 # 플레이어 부대나 성·도시 감옥에 포로로 있는 영웅은 뺀다(최종 검수 DFES-C02): 재중립화 때 슬롯 8이 -1이 되어도 지도에 또 나오지 않게
+                                 ['eq :l6 0', 'call_script dfes_hero_party :l0 :l5', 'eq reg0 -1', '!troop_slot_ge :l7 8 1', 'call_script dfes_cell :l7', '!ge reg0 0',
+                                  'call_script unique_hero_can_spawn :l7 :l8', 'eq reg34 1', 'assign :l10 1'])]
     each = lambda *body: loop(':l0', 0, D.N, *base(':l0', ':l3'), *get(':l4', ':l3', STATE), f'eq :l4 {NEUTRAL}', *get(':l14', ':l3', NH), *get(':l6', ':l3', FIELD),  # noqa: E731
                               *loop(':l5', 0, ':l14', *arr(':l7', ':l3', H, ':l5'), *arr(':l8', ':l3', PT, ':l5'), *can, 'eq :l10 1', *body))
     B['dfes_appear_one'] = ['assign :l1 0', *each('val_add :l1 1'),

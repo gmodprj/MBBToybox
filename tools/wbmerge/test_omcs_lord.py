@@ -26,6 +26,9 @@ import omcs_lord as L  # noqa: E402
 import omcs_ui as U  # noqa: E402
 import omcs_ui_cmd as K  # noqa: E402
 import phase0_audit as pa  # noqa: E402
+import pf_hooks as H  # noqa: E402
+from wbfmt import TAG_SHIFT  # noqa: E402
+from port_items import PortError, OPC  # noqa: E402
 
 bad, quiet = [], [False]
 BASE = {}
@@ -123,7 +126,7 @@ def dismiss_tests(vm):
 
 
 def order_tests(vm):
-    g = G(vm); g.appoint(); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); b = vm.strs[3]; g.set(3, g.t2, 5); vm.run('omcs_names', 0); c = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, b, c, vm.strs[3]) == ('스스로 활동 중 (영주)', '스스로 활동', '작전 중 (영주)', '순찰'), f'상태 문구 {(a, b, c, vm.strs[3])}'); g = G(vm); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, vm.strs[3]) == ('대기 중', '대기'), '영주 아님 문구')
+    g = G(vm); g.appoint(); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); b = vm.strs[3]; g.set(3, g.t2, 5); vm.run('omcs_names', 0); c = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, b, c, vm.strs[3]) == ('스스로 활동 중 (영주)', '스스로 활동', '작전 중 (영주)', '순찰'), f'상태 문구 {(a, b, c, vm.strs[3])}'); g = G(vm); vm.run('omcs_names', 0); a = vm.strs[4]; vm.run('omcs_army_state', 0); check((a, vm.strs[3]) == ('대기', '대기'), f'영주 아님 문구(DSN-39: 지휘관 상태와 군대 상태의 대기 표기가 같다) {(a, vm.strs[3])}')
     # 명령이 없으면 손대지 않음, 있으면 명령이 앞섬
     g = G(vm); g.appoint(); vm.parties[g.p].update(beh=77, obj=5); vm.parties[g.p]['slots'].update({4: 3, 5: 9}); g.w.a(0, C.A_FLAG, 0); b = vm.g('omcs_budget'); g.hours(5); check(vm.parties[g.p]['beh'] == 77 and (g.ps(4), g.ps(5)) == (3, 9), '원본 AI에 맡김'); g.set(3, g.t2, 5); g.move(30); g.hours(); check(g.ai()[:2] == (3, g.t2), '명령 실행'); vm.run('omcs_order_stop', 0); check((g.ps(4), g.ps(5)) == (-1, -1) and g.state()[0] == 0, '취소 뒤 원본 AI 상태를 비움'); vm.parties[g.p]['beh'] = 77; g.hours(); check(vm.parties[g.p]['beh'] == 77, '다시 맡김')
     g = G(vm); g.appoint(); g.move(1); vm.parties[g.p]['beh'] = 77; g.w.a(0, A.A_AUTO, 2); g.hours(); check('att' not in vm.parties[g.p] and vm.parties[g.p]['beh'] == 77, '요새 옆이라도 들이지 않음')
@@ -182,7 +185,14 @@ def ui_tests(out):
         vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.ovrow.clear(); vm.next_ov = 0; vm.opened = []; vm.ops(S[n][0]); x = TO.overlaps(vm); check(not x, f'{n} 겹침 {x[:4]}')
         for b in TO.boxes(vm):
             check(b[1] >= 0 and b[2] <= 1000 and b[3] >= 0 and b[4] <= 750, f'{n} 화면 밖 {b}')
+        if n in (L.LORD, L.FIEF) and not vm.opened:      # 수정 지시서 3: 확인 패널 상태에도 제목이 있고(DSN-16) 하단 바 띠는 숨긴다(DSN-29). 평소에는 하단 바 버튼이 x 500 기준 대칭(DSN-13)
+            if TO.popup_up(vm):
+                SEEN.add((n, vm.g('oso_confirm'))); check(any(o[1] and vm.ovflag.get(k, 0) & O.TF_OUTLINE for k, o in vm.overlays.items()), f'DSN-16 {n} 확인 {vm.g("oso_confirm")}: 제목이 없다')
+                check(TO.foot_band(vm) == 0, f'DSN-29 {n}: 확인 패널 상태에 하단 바 띠가 보인다(불투명도 {TO.foot_band(vm)})')
+            else:
+                sym, fb = TO.foot_sym(vm); FOOTS.add(tuple(b[0] for b in fb)); check(sym and TO.foot_band(vm) == O.INK_BAR[1], f'DSN-13 {n}: 하단 바 버튼이 x 500 기준 대칭이 아니다 {fb}')
         return [o[1] for o in vm.overlays.values() if o[1]]
+    SEEN, FOOTS = set(), set()
     click = lambda n, k: (check(ov(k) >= 0, f'{n} 단추 {k} 없음'), vm.ops(S[n][2], ov(k), 0))  # noqa: E731
     okb, no = O.CONFIRM_SLOTS; W = L.ROWS; ul, uo, uf = L.UL, L.UO, L.UF; own = lambda c, v: vm.parties[c]['slots'].update({7: v})  # noqa: E731
 
@@ -196,7 +206,12 @@ def ui_tests(out):
     load(L.LORDS); click(L.LORDS, ul); check(vm.opened == [L.LORD] and vm.g('omcs_sel') == 0, '지휘관 열기'); t = load(L.LORD); check('영주 아님 (기사단 지휘관)' in t and '영주로 임명할 수 있습니다.' in t and '영주 임명' in t and '영주 해임' not in t and '가진 영지가 없습니다.' in t, f'영주 화면 {t}')
     click(L.LORD, uo + W); check(vm.g('oso_confirm') == L.CF_APPOINT, '임명 확인'); t = load(L.LORD); check(any('왕국의 영주로 임명합니다' in x for x in t), '확인 문구'); click(L.LORD, no); check(vm.g('oso_confirm') == 0 and w.c(0, C.C_LORD) == 0, '취소'); load(L.LORD); click(L.LORD, uo + W); load(L.LORD); esc(L.LORD); check(vm.g('oso_confirm') == 0 and vm.opened == [L.LORD], '확인 Esc'); load(L.LORD); click(L.LORD, uo + W); load(L.LORD); click(L.LORD, okb); check(w.c(0, C.C_LORD) == 1 and vm.g('oso_confirm') == 0, '임명')
     vm.parties[g.p]['battle'] = 4; t = load(L.LORD); check(any(x.startswith('국가 영주 (') for x in t) and '영지 배정' in t and '영주 임명' not in t, '영주'); click(L.LORD, uo + W + 5); check(vm.g('oso_confirm') == 0 and vm.overlays[ov(uo + W + 6)][1] == L.WHY[5], '전투 중 해임'); vm.parties[g.p]['battle'] = -1; load(L.LORD); click(L.LORD, uo + W + 4); check(vm.overlays[ov(uo + W + 6)][1] == L.WHY[12], '회수할 영지를 고르지 않음')
-    click(L.LORD, uo + W + 3); check(vm.opened[-1:] == [L.FIEF] and vm.g('omcs_ld_sel') == -1, '배정 화면'); own(g.t2, w.player); t = load(L.FIEF); check('줄 수 있는 영지 2곳 (1/1쪽)' in t and any('미배정' in x for x in t) and ov(uf + W + 3) == -1 and '영지를 고르고 배정을 누릅니다.' in t, f'배정 {t}'); click(L.FIEF, uf); t = load(L.FIEF); check(any(x.startswith('고른 영지: ') for x in t), '고름'); click(L.FIEF, uf + W + 3); check(vm.g('oso_confirm') == L.CF_GIVE, '배정 확인'); t = load(L.FIEF); check(any('줍니다' in x for x in t), '확인'); esc(L.FIEF); check(vm.g('oso_confirm') == 0 and vm.opened == [L.FIEF], 'Esc'); load(L.FIEF); click(L.FIEF, uf + W + 3); load(L.FIEF); vm.given = []; click(L.FIEF, okb); check(vm.given == [(g.t2, c0)] and vm.opened == [L.LORD], '배정 실행')
+    click(L.LORD, uo + W + 3); check(vm.opened[-1:] == [L.FIEF] and vm.g('omcs_ld_sel') == -1, '배정 화면'); own(g.t2, w.player); t = load(L.FIEF); check('줄 수 있는 영지 2곳 (1/1쪽)' in t and any('미배정' in x for x in t) and ov(uf + W + 3) != -1 and '영지를 고르고 배정을 누릅니다.' in t, f'배정 {t}')
+    # DSN-35 건수는 오른쪽 정렬. DSN-13 배정 버튼은 늘 보이고, 고르지 않았거나 줄 수 없는 영지면 알림만 띄우고 아무것도 하지 않는다
+    check(TO.right_end(vm, '줄 수 있는 영지') == [934], f'DSN-35 영지 배정 건수 자리 {TO.right_end(vm, "줄 수 있는 영지")}')
+    click(L.FIEF, uf + W + 3); check(vm.g('oso_confirm') == 0 and vm.opened == [] and vm.overlays[ov(uf + W + 6)][1] == L.WHY[13], 'DSN-13 고르지 않고 배정')
+    vm.s('omcs_ld_sel', g.p); load(L.FIEF); click(L.FIEF, uf + W + 3); check(vm.g('oso_confirm') == 0 and vm.opened == [] and vm.overlays[ov(uf + W + 6)][1] == L.WHY[11], 'DSN-13 줄 수 없는 영지로 배정'); vm.s('omcs_ld_sel', -1)
+    load(L.FIEF); click(L.FIEF, uf); t = load(L.FIEF); check(any(x.startswith('고른 영지: ') for x in t), '고름'); click(L.FIEF, uf + W + 3); check(vm.g('oso_confirm') == L.CF_GIVE, '배정 확인'); t = load(L.FIEF); check(any('줍니다' in x for x in t), '확인'); esc(L.FIEF); check(vm.g('oso_confirm') == 0 and vm.opened == [L.FIEF], 'Esc'); load(L.FIEF); click(L.FIEF, uf + W + 3); load(L.FIEF); vm.given = []; click(L.FIEF, okb); check(vm.given == [(g.t2, c0)] and vm.opened == [L.LORD], '배정 실행')
     vm.s('omcs_ld_sel', g.v); vm.s('oso_confirm', L.CF_GIVE); load(L.FIEF); own(g.v, 400); click(L.FIEF, okb); check(vm.msgs[-1] == L.WHY[11] and vm.opened == [L.FIEF], '그 사이 줄 수 없게 됨'); own(g.v, -1); load(L.FIEF); click(L.FIEF, uf + W + 4); check(vm.opened == [L.LORD], '배정 뒤로'); esc(L.FIEF); check(vm.opened == [L.LORD], '배정 Esc')
     t = load(L.LORD); check('가진 영지 1곳' in t and any('(도시)' in x for x in t), f'영지 {t}'); click(L.LORD, uo); check(vm.g('omcs_ld_sel') == g.t2, '영지 고름'); g.slot(g.t2, X, 9); load(L.LORD); click(L.LORD, uo + W + 4); check(vm.overlays[ov(uo + W + 6)][1] == L.WHY[14], '포위 중'); g.slot(g.t2, X, -1); load(L.LORD); click(L.LORD, uo + W + 4); check(vm.g('oso_confirm') == L.CF_TAKE, '회수 확인'); t = load(L.LORD); check(any('영지를 거둡니다' in x for x in t), '회수 문구'); click(L.LORD, okb); check(vm.parties[g.t2]['slots'][7] == w.player, '회수')
     own(g.t2, c0); load(L.LORD); click(L.LORD, uo + W + 5); t = load(L.LORD); check(any('영지 1곳은 플레이어에게' in x for x in t), '해임 문구'); click(L.LORD, okb); check(w.c(0, C.C_LORD) == 0, '해임'); vm.s('omcs_ld_back', 0); load(L.LORD); click(L.LORD, uo + 8); check(vm.opened == [L.LORDS], '뒤로(목록)'); vm.s('omcs_ld_back', 1); esc(L.LORD); check(vm.opened == [K.DETAIL], 'Esc(상세)')
@@ -214,11 +229,30 @@ def ui_tests(out):
             if vm.g('omcs_ld_page') == k and ov(uo + r) >= 0:
                 load(L.LORD); click(L.LORD, uo + r); seen.add(vm.g('omcs_ld_sel'))
     check(set(ps) <= seen, f'모든 영지를 고를 수 있음 {len(seen)}')
+    check(SEEN == {(L.LORD, L.CF_APPOINT), (L.LORD, L.CF_DISMISS), (L.LORD, L.CF_TAKE), (L.FIEF, L.CF_GIVE)}, f'DSN-16 확인 패널 네 가지(임명·해임·회수·배정)를 모두 봄 {SEEN}')
+    check({('뒤로',), ('영주 임명', '뒤로'), ('영주 해임', '영지 회수', '영지 배정', '뒤로'), ('배정', '뒤로')} <= FOOTS, f'DSN-13 하단 바 상태(임명 불가·임명 전·임명 후·영지 배정) {FOOTS}')
     # 만남 메뉴
     check(vm.N['menu'].index(A.MENU) > 0, '만남 메뉴')
 
 
+def wrap_tests():
+    """수정 지시서 5 OMCS-C06: 원본 스크립트를 감싸는 훅은 :l90~:l99를 쓴다. 원본이 :l90 이상을 쓰면 멈춘다."""
+    loc = lambda i: (H.LOCAL << TAG_SHIFT) | i  # noqa: E731
+    fake = lambda n: [[OPC['assign'], [loc(i), 0]] for i in range(n)]  # noqa: E731
+    asm = lambda ops, w: [[OPC['assign'], [loc(99), 0]] for _ in ops]  # noqa: E731
+    for h in L.HOOKS:
+        try:
+            check(len(L.hook(h, fake(90), asm)) > 90, f'OMCS-C06: {h} 지역 변수 90개(:l89까지)는 감싼다')
+        except PortError as e:
+            check(False, f'OMCS-C06: {h} 지역 변수 90개인데 멈춤 {e}')
+        try:
+            L.hook(h, fake(91), asm); check(False, f'OMCS-C06: {h} 지역 변수 91개(:l90까지)인 가짜 스크립트를 감쌌는데 멈추지 않음')
+        except PortError as e:
+            check('겹친다' in str(e) and h in str(e), f'OMCS-C06: {h} 다른 까닭으로 멈춤 {e}')
+
+
 def main():
+    wrap_tests()
     tmp = tempfile.mkdtemp(prefix='omcs_lord_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
     b0 = os.path.join(tmp, 'b0'); P.build(TC.SRC, b0, dict(base=lay['base'], vars=lay['vars'][:1]), features=False); z = TC.VM(b0); BASE.update({h: z.scripts[h] for h in L.HOOKS})
 
@@ -227,7 +261,7 @@ def main():
     parts = [appoint_tests, dismiss_tests, order_tests, fief_tests]
     for k, (n, f) in enumerate(zip(('임명', '해임', '명령·훅', '영지'), parts), 1):
         print(f'[{k}] {n}'); f(vmof(out))
-    print('[5] 화면'); ui_tests(out); print('[6] 변이'); quiet[0] = True; n0 = len(bad); full = {**C.scripts(), **D.scripts(), **SG.scripts(), **L.scripts()}; n = 0
+    print('[5] 화면'); ui_tests(out); TO.zone_sweep(check, 'test_omcs_lord', danger=('영주 해임', '영지 회수')); print('[6] 변이'); quiet[0] = True; n0 = len(bad); full = {**C.scripts(), **D.scripts(), **SG.scripts(), **L.scripts()}; n = 0
     # 임명·해임·영지 스크립트의 조건과 효과를 하나씩 뺀다
     skip = {'display_message', 'str_store_troop_name', 'call_script', 'store_script_param', 'try_begin', 'end_try', 'else_try'}; names = {'omcs_ld_check': 0, 'omcs_ld_appoint': 0, 'omcs_ld_end': 1, 'omcs_ld_conv': 1, 'omcs_ld_link': 1, 'omcs_ld_lost': 1, 'omcs_ld_fief': 3, 'omcs_ld_calm': 3, 'omcs_ld_give': 3, 'omcs_ld_take': 3, 'omcs_ld_free': 1}
     EQ = {('omcs_ld_check', 'eq :l5 %d' % C.CS_PRISONER), ('omcs_ld_end', 'party_set_ai_behavior :l4 0'), ('omcs_ld_conv', 'troop_is_hero :l12')}

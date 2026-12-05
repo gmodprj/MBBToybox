@@ -45,7 +45,7 @@ CAT_FROM = ('dlga_pop2_war_room_buy_armor_choice:', 'dlga_pop2_war_room_buy_weap
 
 TEXTS_OD = [
     ('f_orders', dict(FEATURES)['orders']), ('fn_cko', FAC_NAMES['cko']),
-    ('od_title', '기사단'),
+    ('od_title', '기사단 관리'),
     ('od_sel', '기사단: {s1}'), ('od_next', '기사단 바꾸기'),
     ('od_tab_imp', '전투력 강화'), ('od_tab_cko', '개인 기사단'),
     ('od_imp_row', '{reg1}/10단계, 다음 {reg2} 디나르, 명성 {reg3}'),
@@ -340,7 +340,7 @@ def presentation(cfg, mesh, text, place, ncat):
                *size(940), 'try_begin', 'eq oso_od_row :l37', f'overlay_set_color reg20 {ROW_SEL}', 'end_try', 'end_try']
     ld += ['store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', *fname(':l32', 1), 'call_script oso_imp_cost :l32', *renown,
            'assign reg1 reg31', 'assign reg2 reg30', 'assign reg3 reg29',
-           *text('od_imp_sel', 70, 174),
+           *text('od_imp_sel', 390, 174),      # DSN-05: 알림 구역 밖(아래 두 줄과 같은 열)
            *text('od_imp_help', 380, 110),      # 왼쪽 아래 알림 구역(x 20~360) 밖
            *color(MUTED), *size(880),
            'try_begin', 'gt reg31 9', *text('od_imp_why_max', 390, 142), *color(RED), *gbutton('to_hq', 500, 24, 4, 190, 42),

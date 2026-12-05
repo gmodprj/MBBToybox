@@ -1,6 +1,6 @@
 """OSO_18 성채 내보내기·가져오기 시험(oso_eximp.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_eximp.py [입력 모듈(기본 build\\rv11\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_eximp.py [입력 모듈(기본 build\\fin6a\\base15)]
 
 1. 내보내기: 갈래별 키, 영웅 칸 제외, 연결·쌍둥이 PCTF 병종은 원래 Pool 병종으로, PCTF 서명(이름·트리 이름·깊이·유형·환급 단가), 빌드 지문.
 2. 가져오기: 미리보기는 상태를 바꾸지 않고 적용과 같은 숫자, 건물은 높은 쪽(공사 취소), 창고 빈 칸에 차례로·넘침, 주둔군 한도·부상·경험치,
@@ -23,7 +23,7 @@ import pctf_const as PC  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'rv11', 'base15')
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin6a', 'base15')
 fails = []
 
 
@@ -180,6 +180,11 @@ def vm_tests(out):
     vm.files['osoexport3'] = dict(files['osoexport1'], nitm=len(vm.N['itm']) - 5, ntrp=len(vm.N['trp']) - 5); vm.run('oso_ei_import', 3, 15, 0); check(vm.regs[0] == 0, '옛 빌드 파일은 받는다')
     vm.run('oso_ei_import', 2, 3, 0); check(vm.regs[0] == 5, '사유 5(파일에 없는 갈래)')
     vm.s('oso_lv_storage', 1); vm.files['osoexport3'] = dict(files['osoexport1'], i0=999999); vm.run('oso_ei_import', 3, 2, 0); r = res(vm); check(r['bad'] == 1 and r['items'] == 2, f'없는 아이템 건너뜀 {r}')
+    # 최종 검수 OSX-C08: 주둔군 병종 번호도 아이템처럼 범위를 검사한다(손으로 고친 파일)
+    f1_ = files['osoexport1']; ntr_ = len(vm.N['trp']); k_ = next(k for k in range(f1_['stacks']) if f1_[f'gt{k}'] == T['trp_rav_footman'])
+    for no_ in (ntr_, 10 ** 7):
+        new('trp_dragon_knight'); vm.files['osoexport3'] = dict(f1_, **{f'gt{k_}': no_}); vm.run('oso_ei_import', 3, 4, 1); r = res(vm)
+        check(vm.regs[0] == 0 and r['bad'] == 1 and no_ not in vm.members[W.sh], f'OSX-C08: 범위 밖 병종 번호 {no_}를 받음 {r}')
     # 파일 머리
     for n, want in ((1, 1), (2, 1), (3, 1)):
         vm.run('oso_ei_head', n); check(slot(vm, EI.EI_H + EI.H_STRIDE * (n - 1)) == want, f'머리 {n}')
@@ -209,14 +214,28 @@ def screen_tests(out, files):
         vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.next_ov = 0; vm.ops(P[0])
         return [o[1] for o in vm.overlays.values() if o[1]]
     tx = load()
-    want = ['성채 내보내기/가져오기', '파일', '갈래', '전체', '내보내기', '가져오기', '본부로', '1번 파일을 가져오면',
-            '건물: 시설 4개의 등급이 오릅니다.', '창고: 물품 3개를 넣습니다. 자리가 없어 버리는 물품 0개', '파일 3: 비어 있음']
+    want = ['내보내기/가져오기', '파일', '갈래', '전체', '내보내기', '가져오기', '본부로', '1번 파일을 가져오면',
+            '시설: 4개의 등급이 오릅니다.', '창고: 물품 3개를 넣습니다. 자리가 없어 버리는 물품 0개', '파일 3: (빈 자리)']
     for w in want:
         check(w in tx, f'문구 없음: {w}')
+    check(TO.title_text(vm) == ['내보내기/가져오기'] and '시설(등급)' in tx and not [t for t in tx if '성채' in t or '건물' in t], f'DSN-21f 제목과 용어 {TO.title_text(vm)} {[t for t in tx if "성채" in t or "건물" in t]}')
     check(any(t.startswith('파일 1: 77일, ') and '아이템 3개, 병력 110명, 자금 12345' in t for t in tx), f'파일 줄 {[t for t in tx if t.startswith("파일 1")]}')
     check(any(t.startswith('다른 기사단(') for t in tx), '다른 기사단 안내')
     check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}')
     check(all(TO.text_width(t) < 880 for t in tx), f'폭 {[t for t in tx if TO.text_width(t) >= 880]}')
+    # 수정 지시서 3 DSN-31(추가 작업 C): 채워진 파일 줄도 빈 줄과 같은 글자 크기로 그린다(줄이지 않는다). 가장 긴 경우(날짜 4자리, 가장 긴 기사단 이름, 아이템 4자리, 병력 5자리,
+    # 자금 10자리)도 줄 안쪽 폭(줄 900, 위 검사와 같은 880)에 든다. 기사단 이름은 한국어 번역에서 가장 긴 것(한글 9자 + 빈칸 2)
+    fsz = {t[:5]: vm.ovsize.get(k) for k, (kind, t, _) in vm.overlays.items() if kind == 'create_text_overlay' and t and TO.re.match(r'파일 \d: ', t)}
+    filled = [k for k, (kind, t, _) in vm.overlays.items() if t and TO.re.match(r'파일 \d: \d+일, ', t)]
+    check(len(fsz) == EI.EI_FILES and filled and '파일 3: (빈 자리)' in tx and len(set(fsz.values())) == 1, f'DSN-31 파일 줄의 글자 크기가 같다(채워진 줄 {len(filled)}개) {fsz}')
+    # 수정 지시서 7 DSN-46: 빈 파일 줄은 고르지 않은 상태에서 흐린 색(프리셋 목록·설정 파일의 빈 자리와 같다). 채워진 줄은 기본색, 고른 줄은 고른 색
+    fc = {t[:5]: vm.ovcol.get(k) for k, (kind, t, _) in vm.overlays.items() if kind == 'create_text_overlay' and t and TO.re.match(r'파일 \d: ', t)}
+    emp = {t[:5] for t in tx if TO.re.fullmatch(r'파일 \d: \(빈 자리\)', t)}
+    check('파일 3:' in emp and fc.get('파일 1:') == O.ROW_SEL and all(fc[k] == (O.MUTED if k in emp else None) for k in fc if k != '파일 1:'), f'DSN-46 빈 파일 줄의 색(파일 1 고름) {fc}, 빈 줄 {sorted(emp)}')
+    long_ = TO.oso_strings(out)['ei_f_ok']
+    for a_, b_ in (('{reg1}', '3'), ('{reg2}', '9999'), ('{s1}', '광휘의 십자가 기사단'), ('{reg3}', '9999'), ('{reg4}', '99999'), ('{reg5}', '9999999999')):
+        long_ = long_.replace(a_, b_)
+    check('{' not in long_ and TO.text_width(long_) < 880, f'DSN-31 가장 긴 파일 줄의 폭 {TO.text_width(long_)}: {long_}')
     bx = {ov(10 + k): vm.ovpos[ov(10 + k)] for k in range(4)}
     labels = [(t, vm.ovpos[k]) for k, (kind, t, _) in vm.overlays.items() if t in [v for _, v in EI.CATS_EI]]
     check(len(labels) == 4 and all(lx > bx[ov(10 + k)][0] + 20 and lx - bx[ov(10 + k)][0] < 50 for k, (_, (lx, _)) in enumerate(labels)), f'체크박스와 이름 {bx} {labels}')
@@ -224,6 +243,7 @@ def screen_tests(out, files):
     # 파일 고르기·체크·전체
     vm.ops(P[2], ov(2)); check(slot(vm, EI.EI_FILE) == 3 and vm.opened[-1] == O.EIMP, '파일 3 고르기')
     tx = load(); check('3번 파일이 비어 있습니다. 먼저 내보내기를 하십시오.' in tx, '빈 파일 사유')
+    check(TO.text_color(vm, '파일 3: (빈 자리)') == [O.ROW_SEL], f'DSN-46 고른 빈 파일 줄은 고른 색 그대로 {TO.text_color(vm, "파일 3: (빈 자리)")}')
     vm.ops(P[2], ov(0)); load()
     vm.ops(P[2], ov(12), 0); check(slot(vm, EI.EI_MASK) == 11, '주둔군 끄기')
     vm.ops(P[2], ov(12), 1); check(slot(vm, EI.EI_MASK) == 15, '주둔군 켜기')
@@ -269,6 +289,7 @@ def main():
         screen_tests(out, files)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    TO.zone_sweep(check, 'test_oso_eximp')
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
     sys.exit(1 if fails else 0)
 

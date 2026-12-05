@@ -100,7 +100,7 @@ def presentation(mesh, text, place):
           'call_script oso_pick_list', 'assign :l10 reg0', *g(':l11', PURPOSE), *g(':l12', KIND), *g(':l13', OWN), 'val_sub :l13 1',
           'try_begin', '!ge :l13 0', f'assign :l13 {OWN_DEFAULT}', 'end_try',
           f'store_add :l14 :l10 {ROWS - 1}', f'val_div :l14 {ROWS}', 'val_max :l14 1', *g(':l15', PAGE), 'store_sub :l16 :l14 1', 'val_clamp :l15 0 :l14', 'val_min :l15 :l16', *s(PAGE, ':l15'),
-          'try_begin', 'eq :l11 2', *frame(mesh, place, 'move'), ELSE, *frame(mesh, place, TITLE_ICON['pk_t1']), 'end_try',
+          'try_begin', 'eq :l11 2', *frame(mesh, place, 'move', foot=True), ELSE, *frame(mesh, place, TITLE_ICON['pk_t1'], foot=True), 'end_try',
           'try_begin', 'eq :l11 2', *text('pk_t2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('pk_t1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
           *card(mesh, place, 50, 574, 900, 96),
           *list_well(mesh, place, 'l', 498, ROWS, 38),
@@ -131,8 +131,9 @@ def presentation(mesh, text, place):
            ELSE, *text('pk_pick', 412, 114), *size(900), *color(MUTED), *gbutton('pk_back', 500, 24, 23, 190, 42), 'end_try']
     run = ['try_begin', 'key_clicked 1', back, 'end_try']
     ev = ['store_trigger_param_1 :l0', *g(':l15', PAGE),
-          *[x for i in range(len(KINDS)) for x in on3(i, [*s(KIND, i), *s(PAGE, 0), me])],
-          *[x for i in range(len(OWNS)) for x in on3(4 + i, [*s(OWN, i + 1), *s(PAGE, 0), me])],
+          # 탭을 바꾸면 고른 거점을 비운다(최종 검수 OSX-C11: 바뀐 목록에 없는 거점이 '정하기'로 정해지지 않게)
+          *[x for i in range(len(KINDS)) for x in on3(i, [*s(KIND, i), *s(PAGE, 0), *s(SEL, 0), me])],
+          *[x for i in range(len(OWNS)) for x in on3(4 + i, [*s(OWN, i + 1), *s(PAGE, 0), *s(SEL, 0), me])],
           *[x for r in range(ROWS) for x in on3(10 + r, [f'store_mul :l3 :l15 {ROWS}', f'val_add :l3 {r + C_SLOT}', f'troop_get_slot :l4 {P} :l3', *s(SEL, ':l4'), me])],
           *on3(20, ['val_sub :l15 1', *s(PAGE, ':l15'), me]), *on3(21, ['val_add :l15 1', *s(PAGE, ':l15'), me]),
           *on3(22, [f'troop_get_slot :l5 {STORE} {OP_SEL_SLOT}', f'val_clamp :l5 0 {OP_MAX}', 'call_script oso_pick_apply :l5', back]),

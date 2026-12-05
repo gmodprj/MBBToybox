@@ -3,22 +3,27 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
-사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso]
+사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes]
+-NoOverlay와 -NoTweaks는 지금 지원하지 않는다: 주면 빌드를 시작하기 전에 오류로 끝난다(14단계 고정 수정의 기준선이 두 단계가 든 빌드다).
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
 9단계에서 PCTF 생성기(tools\pctf\core_patch.py)를 적용한다. -NoPctf는 9단계를 건너뛴다(PCTF 미적용 원본이 필요할 때).
 10단계에서 tools\wbmerge\features_selected.txt에 적은 pandol 기능을 이식한다(비어 있으면 그대로).
-11단계에서 tools\wbmerge\tweaks_selected.txt에 적은 Pendor Tweaks 설정 틀을 붙인다(비어 있으면 그대로). -NoTweaks는 11단계를 건너뛴다.
+11단계에서 tools\wbmerge\tweaks_selected.txt에 적은 Pendor Tweaks 설정 틀을 붙인다. 목록을 비우거나 -NoTweaks로 11단계를 빼는 빌드는 지금 지원하지 않는다
+  (14단계 FIX-4의 기준선 var_baseline.txt에 ptw_ 변수 80개가 들어 있어 멈추고, 변수 번호가 당겨져 기존 세이브와 맞지 않는다. docs\pendor-tweaks-design.md 6절).
 12단계에서 Universal Item Shop(캠프 → 행동 → 전체 아이템 상점, docs\uis-design.md)을 붙인다. -NoUis는 12단계를 건너뛴다.
 14단계에서 모든 단계 뒤 고정 수정(tools\wbmerge\latefix.py: FIX-3 참수 머리 소품 물리 제거, FIX-4 전역 변수 배치 이전)을 한다.
 15단계에서 쿠알리스 보석 주머니(tools\wbmerge\qualis_stack.py, docs\qualis-stack-design.md)를 붙인다. -NoQualisStack은 15단계를 건너뛴다.
 16단계에서 기사단 요새 통합 운영(OSO, tools\wbmerge\oso_patch.py, docs\oso\)을 붙인다. -NoOso는 16단계를 건너뛴다.
 17단계에서 기사단 군사 지휘(OMCS, tools\wbmerge\omcs_patch.py, docs\omcs\)를 붙인다. -NoOmcs는 17단계를 건너뛴다.
 18단계에서 중립 세력 국가화(DFES, tools\wbmerge\dfes_patch.py, docs\dfes\)를 붙인다. -NoDfes는 18단계를 건너뛴다.
-  (FIX-4 표식 변수 pf_var_layout_v2가 변수 목록 끝에 있어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다)
+  (FIX-4 표식 변수 pf_var_layout_v2는 14단계 시점의 변수 목록 끝(1774번으로 고정)이어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다.
+   15~18단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
 param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes)
 $ErrorActionPreference = 'Stop'
+# 14단계(latefix.py)의 기준선은 오버레이와 Pendor Tweaks가 든 빌드다. 두 단계를 빼면 14단계에서 뜻 모를 중단이 나므로 아무것도 만들기 전에 멈춘다(수정 지시서 5 BLD-C02)
+if ($NoOverlay -or $NoTweaks) { throw '중단: 이 스위치는 14단계(후기 고정 수정)의 기준선 때문에 지원하지 않는다 (-NoOverlay, -NoTweaks)' }
 $repoRoot = Split-Path $PSScriptRoot -Parent
 $buildRoot = Join-Path $repoRoot 'build'
 $dlRoot = Join-Path $repoRoot 'download'
@@ -158,11 +163,12 @@ function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [swit
   Invoke-PyTool @("$toolDir\validate.py", $Dst)
 }
 if (-not $NoOverlay) {
-  # 2026-12-01 화면 아이콘(PCTF·OSO·OMCS): meshes.txt 끝에 64개, Resource\ic_ui.brf, Textures\ic_ui.dds, module.ini 한 줄. 9단계보다 먼저
+  # 2026-12-01 화면 아이콘(PCTF·OSO·OMCS): meshes.txt 끝에 76개(ic_ui 64 + ic_od 12), Resource\ic_ui.brf·ic_od.brf, Textures\ic_ui.dds·ic_od.dds, module.ini 두 줄. 9단계보다 먼저
   Step '8b. 화면 아이콘 (tools\wbmerge\ui_icons.py)'
   $iout = Join-Path $buildRoot 'ui_icons_build'
   Invoke-PyTool @("$toolDir\ui_icons.py", $Dst, $iout)
-  foreach ($f in 'meshes.txt', 'module.ini', 'Resource\ic_ui.brf', 'Textures\ic_ui.dds') { Copy-Item (Join-Path $iout $f) (Join-Path $Dst $f) -Force }
+  # ui_icons.py가 만드는 것 전부(최종 검수 BLD-C01: module.ini가 부르는 ic_od의 BRF·텍스처가 빠져 있었다)
+  foreach ($f in 'meshes.txt', 'module.ini', 'Resource\ic_ui.brf', 'Textures\ic_ui.dds', 'Resource\ic_od.brf', 'Textures\ic_od.dds') { Copy-Item (Join-Path $iout $f) (Join-Path $Dst $f) -Force }
 }
 if ($NoOverlay -or $NoPctf) {
   Step '9. PCTF(커스텀 병종 트리): 건너뜀'
@@ -174,7 +180,7 @@ if ($NoOverlay) {
   Step '10. pandol 기능 이식: 건너뜀'
 } else {
   Step '10. pandol 기능 이식 (tools\wbmerge\features_selected.txt)'
-  # 새 변수·단순 트리거는 tools\wbmergeeatures_layout.json 끝에만 더한다(세이브 호환). 바뀌면 커밋할 것
+  # 새 변수·단순 트리거는 tools\wbmerge\features_layout.json 끝에만 더한다(세이브 호환). 바뀌면 커밋할 것
   Invoke-TxtPatch 'pandol 기능' "$toolDir\port_features.py" 'features_build' -AllowNoChange -Extra @('--update-layout')
 }
 if ($NoOverlay) {

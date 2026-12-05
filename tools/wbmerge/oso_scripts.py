@@ -7,14 +7,25 @@ from oso_const import *  # noqa: E402,F401,F403
 from oso_ui import *  # noqa: E402,F401,F403
 
 
+def cfg_fix(P):
+    """값 사이 제약을 맞추는 연산(최종 검수 OSO-C03). oso_const.check_config가 빌드 때만 보던 제약을 게임 안에서도 지킨다:
+    병영 한도는 등급에 따라 줄지 않는다. 등급 2부터 차례로, 앞 등급 값보다 작으면 앞 등급 값으로 올린다(기본값에서는 아무것도 바뀌지 않는다).
+    check_config가 보는 값 사이 제약은 이것 하나다. 범위는 화면과 읽기가 이미 자른다. 그런 값이 없는 목록(OMCS 수치 설정)에서는 빈 목록."""
+    w = 'barracks_limit'
+    lv = sorted(int(k[len(w):]) for k, *_ in P if k.startswith(w) and k[len(w):].isdigit())
+    return [f'val_max oso_c_{w}{b} oso_c_{w}{a}' for a, b in zip(lv, lv[1:])]
+
+
 def cfg_scripts(P):
-    """P10: 기본값 넣기, 공용 파일에서 읽기(없는 키는 기본값, 범위로 자름), 공용 파일에 쓰기."""
+    """P10: 기본값 넣기, 공용 파일에서 읽기(없는 키는 기본값, 범위로 자름), 공용 파일에 쓰기.
+    읽은 직후와 쓰기 직전에 값 사이 제약(cfg_fix)을 맞춘다. 값을 바꾸는 곳(수치 설정 화면, 설정 파일 불러오기)은 모두 바꾼 직후 oso_cfg_save를 부른다.
+    새 스크립트를 따로 두지 않는 까닭: 16단계 스크립트 수가 바뀌면 뒤 단계(OMCS, DFES) 스크립트 번호가 모두 밀린다."""
     dflt = [f'assign oso_c_{k} {d}' for k, d, *_ in P]
     load = ['dict_create :l0', 'dict_load_file_json :l0 qstr_oso_cfg_file']
     for k, d, lo, hi, *_ in P:
         load += [f'dict_get_int oso_c_{k} :l0 qstr_oso_ck_{k} {d}', f'val_clamp oso_c_{k} {lo} {hi + 1}']
-    load += ['dict_free :l0']
-    save = ['dict_create :l0', *[f'dict_set_int :l0 qstr_oso_ck_{k} oso_c_{k}' for k, *_ in P],
+    load += [*cfg_fix(P), 'dict_free :l0']
+    save = [*cfg_fix(P), 'dict_create :l0', *[f'dict_set_int :l0 qstr_oso_ck_{k} oso_c_{k}' for k, *_ in P],
             'dict_save_json :l0 qstr_oso_cfg_file', 'dict_free :l0']
     return dict(oso_cfg_default=dflt, oso_cfg_load=load, oso_cfg_save=save)
 
@@ -413,11 +424,12 @@ def p5_scripts(cfg, lim):
               'assign oso_suspended 1',
               'end_try',
               # P11 순찰대 운영비(A51): 시설 유지비 뒤에. 모자라면 차감하지 않고 나가 있는 순찰대를 요새로 불러 운영비 대기(A64)
-              'call_script oso_op_cost', 'assign :l1 reg0',
+              # 운영비가 0이면 낸 것으로 본다(최종 검수 OSO-C02): 아래 상태 전환 루프는 운영비와 상관없이 돈다
+              'call_script oso_op_cost', 'assign :l1 reg0', 'assign :l6 1',
               'try_begin', 'gt :l1 0',
-              'assign :l6 1', 'try_begin', 'ge oso_funds :l1', 'val_sub oso_funds :l1', 'val_add oso_wk_out :l1', f'call_script oso_log {LOG_KINDS["op_upkeep"]} 0 0 :l1',
+              'try_begin', 'ge oso_funds :l1', 'val_sub oso_funds :l1', 'val_add oso_wk_out :l1', f'call_script oso_log {LOG_KINDS["op_upkeep"]} 0 0 :l1',
               'assign reg1 :l1', 'display_message qstr_oso_op_paid 4474111',
-              ELSE, 'assign :l6 0', f'call_script oso_log {LOG_KINDS["op_unpaid"]} 0 0 :l1', 'assign reg1 :l1', 'display_message qstr_oso_op_unpaid 16732240', 'end_try',
+              ELSE, 'assign :l6 0', f'call_script oso_log {LOG_KINDS["op_unpaid"]} 0 0 :l1', 'assign reg1 :l1', 'display_message qstr_oso_op_unpaid 16732240', 'end_try', 'end_try',
               # 못 냈으면 해산 중이 아닌 순찰대를 불러 운영비 대기로, 냈으면 부르던 순찰대를 보충 복귀로 되돌린다(A64)
               f'try_for_range :l2 0 {OP_MAX}', f'store_mul :l3 :l2 {OP_W}', f'val_add :l3 {OP_BASE}', f'troop_get_slot :l4 {OPS} :l3',
               f'val_add :l3 {F_STATE}', f'troop_get_slot :l5 {OPS} :l3',
@@ -426,7 +438,7 @@ def p5_scripts(cfg, lim):
               'gt :l4 0',
               'try_begin', 'eq :l6 0', f'!eq :l5 {ST_DISBAND}', f'troop_set_slot {OPS} :l3 {ST_RECALL}', 'call_script oso_op_set_ai :l2',
               ELSE, 'eq :l6 1', f'eq :l5 {ST_RECALL}', f'troop_set_slot {OPS} :l3 {ST_REFILL}', 'call_script oso_op_set_ai :l2', 'end_try',
-              'end_try', ELSE, 'assign :l6 1', 'end_try',
+              'end_try',
               # 운영비 대기: 기본 인원의 한 주 운영비를 낼 수 있으면 재편성 대기로(먼저 풀린 순찰대 몫은 뺀다)
               'try_begin', 'eq :l6 1', 'assign :l7 oso_funds', f'try_for_range :l2 0 {OP_MAX}', f'store_mul :l3 :l2 {OP_W}', f'val_add :l3 {OP_BASE + F_STATE}',
               f'troop_slot_eq {OPS} :l3 {ST_UNPAID}', 'call_script oso_op_rcost :l2', 'ge :l7 reg0', 'val_sub :l7 reg0',
@@ -797,7 +809,9 @@ def p11_scripts(cfg):
             'try_begin', f'eq :l3 {ST_DISBAND}', 'remove_party :l2', 'call_script oso_op_clear :l0',
             ELSE, f'eq :l3 {ST_RETREAT}', 'remove_party :l2', *put(':l1', F_PARTY, 0, ':l5'), *put(':l1', F_STATE, ST_WAIT, ':l5'),
             f'call_script oso_log {LOG_KINDS["op_shelter"]} 0 :l8 0', 'store_add reg1 :l0 1', 'display_message qstr_oso_op_sheltered 4474111',
+            # 최종 검수 OSO-C01: 자동 출동(oso_op_form)과 같은 순서로 주둔군 몫 다음에 프리셋 모집 몫. oso_op_avail이 모집 몫까지 세므로 여기서도 채워야 한다
             ELSE, f'!eq :l3 {ST_RECALL}', 'eq :l19 1', 'call_script oso_op_avail :l0', 'ge reg0 reg1', 'call_script oso_op_pick :l0 :l2', 'assign :l4 reg0',
+            'call_script oso_ps_opfill :l0 :l2', 'val_add :l4 reg0',
             f'party_get_num_companion_stacks :l10 {TEMP_PARTY}', 'try_for_range :l11 0 :l10', f'party_stack_get_troop_id :l13 {TEMP_PARTY} :l11',
             f'party_stack_get_size :l14 {TEMP_PARTY} :l11', f'party_stack_get_num_wounded :l15 {TEMP_PARTY} :l11',
             'call_script oso_barracks_limit', f'party_get_num_companions :l16 {SH}', 'store_sub :l17 reg0 :l16', 'val_max :l17 0', 'val_min :l17 :l14',

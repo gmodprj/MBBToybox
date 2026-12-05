@@ -10,7 +10,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'rv11', 'module')
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fin6a', 'base17')      # 17단계 뒤(체인 출력의 base17)
 sys.argv = sys.argv[:1]
 import test_oso as TO  # noqa: E402
 import omcs_vm as XT  # noqa: E402
@@ -18,7 +18,7 @@ import dfes_patch as P  # noqa: E402
 import dfes_ranges as R  # noqa: E402
 import dfes_data as D  # noqa: E402
 import dfes_ui as U  # noqa: E402
-from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT  # noqa: E402
+from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens, TAG_SHIFT  # noqa: E402
 from port_items import PortError, OPC  # noqa: E402
 
 bad, quiet = [], [False]
@@ -414,6 +414,25 @@ def game(vm):
     g.lose(g.t0)
     g.tick()
     check(g.get(B, D.STATE) == D.EXTINCT, '동시 상실 → 멸망')
+    # 최종 검수 DFES-C01: 재중립화 때 루피오 부대는 틀의 세력(fac_outlaws)으로 돌아가고 다른 영웅 부대는 그대로다
+    import dfes_state as DS
+    rows = {x.split()[0]: x.split() for x in read_lines(os.path.join(SRC, 'party_templates.txt')) if x.startswith('pt_')}
+    for n in D.NATIONS:      # 틀의 세력이 국가 세력과 다른 영웅 부대는 TEMPLATE_FAC에 있는 것뿐이다
+        for _, ptn in n['heroes']:
+            check(vm.N['fac'][int(rows[ptn][4])] == DS.TEMPLATE_FAC.get(ptn, n['fac']), f'DFES-C01: {ptn} 틀의 세력 {vm.N["fac"][int(rows[ptn][4])]}')
+    g = G(vm)
+    OUT = vm.N['fac'].index('fac_outlaws')
+    p = g.party(B, 0)
+    vm.party_fac[p] = OUT
+    pj = g.party(J, 0)
+    g.take(B, p, g.t0)
+    g.take(J, pj, g.c0)
+    check(vm.party_fac[p] == g.F(B) and g.get(B, D.STATE) == D.NATION and g.get(J, D.STATE) == D.NATION, f'DFES-C01 준비: 건국하면 루피오 부대가 바클레이 세력 {vm.party_fac[p]}')
+    g.lose(g.t0)
+    g.lose(g.c0)
+    g.tick()
+    check(g.get(B, D.STATE) == D.NEUTRAL and vm.parties[p].get('active', True) and vm.party_fac[p] == OUT, f'DFES-C01: 재중립화 뒤 루피오 부대 세력 {vm.party_fac[p]}(fac_outlaws {OUT}이어야 함)')
+    check(g.get(J, D.STATE) == D.NEUTRAL and vm.party_fac[pj] == g.F(J), f'DFES-C01: 다른 영웅 부대의 세력은 그대로 {vm.party_fac[pj]}')
     # 중립: 쇠퇴(이력 없음)와 멸망(이력 있음)
     for hist, want in ((0, D.DECLINE), (1, D.EXTINCT)):
         g = G(vm)
@@ -779,7 +798,7 @@ def game(vm):
         vm.s('dfes_on', int(why == 'zero'))
         g.tick(48)
         check(out() == [], f'출현 없음 {why}')
-    for why in ('dead', 'map', 'slot10', 'player', 'state', 'lord', 'prison', 'none'):      # 자투 K'유다만 남기고 조건을 하나씩
+    for why in ('dead', 'map', 'slot10', 'player', 'state', 'lord', 'prison', 'cell', 'none'):      # 자투 K'유다만 남기고 조건을 하나씩
         g = G(vm)
         for k, h in allh:
             if (k, h) != (J, 0):
@@ -804,6 +823,9 @@ def game(vm):
             vm.tslots[(t, 2)] = 2
         elif why == 'prison':
             vm.tslots[(t, 8)] = g.c0
+        elif why == 'cell':      # 최종 검수 DFES-C02: 성 감옥에 든 채 재중립화되어 슬롯 8이 -1인 영웅
+            vm.parties[g.c0]['pris'] = {t: 1}
+            vm.tslots[(t, 8)] = -1
         vm.run('dfes_appear_one')
         check(len(out()) - n0 == (1 if why == 'none' else 0), f'출현 조건 {why}')
     for why in ('kill', 'map'):      # 이단은 무찌른 횟수와 파티 수
@@ -854,6 +876,28 @@ def review(vm, J, A, E):
     vm.parties[vp].pop('battle')
     g.tick()
     check(not vm.parties[vp].get('active', True) and vm.tslots[(g.vas(J), 10)] == -1, '전투가 끝난 가신 부대')
+    # 수정 지시서 5 DFES-C03: 무너질 때 전투 중이던 상단은 전투가 끝난 뒤의 하루 정리(dfes_sweep)에서 없어진다. 아직 전투 중인 상단, 다른 세력(원본 왕국, 지금 국가인 세력)의 상단은 그대로
+    cv = vm.N['pt'].index('pt_kingdom_caravan_party'); act = lambda p: vm.parties[p].get('active', True)  # noqa: E731
+    g.take(A, g.party(A, 0), g.c0)
+    for p, f, b in ((1901, g.F(J), 5), (1902, 15, None), (1903, g.F(A), None)):
+        vm.parties[p] = dict(pt=cv, slots={}, pris={}, **({'battle': b} if b is not None else {})); vm.party_fac[p] = f
+    check(g.get(J, D.STATE) == D.NEUTRAL and g.get(A, D.STATE) == D.NATION and act(1900) and 'battle' in vm.parties[1900], f'DFES-C03 준비: 무너진 세력 {g.get(J, D.STATE)}, 국가 {g.get(A, D.STATE)}')
+    g.tick(25); check(act(1900) and act(1901), 'DFES-C03: 전투 중인 상단은 정리에서 건드리지 않는다')
+    vm.parties[1900].pop('battle'); g.tick(25)
+    check(not act(1900), 'DFES-C03: 무너질 때 전투 중이던 상단이 전투가 끝난 뒤의 정리에서 지워져야 한다')
+    check(act(1901) and act(1902) and act(1903), f'DFES-C03: 아직 전투 중인 상단·다른 세력의 상단은 그대로 {[act(p) for p in (1901, 1902, 1903)]}')
+    vm.parties[1901].pop('battle'); g.tick(25); check(not act(1901) and act(1902) and act(1903), 'DFES-C03: 나중에 전투가 끝난 상단도 다음 정리에서')
+    # 수정 지시서 5 DFES-C04: AI 부대의 포로인 가신(원본의 포로 칸 = 병종 슬롯 8)이 있을 때 건국하면 그 가신의 부대를 새로 만들지 않는다. 포로가 아닌 가신은 그대로 부대를 받는다
+    g = G(vm); hp = vm.N['pt'].index('pt_kingdom_hero_party'); v0, v1, v2 = g.vas(J), g.vas(J, 1), g.vas(J, 2)
+    vm.parties[1950] = dict(pt=hp, slots={}, pris={v0: 1}); vm.party_fac[1950] = 15; vm.tslots[(v0, 8)] = 1950
+    vm.parties[1951] = dict(pt=hp, slots={}, pris={}); vm.party_fac[1951] = 15; vm.tslots[(v2, 8)] = 1951      # 칸만 남고 실제로는 잡혀 있지 않은 가신
+    g.take(J, g.party(J, 0), g.t0)
+    own = lambda t: [q for q, x in vm.parties.items() if x.get('active', True) and t in vm.members.get(q, {})]  # noqa: E731
+    check(g.get(J, D.STATE) == D.NATION, 'DFES-C04 준비: 건국')
+    check(own(v0) == [] and vm.tslots[(v0, 10)] == -1, f'DFES-C04: AI 부대의 포로인 가신의 부대가 새로 생겼다 {own(v0)}')
+    check(vm.tslots[(v0, 8)] == 1950 and vm.parties[1950]['pris'].get(v0) == 1 and vm.tslots[(v0, 2)] == 2, f'DFES-C04: 포로 칸은 잡은 부대 그대로, 신분은 영주 {vm.tslots[(v0, 8)]}')
+    check(len(own(v1)) == 1 and vm.tslots[(v1, 10)] == own(v1)[0] and vm.tslots[(v1, 8)] == -1, f'DFES-C04: 포로가 아닌 가신은 부대를 받는다 {own(v1)}')
+    check(len(own(v2)) == 1 and vm.tslots[(v2, 8)] == -1, f'DFES-C04: 포로 칸만 남은(실제로는 잡혀 있지 않은) 가신은 고치기 전처럼 부대를 받는다 {own(v2)}')
     # 남은 가신 부대는 다시 건국할 때 그대로 쓴다(복제하지 않는다)
     g = G(vm)
     g.take(J, g.party(J, 0), g.t0)
@@ -1048,6 +1092,17 @@ def review(vm, J, A, E):
     vm.s('players_kingdom', g.F(J))
     g.tick(72)
     check(vm.parties[g.t0]['slots'][7] > 0 and vm.parties[g.t0]['slots'].get(D.EMPTY, 0) == 0, '기다림 초기화')
+    # 최종 검수 DFES-C05: 72시간이 차기 전에 다른 경로로 주인이 생겨도 기다린 시간을 0으로 돌린다
+    for who in ('vassal', 'player'):
+        g = G(vm)
+        g.take(J, g.party(J, 0), g.t0)
+        vm.s('players_kingdom', g.F(J))
+        g.tick(10)
+        e0 = vm.parties[g.t0]['slots'].get(D.EMPTY, 0)
+        check(0 < e0 < D.WAIT_GRANT and vm.parties[g.t0]['slots'][7] < 0, f'DFES-C05 준비: 주인 없이 기다리는 중 {e0}')
+        vm.parties[g.t0]['slots'][7] = g.vas(J, 0) if who == 'vassal' else vm.trp['trp_player']
+        g.tick()
+        check(vm.parties[g.t0]['slots'].get(D.EMPTY, 0) == 0, f'DFES-C05: 주인({who})이 생겨도 기다린 시간이 남음 {vm.parties[g.t0]["slots"].get(D.EMPTY, 0)}')
     g = G(vm)
     g.put(3, D.TGT, g.t0)
     vm.run('dfes_goal', 3)
@@ -1577,7 +1632,36 @@ def screen(vm, d):
     check(vm.g('dfes_day') == 60 and [g.get(k, D.HEAL) for k in range(D.N)] == [1] * D.N and vm.tslots[(g.S, U.POP_SLOT)] == 0, '기본값 적용')
     show(SET)
     check(vm.overlays[slot(h)][2] == 1, '기본값 뒤의 일괄 보충 상자')
-    check(press(SET, 14) == [MAIN], '현황으로')
+    check(press(SET, 14) == [MAIN], '세력 목록으로')
+    # 최종 검수 DSN-21c: 085로 돌아가는 버튼 이름은 086·087 모두 '세력 목록으로', Esc 안내도 같은 낱말
+    T = dict(U.TEXTS)
+    check(T['btn_back'] == T['btn_list'] == '세력 목록으로' and T['esc_back'] == 'Esc: 목록으로', '복귀 버튼 이름 통일(DSN-21c)')
+    check(not [k for k, v in U.TEXTS if '현황으로' in v], "화면 문구에 '현황으로'가 남지 않는다(DSN-21c)")
+    # 수정 지시서 7 DSN-63: 085의 안내 문구도 다른 안내처럼 -십시오
+    check(T['r_hint'] == '국왕, 가신, 목표와 보충 수정은 줄을 누르십시오' and not [k for k, v in U.TEXTS if '누르세요' in v], f"DSN-63 안내 문구의 어미 {T['r_hint']}")
+    qs = [x for x in read_lines(os.path.join(d, 'quick_strings.txt')) if x.startswith('qstr_dfes_')]
+    check(len(qs) == len(P.TEXTS) and not [x for x in qs if P.txt('현황으로') in x] and sum(x.endswith(' ' + P.txt('세력 목록으로')) for x in qs) == 2, "생성된 문구에도 없다(DSN-21c)")
+    check(not [x for x in qs if P.txt('누르세요') in x] and sum(x.endswith(' ' + P.txt('국왕, 가신, 목표와 보충 수정은 줄을 누르십시오')) for x in qs) == 1, '생성된 문구에도 누르세요가 없다(DSN-63)')
+    # DSN-34: 세력 상세의 처지 아이콘. 대기 모래시계(영웅 칸 x 68, 가신 칸 x 514)는 가는 선 그림이라 한 단계 짙은 색(U.THIN_MUTED)으로,
+    # 같은 칸의 면이 채워진 흐린 아이콘(해골, 기사, 왕관)은 O.MUTED 그대로 그린다. 생성된 화면의 연산에서 읽는다
+    mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(os.path.join(d, 'meshes.txt')) if x.startswith('mesh_'))}
+    dops = [(TO.REV[o[0] & 0x3FFFFFFF], o[1]) for o in P_[DET][0]]
+
+    def fate_icons(name):      # 아이콘 연산 묶음: 만들기, 색, 크기 3개, 자리 x, 자리 y, 자리 두기. 처지 줄(x 68·514)의 것만 [(x, 색)]
+        got = []
+        for i, (n, a) in enumerate(dops):
+            if n == 'create_mesh_overlay' and a[1] & ((1 << TAG_SHIFT) - 1) == mesh[f'mesh_ic_{name}'] and dops[i + 1][0] == 'overlay_set_color' and dops[i + 5][0] == 'position_set_x' and dops[i + 5][1][1] in (68, 514):
+                got.append((dops[i + 5][1][1], dops[i + 1][1][1]))
+        return sorted(got)
+    if 'mesh_ic_hourglass' in mesh:
+        thin = getattr(U, 'THIN_MUTED', None)
+        check(thin == 0x2B1D12 == U.O.INK_CARD[0] and thin != U.O.MUTED, f'가는 선 아이콘용 흐린 색 상수(DSN-34) {thin}')
+        check(fate_icons('hourglass') == [(68, thin), (514, thin)], f'대기 모래시계 두 곳은 짙은 흐린 색(DSN-34) {fate_icons("hourglass")}')
+        check(fate_icons('skull') == [(68, U.O.MUTED)] and fate_icons('knight') == sorted([(68, U.O.GREEN), (68, U.O.MUTED)])
+              and fate_icons('lord') == sorted([(514, U.O.GREEN), (514, U.O.MUTED)]) and fate_icons('prisoner') == [(68, U.AMBER), (514, U.AMBER)],
+              f'같은 칸의 다른 처지 아이콘 색은 그대로(DSN-34) {fate_icons("skull")} {fate_icons("knight")} {fate_icons("lord")} {fate_icons("prisoner")}')
+        check(sum(n == 'create_mesh_overlay' and a[1] & ((1 << TAG_SHIFT) - 1) == mesh['mesh_ic_hourglass'] and dops[i + 1][1][1] == U.AMBER
+                  for i, (n, a) in enumerate(dops)) >= 1, '쇠퇴 상태의 제목 옆 모래시계는 그대로 호박색(DSN-34)')
     show(SET)
     press(SET, 15)
     check(vm.closed, '설정 닫기')
@@ -1645,6 +1729,18 @@ def files(src, out):
     check(int(T1[i].split()[4]) & 0x10, '가신은 영웅')
 
 
+def wrap_guard(tmp):
+    """수정 지시서 5 OMCS-C06: :l90~을 쓰는 DFES의 감싸는 훅 네 곳은 원본(앞 단계가 고친 것 포함)이 :l90 이상을 쓰면 멈춘다. 지금 입력은 main의 빌드가 통과한다."""
+    w = os.path.join(tmp, 'w'); shutil.copytree(SRC, w); f = os.path.join(w, 'scripts.txt'); L0 = read_lines(f)
+    for k, n in enumerate(('add_notification_menu', 'set_player_relation_with_faction', 'npc_decision_checklist_evaluate_enemy_center_for_attack', 'npc_decision_checklist_peace_or_war')):
+        L = list(L0); i = next(j for j, x in enumerate(L) if x.split() == [n, '-1']) + 1; ops, _ = parse_block(L[i].split(), 0)
+        L[i] = ' ' + ' '.join(block_tokens(ops + [[OPC['assign'], [(17 << TAG_SHIFT) | 90, 0]]])) + ' '; write_lines(f, L)
+        try:
+            P.build(w, os.path.join(tmp, f'w{k}')); check(False, f'OMCS-C06: {n}이 :l90을 쓰는 가짜 입력인데 감쌌다')
+        except PortError as e:
+            check('겹친다' in str(e) and n in str(e), f'OMCS-C06: {n} 다른 까닭으로 멈춤: {e}')
+
+
 MUT = ['dfes_alive', 'dfes_terr', 'dfes_of_party', 'dfes_hero_party', 'dfes_appoint', 'dfes_dismiss', 'dfes_king', 'dfes_found', 'dfes_fall', 'dfes_extinct', 'dfes_sweep', 'dfes_keep', 'dfes_step', 'dfes_villages', 'dfes_strong', 'dfes_aim', 'dfes_drive', 'dfes_capture', 'dfes_spawn_ok', 'dfes_dead', 'dfes_marshal', 'dfes_appear_one', 'dfes_notice', 'dfes_of_fac', 'dfes_safe', 'dfes_spare', 'dfes_army', 'dfes_odds', 'dfes_order', 'dfes_assault', 'dfes_nopeace', 'dfes_declare', 'dfes_mend', 'dfes_heal_all', 'dfes_size_of', 'dfes_keep_men',
        'dfes_cell', 'dfes_census', 'dfes_fate', 'dfes_wars', 'dfes_goal']
 
@@ -1698,6 +1794,7 @@ def main():
                 check(False, '거부해야 하는 입력')
             except PortError:
                 pass
+        wrap_guard(tmp)
         r = len(bad)
         print('기능 시험', '통과' if not r else f'실패 {r}건')
         if not r and not os.environ.get("NOMUT"):

@@ -45,7 +45,8 @@ class Fail(Exception):
     pass
 
 
-ARITH = dict(add=lambda x, y: x + y, sub=lambda x, y: x - y, mul=lambda x, y: x * y, div=lambda x, y: int(x / y),
+W32 = lambda x: (x + (1 << 31)) % (1 << 32) - (1 << 31)      # noqa: E731  게임의 정수는 32비트: 곱이 넘으면 돌아간다(수정 지시서 5 UIS-C03 시험)
+ARITH = dict(add=lambda x, y: x + y, sub=lambda x, y: x - y, mul=lambda x, y: W32(x * y), div=lambda x, y: int(x / y),
              mod=lambda x, y: x % y, min=min, max=max)
 
 
@@ -74,8 +75,10 @@ class VM:
         self.GE = self.N['var'].index('g_encountered_party')
         self.vars, self.regs, self.strs, self.slots, self.inv, self.gold = {}, {}, {}, {}, {}, {}
         self.free = 50; self.added = []; self.combo = {}; self.factor_calls = []; self.details = []; self.opened = []; self.closed = False
-        self.next_ov = 0; self.overlays = {}; self.texts = {}; self.colors = {}; self.trigger = (0, 0)
+        self.next_ov = 0; self.overlays = {}; self.texts = {}; self.colors = {}; self.trigger = (0, 0); self.vals = {}
         self.qtext = {}
+        self.alphas = {}                                                 # 수정 지시서 7 DSN-58: 겹침별 불투명도(틀의 판을 가리는 데 쓴다)
+        self.preg, self.pos, self.sizes, self.kinds = {}, {}, {}, {}     # 배치 시험(DSN-24): 자리 레지스터, 겹침별 자리·크기·만든 연산
         for ln in read_lines(os.path.join(d, 'quick_strings.txt'))[1:]:
             t = ln.split(' ', 1)
             if len(t) == 2:
@@ -126,6 +129,7 @@ class VM:
         raise AssertionError('end_try 없음')
 
     def fmt(self, t):
+        t = re.sub(r'\{reg(\d+)\?([^:{}]*):([^{}]*)\}', lambda m: m.group(2) if self.regs.get(int(m.group(1)), 0) else m.group(3), t)     # 엔진의 조건 치환 {regN?참:거짓}
         t = re.sub(r'\{reg(\d+)\}', lambda m: str(self.regs.get(int(m.group(1)), 0)), t)
         return re.sub(r'\{s(\d+)\}', lambda m: str(self.strs.get(int(m.group(1)), '')), t)
 
@@ -234,8 +238,12 @@ class VM:
                 self.details.append(None)
             elif n.startswith('create_'):
                 ov = self.next_ov; self.next_ov += 1; self.put(a[0], ov, loc)
+                self.kinds[ov] = (n, a[1] & IDX_MASK if len(a) > 1 and a[1] > 0 else 0, a[2] if len(a) > 2 else 0)
+                self.pos.pop(ov, None); self.sizes.pop(ov, None)
                 if n == 'create_text_overlay':
                     self.overlays[ov] = ('text', self.string(a[1]))
+                elif n == 'create_game_button_overlay':
+                    self.overlays[ov] = (n, self.string(a[1]))
                 elif n == 'create_image_button_overlay':
                     self.overlays[ov] = ('cell', a[1] & IDX_MASK)
                 elif n == 'create_mesh_overlay_with_item_id':
@@ -248,8 +256,17 @@ class VM:
                 self.colors[v(0)] = v(1)
             elif n in ('store_trigger_param_1', 'store_trigger_param_2'):
                 self.put(a[0], self.trigger[int(n[-1]) - 1], loc)
-            elif n in ('set_fixed_point_multiplier', 'position_set_x', 'position_set_y', 'overlay_set_position', 'overlay_set_size',
-                       'overlay_set_val', 'overlay_get_position', 'overlay_set_alpha'):
+            elif n == 'overlay_set_val':
+                self.vals[v(0)] = v(1)
+            elif n in ('position_set_x', 'position_set_y'):
+                self.preg.setdefault(a[0], [0, 0])[n[-1] == 'y'] = v(1)
+            elif n == 'overlay_set_position':
+                self.pos[v(0)] = tuple(self.preg[a[1]])
+            elif n == 'overlay_set_size':
+                self.sizes[v(0)] = tuple(self.preg[a[1]])
+            elif n == 'overlay_set_alpha':
+                self.alphas[v(0)] = v(1)
+            elif n in ('set_fixed_point_multiplier', 'overlay_get_position'):
                 pass
             else:
                 raise AssertionError(f'해석기에 없는 연산 {n}')
@@ -350,8 +367,19 @@ def main():
         trig = {float(PL[k + j].split()[0]): parse_block(PL[k + j].split(), 1)[0] for j in (1, 2, 3, 4)}
         mesh = {n: i for i, n in enumerate(x.split()[0] for x in read_lines(os.path.join(out, 'meshes.txt')) if x.startswith('mesh_'))}
 
+        FRAME_AT = {(50, 678): 'rule', (36, 14): 'foot'}      # 수정 지시서 7 DSN-58: 공통 틀의 판(제목 아래 선, 하단 바 띠)의 자리
+
+        def white():          # 흰 판 메시로 만든 겹침. 제목 아이콘도 메시 겹침이라 메시 번호로 가른다
+            return [o for o in sorted(vm.overlays) if vm.overlays[o][0] == 'create_mesh_overlay' and vm.kinds[o][1] == mesh['mesh_white_plane']]
+
+        def planes_of():      # 선택 강조 판(틀의 판은 뺀다)
+            return [o for o in white() if vm.pos.get(o) not in FRAME_AT]
+
+        def frame_of():       # 틀의 판: (이름, 자리, 크기, 색, 불투명도, 겹침 번호)
+            return sorted((FRAME_AT[vm.pos[o]], vm.pos[o], vm.sizes.get(o), vm.colors.get(o), vm.alphas.get(o), o) for o in white() if vm.pos.get(o) in FRAME_AT)
+
         def draw():
-            vm.overlays = {}; vm.next_ov = 0; vm.texts = {}; vm.colors = {}; vm.opened = []
+            vm.overlays = {}; vm.next_ov = 0; vm.texts = {}; vm.colors = {}; vm.opened = []; vm.kinds = {}; vm.pos = {}; vm.sizes = {}; vm.alphas = {}
             vm.trig(trig[-60.0])
             cells = [o for o in sorted(vm.overlays) if vm.overlays[o][0] == 'cell']
             icons = [vm.overlays[o][1] for o in sorted(vm.overlays) if vm.overlays[o][0] == 'icon']
@@ -369,7 +397,7 @@ def main():
             check([vm.slots[(T, U.ITM + j)] for j in range(len(page_items))] == page_items, f'칸 아이템 슬롯 쪽 {page}')
             check(all(vm.overlays[c][1] == mesh['mesh_inv_slot'] for c in cells), '칸 모양')
             check(not any(c == U.SEL_PRICE for c in vm.colors.values()) and
-                  not any(k == 'create_mesh_overlay' for k, _ in vm.overlays.values()), '선택 없을 때 강조 없음')
+                  not planes_of(), '선택 없을 때 강조 없음')
             prices = [o for o in vm.overlays if vm.overlays[o][0] == 'text' and vm.colors.get(o) == U.PRICE_COLOR]
             check(len(prices) == len(page_items), f'칸 안 가격 글자 수 쪽 {page}')
             texts = [t for kind, t in vm.overlays.values() if kind == 'text']
@@ -381,7 +409,7 @@ def main():
         check(slot('sel') == want[2] + 1 and slot('qty') == 1 and vm.opened == [U.PRSNT], '칸 클릭 선택')
         cells, icons = draw()
         sel_price = [o for o, c in vm.colors.items() if c == U.SEL_PRICE and vm.overlays[o][0] == 'text']
-        planes = [o for o in vm.overlays if vm.overlays[o][0] == 'create_mesh_overlay']
+        planes = planes_of()
         sel_cell = planes if len(planes) == 5 and sum(vm.colors.get(o) == U.FRAME_COLOR for o in planes) >= 4 else planes
         name_red = [o for o, c in vm.colors.items() if c == U.SEL_COLOR and vm.overlays[o][0] == 'text']
         check(len(sel_price) == 1 and len(sel_cell) == 5 and all(cells[2] < o < cells[3] for o in sel_cell) and len(name_red) == 1, f'선택 칸 강조 {len(sel_price)}/{sel_cell}/{len(name_red)}')
@@ -472,9 +500,10 @@ def main():
         vm.strs[0] = 'mail'; vm.trig(trig[-62.0], vm.slots[(T, U.OV['box'])], 0)
         vm.trig(trig[-62.0], vm.slots[(T, U.OV['clear'])], 0)
         check(slot('hasq') == 0 and vm.strs[U.QREG] == '', '지우기')
-        draw(); vm.closed = False
+        draw(); vm.closed = False; setslot('res', U.RES_OK)
         vm.trig(trig[-62.0], vm.slots[(T, U.OV['close'])], 0)
         check(vm.closed, '닫기')
+        check(slot('res') == 0, 'UIS-C01: 닫은 뒤에도 결과 문구 슬롯이 남음')      # 최종 검수: 구매 뒤 닫고 다시 열면 결과 문구가 없어야 한다
         # 결과 없음
         vm.strs[U.QREG] = 'zzzz_none'; setslot('hasq', 1); cells, icons = draw()
         check(not cells and slot('cells') == 0 and any(t == '조건에 맞는 아이템이 없습니다' for k_, t in vm.overlays.values() if k_ == 'text'), '결과 없음 화면')
@@ -538,6 +567,45 @@ def main():
         setslot('cat', 0); setslot('cap', 2000); setslot('page', 0); vm.combo = {}; draw(); tx = [t for k_, t in vm.overlays.values() if k_ == 'text']
         check(any(t.startswith('무기고') for t in tx) and '값 2000 이하' in tx and vm.slots[(T, U.OV['cat'])] != -1, '무기고 화면')
         setslot('cap', 0); draw(); check(not any('이하' in t for k_, t in vm.overlays.values() if k_ == 'text'), '상한 없으면 글자 없음')
+        # 수정 지시서 5 UIS-C02: 무기고의 분류 콤보에는 아이템이 있을 수 없는 분류(말·무역품·책과 기타)가 없다. 고른 순번은 표로 분류 번호가 된다
+        cat_ov = lambda: vm.slots[(T, U.OV['cat'])]  # noqa: E731
+        setslot('cat', 0); vm.combo = {}; draw(); got = vm.combo.get(cat_ov(), [])
+        arms_cats = getattr(U, 'ARMS_CATS', None)
+        check(arms_cats == [j for j in range(len(U.CATS)) if arms(j, 0)], f'UIS-C02: 무기고 분류 표 {arms_cats}')
+        check(len(got) == 11 and not {'말', '무역품', '책과 기타'} & set(got) and got == [U.CATS[j][0] for j in (arms_cats or [])], f'UIS-C02: 무기고 분류 콤보 {got}')
+        for k, j in enumerate(arms_cats or []):
+            vm.trig(trig[-62.0], cat_ov(), k); vm.run('uis_count')
+            check(slot('cat') == j and vm.regs[0] == len(arms(j, 0)) > 0, f'UIS-C02: 무기고 콤보 {k}번 -> 분류 {slot("cat")}(기대 {j}), 결과 {vm.regs[0]}')
+            vm.combo = {}; draw(); check(vm.vals.get(cat_ov()) == k, f'UIS-C02: 무기고 콤보에 보이는 순번 {vm.vals.get(cat_ov())}(기대 {k})')
+        # 일반 상점은 그대로: 분류 14개, 고른 순번 = 분류 번호
+        setslot('lock', 0); setslot('cat', 0); vm.combo = {}; draw()
+        check(vm.combo.get(cat_ov()) == [c[0] for c in U.CATS], f'UIS-C02: 일반 상점 분류 콤보 {vm.combo.get(cat_ov())}')
+        for k in (3, 11, 12, 13):
+            vm.trig(trig[-62.0], cat_ov(), k); vm.run('uis_count'); check(slot('cat') == k and vm.regs[0] == len(want_of(k, 0, '')), f'UIS-C02: 일반 상점 콤보 {k}번 -> 분류 {slot("cat")}')
+            vm.combo = {}; draw(); check(vm.vals.get(cat_ov()) == k, f'UIS-C02: 일반 상점 콤보에 보이는 순번 {vm.vals.get(cat_ov())}')
+        # 수정 지시서 5 UIS-C03·C04: 합계가 32비트를 넘는 구매, 지불 실패
+        setslot('cat', 1); setslot('page', 0); vm.run('uis_count'); it5 = want_of(1, 0, '')[0]; run0 = vm.run; pay = {'ok': 1, 'calls': []}
+
+        def run5(name, *a):
+            if name == 'uis_price':
+                vm.regs[0] = pay['unit']; vm.regs[1] = 100
+            elif name == 'uis_pay':
+                pay['calls'].append(a[1]); vm.regs[0] = pay['ok']
+                if pay['ok']:
+                    vm.gold[P] -= a[1]
+            else:
+                run0(name, *a)
+        vm.run = run5
+        for unit, qty, gold, buys in ((1050000000, 100, 2000000000, False), (1050000000, 2, 2147483647, False), (20000000, 100, 2000000000, True), (20000001, 100, 2100000000, False), (500, 3, 1500, True), (500, 3, 1499, False)):
+            pay.update(unit=unit, ok=1, calls=[]); setslot('sel', it5 + 1); setslot('qty', qty); setslot('imod', 0); setslot('res', 0); vm.gold[P] = gold; vm.free = 200; vm.inv = {}
+            vm.run('uis_buy')
+            if buys:
+                check(vm.inv.get(P) == [it5] * qty and pay['calls'] == [unit * qty] and slot('res') == U.RES_OK and slot('res_total') == unit * qty, f'UIS-C03: 단가 {unit} x {qty}, 소지금 {gold}: 사지 못함({slot("res")})')
+            else:
+                check(not vm.inv and not pay['calls'] and vm.gold[P] == gold and slot('res') == U.RES_GOLD, f'UIS-C03: 단가 {unit} x {qty}, 소지금 {gold}: 결과 {slot("res")}, 지불 {pay["calls"]}, 인벤토리 {len(vm.inv.get(P, []))}')
+        pay.update(unit=500, ok=0, calls=[]); setslot('qty', 3); setslot('res', 0); vm.gold[P] = 100000; vm.inv = {}; vm.run('uis_buy')
+        check(pay['calls'] == [1500] and not vm.inv and slot('res') == U.RES_GOLD, f'UIS-C04: 지불 실패 뒤 결과 {slot("res")}(기대 {U.RES_GOLD}), 인벤토리 {vm.inv}')
+        vm.run = run0; setslot('lock', U.LOCK_ARMS); setslot('sel', 0); setslot('res', 0); setslot('qty', 1)
         setslot('lock', U.LOCK_HORSE); setslot('cat', 11)
         setslot('funds', 1); setslot('pay', 1); setslot('cap', 5)
         # 캠프 진입은 인자를 되돌린다
@@ -545,9 +613,121 @@ def main():
         toks = ML[ca + 1].split(); e = toks.index(U.ENTRY); cond, j = parse_block(toks, e + 1); cons, _ = parse_block(toks, j + 1)
         setslot('page', 3); setslot('sel', 5); vm.opened = []; vm.trig(cons)
         check(slot('funds') == slot('pay') == slot('cap') == 0 and slot('lock') == 0 and slot('disc') == 0 and slot('page') == 0 and slot('sel') == 0 and vm.opened == [U.PRSNT], '캠프 진입: 인자·쪽·선택 초기화')
-        setslot('page', 3); vm.trig(cons); check(slot('page') == 3, '평소 진입은 쪽 유지(기존 동작)')
+        setslot('page', 3); setslot('res', U.RES_GOLD); vm.trig(cons); check(slot('page') == 3, '평소 진입은 쪽 유지(기존 동작)')
+        check(slot('res') == 0, 'UIS-C01: 평소 캠프 진입에서 결과 문구 슬롯이 남음')
         vm.run('uis_price', h, 0); check(vm.regs[0] == p0, '캠프 진입 뒤 할인 없음')
         setslot('cat', 0); setslot('page', 0); setslot('sel', 0)
+
+        print('3c. 배치와 문구(최종 검수 DSN-24·17·41)')
+        # 상자 계산(게임 캡처 실측): 칸 [x, x + 84] x [y + 1, y + 83], 크기 없는 게임 버튼 [x - 69, x + 69] x [y - 2, y + 39],
+        # 크기를 정한 버튼 [x - w/2, x + w/2] x [y, y + h], 글자 상자 [x, x + 200] x [y, y + 25], 콤보 [x - 159, x + 159] x [y + 3, y + 37],
+        # 글자: 크기 1000에서 한글 18·빈칸 8·나머지 9, 줄 간격 18, 자리 y는 마지막 줄의 아래 끝. 아이템 그림: 가운데 기준, 크기 1000 = 82
+        # 글자 폭은 넉넉하게 잡은 값이다(캡처에서 잰 긴 줄은 이 값의 0.78~0.82배). 구역·겹침은 넉넉한 값으로, 화면 밖 판정은 0.82배로 본다
+        ZONE = (20, 360, 85, 190)
+        gw = lambda t: sum(18 if ord(ch) > 127 else 8 if ch == ' ' else 9 for ch in t)
+
+        tight = {}
+
+        def boxes():
+            out_ = []; tight.clear()
+            for o in sorted(vm.overlays):
+                if o not in vm.pos:
+                    continue
+                (x, y), sz, (made, arg, flags), txt_ = vm.pos[o], vm.sizes.get(o), vm.kinds[o], vm.overlays[o][1]
+                if made == 'create_image_button_overlay':
+                    out_.append((o, 'cell', None, (x, x + 84, y + 1, y + 83)))
+                elif made == 'create_game_button_overlay':
+                    out_.append((o, 'button', txt_, (x - sz[0] / 2, x + sz[0] / 2, y, y + sz[1]) if sz else (x - 69, x + 69, y - 2, y + 39)))
+                elif made == 'create_simple_text_box_overlay':
+                    out_.append((o, 'box', None, (x, x + 200, y, y + 25)))
+                elif made == 'create_combo_label_overlay':
+                    out_.append((o, 'combo', None, (x - 159, x + 159, y + 3, y + 37)))
+                elif made == 'create_number_box_overlay':
+                    out_.append((o, 'num', None, (x, x + 64, y, y + 25)))
+                elif made == 'create_mesh_overlay_with_item_id':
+                    h = (sz or (1000,))[0] * 0.041
+                    if (sz or (0,))[0] >= 1000:
+                        out_.append((o, 'image', None, (x - h, x + h, y - h, y + h)))
+                elif made == 'create_mesh_overlay' and arg != mesh['mesh_white_plane']:
+                    h = sz[0] / 10; out_.append((o, 'icon', None, (x, x + 0.7 * h, y, y + h)))
+                elif made == 'create_text_overlay':
+                    s_ = (sz or (1000,))[0] / 1000; lines = (txt_ or '').split('^'); w = max(gw(ln) for ln in lines) * s_
+                    if x < 620 and s_ < 0.7:
+                        continue                                # 칸 안의 가격 글자
+                    x0 = x - w / 2 if flags & 16 else x
+                    out_.append((o, 'text', txt_, (x0, x0 + w, y + 6 * s_, y + (18 * len(lines) + 1) * s_)))
+                    tight[o] = (x - 0.41 * w, x + 0.41 * w) if flags & 16 else (x, x + 0.82 * w)
+            return out_
+
+        in_zone = lambda bx: [(k_, t, tuple(round(v_) for v_ in b)) for _, k_, t, b in bx if not (b[0] >= ZONE[1] or b[2] >= ZONE[3] or b[3] <= ZONE[2])]
+
+        def clash(bx):
+            it = [x for x in bx if x[1] != 'cell']
+            return [(p[1], p[2], q[1], q[2]) for i, p in enumerate(it) for q in it[i + 1:]
+                    if not (p[3][0] >= q[3][1] or q[3][0] >= p[3][1] or p[3][2] >= q[3][3] or q[3][2] >= p[3][3])]
+
+        def shop(lock, sel=0, **kw):
+            for k_, x in {**dict(lock=lock, cat=0, uniq=0, page=0, sel=sel, res=0, disc=0, funds=0, pay=0, cap=0, imod=0, qty=1, hasq=0), **kw}.items():
+                setslot(k_, x)
+            vm.strs[U.QREG] = ''; vm.gold[P] = 95724933; vm.free = 44
+            cells, icons = draw()
+            return cells, boxes()
+
+        first = want_of(0, 0, '')[0]
+        for label, lock, sel, kw, title in (('평소', 0, 0, {}, '전체 아이템 상점'), ('고른 상태', 0, first + 1, {}, '전체 아이템 상점'),
+                                            ('말 상점', U.LOCK_HORSE, horses[0] + 1, dict(disc=10, funds=1), '말 상점'),
+                                            ('식량 상점', U.LOCK_FOOD, food[0] + 1, dict(funds=1, pay=1), '식량 상점'),
+                                            ('무기고', U.LOCK_ARMS, 0, dict(cap=2000, funds=1), '무기고')):
+            cells, bx = shop(lock, sel, **kw)
+            check(not in_zone(bx), f'{label}: 알림 구역 침범 {in_zone(bx)[:4]}')
+            check(not clash(bx), f'{label}: 겹침 {clash(bx)[:4]}')
+            # 수정 지시서 7 DSN-58: 공통 틀(하단 바 띠 1개, 제목 아래 선 1개)을 글자·버튼보다 먼저 만든다. 하단 버튼(이전·다음·닫기) y 24와 쪽 표시는 띠(x 36~964, y 14~74) 안,
+            # 선(y 678~680) 아래의 상자는 위 끝이 672 이하(선과 6 이상), 선 위의 것(제목·제목 아이콘)은 아래 끝이 680 이상, 띠 위의 것은 아래 끝이 74 이상
+            fr = frame_of(); first_ = min(vm.overlays)
+            check([f[:5] for f in fr] == [('foot', (36, 14), (46400, 3000), 0x2C2418, 0x70), ('rule', (50, 678), (45000, 100), 0x5A4630, 0x90)] and sorted(f[5] for f in fr) == [first_, first_ + 1],
+                  f'{label}: DSN-58 틀(하단 바 띠 1개, 제목 아래 선 1개, 맨 먼저 만든다) {fr}')
+            is_foot = lambda k_, t: (k_ == 'button' and t in ('이전', '다음', '닫기')) or (k_ == 'text' and ' 쪽, 결과 ' in (t or ''))      # noqa: E731
+            foot = [(t, vm.pos[o], tuple(round(v_) for v_ in b)) for o, k_, t, b in bx if is_foot(k_, t)]
+            check('닫기' in {t for t, _, _ in foot} and len([t for t, _, _ in foot if ' 쪽, 결과 ' in t]) == 1 and all(p[1] == 24 for t, p, _ in foot if ' 쪽, 결과 ' not in t)
+                  and all(36 <= b[0] and b[1] <= 964 and 14 <= b[2] and b[3] <= 74 for _, _, b in foot), f'{label}: DSN-58 하단 버튼은 y 24, 쪽 표시와 함께 띠 안 {foot}')
+            cross = [(k_, t, tuple(round(v_) for v_ in b)) for _, k_, t, b in bx if (b[2] < 680 and b[3] > 672) or (b[2] < 74 and b[3] > 14 and not is_foot(k_, t))]
+            check(not cross, f'{label}: DSN-58 제목 아래 선(위아래 6)·하단 바 띠에 걸친 상자 {cross[:4]}')
+            off = [(k_, t, tuple(round(v_) for v_ in b)) for o, k_, t, b in bx if tight.get(o, b)[0] < 0 or tight.get(o, b)[1] > 1000 or b[2] < 0 or b[3] > 750]
+            check(not off, f'{label}: 화면 밖 {off[:4]}')
+            tx = [t for _, k_, t, _ in bx if k_ == 'text']
+            check(title in tx and not any('소지금' in t and '상점' in t for t in tx), f'{label}: 제목은 상점 이름만 {[t for t in tx if "상점" in t or "무기고" in t]}')
+            gold = [b for _, k_, t, b in bx if k_ == 'text' and t == '소지금 95724933 디나르']
+            panel = [b for _, k_, t, b in bx if b[0] >= 620 and k_ in ('text', 'button', 'image', 'combo', 'num') and t != '소지금 95724933 디나르' and b[2] < 630]      # 수정 지시서 7 DSN-58: 범위 콤보(아래 끝 638)는 머리 줄이다(앞 653, 기준 640)
+            check(len(gold) == 1 and gold[0][0] >= 620 and all(gold[0][2] >= b[3] for b in panel), f'{label}: 소지금은 오른쪽 패널 맨 위 줄 {gold}')
+            tb = [b for _, k_, t, b in bx if k_ == 'text' and t == title][0]
+            ic = [b for _, k_, _, b in bx if k_ == 'icon']
+            check(len(ic) == 1 and ic[0][1] <= tb[0] and ic[0][2] >= 660, f'{label}: 제목 왼쪽 아이콘 {ic}')
+            check(U.PER == 35 and len(cells) == slot('cells') and min(vm.pos[c][1] + 1 for c in cells) >= 190, f'{label}: 격자 아래 끝 {min(vm.pos[c][1] + 1 for c in cells)}')
+            if not lock:
+                check(len(cells) == 35 and len({vm.pos[c][1] for c in cells}) == 5 and len({vm.pos[c][0] for c in cells}) == 7 and min(vm.pos[c][1] + 1 for c in cells) < 190 + 84,
+                      f'{label}: 격자 7 x 5 = 35칸, 맨 아래 줄 {min(vm.pos[c][1] + 1 for c in cells)}')
+            lbl = [b for _, k_, t, b in bx if k_ == 'text' and t == '이름 검색']
+            box_ = [b for _, k_, _, b in bx if k_ == 'box']; fb = [b for _, k_, t, b in bx if k_ == 'button' and t == '이름 찾기']; cb = [b for _, k_, t, b in bx if k_ == 'button' and t == '검색 지우기']
+            check(len(lbl) == len(box_) == len(fb) == len(cb) == 1 and lbl[0][1] <= box_[0][0] and box_[0][1] <= fb[0][0] and fb[0][1] <= cb[0][0]
+                  and fb[0][2] == cb[0][2] and abs(box_[0][2] - fb[0][2]) <= 6, f'{label}: 검색 줄 = 이름 검색 | 입력칸 | 이름 찾기 | 검색 지우기')
+            for t_, b in ((t, b) for _, k_, t, b in bx if k_ == 'button' and t in ('이름 찾기', '검색 지우기')):      # 버튼 글자 여백 각 10 이상
+                h_ = b[3] - b[2]; m_ = (0.78 * (b[1] - b[0]) - sum(17 if ord(ch) > 127 else 12 if ch == ' ' else 10 for ch in t_) * h_ / 38) / 2
+                check(m_ >= 10, f'{label}: {t_} 여백 {m_:.1f}')
+            if sel:
+                img = [b for _, k_, _, b in bx if k_ == 'image'][0]; kind = [b for _, k_, t, b in bx if k_ == 'text' and t.startswith('종류: ')][0]
+                check(img[2] - kind[3] >= 8, f'{label}: 큰 그림과 종류 줄 사이 {img[2] - kind[3]:.1f}(DSN-17)')
+                check('강화(접두사): 큰 아이콘에 마우스를 올리면^접두사 능력치가 나옵니다.' in tx, f'{label}: 강화 안내 문장')
+                check(vm.texts.get(vm.slots[(T, U.OV['free'])]) == '소지품 빈칸 44칸', f"{label}: 빈칸 글자 {vm.texts.get(vm.slots[(T, U.OV['free'])])}")
+                check(vm.texts.get(vm.slots[(T, U.OV['after'])], '').startswith('구매 후 '), f'{label}: 구매 후 줄')
+        setslot('lock', 0); setslot('funds', 0); setslot('pay', 0); setslot('cap', 0); setslot('disc', 0); setslot('sel', 0); setslot('page', 1); draw()
+        bt = [t for k_, t in vm.overlays.values() if k_ == 'create_game_button_overlay']
+        check('이전' in bt and '다음' in bt and '이전 쪽' not in bt and '다음 쪽' not in bt, f'쪽 넘김 버튼 이름 {bt}')
+        by_ = {vm.overlays[o][1]: vm.pos[o] for o in vm.overlays if vm.overlays[o][0] == 'create_game_button_overlay' and vm.overlays[o][1] in ('이전', '다음', '닫기')}
+        check(by_ == {'이전': (110, 24), '다음': (550, 24), '닫기': (U.PANEL_X, 24)}, f'DSN-58 하단 버튼 자리(수정 지시서 7. 앞 y 42) {by_}')
+        T_ = dict(U.TEXTS)
+        check(not [k_ for k_, v_ in U.TEXTS if '인벤토리' in v_ or '빈 칸' in v_] and T_['no_space'] == '{!}소지품 빈칸이 부족합니다' and T_['free'] == '{!}소지품 빈칸 {reg9}칸', '문구에 인벤토리·빈 칸이 없다(DSN-41)')
+        check(T_['search_hint'] == '{!}이름 검색' and T_['clear'] == '{!}검색 지우기' and [T_[k_] for k_ in ('title', 'title1', 'title2')] == ['{!}전체 아이템 상점', '{!}말 상점', '{!}식량 상점'], '검색·제목 문구')
+        setslot('page', 0)
 
         print('4. 중단 조건')
         try:

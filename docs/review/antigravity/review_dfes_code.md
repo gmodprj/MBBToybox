@@ -1,3 +1,5 @@
+> 2026-12-04 주석: 이 문서의 링크는 git에 넣지 않는 `build\dfes_review\…`(리뷰 때 쓴 코드 사본과 화면 사진)를 가리킨다. 그 폴더는 정리 후보라 지우면 링크가 끊긴다. 코드는 저장소의 `tools/wbmerge/dfes_*.py`에서 본다(리뷰 뒤 리팩토링으로 파일이 나뉘어 줄 번호는 맞지 않는다).
+
 이 폴더의 파일([dfes_data.py](file:///E:/Toybox's/MBB%20Toybox/build/dfes_review/code/dfes_data.py), [dfes_scripts.py](file:///E:/Toybox's/MBB%20Toybox/build/dfes_review/code/dfes_scripts.py), [dfes_ui.py](file:///E:/Toybox's/MBB%20Toybox/build/dfes_review/code/dfes_ui.py), [dfes_patch.py](file:///E:/Toybox's/MBB%20Toybox/build/dfes_review/code/dfes_patch.py), [dfes_ranges.py](file:///E:/Toybox's/MBB%20Toybox/build/dfes_review/code/dfes_ranges.py), [test_dfes.py](file:///E:/Toybox's/MBB%20Toybox/build/dfes_review/code/test_dfes.py), 설계·결정·로그 문서)만 읽기 전용으로 검수한 결과입니다.
 
 ---

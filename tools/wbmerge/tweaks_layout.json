@@ -90,6 +90,12 @@
   "ptw_build_time_village_pct",
   "ptw_ui_build_time_village_pct",
   "ptw_stronghold_rebuild_days",
-  "ptw_ui_stronghold_rebuild_days"
+  "ptw_ui_stronghold_rebuild_days",
+  "ptw_lim",
+  "ptw_acc_prof_pct",
+  "ptw_acc_honor_pct",
+  "ptw_acc_relation_pct",
+  "ptw_acc_prosperity_pct",
+  "ptw_tick_n"
  ]
 }

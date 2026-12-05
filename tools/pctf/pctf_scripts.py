@@ -340,6 +340,9 @@ def build_scripts(o, c):
         op('troop_get_slot', L(9), D, X_FILE), op('call_script', sid['pctf_x_import'], L(9)), op('eq', reg(0), 1),
         op('display_message', q['x_auto_loaded']),
         op('try_end'),
+        # Pool 전부의 병과를 기대 병과로(직접 고른 병과가 있으면 그것, 없으면 유형). 새 게임에서는 로드 때의 pctf_restore_troop이
+        # 돌지 않아 엔진 기본 병과(궁수)가 남는다. reg0은 건드리지 않는다(로드 훅 wse_savegame_loaded가 아래 pctf_validate의 reg0을 읽는다).
+        op('try_for_range', L(2), 0, POOL), op('call_script', sid['pctf_cls_apply'], L(2)), op('try_end'),
         op('call_script', sid['pctf_validate']),
     ]
 
@@ -1140,6 +1143,7 @@ def build_scripts(o, c):
         op('store_add', L(22), L(21), F_EQUIP), *set_field(L(18), L(22), L(19), L(20)),
         op('try_end'),
         op('call_script', sid['pctf_apply_equipment'], L(12)),
+        op('call_script', sid['pctf_cls_apply'], L(12)),      # 불러온 유형의 병과로(안 하면 그 Pool 자리의 옛 병과가 '직접 고른 병과'로 기록된다)
         op('store_add', L(23), L(12), c['pool']),
     ]
     for g, (kind, idx, _, _, _, _) in enumerate(STAT_ROWS):
@@ -1211,6 +1215,8 @@ def build_scripts(o, c):
     reset.append(op('troop_set_slot', D, UI_E_DIRTY, 0))
     reset += [op('troop_set_slot', D, R_BASE + k, 0) for k in range(MAX_TREES * R_STRIDE)]
     reset += [op('troop_set_slot', D, ACTIVE_TREE, 0), op('troop_set_slot', D, UI_T_PAGE, 0)]
+    # 유형·직접 고른 병과가 0이 됐으니 Pool 전부의 병과를 다시 정한다(위의 pctf_reset_troop은 이름·장비를 편집한 병종에만 돈다).
+    reset += [op('try_for_range', L(0), 0, POOL), op('call_script', sid['pctf_cls_apply'], L(0)), op('try_end')]
     x_export, x_import, x_files = build_shared(o, c)
     q_scripts = build_equip_scripts(o, c, ench_auto)
     q_scripts.update(build_link_scripts(o, c))
