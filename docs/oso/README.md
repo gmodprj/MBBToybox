@@ -2,7 +2,7 @@
 
 Nov 29, 2026 · @claude
 
-사용자 명세 「PoP 3.9.5 Order Stronghold Overhaul v1.0」을 이 저장소 방식(컴파일 txt 생성기, 빌드 16단계)으로 구현하는 문서 묶음이다. **현재: P0~P21 완료·설치·게임 내 확인(2026-11-29). 2026-12-02 성채 내보내기/가져오기(`OSO_18`) 추가·설치·게임 확인, 같은 날 기사단 확장(`OSO_19`) 추가·설치·게임 확인(결함 2건 수정, 설치본 `od2`). 2026-12-03 재검수·치트·설정 파일(`OSO_20`, 설치본 `od8`), 같은 날 기사단 관계·기사단장 퀘스트 치트와 전체 화면 개선(`OSO_21`, 설치본 `gq6`, 새 게임 확인), 순찰대 거점 고르기(`OSO_22`, 설치본 `pk2`, 게임 확인), 순찰대 10개와 순찰대·군대 프리셋(`OSO_23`, 설치본 `ps3`, 게임 확인). 2026-12-04 최종 검수의 수정 지시서 1·3·4·5를 반영한 최종 빌드는 `build\fin5`다. 괄호 안 설치본 이름은 그때의 것이고 지금 설치본은 `HANDOFF.md` 1절이 기준이다. 남은 일은 `OSO_16_NEXT.md`.**
+사용자 명세 「PoP 3.9.5 Order Stronghold Overhaul v1.0」을 이 저장소 방식(컴파일 txt 생성기, 빌드 16단계)으로 구현하는 문서 묶음이다. **현재: P0~P21 완료·설치·게임 내 확인(2026-11-29). 2026-12-02 성채 내보내기/가져오기(`OSO_18`) 추가·설치·게임 확인, 같은 날 기사단 확장(`OSO_19`) 추가·설치·게임 확인(결함 2건 수정, 설치본 `od2`). 2026-12-03 재검수·치트·설정 파일(`OSO_20`, 설치본 `od8`), 같은 날 기사단 관계·기사단장 퀘스트 치트와 전체 화면 개선(`OSO_21`, 설치본 `gq6`, 새 게임 확인), 순찰대 거점 고르기(`OSO_22`, 설치본 `pk2`, 게임 확인), 순찰대 10개와 순찰대·군대 프리셋(`OSO_23`, 설치본 `ps3`, 게임 확인). 2026-12-04 최종 검수의 수정 지시서 1~7을 반영한 최종 빌드는 `build\fin6a`다(2026-12-05). 괄호 안 설치본 이름은 그때의 것이고 지금 설치본은 `HANDOFF.md` 1절이 기준이다. 남은 일은 `OSO_16_NEXT.md`.**
 
 ## 1. 읽는 순서
 
@@ -53,7 +53,7 @@ Nov 29, 2026 · @claude
 | `tools/wbmerge/oso_patch.py` | 빌드 16단계 생성기(`build_complete.ps1`, `-NoOso`로 생략) |
 | `tools/wbmerge/oso.json` | 밸런스 기본값(`OSO_01` 15절, A18·A33). 게임 안 설정의 기본값이기도 함(`OSO_14`) |
 | `tools/wbmerge/oso_layout.json` | 변수 배치 고정(base 2000, 세이브 호환. 끝에만 더함) |
-| `tools/wbmerge/test_oso.py` | 단위 시험(항등·validate·해석기·오류 경우). 입력은 15단계 출력(`chain.py`가 만드는 `base15`)이고, 인자를 주지 않으면 `build\fin5\base15`를 쓴다. 다른 빌드를 볼 때는 `py -I -X utf8 tools/wbmerge/test_oso.py <체인 출력>\base15`처럼 폴더를 적는다 |
+| `tools/wbmerge/test_oso.py` | 단위 시험(항등·validate·해석기·오류 경우). 입력은 15단계 출력(`chain.py`가 만드는 `base15`)이고, 인자를 주지 않으면 `build\fin6a\base15`를 쓴다. 다른 빌드를 볼 때는 `py -I -X utf8 tools/wbmerge/test_oso.py <체인 출력>\base15`처럼 폴더를 적는다 |
 | `tools/wbmerge/oso_const.py`·`oso_ui.py`·`oso_scripts.py`·`oso_screens.py` | 나눈 생성기(2026-12-01). 조립은 `oso_patch.py` |
 | `tools/wbmerge/oso_eximp.py` | 성채 내보내기·가져오기(`OSO_18`). 시험 `test_oso_eximp.py` |
 | `tools/wbmerge/oso_orders.py` | 기사단 확장: 다른 기사단, 귀족 신병, 개인 기사단 지부, 전투력 강화(`OSO_19`). 시험 `test_oso_orders.py` |
