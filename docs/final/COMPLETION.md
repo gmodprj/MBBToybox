@@ -2,17 +2,17 @@
 
 Dec 05, 2026 · @claude
 
-PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~05에 마지막으로 검수하고 수정·재확인·설치·게임 확인·문서 정리까지 끝낸 결과다. 코드 지적 82건 가운데 78건을 고쳤고(남김 3, 기각 1), 문서 지적 112건을 반영했으며, 화면 지적은 세 차례 검수로 수정 항목 65개(DSN-01~65)를 고쳤다. 최종 빌드 `build\fin6a`가 전체 시험 54건을 통과했고 게임에 설치돼 있다.
+PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~05에 마지막으로 검수하고 수정·재확인·설치·게임 확인·문서 정리까지 끝낸 결과다. 코드 지적 82건 가운데 78건을 고쳤고(남김 3, 기각 1), 문서 지적 112건을 반영했으며, 화면 지적은 세 차례 검수와 마지막 수정으로 수정 항목 67개(DSN-01~67)를 고쳤다. 최종 빌드 `build\fin7`이 전체 시험 54건을 통과했고 게임에 설치돼 있다.
 
 ## 1. 결과
 
 | 항목 | 내용 |
 | --- | --- |
-| 판정 | 통과. 검수 단위 9개와 화면 검수, 수정 지시서 일곱 벌이 모두 통과했다. 마지막 화면 확인에서 나온 작은 어긋남 2건은 고치지 않고 사용자 결정으로 남겼다(9절 4번) |
-| 설치본 | `build\fin6a\module`(게임 모듈 폴더와 해시 차이 0). 검수 전 설치본 `build\ps3`에서 14개 파일이 바뀌었다 |
+| 판정 | 통과. 검수 단위 9개와 화면 검수, 수정 지시서 여덟 벌이 모두 통과했다. 마지막 화면 확인에서 나온 작은 어긋남 2건은 사용자 결정("네, 고쳐 주세요")에 따라 지시서 8로 고쳤다 |
+| 설치본 | `build\fin7\module`(게임 모듈 폴더와 해시 차이 0). 검수 전 설치본 `build\ps3`에서 14개 파일이 바뀌었다 |
 | 세이브 | 기존 세이브 그대로 쓸 수 있다(기존 레코드의 순서·번호 유지, 새 전역 변수 6개는 채움 칸). 세이브 파일은 건드리지 않았다 |
 | 문서 | 검수 문서 `docs/final/`, 기능 정의 `docs/FEATURES.md`, 루트 `README.md`, 새로 쓴 `HANDOFF.md`(옛 인계 기록은 `docs/archive/HANDOFF_2026-12-03.md`) |
-| git | `docs/final-audit` → `develop` → `main` 병합, 작업 브랜치 삭제. 원격이 없어 푸시·PR은 없다 |
+| git | `docs/final-audit` → `develop` → `main` 병합(1차), 수정 8은 `docs/final-audit-2` → `develop` → `main`. 작업 브랜치 삭제. 원격이 없어 푸시·PR은 없다 |
 
 ## 2. 기준점
 
@@ -21,7 +21,7 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 | 게임 | Mount & Blade: Warband 1.174 (Steam), 실행은 WSE2 x64 |
 | 모듈 | Prophesy of Pendor 3.9.5 기반 통합 모듈 `Prophesy of Pendor Complete` |
 | 검수 시작 설치본 | `build\ps3`(2026-12-03) |
-| 최종 빌드 | `build\fin6a`(2026-12-05). 병종 3,242, 아이템 2,835, 전역 변수 2,716, 빠른 문자열 6,826, 스크립트 1,328, 화면 133, 메뉴 398 |
+| 최종 빌드 | `build\fin7`(2026-12-05). 병종 3,242, 아이템 2,835, 전역 변수 2,716, 빠른 문자열 6,826, 스크립트 1,328, 화면 133, 메뉴 398 |
 | 시험 세이브 | `p23`(`sg04.sav`). 불러오기만 하고 저장하지 않음 |
 | 기준일 | 2026-12-05 |
 
@@ -34,7 +34,7 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 | 3 | PCTF부터 모든 작업의 마지막 검수 | 검수 단위 9개(4절) |
 | 4 | 작업마다 계획·작업·진행·결과 문서 | 단위 폴더 11개에 `1_PLAN`·`2_WORK`·`3_PROGRESS`·`4_RESULT` |
 | 5 | 검토·문서·검수는 이 세션, 수정은 하위 세션 | 수정은 모두 하위 작업자가 했다. **하위 세션 시작 도구가 거부되어 하위 에이전트로 진행했다**(범위 고정 문구와 절대경로 규칙을 넣고, 병합은 이 세션이 재확인 뒤에 함) |
-| 6 | 결과를 받아 재확인, 미통과면 원인 기록 뒤 재수정 | 지시서 일곱 벌 재확인. 되돌린 12건의 원인은 `11_fix/3_PROGRESS.md` 4절 |
+| 6 | 결과를 받아 재확인, 미통과면 원인 기록 뒤 재수정 | 지시서 여덟 벌 재확인. 되돌린 12건의 원인은 `11_fix/3_PROGRESS.md` 4절 |
 | 7 | 모든 화면을 Antigravity CLI(가장 높은 사양)와 디자인 검수 | `agy` 1.5.23, 모델 `gemini-4-neon-xhigh`로 세 차례(5절) |
 | 8 | 완료 문서, 기능 정의 문서, README 등 최종 문서 | 이 문서, `docs/FEATURES.md`, 루트 `README.md`, `HANDOFF.md` |
 | 9 | 작업 문서 정리 → 인계 문서 정리 → develop → main → 브랜치 정리 | 12절 |
@@ -62,7 +62,8 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 | --- | --- | --- |
 | 처음(2026-12-04) | `build\ps3` 화면 97장, 묶음 셋 | 지적 201건: 확정 185, 기각 16. 수정 항목 DSN-01~41 |
 | 재검수(2026-12-05) | `build\fin5` 화면 125장 | 앞 지적 185건: 고쳐짐 168, 일부 12, 안 고쳐짐 1, 확인 불가 4. 새 지적 47건: 인용 43, 기각 4. 수정 항목 DSN-42~63(뒤에 64·65 추가) |
-| 수정 7 뒤(2026-12-05) | `build\fin6a`에서 바뀐 화면 32장 | 게임에서 항목별로 직접 확인해 모두 통과. Antigravity에 한 번 보인 결과: 항목 19묶음 가운데 고쳐짐 17, 일부 2(캡처에 없는 `잠김` 칸, 091 소제목은 측정으로 기각), 새 지적 3건(기각 1, 작은 어긋남 2건 인용 → 9절 4번) |
+| 수정 7 뒤(2026-12-05) | `build\fin6a`에서 바뀐 화면 32장 | 게임에서 항목별로 직접 확인해 모두 통과. Antigravity에 한 번 보인 결과: 항목 19묶음 가운데 고쳐짐 17, 일부 2(캡처에 없는 `잠김` 칸, 091 소제목은 측정으로 기각), 새 지적 3건(기각 1, 작은 어긋남 2건 인용 → 수정 8) |
+| 수정 8 뒤(2026-12-05) | `build\fin7`의 두 화면(기사단 순찰대, PCTF 장비 편집) | DSN-66·67을 게임에서 직접 확인해 통과. Antigravity는 다시 돌리지 않았다 |
 
 판정은 Antigravity의 보고를 그대로 받지 않고 이 세션이 캡처와 코드로 다시 확인해 내렸다. 화면 규칙은 `10_design/RULES.md`, 결과 요약은 `10_design/4_RESULT.md`다.
 
@@ -77,19 +78,21 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 | 2 | 문서 정정 99건 | `ba0d904` |
 | 6 | 재확인 뒤에 남은 5건 | `13efef4` |
 | 7 | 재검수의 새 지적 22항목 + 추가 작업 | `33756ac`, `a918f9f` |
+| 8 | 마지막 화면 확인의 두 건(DSN-66·67) + 시험 기본 입력 | `90fd295`, `3a70a96` |
 
 재확인마다 커밋 범위, diff, 빌드 비교(바뀐 파일과 레코드 수), 전체 시험, 인접 저장소(`E:\Toybox's\MB2B Toybox`)를 직접 봤다. 범위 위반이나 세이브 호환 위반으로 받지 않은 결과는 없다. 자세한 것은 `11_fix/4_RESULT.md`.
 
 ## 7. 설치, 시험, 게임 확인
 
-설치(두 번 모두 사용자 확인 뒤, 게임이 꺼진 상태).
+설치(세 번 모두 사용자 확인 뒤, 게임이 꺼진 상태).
 
 | 때 | 빌드 | 바뀐 파일 | 백업 |
 | --- | --- | --- | --- |
 | 2026-12-05 04:38 | `build\fin5` | 14개: `conversation`·`menus`·`presentations`·`quick_strings`·`scripts`·`simple_triggers`·`troops`·`variables`.txt, `languages\en`·`ko`의 `dialogs.csv`·`game_menus.csv`·`quick_strings.csv` | `backup\final_2026-12-05\module` |
 | 2026-12-05 | `build\fin6a` | 2개: `presentations.txt`, `quick_strings.txt` | `backup\final_2026-12-05_2\module` |
+| 2026-12-05 10:12 | `build\fin7` | 1개: `presentations.txt` | `backup\final_2026-12-05_3\module` |
 
-복구: 백업 폴더의 파일을 게임 모듈 폴더(`E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete`)에 되돌려 복사한다. 검수 전(`build\ps3`)으로 가려면 앞 폴더의 14개, 수정 7 전(`build\fin5`)으로 가려면 뒤 폴더의 2개다. 각 폴더의 `manifest.json`에 파일별 해시가 있다. `module.ini`와 `Resource\`는 바꾸지 않았다.
+복구: 백업 폴더의 파일을 게임 모듈 폴더(`E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete`)에 되돌려 복사한다. 검수 전(`build\ps3`)으로 가려면 첫 폴더의 14개, 수정 7 전(`build\fin5`)으로 가려면 둘째 폴더의 2개, 수정 8 전(`build\fin6a`)으로 가려면 셋째 폴더의 1개다. 각 폴더의 `manifest.json`에 파일별 해시가 있다. `module.ini`와 `Resource\`는 바꾸지 않았다.
 
 자동 업데이트: 설치 대상은 직접 만든 모듈 폴더 `Modules\Prophesy of Pendor Complete`이고 Workshop 원본(`workshop\content\48700`)은 건드리지 않았다. Steam의 게임 파일 무결성 검사는 본체의 일부 파일을 원래대로 되돌릴 수 있다(`games/mount-blade-warband.md` 알려진 문제).
 
@@ -97,16 +100,17 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 
 | 시험 | 결과 |
 | --- | --- |
-| 전체 묶음(`runall.sh`, `build\fin6a`) | 54건 통과. 53건은 묶음 실행에서 통과했고, 아이콘 시험 1건은 시험의 기대값 한 줄을 고친 뒤 다시 돌려 통과했다 |
+| 전체 묶음(`runall.sh`, `build\fin7`) | 54건 통과(한 번의 묶음 실행에서 실패 0건). 앞 빌드 `build\fin6a`에서도 54건 통과(아이콘 시험 1건은 시험의 기대값 한 줄을 고친 뒤 다시 돌림) |
 | 빌드 도구(`test_build_tools.py`) | 통과 |
-| pandol 이식(`test_port_features.py`) | 작업자가 `build\fin6`에서 통과. `build\fin6a`로는 다시 돌리지 않았다(8절) |
+| pandol 이식(`test_port_features.py`) | 작업자가 `build\fin6`에서 통과. `build\fin6a`와 `build\fin7`로는 다시 돌리지 않았다(8절) |
 
-게임 확인(두 번, `p23`을 불러와 저장하지 않음).
+게임 확인(세 번, `p23`을 불러와 저장하지 않음).
 
 | 때 | 빌드 | 본 것 | 결과 |
 | --- | --- | --- | --- |
 | 2026-12-05 | `build\fin5` | 화면 002~100과 코드 수정의 동작(`11_fix/3_PROGRESS.md` 3-7절) | 붉은 오류 줄 없음. 세이브 해시 동일. WSE 문서 폴더는 `osoconfig.json`만 달라짐(수치 설정 화면을 열어 키 4개가 기본값으로 더해져 152 → 156키. 있던 값은 그대로) |
 | 2026-12-05 | `build\fin6a` | 수정 7의 화면(DSN-42~64)과 앞에서 못 찍은 021·036(3-9절) | 모두 지시서대로 보임. 붉은 오류 줄 없음. 세이브 3개와 WSE 43개의 해시가 전후 동일 |
+| 2026-12-05 | `build\fin7` | 수정 8의 두 화면: 기사단 순찰대(임무 다섯 가지), PCTF 장비 편집의 하단 바(`11_fix/3_PROGRESS.md` 3-11절) | 둘 다 지시서대로 보임. 붉은 오류 줄 없음. 세이브 3개와 WSE 43개의 해시가 전후 동일 |
 
 화면을 보려고 게임 안에서 한 조작(용병 해산, 공사 시작과 취소, 순찰대 임무 변경, 군대 편성 등)은 저장하지 않아 세이브에 남지 않았다.
 
@@ -127,11 +131,11 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 
 시험과 빌드.
 
-- pandol 이식 시험은 `build\fin6a`로 다시 돌리지 않았다. `build\fin6` → `build\fin6a`의 차이는 이 시험이 보는 10단계와 무관한 화면 쪽이다.
+- pandol 이식 시험은 `build\fin6a`와 `build\fin7`로 다시 돌리지 않았다. `build\fin6` → `build\fin6a` → `build\fin7`의 차이는 이 시험이 보는 10단계와 무관한 화면 쪽이다(화면 다섯 개).
 - 묶음 밖 시험 4건(`test_identity`·`test_semantic`·`test_port_items`·`test_port_resources`)은 1~8단계 입력이 있어야 돌아 돌리지 않았다.
 - 전체 빌드(1~18단계, `build_complete.ps1`)는 다시 돌리지 않았다(8b~18단계 체인만).
 - 시험이 보지 않는 곳 세 가지는 `docs/FEATURES.md` 14절에 있다: DFES 변이 810개 가운데 못 잡는 29개, 프리셋 순찰대의 `oso_ps_opfill`, 치트 `oso_ch_rank`·`oso_ch_state` 일부.
-- 자동 캡처(`build\final\auto6`)에는 다른 창이 겹쳐 찍혀 쓰지 않았다. `build\fin6a`의 화면 기록은 확인할 때 받은 스크린샷 32장(`build\final\agy3\screens`)이다.
+- 자동 캡처(`build\final\auto6`)에는 다른 창이 겹쳐 찍혀 쓰지 않았다. `build\fin6a`의 화면 기록은 확인할 때 받은 스크린샷 32장(`build\final\agy3\screens`)이다. `build\fin7`의 두 화면은 `build\final\fin7_screens`(5장)에 있다.
 
 ## 9. 사용자 결정이 필요한 것
 
@@ -140,7 +144,8 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 | 1 | OSO 가져오기와 개인 기사단 지부(OSX-D02) | 내보낸 파일의 시설 등급을 가져오면 개인 기사단 지부가 명예·보석 조건 없이 그 등급이 된다. 지금은 `docs/FEATURES.md`의 알려진 제한으로만 적었다. 막을지 둘지 정해야 한다 |
 | 2 | 정리 후보 삭제 | 아래 목록. 삭제는 사용자 확인 뒤에만 한다 |
 | 3 | `osoconfig.json`의 사용자 값(DOC-D22) | 옛 인계 문서의 "사용자가 바꾼 값 16개"를 지금 파일(156키)과 다시 대조하지 않았다 |
-| 4 | 마지막 화면 확인에서 나온 작은 어긋남 2건 | (가) 기사단 순찰대에서 임무가 세력 추적일 때 `바꾸기` 버튼의 아래 테두리가 가로 구분선을 약 3픽셀 가린다. (나) PCTF 장비 편집 하단 바에서 `취소`의 X 아이콘이 `적용`과 `취소`의 한가운데에 있다. 둘 다 수정 7이 만든 것이고 겹침·잘림은 없다. 고치려면 생성기 수정, 빌드, 전체 시험, 설치, 게임 확인이 한 번 더 필요해 이 검수에서는 고치지 않고 `docs/FEATURES.md` 13절에 적었다(`10_design/3_PROGRESS.md` 9-2절) |
+
+마지막 화면 확인에서 나온 작은 어긋남 2건(기사단 순찰대의 구분선, PCTF 장비 편집 하단 바의 X 아이콘)은 처음에 이 표의 4번이었다. 사용자가 고치기로 정해 수정 8에서 고쳤다(5절·6절).
 
 정리 후보(검수에서는 읽기만 하고 지우지 않았다).
 
@@ -151,7 +156,7 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 | BLD-X05, OSX-X03, OSX-X04 | OSO_19~23 작업 폴더: `od1`~`od8`, `od1_probe`, `od1_tests`, `od_impl`, `od_logs`, `od_review`, `gq1`~`gq6`, `gq*_runall`, `gq_fix`, `gq_impl`, `gq_review`, `pk1`, `pk2`, `pk2_runall`, `pk_impl`, `ps1`, `ps_base`, `ch_lay`, `rw_impl`, `rw_review`, `ei1`, 파일 `build\omcs_s5.py` | Antigravity 격리 사본의 리뷰는 `docs/review/antigravity/`에 남아 있다 |
 | PF-X07, PTW-X06, UIS-X03 | 옛 빌드: `ptw42_tweaks`·`ptw42_base_txt`·`ptw42_txt`·`ptwfief_full2`·`uis_build`·`qualis_build`·`uisst_txt`·`uisst_base_txt`·`p16_base_txt`·`qst_full`·`qst_full2` | `pctf_build`·`features_build`·`tweaks_build`·`qst_pre15`는 시험 네 개의 기본 입력이라 남긴다 |
 | OMCS-X01, DFES-X03 | `build\omcs_p22a`~`omcs_p25b` 등 단계별 빌드, `build\omcs_p*_result.json`, `omcsprobe*.json`, `build\dfes_test.log`·`dfes_test2.log` | |
-| 이번 검수의 산출물 | 중간 빌드 `build\fin0`·`fin0_s4`·`fin1`·`fin2`·`fin2b`·`fin3`·`fin3b`·`fin4`·`fin4b`~`fin4d`·`fin6`·`finv1`~`finv5pre`, `build\final`의 캡처·스크립트 | `fin5`·`fin6a`·`ps3`·`ps2\res`·`txt`는 남긴다(`HANDOFF.md` 5절) |
+| 이번 검수의 산출물 | 중간 빌드 `build\fin0`·`fin0_s4`·`fin1`·`fin2`·`fin2b`·`fin3`·`fin3b`·`fin4`·`fin4b`~`fin4d`·`fin6`·`finv1`~`finv5pre`, `build\final`의 캡처·스크립트 | `fin5`·`fin6a`·`fin7`·`ps3`·`ps2\res`·`txt`는 남긴다(`HANDOFF.md` 5절) |
 | BLD-X06 | 게임 모듈 폴더의 `.omc\state`(파일 4개)와 `languages\en\ui.csv.bak` | 게임 폴더라 사용자 확인이 필요하다 |
 | BLD-X07 | WSE 문서 폴더의 시험 잔재: `dfesprobe1`~`6.json`, `dfesq1`~`9.json`, `omcsprobe.json`·`omcsprobe2`~`13.json`, `omcsp34a.json`·`omcsp34b.json`, `pctfproto.wsedict`, `pctfshared1.json`·`pctfshared2.json`과 `pctfindex.json`의 해당 항목 | 문서 폴더는 에이전트가 쓰지 못해 탐색기로 지워야 한다. `ososet0.json`·`osoexport1.json`·`osopreset.json`의 시험 프리셋은 사용자 것인지 먼저 확인한다 |
 | BLD-X08 | WSE2 문서 루트의 `oso_wprobe` 폴더(`module_config.ini`와 빈 `Savegames`) | 문서 폴더 |
@@ -181,19 +186,19 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 2026-12-04~0
 | `docs/final/README.md` | 검수의 계획과 진행 상태 |
 | `docs/final/01_pctf`~`09_build_docs` | 단위별 계획·작업·진행·결과 |
 | `docs/final/10_design` | 화면 검수: 규칙, 캡처 목록, Antigravity 보고서 원문(`agy/`), 판정, 결과 |
-| `docs/final/11_fix` | 수정 지시서·보고서 일곱 벌, 게임 확인 목록, 재확인 기록, 결과 |
+| `docs/final/11_fix` | 수정 지시서·보고서 여덟 벌, 게임 확인 목록, 재확인 기록, 결과 |
 | `docs/FEATURES.md` | 자체 모드의 기능 정의, 알려진 제한, 확인 상태 |
 | `README.md`(루트) | 저장소 소개와 문서 안내 |
 | `HANDOFF.md` | 지금 상태 기준으로 새로 쓴 인계 문서 |
 | `docs/archive/HANDOFF_2026-12-03.md` | 2026-12-03까지의 인계 기록(그때 값 그대로) |
 | `games/mount-blade-warband.md` | 게임별 사실(설치본, 경로, 알려진 문제) |
 
-git: 작업 브랜치 `docs/final-audit`에 수정 브랜치 `fix/final-audit-1`~`8`을 `--no-ff`로 모으고, `docs/final-audit` → `develop` → `main` 순서로 `--no-ff` 병합한 뒤 작업 브랜치를 지웠다. 원격이 없어 푸시와 PR은 없다.
+git: 작업 브랜치 `docs/final-audit`에 수정 브랜치 `fix/final-audit-1`~`8`을 `--no-ff`로 모으고, `docs/final-audit` → `develop` → `main` 순서로 `--no-ff` 병합한 뒤 작업 브랜치를 지웠다. 수정 8은 `docs/final-audit-2`에 `fix/final-audit-9`·`10`을 모아 같은 순서로 병합하고 브랜치를 지웠다. 원격이 없어 푸시와 PR은 없다.
 
 ## 출처
 
 - 검수 문서: 이 폴더의 `README.md`, 단위별 `4_RESULT.md`, `10_design/4_RESULT.md`, `11_fix/4_RESULT.md`
-- 시험 기록: `build\fin6a\logs\summary.txt`(git 제외)
-- 설치 백업: `backup\final_2026-12-05\manifest.json`, `backup\final_2026-12-05_2\manifest.json`(git 제외)
-- 게임 전후 해시: `build\final\fin5_*_hash.txt`, `build\final\fin6a_*_hash.txt`(git 제외)
+- 시험 기록: `build\fin7\logs\summary.txt`, 앞 빌드 `build\fin6a\logs\summary.txt`(git 제외)
+- 설치 백업: `backup\final_2026-12-05\manifest.json`, `backup\final_2026-12-05_2\manifest.json`, `backup\final_2026-12-05_3\manifest.json`(git 제외)
+- 게임 전후 해시: `build\final\fin5_*_hash.txt`, `build\final\fin6a_*_hash.txt`, `build\final\fin7_*_hash.txt`(git 제외)
 - 기준 버전: [Prophesy of Pendor 3.9.5 (Steam Workshop 875202420)](https://steamcommunity.com/sharedfiles/filedetails/?id=875202420), [WSE2](https://wse2.org/)

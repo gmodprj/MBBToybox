@@ -2,7 +2,7 @@
 
 Dec 05, 2026 · @claude
 
-수정 지시서를 하위 작업자에게 넘기고 이 세션이 다시 확인한 기록이다. 기준 빌드 `build\ps3`, 최종 빌드 `build\fin6a`(앞 설치본 `build\fin5`), 기준일 2026-12-05. 지시서 1(코드 결함 44건), 지시서 5(남긴 코드 지적 36건), 지시서 4(PCTF·상점·보석 주머니·pandol 기능·Pendor Tweaks·DFES 화면 16건), 지시서 3(OSO·OMCS 화면 39건 + 추가 작업 6건), 지시서 2(문서 정정 99건), 지시서 6(재확인 뒤에 남은 다섯 건), 지시서 7(재검수의 새 지적 24항목)이 모두 재확인을 통과해 `docs/final-audit`에 병합됐고, 최종 빌드 `build\fin6a`를 설치해 게임에서 확인했다(3-9절).
+수정 지시서를 하위 작업자에게 넘기고 이 세션이 다시 확인한 기록이다. 기준 빌드 `build\ps3`, 최종 빌드 `build\fin7`(앞 설치본 `build\fin6a`, 그 앞 `build\fin5`), 기준일 2026-12-05. 지시서 1(코드 결함 44건), 지시서 5(남긴 코드 지적 36건), 지시서 4(PCTF·상점·보석 주머니·pandol 기능·Pendor Tweaks·DFES 화면 16건), 지시서 3(OSO·OMCS 화면 39건 + 추가 작업 6건), 지시서 2(문서 정정 99건), 지시서 6(재확인 뒤에 남은 다섯 건), 지시서 7(재검수의 새 지적 24항목)이 모두 재확인을 통과해 `docs/final-audit`에 병합됐고, 최종 빌드 `build\fin6a`를 설치해 게임에서 확인했다(3-9절). 1차 마무리(`main` 병합) 뒤 사용자 결정으로 지시서 8(마지막 화면 확인의 두 건, DSN-66·67)을 더했고, 재확인을 통과해 `docs/final-audit-2`에 병합한 뒤 `build\fin7`을 설치해 게임에서 확인했다(3-10절·3-11절).
 
 ## 1. 시간순 기록
 
@@ -24,6 +24,10 @@ Dec 05, 2026 · @claude
 | 2026-12-05 | `FIX_ORDER_7.md` 위임, 결과 수령(`FIX_REPORT_7.md`, 수정 20 + `NEEDS_CONTEXT` 2). 두 건의 방법을 정하고 보고서가 알린 두 가지(DSN-64·65)를 더해 같은 작업자에게 추가 작업(Task 7-A)으로 되돌림. 전체 시험에서 아이콘 시험 1건이 실패해 기대값 한 줄을 Task 7-B로 되돌림. 다시 확인해 통과(3-8절), `docs/final-audit`에 `--no-ff` 병합(`33756ac`) |
 | 2026-12-05 | 사용자 확인("시험 통과 시 설치·게임 확인") 뒤 `build\fin6a`의 2개 파일을 게임 모듈 폴더에 설치(백업 `backup\final_2026-12-05_2`) |
 | 2026-12-05 | 게임에서 `p23`을 불러와 수정 7의 화면을 확인하고 저장 없이 종료(3-9절). 바뀐 화면 32장을 Antigravity에 한 번 보임(`../10_design/3_PROGRESS.md` 9절) |
+| 2026-12-05 | 1차 마무리: 최종 문서, `docs/final-audit` → `develop`(`a1e98c1`) → `main`(`9cfd00b`) 병합, 작업 브랜치 삭제. 마지막 화면 확인의 작은 어긋남 2건은 사용자 결정으로 남김 |
+| 2026-12-05 | 사용자 결정("네, 고쳐 주세요"). `docs/final-audit-2`를 만들어 `FIX_ORDER_8.md`(DSN-66·67)를 쓰고 위임, 결과 수령(`FIX_REPORT_8.md`, 수정 2). `build\fin7`을 만들어 재확인 통과(3-10절), `docs/final-audit-2`에 `--no-ff` 병합(`90fd295`) |
+| 2026-12-05 | 추가 작업 Task 8-C(시험 기본 입력을 `build\fin7`로) 위임, 재확인 통과, 병합(`3a70a96`) |
+| 2026-12-05 | `build\fin7`의 1개 파일을 게임 모듈 폴더에 설치(백업 `backup\final_2026-12-05_3`). 게임에서 `p23`을 불러와 두 화면을 확인하고 저장 없이 종료(3-11절) |
 
 ## 2. 재판정 (2026-12-04 사용자 지시)
 
@@ -366,6 +370,51 @@ Dec 05, 2026 · @claude
 
 판정: 통과. 수정 7의 22 + 2항목이 게임 화면에서 지시서대로 보인다.
 
+### 3-10. FIX_ORDER_8 (마지막 화면 확인의 두 건)
+
+1차 마무리(`main` `9cfd00b`) 뒤 사용자 결정("네, 고쳐 주세요")으로 더한 지시서다. 본 작업은 브랜치 `fix/final-audit-9`(`docs/final-audit-2`의 `4d715e0`에서 분기, 커밋 3개, 끝 `c8207c3`), 추가 작업 Task 8-C는 `fix/final-audit-10`(`2c091f0`에서 분기, 커밋 2개, 끝 `ef03bfd`)이다.
+
+| 확인 | 방법 | 결과 |
+| --- | --- | --- |
+| 커밋 범위 | `git log docs/final-audit-2..fix/final-audit-9`, `..fix/final-audit-10`, `git diff --stat` | 통과. 본 작업이 바꾼 것은 생성기 3개(`tools/wbmerge/oso_screens.py`, `tools/pctf/pctf_const.py`, `tools/pctf/pctf_screens.py`), 시험 2개(`tools/wbmerge/test_oso.py`, `tools/pctf/test_core.py`), `FIX_REPORT_8.md`. Task 8-C가 바꾼 것은 시험 13개와 보고서 |
+| diff 검토 | 커밋별 diff를 읽음 | 통과. DSN-66은 `p11_presentation`의 구분선 한 줄을 임무가 세력 추적일 때만 폭 716(x 70~786)으로, 그 밖에는 860으로 그린다. DSN-67은 `EQ_BTN`의 `x_apply` 가운데 x를 727 → 719로, 저장 아이콘 x를 636 → 628로 옮겼다. 오버레이의 개수와 만드는 순서는 그대로다. Task 8-C는 `fin6a` → `fin7` 18줄뿐이고 다른 글자는 바뀌지 않았다 |
+| 고치기 전 실패 | `FIX_REPORT_8.md` 1절 | 작업자가 시험을 먼저 더해 고치기 전 생성기에서 실패를 확인했다: DSN-66 `어긋난 임무 1개`(임무 1의 구분선 70~930과 `바꾸기` 800~930), DSN-67 `'x_cancel', 8.0, 5.6` |
+| 세이브 호환 | `build\fin7\module`과 `build\fin6a\module`을 직접 비교 | 통과. 다른 파일은 `presentations.txt` 하나(2,722,623 → 2,722,965바이트). 화면 133개의 이름 순서가 같고 내용이 바뀐 레코드는 `prsnt_oso_orderpatrol`·`prsnt_pctf_equip` 둘이다. 변수 2,716, 스크립트 1,328, 메뉴 398, 병종 3,242, 아이템 2,835, 문자열 5,134로 같고 `quick_strings.txt`는 바이트가 같다 |
+| 전체 시험 | `bash tools/wbmerge/runall.sh build/fin7/logs build/fin7` (09:47~10:09, 한 벌만) | 54건, 실패 0건 |
+| 그 밖의 시험 | 직접 실행 | `test_build_tools.py` 통과. Task 8-C 뒤 인자 없이 `test_ui_icons.py`·`test_latefix.py`·`test_oso_pick.py`를 돌려 통과(기본 입력 `build\fin7`) |
+| pandol 이식 시험 | 돌리지 않음 | `fin6a` → `fin7`에서 바뀐 것은 위의 두 화면뿐이고 이 시험이 보는 10단계와 무관하다 |
+| 인접 저장소 | `git -C "E:/Toybox's/MB2B Toybox" log -1`, `branch` | 통과. HEAD `d41941a`, 브랜치 4개로 위임 전과 같다 |
+| 설치 | `tools\install_plan.ps1` → `tools\install_apply.ps1 -Build build\fin7 -Backup backup\final_2026-12-05_3` (10:12) | 바뀐 파일 1개(`presentations.txt`), 새 파일 없음. 백업·복사 뒤 해시 확인 통과, 다시 돌린 설치 계획의 차이 0. 게임 본체는 꺼져 있었고 런처 창 하나만 떠 있었다. 복구는 `backup\final_2026-12-05_3\module\presentations.txt`를 게임 모듈 폴더에 되돌려 복사 |
+
+판정: 통과(코드·시험). 되돌린 것은 없다. `docs/final-audit-2`에 `--no-ff`로 병합했다(본 작업 `90fd295`, Task 8-C `3a70a96`). 게임 화면 확인은 3-11절.
+
+작업자가 지시서와 다르게 한 것 가운데 받아들인 것: `pctf_const.py`의 주석을 바꾼 줄 아래(65줄)에 둠, DSN-67의 겹침과 `x_default` 상자는 이미 있던 단정에 맡김, DSN-66의 시험은 임무 1에서 구분선의 오른쪽 끝만 봄.
+
+검수 세션의 실수 한 가지: 병합 명령 뒤에 표준 입력을 읽는 빈 `py` 호출을 잘못 붙여 대화형 Python이 떴고 명령이 2분 뒤 시간 초과로 넘어갔다. 병합은 그 앞에서 끝나 있었다. 남은 프로세스를 멈춘 뒤 지시서에 Task 8-C를 더하는 일은 파일로 쓴 스크립트로 다시 했다.
+
+### 3-11. 수정 8의 게임 화면 확인 (`build\fin7`)
+
+2026-12-05 10:13~10:18, 시험 세이브 `p23`만 불러옴, 저장하지 않음. Antigravity는 다시 돌리지 않았다(`../10_design/3_PROGRESS.md` 9절에서 정한 대로).
+
+| 항목 | 화면 | 본 것 | 결과 |
+| --- | --- | --- | --- |
+| DSN-67 | 070 장비 편집(불사조 보병 신병) | 하단 바에서 저장 아이콘은 `적용`, X 아이콘은 `취소` 쪽에 붙어 보인다. 캡처(1456 x 819)를 키워 잰 틈은 `다음`과 저장 아이콘 약 34픽셀, 저장 아이콘과 `적용` 약 14, `적용`과 X 아이콘 약 28, X 아이콘과 `취소` 약 17이다. 겹침·잘림 없음. `취소`로 닫음 | 통과 |
+| DSN-66 | 022b 기사단 순찰대(순찰대 2, 임무 세력 추적) | 가로 구분선이 `바꾸기` 버튼의 왼쪽 끝보다 약 27픽셀 앞에서 끝나 버튼 테두리에 닿지 않는다. `추적 세력: (고르지 않음)` 줄과 `원정`·`고르기`·`바꾸기`의 틈은 수정 7 때와 같다 | 통과 |
+| DSN-66 | 같은 화면, 임무 순찰·영지 방어·약탈군 추적·원정 | 구분선이 상자의 오른쪽 끝까지 간다(고치기 전과 같음) | 통과 |
+
+그 밖의 확인.
+
+| 확인 | 결과 |
+| --- | --- |
+| 스크립트 오류 | 위 화면을 도는 동안 붉은 오류 줄이 나오지 않음 |
+| 세이브 | 게임 전후 SHA-256이 3개 모두 같음(`build\final\fin7_pre_save_hash.txt`·`fin7_post_save_hash.txt`) |
+| WSE 문서 폴더 | 43개 모두 같음(`fin7_pre_wse_hash.txt`·`fin7_post_wse_hash.txt`) |
+| 화면을 보려고 한 조작 | 순찰대 2의 임무를 세력 추적·순찰·영지 방어·원정으로 바꿈. 야영 행동 메뉴에서 `왕국 이름을 변경한다`를 잘못 눌러 이름을 그대로 둔 채 `계속`으로 닫음. 지도에서 요새로 가는 동안 주간 예산 보고가 한 번 뜸. 모두 저장하지 않아 세이브에 남지 않는다 |
+| 캡처 | `build\final\fin7_screens`(5장: 070, 070 하단 바 확대, 022 약탈군 추적, 022b 세력 추적, 022b 확대. git 제외) |
+| 런처 | 게임 창을 앞으로 가져오다 런처가 하나 더 떠서 확인 뒤 그 프로세스만 닫았다. 09:26부터 떠 있던 런처 창은 건드리지 않았다 |
+
+판정: 통과. 수정 8의 두 항목이 게임 화면에서 지시서대로 보인다.
+
 ## 4. 미통과 원인
 
 세이브 호환 위반이나 범위 위반으로 미통과 판정한 결과는 없다. 전체 시험의 실패는 수정 7의 한 건(아이콘 시험의 기대값)뿐이다. 첫 보고가 그대로 끝나지 않아 같은 작업자에게 되돌린 것과 그 원인은 아래와 같다.
@@ -391,4 +440,4 @@ Dec 05, 2026 · @claude
 
 - 지시서와 보고서: 이 폴더의 `FIX_ORDER_<n>.md`, `FIX_REPORT_<n>.md`
 - 판정: 단위별 `../<단위>/3_PROGRESS.md`, `../10_design/3_PROGRESS.md`
-- 시험 기록: `build\finv1\logs\summary.txt`, `build\finv2\logs\summary.txt`, `build\fin2b\logs\summary.txt`, `build\finv3\logs\summary.txt`, `build\fin3b\logs\summary.txt`, `build\finv4\logs\summary.txt`, `build\fin4c\logs\summary.txt`, `build\finv4c\logs\summary.txt`, 수정 2의 빌드 비교 `build\final\finv5pre_chain.txt`, `build\fin5\logs\summary.txt`와 `build\final\fin5_chain.txt`·`fin5_runall.txt`·`fin5_tpf.txt`·`fin5_tbt.txt`, 최종 빌드 `build\fin6a\logs\summary.txt`
+- 시험 기록: `build\finv1\logs\summary.txt`, `build\finv2\logs\summary.txt`, `build\fin2b\logs\summary.txt`, `build\finv3\logs\summary.txt`, `build\fin3b\logs\summary.txt`, `build\finv4\logs\summary.txt`, `build\fin4c\logs\summary.txt`, `build\finv4c\logs\summary.txt`, 수정 2의 빌드 비교 `build\final\finv5pre_chain.txt`, `build\fin5\logs\summary.txt`와 `build\final\fin5_chain.txt`·`fin5_runall.txt`·`fin5_tpf.txt`·`fin5_tbt.txt`, 수정 7의 빌드 `build\fin6a\logs\summary.txt`, 최종 빌드 `build\fin7\logs\summary.txt`와 `build\fin7_runall.txt`
