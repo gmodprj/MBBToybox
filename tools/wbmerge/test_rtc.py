@@ -82,6 +82,8 @@ class VM:
         self.horses = {}; self.teams = {}; self.dead = set(); self.spawned = []; self.faded = []; self.damage = []
         self.spawn_pos = Pos(); self.next_ag = 100; self.spawn_horse = False; self.spawn_hp = 80; self.spawn_flag = []; self.aslot = {}
         self.class_names = {k: f'C{k}' for k in range(9)}
+        # 병종: 장비 칸·개조, 얼굴 키, 성별(대역 전용 병종 복사)
+        self.inv = {}; self.imod = {}; self.face = {}; self.ttype = {}
 
     # 값
     def val(self, a, loc):
@@ -406,6 +408,23 @@ class VM:
             self.started.append(a[0])
         elif n == 'set_show_messages':
             pass
+        # 병종(대역 전용 병종 복사)
+        elif n == 'troop_get_inventory_slot':
+            put(0, self.inv.get((v(1), v(2)), -1))
+        elif n == 'troop_set_inventory_slot':
+            self.inv[(v(0), v(1))] = v(2)
+        elif n == 'troop_get_inventory_slot_modifier':
+            put(0, self.imod.get((v(1), v(2)), 0))
+        elif n == 'troop_set_inventory_slot_modifier':
+            self.imod[(v(0), v(1))] = v(2)
+        elif n == 'str_store_troop_face_keys':
+            self.s[v(0)] = self.face.get(v(1), '')
+        elif n == 'troop_set_face_keys':
+            self.face[v(0)] = self.s.get(v(1), '')
+        elif n == 'troop_get_type':
+            put(0, self.ttype.get(v(1), 0))
+        elif n == 'troop_set_type':
+            self.ttype[v(0)] = v(1)
         # 설정 파일
         elif n == 'dict_create':
             self.nov += 1; put(0, 1000 + self.nov); self.dicts[1000 + self.nov] = {}
@@ -450,12 +469,30 @@ def decoy_tests(vm, cam, run, trig):
         if horse >= 0:
             vm.body[horse] = home.copy()
         vm.teams = {vm.player: 3}; vm.aslot = {(vm.player, R.SLOT_COURAGE): 4321}; vm.exec(cam[-60.0])
-    # 켜기: 같은 병종·팀·체력의 대역을 몸 자리에
+    # 켜기: 플레이어를 복사한 대역 전용 병종을 같은 팀·체력으로 몸 자리에
     on()
     d = vm.g['rtc_dec']; dp = vm.body.get(d, Pos())
-    check(vm.spawned == [('trp_player', 100)] and d == 100 and vm.teams.get(d) == 3 and vm.hp[d] == 63
+    check(vm.spawned == [(R.DECOY_TRP, 100)] and d == 100 and vm.teams.get(d) == 3 and vm.hp[d] == 63
           and [round(c, 2) for c in dp.o] == [5.0, 5.0, 10.5] and d not in vm.faded and vm.vis.get(d, 1) == 1 and vm.nodyn.get(d, 0) == 0,
-          f'대역: 플레이어 병종(trp_player)·팀·체력으로 몸 자리에 ({vm.spawned}, 팀 {vm.teams.get(d)}, 체력 {vm.hp.get(d)})')
+          f'대역: 대역 전용 병종({R.DECOY_TRP})을 팀·체력 맞춰 몸 자리에 ({vm.spawned}, 팀 {vm.teams.get(d)}, 체력 {vm.hp.get(d)})')
+    # 복사: 만들기 전에 원본 copy_complete_troop, 장비 0~9칸과 개조, 얼굴 키, 성별. 바뀐 장비도 다음 켜기에 따라간다
+    def gear(eq, mods):
+        vm.reset(); vm.files = {}; vm.g['deathcam_on'] = 0; vm.body = {vm.player: home.copy()}; vm.teams = {vm.player: 3}
+        for k, it in eq.items():
+            vm.inv[('trp_player', k)] = it
+        for k, m in mods.items():
+            vm.imod[('trp_player', k)] = m
+        vm.inv[(R.DECOY_TRP, 3)] = 999; vm.face['trp_player'] = 'F00D'; vm.ttype['trp_player'] = 1
+        vm.exec(cam[-60.0])
+    gear({0: 11, 1: 12, 4: 40, 5: 50, 8: 80}, {5: 7})
+    copied = [vm.inv.get((R.DECOY_TRP, k), -1) for k in range(R.EQUIP_SLOTS)]
+    check(('copy_complete_troop', 'trp_player', R.DECOY_TRP, 0) in vm.calls and copied == [11, 12, -1, -1, 40, 50, -1, -1, 80, -1]
+          and vm.imod.get((R.DECOY_TRP, 5)) == 7 and vm.imod.get((R.DECOY_TRP, 0)) == 0 and vm.face.get(R.DECOY_TRP) == 'F00D' and vm.ttype.get(R.DECOY_TRP) == 1,
+          f'대역 복사: 능력치(원본 스크립트), 장비 칸·개조, 얼굴, 성별 ({copied}, {vm.calls[:2]})')
+    i_copy = next(k for k, c in enumerate(vm.calls) if c[0] == 'copy_complete_troop')
+    check(vm.spawned == [(R.DECOY_TRP, 100)] and i_copy == 0, '대역 복사는 만들기 전에')
+    gear({0: 21}, {}); check(vm.inv.get((R.DECOY_TRP, 0)) == 21 and vm.inv.get((R.DECOY_TRP, 1)) == -1, '다음 켜기: 바뀐 장비를 다시 복사(빈 칸도)')
+    on(); d = vm.g['rtc_dec']      # gear()는 용기 슬롯을 두지 않으니 기본 켜기로 다시
     check(vm.spawn_flag == [1] and vm.g['rtc_spawn'] == 0 and vm.aslot.get((d, R.SLOT_COURAGE)) == 4321,
           '대역: 만드는 동안만 rtc_spawn 1(원본 부대 조회 생성 트리거를 건너뜀), 건너뛴 슬롯은 플레이어 값으로')
     # 켜 있는 동안: 몸의 체력을 대역에 맞춘다
@@ -546,7 +583,7 @@ def hud_wrap(ops):
 def scope(out):
     print('1 범위')
     changed = sorted(f for f in os.listdir(SRC) if f.endswith('.txt') and open(os.path.join(SRC, f), 'rb').read() != open(os.path.join(out, f), 'rb').read())
-    check(changed == sorted(['variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt', 'mission_templates.txt']), f'바뀐 파일 {changed}')
+    check(changed == sorted(['variables.txt', 'quick_strings.txt', 'scripts.txt', 'presentations.txt', 'mission_templates.txt', *(['troops.txt'] if R.DECOY else [])]), f'바뀐 파일 {changed}')
     N0 = load_names(SRC); N1 = load_names(out)
     for k in N0:
         check(N1[k][:len(N0[k])] == N0[k], f'이름표 {k}: 앞부분 그대로, 끝에만 더함 (+{len(N1[k]) - len(N0[k])})')
@@ -559,11 +596,28 @@ def scope(out):
     sg = {m: v for m, v in sg.items() if v}
     check(sg == {'mst_lead_charge': [18], 'mst_castle_attack_walls_defenders_sally': [9]}, f'부대를 조회하는 원본 생성 트리거 {sg}')
     nspawn = sum(len(v) for v in sg.values()) if R.DECOY else 0
-    for f, allow in (('scripts.txt', 1), ('quick_strings.txt', 1), ('variables.txt', 0), ('presentations.txt', 3), ('mission_templates.txt', len(R.TARGETS) + nwrap + nspawn)):
+    for f, allow in (('scripts.txt', 2 + len(R.KILLS) if R.DECOY else 1), ('quick_strings.txt', 1), ('variables.txt', 0), ('presentations.txt', 3), ('mission_templates.txt', len(R.TARGETS) + nwrap + nspawn), *([('troops.txt', 1)] if R.DECOY else [])):
         a, b = read_lines(os.path.join(SRC, f)), read_lines(os.path.join(out, f))
         sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
         rep = sum(i2 - i1 for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag in ('replace', 'delete'))
         check(rep <= allow, f'{f}: 바뀌거나 지워진 기존 줄 {rep}(허용 {allow})')
+    # 사상자 집계: 대역이 있으면 둘째 순회 첫머리에서 대역 병종만 건너뛴다(그 밖은 원본 그대로)
+    c0, c1 = mod0.sym(mod0.scripts()[R.CASUALTY][2]), mod1.sym(mod1.scripts()[R.CASUALTY][2])
+    k = [i for i, s in enumerate(c0) if s == 'try_for_agents :l1'][1] + 1
+    check(c1 == (c0[:k] + [f'agent_get_troop_id :l12 :l1', f'!eq :l12 {R.DECOY_TRP}'] + c0[k:] if R.DECOY else c0)
+          and sum(s == 'party_add_members p_ally_casualties :l3 1' for s in c0) == 1,
+          f'{R.CASUALTY}: ' + ('둘째 순회에서 대역 병종만 건너뜀(동맹 사상자·동맹 참전으로 세지 않음)' if R.DECOY else '그대로'))
+    # 처치 수: 대역이 있으면 본 순회 앞에서 대역의 처치·기절 수를 모으고, 본 순회는 대역을 건너뛰고 플레이어 몫에 더한다(그 밖은 원본 그대로)
+    total = ['assign :l20 0','assign :l21 0', 'try_for_agents :l22', 'agent_get_troop_id :l23 :l22', f'eq :l23 {R.DECOY_TRP}',
+             'agent_get_kill_count :l24 :l22', 'agent_get_kill_count :l25 :l22 1', 'val_add :l20 :l24', 'val_add :l21 :l25', 'end_try']
+    for n, (lp, tr, kc, t, k, ko) in (('print_kill_count_to_s0', (3, 5, 8, ':l2', ':l3', ':l4')), ('pf_print_kill_count_to_s0_new', (4, 6, 11, ':l4', ':l6', ':l7'))):
+        c0, c1 = mod0.sym(mod0.scripts()[n][2]), mod1.sym(mod1.scripts()[n][2])
+        shape = c0[lp] == 'try_for_agents ' + c0[tr].split()[2] and c0[tr].split()[:2] == ['agent_get_troop_id', t] \
+            and c0[kc - 1].split()[:2] == ['agent_get_kill_count', k] and c0[kc].split()[:2] == ['agent_get_kill_count', ko] and c0[kc].endswith(' 1')
+        exp = (c0[:lp] + total + c0[lp:tr + 1] + [f'!eq {t} {R.DECOY_TRP}'] + c0[tr + 1:kc + 1]
+               + ['try_begin', f'eq {t} trp_player', f'val_add {k} :l20', f'val_add {ko} :l21', 'end_try'] + c0[kc + 1:])
+        check(shape and c1 == (exp if R.DECOY else c0) and sum('qstr_{s0}^{s1}_ally_:_{re' in s for s in c0) == 1,
+              f'{n}: ' + ('대역 줄을 빼고 대역의 처치·기절 수를 플레이어 줄과 누적 기록에 더함' if R.DECOY else '그대로'))
     kinds = {}
     for m in R.TARGETS:
         t0, t1 = mod0.mission_triggers(m), mod1.mission_triggers(m)
@@ -948,11 +1002,12 @@ def main():
         run_vm(mod, out)
         hud_vm(mod)
         refusals(out)
-        if not R.DECOY:
-            print('6 대역 실험판(RTC_DECOY=1)')
+        check(r['troops'] == ([R.DECOY_TRP] if R.DECOY else []) and (N['trp'][-1] == R.DECOY_TRP) == R.DECOY, f'대역 전용 병종 {r["troops"]}, 끝 {N["trp"][-1]}')
+        if R.DECOY:
+            print('6 대역 없는 빌드(RTC_DECOY=0)')
             p = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.abspath(__file__), *sys.argv[1:]], capture_output=True, text=True, encoding='utf-8',
-                               env=dict(os.environ, RTC_DECOY='1'))
-            check(p.returncode == 0 and '결과: 실패 0건' in p.stdout, '대역 실험판 시험 실패 0건' + ('' if p.returncode == 0 else ' ' + p.stdout[-800:]))
+                               env=dict(os.environ, RTC_DECOY='0'))
+            check(p.returncode == 0 and '결과: 실패 0건' in p.stdout, '대역 없는 빌드 시험 실패 0건' + ('' if p.returncode == 0 else ' ' + p.stdout[-800:]))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(f'결과: 실패 {len(FAIL)}건')

@@ -25,6 +25,7 @@ PRESTIGE, PRESTIGE_USED = 7, 156
 PRSNT = 'prsnt_oso_orders'
 RET_ORDERS = 4                 # 요새 메뉴가 다시 열 화면(oso_patch의 RET_SLOT 값)
 CF_IMP, CF_BUY, CF_REMOVE = 20, 21, 22
+CKS_BTN = 28                   # 개인 기사단 탭의 '능력치 수정'(OSO_24, oso_ckstat.OD_BTN)
 # 개인 기사단 이름 바꾸기(2026-12-05 사용자 요청): 확인 패널 CF_NAME, 하단 버튼 슬롯 NAME_BTN, 입력칸 슬롯 NAME_UI~+2.
 # 고치는 중인 이름은 이름을 쓰지 않는 보관 병종의 복수형 이름 칸에 둔다(글자 레지스터는 화면을 다시 열면 남지 않음. oso_sets·oso_preset과 같은 방식)
 CF_NAME, NAME_BTN, NAME_UI = 23, 6, 30
@@ -571,6 +572,7 @@ def presentation(cfg, mesh, text, place, ncat):
            *tbutton('od_ck_sm', 524, 440, 22, 190), *sel(['eq :l8 0']), *tbutton('od_ck_sf', 730, 440, 23, 190), *sel(['!eq :l8 0']),
            *text('od_ck_equip', 102, 352), *text('od_ck_equip_sub', 210, 354), *size(880), *color(MUTED),
            *gbutton('od_ck_knight', 158, 288, 24, 176, 40), *sel(['eq oso_ck_troop 0']), *gbutton('od_ck_sergeant', 350, 288, 25, 176, 40), *sel(['eq oso_ck_troop 1']),
+           *icon(mesh, place, 'improve', 642, 291, 32), *gbutton('cks_open', 760, 288, CKS_BTN, 190, 40),      # OSO_24 능력치 수정(고른 병종)
            'assign :l4 trp_player_knight', 'assign :l5 g_pop_upgrade_knight_days', 'assign :l6 g_pop_upgrade_knight_item',
            'try_begin', 'eq oso_ck_troop 1', 'assign :l4 trp_player_sergeant', 'assign :l5 g_pop_upgrade_squire_days', 'assign :l6 g_pop_upgrade_squire_item', 'end_try',
            'str_store_troop_name_plural 1 :l4',
@@ -622,6 +624,7 @@ def presentation(cfg, mesh, text, place, ncat):
           *on3(26, ['val_sub oso_ck_cat 1', 'try_begin', '!ge oso_ck_cat 0', f'assign oso_ck_cat {ncat - 1}', 'end_try', me]),
           *on3(27, ['val_add oso_ck_cat 1', 'try_begin', f'ge oso_ck_cat {ncat}', 'assign oso_ck_cat 0', 'end_try', me]),
           *on3(3, ['call_script oso_ck_open']),
+          *on3(CKS_BTN, ['call_script oso_cks_open 0']),
           *on3(5, [f'assign oso_fc_sel {cko_ix}', 'assign oso_confirm 0', f'start_presentation {FACILITY}']),
           *on3(4, [f'start_presentation {HQ}']),
           *on3(NAME_BTN, name_open),

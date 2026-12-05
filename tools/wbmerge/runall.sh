@@ -11,7 +11,7 @@ run oso $P tools/wbmerge/test_oso.py "$B15" &
 for t in omcs omcs_core omcs_army omcs_order omcs_ai omcs_gear omcs_siege omcs_lord omcs_cmd omcs_final; do run $t $P tools/wbmerge/test_$t.py "$B16" & done
 run uis $P tools/wbmerge/test_uis.py "$B/11_tweaks" & run qst $P tools/wbmerge/test_qualis_stack.py "$B14" & run ptw $P tools/wbmerge/test_ptw_tweaks.py "$B/10_features" & run pctf $P tools/pctf/test_core.py & run tree $P tools/pctf/test_tree_cfg.py &
 wait
-for t in sets cheat gmq pick orders eximp preset; do run oso_$t $P tools/wbmerge/test_oso_$t.py "$B15" & done
+for t in sets cheat gmq pick orders eximp preset ckstat; do run oso_$t $P tools/wbmerge/test_oso_$t.py "$B15" & done
 run omcs_preset $P tools/wbmerge/test_omcs_preset.py "$B16" & run ui_icons $P tools/wbmerge/test_ui_icons.py "$B/module" & run latefix $P tools/wbmerge/test_latefix.py "$B/12_uis" &
 for i in 0 1 2 3; do PART=4,$i run dfes$i $P tools/wbmerge/test_dfes.py "$B17" & done
 run rtc $P tools/wbmerge/test_rtc.py "$B18" &

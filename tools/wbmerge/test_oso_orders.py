@@ -36,10 +36,28 @@ def check(ok, msg):
         fails.append(msg); print('  실패:', msg)
 
 
+RAISE_KIND = {'troop_raise_attribute': 0, 'troop_raise_proficiency_linear': 1, 'troop_raise_skill': 2}
+STAT0 = (10, 100, 3)      # 해석기의 기본 속성·숙련·기술 값
+
+
+class SkillView:
+    """기본 해석기(test_oso.VM)는 store_skill_level을 skill_of[(병종, 기술)]에서 읽는다. 그 자리를 stats의 기술 값으로 잇는다."""
+    def __init__(self, vm):
+        self.vm = vm
+
+    def get(self, k, d=None):
+        return self.vm.stats.get((k[0], 2, k[1]), STAT0[2])
+
+    def __setitem__(self, k, x):
+        self.vm.stats[(k[0], 2, k[1])] = x
+
+
 class VMX(TO.VM):
     def reset(self):
         super().reset(); self.raised = []; self.ttype = {}; self.stub = []; self.find = (-1, -1); self.cost = {}; self.player_troop = None
         self.tnames, self.tplural, self.msgs = {}, {}, []
+        self.stats = {}      # OSO_24: (병종, 0 속성·1 숙련·2 기술, 번호) → 값. 없으면 STAT0
+        self.skill_of = SkillView(self)      # 기본 해석기의 store_skill_level이 읽는 곳을 stats로
 
     def run(self, name, *args):
         if name in STUBS:
@@ -53,7 +71,11 @@ class VMX(TO.VM):
 
     def extra(self, n, a, v, loc):
         if n in ('troop_raise_attribute', 'troop_raise_proficiency_linear', 'troop_raise_skill'):
-            self.raised.append((n, self.ix(v(0)), v(1), v(2))); return True
+            self.raised.append((n, self.ix(v(0)), v(1), v(2)))
+            k_ = (self.ix(v(0)), RAISE_KIND[n], v(1)); x = self.stats.get(k_, STAT0[k_[1]]) + v(2)
+            self.stats[k_] = max(0, min(15, x)) if k_[1] == 2 else max(0, x); return True      # 기술은 엔진처럼 0~15
+        if n in ('store_attribute_level', 'store_proficiency_level'):
+            k_ = (self.ix(v(1)), 0 if n == 'store_attribute_level' else 1, v(2)); self.put(a[0], self.stats.get(k_, STAT0[k_[1]]), loc); return True
         if n == 'troop_get_type':
             self.put(a[0], self.ttype.get(self.ix(v(1)), 0), loc); return True
         if n == 'str_store_troop_name_plural':
