@@ -1,0 +1,11 @@
+{
+ "_note": "기사단 군사 지휘(OMCS) 설정값. docs/omcs/OMCS_01_DESIGN.md 5절. 계급 0 평기사 ~ 4 총사령관. equip 0 = 제한 없음",
+ "version": 1,
+ "ranks": [
+  {"base": 50, "extra": 100, "elite": 15, "cost": 25000, "wage": 500, "equip": 3000, "level": 28},
+  {"base": 100, "extra": 100, "elite": 25, "cost": 60000, "wage": 1000, "equip": 8000, "level": 33},
+  {"base": 180, "extra": 100, "elite": 35, "cost": 120000, "wage": 1800, "equip": 15000, "level": 38},
+  {"base": 300, "extra": 100, "elite": 45, "cost": 250000, "wage": 3000, "equip": 30000, "level": 43},
+  {"base": 500, "extra": 100, "elite": 57, "cost": 500000, "wage": 5000, "equip": 0, "level": 48}
+ ]
+}

@@ -30,3 +30,19 @@ prisoner_escape
 village_assistance
 # 2026-11-24 대화 훅: 신규 마을 모병(계약 용병단은 전용 템플릿·병종 필요로 보류)
 village_recruit
+# 2026-11-28 T1: 시작 옵션(설정 화면 없음, 새 게임에서만 보임). 시작 선택지(주둔군·기사단 지부), 영주로 시작
+start_choice
+start_as_lord
+# 2026-11-28 T2: 세력 관계 화면(막대 그래프, 캠프 -> 행동, 설정에서 켬). 체력바 UI는 pandol에서도 호출되지 않는 코드라 제외
+faction_relations
+# 2026-11-28 T3: 편의. 부대 정렬(캠프 -> 행동, 스택 위치만 바꿈), 동료 소지품 자동 판매(시장), 신규 군축(민병대 감축 트리거)
+party_sort
+auto_sell
+disarmament
+# 2026-11-28 T4: 작위·봉신(플레이어 왕국 봉신 5등급 칭호, 보관 병종 5개). 기절 후 병사 조종은 병종 템플릿을 바꾸는 위험으로 보류
+lord_title
+# 2026-11-28 NPC 이관 시범: pandol 추가 동료 4명(엘리스·바크르·릴레아하·모빈)과 합류 대화
+npc_companions_pilot
+# 2026-11-28 T5: NPC 무기 2세트(전투 직전 메뉴 5곳·동료 대화), 가문 지원(아내 성격별 효과, 168시간)
+weapon_sets
+family_support

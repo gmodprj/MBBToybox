@@ -1,0 +1,155 @@
+"""모든 빌드 단계(오버레이·생성기) 뒤의 고정 수정. 완성 모듈 폴더의 txt를 제자리에서 고친다.
+
+사용: py -I -X utf8 latefix.py <모듈 폴더>
+각 수정은 적용 전 조건을 확인하고, 이미 적용된 상태면 건너뛴다(여러 번 실행해도 결과 같음).
+앞쪽 후처리(postfix.py, 4b단계)에 두지 않는 이유: 8단계 오버레이가 scripts.txt를 통째로 바꾼다.
+
+FIX-3 참수 머리 소품이 WSE2 물리 엔진 크래시를 일으킴 (2026-11-28)
+  증상: 큰 야전 7분째 EXCEPTION_ACCESS_VIOLATION. 호출 스택이 WSE2 Bullet 물리의 병렬 충돌 처리
+        (btConvexHullShape::localGetSupportingVertex ← btConvexConcaveCollisionAlgorithm) 안
+        (rgl_log_27.11.2026_22.01.17_crash.txt).
+  원인(추정): 싱글 전투에서 장면 소품을 새로 만드는 코드는 Immersive Pendor의 ip_decap_effects 하나뿐이고,
+        참수마다 '움직임 + 동적 물리'(0x50000) 머리 소품 spr_ip_head를 머리 높이에 만들어 물리로 떨어뜨린다.
+        지우는 코드가 없어 큰 전투에서 물리 물체가 계속 쌓인다.
+  수정: spr_ip_head를 물리 없는 소품으로(플래그 0, 충돌체 없음) 바꾸고, ip_decap_effects는 머리를 공중이 아니라
+        지면 높이(+10cm)에 놓는다. 피·소리·메시지·투구 떨어뜨리기는 그대로.
+
+FIX-4 전역 변수 배치 이전 (2026-11-28)
+  배경: pandol 기능 변수가 Pendor Tweaks 채움 칸(base)을 넘어, base를 올리면 뒤의 ptw_ 변수 번호가 밀린다.
+        세이브는 변수 값을 번호로 저장하므로 기존 세이브에서는 ptw_ 값이 엉뚱한 변수(새 pandol 변수)에 들어간다.
+  수정: 기준선(var_baseline.txt, 직전 설치본 변수 목록)과 최종 목록을 이름으로 맞춰, 위치가 바뀐 변수의 값을
+        새 위치로 옮기고(번호가 커지는 쪽만 허용, 큰 번호부터) 기준선 범위 안에서 이름이 달라진 자리는 0으로 비운다.
+        이 연산을 wse_savegame_loaded 맨 앞에 넣고, 맨 끝 변수 pf_var_layout_v2가 0인 세이브(이전 배치)에서만 한 번 실행한 뒤 1로 둔다.
+        ('맨 끝'은 14단계 시점의 변수 목록 끝이다. 표식은 1774번으로 고정되고, 15~18단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 끝이 아니다.)
+        새 게임은 game_start 끝에서 1로 둔다. 다음에 배치가 또 바뀌면 기준선을 그때의 설치본 목록으로 바꾸고 표식 이름의 판 번호를 올린다.
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from wbfmt import block_tokens, load_names, parse_block, read_lines, write_lines  # noqa: E402
+import port_items as pi  # noqa: E402
+
+OP = dict(position_move_z=722, position_set_z_to_ground_level=791, set_spawn_position=1970, spawn_scene_prop=1974)
+SPR_TAG = 15
+POS = 4                     # 스크립트가 쓰는 위치 레지스터
+HEAD_LIFT = 10              # 지면 위 높이(cm). 충돌체 기준 머리 반높이 약 11cm
+OLD_FLAGS = '327680'        # sokf_moveable(0x10000) | sokf_dynamic_physics(0x40000)
+OLD_BODY = 'bo_cut_off_head_dynamic'
+
+
+def fix_head_prop(d, results):
+    p = os.path.join(d, 'scene_props.txt')
+    L = read_lines(p)
+    idx = [i for i, x in enumerate(L) if x.startswith('spr_ip_head ')]
+    if len(idx) != 1:
+        raise SystemExit(f'FIX-3: spr_ip_head {len(idx)}개')
+    t = L[idx[0]].split(' ')
+    if t[1] == '0' and t[4] == '0':
+        results.append('FIX-3 소품 이미 적용됨')
+        return
+    if (t[1], t[4]) != (OLD_FLAGS, OLD_BODY):
+        raise SystemExit(f'FIX-3: spr_ip_head 예상과 다름 {L[idx[0]]}')
+    t[1], t[4] = '0', '0'
+    L[idx[0]] = ' '.join(t)
+    write_lines(p, L)
+    results.append('FIX-3 적용: spr_ip_head 플래그 327680 → 0(물리 없음), 충돌체 → 없음')
+
+
+def fix_decap_script(d, results):
+    spr = load_names(d)['spr'].index('spr_ip_head')
+    head = (SPR_TAG << 56) | spr
+    p = os.path.join(d, 'scripts.txt')
+    L = read_lines(p)
+    idx = [i for i, x in enumerate(L) if x == 'ip_decap_effects -1']
+    if len(idx) != 1:
+        raise SystemExit(f'FIX-3: ip_decap_effects {len(idx)}개')
+    k = idx[0] + 1
+    tok = L[k].split()
+    ops, end = parse_block(tok, 0)
+    if end != len(tok):
+        raise SystemExit('FIX-3: ip_decap_effects 블록 길이 이상')
+    old = [[OP['position_move_z'], [POS, 20]], [OP['set_spawn_position'], [POS]], [OP['spawn_scene_prop'], [head]]]
+    new = [[OP['position_set_z_to_ground_level'], [POS]], [OP['position_move_z'], [POS, HEAD_LIFT]],
+           [OP['set_spawn_position'], [POS]], [OP['spawn_scene_prop'], [head]]]
+    at = [i for i in range(len(ops)) if ops[i:i + len(new)] == new]
+    if at:
+        results.append('FIX-3 스크립트 이미 적용됨')
+        return
+    at = [i for i in range(len(ops)) if ops[i:i + len(old)] == old]
+    if len(at) != 1:
+        raise SystemExit(f'FIX-3: ip_decap_effects에서 머리 생성 구간을 찾지 못함({len(at)}곳)')
+    i = at[0]
+    ops = ops[:i] + new + ops[i + len(old):]
+    lead = L[k][:len(L[k]) - len(L[k].lstrip())]
+    L[k] = lead + ' '.join(block_tokens(ops)) + (' ' if L[k].endswith(' ') else '')
+    write_lines(p, L)
+    results.append('FIX-3 적용: ip_decap_effects 머리를 지면 높이(+10cm)에 생성')
+
+
+MARKER = 'pf_var_layout_v2'
+MARKER_INDEX = 1774        # 설치본과 기존 세이브에서 표식이 놓인 전역 변수 번호(최종 검수 LFX-C02). 다르면 빌드를 멈춘다
+BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'var_baseline.txt')
+VAR_TAG = 2
+
+
+def _script_ops(L, name):
+    k = next(i for i, x in enumerate(L) if x.split()[:1] == [name] and len(x.split()) == 2)
+    tok = L[k + 1].split(); ops, end = parse_block(tok, 0)
+    if end != len(tok):
+        raise SystemExit(f'FIX-4: {name} 블록 길이 이상')
+    return k + 1, ops
+
+
+def fix_var_layout(d, results):
+    pv = os.path.join(d, 'variables.txt')
+    V = read_lines(pv); body, tail = pi.split_tail(V)
+    names = [x.strip() for x in body if x.strip()]
+    # 표식 번호는 기존 세이브의 값과 같아야 한다(최종 검수 LFX-C02): 앞 단계가 변수를 더 넣어 번호가 밀리면
+    # 기존 세이브의 표식(1774번 = 1)이 다른 변수 값으로 읽히고 새 표식 자리는 0이라 이전이 다시 돈다
+    at = names.index(MARKER) if MARKER in names else len(names)
+    if at != MARKER_INDEX:
+        raise SystemExit(f'FIX-4: 표식 {MARKER}의 번호가 {at}이다. 기존 세이브와 같은 {MARKER_INDEX}이어야 한다'
+                         '(14단계 앞에서 전역 변수 수가 달라졌다)')
+    if MARKER in names:
+        results.append('FIX-4 이미 적용됨'); return
+    base = [x.strip() for x in read_lines(BASELINE) if x.strip()]
+    pos = {n: i for i, n in enumerate(names)}
+    moves = [(i, pos[n]) for i, n in enumerate(base) if not n.startswith('ptw_pad_') and pos.get(n, i) != i]
+    lost = [n for n in base if n not in pos and not n.startswith('ptw_pad_')]
+    if lost:
+        raise SystemExit(f'FIX-4: 기준선 변수가 최종 목록에 없음 {lost[:5]}')
+    if any(j < i for i, j in moves):
+        raise SystemExit('FIX-4: 번호가 줄어드는 변수가 있음(이 이전 방식은 늘어나는 쪽만 다룸)')
+    # 아래 이전 코드는 값을 먼저 옮기고(moves) 그다음 기준선 범위에서 이름이 바뀐 자리를 비운다(clear).
+    # 옮겨 간 자리(이동 목적지)는 비우지 않는다(수정 지시서 5 LFX-C01): 목적지가 기준선 범위 안에 들어도 방금 옮긴 값이 남는다.
+    # 2026-12-04 기준 목적지는 모두 범위 밖이라 생성 결과는 전과 같다
+    dest = {j for _, j in moves}
+    clear = [i for i in range(len(base)) if names[i] != base[i] and i not in dest]
+    m = len(names)
+    write_lines(pv, body + [MARKER] + [''] * tail)
+    v = lambda i: (VAR_TAG << 56) | i
+    O = pi.OPC
+    mig = [[O['try_begin'], []], [O['eq'], [v(m), 0]]]
+    mig += [[O['assign'], [v(j), v(i)]] for i, j in sorted(moves, reverse=True)]
+    mig += [[O['assign'], [v(i), 0]] for i in clear]      # 옮긴 뒤에 비운다(목적지는 clear에서 빠져 있다)
+    mig += [[O['assign'], [v(m), 1]], [O['end_try'], []]]
+    p = os.path.join(d, 'scripts.txt'); L = read_lines(p)
+    k, ops = _script_ops(L, 'wse_savegame_loaded'); L[k] = ' ' + ' '.join(block_tokens(mig + ops)) + ' '
+    k, ops = _script_ops(L, 'game_start'); L[k] = ' ' + ' '.join(block_tokens(ops + [[O['assign'], [v(m), 1]]])) + ' '
+    write_lines(p, L)
+    results.append(f'FIX-4 적용: 변수 {len(moves)}개 이동, {len(clear)}칸 비움, 표식 {MARKER}(#{m})')
+
+
+def main(d):
+    results = []
+    fix_head_prop(d, results)
+    fix_decap_script(d, results)
+    fix_var_layout(d, results)
+    for r in results:
+        print(' ', r)
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    main(sys.argv[1])

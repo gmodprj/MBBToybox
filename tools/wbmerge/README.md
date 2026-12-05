@@ -25,13 +25,38 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `port_features.py` | pandol 고유 기능(스크립트·화면·메뉴·변수와 그 참조)을 이름 기준으로 대상 끝에 이식. `<입력 모듈> <출력> [--select 목록|키,키|none]`. 새 스크립트·변수는 `pf_` 접두어, 충돌 슬롯은 빈 낮은 번호로 재배정, 병종 구간이 PCTF 병종에 닿으면 중단. 기능 정의 `features.json`, 빌드용 선택 `features_selected.txt`(비면 항등). 추가한 문자열·빠른 문자열·메뉴(본문·선택지)의 번역은 pandol `languages/en`에서 대상 csv 끝에 붙이고, 기능 정의의 `ko`(csv 키 -> 문구)가 있으면 그것을 먼저 쓴다(pandol에 없는 키·오역 수정) |
 | `pf_settings.py` | 기능이 하나라도 이식되면 설정 화면 `prsnt_pf_settings`(기능별 체크박스, 토글 변수는 `features.json`의 `toggles` 또는 `pf_on_<키>`, 기본 0)와 `prsnt_mod_options`의 `pandol 기능` 버튼을 붙인다. 바꾸는 기존 레코드는 모드 옵션 화면 하나(연산 추가만) |
 | `pf_hooks.py` | `features.json`의 `hooks`로 이식 코드를 기존 흐름에 연결: 메뉴 옵션·단순 트리거·미션 트리거 추가(미션 트리거는 `guard` 토글 조건·`drop` 연산 제외 지원), 이식 스크립트의 연산 제외(`script_drop`), 기호 줄 조립(`splice`의 `ops`, 위치 `before`·`after`·`replace`·`end`), 엔진 콜백을 원래 이름으로 추가(`add_script`), 대화 줄 조건·결과 교체(`dlg:<id>`)와 부분 전체 교체(`mode: all`+`expect`), 단순 트리거 `src_index`·`ops`, 새 변수 `@이름`, 기준 연산열 뒤·대체·끝에 pandol try 블록 끼워 넣기(지역 변수 재번호), 끼워 넣기만 있는 레코드 교체. 편집 기록으로 시험이 원본 복원을 확인 |
-| `features_layout.json` | 추가 변수·단순 트리거의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
-| `ptw_tweaks.py` | 빌드 11단계 Pendor Tweaks(훅 result·param·before·tick, 설계 15절). `<입력 모듈> <출력> [--select 목록|키,키|none] [--update-layout]`. `tweaks.json`의 설정마다 `ptw_<키>`·`ptw_ui_<키>` 변수, 화면 `prsnt_ptw_settings`(숫자 상자), `ptw_validate`·`ptw_reset`, `game_start`·`wse_savegame_loaded` 끝 호출, 모드 옵션 `Pendor Tweaks` 버튼. 변수는 `tweaks_layout.json`의 `base`까지 `ptw_pad_*`로 채운 뒤 배치 순서대로. 선택이 비면 항등 |
-| `test_ptw_tweaks.py` | 항등, 훅 외 기존 레코드 불변, `validate.py` 오류 0, 배치(일부 제외·pandol 변수 증가·base 초과 중단·이중 적용 중단), `ptw_validate`·`ptw_reset` 해석 |
+| `features_layout.json` | 추가 변수·단순 트리거·이식 병종(`trp`)·부대 틀(`pt`)·지도 트리거(`trigger`)의 고정 순서(세이브 호환). 고르지 않은 기능도 자리를 유지하고 새 항목은 끝에만. 빌드 10단계가 `--update-layout`으로 갱신 |
+| `ptw_tweaks.py` | 빌드 11단계 Pendor Tweaks(훅 종류 result·param·before·after·tick·guard와 직접 쓴 보정 `custom`, 대상은 스크립트·메뉴(`menu`)·화면(`prsnt`)·단순 트리거(`simple`). 설계 `docs/pendor-tweaks-design.md` 15절(22개)·15-2절(7개)·15-1절(빌드 설정)·16절(9개)·17절(4개). 새 변수는 `pad_vars` = base 앞 채움 칸). `<입력 모듈> <출력> [--select 목록|키,키|none] [--update-layout]`. `tweaks.json`의 설정마다 `ptw_<키>`·`ptw_ui_<키>` 변수, 화면 `prsnt_ptw_settings`(숫자 상자), `ptw_validate`·`ptw_reset`, `game_start`·`wse_savegame_loaded` 끝 호출, 모드 옵션 `Pendor Tweaks` 버튼. 변수는 `tweaks_layout.json`의 `base`까지 `ptw_pad_*`로 채운 뒤 배치 순서대로. 선택이 비면 이 단계의 출력은 입력과 같다(항등). 다만 선택을 비우거나 `build_complete.ps1 -NoTweaks`로 11단계를 뺀 빌드는 지금 세이브와 함께 쓸 수 없다(2026-12-04부터 `-NoTweaks`·`-NoOverlay`를 주면 `build_complete.ps1`이 시작할 때 오류로 멈춘다. 아래 알려진 한계): 14단계 FIX-4가 기준선(`var_baseline.txt`)의 `ptw_` 변수 80개를 찾지 못해 멈추고, `build` 설정(스킬 최대 15)도 적용되지 않는다. 기능을 되돌리는 방법은 설치 전 백업 txt를 되돌리는 것뿐이다(설계 6절) |
+| `test_ptw_tweaks.py` | 1 항등, 2 훅 외 기존 레코드 불변·`validate.py` 오류 0, 3 배치(일부 제외·pandol 변수 증가·base 초과 중단·이중 적용 중단)와 채움 칸 변수, 4 `ptw_validate`·`ptw_reset` 해석, 5 보정 블록 해석(pct·add), 6 직접 쓴 보정 블록 해석, 7 영지 건설 시간·요새 재건, 8~10 최종 검수 결함·수정 지시서 5·화면 배치와 문구. `[<10단계 출력>]` |
 | `imods.py` | 아이템 접두사 43개 표(가격 배율·한국어·위키 능력치)와 상점 콤보 순서·최고 등급 순서. 상점·PCTF 공용 |
-| `uis_patch.py` | 빌드 12단계 전체 아이템 상점(`docs/uis-design.md` 10절). `<입력 모듈> <출력> [--log]`. 한 화면 상점 `prsnt_uis_main`(아이콘 격자·정보창·선택 상세·수량·구매), 스크립트 6개·빠른 문자열 61개를 끝에 추가, 캠프 행동 메뉴 옵션 하나. 새 메뉴·전역 변수·트리거 없음. 이미 적용된 입력은 거부 |
+| `chain.py` | 8 오버레이·8b 아이콘·9~18단계를 새 폴더에 다시 만든다(전체 빌드 없이 txt만, 약 1분). `<새 폴더(Windows 절대 경로)> [--compare <txt 폴더>]`. 단계마다의 출력 폴더와 쌓인 `module`, 다음 단계 시험의 입력 `base14`·`base15`·`base16`·`base17`(각각 14·15·16b·17단계 뒤의 모듈)을 남긴다. 배치 파일(`*_layout.json`)은 바꾸지 않고 설치도 하지 않는다. 출력의 `module.ini`는 설치용이 아니다 |
+| `ui_icons.py`, `icons/`, `test_ui_icons.py` | 빌드 8b단계 화면 아이콘. 그림(`icons/sheet*.jpg`)을 아틀라스로 만들어 `meshes.txt` 끝에 붙인다. 묶음은 `ic_ui`(PCTF·OSO·OMCS)와 `ic_od`(OSO_20·OSO_21)이고, DFES 묶음 `ic_dfes`는 18단계 `dfes_patch.py`가 같은 도구로 만든다. 아이콘 이름과 수는 `ui_icons.py`의 `NAMES`·`NAMES_OD`와 `dfes_ui.py`의 `ICONS`가 기준이다. `test_ui_icons.py [module]`은 화면별 아이콘 누락과 안 쓰는 그림을 본다 |
+| `runall.sh` | 전체 시험 묶음. `bash tools/wbmerge/runall.sh <로그 폴더> <chain 폴더>`. 체인 출력의 단계 폴더와 `base14`~`base17`·`module`을 입력으로 쓰고, 결과는 `<로그 폴더>/summary.txt`에 남는다(2026-12-05 최종 빌드 `build\fin6a` 기준 54건. 구성은 파일이 기준). DFES 변이는 표본만 돈다(전수는 `test_dfes.py`의 `FULL=1`). 도는 동안 `tools/`를 고치지 않는다 |
+| `oso_const.py`·`oso_ui.py`·`oso_scripts.py`·`oso_screens.py` | 16단계 생성기의 나눈 부분: 상수·문구·설정, 화면 공통 도구(OMCS·DFES 화면도 쓴다), 스크립트, 화면. 조립은 `oso_patch.py` |
+| `oso_orders.py`·`test_oso_orders.py`·`od_probe.py` | 16단계 기사단 확장(다른 기사단·귀족 신병·개인 기사단 지부·전투력 강화, `docs/oso/OSO_19_ORDERS.md`), 그 시험(`[15단계 출력]`), 게임 내 임시 선택지 |
+| `oso_eximp.py`·`test_oso_eximp.py` | 16단계 성채 내보내기·가져오기 스크립트·화면(`docs/oso/OSO_18_EXPORT_IMPORT.md`)과 그 시험(`py -I -X utf8 tools/wbmerge/test_oso_eximp.py [15단계 출력]`) |
+| `oso_cheat.py`·`test_oso_cheat.py` | 16단계 OSO·OMCS 치트 설정(세이브별 체크박스, `docs/oso/OSO_20_ORDERS_RECHECK.md` 5절)과 그 시험(`[15단계 출력]`) |
+| `oso_sets.py`·`test_oso_sets.py` | 16단계 설정 파일 저장·불러오기(수치 설정과 치트를 모든 세이브 공용 파일에, `OSO_20_ORDERS_RECHECK.md` 6절)와 그 시험(`[15단계 출력]`) |
+| `oso_gmq.py`·`test_oso_gmq.py` | 16단계 치트: 기사단 관계와 기사단장 퀘스트 진행 관리(`docs/oso/OSO_21_ORDER_QUEST_CHEAT.md`)와 그 시험(`[15단계 출력]`) |
+| `oso_pick.py`·`test_oso_pick.py` | 16단계 기사단 순찰대 거점 고르기 화면(`docs/oso/OSO_22_PATROL_BASE_PICK.md`)과 그 시험(`[15단계 출력]`. OMCS 목표 소유 필터도 본다) |
+| `oso_preset.py`·`test_oso_preset.py` | 16단계 기사단 순찰대 10개와 순찰대·군대 프리셋의 OSO 쪽(프리셋 저장소, 목록·구성 화면, 순찰대 적용·모집. `docs/oso/OSO_23_PRESETS.md`)과 그 시험(`[15단계 출력]`) |
+| `omcs_preset.py`·`test_omcs_preset.py` | 17단계 군대 프리셋의 OMCS 쪽(프리셋 편성의 계획·보충·저장, `OSO_23_PRESETS.md` 7절)과 그 시험(`[16단계 출력]`) |
+| `oso_meshes.py` | 빌드 16b단계 OSO 목록 줄 버튼 메시. `<모듈 폴더> <출력 폴더>`. 출력은 `Resource/oso_ui.brf`와 `module.ini`의 `load_mod_resource = oso_ui` 한 줄 |
+| `oso_preview.py`, `dfes_preview.py` | 해석기로 화면을 열어 그린 배치 근사 그림(글꼴·버튼은 근사). 정식 빌드에 넣지 않는다 |
+| `oso_patch.py`, `oso.json`, `oso_layout.json`, `test_oso.py` | 빌드 16단계 기사단 요새 통합 운영(`docs/oso/`)의 조립과 실행. `<입력 모듈> <출력> [--config oso.json] [--layout oso_layout.json] [--update-layout] [--log]`. 새 레코드는 목록 끝에만 붙이고, 변수는 `oso_layout.json`(base 2000)의 순서를 지킨다. 이미 적용된 입력과 옛 UIS(진입 인자 없음) 입력은 거부하고 게임 `Modules` 아래로는 출력하지 않는다. 변수·스크립트·화면의 목록과 수는 `oso_layout.json`과 `docs/oso/OSO_01_SYSTEM_ARCHITECTURE.md`·`OSO_11_SAVE_COMPATIBILITY.md`가 기준이다(여기에는 수를 적지 않는다). 시험 `test_oso.py [15단계 출력]`(인자가 없으면 최종 빌드의 `base15`) |
+| `omcs_patch.py` | 빌드 17단계 기사단 군사 지휘(`docs/omcs/`). `<16단계 출력> <출력> [--update-ranges] [--update-layout]`. `omcs_ranges.py`(영주 구간 변환, 사용처 목록 `omcs_ranges.json`과 다르면 멈춤), 스크립트 `omcs_core.py`·`omcs_cmd.py`·`omcs_army.py`·`omcs_order.py`·`omcs_ai.py`·`omcs_gear.py`·`omcs_siege.py`·`omcs_group.py`·`omcs_lord.py`·`omcs_growth.py`·`omcs_banner.py`·`omcs_preset.py`, `omcs_names.py`(이름표), 화면 `omcs_ui.py`·`omcs_ui_cmd.py`·`omcs_ui_army.py`·`omcs_ui_order.py`, `omcs.json`(계급별 값), 변수 `omcs_layout.json`(base 2400). 시험 `test_omcs*.py`(`[16단계 출력]`, 해석기 연산 추가 `omcs_vm.py`), 결과물 목록 `omcs_manifest.py`(`docs/omcs/OMCS_16_MANIFEST.md`를 다시 쓴다), 게임 내 판정 `omcs_probe*.py`(공용 `omcs_probe_kit.py`, 정식 빌드에 넣지 않음). 자세한 것은 `docs/omcs/OMCS_06_NEXT.md` |
+| `dfes_patch.py` | 빌드 18단계 중립 세력 국가화(`docs/dfes/`). `<17단계 출력> <출력> [--update-ranges]`. `dfes_data.py`(세력·설정·슬롯 자료), `dfes_ranges.py`(구간 확장, 사용처 목록 `dfes_ranges.json`과 대조), 스크립트 `dfes_dsl.py`·`dfes_state.py`·`dfes_raid.py`·`dfes_hooks.py`·`dfes_power.py`·`dfes_view.py`(합치기와 순서는 `dfes_scripts.py`), `dfes_sites.py`(원본 레코드에 끼우는 자리. 못 찾거나 여러 개면 멈춤), `dfes_ui.py`(화면 3개와 아이콘 묶음 `ic_dfes`). 시험 `test_dfes.py [17단계 출력]`(변이 없이 보려면 `NOMUT=1`, 변이 전수는 `FULL=1`, 나눠 돌리기 `PART=조각 수,순번`), 게임 내 판정 `dfes_probe.py`·`dfes_probe2.py`·`dfes_probe3.py`(정식 빌드에 넣지 않음) |
+| `oso_build_probe.py` | 시설 단계별 건설 시험용 임시 선택지 5개. `<17단계 출력> <새 폴더> [osoconfig.json]`. 정식 빌드에 넣지 않는다 |
+| `oso_probe.py` | OSO 게임 내 시험용 임시 선택지(요새 메뉴 맨 위). `<OSO 모듈 txt 폴더> <출력(새 폴더)> [키,키,…]`, menus·quick_strings만 쓴다. 설치본에 잠시 덮고 끝나면 정식 생성 결과로 되돌린다. 키 목록은 파일 머리말 |
+| `qualis_stack.py` | 빌드 15단계 쿠알리스 보석 주머니(`docs/qualis-stack-design.md`). `<입력 모듈> <출력> [--layout qualis_layout.json] [--update-layout] [--log]`. 아이템 `itm_qualis_pouch`(목록 끝), 변수 7개(`qualis_layout.json` base 1900 뒤), 스크립트 10개(`qgp_*`), 화면 `prsnt_qgp_take_out`, 원본 플레이어 대상 보석 연산 치환(대화의 변수 아이템은 감쌈), 매시간 트리거 #2·메뉴 머리 17곳·`loot_player_items` 훅, `languages\en·ko\item_kinds.csv` 2줄. 허용 밖 보석 연산이 남으면 멈춤. 이미 적용된 입력은 거부. 14단계 FIX-4 표식 뒤에 변수를 붙이려고 15단계. 시험 `test_qualis_stack.py`(항등·validate·해석기 실행·중단 조건) |
+| `uis_patch.py` | 빌드 12단계 전체 아이템 상점(`docs/uis-design.md` 10절). `<입력 모듈> <출력> [--log]`. 한 화면 상점 `prsnt_uis_main`(아이콘 격자·정보창·선택 상세·수량·구매), 스크립트 8개(P16 `uis_balance`·`uis_pay` 포함)·빠른 문자열을 끝에 추가, 캠프 행동 메뉴 옵션 하나. 새 메뉴·전역 변수·트리거 없음. 이미 적용된 입력은 거부. 진입 인자(슬롯 229 분류 고정 1 말·2 식량·3 무기와 방어구, 337 할인율, 10-10절)는 OSO 마구간·보급창고가 쓰고 캠프 진입이 0으로 되돌림 |
 | `test_uis.py` | 항등, 기존 줄 불변, `validate.py` 오류 0, s70 미사용, 생성 스크립트·화면 트리거를 해석기로 실행(112개 조합, 가격·구매, 칸·수량·구매·정보창·쪽·검색 이벤트), 중단 조건 |
 | `test_port_features.py` | `--quick`이면 빌드 선택 목록만 시험. 항등, 기존 레코드 불변, `validate.py` 오류·경고 0, 추가 레코드가 pandol 원본과 기호 단위 동일(슬롯 재배정·접두어·차단 병종 반영), 막힌 기능과 까닭 출력 |
+| `postfix.py` | 빌드 4b단계 병합 뒤 고정 수정(원본 서브모드 문제 보정. 목록은 파일 머리말). `<모듈 또는 txt 폴더>`를 제자리에서 고치고, 이미 적용된 수정은 건너뛴다 |
+| `latefix.py`, `var_baseline.txt`, `test_latefix.py` | 빌드 14단계 고정 수정: FIX-3(참수 머리 소품), FIX-4(`var_baseline.txt` 기준 전역 변수 배치 이전). `<모듈 폴더>`를 제자리에서 고친다. 15~18단계는 그 뒤에 붙는다. 시험 `test_latefix.py [12단계 출력]` |
+| `port_skin_hair.py` | 빌드 10b단계: pandol 스킨의 머리 모양 가운데 빠진 것을 대상 스킨 목록 끝에 더하고 메시·재질·텍스처를 새 BRF로 옮긴다. `<입력 모듈> <출력 폴더> [--src <pandol>] [--skins …]` |
+| `test_build_tools.py` | `tools/build_complete.ps1`·`tools/port.ps1`의 매개변수 처리 시험(`-NoOverlay`·`-NoTweaks`·`-SrcDir`). 전체 빌드는 돌리지 않는다 |
+| `decompile.py` | 모듈 txt를 기호 글로 푼다(진단용). `<모듈 폴더> <출력 폴더>` |
 | `overlay.py` | 깨끗한 빌드와 완성 모듈의 차이를 저장·재적용. `capture <깨끗한 빌드> <완성 모듈> <오버레이>`, `apply <대상> <오버레이>`, `compare <A> <B>`. 오버레이는 모드 파일을 포함하므로 개인용, git 제외 |
 | `brf.py`, `vc_plan.py`, `vc_import.py` | BRF 재질·텍스처 섹션 처리, VC 장비 이식(개인용) |
 | `diag.py`, `conflicts.py`, `similar.py`, `u_triggers.py`, `dlc_scan.py` | 진단·분석 |
@@ -47,6 +72,8 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 
 ## 테스트 (2026-11-20 결과)
 
+아래 표는 병합 도구 시험(`test_identity.py`·`test_semantic.py`·`validate.py`)의 2026-11-20 결과다. 그 뒤에 생긴 생성기 단계(9~18단계)의 시험은 위 표의 `runall.sh` 하나로 돌리고, 결과는 체인 출력의 `logs\summary.txt`에 남는다(2026-12-05 최종 빌드 `build\fin6a` 기준 54건).
+
 | 테스트 | 결과 |
 | --- | --- |
 | `test_identity.py` T1 B·B·B | 34파일 불일치 0 |
@@ -55,15 +82,24 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `test_semantic.py` Immersive+Enhanced | 스크립트 U만 15·I만 31·무변경 691, 대화 U만 21·I만 112·무변경 3984 전부 일치 |
 | `validate.py` 병합 결과 | 오류 0, 경고 0, 무태그 ID 검사 fac 2·trp 10·itm 1 |
 
+## 알려진 한계
+
+- `tools/build_complete.ps1`의 `-NoOverlay`·`-NoTweaks` 빌드는 지원하지 않는다(최종 검수 BLD-C02). 14단계 `latefix.py` FIX-4의 기준선(`var_baseline.txt`)이 8단계 오버레이와 11단계 Pendor Tweaks가 든 빌드다. 2026-12-04(수정 지시서 5)부터 이 스위치를 주면 아무것도 만들기 전에 오류로 멈춘다(`test_build_tools.py`). 그 밖의 스위치(`-NoPctf`·`-NoUis`·`-NoQualisStack`·`-NoOso`·`-NoOmcs`·`-NoDfes`)는 그대로 있다.
+- `tools/port.ps1`(1~8단계 가운데 트윅 이식)은 `-SrcDir`를 꼭 적어야 한다. 기본값은 없다(최종 검수 BLD-C09).
+- `port_resources.build`는 `module.ini`의 줄 끝이 `\r\n`이라고 가정한다(최종 검수 PF-C14의 남은 것). 줄 끝이 `\n`뿐인 `module.ini`를 입력으로 주는 경우는 다루지 않는다. 10b단계 `port_skin_hair.py`는 수정 지시서 5에서 줄 끝에 기대지 않게 고쳤다.
+
 ## 보완 이력
 
 - 2026-11-20: 무태그 ID(시그니처 표), 화자 필드, 미션 템플릿 아이템, 아이템 세력, 중복 이름 고유화(PoP 원본에 str 26·trp 3·itm·spr·snd 각 1 중복 — 이전 빌드에서 `itm_helmet_knight_helm_black` 두 번째 레코드가 첫 번째를 덮어쓰던 버그 수정), 헤더 형식 보존, 위치 기반 파일 가드, 항등·의미 테스트 추가.
-
 - 2026-11-23: `port_items.py` 추가. `wbfmt` 읽기·쓰기가 UTF-8 한글의 `0x85`·`0xA0` 바이트를 공백으로 처리하지 않도록 보존(항등 테스트 34파일 불일치 0).
-
 - 2026-11-23: `port_resources.py`가 장갑의 `_r` 메시를 함께 옮기고 분리 텍스처를 소문자 `.dds`로 기록하도록 수정. `overlay.py` 추가, 재빌드 결과가 완성 모듈과 파일 5,890개 모두 바이트 일치.
-
 - 2026-11-24: `port_features.py`·`test_port_features.py` 추가(F1). Complete 기준 27개 중 19개 이식 가능(한 번에 이식해도 시험 통과, 병종 슬롯 200→179 재배정 1건), 8개는 대상에 없는 병종·메시·부대 템플릿·지도 아이콘 때문에 중단.
+- 2026-11-28: `port_skin_hair.py` 추가(빌드 10b단계) — pandol 스킨 머리 모양 중 빠진 것을 목록 끝에 붙이고 메시를 새 BRF로. `port_resources.build`에 `need`(메시 이름 직접 지정), `loaded`에 `game`(Modules 밖 build 폴더 입력).
+- 2026-11-28: `port_features.py` NPC 이관 — `holders`(보관 병종), `troops`(병종 전체 이식: 장비·세력·승급 이름 변환), `dialogs`(대화 줄 선택·번호 상태 등록·번역), 병종 슬롯 재배정에서 Pendor Tweaks 구역 180~189 예약. 시범 `npc_companions_pilot`.
+- 2026-11-28: 경유 인물 이관 — 대화 사양을 기능별로 고름(목록 가능, `only`·`exclude`는 그 사양에만), 이식 병종 순서를 배치 목록 `trp`로 고정(시드보다 먼저), 직접 이식하는 병종에는 대체표 미적용, 끝이 시작 이하인 빈 병종 구간은 PCTF 구간 검사 제외.
+- 2026-11-28: `port_features.py` T0 확장 — `features.json`의 `subst`(ID 대체표)·`meshes`(대상 리소스에 있는 메시 추가 허용)·`menus`(pandol 메뉴 선택지 순서·결과 덮어쓰기)·`no_setting`, 양끝이 대상에 없는 병종 범위 무력화(`range_null`). `pf_hooks.py` `menu_option`에 `always`·`after`. 새 게임 시작 옵션 `start_choice`·`start_as_lord` 설치.
+- 2026-11-28: 남은 NPC 이관 — 기능 정의 `party_templates`(부대 틀 이식: 병종·세력·지도 아이콘 이름 변환), `qstrs`(새 빠른 문자열 `qstr_pf_*` {이름: 한국어}), 훅 `trigger`(`triggers.txt`에 원본 `src_index`+`src_anchor` 또는 기호 `head`·`cond`·`cons`), 이식 병종 묶음 안의 범위는 이름 순서가 같으면 PCTF 검사 통과, `ERR_SHOW`. `latefix.py` FIX-4: `var_baseline.txt` 기준 전역 변수 배치 이전(세이브 불러오기 때 한 번).
+- 2026-11-29 뒤의 변경(OSO·OMCS·DFES 단계와 그 시험, 최종 검수의 수정)은 이 이력에 적지 않았다. 단계별 문서(`docs/oso/`·`docs/omcs/`·`docs/dfes/`·`docs/pendor-tweaks-design.md`·`docs/uis-design.md`)와 git 기록이 기준이다.
 
 ## 제3자 파일
 

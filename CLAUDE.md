@@ -19,6 +19,11 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 | `docs/review-checklist.md` | 8단계 | 최종 점검 체크리스트 |
 | `games/_template.md` | 1단계(게임 문서가 없을 때) | 게임별 기준 정보 문서의 틀 |
 | `games/<game-slug>.md` | 1단계(있을 때) | 해당 게임의 빌드, 모드 방식, 경로, 알려진 문제 |
+| `HANDOFF.md` | 이 저장소의 모듈·생성기를 다룰 때 | 현재 상태, 다시 만들기와 설치, 시험, 세이브·백업·복구, 결정 기록, 남은 일, 주의, 문서 지도 |
+| `docs/FEATURES.md` | 자체 모드의 기능을 다룰 때 | 자체 모드 9개의 기능 정의, 알려진 제한, 확인 상태 |
+| `tools/wbmerge/README.md` | 빌드 체인·생성기를 고칠 때 | 빌드 단계 구성, 생성기와 시험, 정의 파일 형식 |
+| `docs/oso/`, `docs/omcs/`, `docs/dfes/`, `docs/ui/` | 그 모드를 고칠 때 | 모드별 설계·결정·구현 기록(각 폴더의 `README.md`부터, `docs/ui/`는 `00-ui-principles.md`부터) |
+| `docs/final/`, `docs/review/` | 검수 이력이 필요할 때 | 2026-12-05 최종 검수(`docs/final/README.md`, `COMPLETION.md`), 2026-12 전체 재검수 |
 
 ## 1. 규칙 우선순위
 
@@ -144,3 +149,9 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 - 새 게임을 처음 다룰 때 `games/_template.md`를 복사해 `games/<game-slug>.md`를 만든다.
 - slug는 영문 소문자와 하이픈: `tale-of-immortal`, `spt-tarkov`, `supreme-ruler-2030`.
 - 게임별 문서에는 사실(빌드, 경로, 모드 방식, 알려진 문제)만 적고, 규칙은 적지 않는다. 규칙이 필요하면 이 문서에 추가한다.
+
+## 9. git 브랜치
+
+- `main`과 `develop`에 직접 커밋하지 않는다. `develop`에서 `feat/*`·`fix/*`·`docs/*`·`chore/*` 브랜치를 만들어 작업하고, 시험이 통과하면 `develop`에 `--no-ff`로 병합한다.
+- `main`은 릴리스 때 `develop`에서만 병합한다.
+- 이 저장소는 원격이 없어 푸시·PR 없이 로컬 병합까지만 한다.

@@ -1,0 +1,286 @@
+"""OSO_19 기사단 확장 시험(oso_orders.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
+
+실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py [입력 모듈(기본 build\\fin6a\\base15)]
+
+1. 다른 기사단(A125): 목록(내 도시·성의 지부만, 개인 기사단은 지부 시설이 있을 때), 고르기(reg1~5), 못 고르면 소속으로, 바꾸기 순환,
+   모집 계산·실행·변환·하사관이 고른 기사단을 따름.
+2. 귀족 신병(A126): 문화별 병종, 주간 증가(등급·최대·효과 정지), 모집 계산(값·인원 제한 4)·실행(인원 차감).
+3. 개인 기사단 지부(A127): 건설 조건(명예·보석), 보석 사용·취소 때 돌려줌, 효과 문구, 원본 계열(왕국 문화), 장비 화면 진입·복귀·주문·빼기.
+4. 전투력 강화(A128): 원본 비용(단계마다 x5/4), 효과(속성·숙련·관계·계급 점수, 단계 +1), 자금·명성 차감, 최고 단계·부족 시 무변경.
+5. 화면: 기사단 화면 두 탭·확인 패널·겹침·폭, 모집소 셋째 병종·기사단 바꾸기, 승급소 기사단 바꾸기, 본부 병력 분류 버튼 5개.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
+import test_oso as TO  # noqa: E402
+import oso_patch as O  # noqa: E402
+import oso_orders as OD  # noqa: E402
+import phase0_audit as pa  # noqa: E402
+
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin6a', 'base15')
+fails = []
+STUBS = {'change_player_relation_with_faction', 'change_rank_points_with_order', 'copy_complete_troop', 'select_cko_gender', 'enter_court',
+         'find_item_to_upgrade', 'get_item_upgrade_cost_and_time'}
+
+
+def check(ok, msg):
+    if not ok:
+        fails.append(msg); print('  실패:', msg)
+
+
+class VMX(TO.VM):
+    def reset(self):
+        super().reset(); self.raised = []; self.ttype = {}; self.stub = []; self.find = (-1, -1); self.cost = {}; self.player_troop = None
+
+    def run(self, name, *args):
+        if name in STUBS:
+            self.stub.append((name, *args))
+            if name == 'find_item_to_upgrade':
+                self.regs[0], self.regs[1] = self.find
+            elif name == 'get_item_upgrade_cost_and_time':
+                self.regs[0], self.regs[1] = self.cost.get(args[0], (1000, 3)); self.fpm = 100   # 원본도 배율을 100으로 바꾼다
+            return
+        super().run(name, *args)
+
+    def extra(self, n, a, v, loc):
+        if n in ('troop_raise_attribute', 'troop_raise_proficiency_linear', 'troop_raise_skill'):
+            self.raised.append((n, self.ix(v(0)), v(1), v(2))); return True
+        if n == 'troop_get_type':
+            self.put(a[0], self.ttype.get(self.ix(v(1)), 0), loc); return True
+        if n == 'str_store_troop_name_plural':
+            self.strs[v(0)] = self.N['trp'][self.ix(v(1))]; return True
+        if n == 'str_store_item_name_plural':
+            self.strs[v(0)] = f'item{self.ix(v(1))}'; return True
+        if n == 'set_player_troop':
+            self.player_troop = self.N['trp'][self.ix(v(0))]; return True
+        return False
+
+
+def world(vm, knight='trp_phoenix_knight', funds=10 ** 7, chapters=(), cko=0, **lv):
+    T = vm.trp; TO.world(vm, T[knight]); vm.s('oso_version', O.VERSION); vm.s('oso_funds', funds); vm.s('oso_lv_barracks', 1); vm.s('oso_lv_cko', cko)
+    for k, x in lv.items():
+        vm.s(k if k.startswith('oso_') else f'oso_lv_{k}', x)
+    P = vm.N['p']
+    for name, lord, kn in chapters:
+        vm.parties[P.index(name)] = {'slots': {O.LORD_SLOT: T[lord], OD.CHAPTER_SLOT: T[kn]}}
+    return T
+
+
+def vm_tests(out):
+    vm = VMX(out); T = vm.trp; N = vm.N; F = N['fac']
+    pk, dk, lk = T['trp_phoenix_knight'], T['trp_dragon_knight'], T['trp_lion_knight']
+    CH = [('p_town_1', 'trp_player', 'trp_dragon_knight'), ('p_castle_1', 'trp_knight_1_1', 'trp_lion_knight'), ('p_town_2', 'trp_player', 'trp_dragon_knight')]
+    lst = lambda: [vm.tslots.get((T[OD.S3], OD.LIST + i)) for i in range(vm.tslots.get((T[OD.S3], OD.LIST_N), 0))]  # noqa: E731
+    print('[1] 다른 기사단')
+    world(vm, chapters=CH); vm.run('oso_ord_list', pk)
+    check(lst() == [pk, dk], f'목록 {lst()}')
+    world(vm, chapters=CH, cko=1); vm.run('oso_ord_list', pk); check(lst() == [pk, dk, T['trp_player_knight']], '개인 기사단은 지부 시설이 있을 때')
+    world(vm, knight='trp_dragon_knight', chapters=CH); vm.run('oso_ord_list', dk); check(lst() == [dk], '소속 기사단 지부는 다른 기사단이 아님')
+    world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.run('oso_validate', 1); vm.run('oso_ord_pick')
+    r = vm.regs; check((r[0], r[1], r[2], r[3]) == (0, dk, T['trp_dragon_drake'], vm.fac_of[dk]) and (r[4], r[5]) == (T['trp_rav_knight'], T['trp_rav_kierguard']), f'고르기 {[r[k] for k in range(6)]}')
+    world(vm, chapters=CH); vm.s('oso_ord_sel', lk); vm.run('oso_validate', 1); vm.run('oso_ord_pick')
+    check(vm.regs[1] == pk and vm.g('oso_ord_sel') == 0, '남의 성 지부는 못 고르고 소속으로')
+    world(vm, chapters=CH, oso_off=0); vm.s('oso_ord_sel', dk); vm.s('oso_off', 1); vm.run('oso_validate', 0); vm.run('oso_ord_pick'); check(vm.regs[0] == 1 and vm.g('oso_ord_sel') == dk, '쓸 수 없으면 그대로 둠')
+    world(vm, chapters=CH, cko=1); seq = []
+    for _ in range(4):
+        vm.run('oso_ord_next'); seq.append(vm.g('oso_ord_sel'))
+    check(seq == [dk, T['trp_player_knight'], 0, dk], f'바꾸기 순환 {seq}')
+    # 모집·변환·하사관이 고른 기사단을 따른다
+    mp = N['p'].index('p_main_party')
+    world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.free[mp] = 50; vm.s('oso_rc_qty', 2); vm.run('oso_recruit_do')
+    check(vm.members.get(mp) == {dk: 2}, f'다른 기사단 모집 {vm.members}')
+    world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.s('oso_rc_troop', 1); vm.run('oso_recruit_calc'); check(vm.regs[10] == T['trp_dragon_drake'], '다른 기사단 하사관 모집')
+    world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.members = {mp: {T['trp_rav_knight']: 4}}; vm.tslots[(T['trp_player'], 7)] = 10 ** 5
+    vm.s('oso_pm_qty', 4); vm.s('oso_pm_mode', 1); vm.run('oso_convert_do')
+    check(vm.members[mp].get(dk) == 4 and not vm.members[mp].get(T['trp_rav_knight']), f'다른 기사단 변환 {vm.members}')
+    world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.members = {mp: {T['trp_dragon_drake']: 3}}; vm.run('oso_squire_do', 3)
+    check(vm.members[mp].get(dk) == 3, f'다른 기사단 하사관 -> 기사 {vm.members}')
+    world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.run('oso_lines', dk); n1 = vm.tslots[(T[O.STORE], O.LINE_SLOT)]; vm.run('oso_lines', pk)
+    check(n1 > 0 and vm.tslots[(T[O.STORE], O.LINE_SLOT)] > 0, '원본 계열은 기사단마다')
+
+    print('[2] 귀족 신병')
+    for cult, want in [*[(F.index(c), T[t]) for c, t in OD.NOBLES], (0, T[OD.NOBLE_DEFAULT])]:
+        world(vm); kf = F.index('fac_kingdom_1'); vm.s('players_kingdom', kf); vm.fslots[(kf, 10)] = cult; vm.run('oso_nb_troop')
+        check(vm.regs[0] == want, f'문화 {cult} -> {vm.regs[0]}')
+    world(vm); vm.run('oso_nb_troop'); check(vm.regs[0] == T[OD.NOBLE_DEFAULT], '왕국 없음 -> 펜도르 귀족')
+    world(vm, training=2); vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 4 and any('귀족 신병 4명' in m for m in vm.msgs), f'주간 +4 {vm.g("oso_nb_pool")}')
+    vm.s('oso_nb_pool', 18); vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 20, '최대 20')
+    vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 20, '최대에서 그대로')
+    world(vm, training=2); vm.s('oso_suspended', 1); vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 0, '효과 정지 중 없음')
+    world(vm); vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 0, '훈련장 없으면 없음')
+    world(vm, training=1); vm.s('oso_funds', 10 ** 6); vm.run('oso_settle'); check(vm.g('oso_nb_pool') == 2, '주간 정산에서 늘어남')
+    world(vm, oso_nb_pool=3); vm.free[mp] = 50; vm.s('oso_rc_troop', 2); vm.run('oso_recruit_calc')
+    check((vm.regs[10], vm.regs[12], vm.regs[14], vm.regs[15]) == (T[OD.NOBLE_DEFAULT], 500, 3, 4), f'귀족 계산 {[vm.regs[k] for k in range(10, 16)]}')
+    vm.s('oso_rc_qty', 2); vm.run('oso_recruit_do')
+    check(vm.members.get(mp) == {T[OD.NOBLE_DEFAULT]: 2} and vm.g('oso_nb_pool') == 1 and vm.g('oso_funds') == 10 ** 7 - 1000, f'귀족 모집 {vm.members} {vm.g("oso_nb_pool")}')
+    vm.s('oso_rc_qty', 2); vm.members = {}; vm.run('oso_recruit_do'); check(vm.members == {} and vm.g('oso_nb_pool') == 1, '인원보다 많이는 무변경')
+
+    print('[3] 개인 기사단 지부')
+    ix = O.FACILITIES.index('cko') + 1
+    for honor, gems, ok in ((30, 1, 1), (29, 1, 0), (30, 0, 0)):
+        world(vm); vm.s('player_honor', honor); vm.gems = gems; vm.run('oso_fac_info', ix)
+        check((vm.regs[0], vm.regs[1], vm.regs[2], vm.regs[4]) == (0, 1, 20000, ok), f'조건 명예 {honor} 보석 {gems}: {[vm.regs[k] for k in range(5)]}')
+    world(vm); vm.s('player_honor', 40); vm.gems = 2; vm.run('oso_build_start', ix)
+    check(vm.regs[0] == 1 and vm.gems == 1 and vm.g('oso_build_fac') == ix and vm.g('oso_funds') == 10 ** 7 - 20000, '건설 시작: 보석 1개')
+    # 최종 검수 QGP-C01: 환불은 보석 주머니로. 인벤토리가 가득 차 있어도 보석 총수가 시작 전과 같다
+    vm.items[T and N['itm'].index(O.GEM)] = (1, 1, 0, 1)
+    vm.inv = {(T['trp_player'], O.EQUIP_SLOTS + j): [0, 0, 1] for j in range(96)}; inv0 = {k_: list(x) for k_, x in vm.inv.items()}
+    try:
+        vm.run('oso_build_cancel')
+    except StopIteration:          # 가득 찬 인벤토리에 troop_add_item(게임에서는 보석이 사라진다)
+        pass
+    check(vm.gems == 2 and vm.inv == inv0 and vm.g('oso_build_fac') == 0, f'QGP-C01: 인벤토리가 가득 찬 채 취소하면 보석 총수가 달라짐({vm.gems}, 2여야 함)')
+    vm.inv = {}
+    # 최종 검수 OSX-C12: 취소 때 돌려주는 보석은 공사를 시작할 때 쓴 수다(요새 파티 슬롯에 쓴 수 + 1). 슬롯 0(옛 세이브의 진행 중 공사)이면 지금 설정값
+    gslot = lambda: vm.shslots.get(O.CKO_GEM_SLOT, 0)  # noqa: E731
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix)
+    check(vm.gems == 4 and gslot() == 2, f'OSX-C12: 시작할 때 쓴 보석 수 + 1을 요새 슬롯에 적어야 한다 {gslot()}')
+    vm.s('oso_c_cko_gems', 3); vm.run('oso_build_cancel')
+    check(vm.gems == 5 and gslot() == 0 and vm.g('oso_build_fac') == 0, f'OSX-C12: 시작 뒤 설정값을 바꾸고 취소하면 시작 때 쓴 수(1)가 돌아와야 한다(보석 {vm.gems}, 5여야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix); vm.shslots.pop(O.CKO_GEM_SLOT, None); vm.s('oso_c_cko_gems', 3); vm.run('oso_build_cancel')
+    check(vm.gems == 7 and gslot() == 0, f'OSX-C12: 슬롯 0(옛 세이브)에서는 지금 설정값(3)을 돌려준다(보석 {vm.gems}, 7이어야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.s('oso_c_cko_gems', 0); vm.run('oso_build_start', ix); vm.s('oso_c_cko_gems', 4); vm.run('oso_build_cancel')
+    check(vm.gems == 5 and gslot() == 0, f'OSX-C12: 보석을 쓰지 않고 시작한 공사는 취소해도 보석을 주지 않는다(보석 {vm.gems}, 5여야 함)')
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.run('oso_build_start', ix); vm.hours += 24 * 400; vm.run('oso_build_check')
+    check(vm.g('oso_lv_cko') == 1 and vm.g('oso_build_fac') == 0 and gslot() == 0, f'OSX-C12: 공사가 끝나면 슬롯을 비워야 한다 {gslot()}')
+    world(vm); vm.s('player_honor', 0); vm.gems = 0; vm.run('oso_build_start', ix); check(vm.regs[0] == 0 and vm.g('oso_build_fac') == 0, '조건 없으면 못 지음')
+    world(vm, cko=1); vm.run('oso_fac_info', ix); check(vm.regs[0] == 1 and vm.regs[4] == 1, '지은 뒤에는 조건 검사 없음')
+    vm.run('oso_fac_effect', ix, 1); check('개인 기사단 모집' in vm.strs.get(4, ''), f'효과 {vm.strs.get(4)}')
+    # 원본 계열: 왕국 문화로
+    kf = F.index('fac_kingdom_1'); world(vm, cko=1); vm.s('players_kingdom', kf)
+    got = {}
+    for c in ('fac_culture_1', 'fac_culture_5', 0):
+        vm.fslots[(kf, 10)] = F.index(c) if c else 0; vm.run('oso_lines', T['trp_player_knight']); got[c] = vm.tslots[(T[O.STORE], O.LINE_SLOT)]
+        k1 = vm.tslots.get((T[O.STORE], O.LINE_SLOT + 2))
+        check(got[c] > 0 and k1, f'개인 기사단 원본 계열 {c}: {got[c]}')
+    # 장비 화면: 열기(교체 중이면 안내), 돌아오기, 주문·빼기
+    world(vm, cko=1); vm.s('g_pop_upgrade_knight_days', 3); vm.run('oso_ck_open'); check(vm.jumped == [] and any('이미 장비를' in m for m in vm.msgs), '교체 중이면 안 엶')
+    world(vm, cko=1); vm.s('oso_ck_troop', 1); vm.s('oso_ck_cat', 2); vm.gold = 500; vm.run('oso_ck_open')
+    check(vm.jumped == [OD.UPG_MENU] and vm.player_troop == 'trp_wardrobe' and vm.g('g_pop_upgrade_troop') == T['trp_player_sergeant'] and vm.g('oso_ck_eq') == 1
+          and vm.closed and vm.g('g_pop_upgrade_type') > 0, f'장비 화면 열기 {vm.jumped} {vm.player_troop}')
+    for find, conf, msg in (((-1, -1), 0, '바꾼 장비가 없습니다.'), ((-1, 4), OD.CF_REMOVE, None), ((77, 4), OD.CF_BUY, None)):
+        world(vm, cko=1); vm.s('oso_ck_eq', 1); vm.find = find; vm.run('oso_ck_back')
+        check((vm.g('oso_confirm'), vm.g('oso_ck_eq'), vm.jumped, vm.tslots[(T[O.STORE], O.RET_SLOT)], vm.g('oso_od_tab')) == (conf, 0, [O.MENU], OD.RET_ORDERS, 1)
+              and (msg is None or msg in vm.msgs), f'돌아오기 {find}: {vm.g("oso_confirm")} {vm.jumped}')
+    world(vm, cko=1, funds=5000); vm.s('g_pop_upgrade_troop', T['trp_player_knight']); vm.s('pop_item', 77); vm.s('pop_item_slot', 4); vm.cost = {77: (3000, 6)}
+    vm.run('oso_ck_quote'); vm.run('oso_ck_buy')
+    check((vm.g('oso_funds'), vm.g('g_pop_upgrade_knight_item'), vm.g('g_pop_upgrade_knight_slot'), vm.g('g_pop_upgrade_knight_days')) == (2000, 77, 4, 6) and vm.regs[0] == 1,
+          f'주문 {vm.g("oso_funds")}')
+    world(vm, cko=1, funds=100); vm.s('g_pop_upgrade_troop', T['trp_player_knight']); vm.s('pop_item', 77); vm.cost = {77: (3000, 6)}; vm.run('oso_ck_quote'); vm.run('oso_ck_buy')
+    check(vm.g('oso_funds') == 100 and vm.g('g_pop_upgrade_knight_days') == 0 and vm.regs[0] == 0, '자금 부족 무변경')
+    world(vm, cko=1); vm.s('g_pop_upgrade_troop', T['trp_player_sergeant']); vm.s('pop_item_slot', 5); vm.inv[(T['trp_player_sergeant'], 5)] = [3, 0, 1]; vm.run('oso_ck_remove')
+    check((T['trp_player_sergeant'], 5) not in vm.inv, '빼기')
+
+    print('[4] 전투력 강화')
+    world(vm); vm.run('oso_imp_cost', pk); check((vm.regs[26], vm.regs[29], vm.regs[30], vm.regs[31]) == (1, 30, 50000, 0), f'0단계 비용 {[vm.regs[k] for k in (26, 29, 30, 31)]}')
+    world(vm); vm.tslots[(pk, OD.IMP_SLOT)] = 2; vm.run('oso_imp_cost', pk); check((vm.regs[29], vm.regs[30]) == (46, 78125), f'2단계 비용 {vm.regs[29]},{vm.regs[30]}')
+    world(vm); vm.tslots[(T['trp_player'], 7)] = 100; vm.run('oso_imp_do', pk)
+    check(vm.regs[0] == 1 and vm.tslots[(pk, OD.IMP_SLOT)] == 1 and vm.g('oso_funds') == 10 ** 7 - 50000 and vm.tslots[(T['trp_player'], 156)] == 30, '강화 1단계')
+    check(any(x[1] == pk for x in vm.raised) and any(x[1] == pk - T['trp_dragon_knight'] + T['trp_dragon_drake'] for x in vm.raised), '기사·하사관 능력치')
+    check([s[0] for s in vm.stub].count('change_player_relation_with_faction') == 1 and [s[0] for s in vm.stub].count('change_rank_points_with_order') == 1, f'관계·계급 {vm.stub}')
+    check(vm.tslots.get((T[O.STORE], O.LOG_SLOT + 2)) == O.LOG_KINDS['improve'], '강화 기록')
+    world(vm); vm.tslots[(T['trp_player'], 7)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots.get((pk, OD.IMP_SLOT), 0) == 0 and vm.g('oso_funds') == 10 ** 7, '명성 부족')
+    world(vm, funds=100); vm.tslots[(T['trp_player'], 7)] = 999; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.g('oso_funds') == 100, '자금 부족')
+    world(vm); vm.tslots[(T['trp_player'], 7)] = 10 ** 5; vm.tslots[(pk, OD.IMP_SLOT)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots[(pk, OD.IMP_SLOT)] == 10, '최고 단계')
+    world(vm, cko=1); vm.tslots[(T['trp_player'], 7)] = 10 ** 5; vm.run('oso_imp_do', T['trp_player_knight'])
+    check(vm.tslots[(T['trp_player_knight'], OD.IMP_SLOT)] == 1 and any(s[0] == 'copy_complete_troop' for s in vm.stub), '개인 기사단 강화는 보관 병종에 복사')
+    return vm
+
+
+def screen_tests(out):
+    print('[5] 화면')
+    vm = VMX(out); T = vm.trp
+    P = {w: ops for f, w, ops in [(f, w, o) for f, w, o in pa.walk(out) if f == 'presentations'] for _ in [0]}
+    PR = {}
+    for f, w, ops in pa.walk(out):
+        if f == 'presentations':
+            PR.setdefault(w, []).append(ops)
+    S = PR[OD.PRSNT]; ov = lambda k: vm.tslots[(T[OD.S3], k)]  # noqa: E731
+
+    def load(ops=None):
+        vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.next_ov = 0; vm.ops((ops or S)[0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    CH = [('p_town_1', 'trp_player', 'trp_dragon_knight')]
+    world(vm, chapters=CH, cko=1); vm.tslots[(T['trp_player'], 7)] = 500
+    tx = load()
+    for w in ('기사단 관리', '전투력 강화', '개인 기사단', '가용 명성 500', '본부로', '강화'):
+        check(w in tx, f'문구 없음: {w}')
+    rows = [t for t in tx if '/10단계' in t]
+    check(len(rows) == 3 and all('50000 디나르, 명성 30' in t for t in rows), f'강화 줄 {rows}')
+    check(not TO.overlaps(vm), f'겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 880 for t in tx), f'폭 {[t for t in tx if TO.text_width(t) >= 880]}')
+    vm.ops(S[2], ov(11)); check(vm.g('oso_od_row') == 1, '줄 고르기'); load(); vm.ops(S[2], ov(2)); check(vm.g('oso_confirm') == OD.CF_IMP, '강화 확인 패널')
+    tx = load(); check(any('1단계로 강화합니다' in t for t in tx) and not TO.overlaps(vm), f'패널 {tx}')
+    vm.ops(S[2], ov(O.CONFIRM_SLOTS[0])); check(vm.tslots.get((T['trp_dragon_knight'], OD.IMP_SLOT)) == 1 and vm.g('oso_confirm') == 0, '강화 실행(고른 줄 = 드래곤)')
+    vm.tslots[(T['trp_player'], 7)] = 10; tx = load(); check('가용 명성이 모자랍니다.' in tx, '명성 부족 사유')
+    vm.ops(S[2], ov(1)); tx = load()
+    for w in ('신병 성별 기준', '기사: 남성, 하사관: 남성', '기사 남성만', '하사관 여성만', '장비 고르기', '이전', '다음'):
+        check(w in tx, f'개인 기사단 탭 문구 없음: {w}')
+    check(any(t.startswith('갈래: 말') for t in tx), f'갈래 {[t for t in tx if t.startswith("갈래")]}')
+    check(not TO.overlaps(vm), f'개인 기사단 탭 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 880 for t in tx), '폭')
+    vm.ops(S[2], ov(27)); tx = load(); check(vm.g('oso_ck_cat') == 1 and not any(t.startswith('갈래: 말') for t in tx), '다음 갈래')
+    vm.ops(S[2], ov(26)); vm.ops(S[2], ov(26)); check(vm.g('oso_ck_cat') > 1, '앞에서 이전은 끝으로')
+    vm.ops(S[2], ov(21)); check(('select_cko_gender', T['trp_player_knight'], 2) in vm.stub, '성별 기준')
+    vm.ttype[T['trp_player_knight']] = 2; tx = load(); check('기사: 여성, 하사관: 남성' in tx, '여성(원본 종류 값 2) 표시'); vm.ttype = {}
+    vm.s('g_pop_upgrade_knight_days', 2); tx = load(); check(any('교체 중, 2일 남음' in t for t in tx) and '장비 고르기' not in tx, '교체 중 표시')
+    world(vm, chapters=CH, cko=0); vm.s('oso_od_tab', 1); tx = load(); check('개인 기사단 지부가 없습니다. 시설 화면에서 건설하십시오.' in tx, '지부 없음')
+    world(vm, chapters=CH, cko=1); vm.s('oso_od_tab', 1); vm.s('oso_confirm', OD.CF_BUY); vm.s('g_pop_upgrade_troop', T['trp_player_knight']); vm.s('pop_item', 77); vm.cost = {77: (3000, 6)}
+    tx = load(); check(any('비용 3000 디나르' in t and '6일' in t for t in tx), f'주문 패널 {tx}')
+    check(all(0 <= x <= 1000 and 0 <= y <= 750 for x, y in vm.ovpos.values()), f'주문 패널 위치(견적 뒤 배율) {sorted(vm.ovpos.values())[-3:]}')
+    vm.ops(S[2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('g_pop_upgrade_knight_days') == 6 and vm.g('oso_confirm') == 0, '주문 확인')
+    vm.key = 1; vm.opened = []; vm.ops(S[1]); check(vm.opened == [O.HQ], 'Esc → 본부'); vm.key = None
+    vm.s('oso_off', 1); load(); check(vm.closed, '쓸 수 없으면 닫힘')
+    # 모집소·승급소: 기사단 바꾸기, 귀족 신병
+    world(vm, chapters=CH, oso_nb_pool=5); RC = PR[O.RECRUIT]
+    tx = load(RC); check(any(t.startswith('기사단: ') for t in tx) and '기사단 바꾸기' in tx and '귀족 신병' in tx, f'모집소 머리 {tx[:6]}')
+    check(not TO.overlaps(vm), f'모집소 겹침 {TO.overlaps(vm)}')
+    vm.ops(RC[2], ov(60)); check(vm.g('oso_ord_sel') == T['trp_dragon_knight'], '모집소 기사단 바꾸기')
+    tx = load(RC); check(any('trp_dragon_knight' in t for t in tx), f'바꾼 뒤 병종 {tx}')
+    vm.ops(RC[2], vm.tslots[(T[O.STORE], 59)]); tx = load(RC); check(vm.g('oso_rc_troop') == 2 and any(t.startswith('귀족 신병 인원 5명') for t in tx) and any('(고정)' in t for t in tx), f'귀족 {tx}')
+    check(not TO.overlaps(vm), f'귀족 겹침 {TO.overlaps(vm)}')
+    world(vm, chapters=[]); tx = load(RC); check('기사단 바꾸기' not in tx, '고를 기사단이 하나면 바꾸기 없음')
+    world(vm, chapters=CH); PM = PR[O.PROMOTE]; tx = load(PM); check('기사단 바꾸기' in tx and not TO.overlaps(vm), f'승급소 {TO.overlaps(vm)}')
+    vm.ops(PM[2], ov(60)); tx = load(PM); check(any('trp_rav_knight -> trp_dragon_knight' in t for t in tx), f'승급소 바꾼 뒤 {[t for t in tx if "->" in t]}')
+    # 본부 병력 분류
+    HQ = PR[O.HQ]; world(vm); TO.hq_cat(vm, [k for k, _ in O.FEATURES].index('orders')); load(HQ)
+    bt = [o[1] for o in vm.overlays.values() if o[0] == 'create_game_button_overlay']
+    check(all(x in bt for x in ('모집소', '승급소', '주둔군', '훈련', '기사단 관리')) and not TO.overlaps(vm), f'본부 {bt} {TO.overlaps(vm)}')
+    vm.opened = []; vm.ops(HQ[2], vm.tslots[(T[O.STORE], O.UI_SLOT + [k for k, _ in O.FEATURES].index('orders'))]); check(vm.opened == [O.ORDERS], '본부 → 기사단 화면')
+    # 시설 화면 13줄
+    FC = PR[O.FACILITY]; world(vm); vm.s('oso_fc_sel', O.FACILITIES.index('cko') + 1); tx = load(FC)
+    check('개인 기사단 지부: 0/1등급 (미건설)' in tx and not TO.overlaps(vm), f'시설 {TO.overlaps(vm)}')
+    # 최종 검수 OSX-C12: 취소 확인 패널의 보석 수도 실제로 돌려줄 수(시작 때 쓴 수, 슬롯 0이면 설정값)
+    ix = O.FACILITIES.index('cko') + 1; gem_tx = lambda: [t for t in load(FC) if '쿠알리스 보석' in t and '돌려받습니다' in t]  # noqa: E731
+    world(vm); vm.s('player_honor', 40); vm.gems = 5; vm.s('oso_fc_sel', ix); vm.run('oso_build_start', ix); vm.s('oso_c_cko_gems', 3); vm.s('oso_confirm', 8)
+    check(gem_tx() == ['쿠알리스 보석 1개도 함께 돌려받습니다.'], f'OSX-C12: 취소 패널의 보석 수 {gem_tx()}')
+    vm.shslots.pop(O.CKO_GEM_SLOT, None); check(gem_tx() == ['쿠알리스 보석 3개도 함께 돌려받습니다.'], f'OSX-C12: 슬롯 0이면 패널도 설정값 {gem_tx()}')
+    vm.s('oso_confirm', 0)
+    del P
+
+
+def main():
+    src = os.path.abspath(SRC)
+    with open(O.DEF_CONFIG, encoding='utf-8') as f:
+        cfg = json.load(f)
+    tmp = tempfile.mkdtemp(prefix='oso_od_test_')
+    try:
+        out = os.path.join(tmp, 'out')
+        O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
+        vm_tests(out)
+        screen_tests(out)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    TO.zone_sweep(check, 'test_oso_orders')
+    print('결과:', '통과' if not fails else f'실패 {len(fails)}건')
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == '__main__':
+    main()

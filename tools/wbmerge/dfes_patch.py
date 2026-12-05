@@ -1,0 +1,179 @@
+"""중립 세력 국가화(DFES) 생성기(빌드 18단계, docs/dfes/). 17단계(OMCS) 뒤 모듈의 txt에 붙인다.
+
+사용: py -I -X utf8 dfes_patch.py <입력 모듈> <출력 폴더> [--update-ranges]
+
+목록 끝에만 더한다: 병종 53(가신 52, 보관 1), 파티 틀 39(증원), 스크립트, 문구, 화면 3, 변수(base 2700). 단순 트리거는 더하지 않는다.
+구간 확장은 dfes_ranges.py(사용처 목록 dfes_ranges.json)."""
+import argparse
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from wbfmt import read_lines, write_lines, load_names, block_tokens, TAG_SHIFT  # noqa: E402
+from port_items import split_tail, PortError, KINDS  # noqa: E402
+from pf_settings import txt, font_ok  # noqa: E402
+from pf_hooks import assemble, sym  # noqa: E402
+import dfes_ranges as DR  # noqa: E402
+import dfes_data as D  # noqa: E402
+import dfes_scripts as DS  # noqa: E402
+import dfes_ui as DU  # noqa: E402
+import dfes_sites as DP  # noqa: E402
+import ui_icons  # noqa: E402
+
+BASE, CAMP_MENU, CAMP_BEFORE = 2700, 'menu_camp_action', 'mno_omcs_camp'
+TROOPS = D.VASSALS + [D.S]
+TEXTS = DS.TEXTS + DU.TEXTS
+
+
+def build(src, out, update=False):
+    so, oo = os.path.normcase(os.path.abspath(src)), os.path.normcase(os.path.abspath(out))
+    if oo == so or oo.startswith(so + os.sep) or os.sep + 'modules' + os.sep in oo + os.sep:
+        raise PortError(f'출력 폴더가 입력 안이거나 게임 Modules 아래다: {out}')
+    N = load_names(src)
+    if D.S in N['trp']:
+        raise PortError('이미 DFES가 적용된 입력이다')
+    if 'omcs_load' not in N['script'] or len(N['trp']) != DR.V0 or len(N['var']) > BASE:
+        raise PortError(f'17단계 출력이 아니다(병종 {len(N["trp"])}, 변수 {len(N["var"])})')
+    for k, (a, b) in dict(fac_player_supporters_faction=(DR.PSF, 0), fac_kingdoms_end=(DR.KEND, 0), fac_rebel_peasants=(DR.F0, 0), fac_dragon_knights=(DR.F1, 0)).items():
+        if N['fac'].index(k) != a:
+            raise PortError(f'{k} 번호')
+    if N['trp'].index('trp_hero_burilgi') != DR.H0 or N['trp'].index('trp_omen_seeker') != DR.H1 or N['trp'].index('trp_omcs_cmd_01') != DR.C0:
+        raise PortError('영웅·지휘관 번호')
+    bad = [t for _, t in TEXTS if not font_ok(t)] + [x for n in D.NATIONS for x in n['names'] if not font_ok(x)]
+    if bad:
+        raise PortError(f'글꼴에 없는 문자: {bad}')
+    os.makedirs(out, exist_ok=True)
+    for f in os.listdir(src):
+        if f.endswith('.txt'):
+            shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
+    ui_icons.write(src, out, DU.ICONS, 'ic_dfes', ('sheet5.jpg',), 4, 4)      # meshes.txt 끝, Resource/ic_dfes.brf, Textures/ic_dfes.dds, module.ini
+    DP.check_kin(read_lines(os.path.join(src, 'factions.txt')), N)
+    rows, changed = DR.convert(src, out, update)
+    path = lambda f: os.path.join(out, f)  # noqa: E731
+
+    def edit(f, fn):
+        L, n = split_tail(read_lines(path(f)))
+        L = fn(L)
+        write_lines(path(f), L + [''] * max(n, 1))
+
+    # ---- 병종: 가신은 정예 병종의 장비·능력·얼굴을 빌린 영웅, 끝에 보관 병종
+    ti = {n: i for i, n in enumerate(N['trp'])}
+
+    def troops(L):
+        at = {x.split()[0]: i for i, x in enumerate(L) if x.startswith('trp_')}
+        add = []
+        for n in D.NATIONS:
+            for i, nm in enumerate(n['names']):
+                s = at[D.troop(n['elite'][i % 2])]
+                h = L[s].split()
+                h[0] = f'trp_dfes_{n["key"]}_{i + 1}'
+                h[1] = h[2] = txt(nm)
+                h[4] = str((int(h[4]) | 0x10) & ~0x8000)
+                h[7], h[8], h[9] = str(N['fac'].index(n['fac'])), '0', '0'
+                face = L[s + 5].split()
+                add += ['', ' '.join(h), *L[s + 1:s + 5], '  ' + ' '.join(face[:4] + face[:4]) + ' ']
+        s = at['trp_omcs_store_1']
+        h = L[s].split()
+        h[0], h[1], h[2] = D.S, 'DFES_store', 'DFES_store'
+        add += ['', ' '.join(h), *L[s + 1:s + 6]]
+        L[1] = L[1].replace(L[1].strip(), str(len(N['trp']) + len(TROOPS)))
+        return L + add
+
+    def templates(L):
+        add = []
+        for n in D.NATIONS:
+            for x, st in D.reinf_stacks(n).items():
+                nm = f'pt_dfes_{n["key"]}_{x}'
+                add.append(f'{nm} {{!}}{nm[3:]} 0 0 1 0 ' + ' '.join(f'{ti[t]} {a} {b} 0' for t, a, b in st) + ' -1' * (6 - len(st)) + ' ')
+        L[1] = L[1].replace(L[1].strip(), str(len(N['pt']) + len(add)))
+        return L + add
+    edit('troops.txt', troops)
+    edit('party_templates.txt', templates)
+    pads = [f'dfes_gap_{i}' for i in range(BASE - len(N['var']))]
+    edit('variables.txt', lambda L: L + pads + D.VARS)
+
+    amod = type('M', (), {})()
+    amod.kinds = dict(KINDS)
+    amod.N = {k: list(v) for k, v in N.items()}
+    amod.N['trp'] += TROOPS
+    amod.N['pt'] += D.REINF
+    amod.N['var'] += pads + D.VARS
+    amod.N['script'] += DS.NAMES
+    amod.N['qstr'] += [f'qstr_dfes_{k}' for k, _ in TEXTS]
+    amod.N['prsnt'] += DU.SCREENS
+    sym_ = lambda o: sym(o, amod.N, amod.kinds)  # noqa: E731
+    asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
+    blk = lambda L_, w: ' '.join(block_tokens(asm(L_, w)))  # noqa: E731
+    banner0 = f'{(15 << TAG_SHIFT) | (N["spr"].index("spr_banner_a") + 150)}'
+
+    def qs(L):
+        if int(L[0]) != len(N['qstr']):
+            raise PortError('quick_strings.txt 개수')
+        L[0] = L[0].replace(L[0].strip(), str(len(N['qstr']) + len(TEXTS)))
+        return L + [f'qstr_dfes_{k} {txt(v)}' for k, v in TEXTS]
+
+    def scripts(L):
+        if int(L[1]) != len(N['script']):
+            raise PortError('scripts.txt 개수')
+        DP.hook_scripts(L, asm, sym_)
+        bodies = DS.scripts(banner0)
+        if sorted(bodies) != sorted(DS.NAMES):
+            raise PortError(f'스크립트 목록 {set(bodies) ^ set(DS.NAMES)}')
+        for n in DS.NAMES:
+            L += [f'{n} -1', ' ' + blk(bodies[n], n) + ' ']
+        L[1] = L[1].replace(L[1].strip(), str(len(N['script']) + len(DS.NAMES)))
+        return L
+
+    def menus(L):
+        i = next(k for k, x in enumerate(L) if x.split()[:1] == [CAMP_MENU])
+        n = L[i].split()[-1]
+        s = ' ' + L[i + 1] + ' '
+        if s.count(f' {CAMP_BEFORE} ') != 1:
+            raise PortError(f'{CAMP_MENU}에 {CAMP_BEFORE}가 하나가 아니다')
+        L[i] = L[i][:L[i].rindex(n)] + str(int(n) + 1)
+        p = s.index(f' {CAMP_BEFORE} ') + 1
+        L[i + 1] = (s[:p] + f'{DU.CAMP_OPT} 0 {txt(dict(TEXTS)["camp"])} {blk([f"start_presentation {DU.SCREEN}"], "camp")} . ' + s[p:])[1:-1]
+        return L
+
+    def pres(L):
+        if int(L[1]) != len(N['prsnt']):
+            raise PortError('presentations.txt 개수')
+        mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
+        L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(DU.SCREENS)))
+        for nm, scr in zip(DU.SCREENS, DU.presentations(mesh), strict=True):
+            L = L + ['', f'{nm} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
+        return L
+
+    edit('simple_triggers.txt', lambda L: DP.siege_assault(L, asm, sym_))
+    edit('simple_triggers.txt', lambda L: DP.relation_caps(L, N, asm))
+    edit('conversation.txt', lambda L: DP.encounter_talk(L, N, asm, src))
+    edit('quick_strings.txt', qs)
+    edit('scripts.txt', scripts)
+    edit('menus.txt', menus)
+    edit('menus.txt', DP.fix_menus)
+    edit('presentations.txt', pres)
+    return rows, changed
+
+
+def main():
+    a = argparse.ArgumentParser()
+    a.add_argument('src')
+    a.add_argument('out')
+    a.add_argument('--update-ranges', action='store_true')
+    a.add_argument('--update-layout', action='store_true', help='(build_complete.ps1 호환, 하는 일 없음)')
+    o = a.parse_args()
+    try:
+        rows, changed = build(o.src, o.out, o.update_ranges)
+    except PortError as e:
+        print('중단:', e)
+        sys.exit(1)
+    act = {}
+    for r in rows:
+        act[r[1]] = act.get(r[1], 0) + 1
+    print(f'  DFES: 세력 {D.N}개, 가신 {len(D.VASSALS)}명, 사용처 {act}, 바뀐 레코드 {sum(len(v) for v in changed.values())}개')
+
+
+if __name__ == '__main__':
+    main()

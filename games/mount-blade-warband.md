@@ -2,7 +2,7 @@
 
 > 사실만 적는다. 규칙은 `CLAUDE.md`에 둔다.
 
-마지막 갱신: 2026-11-23
+마지막 갱신: 2026-12-05
 
 ## 1. 기본
 
@@ -55,6 +55,7 @@
 - 로컬 `Modules\pandol`의 `languages\en`은 영어가 아니라 한국어 CSV이고(2026-11-23 확인), 모듈 폰트 `Data\font_data.xml`·`Textures\font.dds`에 한글 2,350자가 있다. `cns`·`cnt`는 서로 같은 중국어 파일이다. Complete 키 대비 재사용 94.4%이고, 2026-11-23 품질 수정과 누락 번역까지 거친 1.9만 키(96.9%)와 `item_modifiers`·`skins`를 Complete `languages\en`에 적용했다(사용자가 게임 표시 문제없음을 확인). pandol CSV에는 txt 원문이 같아도 다른 내용이 붙은 키가 있다(숫자만 있는 `qstr_*`, 안내 페이지 등). 상세는 `reports/Mount & Blade Warband PoP pandol 한글화·아이템 이관 정리 (반영·누락·스킬 계획).md`.
 - txt의 `{!}` 접두 문자열은 CSV 번역 대상이 아니다. 2026-11-23 Complete의 화면 표시 문자열 207개는 `{!}`를 유지한 채 txt 글자를 UTF-8 한국어로 교체했다(WSE2 x64에서 로드·세이브·정상 종료 확인, 사용자가 화면 표시 문제없음을 확인).
 - 세이브 파일의 병종 기록(WSE2 x64, 2026-11-23 바이트 비교): 슬롯, 능력치, 숙련도, 스킬은 기록된다. 이름 문자열과 일반 병종의 편집 장비는 기록되지 않았고, 재로드하면 이름은 `troops.txt` 기본값으로 돌아가고 인벤토리 첫 칸이 빈다(게임 화면 확인). 슬롯과 STR은 재로드 뒤 유지된다. 영웅 병종의 이름은 세이브에 기록되어 재로드 뒤 유지된다. WSE2의 `wse_savegame_loaded`는 로드마다 호출되고, 여기서 일반 병종 이름·인벤토리를 재적용할 수 있다. Presentation 텍스트 상자의 한글 입력도 동작한다. 일반 병종도 `troop_add_item` 뒤 `troop_equip_items`를 호출해야 착용 칸과 파티 화면 외형이 바뀐다(2026-11-23 게임 내 확인, 전투 착용은 사용자 확인). 슬롯 배열은 0번부터 통째로 저장되어 높은 번호의 슬롯 하나가 병종당 약 8KB를 차지한다. 병종 1,750개(541개 추가)로 새 게임 시작과 저장·재로드가 동작한다. 기존 세이브는 병종 4개가 추가된 모듈에서 로드·저장됐다.
+- 무기 숙련은 엔진에 7종(0 한손·1 양손·2 폴암·3 활·4 석궁·5 투척·6 화기)이고 `troops.txt`의 숙련 줄도 값 7개다. 통합 모듈(Complete)에는 pandol 이관으로 권총 6·머스킷 9·탄환 2종이 있다. 일반 병종에 `troop_set_proficiency`로 화기 999를 넣으면 그대로 저장된다(2026-12-02 게임 내 확인, PCTF 미리보기).
 - `Modules\pandol`의 일부 txt(`scripts`·`factions` 등)는 UTF-8 BOM + LF이고 Complete는 CRLF다. `wbfmt.read_lines`로 직접 읽으면 해당 파일의 레코드가 0개로 잡히므로 BOM 제거와 LF 분할이 필요하다(2026-11-24 확인).
 - 트리거 값: `ti_on_agent_hit` -28, `ti_on_init_item` -50, `ti_on_weapon_attack` -51, `ti_on_missile_hit` -52, `ti_on_shield_hit` -80 (wreck `integrated/header_triggers.py`).
 
@@ -70,6 +71,8 @@
 | 2026-11-20 | 펜도르 한글패치 후 메인 화면·설정 메뉴가 영어 | 본체 한글패치(루트 `languages\ko`) 없이 PoP 패치만 넣음(커뮤니티 보고) | 본체 한국어 패치도 함께 설치 |
 | 2026-11-20 | WSE2에서 펜도르 한글이 이상하게 표시 | 미확인(커뮤니티 보고) | 2026-11-23 이 PC의 WSE2 x64 + Complete + pandol 폰트에서 캐릭터 생성 메뉴 한글 정상 확인. 다른 화면은 미확인 |
 | 2026-11-20 | `UNABLE TO MAP SOUND/PRESENTATION/GAME SCRIPT CODE` 경고 10줄 | PoP가 엔진 선택 훅을 정의하지 않음(원본 PoP에서도 동일) | 무시 가능 |
+| 2026-11-27 | 큰 야전 7분째 `EXCEPTION_ACCESS_VIOLATION`, 호출 스택이 WSE2 Bullet 물리(`btConvexHullShape::localGetSupportingVertex`) | Immersive Pendor 참수 연출(캠프 '전투 잔혹 연출: 참수')이 참수마다 동적 물리 머리 소품 `spr_ip_head`(0x50000)를 만들고 지우지 않음(추정) | 2026-11-28 빌드 14단계 `latefix.py` FIX-3로 물리 없는 소품·지면 배치. 임시로는 캠프 메뉴에서 참수를 끔 |
+| 2026-11-27 | 문서 폴더(WSE·세이브)에 PowerShell·Python 쓰기가 'Access denied'·'Could not find file' | Windows 보안 랜섬웨어 방지(제어된 폴더 액세스, `EnableControlledFolderAccess=1`)가 `pwsh.exe`·`python.exe`를 차단(Defender 이벤트 1123). 게임·탐색기는 허용 | 탐색기로 복사하거나 Windows 보안에서 두 실행 파일을 허용(관리자 권한) |
 | 2026-11-20 | `get_object failed for body: bo_tree_*`, `bo_rock_g` | Pendor Enhanced가 원본 나무 리소스를 끄고 자체 메시로 교체, 충돌체가 꺼진 원본 brf에만 있음 → 나무·바위 충돌 판정 누락 | 미해결(충돌체 추출 brf 추가 또는 원본 나무 리소스 복귀) |
 | 2026-11-20 | `get_object failed for texture: flying_bullet` | Immersive Pendor `firearm_pack.brf`가 참조하는 텍스처 미동봉 | 미해결(외형 문제) |
 | 2026-11-20 | Pendor Enhanced `conversation.txt` 헤더(4303)보다 줄이 5개 많음 | 배포본 문제 — 끝의 원격 영지 개선 대화 미로드, 1줄은 대화상태 번호 오류 | 통합 시 진입 줄 제외 |
@@ -100,7 +103,9 @@
 | 2026-11-25 | Presentation에서 `create_mesh_overlay_with_item_id`(아이템 아이콘, 가운데 기준 배치, 크기 1.0 ≈ 폭 82단위), `show_item_details <item> <pos> <가격 계수%>`(게임 기본 아이템 정보창), 트리거 -63(마우스 올림/떠남, 인수2 0/1)·-64(마우스 누름)가 WSE2 x64에서 동작 | — | UIS 상점 화면에서 게임 내 확인 |
 | 2026-11-25 | `mesh_mp_inventory_slot_empty`·`_equip`(PoP 멀티플레이 장비 선택 칸)은 싱글 게임 화면에서 보이지 않음. `mesh_inv_slot`은 어두운 인벤토리 칸으로 보임(크기 1.0 ≈ 95 x 90단위). 이미지 버튼에 `overlay_set_color`는 효과 없음 | 미확인(멀티플레이 리소스·재질 문제로 추정) | 칸은 `mesh_inv_slot`, 강조는 `mesh_white_plane`(크기 1.0 = 20단위, 원본 통계 화면과 같은 사용법) |
 | 2026-11-25 | `item_has_modifier`(아이템별 허용 접두사), `show_item_details_with_modifier`(접두사 능력치 정보창, 가격 계수 반영), `troop_add_item <병종> <아이템> <접두사>`, 일반 병종의 `troop_set_inventory_slot_modifier`가 WSE2 x64에서 동작. 장비 화면에서 '위엄 있는 …'과 방어 +6이 보임. 접두사 가격 = 값 x 배율(`Data/item_modifiers.txt`) x 계수로 정보창과 일치 | — | 상점·PCTF 강화에서 게임 내 확인. 일반 병종의 전투 내 적용은 미확인 |
+| 2026-11-29 | 아이템 정의의 허용 비트에 없는 접두사도 `troop_add_item`으로 붙고, 정보창·착용 방어 합계·저장 후 불러오기에서 유지됨 | — | 상점 강화 단계에서 게임 내 확인(방패·투구·한손 검). 전투는 미확인 |
 | 2026-11-25 | 게임 메뉴 옵션이 17개 이상이어도 WSE2 x64에서는 스크롤 막대가 생겨 잘리지 않음(PCTF 장비 편집 메뉴) | — | 이전 기록(17개에서 잘림)은 치트 모드 Reports 메뉴 기준 |
+| 2026-11-27 | 병과를 `troop_set_class`로 정하지 않은 병종은 원거리 보장 플래그가 있으면 말 보장이 있어도 `Archers`로 나옴(PCTF Pool 병종). PoP 병과 목록: Infantry, Archers, Cavalry, Cav. Archers, Companions, Fodder, Unnamed 1~3. 파티 화면 병과 선택은 그 병종(번호)에 저장됨 | 병과가 모두 궁수 | PCTF는 로드 때 유형대로 `troop_set_class`. 게임 내 확인 |
 | 2026-11-25 | Presentation 트리거 -63(마우스 올림)은 실제로 커서가 겹침에 들어갈 때만 옴. 커서 아래에서 화면을 다시 그려도 새 겹침에 대한 올림 이벤트는 오지 않음. `mesh_inv_slot` x0.85 칸은 화면에서 약 84x84단위 | — | PCTF 장비 편집기에서 게임 내 확인(선택 테두리를 84x84로 맞춤) |
 | 2026-11-25 | WSE2 `wse_window_opened`가 지도 바의 Party 창을 열 때 불림. 파티 창 승급 버튼은 `Upgrade to <대상 이름> (<비용>d)`로, 대상 병종의 런타임 이름(`troop_set_name`, 번역 키 없는 병종)과 `game_get_upgrade_cost`(원본 병종 1개만 인수) 값을 씀. 버튼 한 번에 1명 승급 | — | PCTF 파티 화면 승급 연결에서 게임 내 확인 |
 | 2026-11-25 | 일반 병종에 `add_xp_to_troop`을 쓰면 레벨이 오르고(엔진이 "has advanced to level" 메시지), 그 레벨은 세이브에 남아 재로드 뒤에도 유지됨. 세이브마다 따로이며 레벨을 내리는 연산은 없음. 레벨이 오르면 `game_get_upgrade_cost`·주급 계산도 바로 바뀜 | — | PCTF 레벨 실측·공방 레벨 편집에서 게임 내 확인 |
@@ -108,7 +113,71 @@
 | 2026-11-25 | WSE2 `wse_window_opened`의 트리거 결과는 "원래 창 대신 열 화면 번호". 콜백 안에서 `party_add_xp_to_stack` 등으로 엔진이 `game_get_upgrade_xp`를 부르면 그 `set_trigger_result` 값이 콜백 결과로 남아 엉뚱한 화면이 열림(결과 1 -> 깃발 선택 화면). 콜백 끝에 `set_trigger_result -1`로 막음 | 엔진 트리거 결과 공유 | PCTF 승급 경험치 시험에서 게임 내 확인 |
 | 2026-11-25 | `game_get_upgrade_xp`(원본 병종 1개 인수, 트리거 결과)가 파티 스택의 승급 가능 수 계산에 바로 쓰임. 경험치가 늘 때 다시 계산됨 | — | PCTF 병종별 승급 경험치에서 확인 |
 | 2026-11-25 | `game_get_troop_wage` 결과가 파티 창의 `Weekly wage`와 주간 비용에 바로 반영됨 | — | PCTF 병종별 주급에서 확인 |
+| 2026-11-26 | 게임 언어가 `en`이면(`%APPDATA%\Mount&Blade Warband WSE2\language.txt`) 엔진은 `ui.csv`·`uimain.csv` 키(시작 메뉴·옵션·지도 버튼)에 내장 영어를 쓴다. 본체 `languages\en\ui.csv`를 한국어로 바꿔도, 모듈 `languages\en\ui.csv`가 한국어여도 화면은 영어. WSE2 `wse2.csv`만 `en`에서도 파일을 읽는다. 로그의 'Duplicate language string ui_*' 경고는 본체·모듈 파일을 둘 다 읽는다는 뜻일 뿐 반영 여부와 무관 | 언어 `en`의 엔진 내장 문자열 | 언어를 `ko`로 두고 본체 `languages\ko`(ui·uimain·wse2·hints)와 모듈 `languages\ko`(모듈 en csv 복사)를 둠. 언어 이름 `ko`는 엔진이 그대로 받음. 시작 메뉴·옵션·지도 버튼·모듈 메뉴 한국어 게임 내 확인 |
+| 2026-11-26 | 파티 창 승급 버튼: 엔진은 병종 파일(`troops.txt`)의 승급 대상 수만큼 버튼을 그린다(대상 0개면 버튼 없음, 1개면 1개). 승급 가능 수는 경험치를 얻을 때 스택에 쌓이는 값이라 `game_get_upgrade_xp`를 바꿔도 이미 쌓인 수는 남는다(WSE2 `party_stack_set_num_upgradeable`로 설정 가능). 스택을 지웠다 다시 넣고 `party_add_xp_to_stack`으로 경험치를 넣으면 승급 가능 수가 0으로 다시 세어진다. `game_get_upgrade_cost`는 파티 창이 열린 동안 버튼을 그릴 때(승급 직후 포함) 불려, 그 안에서 스택을 바꿔도 화면이 바로 반영되고 멈추지 않는다 | 엔진 | 병종 승급 대상을 바꾸는 연산은 Native·WSE2 SDK·WSE2 Lua에 없음. PCTF는 승급 대상이 다른 쌍둥이 병종으로 스택을 바꿔 해결 |
+| 2026-11-26 | WSE2 런처(`wse2_launcher.exe`)는 게임 언어 폴더의 `uimain.csv` 전체, `ui.csv`의 `ui_options`·`ui_exit`·`ui_save`·`ui_cancel`, `wse2.csv`의 소리 필터 3개를 쓰고, 글꼴에 한글이 없어 한글 한 글자가 '.'로 나온다. 'Language'·'Disable sound' 등은 런처 내장 영어 | 런처 글꼴 | 이 키들은 `ko`에서도 영어로 둔다(`tools\l10n\root_ui.py`) |
+| 2026-11-26 | WSE2 x64 실행에서 게임 옵션 Battle 탭에 전투 규모 숫자 칸이 따로 있고, 슬라이더 끝이 9100. `module.ini` `battle_size_max`(원본 530)를 1000으로 바꿔도 9100까지 가므로 이 키는 WSE2에서 상한으로 쓰이지 않음 | — | Pendor Tweaks 전투 규모 검토에서 확인(실제 대규모 전투 성능은 미확인) |
+| 2026-12-02 | PoP 원본 `get_item_upgrade_cost_and_time`은 `set_fixed_point_multiplier 100`을 하고 되돌리지 않는다. 화면(presentation)에서 부른 뒤 위치를 잡으려면 배율을 다시 정해야 한다. `select_cko_gender`는 여성을 종류 값 2로 넣는다(`troop_get_type`이 2) | — | 실측(OSO·OMCS 작업 중) |
+| 2026-12-02 | 요새 `잠시 휴식`은 짧은 클릭으로 끊기지 않고 마우스를 1초 넘게 눌렀다 떼야 메뉴로 돌아온다(원격 조작 실측) | — | 실측(OSO·OMCS 작업 중) |
+| 2026-12-02 | WSE2 `wse_initial_window_start`(시작 메뉴 훅)는 `bMainMenuScene=true`일 때만 불린다(SDK `module_scripts_addon.py` 주석, 실측: PoP Complete에서 훅을 넣어도 실행되지 않음). WSE2에는 세이브를 불러오는 연산이 없고, 헤드리스 캠페인 서버 콘솔에도 세이브를 고르는 명령이 없다. 화면 입력 없이 게임 안 확인은 어렵다 | — | 실측(OSO·OMCS 작업 중) |
+| 2026-12-02 | WSE2 `dict_save_json`은 정수 값도 JSON 문자열(`"26121"`)로 쓰고, `dict_get_int`는 그 값을 숫자로 읽는다. 없는 파일을 `dict_load_file_json`해도 경고가 나오지 않는다(OSO_18 내보내기 파일) | — | 실측(OSO·OMCS 작업 중) |
+| 2026-12-03 | 모듈 목록 줄 버튼(OSO `mesh_oso_row_*`)은 설치본 `module.ini`의 `load_mod_resource = oso_ui`로 읽는 자원이다. 이 줄이 빠지면 메시가 엉뚱한 그림(왼쪽에 쌓인 하얀 톱니)으로 그려지고 눌리지 않는다. 체인 출력의 `module.ini`에는 이 줄이 없다 | 설치본 `module.ini`에 새 자원 줄만 더한다 | OSO_20 게임 확인 |
+| 2026-12-03 | 빌드가 새 메시(예: OSO `oso_row_c`)를 `meshes.txt`에 넣으면 그 메시의 BRF(`Resource\oso_ui.brf`, `tools\wbmerge\oso_meshes.py`로 생성)도 같이 설치해야 한다. txt만 설치하면 메시가 자원에 없어 그려지지 않는다 | — | OSO_23 설치 |
+| 2026-12-03 | OSO 프리셋 공용 파일은 `문서\Mount&Blade Warband WSE2\WSE\Prophesy of Pendor Complete\osopreset.json`(세이브 밖, 모든 세이브 공용). 지우면 프리셋 목록이 빈다 | — | OSO_23 게임 확인 |
+| 2026-12-03 | WSE2 `dict_save_json`으로 빈 사전을 쓰면 파일 내용이 `null`이 되고, 다시 읽으면 빈 사전으로 읽힌다(설정 파일 목록을 모두 지운 뒤) | — | OSO_20 설정 파일 |
+| 2026-11-25 | WSE2 `dict_save_json`·`dict_load_file_json`·`dict_delete_file_json`의 파일 인수에 문자열 레지스터(런타임에 만든 이름)를 넘겨도 동작. 사전 값에 한글 문자열(`dict_set_str`)이 그대로 저장·로드됨. 간이 입력칸(`create_simple_text_box_overlay`)에 한글 입력 가능 | — | PCTF 공용 파일 여러 개(`pctfshared<번호>.json`, 목록 `pctfindex.json`)에서 게임 내 확인 |
+| 2026-11-28 | 비식량 물품(`itm_qualis`)에 최대 수량(items.txt max_ammo 자리)을 주면 칸 수량은 저장되고 `troop_inventory_slot_get/set_item_amount`·`get_item_max_amount`가 동작한다. 그러나 인벤토리·거래·전리품 화면과 정보창에 `n/최대`가 표시되지 않고(식량은 `(50 / 50)` 표시), 거래 가격·정보창 무게는 수량과 무관(수량 99·37·5 모두 판매가 같음), 화면에서 칸을 옮겨도 합쳐지지 않는다. `troop_add_item`·`troop_add_items`는 칸마다 가득 찬 수량으로 새 칸을 만들고, `troop_remove_item`은 수량과 무관하게 칸 하나를 지운다. `store_item_kind_count`는 칸 수를 센다. 최대 수량이 0이던 세이브의 칸 수량 0은 최대 수량을 준 뒤 '가득'(99)으로 읽힌다 | 엔진 | 쿠알리스 보석 겹치기 QST W1 실측(Velkaressia 세이브, 다른 세션 대행). 설계 재검토 필요 |
+| 2026-11-28 | 게임 메뉴 `Save As`로 다른 이름으로 저장하자 세이브 폴더의 `last_savegame_backup.sav`가 사라졌다(원인 미확인, 엔진 동작으로 추정). 다른 세이브는 변화 없음 | 미확인 | QST W1 시험 중 해시 비교로 발견 |
+| 2026-11-28 | 새 화면(presentation)의 불러오기 트리거(-60)에서 `presentation_set_duration 999999`를 주지 않으면 `start_presentation` 직후 화면이 닫혀 보이지 않는다(메뉴 결과는 실행됨) | 엔진 | 쿠알리스 보석 꺼내기 화면 W5에서 발견·수정 |
+| 2026-11-28 | 거래·전리품 화면(`change_screen_trade`·`change_screen_loot`)을 닫으면 그 화면을 연 메뉴로 돌아와 메뉴 머리 연산이 다시 실행된다 | 엔진 | 보석 주머니 정리 호출을 메뉴 머리에 둔 근거(W1b·W5 확인) |
+| 2026-11-28 | 플레이어 인벤토리에서 `troop_remove_item`으로 아이템을 빼면 엔진이 `손실 물품: <이름>` 메시지를, `troop_add_item`으로 넣으면 `아이템 획득: <이름>` 메시지를 띄운다 | 엔진 | 보석 주머니 흡수 때 보임 |
+| 2026-11-28 | 거래 화면에서 상인 소지금보다 비싼 물건을 팔면 화면을 닫을 때 '낼 수 있는 만큼만 받을지' 확인 창이 뜬다. 값 0 아이템은 소지금 변화 없이 넘어간다 | 엔진 | W1b·W5 |
+| 2026-11-28 | 저장 이름 입력 칸에 한 번에 여러 글자를 보내면(원격 입력) 마지막 글자만 남는다. 한 글자씩 간격을 두고 누르면 들어간다 | 입력 처리 | 시험 세이브 `qgp5` 저장 때 |
+| 2026-11-28 | 캠프 → 행동 메뉴(`menu_camp_action`)에 선택지를 7개 더 넣으면 마지막 '캠프 메뉴로' 항목이 화면 밖으로 잘린다 | 메뉴 화면 높이 | 시험 선택지는 개수를 줄이거나 위쪽에 넣는다 |
 | 2026-11-25 | 첫 메시가 `null`인 아이템 5개(토너먼트 갑옷 등)는 아이콘이 없음 | 모델 없는 내부 아이템 | UIS 목록에서 제외 |
+| 2026-12-04 | 화면 왼쪽 아래에 엔진이 알림 문구(획득·경험치·경고)를 찍는다. 화면(presentation)이 떠 있어도 그 위에 겹쳐 나온다 | 엔진 동작. 화면 좌표(1000 x 750)로 x 20~360, y 85~190 범위(1920 x 1080 캡처에서 왼쪽 38~690px, 위에서 750~900px) | 모드 화면은 이 구역에 글자·버튼·상자를 두지 않는다(시험이 화면마다 검사) |
+| 2026-12-04 | 게임 버튼(`create_game_button_overlay`)의 글자는 버튼 안쪽 폭을 넘으면 엔진이 줄여 그린다. 한글은 안쪽 폭을 거의 채우면 양 끝 글자가 테두리에 닿아 보인다 | 엔진 동작(캡처 실측) | 버튼 폭을 글자 수에 맞춰 정한다. 화면별 판정은 `docs/final/10_design/3_PROGRESS.md` |
+| 2026-12-04 | 메뉴 선택지 문구가 `{!}`로 시작하면 번역 csv를 거치지 않고 txt의 글이 그대로 보인다. pandol 이식 기능·PCTF·전체 아이템 상점의 메뉴 선택지는 이 방식이라 `languages` csv에서 찾으면 나오지 않는다 | 엔진 동작 | 문구를 찾을 때 `menus.txt`를 본다 |
+| 2026-12-05 | 이 PC의 설치 전 백업은 2026-11-20부터 `backup\<작업>_<YYYY-MM-DD>` 꼴로 쌓였다. 그보다 앞선 모드 설치 백업은 `B_…`·`C_…`·`U_…`처럼 모드 이름을 쓴 폴더다 | — | 새 백업은 `<작업>_<YYYY-MM-DD>`(`docs/backup-rollback.md`) |
+| 2026-12-05 | 수치 설정 화면에서 값을 하나라도 바꾸면 WSE 문서 폴더의 `osoconfig.json`이 통째로 다시 쓰이고, 파일에 없던 키가 기본값으로 더해진다(152 → 156키: `command n1`·`n2`·`n3`, `ps mul`) | 모드 동작. 저장할 때 지금 판의 키 전부를 쓴다. 있던 값은 그대로다 | 문제 아님. 게임 전후 해시 비교에서 이 파일만 달라지는 것은 정상이다 |
+| 2026-12-05 | 게임 창을 캡처하면 가끔 검은 그림이 저장된다(화면을 연 직후, 125장 가운데 2장) | 화면 전환 중에 찍힌 것으로 본다(미확인) | 찍은 뒤 파일 크기나 모아보기로 확인하고 검은 것은 다시 찍는다 |
+| 2026-12-05 | PoP의 새 게임은 시작 선택지 메뉴를 차례로 거친다. pandol 이식의 시작 주둔군 안내 메뉴(`menu_start_game_open_ammo_decrease_or_not`)도 그 사이에 뜨며, `돌아가기`로 나오면 세이브 칸이 만들어지지 않는다 | — | 새 게임 흐름의 문구 확인은 세이브를 만들지 않고 할 수 있다 |
+| 2026-12-05 | PoP 원본 화면 `prsnt_set_vassal_title`(봉신 칭호 설정)의 이벤트 트리거는 입력칸 2개와 버튼 2개를 전역 변수에 담은 첫 오버레이 번호 + 만든 순서로 가린다. 원본 문구 레코드에 `qstr_Close`(`닫기`)·`qstr_Done`(`완료`)·`qstr_Back.`(`뒤로.`)가 있다 | — | 원본 화면에 버튼을 더할 때 새 문구 레코드 없이 이 레코드를 쓸 수 있다 |
+| 2026-12-05 | 게임의 한국어 옵션 이름은 `전투 규모`다(게임 폴더 `languages\ko\ui.csv`의 `ui_battle_size`) | — | 화면 문구에서 게임 옵션을 가리킬 때 이 이름을 쓴다 |
+
+- 지도에서 도시 위에 마우스를 올리면 도시 이름·총원과 **수비대 병종별 인원** 정보창이 나온다(2026-11-28, 시작 주둔군 확인에 씀).
+- 관계 막대·진행 막대 UI 리소스(`talk_relation_bar`·`talk_reln_pointer`·`progressbar`·`progressbar_handle`)는 게임 본체 `CommonRes\core_ui_meshes.brf`에 있다. 모듈 `meshes.txt`에 메시 줄만 넣으면 쓸 수 있다(2026-11-28).
+
+- 스킨 머리 모양 번호는 `skins.txt`의 스킨별 머리 목록 순서다. 목록 중간에 넣으면 기존 캐릭터 얼굴 키의 머리가 바뀌므로 끝에만 붙인다. 2026-11-28 `pretty_woman` 20 -> 58(빌드 10b단계).
+- Complete 접견실(`enter_court`)은 그 도시·성에 붙은 부대와 주둔군의 영웅을 모두 세운다(`get_heroes_attached_to_center`, pandol도 같음). 처음 보는 영웅과의 대화는 조건 없는 `start:companion_comment`("항복하든지 죽든지")에 걸린다(2026-11-28 확인).
+- 메뉴에서 `change_screen_map_conversation`만 부르면(장면 준비 없이) WSE2가 `mbMission::start` 접근 위반으로 죽는다. 성 면회처럼 `scn_conversation_scene` 방문자를 정한 뒤 연다(2026-11-28).
+- 세이브는 전역 변수 값을 번호로 저장한다. 목록 중간에 변수를 끼우면 뒤 변수 값이 밀린다(2026-11-28, Tweaks base 변경 때 FIX-4로 처리). 목록 끝에 붙인 병종·부대 틀·지도 트리거는 기존 세이브에서 문제없이 불러와졌다.
+- WSE2 실행 파일에 `--module pandol`을 줘도 Complete가 열렸다(2026-11-28). 다른 모듈 비교는 이 방법으로 안 된다.
+- (2026-11-28, OSO P1 실측) 정지 거점(기사단 요새) 주둔군의 부상자도 엔진이 회복시킨다(30명 → 약 134시간 뒤 2명). 파티 하나에 병종 40종을 넣으면 스택 40개로 모두 들어간다(그 이상은 미확인). 영웅 보관 병종의 인벤토리 용량은 106(장비 10 + 96)이고 `change_screen_loot`에서 96칸이 스크롤로 보인다. 이 빌드의 AI 거점 반복 범위는 파티 22~169(도시 22~39·성 40~79·마을 80~169)라 기사단 요새(177)는 AI 공성 대상이 아니다. 성 주둔군 교환 화면 확장(올리기·내리기)은 `trp_quick_battle_6_player` 슬롯 406 = 12를 넣고 `change_screen_exchange_members 1`을 부르면 붙는다.
+- (2026-11-28, OSO P2) 화면에서 글자 버튼(`create_button_overlay`)은 나중에 만든 `mesh_white_plane` 판(불투명이라도) 위에 그려진다. 글자 오버레이(`create_text_overlay`)는 판 아래로 가려졌다(게임 버튼은 판 아래에 둔 적이 없어 미확인). 겹침 패널을 띄울 때는 아래 글자 버튼을 만들지 않아야 한다. `mesh_white_plane`은 `overlay_set_size` 값 = 너비 x 50(1000 기준 좌표)으로 원하는 크기가 된다. `troop_remove_gold`·`troop_add_gold`는 엔진이 소지금 변화 메시지를 띄운다. 원본 `game_get_troop_wage`는 `initialize_exchange_screen_extensions`(Ctrl 키 조합으로 병력·포로를 옮기는 처리)를 부르고 교환 화면 슬롯을 쓰므로 화면 스크립트에서 직접 부르지 않는다.
+- (2026-11-28, OSO P3) `mesh_white_plane`에 `overlay_set_color`로 준 어두운 색은 게임에서 지정값보다 밝게 보인다(0x3A2816이 중간 갈색으로, 0x140C06이 어두운 갈색으로 보임). 이 빌드의 `game_get_upgrade_cost`는 PCTF가 켜져 있으면 `pctf_up_convert p_main_party`를 부르므로(부대 병종 변환) 화면에서 직접 부르지 않는다. 시험용 확인 선택지에서 `party_count_members_of_type p_main_party <병종>`이 교환 화면 스택 인원보다 2 많게 나왔다(같은 병종 포로 2명을 함께 센 것으로 추정, 미확인). 메뉴 선택지가 30개 가까이 되면 아래쪽 선택지가 스크롤로도 보이지 않았다(요새 메뉴 + 임시 선택지 11개).
+- (2026-11-28, OSO P4) 화면(presentation) 이벤트에서 `change_screen_exchange_members 1`을 화면 닫기(`presentation_set_duration 0`) 바로 뒤에 부르면 엔진 교환 화면이 열리지 않고 메뉴로 돌아왔다. `jump_to_menu`로 메뉴에 다시 들어가 메뉴 머리에서 부르면 열린다. 교환 화면의 `주기` 버튼은 고른 병종을 한 명씩 옮기고, 병종 줄을 끌어 놓으면 선택만 된다. 원본 예산(`prsnt_budget_report`)은 기사단 요새 주둔군이 추대 직후 구성(330명: 기사 50·하사관 80·`trp_mercenary_armcrossbow` 100·`trp_mercenary_swordsman` 100)과 같으면 임금을 받지 않고, 다르면 전체 주급 합 x 3/4 + 500을 받는다. 원본 `pop_sort_garrison`은 도시·성(파티 `p_town_1`~`p_village_1`)만 정렬한다.
+- (2026-11-28, OSO P8) 원본 8시간 트리거 #60은 순찰대(`pt_stronghold_patrol`)의 이동 목표를 '집'으로 보고, 그곳에 들어가면 포로를 넘긴 뒤 슬롯 123 대상 주변 순찰로 되돌린다(슬롯 123이 0이면 건너뜀). 거점에서 '잠시 휴식' 뒤 지도 대기는 왼쪽 버튼을 1초쯤 누르고 있으면 끝난다. Esc는 저장 버튼이 있는 일시정지 메뉴를 연다(2026-11-29). 게임을 띄우고 세이브가 불러와진 26초 뒤 엔진 로그에 'Saving game…'과 함께 `sg02.sav`가 저장되었다(에이전트 조작 전, 원인 미확인). 문서 폴더 세이브 쓰기는 PowerShell에서 거부됐다(cmd는 권한 검사에 막혀 시도되지 않음).
+- (2026-11-28, OSO P7) 메뉴 머리에서 `change_screen_loot <병종>`을 부르면 그 병종 인벤토리가 왼쪽에 나오는 전리품 화면이 열린다(화면 이벤트에서 메뉴로 돌아가 여는 방식). 끌어 놓기는 물건을 커서에 든 상태로 남을 때가 있어, 칸을 한 번 더 눌러 내려놓았다. `troop_get_inventory_capacity`는 장비 칸 10개를 포함한 106을 준다. `itm_baggage_train`(보급 마차)은 음식 표식이 있는 무역품인데 값이 0이다. 이 세이브의 피닉스 기사단 원본 계열 맨 아래는 '제국 시민', 자동 승급 1명 비용 10 데나르.
+- (2026-11-28, OSO P5) 원본은 플레이어 소유 거점 주둔군 훈련을 단순 트리거 #31의 `party_upgrade_with_xp <거점> <경험치> 0`으로 한다(경험치와 승급을 엔진이 처리). 쉬는 동안에도 24시간 단순 트리거가 돌아 OSO 매일 처리(완공)가 하루 휴식 안에 실행되었다. 화면 글자 오버레이는 줄바꿈 없이 화면 오른쪽 밖으로 잘린다. 가운뎃점(·)은 이 빌드의 글꼴 검사(`font_ok`)에 걸린다.
+- (2026-11-29, OSO P12) 교환 화면은 항상 주 부대와 상대 파티 사이지만, WSE2 `set_main_party`(3030)로 주 부대를 잠시 정적 파티로 바꾸면 임의의 두 파티 사이에서 열 수 있다. 닫힌 뒤 메뉴 머리에서 되돌린다. 동적 파티를 주 부대로 하면 세이브가 손상된다(WSE2 문서). 교환 화면에서 Shift+클릭은 10명씩 옮긴다.
+- (2026-11-29, OSO P15) `party_set_ai_behavior` 이동(1)으로 우호 도시·성을 목표로 주면 부대가 스스로 그 안에 들어가고(`party_is_in_any_town`), 옆에 강한 적이 있어도 30시간 동안 공격받지 않았다. `party_attach_to_party`는 필요 없었다.
+- (2026-11-29, OSO P16) 대화 줄을 목록 끝에 붙이면 선택지도 맨 아래에 나오고 기존 세이브에서 그대로 동작했다. 같은 인물이라도 시작 대사는 `talk_context`에 따라 다르다(회관 = 1. 0이나 2로 열면 순찰·영주용 대사가 먼저 걸린다). 대화에서 `jump_to_menu` + `finish_mission` 뒤 메뉴 머리에서 `start_presentation`을 부르면 화면이 열린다.
+- (2026-11-29, Pendor Tweaks) 변수 목록 중간의 쓰지 않던 채움 칸 이름을 새 변수로 바꾸면 기존 세이브에서 0으로 읽히고 다른 값은 그대로다(게임 내 확인). 영지 건물 번호는 파티 슬롯 250~292, 진행 중인 건물은 슬롯 124, 끝나는 시각은 125.
+- (2026-11-29, OSO P21) 영주 부대를 적 성 옆에 두고 `party_set_ai_state <부대> 1 <성>`을 부르면 한 시간 안에 원본 트리거가 그 성의 슬롯 54에 포위 부대를 넣는다(실제 포위를 만드는 시험 방법). 게임 창 크기를 실행 중에 줄이면 화면은 따라 줄지만 클릭 위치는 맞지 않는다.
+- (2026-11-29, OMCS 조사) 원본 영주는 병종 번호 연속 구간(505~634)으로만 식별되고 빈 자리가 없다. 구간 경계는 404개 레코드에서 쓰인다. `npc_decision_checklist_party_ai`는 지역 변수를 127번까지 쓴다(한도 128로 보이며 미확인). 관계는 슬롯 번호 = 상대 병종 번호로 저장된다. 상세 `docs/omcs/OMCS_00_AUDIT.md`
+- (2026-11-30, OSO UI) 화면 위젯 실측: `create_game_button_overlay`의 `overlay_set_size`는 화면 단위 너비·높이(예 80, 30)이고 글자도 함께 줄며, `overlay_set_color`로 글자색이 바뀐다. 숫자 상자는 크기를 바꿀 수 없다. 단순 글자 상자의 크기는 (화면 단위 너비, 높이 배율)이고 이벤트는 Enter·바깥 클릭 때 글자를 `s0`으로 준다. 엔진의 예/아니오 팝업 판은 메시 `message_window`, 긴 버튼은 `longer_button`이며 `meshes.txt` 끝에 등록하면 화면에서 쓸 수 있다.
+- (2026-11-30, OSO A122) 파티 화면 부대 목록의 줄은 `pop_ui.brf`의 `party_member_button`·`_pressed`(재질 `ui_new`)다. 화면에서 통째로 늘이면 양 끝 문양이 찌그러지므로, 세 조각으로 나눈 메시를 새 BRF로 만들어 쓴다. 메시 정점 레코드는 41바이트(번호 4, 색 4, 법선 12, 접선 12 + 1, UV 8).
+- (2026-11-30, OMCS P22) 엔진 실측: 세이브의 단순 트리거 수가 모듈보다 많으면 로드가 `Number of simple triggers in file … exceeds …`로 종료된다. `try_for_range` 안에서 순회 변수를 바꿔도 회차는 그대로(끝 값 변수를 바꾸면 길이가 바뀜). 영웅 병종의 이름·성별·얼굴 열쇠·능력치·장비는 세이브에 남는다. 부대 60개·45,000명을 더해도 지도 속도 변화 없음. 슬롯 2가 2가 아닌 포로 영웅은 원본 탈출 처리에서 빠진다. 새 영주 부대는 파티 슬롯 68~71에 지금 시각을 넣어야 원본 AI가 정상으로 고른다. WSE2 `dict_save_json`으로 게임 안 값을 파일로 내보내면 화면을 읽지 않고 판정할 수 있다.
+- (2026-11-30, OMCS P23) 설치본에 지휘관 병종 60개(3124~3183)와 영주 구간 확장이 들어 있다(`docs/omcs/OMCS_03_RANGES.md`). 목록 끝에 둔 영웅도 순회·판정 연산을 바꾸면 원본 영주 AI가 다룬다. 슬롯 2를 일괄로 2로 되돌리는 원본 트리거(simple 130)에는 새 영웅을 넣지 않아야 한다.
+- (2026-11-30, OMCS P25) WSE2 `troop_set_attribute`·`troop_set_skill`·`troop_set_proficiency`로 영웅 능력치를 내리는 것도 된다(레벨은 못 내림). `tab_troop_note_mesh`로 화면에 병종 초상을 넣으면 얼굴·장비가 바뀔 때 바로 다시 그려진다(크기 1000 = 약 265 x 257, 왼쪽 여백 약 60). `str_length`는 한글도 글자 수로 센다.
+- (2026-12-01, OMCS P33·P34) 엔진은 부대에 들어 있지 않은 영웅의 체력을 회복시키지 않는다(60일 실측, `troop_is_wounded`가 풀리지 않음). 플레이어가 도운 전투가 끝나면 같은 시각에 한쪽이 0명인 `game_event_simulate_battle`이 한 번 더 불린다. 세이브의 파티 틀 수가 모듈보다 많으면 `Number of party_templates in file … exceeds …`로 종료된다. 군대 60개에서 1시간 처리 평균 3.4ms.
+- (2026-11-29, OSO P19) 요새 메뉴에서 연 본부나 상점(UIS) 화면을 Esc나 `닫기`로 닫으면 메뉴 머리가 정확히 1회 다시 돈다(화면을 여는 동안과 쪽을 넘기는 동안은 돌지 않음). 엔진은 방금 없앤 파티 번호를 바로 다시 주지 않았다(시험 한 번).
+- (2026-11-29, OSO P18) 지도 부대에 `ai_bhvr_travel_to_party`로 도시를 지정해도 강한 적이 가까우면 엔진의 자동 회피가 이동을 덮어써 도시 앞(거리 0)에서 달아나고 들어가지 않는다. `party_set_ai_initiative` 0이면 들어가고(`party_is_in_any_town` 참), 들어간 부대는 쫓아온 적이 거리 1에 있어도 공격받지 않았다.
+- (2026-11-29, OSO P17) `troop_set_inventory_slot`·`_modifier`·`troop_inventory_slot_set_item_amount`로 소지품을 창고 병종으로 옮길 수 있다(게임 내: 말·식량 이동과 남은 양 바꾸기. 접두사 보존은 단위 시험). `party_upgrade_with_xp`는 같은 조건에서도 결과가 조금씩 달라 비교할 때는 여러 번 합쳐야 한다. 요새 메뉴는 선택지가 28개쯤 되면 맨 아래 것이 화면에 나오지 않는다. 휴식 중에 저장한 세이브는 불러오자마자 휴식이 이어진다.
+- (2026-12-03, OSO_21) 기사단장 퀘스트 `qst_order_grandmaster`는 게임 전체에 하나다(슬롯 11 단계 0~6, 6 맡긴 기사, 12 시작 거점, 1 요새 근처). 시작은 소속 기사단 지부(거점 슬롯 289)가 있는 도시·성에서 `성으로 간다`/영주 회관을 누를 때(세력 슬롯 72 = 6, 71 >= 300, 단계 0) 습격 미션이 열리고, 이기든 지든 퀘스트가 시작된다(새 게임에서 확인). 소속(`trp_player` 슬롯 162)도 하나뿐이라 여러 기사단의 기사단장 퀘스트를 동시에 진행할 수 없다. 요새 주인은 4 -> 5 점령 때의 소속, 기사단장(계급 7)은 5 -> 6의 맡긴 기사단이다. 기사단 관계는 세 세력(`fac_player_faction`·`_supporters_faction`·`fac_player_knights`)에 같은 값이고, 계급 점수 획득 배율 (관계+100)%, 0 미만이면 소속 기사단 기사와 대화할 때 제명된다. 새 게임 시작 옵션 `모든 기사단 지부 건립`을 고르면 용 기사단 지부 3곳(레이븐스턴 포함), 그리폰·광휘의 십자가 관계 20으로 시작했다. 지도에서 마우스 휠·키보드 확대가 원격 조작으로는 먹지 않았다.
+- (2026-12-03, OSO_21) 파티 창 목록 줄 `party_member_button`은 재질 `ui_new`(텍스처 `interface.dds` 1024x1024, UV 약 0.017~0.446 x 0.954~0.996)이고, 그림에 아래·오른쪽 5픽셀 반투명 그림자(알파 153 -> 17)와 둥근 끝 검은 테가 들어 있어 밝은 바탕 위에서는 잘려 보인다. 뒤에 어두운 판(흑갈색 85%)을 깔면 원본처럼 보인다(게임 확인). 화면 판 메시를 숨겼다(크기 0·투명도 0) 다른 단계에서 되살리는 방식은 게임에서 보이지 않았다.
+- (2026-12-03, OSO_22) `try_begin` 블록 안의 조건 연산이 실패하면 그 블록만 빠져나오고, 바깥 `try_for_range`의 남은 연산은 계속 돈다(반복을 건너뛰지 않음). 목록 필터는 통과 표시 변수를 두고 반복 수준에서 그 값을 확인해야 한다. 거점 영주 슬롯(파티 슬롯 7)의 빈 값은 -1이고, `trp_player`가 병종 0이라 0은 플레이어 소유다.
 
 ## 6. 관련 정리 문서
 
@@ -121,5 +190,19 @@
 - `reports/Mount & Blade Warband PoP PCTF MVP 정리 (트리 편집·전용 승급·모집·능력치·장비).md` — Nov 24, 2026 (PCTF MVP 게임 내 검증. 승급 대상 쓰기 연산이 없어 안내 병종 + `game_get_upgrade_cost` 차단 + 전용 승급 화면으로 구현, 게임 버튼에 `overlay_set_size` 금지, 게임 창 클릭은 누름·뗌 분리 필요, 세이브 폴더는 외부 프로그램 쓰기 거부)
 - `reports/Mount & Blade Warband PoP PCTF Phase 0 Audit 정리 (병종 ID·슬롯·승급·메뉴).md` — Nov 23, 2026 (Complete 기준 병종 ID·슬롯·승급·메뉴 Audit. Complete는 WSE2 전용 연산을 쓰지 않음, 재현 도구 `tools/pctf/phase0_audit.py`)
 - `reports/Mount & Blade Warband PoP pandol 고유 기능 추가 계획 정리 (기능 비교·이관 순서).md` — Nov 24, 2026 (pandol 전용 기능 62개 분류, 24개 이식·설치(기본 꺼짐, 설정 화면). C·P는 병종 슬롯 16개와 부대 슬롯 2개를 서로 다른 뜻으로 사용, 엔진 콜백 `game_get_party_speed_multiplier`는 Complete에 없었음)
+- `reports/Mount & Blade Warband PoP PCTF 불사조 군단 트리 정리 (설계서 호환성·장비·능력치).md` — Nov 27, 2026 (설계서 → 공용 파일 `불사조 군단` 35병종, `tools/pctf/tree_cfg.py` 명세 컴파일·검사, 게임 안 불러오기 검증)
+- `reports/Mount & Blade Warband PoP PCTF 불사조 군단 12트리 정리 (설계서 호환성·장비 등급·모집비).md` — Nov 27, 2026 (12개 독립 트리 84병종, 공용 파일 자리 4, PoP 모집 공식 `((레벨+5)^2+40)/5`·말 탄 병종 2배)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
-- `HANDOFF.md` — 인계 문서(현재 상태·재생성 방법·남은 일)
+- `HANDOFF.md` — 인계 문서(현재 상태·다시 만들기와 설치·시험·세이브와 백업·결정·남은 일). 2026-12-03까지의 단계별 기록은 `docs/archive/HANDOFF_2026-12-03.md`
+- `docs/FEATURES.md` — 자체 모드 9개의 기능 정의, `docs/final/COMPLETION.md` — 2026-12-05 최종 검수 완료 보고
+
+## 중립 세력과 왕국 구간 (실측 2026-12-01)
+
+- 원본의 168시간 단순 트리거(17번)는 플레이어와 중립 세력 7개의 관계에 상한을 건다(이단 -15, 뱀 교단 -5, 자투 2, 나머지 10). `party_get_battle_opponent`·포위 칸(거점 슬롯 54)에서 0은 플레이어 부대이고 없음은 음수다. 중립 영웅의 포로 칸(병종 슬롯 8) 처음 값은 0이다.
+- 왕국 순회·판정은 세력 14·15~20, 외교 배열은 세력 슬롯 120·130·140 + (세력-14). 그 밖의 세력을 왕국처럼 쓰려면 구간과 배열 자리를 함께 넓혀야 한다(`tools/wbmerge/dfes_ranges.py`).
+- 원본 세력 AI는 공성 때 공격측을 3/4, 수비를 성 1.3배·도시 1.5배로 보고 성격에 따라 140%·185%를 요구한다(실제 전력 약 2.4~3.7배). 원수 성격은 병종 슬롯 52(1~3 공격적, 4~7 신중). 포위군은 그 비율이 175보다 작으면 물러날 수 있고 250 근처부터 돌격한다(단순 트리거 42번).
+- 영주 부대는 `party_get_ideal_size`의 1.5배를 넘으면 `hire_men_to_kingdom_hero_party`가 줄인다(큰 영웅 부대를 영주로 만들면 줄어든다).
+- 숫자 상자 오버레이는 높이 약 25, 화살표까지 27이라 줄 간격이 27보다 좁으면 겹친다(2026-12-01 실측).
+- 중립 영웅은 병종 300~318. 처형·은퇴는 파티 틀 슬롯 6 = 1로 남고, 아이그림(350)·여예언자(327)는 영웅이 아니라 이 표시가 없다.
+- 왕국 밖 세력의 공성은 단순 트리거 126이 만들고 이기면 약탈로 끝난다.
+- 모듈 txt를 글로 푸는 도구: `tools/wbmerge/decompile.py`.
