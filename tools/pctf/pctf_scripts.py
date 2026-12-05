@@ -1586,7 +1586,7 @@ def build_link_scripts(o, c):
     ]
     # 내 부대 보기 창을 닫은 뒤 한 번: 파티 화면에서 Pool 병종(쌍둥이 아닌 것)의 병과를 바꿨으면 직접 고른 병과로 기억한다.
     cls_record = [
-        op('try_begin'), op('troop_get_slot', L(20), D, LEAF_VIEW), op('eq', L(20), 1),
+        op('try_begin'), op('troop_get_slot', L(20), D, LEAF_VIEW), op('ge', L(20), LEAF_ON_VIEW),
         op('try_for_range', L(21), 0, POOL), op('store_add', L(22), L(21), c['pool']),
         *cls_expected(L(21), L(23), L(24), L(25)), op('troop_get_class', L(26), L(22)),
         (neq, L(26), L(23)), op('store_add', L(24), L(21), CLS_BASE), op('store_add', L(25), L(26), 1),
@@ -1595,9 +1595,21 @@ def build_link_scripts(o, c):
         op('try_end'),
     ]
 
+    # 교환 창(LEAF_VIEW 2)이 열렸던 뒤 한 번: 쌍둥이 스택은 상대 부대(주둔군·군대·순찰대 임시 파티)로 넘어갈 수 있고
+    # 창 닫힘 콜백이 없어 상대를 알 수 없으므로, 모든 부대를 훑어 연결 병종과 쌍둥이를 원래 병종으로 되돌린다.
+    # 표시를 먼저 0으로 바꿔 안쪽 호출이 다시 훑지 않게 한다(병과 기록 cls_record는 위에서 이미 했다).
+    sweep = [
+        op('try_begin'), op('troop_get_slot', L(27), D, LEAF_VIEW), op('eq', L(27), LEAF_ON_EXCHANGE),
+        op('troop_set_slot', D, LEAF_VIEW, 0),
+        op('try_for_parties', L(28)), (neq, L(28), L(0)),
+        op('call_script', sid['pctf_up_convert'], L(28)), op('call_script', sid['pctf_leaf_off'], L(28)),
+        op('try_end'),
+        op('try_end'),
+    ]
+
     return {'pctf_up_target': target, 'pctf_up_names': names, 'pctf_up_convert': convert, 'pctf_lv_apply': lv_apply,
             'pctf_up_hide': hide, 'pctf_leaf_sync': sync,
-            'pctf_leaf_on': swap(True), 'pctf_leaf_off': swap(False) + cls_record, 'pctf_cls_apply': cls_apply}
+            'pctf_leaf_on': swap(True), 'pctf_leaf_off': swap(False) + cls_record + sweep, 'pctf_cls_apply': cls_apply}
 
 
 def build_equip_scripts(o, c, ench_auto):
