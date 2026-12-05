@@ -27,13 +27,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
 import oso_patch as O  # noqa: E402
+import oso_orders as OD  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
 SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
-CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt'}
+CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt',
+           'factions.txt'}     # 개인 기사단 세력 이름(oso_orders.order_names, 2026-12-05)
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
 ORDERS = [
@@ -111,7 +113,7 @@ class VM:
         self.reset()
 
     def reset(self):
-        self.vars, self.regs, self.strs = {}, {}, {}
+        self.vars, self.regs, self.strs = {}, {}, {}; self.fnames = {}
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None; self.fpm = 1000
         self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovmesh = {}; self.ovflag = {}; self.ovcol = {}; self.ovalpha = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
@@ -492,6 +494,8 @@ class VM:
                 self.put(a[0], self.members.get(self.ix(v(1)), {}).get(self.ix(v(2)), 0), loc)
             elif n == 'store_relation':
                 self.put(a[0], self.relation.get((self.ix(v(1)), self.ix(v(2))), self.relation.get(self.ix(v(2)), 0)), loc)
+            elif n == 'set_relation':      # 엔진처럼 양쪽 방향 모두
+                x, y = self.ix(v(0)), self.ix(v(1)); self.relation[(x, y)] = v(2); self.relation[(y, x)] = v(2)
             elif n == 'display_message':
                 self.msgs.append(self.text(a[0])); self.seq.append(('msg', self.msgs[-1]))
             elif n == 'set_trigger_result':
@@ -551,6 +555,8 @@ class VM:
                 self.ovsize[v(0)] = (self.posreg[(v(1), 'x')] * 1000 // self.fpm, self.posreg[(v(1), 'y')] * 1000 // self.fpm)
             elif n == 'set_fixed_point_multiplier':
                 self.fpm = v(0)
+            elif n == 'faction_set_name':      # 개인 기사단 기본 이름(2026-12-05)
+                self.fnames[self.ix(v(0))] = self.text(a[1]) if a[1] >> TAG_SHIFT == 22 else self.strs.get(v(1), '')
             elif n == 'overlay_set_alpha':      # 판의 불투명도(DSN-29: 확인 패널이 뜨면 하단 바 띠를 0으로 숨긴다)
                 self.ovalpha[v(0)] = v(1)
             elif n in ('set_background_mesh', 'store_encountered_party', 'check_quest_active'):
@@ -572,7 +578,8 @@ def blocks(d):
 
 
 HOOKS = {('scripts', 'uis_balance', 1), ('scripts', 'uis_pay', 1), ('menus', 'menu_stronghold', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1),
-         ('presentations', 'prsnt_mod_options', 1), ('presentations', 'prsnt_mod_options', 3), ('menus', 'menu_upgrade_screen', 1)}      # OSO_19 장비 화면 복귀
+         ('presentations', 'prsnt_mod_options', 1), ('presentations', 'prsnt_mod_options', 3), ('menus', 'menu_upgrade_screen', 1),      # OSO_19 장비 화면 복귀
+         ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1)}      # 장비 개선 상점의 사용 가능 판정 거르기 뺌(2026-12-05)
 
 
 def n_simple(d):
@@ -595,11 +602,26 @@ def identity_tests(src, out):
     for k in changed:
         if k[1] in ('uis_balance', 'uis_pay'):      # P16: 통째로 바꿈
             continue
-        if k == ('menus', 'menu_upgrade_screen', 1):         # OSO_19: 복귀 구간을 try(oso_ck_eq) 분기로 감쌈. 넣은 5개를 빼면 원본 그대로
+        if k == ('menus', 'menu_upgrade_screen', 1):         # OSO_19: 복귀 구간을 try(oso_ck_eq >= 1, OSO_24 치트 2 포함) 분기로 감쌈. 넣은 5개를 빼면 원본 그대로
             names = [REV[c & 0x3FFFFFFF] for c, _ in B[k]]
-            p_ = next(j for j in range(len(B[k]) - 3) if names[j:j + 4] == ['try_begin', 'eq', 'call_script', 'else_try_begin'] and B[k][j + 1][1][0] >> TAG_SHIFT == 2)
+            p_ = next(j for j in range(len(B[k]) - 3) if names[j:j + 4] == ['try_begin', 'ge', 'call_script', 'else_try_begin'] and B[k][j + 1][1][0] >> TAG_SHIFT == 2 and B[k][j + 1][1][1] == 1)
             q_ = p_ + 4 + 4
             check(names[q_] == 'end_try' and B[k][:p_] + B[k][p_ + 4:q_] + B[k][q_ + 1:] == A[k], f'{k}: 원본 연산이 그대로 있지 않다')
+        elif k == ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1):
+            # 사용 가능 판정 2개(troop_can_use_item 호출, eq reg0 1)가 빠지고, 해금 표시(!item_slot_eq 65 0) 하나가 연습 아이템 구간 빼기(!is_between)들로,
+            # 아이템 범위 끝이 전체 아이템 수로 바뀐 것 말고는 원본 그대로(2026-12-05)
+            NS, NI = load_names(src)['script'], load_names(src)['itm']
+            nm = lambda o: REV[o[0] & 0x3FFFFFFF]  # noqa: E731
+            a2 = [o for j, o in enumerate(A[k]) if not (nm(o) == 'call_script' and NS[o[1][0] & 0xFFFFFFFF] == 'troop_can_use_item')
+                  and not (j > 0 and nm(A[k][j - 1]) == 'call_script' and NS[A[k][j - 1][1][0] & 0xFFFFFFFF] == 'troop_can_use_item')]
+            s65 = [j for j, o in enumerate(a2) if nm(o) == 'item_slot_eq' and o[0] & 0x80000000 and o[1][1:] == [65, 0]]
+            ib = [j for j, o in enumerate(B[k]) if nm(o) == 'is_between' and o[0] & 0x80000000]
+            ok = len(a2) == len(A[k]) - 2 and len(s65) == 1 and ib and ib == list(range(ib[0], ib[0] + len(ib))) and ib[0] == s65[0]
+            if ok:
+                b2 = B[k][:ib[0]] + [a2[s65[0]]] + B[k][ib[-1] + 1:]
+                lp = [j for j, o in enumerate(a2) if nm(o) == 'try_for_range' and o[1][2] & 0xFFFFFFFFFFFFFF == NI.index('itm_strange_rune_dagger')]      # 아이템 상수는 종류 표시(4 << 56)가 붙는다
+                ok = len(lp) == 1 and b2[lp[0]][1][2] == len(NI) and b2[:lp[0]] + b2[lp[0] + 1:] == a2[:lp[0]] + a2[lp[0] + 1:]
+            check(ok, f'{k}: 사용 가능 판정·해금 표시·범위 끝만 바뀌어야 한다')
         elif k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 4개, 나머지는 원본 그대로
             check(B[k][:2] == A[k][:2] and B[k][6:] == A[k][2:] and len(B[k]) == len(A[k]) + 4, f'{k}: 원본 연산이 그대로 있지 않다')
         else:
@@ -621,7 +643,11 @@ def identity_tests(src, out):
     check(NB['var'].index('oso_version') == O.BASE_DEFAULT, f'oso_version 번호 {NB["var"].index("oso_version")} != base')
     check(NB['trp'][:len(NA['trp'])] == NA['trp'] and NB['trp'][len(NA['trp']):] == O.STORES, '병종 목록이 끝에만 보관 병종이 늘지 않았다')
     TA, TB = read_lines(os.path.join(src, 'troops.txt')), read_lines(os.path.join(out, 'troops.txt'))
-    check(TB[2:len(TA) - 1] == TA[2:len(TA) - 1], '기존 병종 레코드가 바뀌었다')
+    names_only = lambda L: [' '.join(x.split(' ')[:1] + x.split(' ')[3:]) if x.split(' ')[0] in OD.NAME_CSV['troops.csv'][0::2] else x for x in L]  # noqa: E731
+    check(names_only(TB[2:len(TA) - 1]) == names_only(TA[2:len(TA) - 1]), '기존 병종 레코드가 바뀌었다(개인 기사단 이름 칸 밖)')
+    FA, FB = (open(os.path.join(x, 'factions.txt'), 'rb').read().split() for x in (src, out))     # 바이트로(latin-1 글자 0xA0은 str.split의 공백)
+    fk = FA.index(OD.ORDER_FAC.encode()) + 1
+    check(len(FA) == len(FB) and [x for j, x in enumerate(FA) if j != fk] == [x for j, x in enumerate(FB) if j != fk], 'factions.txt: 개인 기사단 이름 밖이 바뀌었다')
     MA = read_lines(os.path.join(src, 'menus.txt')); MB = read_lines(os.path.join(out, 'menus.txt'))
     PA, PB = read_lines(os.path.join(src, 'party_templates.txt')), read_lines(os.path.join(out, 'party_templates.txt'))
     check(NB['pt'] == NA['pt'] + [O.OP_PT] and PB[2:2 + len(NA['pt'])] == PA[2:2 + len(NA['pt'])], '파티 틀이 끝에 하나만 늘지 않았다')
@@ -1763,7 +1789,7 @@ def vm_p10_tests(out, cfg):
     for name in ('game_start', 'wse_savegame_loaded'):
         k = next(i for i, x in enumerate(L) if x.split() == [name, '-1'])
         ops = parse_block(L[k + 1].split(), 0)[0]; calls = [vm.N['script'][vm.ix(a[0])] for c, a in ops if REV[c & 0x3FFFFFFF] == 'call_script']
-        check(calls[-3:] == ['oso_cfg_load', 'oso_init', 'oso_op_restore'], f'{name} 끝: {calls[-3:]}')
+        check(calls[-4:] == ['oso_cfg_load', 'oso_init', 'oso_op_restore', 'oso_ck_bonus'], f'{name} 끝: {calls[-4:]}')      # OSO_24 개인 기사단 강화 소급은 설정을 읽은 뒤
     # 4. 효과가 변수를 따름
     pk = trp('trp_phoenix_knight')
     world(vm, pk); vm.s('oso_version', 2); vm.s('oso_lv_barracks', 2); vm.s('oso_c_barracks_limit2', 777); vm.run('oso_garrison_limit')
@@ -1793,14 +1819,14 @@ def vm_p10_tests(out, cfg):
     check(vm.opened[-1:] == [O.CONFIG] and vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == 0, '설정 → 수치 설정 화면')
     pages = sorted({pg for *_, pg in P_ if pg >= 0})
     txts = load(); n0 = len([x for x in P_ if x[5] == 0])
-    check(n0 == 14 and '자동 보충 기본 남겨 둘 자금' in txts and '일반 (모집, 변환, 환불, 자동 승급) (1/15쪽)' in txts and '기사 모집가 (주급 x 배수)' in txts and
+    check(n0 == 14 and '자동 보충 기본 남겨 둘 자금' in txts and '일반 (모집, 변환, 환불, 자동 승급) (1/19쪽)' in txts and '기사 모집가 (주급 x 배수)' in txts and
           f'현재 40 (기본 {cfg["recruit"]["wage_mul_knight"]}, 1~1000)' in txts and ov(cs(n0 - 1)) != -1 and ov(cs(n0)) == -1 and ov(cs(20)) == -1,
           f'1쪽 {txts[:6]}')
-    check(len(pages) == 15, f'쪽 수 {len(pages)}')
+    check(len(pages) == 19, f'쪽 수 {len(pages)}')      # OSO_24 개인 기사단 강화 4쪽
     vm.ops(P[O.CONFIG][2], ov(cs(0)), 50); check(vm.g('oso_c_rc_knight') == 50 and vm.files['osoconfig']['rc knight'] == 50, '숫자 상자 → 값·파일')
     vm.ops(P[O.CONFIG][2], ov(cs(0)), 5000); check(vm.g('oso_c_rc_knight') == 1000 and vm.overlays[vm.tslots[(T[O.STORE], O.CFG_RANGE)]][1] == '현재 1000 (기본 40, 1~1000)', '범위 밖은 최대로, 현재 값 글자 갱신')
     vm.ops(P[O.CONFIG][2], ov(cs(21))); check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == 1, '다음 쪽')
-    txts = load(); check('병영 (2/15쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
+    txts = load(); check('병영 (2/19쪽)' in txts and '3등급 주둔 한도 (명)' in txts and ov(cs(20)) != -1, f'병영 쪽 {txts[:3]}')
     rows1 = [x for x in P_ if x[5] == 1]; j = [x[0] for x in rows1].index('barracks_limit3')
     vm.ops(P[O.CONFIG][2], ov(cs(j)), 1234); check(vm.g('oso_c_barracks_limit3') == 1234, '병영 한도 입력')
     # 최종 검수 OSO-C03: 1등급 한도를 2등급보다 크게 넣으면 2등급 이후가 따라 올라가고, 화면의 그 줄들(글자 상자, 현재 값)도 바뀐다
@@ -1816,7 +1842,7 @@ def vm_p10_tests(out, cfg):
                                                    '이 쪽 기본값(다른 쪽 값은 그대로)')
     load(); vm.ops(P[O.CONFIG][2], ov(cs(23))); load(); vm.ops(P[O.CONFIG][2], ov(O.CONFIRM_SLOTS[0])); check(vm.g('oso_c_rc_knight') == cfg['recruit']['wage_mul_knight'] and vm.files['osoconfig']['rc knight'] == cfg['recruit']['wage_mul_knight'],
                                                    '모두 기본값 + 저장')
-    for _ in range(14):
+    for _ in range(len(pages)):
         load(); vm.ops(P[O.CONFIG][2], ov(cs(21)) if ov(cs(21)) != -1 else -99)
     check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == len(pages) - 1, '마지막 쪽에서 멈춤')
     txts = load(); check(ov(cs(21)) == -1, '마지막 쪽에는 다음 쪽 없음')
@@ -3392,8 +3418,9 @@ def vm_p19c_tests(out, cfg):
         for r_ in (1, 2, 3):
             setup(**kw); put(RS, r_); menu(); check((vm.opened, ov(RS)) == ([], 0), f'R19 사용 불가 {kw} {r_}: {vm.opened}')
             setup(**kw); vm.s('oso_confirm', 3); put(RS, r_); menu(); vm.s(O.REBUILD_VAR, 0); vm.s('oso_off', 0); vm.qslots[(N['qst'].index(O.GM_QUEST), 11)] = 6; menu(); check(vm.opened == [], 'R19 다시 쓸 수 있게 되어도 안 엶')
-    for r_ in (-1, 0, 5, 99):
+    for r_ in (-1, 0, 6, 99):
         setup(); put(RS, r_); menu(); check((vm.opened, ov(RS)) == ([], 0), f'R19 없는 화면 번호 {r_}')
+    setup(); put(RS, O.CKS.RET_CKSTAT); menu(); check((vm.opened, ov(RS)) == ([O.CKS.PRSNT], 0), f'OSO_24 치트 장비 화면 뒤 능력치 수정 화면 {vm.opened}')
     setup(); vm.s('oso_confirm', 21); put(RS, O.OD.RET_ORDERS); menu(); check((vm.opened, ov(RS), vm.g('oso_confirm')) == ([O.ORDERS], 0, 21), f'OSO_19 장비 화면 뒤 기사단 화면(패널 유지) {vm.opened}')
     # 다른 요청이 있으면 그 요청만
     for r_ in (1, 2, 3):
@@ -3419,11 +3446,11 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop', 'oso_ck_back'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS) + len(O.CH.TEXTS_CH23) + len(O.SE.TEXTS_SETS23)      # OSO_18~OSO_23 문구는 그 뒤
+    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS) + len(O.CH.TEXTS_CH23) + len(O.SE.TEXTS_SETS23) + len(O.CKS.TEXTS_CK)      # OSO_18~OSO_24 문구는 그 뒤
     check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-31 - tl:-23 - tl] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
-    n_ = len(O.OD.SCRIPTS) + 1 + len(O.SE.SCRIPTS) + len(O.GQ.SCRIPTS) + len(O.PK.SCRIPTS) + len(O.PS.SCRIPTS)      # OSO_20 oso_ch_gift, 설정 파일, OSO_21·OSO_22·OSO_23이 맨 끝
+    n_ = len(O.OD.SCRIPTS) + 1 + len(O.SE.SCRIPTS) + len(O.GQ.SCRIPTS) + len(O.PK.SCRIPTS) + len(O.PS.SCRIPTS) + len(O.CKS.SCRIPTS)      # OSO_20 oso_ch_gift, 설정 파일, OSO_21·OSO_22·OSO_23이 맨 끝
     check(O.NEW_SCRIPTS[-11 - n_:-7 - n_] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'] and O.NEW_SCRIPTS[-7 - n_:-n_] == ['oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import']
-          and O.NEW_SCRIPTS[-n_:] == O.OD.SCRIPTS + ['oso_ch_gift'] + O.SE.SCRIPTS + O.GQ.SCRIPTS + O.PK.SCRIPTS + O.PS.SCRIPTS, 'P19 새 스크립트는 목록 끝에만(OSO_18 7개, OSO_19, OSO_20은 그 뒤)')
+          and O.NEW_SCRIPTS[-n_:] == O.OD.SCRIPTS + ['oso_ch_gift'] + O.SE.SCRIPTS + O.GQ.SCRIPTS + O.PK.SCRIPTS + O.PS.SCRIPTS + O.CKS.SCRIPTS, 'P19 새 스크립트는 목록 끝에만(OSO_18 7개, OSO_19, OSO_20은 그 뒤)')
 
     # ---- R20 재고 넣기: 옮길 것이 없으면 알림
     items = {c: 101 + c for c in range(5)}; vm.items = {101: (2, 100, 0, 0), 102: (7, 100, 0, 0), 103: (1, 100, 0, 0), 104: (11, 100, O.UIS.ITP_FOOD, 5), 105: (14 + 100, 100, 0, 0), 106: (2, 0, 0, 0)}
@@ -3700,7 +3727,7 @@ def vm_p9_tests(out, cfg):
     for w in ('31일: trp_phoenix_knight 모집, 400 디나르', '32일: trp_phoenix_knight 군대 해산, 3명', '33일: trp_phoenix_knight 명령 변경', '34일: 지휘관과 군대 유지비 400 디나르 정산',
               '35일: trp_phoenix_knight 계급 변경, 400 디나르', '36일: trp_phoenix_knight 영주 신분 변경', '37일: trp_phoenix_knight 충성도 3', '38일: trp_phoenix_knight 퇴역', '39일: 군사 예산 배정 400 디나르', '40일: 군사 예산 회수 400 디나르'):
         check(w in tx, f'OMCS 기록 {w}')
-    check(sorted(O.LOG_KINDS.values()) == list(range(1, 52)), '기록 종류 번호')
+    check(sorted(O.LOG_KINDS.values()) == list(range(1, 53)), '기록 종류 번호')      # 52 = OSO_24 능력치 수정
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
     tx = load(); check('최근 30건 (1/3쪽)' in tx and '139일: 입금 139 디나르' in tx and '126일: 입금 126 디나르' in tx and '125일: 입금 125 디나르' not in tx, f'30건 순환 {tx[:4]}')

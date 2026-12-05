@@ -44,6 +44,7 @@ TEXTS_CH = [('ch_title', '치트'), ('ch_open', '치트'), ('ch_oso', '기사단
 # OSO_23: 프리셋 제한 없음(A138). 변수는 OSO 배치 끝, 문구는 OSO 문구 목록 끝(TEXTS_CH23), 화면 슬롯 51(50은 관계·퀘스트 버튼)
 PRESET_ROW = ('oso', 'oso_ch_preset', '프리셋 제한 없음', '모든 병종으로 구성, 사용 불가 판정 없이 모집으로 채움')
 PRESET_SLOT = 51
+CKS_SLOT = 52                   # OSO_24 '개인 기사단'(oso_ckstat.CH_BTN)
 VARS_FILE = VARS_CH + ['oso_ch_preset']        # 설정 파일에 넣는 치트
 TEXTS_CH23 = [('ch_r_preset', '%s: %s' % PRESET_ROW[2:])]
 OMCS_TEXTS = [('ch_budget', '군사 예산 +100만'), ('ch_budgeted', '군사 예산 {reg1} 디나르를 더했습니다.')]
@@ -130,14 +131,16 @@ def presentation(mesh, text, place, keep):
     import oso_gmq as GQ
     back = f'start_presentation {SETTINGS}'
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
-          *reset(list(range(SLOT0, SLOT0 + 10)) + [GQ.OPEN_SLOT, PRESET_SLOT]),
+          *reset(list(range(SLOT0, SLOT0 + 10)) + [GQ.OPEN_SLOT, PRESET_SLOT, CKS_SLOT]),
           *frame(mesh, place, TITLE_ICON['ch_title'], foot=True),
           *text('ch_title', 500, 690, TF_CENTER | TF_OUTLINE)]
-    y = {'oso': 616, 'omcs': 402}
-    ld += [*card(mesh, place, 50, 446, 900, 216), *text('ch_oso', 70, 628),
-           'assign reg1 oso_funds', *text('hq_funds', 930, 630, TF_RIGHT), *size(900), *color(MUTED),
-           *rule(mesh, place, 70, 616, 860),
-           *card(mesh, place, 50, 300, 900, 136), *text('ch_omcs', 70, 414), *rule(mesh, place, 70, 402, 860),
+    # 두 묶음의 안쪽 여백을 같게: 판 위 선 → 제목 30, 제목 → 선 12, 마지막 줄 → 판 아래 14
+    # (예전에는 군사 지휘 판 위가 제목에 22로 붙어 제목이 위로 치우쳐 보였다. 2026-12-05 사용자 보고)
+    y = {'oso': 620, 'omcs': 402}
+    ld += [*card(mesh, place, 50, 454, 900, 208), *text('ch_oso', 70, 632),
+           'assign reg1 oso_funds', *text('hq_funds', 930, 634, TF_RIGHT), *size(900), *color(MUTED),
+           *rule(mesh, place, 70, 620, 860),
+           *card(mesh, place, 50, 296, 900, 148), *text('ch_omcs', 70, 414), *rule(mesh, place, 70, 402, 860),
            *card(mesh, place, 50, 190, 900, 98)]
     k = {'oso': 0, 'omcs': 0}
     rows = [(grp, var, SLOT0 + i, f'ch_r{i}') for i, (grp, var, _, _) in enumerate(ROWS)]
@@ -149,13 +152,15 @@ def presentation(mesh, text, place, keep):
     g_ld, g_ev = GQ.cheat_button(gbutton, mesh, place)       # OSO_21 기사단 관계와 퀘스트
     ld += [*icon(mesh, place, 'finance', BTN_X[0] - BTN_W // 2 - 28, BTN_Y + 5, 30), *gbutton('ch_gift', BTN_X[0], BTN_Y, SLOT0 + 7, BTN_W, 42), *g_ld,
            *text('ch_note', 500, 196, TF_CENTER), *size(880), *color(MUTED),      # DSN-06: 버튼 줄 바로 아래(구역 위)
-           *gbutton('ch_done', 500, 24, SLOT0 + 8, 190, 42)]
+           *icon(mesh, place, 'cko', 290 - 95 - 28, 29, 32), *gbutton('cks_cheat', 290, 24, CKS_SLOT, 190, 42),      # OSO_24 개인 기사단 능력치·장비
+          *gbutton('ch_done', 710, 24, SLOT0 + 8, 190, 42)]      # 닫는 버튼은 맨 오른쪽(DSN-50)
     run = ['try_begin', 'key_clicked 1', back, 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1']
     for i, (_, var, _, _) in [*enumerate(ROWS), (PRESET_SLOT - SLOT0, PRESET_ROW)]:
         ev += [f'troop_get_slot :l2 {STORE} {UI_SLOT + SLOT0 + i}', 'try_begin', 'eq :l0 :l2', f'assign {var} :l1', f'val_clamp {var} 0 2', 'end_try']
     ev += [f'troop_get_slot :l2 {STORE} {UI_SLOT + SLOT0 + 7}', 'try_begin', 'eq :l0 :l2', 'call_script oso_ch_gift', f'start_presentation {PRSNT}', 'end_try',
-           f'troop_get_slot :l2 {STORE} {UI_SLOT + SLOT0 + 8}', 'try_begin', 'eq :l0 :l2', back, 'end_try', *g_ev]
+           f'troop_get_slot :l2 {STORE} {UI_SLOT + SLOT0 + 8}', 'try_begin', 'eq :l0 :l2', back, 'end_try', *g_ev,
+           f'troop_get_slot :l2 {STORE} {UI_SLOT + CKS_SLOT}', 'try_begin', 'eq :l0 :l2', 'call_script oso_cks_open 1', 'end_try']
     return ld, run, ev
 
 

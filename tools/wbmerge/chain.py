@@ -1,10 +1,10 @@
-"""8b~18단계만 다시 만든다(전체 빌드 없이 txt만, 약 1분). 리팩토링·화면 수정의 바이트 비교용.
+"""8b~19단계만 다시 만든다(전체 빌드 없이 txt만, 약 1분). 리팩토링·화면 수정의 바이트 비교용.
 
 사용: py -I -X utf8 tools/wbmerge/chain.py <새 출력 폴더> [--compare <모듈 txt 폴더>]
 입력: build/txt(4b단계 txt), build/pandol_overlay(8단계 오버레이), 설치된 모듈의 module.ini·languages·Data·Resource·Textures(읽기만).
 단계: 8 오버레이 → 8b 화면 아이콘 → 9 PCTF → 10 pandol 기능 → 10b 머리 → 11 Tweaks → 12 UIS → 13 ko 복사 → 14 latefix → 15 쿠알리스
-      → 16 OSO → 16b OSO 줄 버튼 메시 → 17 OMCS → 18 DFES.
-출력: <출력>/<단계 이름>(단계마다), <출력>/module(쌓인 모듈), <출력>/base14·base15·base16·base17(그 단계까지 적용한 상태 = 다음 단계 시험의 입력).
+      → 16 OSO → 16b OSO 줄 버튼 메시 → 17 OMCS → 18 DFES → 19 전장 지휘.
+출력: <출력>/<단계 이름>(단계마다), <출력>/module(쌓인 모듈), <출력>/base14·base15·base16·base17·base18(그 단계까지 적용한 상태 = 다음 단계 시험의 입력).
 자원(BRF·DDS)은 단계 출력 폴더에만 생긴다. <출력>/module의 Data·Resource·Textures는 게임 폴더로 이은 연결이라 쓰지 않고, 끝나면 푼다.
 배치 파일(*_layout.json)은 바꾸지 않는다(--update-layout을 주지 않음). 설치는 하지 않는다. 출력의 module.ini는 설치용이 아니다."""
 import argparse
@@ -19,8 +19,8 @@ GAME = r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of
 STEPS = [('08_icons', 'wbmerge/ui_icons.py'), ('09_pctf', 'pctf/core_patch.py'), ('10_features', 'wbmerge/port_features.py'), ('10b_hair', 'wbmerge/port_skin_hair.py'), ('11_tweaks', 'wbmerge/ptw_tweaks.py'),
          ('12_uis', 'wbmerge/uis_patch.py'), ('14_latefix', None), ('15_qualis', 'wbmerge/qualis_stack.py'), ('16_oso', 'wbmerge/oso_patch.py'),
          # 16b: build_complete.ps1과 같은 자리(16단계 바로 뒤), 같은 인자(<모듈> <출력>). module.ini에 load_mod_resource = oso_ui, 출력 폴더에 Resource/oso_ui.brf
-         ('16b_oso_meshes', 'wbmerge/oso_meshes.py'), ('17_omcs', 'wbmerge/omcs_patch.py'), ('18_dfes', 'wbmerge/dfes_patch.py')]
-BASES = {'14_latefix': 'base14', '15_qualis': 'base15', '16b_oso_meshes': 'base16', '17_omcs': 'base17'}      # 이 단계 뒤의 모듈을 단계 시험의 입력으로 남긴다
+         ('16b_oso_meshes', 'wbmerge/oso_meshes.py'), ('17_omcs', 'wbmerge/omcs_patch.py'), ('18_dfes', 'wbmerge/dfes_patch.py'), ('19_rtc', 'wbmerge/rtc_patch.py')]
+BASES = {'14_latefix': 'base14', '15_qualis': 'base15', '16b_oso_meshes': 'base16', '17_omcs': 'base17', '18_dfes': 'base18'}      # 이 단계 뒤의 모듈을 단계 시험의 입력으로 남긴다
 LINKS = ('Data', 'Resource', 'Textures')      # 단계들이 읽기만 하는 큰 폴더는 게임 폴더로 이어 붙인다(junction)
 
 

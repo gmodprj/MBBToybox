@@ -48,7 +48,7 @@ Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pen
 pwsh -File tools\build_complete.ps1 -Dst build\<새 폴더>
 ```
 
-8b~18단계만 다시 만들기(게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`를 읽기만 한다):
+8~18단계만 다시 만들기(입력은 `build\txt`와 `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`는 읽기만 한다. `build_complete.ps1`은 `-Dst`를 빼면 게임 모듈 폴더에 바로 만드니 꼭 준다):
 
 ```powershell
 py -I -X utf8 tools\wbmerge\chain.py "<절대 경로의 새 폴더>" --compare "<비교할 모듈 txt 폴더>"

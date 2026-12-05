@@ -25,6 +25,14 @@ PRESTIGE, PRESTIGE_USED = 7, 156
 PRSNT = 'prsnt_oso_orders'
 RET_ORDERS = 4                 # 요새 메뉴가 다시 열 화면(oso_patch의 RET_SLOT 값)
 CF_IMP, CF_BUY, CF_REMOVE = 20, 21, 22
+CKS_BTN = 28                   # 개인 기사단 탭의 '능력치 수정'(OSO_24, oso_ckstat.OD_BTN)
+# 개인 기사단 이름 바꾸기(2026-12-05 사용자 요청): 확인 패널 CF_NAME, 하단 버튼 슬롯 NAME_BTN, 입력칸 슬롯 NAME_UI~+2.
+# 고치는 중인 이름은 이름을 쓰지 않는 보관 병종의 복수형 이름 칸에 둔다(글자 레지스터는 화면을 다시 열면 남지 않음. oso_sets·oso_preset과 같은 방식)
+CF_NAME, NAME_BTN, NAME_UI = 23, 6, 30
+NAME_MAX = 20                  # 이름마다 글자 수 한도(str_length는 글자 수를 센다. OMCS 지휘관 이름 16과 같은 검사)
+NAME_BUF = (STORES[1], STORES[3], STORES[9])      # 기사단, 기사, 하사관
+ORDER_FAC = 'fac_player_knights'
+ORDER_TROOPS = (('trp_player_knight', 'trp_player_knight_save'), ('trp_player_sergeant', 'trp_player_sergeant_save'))  # 원본 이름 짓기 화면(prsnt_name_order)이 바꾸는 병종
 NOBLES = [('fac_culture_1', 'trp_sarleon_nobleman'), ('fac_culture_2', 'trp_rav_nobleman'), ('fac_culture_3', 'trp_dshar_nobleman'),
           ('fac_culture_4', 'trp_fierd_noblewoman'), ('fac_culture_5', 'trp_empire_nobleman')]
 NOBLE_DEFAULT = 'trp_pendor_nobleman'
@@ -115,6 +123,13 @@ TEXTS_OD = [
     ('pt_cf_return', '{s1}: 요새로 귀환합니다 (도착 시 해산).^병력 {reg1}명은 사라지고 포로 {reg2}명은 요새로 넘어갑니다.'),
     ('op_sel_locked', '지휘부 등급 부족으로 편성할 수 없습니다'),
     ('set_cfg_desc', '모든 세이브 공용 수치 조정'),
+    ('od_nm_go', '이름 바꾸기'),
+    ('od_nm_title', '개인 기사단 이름 바꾸기'),
+    ('od_nm_fac', '기사단 이름'), ('od_nm_knight', '기사 이름'), ('od_nm_sergeant', '하사관 이름'),
+    ('od_nm_note', f'이름마다 1~{NAME_MAX}자. 입력한 뒤 확인을 누르십시오.'),
+    ('od_nm_done', '개인 기사단 이름을 바꿨습니다.'),
+    ('od_nm_bad', f'이름은 1~{NAME_MAX}자여야 합니다. 바꾸지 않았습니다.'),
+    ('od_nm_def', '신 기사단!'),          # 기존 세이브의 기본 세력 이름(order_names가 번역 파일과 같은지 확인)
 ]
 TEXT_OF.update(dict(TEXTS_OD))
 TITLE_ICON['od_title'] = 'order'
@@ -212,7 +227,54 @@ def categories(out, N, kinds):
             cats.append((name, *tmm(get(name, 1), name)))
     if len(cats) < 10:
         raise PortError(f'장비 갈래가 {len(cats)}개뿐이다')
-    return cats
+    return split_cats(cats, shop_items(out))
+
+
+# 장비 개선 상점 범위(2026-12-05 사용자 결정 '고유 아이템까지'·'갈래 자동 나눔'): 연습·튜토리얼·투기장 아이템과 값 0만 빼고 모두.
+# 상점 병종(trp_wardrobe)은 인벤토리 관리 15라 빈칸이 최대(96)다. 한 갈래 후보가 SHOP_CAP를 넘으면 가격대로 나눈다
+SHOP_CAP = 90
+TRAIN = ('itm_tutorial', 'itm_practice', 'itm_arena')
+
+
+def shop_items(out):
+    """item_kinds1.txt → [(번호, 이름, 종류, 값)]."""
+    r = []
+    for x in [x.split() for x in read_lines(os.path.join(out, 'item_kinds1.txt'))]:
+        if x[:1] and x[0].startswith('itm_'):
+            k = 4 + 2 * int(x[3])
+            r.append((len(r), x[0], int(x[k]) & 0xFF, int(x[k + 2])))
+    return r
+
+
+def shop_ok(item):
+    return item[3] > 0 and not item[1].startswith(TRAIN)
+
+
+def split_cats(cats, items):
+    """후보가 SHOP_CAP를 넘는 갈래를 값 경계로 나눈다(같은 값은 한 조각에). → [(대화 이름, 갈래, 최고가, 최저가, 조각 번호, 조각 수)].
+    상점은 최저가 <= 값 < 최고가를 고르므로 조각의 경계 값은 위 조각의 최저가이자 아래 조각의 최고가다. 값이 큰 조각부터(원본 갈래 순서와 같게)."""
+    out = []
+    for name, t, mx, mn in cats:
+        vs = sorted(it[3] for it in items if it[2] == t and mn <= it[3] < mx and shop_ok(it))
+        n = -(-len(vs) // SHOP_CAP) if vs else 1
+        cut = []                      # 아래에서부터 조각 경계(위 조각의 최저가)
+        lo = 0
+        for k in range(1, n):
+            j = max(lo + 1, round(len(vs) * k / n))
+            while j < len(vs) and vs[j] == vs[j - 1]:
+                j += 1
+            if j >= len(vs):
+                break
+            cut.append(vs[j]); lo = j
+        edges = [mn] + cut + [mx]
+        parts = [(edges[k + 1], edges[k]) for k in range(len(edges) - 1)][::-1]
+        for k, (hi, lo_v) in enumerate(parts):
+            out.append((name, t, hi, lo_v, k + 1, len(parts)))
+    for name, t, hi, lo_v, k, n in out:
+        c = sum(1 for it in items if it[2] == t and lo_v <= it[3] < hi and shop_ok(it))
+        if c > 96:
+            raise PortError(f'{name} 조각 {k}/{n} 후보 {c}개가 상점 칸(96)을 넘는다')
+    return out
 
 
 def cat_labels(src, cats):
@@ -226,11 +288,11 @@ def cat_labels(src, cats):
                 lab.setdefault(k, v.strip().rstrip('.'))
             break
     out = []
-    for name, *_ in cats:
+    for name, _, _, _, k, n in cats:
         t = '말' if name == DLG_HORSE else lab.get(name, '')
         if not t or not font_ok(t) or '{' in t:
             t = f'갈래 {len(out) + 1}'
-        out.append(t)
+        out.append(t if n == 1 else f'{t} {k}/{n}')       # 나눈 갈래(split_cats)는 조각 번호를 붙인다
     return out
 
 
@@ -273,7 +335,7 @@ def scripts(cfg, cats):
                         'display_message qstr_oso_nb_week 4474111', 'end_try']
     # 장비 갈래 <번호> → g_pop_upgrade_type·max·min, s1 이름
     B['oso_ck_setcat'] = ['store_script_param_1 :l0', f'val_clamp :l0 0 {len(cats)}',
-                       *[x for i, (_, t, mx, mn) in enumerate(cats) for x in ('try_begin', f'eq :l0 {i}', f'assign g_pop_upgrade_type {t}',
+                       *[x for i, (_, t, mx, mn, *_) in enumerate(cats) for x in ('try_begin', f'eq :l0 {i}', f'assign g_pop_upgrade_type {t}',
                                                                           f'assign g_pop_upgrade_max_price {mx}', f'assign g_pop_upgrade_min_price {mn}',
                                                                           f'str_store_string 1 qstr_oso_ck_c{i}', 'end_try')]]
     # 장비 고르기(기사단 화면): 교체 중이면 안내, 아니면 원본 장비 화면으로(원본 대화의 결과와 같은 준비). 돌아오면 oso_ck_back
@@ -298,6 +360,116 @@ def cat_texts(labels):
     return [(f'ck_c{i}', t) for i, t in enumerate(labels)]
 
 
+WARDROBE = 'prepare_dummy_and_wardrobe_for_upgrade'
+CAN_USE = ['call_script troop_can_use_item :l0 :l9 0', 'eq reg0 1']
+
+
+SLOT65 = '!item_slot_eq :l9 65 0'
+LOOP = 'try_for_range :l9 0 itm_strange_rune_dagger'
+
+
+def train_ranges(items):
+    """연습·튜토리얼·투기장 아이템 번호 → [(처음, 끝+1)] 이어진 구간."""
+    r = []
+    for i, n, _, _ in items:
+        if n.startswith(TRAIN):
+            if r and r[-1][1] == i:
+                r[-1][1] = i + 1
+            else:
+                r.append([i, i + 1])
+    return [tuple(x) for x in r]
+
+
+def wardrobe_fix(sb, N, kinds, asm, items):
+    """장비 개선 상점(원본 menu_upgrade_screen이 부르는 WARDROBE)의 거르기를 고친다. sb = scripts.txt 본문 줄(고친다).
+    1) troop_can_use_item 거르기를 뺀다(2026-12-05 사용자 보고: 방패와 일부 장비가 나오지 않음). 원본 판정은 무기·방어구 종류 검사를 eq 여러 개로
+       이어 써(AND) 늘 거짓이라 요구 힘이 1 이상인 무기·방어구가 모두 빠지고, 방패는 병종의 방패 숙련으로 걸렀다.
+    2) (2026-12-05 사용자 보고: 머스킷·권총 등도 안 나옴, 결정 '고유 아이템까지') 아이템 범위 끝(itm_strange_rune_dagger, 1572)을 전체 아이템 수로,
+       맞춤 병종용 표시(아이템 슬롯 65 = PoP의 해금 표시) 거르기를 연습·튜토리얼·투기장 아이템 구간 빼기로 바꾼다. 원본 구간 뒤의 총기(화승총·나팔총·권총)와
+       이식 아이템이 모두 빠졌고 머스킷·권총·탄환 갈래는 비어 있었다. 슬롯 값은 원본 해금 대화가 쓰므로 건드리지 않는다.
+    남는 조건: 종류, 연습 아이템 아님, 성별, 가격대(값 0은 최저가 1 이상으로 빠짐). 돌려주는 값: 넣은 구간 조건 수."""
+    from pf_hooks import sym
+    k2 = dict(kinds); k2[20] = 'mesh'
+    h = [i for i, x in enumerate(sb) if x.split()[:1] == [WARDROBE] and len(x.split()) == 2]
+    if len(h) != 1:
+        raise PortError(f'{WARDROBE} 위치 {len(h)}개')
+    t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
+    s = [sym(o, N, k2) for o in ops]
+    at = [k for k in range(len(s)) if s[k:k + 2] == CAN_USE]
+    if end != len(t) or len(at) != 1 or s.count('troop_add_item trp_wardrobe :l9 0') != 2 or s.count(SLOT65) != 1 or s.count(LOOP) != 1:
+        raise PortError(f'{WARDROBE}의 거르기 구간이 예상과 다르다({len(at)}곳)')
+    if len(items) != len(N['itm']):
+        raise PortError(f'아이템 수가 다르다: item_kinds1 {len(items)}, 이름 {len(N["itm"])}')
+    li = s.index(LOOP); ops[li] = [ops[li][0], ops[li][1][:2] + [len(items)]]
+    tr = train_ranges(items)
+    ex = asm([f'!is_between :l9 {a} {b}' for a, b in tr], WARDROBE)
+    si = s.index(SLOT65)
+    keep = [k for k in range(len(ops)) if not (at[0] <= k < at[0] + 2)]
+    new = []
+    for k in keep:
+        new += ex if k == si else [ops[k]]
+    sb[h[0] + 1] = ' ' + ' '.join(block_tokens(new)) + ' '
+    return len(tr)
+
+
+NAME_CSV = {'factions.csv': (ORDER_FAC,), 'troops.csv': tuple(k for ts in ORDER_TROOPS for t in ts for k in (t, t + '_pl'))}
+# 세력 이름은 세이브에 저장된다. 번역 키를 뺀 뒤 기존 세이브에는 시작 때의 영어 이름(New Order!)이 보인다(2026-12-05 게임 내 확인).
+# 이름을 정한 적 없는 세이브(players_order_name_set 0)에서만 불러올 때(wse_savegame_loaded 훅 끝) 한국어 기본 이름으로 맞춘다. 변수는 건드리지 않는다:
+# 원본 작전실 대화(dlga_pop2_war_room_create_order_after)가 이 변수 0일 때 이름 짓기(menu_auto_name_order)로 보낸다
+DEFAULT_NAME_OPS = ['try_begin', 'eq players_order_name_set 0', f'faction_set_name {ORDER_FAC} qstr_oso_od_nm_def', 'end_try']
+
+
+def order_names(src, out):
+    """개인 기사단 이름이 게임 안에서 바뀌어 보이게 한다. 번역 키가 있는 병종·세력은 실행 중에 이름을 바꿔도 엔진이 번역 이름을 보인다
+    (games/mount-blade-warband.md 2026-11-25). 그래서 입력 모듈 languages\\<en·ko>의 그 키 줄을 빼고 같은 한국어를 txt 이름에 직접 쓴다
+    (PCTF 보관 병종과 같은 방식). out에는 이미 troops.txt·factions.txt가 있어야 한다. 돌려주는 값: {키: 한국어 이름}. 번역 파일이 없는 입력이면 {}."""
+    base = os.path.join(src, 'languages', 'en')
+    if not os.path.isdir(base):
+        return {}
+    tr = {}
+    for fn, keys in NAME_CSV.items():
+        rows = open(os.path.join(base, fn), encoding='utf-8-sig').read().splitlines()
+        got = dict(r.split('|', 1) for r in rows if r.split('|', 1)[0] in keys and '|' in r)
+        if sorted(got) != sorted(keys):
+            raise PortError(f'en {fn}에 개인 기사단 이름 번역이 모자란다: {sorted(set(keys) - set(got))}')
+        tr.update(got)
+    if tr[ORDER_FAC].strip().replace('_', ' ') != dict(TEXTS_OD)['od_nm_def']:
+        raise PortError(f'기본 세력 이름이 번역과 다르다: {tr[ORDER_FAC]!r}')
+    bad = [v for v in tr.values() if not font_ok(v.strip())]
+    if bad:
+        raise PortError(f'개인 기사단 이름에 글꼴 밖 글자: {bad}')
+    word = lambda k: txt(tr[k].strip())  # noqa: E731     txt 파일은 latin-1로 읽고 쓴다(UTF-8 바이트 보존)
+    p = os.path.join(out, 'troops.txt'); L = read_lines(p); hit = 0
+    for i, x in enumerate(L):
+        h = x.split(' ')
+        if h[0] in NAME_CSV['troops.csv'][0::2]:
+            h[1], h[2] = word(h[0]), word(h[0] + '_pl'); L[i] = ' '.join(h); hit += 1
+    if hit != len(NAME_CSV['troops.csv']) // 2:
+        raise PortError(f'troops.txt에서 개인 기사단 병종을 {hit}개 찾았다')
+    write_lines(p, L)
+    p = os.path.join(out, 'factions.txt'); L = read_lines(p); hit = 0
+    for i, x in enumerate(L):
+        h = x.split(' ')
+        if ORDER_FAC in h:
+            k = h.index(ORDER_FAC); h[k + 1] = word(ORDER_FAC); L[i] = ' '.join(h); hit += 1
+    if hit != 1:
+        raise PortError(f'factions.txt에서 {ORDER_FAC}를 {hit}곳 찾았다')
+    write_lines(p, L)
+    for lang in ('en', 'ko'):           # 16단계는 13단계 en→ko 복사 뒤라 둘 다
+        for fn, keys in NAME_CSV.items():
+            f = os.path.join(src, 'languages', lang, fn)
+            if not os.path.exists(f):
+                continue
+            raw = open(f, 'rb').read()
+            nl = '\r\n' if b'\r\n' in raw else '\n'
+            bom = '﻿' if raw.startswith(b'\xef\xbb\xbf') else ''
+            rows = [r for r in raw.decode('utf-8-sig').splitlines() if r.split('|', 1)[0] not in keys]
+            os.makedirs(os.path.join(out, 'languages', lang), exist_ok=True)
+            with open(os.path.join(out, 'languages', lang, fn), 'wb') as w:
+                w.write((bom + nl.join(rows) + nl).encode('utf-8'))
+    return tr
+
+
 def presentation(cfg, mesh, text, place, ncat):
     """기사단 화면: 탭 전투력 강화·개인 기사단. 오버레이 번호는 trp_oso_store_3 슬롯 0~79."""
     keep3 = lambda slot: [f'troop_set_slot {S3} {slot} reg20']  # noqa: E731
@@ -312,6 +484,22 @@ def presentation(cfg, mesh, text, place, ncat):
     sel = lambda cond: ['try_begin', *cond, 'overlay_set_color reg20 %d' % RED, 'end_try']  # noqa: E731
     renown = [f'troop_get_slot :l1 trp_player {PRESTIGE}', f'troop_get_slot :l2 trp_player {PRESTIGE_USED}', 'val_sub :l1 :l2', 'val_max :l1 0']
     fname = lambda k, s: ['store_faction_of_troop :l9 %s' % k, f'str_store_faction_name {s} :l9']  # noqa: E731
+    # 이름 바꾸기 패널: 줄마다 오른쪽 정렬 라벨 + 입력칸(고치는 중인 이름을 채운다)
+    name_rows = [x for i, (q, b) in enumerate(zip(('od_nm_fac', 'od_nm_knight', 'od_nm_sergeant'), NAME_BUF)) for x in (
+        *text(q, 410, 456 - 44 * i, TF_RIGHT),
+        'create_simple_text_box_overlay reg20', 'position_set_x 1 300', 'position_set_y 1 1000', 'overlay_set_size reg20 1', *place(430, 456 - 44 * i + 1), *keep3(NAME_UI + i),
+        f'str_store_troop_name_plural 1 {b}', 'overlay_set_text reg20 1')]
+    name_open = [f'str_store_faction_name 1 {ORDER_FAC}', f'troop_set_plural_name {NAME_BUF[0]} 1',
+                 *[x for (t, _), b in zip(ORDER_TROOPS, NAME_BUF[1:]) for x in (f'str_store_troop_name 1 {t}', f'troop_set_plural_name {b} 1')],
+                 f'assign oso_confirm {CF_NAME}', me]
+    # 확인: 앞뒤 빈칸을 뺀 이름이 셋 다 1~NAME_MAX자일 때만 원본 이름 짓기 화면과 같은 곳에 쓴다(단수·복수 같은 이름). 아니면 패널을 그대로 둔다(:l42)
+    name_ok = ['assign :l40 1',
+               *[x for i, b in enumerate(NAME_BUF) for x in (f'str_store_troop_name_plural 4 {b}', f'str_store_trim {i + 1} 4', f'str_length :l41 {i + 1}',
+                                                              'try_begin', 'eq :l41 0', 'assign :l40 0', 'end_try', 'try_begin', f'gt :l41 {NAME_MAX}', 'assign :l40 0', 'end_try')],
+               'try_begin', 'eq :l40 1', f'faction_set_name {ORDER_FAC} 1',
+               *[x for s, ts in zip((2, 3), ORDER_TROOPS) for t in ts for x in (f'troop_set_name {t} {s}', f'troop_set_plural_name {t} {s}')],
+               'assign players_order_name_set 1', 'display_message qstr_oso_od_nm_done 4474111',
+               ELSE, f'assign :l42 {CF_NAME}', 'display_message qstr_oso_od_nm_bad 16732240', 'end_try']
     ld = [*head('od_title'), *[f'troop_set_slot {S3} {k} -1' for k in range(80)] + [f'troop_set_slot {S3} {ok_s} -1', f'troop_set_slot {S3} {cancel_s} -1'],
           'call_script oso_validate 0', 'assign :l30 reg1', 'call_script oso_ord_list :l30', 'assign :l31 reg0', 'val_clamp oso_od_row 0 :l31',
           'val_clamp oso_od_tab 0 2', f'val_clamp oso_ck_cat 0 {ncat}', 'val_clamp oso_ck_troop 0 2',
@@ -384,17 +572,19 @@ def presentation(cfg, mesh, text, place, ncat):
            *tbutton('od_ck_sm', 524, 440, 22, 190), *sel(['eq :l8 0']), *tbutton('od_ck_sf', 730, 440, 23, 190), *sel(['!eq :l8 0']),
            *text('od_ck_equip', 102, 352), *text('od_ck_equip_sub', 210, 354), *size(880), *color(MUTED),
            *gbutton('od_ck_knight', 158, 288, 24, 176, 40), *sel(['eq oso_ck_troop 0']), *gbutton('od_ck_sergeant', 350, 288, 25, 176, 40), *sel(['eq oso_ck_troop 1']),
+           *icon(mesh, place, 'improve', 642, 291, 32), *gbutton('cks_open', 760, 288, CKS_BTN, 190, 40),      # OSO_24 능력치 수정(고른 병종)
            'assign :l4 trp_player_knight', 'assign :l5 g_pop_upgrade_knight_days', 'assign :l6 g_pop_upgrade_knight_item',
            'try_begin', 'eq oso_ck_troop 1', 'assign :l4 trp_player_sergeant', 'assign :l5 g_pop_upgrade_squire_days', 'assign :l6 g_pop_upgrade_squire_item', 'end_try',
            'str_store_troop_name_plural 1 :l4',
            'try_begin', 'gt :l5 0', 'str_store_item_name_plural 11 :l6', 'assign reg1 :l5', *text('od_ck_busy', 70, 244), *color(RED),
            *text('od_ck_why_busy', 70, 204), *color(MUTED),
-           *gbutton('to_hq', 500, 24, 4, 190, 42),
+           *icon(mesh, place, 'rename', 222, 27, 36), *gbutton('od_nm_go', 350, 24, NAME_BTN, 190, 42), *gbutton('to_hq', 650, 24, 4, 190, 42),
            ELSE,
            *text('od_ck_idle', 70, 244), *color(GREEN),
            'call_script oso_ck_setcat oso_ck_cat', 'store_add reg1 oso_ck_cat 1', f'assign reg2 {ncat}', *text('od_ck_cat', 70, 202),
            *tbutton('od_prev', 714, 202, 26, 96), *tbutton('od_nextc', 824, 202, 27, 96),
-           *icon(mesh, place, 'equip', 222, 27, 36), *gbutton('od_ck_go', 350, 24, 3, 190, 42), *gbutton('to_hq', 650, 24, 4, 190, 42),
+           *icon(mesh, place, 'equip', 102, 27, 36), *gbutton('od_ck_go', 230, 24, 3, 190, 42),
+           *icon(mesh, place, 'rename', 372, 27, 36), *gbutton('od_nm_go', 500, 24, NAME_BTN, 190, 42), *gbutton('to_hq', 770, 24, 4, 190, 42),
            'end_try',
            *text('od_ck_note', 380, 146), *color(MUTED), *size(900),
            'end_try', 'end_try',
@@ -415,6 +605,8 @@ def presentation(cfg, mesh, text, place, ncat):
            ELSE, f'eq oso_confirm {CF_REMOVE}',
            *panel(['str_store_troop_name 1 g_pop_upgrade_troop', 'troop_get_inventory_slot :l3 g_pop_upgrade_troop pop_item_slot',
                    'str_store_item_name_plural 3 :l3', *ptext('od_cf_remove', 500, 444), *ptext('od_cf_remove_warn', 500, 398), *color(RED)]),
+           ELSE, f'eq oso_confirm {CF_NAME}',
+           *panel([*ptext('od_nm_title', 500, 506), *name_rows, *ptext('od_nm_note', 500, 324), *color(MUTED)]),
            'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
     gender = lambda t, g: ['troop_get_type :l3 %s' % t, 'try_begin', '!eq :l3 0' if g == 0 else 'eq :l3 0',  # noqa: E731
@@ -432,12 +624,16 @@ def presentation(cfg, mesh, text, place, ncat):
           *on3(26, ['val_sub oso_ck_cat 1', 'try_begin', '!ge oso_ck_cat 0', f'assign oso_ck_cat {ncat - 1}', 'end_try', me]),
           *on3(27, ['val_add oso_ck_cat 1', 'try_begin', f'ge oso_ck_cat {ncat}', 'assign oso_ck_cat 0', 'end_try', me]),
           *on3(3, ['call_script oso_ck_open']),
+          *on3(CKS_BTN, ['call_script oso_cks_open 0']),
           *on3(5, [f'assign oso_fc_sel {cko_ix}', 'assign oso_confirm 0', f'start_presentation {FACILITY}']),
           *on3(4, [f'start_presentation {HQ}']),
+          *on3(NAME_BTN, name_open),
           ELSE,
-          *on3(ok_s, ['try_begin', f'eq oso_confirm {CF_IMP}', 'store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', 'call_script oso_imp_do :l32',
+          *[x for i, b in enumerate(NAME_BUF) for x in on3(NAME_UI + i, [f'troop_set_plural_name {b} 0'])],     # 입력칸: 글자만 담고 화면은 다시 열지 않는다
+          *on3(ok_s, ['assign :l42 0', 'try_begin', f'eq oso_confirm {CF_IMP}', 'store_add :l33 oso_od_row %d' % LIST, f'troop_get_slot :l32 {S3} :l33', 'call_script oso_imp_do :l32',
                       ELSE, f'eq oso_confirm {CF_BUY}', 'call_script oso_ck_quote', 'set_fixed_point_multiplier 1000', 'call_script oso_ck_buy',
-                      ELSE, f'eq oso_confirm {CF_REMOVE}', 'call_script oso_ck_remove', 'end_try', 'assign oso_confirm 0', me]),
+                      ELSE, f'eq oso_confirm {CF_REMOVE}', 'call_script oso_ck_remove',
+                      ELSE, f'eq oso_confirm {CF_NAME}', *name_ok, 'end_try', 'assign oso_confirm :l42', me]),
           *on3(cancel_s, ['assign oso_confirm 0', me]),
           'end_try']
     return ld, rn, ev

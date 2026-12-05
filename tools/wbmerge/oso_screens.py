@@ -23,7 +23,8 @@ def cfg_presentation(P, mesh, text, place, keep, ic='stats'):
     rows = {pg: [x for x in P if x[5] == pg] for pg in pages}
     if max(len(r) for r in rows.values()) > CFG_ROWS:
         raise PortError('설정 한 쪽 줄 수가 화면 줄 수를 넘는다')
-    title = lambda pg: ('str_store_string 1 qstr_oso_cfg_pg0' if pg == 0 else 'str_store_string 1 qstr_oso_cfg_pgop' if pg > len(FACILITIES)  # noqa: E731
+    title = lambda pg: ('str_store_string 1 qstr_oso_cfg_pg0' if pg == 0 else f'str_store_string 1 qstr_oso_cfg_pg_ck{pg - len(FACILITIES) - 2}' if pg > len(FACILITIES) + 1  # noqa: E731  OSO_24 개인 기사단 강화 4쪽
+                        else 'str_store_string 1 qstr_oso_cfg_pgop' if pg > len(FACILITIES)
                         else 'str_store_string 1 qstr_oso_cfg_pg_cko' if FACILITIES[pg - 1] == 'cko' else f'str_store_string 1 qstr_oso_fn_{FACILITIES[pg - 1]}')
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([sl(k) for k in range(0, 30)] + [ok_s, cancel_s]),
           f'troop_get_slot :l0 {STORE} {CFG_PAGE_SLOT}', f'val_clamp :l0 0 {n}',

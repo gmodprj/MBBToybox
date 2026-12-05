@@ -127,6 +127,9 @@ U_ROWS, U_TARGETS = 8, 4
 K_U_TARGET, K_U_MINUS, K_U_PLUS, K_U_MAX, K_U_DO, K_U_BACK, K_U_PREV, K_U_NEXT = 8, 12, 13, 14, 15, 16, 17, 18
 UPGRADE_BLOCK_COST = 2000000000
 WINDOW_PARTY, PWM_VIEW = 8, 0    # WSE2 header_common_addon: 파티 창, 내 부대 보기 모드
+# 교환 계열 모드(pwm_exchange_members 1, pwm_exchange_leader 6, pwm_give_members 7). 이 창에서도 쌍둥이로 버튼 수를 맞춘다
+# (2026-12-05 사용자 지시, FIX_NOTE_9). 전투 결과(4)는 지도 프레임 없이 다음 장면으로 이어져 2026-11-26부터 뺀다.
+PWM_EXCHANGE = (1, 6, 7)
 LEAF_SKILLS = 42                  # 복사할 스킬 수(skills.txt 개수, patch에서 확인)
 NO_UPGRADE_XP = 1000000000          # 승급 대상 없는 Pool 병종의 승급 경험치(닿을 수 없는 값 → 파티 화면 승급 버튼 없음)
 U_OK, U_E_STACK, U_E_EDGE, U_E_QTY = range(4)
@@ -178,7 +181,8 @@ X_DONE, X_OFF = 14350, 14351
 # X_SEL: 설정 화면에서 고른 자리 + 1, X_MAP: 설정 화면 목록 순서 -> 자리.
 X_FILES = 10
 X_FILE, X_SEL, X_MAP = 14352, 14353, 14354
-LEAF_VIEW, LEAF_BUSY = 14364, 14365   # 내 부대 보기 창이 열려 있음(쌍둥이 사용 중), 승급 비용 콜백 안 변환 중
+LEAF_VIEW, LEAF_BUSY = 14364, 14365   # 쌍둥이 사용 중인 부대 창(0 없음, 1 내 부대 보기, 2 교환), 승급 비용 콜백 안 변환 중
+LEAF_ON_VIEW, LEAF_ON_EXCHANGE = 1, 2  # LEAF_VIEW 값. 2이면 되돌릴 때 모든 부대를 훑는다(상대 부대로 넘어간 쌍둥이)
 WSE_JSON = dict(dict_create=3200, dict_free=3201, dict_has_key=3207, dict_get_str=3210, dict_get_int=3211,
                 dict_set_str=3212, dict_set_int=3213, dict_load_file_json=3217, dict_save_json=3218,
                 dict_erase=3221, dict_delete_file_json=3222,

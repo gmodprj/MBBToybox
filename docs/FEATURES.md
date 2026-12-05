@@ -2,7 +2,7 @@
 
 Dec 05, 2026 · @claude
 
-Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장소가 더한 기능 전체를 모드별로 정의한 문서다. 기준점은 Warband 1.174(Steam) + WSE2 x64 + Prophesy of Pendor 3.9.5, 기준일 2026-12-05, 기준 빌드 `build\fin7`(2026-12-05 최종 검수 빌드). 모드 9개, 모드가 더한 화면 72개, 전체 시험 54건이 대상이다.
+Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장소가 더한 기능 전체를 모드별로 정의한 문서다. 기준점은 Warband 1.174(Steam) + WSE2 x64 + Prophesy of Pendor 3.9.5, 기준일 2026-12-05, 기준 빌드 `build\fin7`(2026-12-05 최종 검수 빌드). 모드 9개, 모드가 더한 화면 72개, 전체 시험 54건이 대상이다. 2026-12-05에 10번째 모드 전장 지휘(빌드 19단계, 화면 2개, 시험 1건)를 더했고 15절에 적었다(절 번호를 밀지 않으려고 끝에 둠). 같은 날 뒤의 수정(OMCS 관계 맞추기, 장비 개선 상점 범위, 전장 지휘 몸 숨기기·조작 설정 키 등)은 `build\fin23` 기준이다. 2026-12-06의 개인 기사단 강화(OSO_24, 화면 1개, 시험 1건)와 전장 지휘 대역 전용 병종은 `build\fin26` 기준이며 전체 시험은 56건이다.
 
 ## 1. 기준 정보
 
@@ -10,7 +10,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | --- | --- |
 | 게임 | Mount & Blade Warband 1.174 (Steam), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete"`) |
 | 바탕 모듈 | Prophesy of Pendor 3.9.5 + Optimized Textures 3.5 + Al-Aziz 1.5 + Immersive Pendor 0.45b + Pendor Enhanced 1.0 + 위키 트윅 11개 + pandol 한글화·아이템 오버레이(빌드 1~8단계) |
-| 만드는 방식 | Module System 소스가 아니라 Python 생성기가 컴파일된 txt를 단계별로 패치한다(`tools/build_complete.ps1`, 9~18단계만은 `tools/wbmerge/chain.py`) |
+| 만드는 방식 | Module System 소스가 아니라 Python 생성기가 컴파일된 txt를 단계별로 패치한다(`tools/build_complete.ps1`, 8~19단계만은 `tools/wbmerge/chain.py`) |
 | 플레이 범위 | 싱글 플레이 전용. 멀티플레이에는 어떤 기능도 걸지 않는다. 치트 성격 기능(치트 화면, 전체 아이템 상점, 배율 설정)은 싱글 플레이에서만 쓴다 |
 | 공유 | 개인용. 바탕 모드(Immersive Pendor, pandol)가 재배포를 허락하지 않아 모듈·번역·오버레이를 올리지 않는다. 이 저장소에는 생성기와 문서만 있다 |
 
@@ -18,7 +18,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 | 빌드 단계 | 모드 | 들어가는 길 | 기본 상태 | 세이브 밖 파일(WSE 폴더) | 상세 문서 |
 | --- | --- | --- | --- | --- | --- |
-| 9 | 커스텀 병종 트리(PCTF) | 야영 → `행동을 취하기` → `병종 공방 (PCTF)` → `병종 공방 열기` | 켜짐 | `pctfshared*.json`(트리·병종·설정) | `docs/ui/`, `docs/archive/HANDOFF_2026-12-03.md` 5-1절·5-4절 |
+| 9 | 커스텀 병종 트리(PCTF) | 야영 → `행동을 취하기` → `병종 공방 (PCTF)` → `병종 공방 열기` | 켜짐 | `pctfshared*.json`(트리·병종·설정), 목록 `pctfindex.json` | `docs/ui/`, `docs/archive/HANDOFF_2026-12-03.md` 5-1절·5-4절 |
 | 10·10b | pandol 고유 기능 이식 | 야영 → `[펜도르의 예언] 모드 설정` → `pandol 기능` | 설정 31개 모두 꺼짐 | 없음 | `reports/`, `docs/archive/HANDOFF_2026-12-03.md` 5-2절 |
 | 11 | Pendor Tweaks | 야영 → `[펜도르의 예언] 모드 설정` → `Pendor Tweaks` | 모두 원본 값 | 없음(세이브에 저장) | `docs/pendor-tweaks-design.md` |
 | 12 | 전체 아이템 상점(UIS) | 야영 → `행동을 취하기` → `전체 아이템 상점` | 켜짐 | 없음 | `docs/uis-design.md` |
@@ -27,6 +27,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 16 | 기사단 요새 통합 운영(OSO) | 기사단 요새 메뉴 → `기사단 본부` | 켜짐(모드 설정 → `기사단 요새`에서 끔) | `osoconfig.json`, `ososet0~9.json`·`ososetindex.json`, `osoexport1~3.json`, `osopreset.json` | `docs/oso/` |
 | 17 | 기사단 군사 지휘(OMCS) | 기사단 본부 → `군사 지휘`, 야영 → `행동을 취하기` → `기사단 군대 지휘` | 켜짐(기사단 요새 설정 → `군사 지휘 설정`에서 끔) | `omcsconfig.json` | `docs/omcs/` |
 | 18 | 중립 세력 국가화(DFES) | 야영 → `행동을 취하기` → `중립 세력 국가화 (현황과 설정)` | 꺼짐 | 없음(세이브에 저장) | `docs/dfes/` |
+| 19 | 전장 지휘(RTC) | 전투 중 F10, 설정은 야영 → `[펜도르의 예언] 모드 설정` → `전장 지휘` | 켜짐 | `rtcconfig.json` | `docs/rtc/` |
 
 공통 화면 규칙: 버튼은 게임 버튼만 쓰고, 문구는 한글 2,350자와 ASCII만 쓰며, 왼쪽 아래 알림 구역(화면 좌표 x 20~360, y 85~190)에는 버튼과 글자를 두지 않는다(`docs/oso/OSO_10_UI_UX.md` 1-1절). 화면은 같은 틀(왼쪽 위 아이콘, 위쪽 가운데 제목, 제목 아래 선, 하단 바, 실행 버튼은 맨 아래 줄)을 쓴다. 할 수 없는 동작의 버튼은 숨기지 않고 흐리게 두거나, 누르면 사유를 알린다. 용어는 `부대`·`야영`·`소지품`·`빈칸`, 쪽 넘김은 `이전`·`다음`, 돈은 `n 디나르`로 통일했다(`docs/final/10_design/3_PROGRESS.md` 3절).
 
@@ -37,13 +38,13 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 기능 | 정의 |
 | --- | --- |
 | 병종 Pool | 보관 병종 270개를 미리 만들어 두고 트리 노드에 배정한다. 편집은 세이브에 저장되고 불러올 때 병종에 다시 적용된다 |
-| 트리 관리 | 트리 최대 10개. 만들기, 이름 바꾸기, 다른 트리로 복제, 공방에서 열기, 활성 지정, 트리 병종 초기화, 트리 비우기 |
+| 트리 관리 | 트리 1~20개(설정의 트리 수 한도, `MAX_TREES` 20). 만들기, 이름 바꾸기, 다른 트리로 복제, 공방에서 열기, 활성 지정, 트리 병종 초기화, 트리 비우기 |
 | 트리 편집기 | 노드 추가·연결·분리, 시작 병종 지정, 병종 편집, 트리에서 제거. 검사 버튼으로 구조 오류를 본다 |
 | 병종 편집 | 이름, 유형(보병·궁병·기병 등), 승급 비용, 주급, 목표 레벨, 승급 경험치를 편집. 복제 원본 지정 → 붙여넣기(장비·속성·숙련·스킬 포함), 이 병종 초기화 |
 | 장비 편집 | 한 화면에서 장비 칸 10개와 전체 아이템 격자(분류·이름 검색)를 보고 넣고 뺀다. 강화 등급(접두사)을 고를 수 있다 |
 | 능력치 편집 | 속성 4종, 무기 숙련 7종(화기 포함), 전투 스킬, 기동 스킬을 탭으로 편집. 적용·되돌리기 |
 | 미리보기 | 병종의 능력치와 장비를 한 화면으로 본다 |
-| 전용 승급 | 부대에 있는 트리 병종을 다음 단계로 올린다(수량 선택, 비용은 병종별 승급 비용). 부대 화면의 원본 승급 버튼으로도 올라간다 |
+| 전용 승급 | 부대에 있는 트리 병종을 다음 단계로 올린다(수량 선택, 비용은 병종별 승급 비용). 부대 화면의 원본 승급 버튼으로도 올라간다(갈래 2개까지. 3·4갈래는 전용 승급에서만) |
 | 모집 | 트리의 시작 병종을 돈을 내고 모집한다(트리별 기본 비용) |
 | 검증 센터 | 모든 트리의 노드 수·시작 병종·끊긴 연결·순환을 검사하고 편집 화면으로 보낸다 |
 | 프리셋 | 트리를 세이브 안 슬롯에 저장·불러오기·삭제 |
@@ -65,7 +66,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 세계 | 세력 복벽, 적 영토 감속, 마을 지원, 신규 마을 모병, 신규 군축(민병대 감축), 칭호·봉신(작위 5등급의 칭호), 가문 지원 |
 | 설정 없이 늘 있는 것 | 새 게임 시작 선택지(시작 주둔군 증가, 모든 기사단 지부), 영주로 시작, pandol NPC 이관(동료 10명, 경유 인물 4명, 술집 용병 영웅 16명, 그리폰·발리노르 용병단, 병종 98개와 대화 681줄), 가문 지원 귀족 병종 11개, 미녀 스킨 머리 모양 58종(10b단계) |
 
-화면 7개: `pf_settings`(이 저장소가 만든 설정 화면), 봉신 칭호 설정, 세력 관계 4종, 전장 미니맵(pandol 원본 화면을 옮긴 것. 봉신 칭호 설정은 공통 틀로 다시 배치했다).
+화면 7개: `pf_settings`(이 저장소가 만든 설정 화면), `set_lord_title`(작위 5등급제의 칭호 고르기), 세력 관계 4종, `mini_map`(전장 미니맵). `pf_settings` 밖의 6개는 pandol 원본 화면을 옮긴 것이다. 공통 틀로 다시 배치한 봉신 칭호 설정(`prsnt_set_vassal_title`)은 PoP 원본 화면이라 이 수에 들지 않는다(`pf_settings.restyle_vassal_title`).
 
 ## 5. Pendor Tweaks
 
@@ -85,7 +86,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 전투/세계 | 4 | 전리품 양 %, 영주 몸값 %, 번영도 변화량 %, 영지 식량 저장 한도 % |
 | 영지 건설 | 3 | 도시·성·마을 건설 시간 % |
 
-빌드 때 정하는 값: 스킬 최대 15. 화면 1개: `ptw_settings`.
+빌드 때 정하는 값(`tweaks.json`의 `build`): 스킬 최대 15(원본 10), 스킬 레벨당 필요 속성 3(원본과 같음). 화면 1개: `ptw_settings`.
 
 배율 계산은 버림이다. 한 번에 1씩 바뀌는 값 가운데 숙련도·명예·관계·번영도는 버린 나머지를 쌓아 두었다가 다음 변화에 더한다(100%에서는 원본과 같다). 관계 변화 %는 원본이 관계를 '목표값에 맞추는' 호출(`set_player_relation_with_faction`, `player_leave_faction`)에는 곱하지 않는다. 최댓값이 큰 설정(20000·40000)은 숫자 상자 대신 글자 상자로 넣는다.
 
@@ -144,7 +145,8 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 승급소 | 원본 병종 → 기사·하사관 변환(보석 또는 명성), 원본 계열 승급, 하사관 → 기사 |
 | 주둔군 | 병영 한도, 필터·정렬(고른 정렬 기준은 붉은 글자), 해산, 교환 화면. 한도를 넘는 병력은 레벨 낮은 병종부터 부대로 |
 | 훈련 | 훈련 대상·최소 레벨·훈련비, 하루 한 단계 자동 승급(기사단 학교 3등급) |
-| 기사단 관리 | 전투력 강화(기사단별 단계), 개인 기사단 장비 개선과 성별 기준 |
+| 기사단 관리 | 전투력 강화(기사단별 단계), 개인 기사단 장비 개선과 성별 기준, 개인 기사단 이름 바꾸기(기사단·기사·하사관, 이름마다 1~20자, 지부 완공 뒤). 장비 개선 상점은 종류·성별·가격대로만 거르고 병종의 능력치로는 거르지 않는다. 연습·튜토리얼·투기장 아이템과 값 0만 빼고 고유 아이템까지 모두 나온다(머스킷·권총·탄환 포함). 90개가 넘는 갈래는 가격대로 나눠 `최상급 몸통 방어구 1/4`처럼 보인다(25갈래 → 42갈래). 원본 작전실 대화로 여는 상점은 나누지 않은 25갈래 그대로다. 이름을 정한 적 없는 세이브는 불러올 때 세력 이름을 `신 기사단!`으로 맞춘다 |
+| 개인 기사단 강화 | 전투력 강화 단계마다 기사·하사관의 속성·무기 숙련·기술에 추가 수치를 준다(요새 설정 끝 4쪽, 속성·기술은 단계당 n/10, 숙련은 단계당 n). 이미 올린 단계에도 소급하고, 설정을 바꾸면 차이만 반영한다. 기사단 화면의 개인 기사단 탭 `능력치 수정`에서 속성 4·숙련 7·기술 9를 직접 고친다(올린 만큼 기사단 자금, 내리기 무료). `OSO_24` |
 
 ### 9-3. 군수와 순찰
 
@@ -158,9 +160,9 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 ### 9-4. 치트 (싱글 플레이 전용, 세이브별)
 
-즉시 건설, 모든 기사단 모집, 비용 무료, 한도와 조건 해제, 프리셋 제한 없음, 계급 제한 해제, 비용·유지비 면제, 지휘관 상태 고정, 기사단 자금·군사 예산 +100만, 기사단 관계와 기사단장 퀘스트 조정(19개 기사단 관계·계급·소속, 퀘스트 단계).
+즉시 건설, 모든 기사단 모집, 비용 무료, 한도와 조건 해제, 프리셋 제한 없음, 계급 제한 해제, 비용·유지비 면제, 지휘관 상태 고정, 기사단 자금·군사 예산 +100만, 기사단 관계와 기사단장 퀘스트 조정(19개 기사단 관계·계급·소속, 퀘스트 단계), 개인 기사단 능력치 무료 수정과 장비 고르기(원본 장비 화면, 요새에서, 즉시·무료).
 
-화면 22개: `oso_hq`, `oso_recruit`, `oso_promote`, `oso_garrison`, `oso_training`, `oso_orders`, `oso_facility`, `oso_finance`, `oso_report`, `oso_eximp`, `oso_storage`, `oso_stock`, `oso_patrol`, `oso_orderpatrol`, `oso_pick`, `oso_presets`, `oso_preset_edit`, `oso_settings`, `oso_config`, `oso_sets`, `oso_cheat`, `oso_gmq`.
+화면 23개: `oso_hq`, `oso_recruit`, `oso_promote`, `oso_garrison`, `oso_training`, `oso_orders`, `oso_facility`, `oso_finance`, `oso_report`, `oso_eximp`, `oso_storage`, `oso_stock`, `oso_patrol`, `oso_orderpatrol`, `oso_pick`, `oso_presets`, `oso_preset_edit`, `oso_settings`, `oso_config`, `oso_sets`, `oso_cheat`, `oso_gmq`, `oso_ckstat`.
 
 ## 10. 기사단 군사 지휘 (OMCS)
 
@@ -177,6 +179,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 군사 예산 | 배정·회수, 군대별 유지비와 유지 가능 기간 |
 | 시설 | 군사 본부(모집 계급·군대 수), 지휘관 숙소(지휘관 수) |
 | 수치 설정 | 값 118개, 10쪽. `omcsconfig.json` 공용 |
+| 중립 세력 관계 | 우리 군대·순찰대가 있으면 1시간마다 그 세력과 왕국이 아닌 세력(놀도르 등)의 관계를 플레이어와 같게 맞춘다. 용병·봉신이면 소속 왕국의 관계를 바꾸므로 그 왕국 영주들도 따른다. 기사단·놀도르 성·pandol 동료 세력·DFES 국가는 뺀다(B69) |
 
 화면 24개: `omcs_hq`, `omcs_list`, `omcs_recruit`, `omcs_detail`, `omcs_rank`, `omcs_gear`, `omcs_loyal`, `omcs_lord`, `omcs_compose`, `omcs_army`, `omcs_orders`, `omcs_target`, `omcs_ai`, `omcs_groups`, `omcs_gpick`, `omcs_group`, `omcs_gorder`, `omcs_council`, `omcs_armies`, `omcs_lords`, `omcs_fief`, `omcs_budget`, `omcs_settings`, `omcs_config`(군대 프리셋 화면은 OSO의 `oso_presets`·`oso_preset_edit`를 함께 쓴다).
 
@@ -206,6 +209,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 | 대상 | 내용 |
 | --- | --- |
+| PCTF 승급 버튼 | 부대 화면의 승급 버튼 수를 갈래 수에 맞추는 것은 내 부대 보기 창과 교환 계열 창(모드 1·6·7)에서 된다(2026-12-05 `39c29cd`). 게임에서는 요새 주둔군 교환만 봤고, OMCS 군대 병력 넘기기와 순찰대 인원 선택의 교환 화면은 보지 않았다. 기록은 `docs/final/11_fix/FIX_NOTE_9.md` |
 | PCTF 병종 이름 | 이름 입력칸에 글자 수 상한이 없다. 빈칸 없는 한글 12자부터 목록 버튼(폭 254)의 안쪽 폭을 넘는다 |
 | 봉신 칭호 설정 | 원본 문구 레코드의 한국어 번역 줄을 바꿔 쓴다. 번역 파일이 없는 언어에서는 제목 자리에 원본 영어 문장이 나온다. 바꾸지 않고 나가는 `닫기` 버튼은 원본 문구 레코드 `qstr_Close`를 쓴다 |
 | PCTF 확인·입력 상태 | 병종 공방의 확인(초기화·삭제 등)과 이름 입력은 따로 뜨는 패널이 아니라 같은 화면의 상태다. 그 상태에서는 하단 바의 띠와 버튼을 그리지 않고 화면 가운데에 물음과 버튼만 둔다. OSO·OMCS의 확인 패널(양피지 판)과 모양이 다르다 |
@@ -220,14 +224,30 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 | 항목 | 내용 |
 | --- | --- |
-| 자동 시험 | 컴파일된 txt를 해석기로 돌리는 논리 시험. 전체 묶음 `tools/wbmerge/runall.sh` 54건과 묶음 밖 시험(`test_port_features`, `test_build_tools`). 결과는 `docs/final/COMPLETION.md` |
-| 시험이 보지 않는 곳 | DFES 변이 전수 810개 가운데 못 잡는 29개(동작이 같은 변이와 시험이 보지 않는 곳이 섞여 있다. `docs/dfes/DFES_05_RECHECK.md` 5-1절), 프리셋 순찰대가 출동한 뒤 구할 수 없게 된 병종의 보충(`oso_ps_opfill`), 치트 `oso_ch_rank`·`oso_ch_state`를 켠 동작 |
+| 자동 시험 | 컴파일된 txt를 해석기로 돌리는 논리 시험. 전체 묶음 `tools/wbmerge/runall.sh` 54건(2026-12-06 기준 56건: 전장 지휘·개인 기사단 강화 더함)과 묶음 밖 시험(`test_port_features`, `test_build_tools`). 결과는 `docs/final/COMPLETION.md` |
+| 시험이 보지 않는 곳 | DFES 변이 전수 810개 가운데 못 잡는 29개(2026-12-04 `build\fin5\base17`로 측정. 그 뒤 화면 수정 3건(DSN-21c·34·63)이 있었고 전수는 다시 재지 않았다. 동작이 같은 변이와 시험이 보지 않는 곳이 섞여 있다. `docs/dfes/DFES_05_RECHECK.md` 5-1절), 프리셋 순찰대가 출동한 뒤 구할 수 없게 된 병종의 보충(`oso_ps_opfill`), 치트 `oso_ch_rank`·`oso_ch_state`를 켠 동작 |
 | 게임 확인 | 시험 세이브 `p23`에서 화면을 캡처해 확인한다. 범위와 결과는 `docs/final/COMPLETION.md`와 `docs/final/10_design/4_RESULT.md` |
 | 미확인 | 기능별 남은 미확인 항목은 `docs/final/<단위>/4_RESULT.md`와 `docs/final/COMPLETION.md` |
+
+## 15. 전장 지휘 (RTC)
+
+전투 중 F10으로 자유 카메라를 켜고, 숫자 키로 대형을 고르고, 지면을 왼쪽 클릭해 그 자리로 보내는 모드다. 기본 켜짐이고 모든 전투 템플릿 9곳에 들어간다. 시간 조절은 없다. 설계와 결정은 `docs/rtc/RTC_02_IMPLEMENTATION.md`에 있다.
+
+| 기능 | 정의 |
+| --- | --- |
+| 키 | `설정 > 조작 설정`의 `전장 지휘: …` 12줄(WSE2 모드용 게임 키)에서 바꾼다. 힌트와 설정 화면은 지금 배정된 키 이름을 보인다 |
+| 자유 카메라 | 기본 F10으로 켜기·끄기. WASD 이동(높이에 비례한 속도, Shift 세 배, 화면 가장자리 이동), ←/→ 회전, 오른쪽 끌기로 시점 회전, 휠·PgUp/PgDn으로 높이(지면 위 1.5~150 m). 장면 경계 안. 켜 있는 동안 전투 HUD(처치 수·작은 지도)는 숨기고 끄면 되살린다 |
+| 플레이어 몸 | 살아 있을 때 켜면 몸(타던 말 포함)을 투명·무물리로 전장 구석 땅속에 두고, 끄면 원래 자리·방향·체력으로 돌린다. 쓰러진 뒤에 끄면 PoP 사망 카메라가 이어받는다. 숨긴 동안 대역 전용 병종(`trp_rtc_decoy`)이 플레이어의 능력치·장비·얼굴을 복사해 몸 대신 싸운다. 끄면 대역 자리로 돌아오고, 대역이 쓰러지면 기절한다. 전투 결과의 사상자 집계는 대역을 세지 않고, 대역이 죽인 적은 플레이어 처치로 친다 |
+| 대형 고르기 | 1~9(Ctrl로 더하기), 0 전체. 화면 아래에 고른 대형 이름(넷 이상은 번호, 아홉은 `전체`) |
+| 명령 | 왼쪽 클릭: 고른 대형이 클릭한 지면으로 가서 고수(원본 명령 지도의 클릭 처리와 같음, PoP 대형 반영). 기본 V 돌격, B 그 자리에 정지. 켜 있는 동안 원본 명령 키(F1~F8·=·-)는 막을 수 없어, 누르면 고른 대형을 그 자리에 다시 세우고 알린다 |
+| 원본 명령 지도 | Backspace로 열고 닫으면 자유 카메라가 그 자리에서 이어진다 |
+| 설정 화면 | 야영 → 모드 설정 → `전장 지휘`. 사용 체크(모든 세이브 공용 `rtcconfig.json`), 조작 안내, 경고 |
+
+화면 2개: `rtc_cam`(전투 중 입력을 받는 화면), `rtc_settings`. 알려진 제한: 클릭 지면 찾기는 지형만 보고 소품(벽·지붕)은 지나친다. 확인 상태: 해석기 시험 `test_rtc.py`는 통과했다. 게임에서 들판 전투로 켜기·끄기, 몸 숨기기와 되돌리기, 카메라 조작, 대형 고르기, 클릭 이동, 돌격·정지, 정지 덮기, 조작 설정 키를 봤다(2026-12-05 `build\fin23`까지). 2026-12-06 `build\fin24`로 대역을 둔 들판 전투에서 숫자 키 대형 고르기·돌격·말 탄 채 끄기를 봤다. 그때 결과 화면에 대역이 동맹 사상자로 잡혀 `fin25`에서 고쳤고 게임에서 확인했다. 처치 수에 대역이 따로 찍히던 것은 `fin26`에서 플레이어 처치로 합쳤다. 공성·마을·은신처 템플릿은 아직 보지 않았다(`RTC_02_IMPLEMENTATION.md` 4-2절·5-1절).
 
 ## 출처
 
 - 인계 문서: `HANDOFF.md`
-- 모드별 설계·결정·구현 기록: `docs/oso/`, `docs/omcs/`, `docs/dfes/`, `docs/ui/`, `docs/pendor-tweaks-design.md`, `docs/uis-design.md`, `docs/qualis-stack-design.md`
+- 모드별 설계·결정·구현 기록: `docs/oso/`, `docs/omcs/`, `docs/dfes/`, `docs/rtc/`, `docs/ui/`, `docs/pendor-tweaks-design.md`, `docs/uis-design.md`, `docs/qualis-stack-design.md`
 - 최종 검수: `docs/final/README.md`
 - Prophesy of Pendor 3.9.5: https://steamcommunity.com/sharedfiles/filedetails/?id=875202420

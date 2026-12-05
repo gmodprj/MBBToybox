@@ -69,7 +69,7 @@ class W:
         self.vm = vm; T, N = vm.trp, vm.N
         self.kn = T['trp_phoenix_knight']; self.dr = T['trp_phoenix_squire']; self.sol = T['trp_mercenary_swordsman']; self.c0 = T[C.C0]
         self.s1, self.s2, self.s3 = (T[x] for x in (C.S1, C.S2, C.S3)); self.sh = N['p'].index(O.SH); self.t1 = N['p'].index('p_town_1'); self.t2 = self.t1 + 1
-        self.pt = N['pt'].index(C.PT); self.psf = N['fac'].index(C.PSF); self.player = T['trp_player']
+        self.pt = N['pt'].index(C.PT); self.psf = N['fac'].index(C.PSF); self.player = T['trp_player']; self.pf = N['fac'].index('fac_player_faction')   # 관계 맞춤(omcs_banner.rel_sync)이 군대 세력 관계를 이 세력 관계로 맞춘다
 
     def new(self, n=0):
         vm = self.vm; self.kf = TO.world(vm, self.kn); vm.s('oso_version', O.VERSION); vm.s('oso_lv_barracks', 1); vm.s('oso_lv_warhq', 1)
@@ -204,7 +204,7 @@ def core_tests(out):
         vm.pos[p[0]] = 1; vm.run('omcs_tick'); check(vm.parties[p[0]]['beh'] == 0 and vm.parties[p[0]]['ini'] == 0, '요새 도착 = 대기')
         [vm.s(k, 0) for k in kw]; vm.run('omcs_tick'); check(vm.g('omcs_frozen') == 0 and w.a(0, C.A_FLAG) == 0 and vm.parties[p[0]]['beh'] == 0 and vm.parties[p[0]]['ini'] == 100, '동결 해제')
         vm.parties[p[0]].pop('att', None); vm.pos[p[0]] = 30; vm.parties[p[0]]['beh'] = 3; vm.run('omcs_tick'); check(vm.parties[p[0]]['beh'] == 3, '평상시에는 손대지 않음')
-    w.new(1); vm.s('omcs_off', 1); vm.party_fac[w.sh] = w.kf; vm.relation[(w.psf, w.kf)] = -10; vm.run('omcs_tick'); check(vm.parties[w.a(0, 0)]['obj'] == w.t2, f'적대 요새: 가장 가까운 우호 거점 {vm.parties[w.a(0, 0)]["obj"]}')
+    w.new(1); vm.s('omcs_off', 1); vm.party_fac[w.sh] = w.kf; vm.relation[(w.psf, w.kf)] = vm.relation[(w.pf, w.kf)] = -10; vm.run('omcs_tick'); check(vm.parties[w.a(0, 0)]['obj'] == w.t2, f'적대 요새: 가장 가까운 우호 거점 {vm.parties[w.a(0, 0)]["obj"]}')
     # ---- 요약
     w.new(3); w.c(9, 0, C.CS_WAIT); w.a(1, C.A_STATE, 3); vm.run('omcs_summary'); got = [vm.tslots[(w.s3, C.SUM + k)] for k in range(6)]; check(got == [4, 3, 195, 45, 1, 2], f'요약 {got}')
     # ---- 정리

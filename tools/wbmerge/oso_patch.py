@@ -41,6 +41,7 @@ import oso_gmq as GQ  # noqa: E402
 import oso_pick as PK  # noqa: E402
 import oso_sets as SE  # noqa: E402
 import oso_preset as PS  # noqa: E402
+import oso_ckstat as CKS  # noqa: E402
 
 
 def build(src, out, cfg, layout=None):
@@ -62,7 +63,8 @@ def build(src, out, cfg, layout=None):
     late23 = [k for k, *_ in P if k.startswith('command_n')] + ['ps_mul']      # OSO_23(A132·A134)
     late = [k for k, *_ in P if k.startswith(('command_', 'op_')) and k not in late14 + late15 + late16 + late17 + late24 + late23]
     late13 = ['training_fee']              # P13
-    allv = (VARS + [f'oso_c_{k}' for k, *_ in P if k not in late + late13 + late14 + late15 + late16 + late17 + late24 + late19 + late23] + ['oso_lv_command'] + [f'oso_c_{k}' for k in late]
+    late25 = [k for k, *_ in P if k.startswith(CKS.LATE_KEYS)]                # OSO_24
+    allv = (VARS + [f'oso_c_{k}' for k, *_ in P if k not in late + late13 + late14 + late15 + late16 + late17 + late24 + late19 + late23 + late25] + ['oso_lv_command'] + [f'oso_c_{k}' for k in late]
             + ['oso_train_minlv'] + [f'oso_c_{k}' for k in late13 + late14]
             + ['oso_ar_on', 'oso_ar_target', 'oso_ar_day', 'oso_ar_min'] + [f'oso_c_{k}' for k in late15]
             + ['oso_tr_npc'] + [f'oso_c_{k}' for k in late16]
@@ -71,7 +73,10 @@ def build(src, out, cfg, layout=None):
             + ['oso_ei_done']       # OSO_18 가져온 갈래(비트)
             + OD.VARS_OD + [f'oso_c_{k}' for k in late19]      # OSO_19
             + CH.VARS_CH      # OSO_20 치트(세이브별, 0 = 꺼짐). OSO_23 oso_ch_preset은 이 목록 끝
-            + [f'oso_c_{k}' for k in late23] + ['oso_ch_preset'])      # OSO_23 (oso_ch_preset = 치트 프리셋 제한 없음)
+            + [f'oso_c_{k}' for k in late23] + ['oso_ch_preset']      # OSO_23 (oso_ch_preset = 치트 프리셋 제한 없음)
+            + [f'oso_c_{k}' for k in late25])      # OSO_24 개인 기사단 강화 설정
+    if NEW_SCRIPTS[-len(CKS.SCRIPTS):] != CKS.SCRIPTS or NEW_PRSNT[-1] != CKS.PRSNT:
+        raise PortError('oso_const의 새 스크립트·화면 목록 끝이 oso_ckstat와 다르다')
     sk = [x.split()[0] for x in read_lines(os.path.join(src, 'skills.txt')) if x.startswith('skl_')]
     if sk.count(TRAINER_SKILL) != 1:
         raise PortError(f'skills.txt에 {TRAINER_SKILL}가 하나가 아니다')
@@ -83,14 +88,14 @@ def build(src, out, cfg, layout=None):
     N = load_names(out)
     cats = OD.categories(out, N, dict(KINDS))          # OSO_19 장비 갈래(문구는 빠른 문자열을 쓰기 전에)
     texts += OD.cat_texts(OD.cat_labels(src, cats))
-    texts += CH.TEXTS_CH + SE.TEXTS_SETS + GQ.TEXTS_GQ + PK.TEXTS_PK + PS.TEXTS_PS + CH.TEXTS_CH23 + SE.TEXTS_SETS23       # OSO_20 치트, 설정 파일, OSO_21 관계·퀘스트, OSO_22 거점 고르기, OSO_23 프리셋
+    texts += CH.TEXTS_CH + SE.TEXTS_SETS + GQ.TEXTS_GQ + PK.TEXTS_PK + PS.TEXTS_PS + CH.TEXTS_CH23 + SE.TEXTS_SETS23 + CKS.TEXTS_CK       # OSO_24 개인 기사단 강화, OSO_20 치트, 설정 파일, OSO_21 관계·퀘스트, OSO_22 거점 고르기, OSO_23 프리셋
     if any(x in N['script'] for x in NEW_SCRIPTS) or any(x in N['trp'] for x in STORES) or any(v.startswith('oso_') for v in N['var']):
         raise PortError('이미 OSO가 적용된 입력이다')
     need = [('menu', MENU), ('script', 'game_start'), ('script', 'wse_savegame_loaded'), ('script', 'get_knighthood_order_info'),
             ('prsnt', HOOK_PRSNT), ('p', SH), ('qst', GM_QUEST), ('var', REBUILD_VAR), ('trp', 'trp_player'), ('trp', 'trp_temp_troop'),
             ('trp', 'trp_dragon_knight'), ('trp', 'trp_kraken_knight'), ('trp', 'trp_player_knight'), ('trp', 'trp_dragon_drake'),
             ('trp', EXCHANGE_FLAG[0]), ('pt', 'pt_stronghold_patrol'), ('script', WAGE_SRC), ('p', 'p_main_party'),
-            ('script', UPC_SRC), ('script', 'qgp_count'), ('script', 'qgp_take'), ('var', 'player_honor'), ('p', TEMP_PARTY), ('itm', GEM), ('itm', POUCH), ('p', RS_RIGHT), ('p', RS_LEFT),
+            ('script', UPC_SRC), ('script', 'qgp_count'), ('script', 'qgp_take'), ('trp', 'trp_player_knight_save'), ('trp', 'trp_player_sergeant_save'), ('script', 'copy_complete_troop'), ('var', 'g_pop_upgrade_troop_dummy'), ('var', 'player_honor'), ('p', TEMP_PARTY), ('itm', GEM), ('itm', POUCH), ('p', RS_RIGHT), ('p', RS_LEFT),
             ('p', CENTERS[0]), ('p', CENTERS[1]), ('p', VILLAGE_FROM), ('var', 'players_kingdom'), ('fac', 'fac_player_supporters_faction'), ('fac', 'fac_noble_refugees'), *[('fac', f_) for f_ in RAIDER_FACS]]
     for kind, name in need:
         if name not in N[kind]:
@@ -147,6 +152,7 @@ def build(src, out, cfg, layout=None):
         tb += [''] + [' '.join(h)] + rec[1:]
     tb[1] = tb[1].replace(tb[1].strip(), str(len(T) + len(STORES)))
     write_lines(os.path.join(out, 'troops.txt'), tb + [''] * max(tt, 1))
+    order_names = OD.order_names(src, out)      # 개인 기사단 이름 바꾸기: 번역 키를 빼고 한국어를 txt 이름에(2026-12-05)
 
     # ---- 파티 틀(목록 끝): 기사단 순찰대(P11). 관리인 순찰대 틀(병력 없음)을 본떠 이름만 바꿈
     PTL = read_lines(os.path.join(out, 'party_templates.txt')); ptb, ptt = split_tail(PTL)
@@ -188,7 +194,8 @@ def build(src, out, cfg, layout=None):
         t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
         if end != len(t):
             raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
-        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init', 'call_script oso_op_restore', f'troop_set_slot {STORE} {RET_SLOT} 0'], name))) + ' '
+        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init', 'call_script oso_op_restore', 'call_script oso_ck_bonus', f'troop_set_slot {STORE} {RET_SLOT} 0',
+                                                                *OD.DEFAULT_NAME_OPS], name))) + ' '     # 개인 기사단 기본 세력 이름(2026-12-05)
     bodies = script_bodies(cfg, lim)
     bodies.update(p3_scripts(cfg))
     bodies.update(p4_scripts(cfg))
@@ -201,6 +208,10 @@ def build(src, out, cfg, layout=None):
     bodies.update(OD.scripts(cfg, cats))
     od_hooks(bodies, cfg)
     CH.oso_hooks(bodies, lim)       # OSO_20 치트(od_hooks 뒤)
+    if any(f'skl_{s}' not in sk for s, _ in CKS.SKILLS):
+        raise PortError('skills.txt에 개인 기사단 강화 기술이 없다')
+    bodies.update(CKS.scripts({s: sk.index(f'skl_{s}') for s, _ in CKS.SKILLS}))      # OSO_24 개인 기사단 강화
+    CKS.hooks(bodies)
     bodies.update(SE.scripts(P))       # OSO_20 설정 파일
     bodies.update(GQ.scripts())        # OSO_21 기사단 관계와 기사단장 퀘스트
     bodies.update(PK.scripts())        # OSO_22 순찰대 거점 고르기
@@ -235,6 +246,7 @@ def build(src, out, cfg, layout=None):
         oso_lines=asm(lines_ops + cko_lines_ops(out, N, amod.kinds, tinfo), 'oso_lines'))
     extracted.update(OD.extract(out, N, amod.kinds, asm))
     CH.extracted_hooks(extracted, asm)
+    extracted['oso_imp_do'] = extracted['oso_imp_do'] + asm(['call_script oso_ck_bonus'], 'oso_imp_do')      # OSO_24: 강화 단계가 바뀌면 B 반영
     # P16(A80): UIS 잔액 조회·지불을 기사단 자금까지
     if has_uis:
         for name, ops in (('uis_balance', ['store_script_param_1 :l0', 'store_troop_gold reg0 trp_player', 'try_begin', 'eq :l0 1', 'assign reg0 oso_funds', 'end_try']),
@@ -247,6 +259,7 @@ def build(src, out, cfg, layout=None):
             if len(h) != 1:
                 raise PortError(f'{name} 위치 {len(h)}개')
             sb[h[0] + 1] = line(ops, name)
+    OD.wardrobe_fix(sb, N, amod.kinds, asm, OD.shop_items(out))      # 개인 기사단 장비 상점: 사용 가능 판정·범위 끝·해금 표시 거르기를 고친다(2026-12-05)
     for n in NEW_SCRIPTS:
         sb += [f'{n} -1', ' ' + ' '.join(block_tokens(extracted[n])) + ' ' if n in EXTRACTED else line(bodies[n], n)]
     sb[1] = sb[1].replace(sb[1].strip(), str(len(N['script']) + len(NEW_SCRIPTS)))
@@ -289,7 +302,8 @@ def build(src, out, cfg, layout=None):
            'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0', f'start_presentation {GARRISON}',      # DSN-20: 교환 화면에서 돌아오면 정렬 표시를 지운다
            ELSE, f'eq :l8 {RET_STORAGE}', 'assign oso_confirm 0', f'start_presentation {STORAGE}',
            ELSE, f'eq :l8 {RET_HQ}', 'assign oso_confirm 0', f'start_presentation {HQ}',
-           ELSE, f'eq :l8 {OD.RET_ORDERS}', f'start_presentation {OD.PRSNT}', 'end_try', 'end_try']      # OSO_19: 확인 패널을 띄운 채로
+           ELSE, f'eq :l8 {OD.RET_ORDERS}', f'start_presentation {OD.PRSNT}',      # OSO_19: 확인 패널을 띄운 채로
+           ELSE, f'eq :l8 {CKS.RET_CKSTAT}', f'start_presentation {CKS.PRSNT}', 'end_try', 'end_try']      # OSO_24: 치트 장비 고르기에서 돌아옴
     head = asm(['call_script oso_op_close'], 'menu head first') + head + asm(['call_script oso_validate 0',
                  'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try',
                  'call_script oso_enforce_limit', *ret,
@@ -460,8 +474,9 @@ def build(src, out, cfg, layout=None):
     gqp = GQ.presentation(mesh, text, place)
     pkp = PK.presentation(mesh, text, place)
     psp = PS.presentations(mesh, text, place)
+    ckp = CKS.presentation(mesh, text, place, len(cats))
     for name, (ld, rn, ev) in ((HQ, (hq, hq_run, hq_ev)), (SETTINGS, (st_load, st_run, st_ev)), (RECRUIT, rc), (FINANCE, fn), (PROMOTE, pm),
-                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp), (CHEAT, chp), (SETS, sep), (GMQ, gqp), (PICK, pkp), (PRESETS, psp[PRESETS]), (PEDIT, psp[PEDIT])):
+                               (GARRISON, gs), (FACILITY, fc), (TRAINING, trn), (STORAGE, sto), (PATROL, ptr), (CONFIG, cfgp), (OPATROL, opp), (REPORT, rep), (STOCK, stk), (EIMP, eip), (ORDERS, odp), (CHEAT, chp), (SETS, sep), (GMQ, gqp), (PICK, pkp), (PRESETS, psp[PRESETS]), (PEDIT, psp[PEDIT]), (CKSTAT, ckp)):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)
@@ -491,7 +506,7 @@ def build(src, out, cfg, layout=None):
 
     return dict(version=VERSION, vars=dict(base=lay['base'], order=order, pads=len(pads)), troops=STORES, scripts=NEW_SCRIPTS,
                 presentations=NEW_PRSNT, menu=dict(menu=MENU, before=ANCHOR, options=['mno_oso_hq', 'mno_oso_garrison']),
-                barracks_limit=limits, layout=dict(base=lay['base'], vars=order))
+                barracks_limit=limits, layout=dict(base=lay['base'], vars=order), order_names=order_names)
 
 
 def od_hooks(B, cfg):
@@ -546,7 +561,8 @@ def upgrade_menu_hook(mb, N, kinds, asm):
     if len(at) != 1 or j != len(t) - 1:
         raise PortError(f'{OD.UPG_MENU}의 복귀 구간이 예상과 다르다({len(at)}곳)')
     a = at[0] + 2; b = at[0] + 6
-    ops = ops[:a] + asm(['try_begin', 'eq oso_ck_eq 1', 'call_script oso_ck_back', ELSE], 'upgrade menu') + ops[a:b] + asm(['end_try'], 'upgrade menu') + ops[b:]
+    # oso_ck_eq 1 = 기사단 화면에서 연 장비 교체, 2 = 치트 장비 고르기(OSO_24). 둘 다 oso_ck_back이 받는다
+    ops = ops[:a] + asm(['try_begin', 'ge oso_ck_eq 1', 'call_script oso_ck_back', ELSE], 'upgrade menu') + ops[a:b] + asm(['end_try'], 'upgrade menu') + ops[b:]
     mb[i[0]] = ' '.join(t[:4] + block_tokens(ops) + [t[-1]])
 
 

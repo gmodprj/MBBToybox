@@ -195,7 +195,7 @@ def patch(d):
                (o['store_sub'], local(32), local(0), leaf_first), (o['val_mod'], local(32), POOL), (o['try_end'],)]
     # 파티 화면에서 승급하면 엔진이 연결 병종을 만든다. 내 부대 보기 창이 열려 있는 동안 엔진이 이 콜백을 부를 때
     # 바로 실제 병종으로 바꿔 기존 스택에 합친다(창을 닫았다 열지 않아도 됨, 2026-11-26 사용자 지시). 결과값 reg0은 보존.
-    instant = [(o['try_begin'],), (o['troop_get_slot'], local(41), ctx['data'], LEAF_VIEW), (o['eq'], local(41), 1),
+    instant = [(o['try_begin'],), (o['troop_get_slot'], local(41), ctx['data'], LEAF_VIEW), (o['ge'], local(41), LEAF_ON_VIEW),
                (o['troop_get_slot'], local(42), ctx['data'], LEAF_BUSY), (o['eq'], local(42), 0),
                (o['troop_set_slot'], ctx['data'], LEAF_BUSY, 1), (o['assign'], local(40), reg(0)),
                (o['call_script'], sid['pctf_up_convert'], tagged('party', ctx['main_party'])),
@@ -271,7 +271,11 @@ def patch(d):
                (o['call_script'], sid['pctf_leaf_off'], main_party),     # 부대 창에서 다른 창으로 바로 넘어가면 지도 프레임이 없다: 쌍둥이와 병과를 먼저 되돌린다
                (o['troop_set_slot'], ctx['data'], LEAF_VIEW, 0), (o['troop_set_slot'], ctx['data'], LEAF_BUSY, 0),
                (o['try_begin'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, PWM_VIEW),
-               (o['call_script'], sid['pctf_leaf_on'], main_party), (o['troop_set_slot'], ctx['data'], LEAF_VIEW, 1),
+               (o['call_script'], sid['pctf_leaf_on'], main_party), (o['troop_set_slot'], ctx['data'], LEAF_VIEW, LEAF_ON_VIEW),
+               *[x for m in PWM_EXCHANGE for x in (
+                   (o['else_try'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, m),
+                   (o['call_script'], sid['pctf_leaf_on'], main_party),
+                   (o['troop_set_slot'], ctx['data'], LEAF_VIEW, LEAF_ON_EXCHANGE))],
                (o['try_end'],),
                (o['set_trigger_result'], -1)]
     S[i_win + 1] = ' ' + ' '.join([str(3 + len(win_ops))] + win[1:] + block(win_ops).split()[1:]) + ' '

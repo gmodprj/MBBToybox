@@ -46,7 +46,7 @@ SLOT_MAX = 1000          # 재배정 번호 상한(슬롯 배열이 0번부터 �
 # 포인트 빚 906~908(11단계, 2026-12-04 예약. ptw_tweaks.SLOT_DEBT).
 # 파티 슬롯 902(16단계, 2026-12-04 예약. oso_const.CKO_GEM_SLOT: 요새 파티에 지부 공사에 쓴 보석 수), 900·901은 OMCS 군대 파티(17단계)
 # 병종 슬롯 909(16단계, 2026-12-04 예약. oso_const.GS_SORT_SLOT: 주둔군 화면에서 마지막으로 누른 정렬 기준)
-SLOT_RESERVED = {'trp': set(range(180, 190)) | {906, 907, 908, 909}, 'p': {900, 901, 902}}
+SLOT_RESERVED = {'trp': set(range(180, 190)) | {906, 907, 908, 909} | set(range(940, 960)), 'p': {900, 901, 902}}      # 940~959: OSO_24 개인 기사단 강화 기록(oso_ckstat.APPLIED)
 
 
 def slot_op(opc):
@@ -167,6 +167,13 @@ GLYPH_FIX = ((' · ', ', '), ('·', ', '), ('—', '-'), ('–', '-'), ('【', '
 # str_store_troop_name 1(병종 이름을 s1에)을 한 다음 display_message를 한다. 그래서 reg0이 인원, s1이 병종 이름이다.
 # qstr_popg_player_add_skill_24(PF-N03): 이 문자열을 쓰는 곳은 blood_inc(처치 시 체력 회복) 하나뿐이고, 그 스크립트는 강인함 레벨만큼 체력을 되돌린 뒤
 # 그 양을 reg10에 담아 display_message를 한다. reg2는 채우지 않아 원문·pandol 번역의 {reg2}에는 남아 있던 값이 찍힌다. 그래서 reg10(회복한 체력)으로 적는다.
+# 전투 진입 문구의 자리표시자가 원문과 뒤바뀐 번역 줄(2026-12-05 사용자 보고: 아군과 적군 병력 수가 거꾸로 나온다).
+# menu_simple_encounter 원문 'You have {reg10} troops fit for battle against their {reg11}': reg10 = 아군, reg11 = 적군.
+# menu_join_battle 원문 'You are helping the {s2} against the {s1}': 메뉴 머리가 s1 = g_enemy_party, s2 = g_ally_party 이름을 담는다.
+ENCOUNTER_KO = {'game_menus.csv': {
+    'menu_simple_encounter': ('{s2} 아군 {reg11}명이 적군 {reg10}명과 맞서 싸웁니다.^', '{s2} 아군 {reg10}명이 적군 {reg11}명과 맞서 싸웁니다.^'),
+    'menu_join_battle': ('당신은 {s1}(을)를 도와 {s2}(와)과 맞서 싸우기로 결정했습니다. 아군 총합 {reg10}명의 병사가 참전하여 적군 {reg11}명에 맞서 싸웁니다.^',
+                         '당신은 {s2}(을)를 도와 {s1}(와)과 맞서 싸우기로 결정했습니다. 아군 총합 {reg10}명의 병사가 참전하여 적군 {reg11}명에 맞서 싸웁니다.^')}}
 KO_FIX = {'qstr_popg_soldier_add': ('{s1}명의 {reg0}이(가) 부대에 합류했습니다.', '{reg0}명의 {s1}이(가) 부대에 합류했습니다.'),
           'qstr_popg_player_add_skill_24': ('당신의 강인함이 {reg2}포인트 상승했습니다.', '강인함으로 체력을 {reg10} 회복했습니다.')}
 
@@ -755,6 +762,7 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
     if pf_settings.VASSAL_FEATURE in keys:      # 최종 검수 DSN-25: 이 기능이 여는 봉신 칭호 설정 화면(PoP 원본)을 공통 틀로, 문구는 번역 줄 고침으로
         res['vassal_title'] = pf_settings.restyle_vassal_title(out)
         res['ko_terms'] = fix_ko_terms(dst, out, pf_settings.VASSAL_KO)
+    res['ko_encounter'] = fix_ko_terms(dst, out, ENCOUNTER_KO)
     return res
 
 
