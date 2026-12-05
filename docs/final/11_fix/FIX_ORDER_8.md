@@ -45,6 +45,24 @@ Dec 05, 2026 · @claude
 - 커밋 목록(`git -C "E:/Toybox's/MBB Toybox" log --oneline docs/final-audit-2..fix/final-audit-9`)
 - 지시서와 다르게 한 것, 지시서에서 틀린 것이 있으면 그대로 적는다
 
+## 4. 추가 작업 Task 8-C — 시험 기본 입력을 새 최종 빌드로
+
+본 작업(DSN-66·67)이 재확인을 통과해 `docs/final-audit-2`에 병합된 뒤에 더한 작업이다. 새 최종 빌드 `build\fin7`(검수 세션이 병합된 소스로 만듦, 전체 시험 통과)을 인자 없이 도는 시험의 기본 입력으로 삼는다. 수정 7의 Task 7-C와 같은 일이다.
+
+- 이 작업(Task 8-C)만 수행한다. 끝나면 보고하고 정지한다. 다른 작업으로 넘어가지 않는다.
+- 명세에 없는 코드를 추측해 구현하지 않는다. 명세가 부족하면 멈추고 `NEEDS_CONTEXT`로 보고한다.
+- 모든 git·파일 명령은 절대경로 또는 `git -C "E:/Toybox's/MBB Toybox"`를 쓴다. `cd` 뒤 상대경로로 명령하지 않는다.
+- 브랜치: `fix/final-audit-10`(이미 만들어져 있고 체크아웃돼 있다). `develop`·`main`·`docs/final-audit-2`에 커밋하거나 병합하지 않는다. 0절의 나머지 규칙(금지 명령, 건드리지 않는 것, Python 실행 방법)은 그대로다.
+- 고치는 파일은 아래 13개와 `docs/final/11_fix/FIX_REPORT_8.md`뿐이다.
+
+| 대상 | 조치 |
+| --- | --- |
+| `tools/wbmerge/`의 `test_dfes.py`, `test_latefix.py`, `test_omcs.py`, `test_omcs_core.py`, `test_oso.py`, `test_oso_cheat.py`, `test_oso_eximp.py`, `test_oso_gmq.py`, `test_oso_orders.py`, `test_oso_pick.py`, `test_oso_preset.py`, `test_oso_sets.py`, `test_ui_icons.py` | 파일 안의 `fin6a`를 모두 `fin7`로 바꾼다(기본 입력 경로 `'build', 'fin6a', ...`와 머리 주석의 `build\\fin6a\\...`·`build/fin6a/...`). 13개 파일에 18줄이다. 다른 글자는 바꾸지 않는다 |
+
+통과 조건: `tools/` 아래 `*.py`에 `fin6a`가 0곳, `fin7`이 18줄(13개 파일). `git diff --stat`이 13개 파일에 18줄 추가·18줄 삭제. 인자 없이 `py -I -X utf8 "E:/Toybox's/MBB Toybox/tools/wbmerge/test_ui_icons.py"`와 `py -I -X utf8 "E:/Toybox's/MBB Toybox/tools/wbmerge/test_latefix.py"`가 통과(한 번에 하나씩).
+
+커밋 하나(13개 파일), 보고서 하나(`FIX_REPORT_8.md` 끝의 `## 출처` 앞에 `## 5. 추가 작업 Task 8-C` 절을 더해 바꾼 곳 수, 돌린 시험의 마지막 줄, 커밋을 적는다. 절 번호가 이미 쓰였으면 다음 번호를 쓴다).
+
 ## 출처
 
 - 판정: `docs/final/10_design/3_PROGRESS.md` 9-2절, Antigravity 보고서 `docs/final/10_design/agy/REVIEW3.md` 3절
