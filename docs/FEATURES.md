@@ -2,7 +2,7 @@
 
 Dec 05, 2026 · @claude
 
-Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장소가 더한 기능 전체를 모드별로 정의한 문서다. 기준점은 Warband 1.174(Steam) + WSE2 x64 + Prophesy of Pendor 3.9.5, 기준일 2026-12-05, 기준 빌드 `build\fin7`(2026-12-05 최종 검수 빌드). 모드 9개, 모드가 더한 화면 72개, 전체 시험 54건이 대상이다.
+Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장소가 더한 기능 전체를 모드별로 정의한 문서다. 기준점은 Warband 1.174(Steam) + WSE2 x64 + Prophesy of Pendor 3.9.5, 기준일 2026-12-05, 기준 빌드 `build\fin7`(2026-12-05 최종 검수 빌드). 모드 9개, 모드가 더한 화면 72개, 전체 시험 54건이 대상이다. 2026-12-05에 10번째 모드 전장 지휘(빌드 19단계, 화면 2개, 시험 1건)를 더했고 15절에 적었다(절 번호를 밀지 않으려고 끝에 둠).
 
 ## 1. 기준 정보
 
@@ -10,7 +10,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | --- | --- |
 | 게임 | Mount & Blade Warband 1.174 (Steam), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete"`) |
 | 바탕 모듈 | Prophesy of Pendor 3.9.5 + Optimized Textures 3.5 + Al-Aziz 1.5 + Immersive Pendor 0.45b + Pendor Enhanced 1.0 + 위키 트윅 11개 + pandol 한글화·아이템 오버레이(빌드 1~8단계) |
-| 만드는 방식 | Module System 소스가 아니라 Python 생성기가 컴파일된 txt를 단계별로 패치한다(`tools/build_complete.ps1`, 8~18단계만은 `tools/wbmerge/chain.py`) |
+| 만드는 방식 | Module System 소스가 아니라 Python 생성기가 컴파일된 txt를 단계별로 패치한다(`tools/build_complete.ps1`, 8~19단계만은 `tools/wbmerge/chain.py`) |
 | 플레이 범위 | 싱글 플레이 전용. 멀티플레이에는 어떤 기능도 걸지 않는다. 치트 성격 기능(치트 화면, 전체 아이템 상점, 배율 설정)은 싱글 플레이에서만 쓴다 |
 | 공유 | 개인용. 바탕 모드(Immersive Pendor, pandol)가 재배포를 허락하지 않아 모듈·번역·오버레이를 올리지 않는다. 이 저장소에는 생성기와 문서만 있다 |
 
@@ -27,6 +27,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 16 | 기사단 요새 통합 운영(OSO) | 기사단 요새 메뉴 → `기사단 본부` | 켜짐(모드 설정 → `기사단 요새`에서 끔) | `osoconfig.json`, `ososet0~9.json`·`ososetindex.json`, `osoexport1~3.json`, `osopreset.json` | `docs/oso/` |
 | 17 | 기사단 군사 지휘(OMCS) | 기사단 본부 → `군사 지휘`, 야영 → `행동을 취하기` → `기사단 군대 지휘` | 켜짐(기사단 요새 설정 → `군사 지휘 설정`에서 끔) | `omcsconfig.json` | `docs/omcs/` |
 | 18 | 중립 세력 국가화(DFES) | 야영 → `행동을 취하기` → `중립 세력 국가화 (현황과 설정)` | 꺼짐 | 없음(세이브에 저장) | `docs/dfes/` |
+| 19 | 전장 지휘(RTC) | 전투 중 F10, 설정은 야영 → `[펜도르의 예언] 모드 설정` → `전장 지휘` | 켜짐 | `rtcconfig.json` | `docs/rtc/` |
 
 공통 화면 규칙: 버튼은 게임 버튼만 쓰고, 문구는 한글 2,350자와 ASCII만 쓰며, 왼쪽 아래 알림 구역(화면 좌표 x 20~360, y 85~190)에는 버튼과 글자를 두지 않는다(`docs/oso/OSO_10_UI_UX.md` 1-1절). 화면은 같은 틀(왼쪽 위 아이콘, 위쪽 가운데 제목, 제목 아래 선, 하단 바, 실행 버튼은 맨 아래 줄)을 쓴다. 할 수 없는 동작의 버튼은 숨기지 않고 흐리게 두거나, 누르면 사유를 알린다. 용어는 `부대`·`야영`·`소지품`·`빈칸`, 쪽 넘김은 `이전`·`다음`, 돈은 `n 디나르`로 통일했다(`docs/final/10_design/3_PROGRESS.md` 3절).
 
@@ -226,9 +227,24 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 게임 확인 | 시험 세이브 `p23`에서 화면을 캡처해 확인한다. 범위와 결과는 `docs/final/COMPLETION.md`와 `docs/final/10_design/4_RESULT.md` |
 | 미확인 | 기능별 남은 미확인 항목은 `docs/final/<단위>/4_RESULT.md`와 `docs/final/COMPLETION.md` |
 
+## 15. 전장 지휘 (RTC)
+
+전투 중 F10으로 자유 카메라를 켜고, 숫자 키로 대형을 고르고, 지면을 왼쪽 클릭해 그 자리로 보내는 모드다. 기본 켜짐이고 모든 전투 템플릿 9곳에 들어간다. 시간 조절은 없다. 설계와 결정은 `docs/rtc/RTC_02_IMPLEMENTATION.md`에 있다.
+
+| 기능 | 정의 |
+| --- | --- |
+| 자유 카메라 | F10으로 켜기·끄기. WASD 이동(높이에 비례한 속도, Shift 세 배, 화면 가장자리 이동), Q/E 회전, 오른쪽 끌기로 시점 회전, 휠·R/F로 높이(지면 위 1.5~150 m). 장면 경계 안 |
+| 플레이어 몸 | 살아 있어도 켤 수 있다. 몸은 그 자리에 서 있고 화면 아래에 안내가 붙는다. 쓰러진 뒤에 끄면 PoP 사망 카메라가 이어받는다 |
+| 대형 고르기 | 1~9(Ctrl로 더하기), 0 전체. 화면 아래에 고른 대형 이름 |
+| 명령 | 왼쪽 클릭: 고른 대형이 클릭한 지면으로 가서 고수(원본 명령 지도의 클릭 처리와 같음, PoP 대형 반영). G 돌격, X 그 자리에 정지 |
+| 원본 명령 지도 | Backspace로 열고 닫으면 자유 카메라가 그 자리에서 이어진다 |
+| 설정 화면 | 야영 → 모드 설정 → `전장 지휘`. 사용 체크(모든 세이브 공용 `rtcconfig.json`), 조작 안내, 경고 |
+
+화면 2개: `rtc_cam`(전투 중 입력을 받는 화면), `rtc_settings`. 알려진 제한: 클릭 지면 찾기는 지형만 보고 소품(벽·지붕)은 지나친다. 확인 상태: 해석기 시험 `test_rtc.py`는 통과했다. 게임에서는 설정 화면만 봤고 전투 안 동작은 아직 보지 않았다(`RTC_02_IMPLEMENTATION.md` 4-2절).
+
 ## 출처
 
 - 인계 문서: `HANDOFF.md`
-- 모드별 설계·결정·구현 기록: `docs/oso/`, `docs/omcs/`, `docs/dfes/`, `docs/ui/`, `docs/pendor-tweaks-design.md`, `docs/uis-design.md`, `docs/qualis-stack-design.md`
+- 모드별 설계·결정·구현 기록: `docs/oso/`, `docs/omcs/`, `docs/dfes/`, `docs/rtc/`, `docs/ui/`, `docs/pendor-tweaks-design.md`, `docs/uis-design.md`, `docs/qualis-stack-design.md`
 - 최종 검수: `docs/final/README.md`
 - Prophesy of Pendor 3.9.5: https://steamcommunity.com/sharedfiles/filedetails/?id=875202420
