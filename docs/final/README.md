@@ -83,3 +83,4 @@ PCTF부터 직접 만든 모드 작업 전부(빌드 9~18단계)를 마지막으
 | 설치·게임 확인 | 완료 | 최종 빌드 `build\fin7` 설치, 게임 확인 세 번(`11_fix/3_PROGRESS.md` 3-7절·3-9절·3-11절) |
 | 최종 문서 | 완료 | `COMPLETION.md`, `docs/FEATURES.md`, 루트 `README.md`, `HANDOFF.md` |
 | 정리·병합 | 완료 | `docs/final-audit` → `develop` → `main`, 작업 브랜치 삭제. 수정 8은 `docs/final-audit-2`로 같은 순서 |
+| 검수 뒤 보고(교환 화면의 승급 버튼 중복) | 조사만 | 2026-12-05 사용자 보고. 회귀가 아님을 확인하고 고치지 않음. `11_fix/FIX_NOTE_9.md`, `11_fix/3_PROGRESS.md` 3-12절. 문서만 `docs/pctf-exchange-upgrade` → `develop` |
