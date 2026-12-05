@@ -177,3 +177,5 @@ Antigravity 보고서와 따로, 캡처를 원본 크기로 보며 확인한 것
 | 걸린 시간 | 약 8분(09:13~09:21) |
 | 산출물 | `agy/REVIEW3.md`(항목 19묶음: 고쳐짐 17, 일부 2. 새 지적 3건) |
 | 판정 | `3_PROGRESS.md` 9절 |
+
+수정 8(DSN-66·67) 뒤에는 Antigravity를 돌리지 않았다. `build\fin7`을 설치하고 게임에서 두 화면(022b, 070)만 직접 봤다(`3_PROGRESS.md` 10절, 캡처 `build\final\fin7_screens`).

@@ -15,6 +15,7 @@ Dec 04, 2026 · @claude
 | 5 | `FIX_ORDER_2.md` | 문서 정정(단위별 `3_PROGRESS.md` 2-2절의 `FIX-2`, 수정 3~5로 바뀐 결정과 한계) | `fix/final-audit-2` | `FIX_REPORT_2.md` |
 | 6 | `FIX_ORDER_6.md` | 재확인 뒤에 남은 다섯 건(계획을 세운 뒤에 더함) | `fix/final-audit-6` | `FIX_REPORT_6.md` |
 | 7 | `FIX_ORDER_7.md` | 화면 재검수의 새 지적(DSN-42~65)과 추가 작업 Task 7-A·7-B·7-C(계획을 세운 뒤에 더함) | `fix/final-audit-7`, `fix/final-audit-8` | `FIX_REPORT_7.md` |
+| 8 | `FIX_ORDER_8.md` | 수정 7 뒤 화면 확인에서 나온 두 건(DSN-66·67)과 추가 작업 Task 8-C(1차 마무리 뒤 사용자 결정으로 더함. 모으는 곳은 `docs/final-audit-2`) | `fix/final-audit-9`, `fix/final-audit-10` | `FIX_REPORT_8.md` |
 
 맡는 쪽은 모두 하위 작업자다. 하위 세션 시작 도구가 거부되어 하위 에이전트로 진행한다. 지시서들이 같은 파일과 같은 작업 폴더를 쓰므로 한 번에 하나씩 차례로 돌리고, 앞 지시서가 재확인을 통과해 `docs/final-audit`에 병합된 뒤 그 커밋에서 다음 브랜치를 만든다. 작업자가 일하는 동안 이 세션은 추적 파일을 고치거나 커밋하지 않는다. 문서 정정은 설치본 이름이 문서에 들어가므로 설치와 게임 확인 뒤에 한다.
 

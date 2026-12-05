@@ -9,8 +9,8 @@ P22~P34와 2026-12-01 재검수(`docs/review/README.md`)가 끝난 상태를 모
 | 항목 | 값 |
 | --- | --- |
 | 기준 | Warband 1.174 + WSE2 x64 1.1.5.6 + PoP 3.9.5 Complete, 2026-12-01 |
-| 설치본 | (작성 당시 값. 지금 설치본은 `HANDOFF.md` 1절이 기준이고 2026-12-05 최종 빌드는 `build\fin6a`다) **`build\od2\module`의 txt 34개**(2026-12-02, `docs/archive/HANDOFF_2026-12-03.md` 5-12절. 당시 시험 기본 입력은 `fa4`) + `Resource\oso_ui.brf`·`ic_ui.brf`, `Textures\ic_ui.dds`(`build\rv9\res`), `module.ini`. 2026-12-01 재검수 때는 `rv11`(`docs/review/README.md`) |
-| 입력 | 체인 출력의 `base15`(15단계 뒤) → `base16`(16단계 뒤) → `base17`(17단계 뒤) → `module`(18단계까지). 지금 기준은 `build\fin6a`(작성 당시에는 `build\fa4`). 재검수 전: `uisst_base_txt` → `oso_p26a` → `omcs_p34a` |
+| 설치본 | (작성 당시 값. 지금 설치본은 `HANDOFF.md` 1절이 기준이고 2026-12-05 최종 빌드는 `build\fin7`다) **`build\od2\module`의 txt 34개**(2026-12-02, `docs/archive/HANDOFF_2026-12-03.md` 5-12절. 당시 시험 기본 입력은 `fa4`) + `Resource\oso_ui.brf`·`ic_ui.brf`, `Textures\ic_ui.dds`(`build\rv9\res`), `module.ini`. 2026-12-01 재검수 때는 `rv11`(`docs/review/README.md`) |
+| 입력 | 체인 출력의 `base15`(15단계 뒤) → `base16`(16단계 뒤) → `base17`(17단계 뒤) → `module`(18단계까지). 지금 기준은 `build\fin7`(작성 당시에는 `build\fa4`). 재검수 전: `uisst_base_txt` → `oso_p26a` → `omcs_p34a` |
 | 되돌리기 | `backup\review_2026-12-01`(재검수 전 txt·module.ini·세이브, `rv7_inst`는 아이콘 32개 판) |
 | 백업 | `backup\omcs_p34_2026-12-01`(P34 설치 전 세이브 4개·WSE·txt·module.ini). 그 전: `omcs_p33_`, `omcs_p31_`, `omcs_p32_`, `omcs_p30_`(세이브 9개), `omcs_p27_`, `omcs_p29_`, `omcs_p28_`, `omcs_p26_`, `omcs_p25_`, `omcs_p24_`, `omcs_p23_`, `omcs_p22_`, `oso_rows_`, `oso_ui_2026-11-30` |
 | 세이브 | P23 설치 뒤 저장한 세이브를 P23 이전 빌드로 여는 것은 지원하지 않는다. `군사 지휘 정리`를 한 세이브는 `omcs_p31b`에서 열렸다(OMCS가 없는 빌드에서는 열리지 않음). 정리하지 않은 세이브를 이전 OMCS 빌드로 여는 것은 시험하지 않았다 |
@@ -27,7 +27,7 @@ py -I -X utf8 tools/wbmerge/chain.py build\<새 폴더> --compare build\ps3\modu
 단계를 따로 돌릴 때는 아래를 쓴다. 새 출력 폴더를 쓴다(기존 폴더를 지우지 않는다).
 
 ```powershell
-py -I -X utf8 tools/wbmerge/oso_patch.py build\fin6a\base15 build\<새 16단계>
+py -I -X utf8 tools/wbmerge/oso_patch.py build\fin7\base15 build\<새 16단계>
 ```
 
 ```powershell
@@ -54,7 +54,7 @@ py -I -X utf8 tools/wbmerge/validate.py build\<새 17단계>
 | `test_omcs_final.py` | P34 통합: 60명 60일 혼합, 기록 망가뜨리기, 시나리오 A·B(`SEED`·`DAYS`·`MUT`) | 한 번 약 8분. 12개까지 함께 돌려도 된다 |
 | `test_omcs_cmd.py` | P25 지휘관·화면 + 변이 24종 | 약 4분 |
 
-- `test_omcs*.py`의 기본 입력은 16단계 뒤 모듈(`build\fin6a\base16`), `test_oso.py`는 15단계 뒤 모듈(`build\fin6a\base15`)이다(2026-12-05. 그 전에는 `build\fa4`였고 문서와 코드가 어긋난 적이 있다). 다른 빌드를 볼 때는 폴더를 인자로 준다. 기준 빌드가 바뀌면 시험 파일의 기본 경로도 고친다.
+- `test_omcs*.py`의 기본 입력은 16단계 뒤 모듈(`build\fin7\base16`), `test_oso.py`는 15단계 뒤 모듈(`build\fin7\base15`)이다(2026-12-05. 그 전에는 `build\fa4`였고 문서와 코드가 어긋난 적이 있다). 다른 빌드를 볼 때는 폴더를 인자로 준다. 기준 빌드가 바뀌면 시험 파일의 기본 경로도 고친다.
 - 변수는 `oso_layout.json`·`omcs_layout.json` 끝에만 더하고 `--update-layout`으로 저장한 뒤 커밋한다.
 - 새 병종·단순 트리거는 더하지 않는다. 문구·스크립트·화면은 목록 끝에 둔다.
 - 해석기에 없는 연산은 `omcs_vm.py`에 더한다.
