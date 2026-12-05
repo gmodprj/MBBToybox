@@ -1,6 +1,6 @@
 """OSO_18 성채 내보내기·가져오기 시험(oso_eximp.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_eximp.py [입력 모듈(기본 build\\fin6a\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_eximp.py [입력 모듈(기본 build\\fin7\\base15)]
 
 1. 내보내기: 갈래별 키, 영웅 칸 제외, 연결·쌍둥이 PCTF 병종은 원래 Pool 병종으로, PCTF 서명(이름·트리 이름·깊이·유형·환급 단가), 빌드 지문.
 2. 가져오기: 미리보기는 상태를 바꾸지 않고 적용과 같은 숫자, 건물은 높은 쪽(공사 취소), 창고 빈 칸에 차례로·넘침, 주둔군 한도·부상·경험치,
@@ -23,7 +23,7 @@ import pctf_const as PC  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin6a', 'base15')
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base15')
 fails = []
 
 

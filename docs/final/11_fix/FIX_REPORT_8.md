@@ -57,6 +57,26 @@ d14a6b9 fix: 기사단 순찰대의 추적 세력 줄 버튼이 구분선을 가
 | 시험의 범위(DSN-67) | 통과 조건 가운데 "하단 바의 버튼·아이콘이 서로 겹치지 않음"과 "`x_default`의 상자는 (72, 228, 24, 62) 그대로"는 `t_equip_order`에 이미 있던 단정(3319·3320줄)이 보고 있어 새로 더하지 않았다. 더한 것은 틈 비율 단정이다 |
 | 확인하지 않은 것 | 게임 화면에서의 모습(구분선이 버튼 앞에서 끊겨 보이는 정도, 하단 바의 아이콘 간격)은 보지 않았다. 새 빌드와 전체 시험 묶음은 검수 세션의 재확인 몫이다 |
 
+## 5. 추가 작업 Task 8-C
+
+지시서 4절의 추가 작업을 브랜치 `fix/final-audit-10`에서 수행한 결과다(2026-12-05). 인자 없이 도는 시험의 기본 입력을 `build\fin6a`에서 새 최종 빌드 `build\fin7`로 바꿨다. 글자 `fin6a`를 `fin7`로 바꾼 것뿐이고 다른 글자와 줄 끝 문자(13개 모두 CRLF)는 그대로다. `NEEDS_CONTEXT`는 없고 지시서와 다르게 한 것도 없다.
+
+| 구분 | 내용 |
+| --- | --- |
+| 바꾼 파일 | `tools/wbmerge/`의 13개. 2줄씩: `test_latefix.py`, `test_oso.py`, `test_oso_eximp.py`, `test_oso_orders.py`, `test_ui_icons.py`. 1줄씩: `test_dfes.py`, `test_omcs.py`, `test_omcs_core.py`, `test_oso_cheat.py`, `test_oso_gmq.py`, `test_oso_pick.py`, `test_oso_preset.py`, `test_oso_sets.py` |
+| 바꾼 줄 수 | 18줄(18곳). 기본 입력 경로 `'build', 'fin7', ...` 8줄, 머리 주석 10줄 |
+| 통과 조건 | `tools/` 아래 `*.py`에 `fin6a` 0줄, `fin7` 18줄(13개 파일). `git diff --stat`은 13개 파일, 18줄 추가·18줄 삭제 |
+| 커밋 | `bbcde1f` chore: 인자 없이 도는 시험 13개의 기본 입력을 build\fin7로(수정 지시서 8 Task 8-C) |
+
+돌린 시험(한 번에 하나씩, 인자 없이, 입력은 `build\fin7`):
+
+| 시험 | 마지막 줄 |
+| --- | --- |
+| `py -I -X utf8 "E:/Toybox's/MBB Toybox/tools/wbmerge/test_ui_icons.py"` | `결과: 통과`(그 앞줄 `화면 59개, 쓴 그림 76/76, 안 쓴 것 []`) |
+| `py -I -X utf8 "E:/Toybox's/MBB Toybox/tools/wbmerge/test_latefix.py"` | `결과: 통과` |
+
+나머지 11개 시험과 전체 시험 묶음(`runall.sh`), 체인 빌드(`chain.py`)는 돌리지 않았다(지시서 0절). 병합·푸시는 하지 않았고 브랜치는 `fix/final-audit-10`에 있다.
+
 ## 출처
 
 - 지시서: `docs/final/11_fix/FIX_ORDER_8.md`
