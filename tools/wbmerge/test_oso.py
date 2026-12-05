@@ -2963,6 +2963,17 @@ def vm_p19_tests(src, out, cfg):
     under = [round(e[3] - b[4], 1) for e in row64 for b in bx64 if b not in row64 and b[3] < e[3] and b[4] > e[3] - 60 and b[1] < e[2] and e[1] < b[2]]
     check(len(pb) == len(nb) == 1 and len(row64) == 2 and pb[0][3] - nb[0][4] == 6 and under and min(under) >= 5 and not overlaps(vm) and not zone_hits(vm),
           f'DSN-64 추적 세력 줄: 고르기와 다음 사이 {pb[0][3] - nb[0][4] if pb and nb else None}(6), 줄 {[(b[0], b[3], b[4]) for b in row64]}, 아래 요소와의 틈 {sorted(under)[:3]}')
+    # 수정 지시서 8 DSN-66: y 242의 가로 구분선(높이 2)은 임무마다 정확히 하나. 임무 1(세력 추적)에서는 추적 세력 줄의 다음 버튼이 선을 가리지 않게
+    # 선의 오른쪽 끝이 그 버튼의 왼쪽 끝보다 8 이상 앞, 임무 0·2·3·4에서는 x 70~930 그대로. 겹침·구역 침범 없음
+    bad66 = []
+    for m in range(5):
+        setup(command=3); vm.s('oso_confirm', 0); vm.run('oso_op_defaults', 0); put(0, O.F_SIZE, 20); put(0, O.F_MISSION, m); vm.tslots[(T[O.STORE], O.OP_SEL_SLOT)] = 0; load(O.OPATROL)
+        ln = [b for b in mesh_boxes(vm) if b[0].startswith('판 ') and b[3] == 242 and b[4] - b[3] == 2]
+        nb = [b for b in game_buttons(vm) if b[0] == Q47['op_next']]
+        ok = len(ln) == 1 and (len(nb) == 1 and ln[0][2] <= nb[0][1] - 8 if m == 1 else (ln[0][1], ln[0][2]) == (70, 930))
+        if not ok or overlaps(vm) or zone_hits(vm):
+            bad66.append((m, [(b[1], b[2]) for b in ln], [(b[0], b[1], b[2]) for b in nb], overlaps(vm)[:2], zone_hits(vm)[:2]))
+    check(not bad66, f'DSN-66 추적 세력 줄의 구분선: 어긋난 임무 {len(bad66)}개 {bad66[:1]}')
     setup(command=3); vm.s('oso_suspended', 1); vm.s('oso_confirm', 10); tx = load(O.OPATROL)
     check(note not in tx and '순찰대 1: 완전히 해산합니다.^병력과 포로는 요새로 돌아오고 기본 인원은 지워집니다.' in tx, f'해산 패널 {tx}'); clean('해산 패널')
 

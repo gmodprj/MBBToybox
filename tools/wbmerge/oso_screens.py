@@ -399,7 +399,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
           *list_well(mesh, place, 'l', 574, 2, 42),
           *card(mesh, place, 50, 84, 900, 392),
           *rule(mesh, place, 70, 442, 860),
-          *rule(mesh, place, 70, 242, 860),
+          *f_(F_MISSION, ':l41'), 'try_begin', 'eq :l41 1', *rule(mesh, place, 70, 242, 716), ELSE, *rule(mesh, place, 70, 242, 860), 'end_try',      # 수정 지시서 8 DSN-66
           *icon(mesh, place, 'force', 770, 401, 32),
           *[x for m, ic in enumerate(('compass', 'attack', 'defend', 'follow', 'move')) for x in icon(mesh, place, ic, 114 + 166 * m, 328, 30)],      # 수정 지시서 7 DSN-47: 임무 줄과 함께 4 위로
           'try_begin', '!eq oso_suspended 0', *text('op_susp', 460, 640), red, 'end_try']
