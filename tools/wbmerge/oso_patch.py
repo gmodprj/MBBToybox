@@ -147,6 +147,7 @@ def build(src, out, cfg, layout=None):
         tb += [''] + [' '.join(h)] + rec[1:]
     tb[1] = tb[1].replace(tb[1].strip(), str(len(T) + len(STORES)))
     write_lines(os.path.join(out, 'troops.txt'), tb + [''] * max(tt, 1))
+    order_names = OD.order_names(src, out)      # 개인 기사단 이름 바꾸기: 번역 키를 빼고 한국어를 txt 이름에(2026-12-05)
 
     # ---- 파티 틀(목록 끝): 기사단 순찰대(P11). 관리인 순찰대 틀(병력 없음)을 본떠 이름만 바꿈
     PTL = read_lines(os.path.join(out, 'party_templates.txt')); ptb, ptt = split_tail(PTL)
@@ -188,7 +189,8 @@ def build(src, out, cfg, layout=None):
         t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
         if end != len(t):
             raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
-        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init', 'call_script oso_op_restore', f'troop_set_slot {STORE} {RET_SLOT} 0'], name))) + ' '
+        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init', 'call_script oso_op_restore', f'troop_set_slot {STORE} {RET_SLOT} 0',
+                                                                *OD.DEFAULT_NAME_OPS], name))) + ' '     # 개인 기사단 기본 세력 이름(2026-12-05)
     bodies = script_bodies(cfg, lim)
     bodies.update(p3_scripts(cfg))
     bodies.update(p4_scripts(cfg))
@@ -247,6 +249,7 @@ def build(src, out, cfg, layout=None):
             if len(h) != 1:
                 raise PortError(f'{name} 위치 {len(h)}개')
             sb[h[0] + 1] = line(ops, name)
+    OD.wardrobe_fix(sb, N, amod.kinds)      # 개인 기사단 장비 상점: 원본 사용 가능 판정 거르기를 뺀다(2026-12-05)
     for n in NEW_SCRIPTS:
         sb += [f'{n} -1', ' ' + ' '.join(block_tokens(extracted[n])) + ' ' if n in EXTRACTED else line(bodies[n], n)]
     sb[1] = sb[1].replace(sb[1].strip(), str(len(N['script']) + len(NEW_SCRIPTS)))
@@ -491,7 +494,7 @@ def build(src, out, cfg, layout=None):
 
     return dict(version=VERSION, vars=dict(base=lay['base'], order=order, pads=len(pads)), troops=STORES, scripts=NEW_SCRIPTS,
                 presentations=NEW_PRSNT, menu=dict(menu=MENU, before=ANCHOR, options=['mno_oso_hq', 'mno_oso_garrison']),
-                barracks_limit=limits, layout=dict(base=lay['base'], vars=order))
+                barracks_limit=limits, layout=dict(base=lay['base'], vars=order), order_names=order_names)
 
 
 def od_hooks(B, cfg):

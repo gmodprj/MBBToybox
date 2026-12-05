@@ -39,6 +39,7 @@ def check(ok, msg):
 class VMX(TO.VM):
     def reset(self):
         super().reset(); self.raised = []; self.ttype = {}; self.stub = []; self.find = (-1, -1); self.cost = {}; self.player_troop = None
+        self.tnames, self.tplural, self.msgs = {}, {}, []
 
     def run(self, name, *args):
         if name in STUBS:
@@ -56,7 +57,13 @@ class VMX(TO.VM):
         if n == 'troop_get_type':
             self.put(a[0], self.ttype.get(self.ix(v(1)), 0), loc); return True
         if n == 'str_store_troop_name_plural':
-            self.strs[v(0)] = self.N['trp'][self.ix(v(1))]; return True
+            self.strs[v(0)] = self.tplural.get(self.ix(v(1)), self.N['trp'][self.ix(v(1))]); return True
+        if n in ('troop_set_name', 'troop_set_plural_name'):      # 이름 바꾸기(2026-12-05)
+            (self.tnames if n == 'troop_set_name' else self.tplural)[self.ix(v(0))] = self.strs.get(v(1), ''); return True
+        if n == 'str_store_trim':
+            self.strs[v(0)] = self.strs.get(v(1), '').strip(); return True
+        if n == 'str_length':
+            self.put(a[0], len(self.strs.get(v(1), '')), loc); return True
         if n == 'str_store_item_name_plural':
             self.strs[v(0)] = f'item{self.ix(v(1))}'; return True
         if n == 'set_player_troop':
@@ -195,6 +202,80 @@ def vm_tests(out):
     return vm
 
 
+def name_tests(vm, T, S, ov, load, CH):
+    """개인 기사단 이름 바꾸기(2026-12-05): 하단 버튼 → 패널(현재 이름을 입력칸에) → 입력칸 → 확인(검사·적용)·취소."""
+    world(vm, chapters=CH, cko=1); vm.s('oso_od_tab', 1)
+    K, KS, SG, SGS = (T[t] for ts in OD.ORDER_TROOPS for t in ts); F = vm.N['fac'].index(OD.ORDER_FAC)
+    vm.tnames = {K: '신 기사단 기사', SG: '신 기사단 사관'}
+    tx = load(); fs = TO.foot_sym(vm)
+    check([b[0] for b in fs[1]] == ['장비 고르기', '이름 바꾸기', '본부로'] and fs[0], f'하단 버튼 셋 대칭 {fs[1]}')
+    check(not TO.overlaps(vm), f'이름 버튼 겹침 {TO.overlaps(vm)}')
+    vm.ops(S[2], ov(OD.NAME_BTN))
+    check(vm.g('oso_confirm') == OD.CF_NAME and [vm.tplural.get(T[b]) for b in OD.NAME_BUF] == [OD.ORDER_FAC, '신 기사단 기사', '신 기사단 사관'], f'패널 열기·현재 이름 {vm.g("oso_confirm")}')
+    tx = load(); bx = [o[1] for o in vm.overlays.values() if o[0] == 'create_simple_text_box_overlay']
+    for w in ('개인 기사단 이름 바꾸기', '기사단 이름', '기사 이름', '하사관 이름', f'이름마다 1~{OD.NAME_MAX}자. 입력한 뒤 확인을 누르십시오.', '확인', '취소'):
+        check(w in tx, f'이름 패널 문구 없음: {w}')
+    check(bx == [OD.ORDER_FAC, '신 기사단 기사', '신 기사단 사관'], f'입력칸 글자 {bx}')
+    check(not TO.overlaps(vm), f'이름 패널 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 700 for t in tx if t), '이름 패널 폭')
+    ok = lambda: vm.ops(S[2], ov(O.CONFIRM_SLOTS[0]))  # noqa: E731
+    vm.ops(S[2], ov(OD.NAME_UI), '  붉은 장미 기사단 '); vm.ops(S[2], ov(OD.NAME_UI + 1), '장미 기사'); vm.ops(S[2], ov(OD.NAME_UI + 2), '   ')
+    check(vm.tplural.get(T[OD.NAME_BUF[0]]) == '  붉은 장미 기사단 ' and vm.g('oso_confirm') == OD.CF_NAME, '입력칸은 글자만 담음')
+    vm.msgs = []; ok()
+    check(vm.g('oso_confirm') == OD.CF_NAME and not vm.fnames and K not in vm.tplural and any('바꾸지 않았습니다' in m for m in vm.msgs), f'빈 이름이면 그대로 {vm.msgs}')
+    vm.ops(S[2], ov(OD.NAME_UI + 2), 'ㄱ' * (OD.NAME_MAX + 1)); ok(); check(vm.g('oso_confirm') == OD.CF_NAME and not vm.fnames, f'{OD.NAME_MAX + 1}자면 그대로')
+    vm.ops(S[2], ov(OD.NAME_UI + 2), '장미 종자'); vm.msgs = []; ok()
+    check(vm.g('oso_confirm') == 0 and vm.fnames.get(F) == '붉은 장미 기사단' and vm.g('players_order_name_set') == 1, f'적용 {vm.fnames} {vm.g("oso_confirm")}')
+    check(all(vm.tnames.get(t) == vm.tplural.get(t) == '장미 기사' for t in (K, KS)) and all(vm.tnames.get(t) == vm.tplural.get(t) == '장미 종자' for t in (SG, SGS)),
+          f'병종 이름(단수·복수, 저장본까지) {[vm.tnames.get(t) for t in (K, KS, SG, SGS)]}')
+    check(vm.msgs == ['개인 기사단 이름을 바꿨습니다.'], f'완료 알림 {vm.msgs}')
+    vm.ops(S[2], ov(OD.NAME_BTN)); vm.ops(S[2], ov(OD.NAME_UI + 1), '다른 이름'); vm.ops(S[2], ov(O.CONFIRM_SLOTS[1]))
+    check(vm.g('oso_confirm') == 0 and vm.tnames.get(K) == '장미 기사', '취소는 바꾸지 않음')
+    vm.ops(S[2], ov(OD.NAME_BTN)); check(vm.tplural.get(T[OD.NAME_BUF[1]]) == '장미 기사', '다시 열면 지금 이름으로')
+    vm.key = 1; vm.ops(S[1]); vm.key = None; check(vm.g('oso_confirm') == 0, 'Esc로 패널 닫기')
+
+
+def names_csv_tests(src, out, log):
+    """번역 키를 빼고 한국어를 txt 이름에: 키가 있으면 바꾼 이름이 화면에 보이지 않는다(games 문서 2026-11-25)."""
+    print('[6] 개인 기사단 이름의 번역 키')
+    keys = {k for ks in OD.NAME_CSV.values() for k in ks}
+    check(sorted(log.get('order_names', {})) == sorted(keys), f'기록 {sorted(log.get("order_names", {}))}')
+    for lang in ('en', 'ko'):
+        for fn, ks in OD.NAME_CSV.items():
+            rows = open(os.path.join(out, 'languages', lang, fn), encoding='utf-8-sig').read().splitlines()
+            before = open(os.path.join(src, 'languages', lang, fn), encoding='utf-8-sig').read().splitlines()
+            check(not [r for r in rows if r.split('|', 1)[0] in ks], f'{lang} {fn}에 키가 남음')
+            check(rows == [r for r in before if r.split('|', 1)[0] not in ks], f'{lang} {fn}의 다른 줄이 바뀜')
+    tl = {x.split()[0]: x.split()[1:3] for x in open(os.path.join(out, 'troops.txt'), encoding='utf-8') if x.startswith('trp_player_')}
+    check(tl['trp_player_knight'] == tl['trp_player_knight_save'] == ['신_기사단_기사', '신_기사단_기사'], f'기사 txt 이름 {tl["trp_player_knight"]}')
+    check(tl['trp_player_sergeant'] == tl['trp_player_sergeant_save'] == ['신_기사단_사관', '신_기사단_사관'], f'하사관 txt 이름 {tl["trp_player_sergeant"]}')
+    check(tl['trp_player_sergeant_dummy'] == ['New_Order_Sergeant', 'New_Order_Sergeants'], '다른 병종은 그대로')
+    fa = open(os.path.join(out, 'factions.txt'), encoding='utf-8').read().split()
+    check(fa[fa.index(OD.ORDER_FAC) + 1] == '신_기사단!', f'세력 txt 이름 {fa[fa.index(OD.ORDER_FAC) + 1]}')
+    # 기존 세이브(세력 이름 New Order! 저장): 이름을 정한 적 없으면 불러올 때 한국어 기본 이름으로, 정했으면 그대로. 변수는 그대로
+    vm = VMX(out); F = vm.N['fac'].index(OD.ORDER_FAC); n = len(OD.DEFAULT_NAME_OPS)
+    for name in ('wse_savegame_loaded', 'game_start'):
+        hook = [ops for f, w, ops in pa.walk(out) if (f, w) == ('scripts', name)][0]
+        for flag, want in ((0, '신 기사단!'), (1, None)):
+            vm.reset(); vm.s('players_order_name_set', flag); vm.ops(hook[-n:])
+            check(vm.fnames.get(F) == want and vm.g('players_order_name_set') == flag, f'{name} 끝 기본 세력 이름(변수 {flag}): {vm.fnames}')
+
+
+def wardrobe_tests(out):
+    """장비 개선 상점(2026-12-05 사용자 보고: 방패·일부 장비가 안 나옴): 원본 사용 가능 판정 거르기만 빠지고 나머지 조건은 그대로."""
+    print('[7] 장비 개선 상점의 거르기')
+    from pf_hooks import sym
+    from port_items import KINDS
+    from wbfmt import load_names, read_lines, parse_block
+    N = load_names(out); k2 = dict(KINDS); k2[20] = 'mesh'
+    L = read_lines(os.path.join(out, 'scripts.txt'))
+    h = [i for i, x in enumerate(L) if x.split()[:1] == [OD.WARDROBE] and len(x.split()) == 2]
+    s = [sym(o, N, k2) for o in parse_block(L[h[0] + 1].split(), 0)[0]]
+    check(not any('troop_can_use_item' in x for x in s), '사용 가능 판정이 남음')
+    for w in ('item_get_type :l10 :l9', 'eq :l10 :l1', '!item_slot_eq :l9 65 0', 'call_script troop_is_right_gender_to_use_item :l0 :l9', '!ge :l11 :l2', 'ge :l11 :l3'):
+        check(w in s, f'남아야 할 조건 없음: {w}')
+    check(s.count('troop_add_item trp_wardrobe :l9 0') == 2, '상점에 넣는 곳 둘')
+
+
 def screen_tests(out):
     print('[5] 화면')
     vm = VMX(out); T = vm.trp
@@ -230,6 +311,8 @@ def screen_tests(out):
     vm.ops(S[2], ov(21)); check(('select_cko_gender', T['trp_player_knight'], 2) in vm.stub, '성별 기준')
     vm.ttype[T['trp_player_knight']] = 2; tx = load(); check('기사: 여성, 하사관: 남성' in tx, '여성(원본 종류 값 2) 표시'); vm.ttype = {}
     vm.s('g_pop_upgrade_knight_days', 2); tx = load(); check(any('교체 중, 2일 남음' in t for t in tx) and '장비 고르기' not in tx, '교체 중 표시')
+    check('이름 바꾸기' in tx and TO.foot_sym(vm)[0], f'교체 중 하단 버튼(이름 바꾸기·본부로) {TO.foot_sym(vm)[1]}')
+    name_tests(vm, T, S, ov, load, CH)
     world(vm, chapters=CH, cko=0); vm.s('oso_od_tab', 1); tx = load(); check('개인 기사단 지부가 없습니다. 시설 화면에서 건설하십시오.' in tx, '지부 없음')
     world(vm, chapters=CH, cko=1); vm.s('oso_od_tab', 1); vm.s('oso_confirm', OD.CF_BUY); vm.s('g_pop_upgrade_troop', T['trp_player_knight']); vm.s('pop_item', 77); vm.cost = {77: (3000, 6)}
     tx = load(); check(any('비용 3000 디나르' in t and '6일' in t for t in tx), f'주문 패널 {tx}')
@@ -272,9 +355,11 @@ def main():
     tmp = tempfile.mkdtemp(prefix='oso_od_test_')
     try:
         out = os.path.join(tmp, 'out')
-        O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
+        log = O.build(src, out, cfg, O.load_json(O.DEF_LAYOUT))
         vm_tests(out)
         screen_tests(out)
+        names_csv_tests(src, out, log)
+        wardrobe_tests(out)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     TO.zone_sweep(check, 'test_oso_orders')
