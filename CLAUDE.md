@@ -24,7 +24,7 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 | `tools/wbmerge/README.md` | 빌드 체인·생성기를 고칠 때 | 빌드 단계 구성, 생성기와 시험, 정의 파일 형식 |
 | `docs/oso/`, `docs/omcs/`, `docs/dfes/`, `docs/ui/` | 그 모드를 고칠 때 | 모드별 설계·결정·구현 기록(각 폴더의 `README.md`부터, `docs/ui/`는 `00-ui-principles.md`부터) |
 | `docs/pendor-tweaks-design.md`, `docs/uis-design.md`, `docs/qualis-stack-design.md` | 그 모드를 고칠 때 | Pendor Tweaks·전체 아이템 상점·쿠알리스 보석 주머니의 설계와 기록 |
-| `docs/rtc/` | 전장 지휘(RTS 카메라·명령) 작업을 할 때 | 계획 단계의 새 모드(`README.md`). 코드는 아직 없다 |
+| `docs/rtc/` | 전장 지휘(RTS 카메라·명령) 작업을 할 때 | 계획(`README.md`)과 기본 기능 구현 기록(`RTC_02_IMPLEMENTATION.md`). 생성기는 빌드 19단계 `tools/wbmerge/rtc_patch.py` |
 | `docs/pctf-unsupported-features-plan.md` | PCTF 기능을 더할 때 | 미구현 검토안(사용자 결정 필요) |
 | `docs/final/`, `docs/review/` | 검수 이력이 필요할 때 | 2026-12-04~05 최종 검수(`docs/final/README.md`, `COMPLETION.md`), 2026-12 전체 재검수 |
 | `docs/archive/`, `reports/`, `docs/bannerlord/` | 옛 기록·조사 문서가 필요할 때 | 2026-12-03까지의 인계 기록, 조사·설치 정리 문서, 배너로드 이식 원본 보관(작업은 `E:\Toybox's\MB2B Toybox`) |

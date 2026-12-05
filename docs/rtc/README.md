@@ -2,7 +2,9 @@
 
 Dec 05, 2026 · @claude
 
-Bannerlord 모드 RTS Camera와 RTS Camera Command System(v5.5.5)의 기능을 코드·동봉 문서로 확인하고, 이 저장소의 Warband 모듈 `Prophesy of Pendor Complete`에 새 자체 모드 **전장 지휘(RTC, RTS-style Command)**로 넣는 계획이다. 기능 40개를 Warband·WSE2 연산으로 옮길 수 있는지 판정해 가능 20, 실측 뒤 판정 12, 불가·대체·넣지 않음 7, 해당 없음 1로 나눴고, 실측 10건(R0)부터 시작해 6묶음으로 진행한다. **이 문서는 계획이고 코드는 아직 없다.**
+Bannerlord 모드 RTS Camera와 RTS Camera Command System(v5.5.5)의 기능을 코드·동봉 문서로 확인하고, 이 저장소의 Warband 모듈 `Prophesy of Pendor Complete`에 새 자체 모드 **전장 지휘(RTC, RTS-style Command)**로 넣는 계획이다. 기능 40개를 Warband·WSE2 연산으로 옮길 수 있는지 판정해 가능 20, 실측 뒤 판정 12, 불가·대체·넣지 않음 7, 해당 없음 1로 나눴고, 실측 10건(R0)부터 시작해 6묶음으로 진행한다.
+
+> **현재 상태(2026-12-05)**: 사용자가 고른 기본 기능(자유 카메라, 지면 클릭 이동, 대형 고르기, 돌격·정지, 설정 화면)을 빌드 19단계 `tools/wbmerge/rtc_patch.py`로 구현했다. 결정·구현·시험·남은 확인은 [`RTC_02_IMPLEMENTATION.md`](RTC_02_IMPLEMENTATION.md)에 있다. 시간 조절은 넣지 않기로 했다. 자유 카메라 중 플레이어 몸은 살아 있어도 허용한다(멈춰 둠). 높이 조절은 휠과 R/F로 정했다. 5-4절의 1번(빙의)은 정하지 않았다. 아래 R0 실측은 따로 하지 않고 구현 빌드의 게임 확인으로 대신한다. 아래 3~5절은 처음 계획 그대로 둔다.
 
 ## 1. 기준 정보
 

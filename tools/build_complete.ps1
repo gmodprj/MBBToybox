@@ -3,7 +3,7 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
-사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes]
+사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes] [-NoRtc]
 -NoOverlay와 -NoTweaks는 지금 지원하지 않는다: 주면 빌드를 시작하기 전에 오류로 끝난다(14단계 고정 수정의 기준선이 두 단계가 든 빌드다).
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
 9단계에서 PCTF 생성기(tools\pctf\core_patch.py)를 적용한다. -NoPctf는 9단계를 건너뛴다(PCTF 미적용 원본이 필요할 때).
@@ -16,11 +16,12 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 16단계에서 기사단 요새 통합 운영(OSO, tools\wbmerge\oso_patch.py, docs\oso\)을 붙인다. -NoOso는 16단계를 건너뛴다.
 17단계에서 기사단 군사 지휘(OMCS, tools\wbmerge\omcs_patch.py, docs\omcs\)를 붙인다. -NoOmcs는 17단계를 건너뛴다.
 18단계에서 중립 세력 국가화(DFES, tools\wbmerge\dfes_patch.py, docs\dfes\)를 붙인다. -NoDfes는 18단계를 건너뛴다.
+19단계에서 전장 지휘(RTC, tools\wbmerge\rtc_patch.py, docs\rtc\)를 붙인다. -NoRtc는 19단계를 건너뛴다.
   (FIX-4 표식 변수 pf_var_layout_v2는 14단계 시점의 변수 목록 끝(1774번으로 고정)이어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다.
-   15~18단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
+   15~19단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
-param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes)
+param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes, [switch]$NoRtc)
 $ErrorActionPreference = 'Stop'
 # 14단계(latefix.py)의 기준선은 오버레이와 Pendor Tweaks가 든 빌드다. 두 단계를 빼면 14단계에서 뜻 모를 중단이 나므로 아무것도 만들기 전에 멈춘다(수정 지시서 5 BLD-C02)
 if ($NoOverlay -or $NoTweaks) { throw '중단: 이 스위치는 14단계(후기 고정 수정)의 기준선 때문에 지원하지 않는다 (-NoOverlay, -NoTweaks)' }
@@ -272,6 +273,13 @@ if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes) {
   Step '18. 중립 세력 국가화 (tools\wbmerge\dfes_patch.py)'
   Invoke-TxtPatch 'DFES' "$toolDir\dfes_patch.py" 'dfes_build'
   foreach ($f in 'Resource\ic_dfes.brf', 'Textures\ic_dfes.dds') { Copy-Item (Join-Path $buildRoot "dfes_build\$f") (Join-Path $Dst $f) -Force }
+}
+if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc) {
+  Step '19. 전장 지휘(RTC): 건너뜀'
+} else {
+  # 변수 base 2800(세이브 호환). 전투 템플릿 9곳 끝에 트리거, 모드 옵션에 버튼. 켜기·끄기는 세이브 밖 rtcconfig.json
+  Step '19. 전장 지휘 (tools\wbmerge\rtc_patch.py)'
+  Invoke-TxtPatch '전장 지휘' "$toolDir\rtc_patch.py" 'rtc_build'
 }
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
