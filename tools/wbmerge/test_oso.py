@@ -1,6 +1,6 @@
 """OSO 생성기(oso_patch.py) 시험 — P1 기반(docs/oso/OSO_PLAN.md P1, OSO_13_IMPLEMENTATION_LOG.md).
 
-실행: py -I -X utf8 tools/wbmerge/test_oso.py [입력 모듈(기본 build\\fin6a\\base15 = 15단계 뒤)]
+실행: py -I -X utf8 tools/wbmerge/test_oso.py [입력 모듈(기본 build\\fin7\\base15 = 15단계 뒤)]
 
 1. 항등: 바뀌는 txt(menus·presentations·quick_strings·scripts·troops·variables) 외에는 바이트 동일.
    원본의 모든 연산 블록이 출력에 그대로 있고, 달라진 블록은 정해진 훅(요새 메뉴 머리, game_start·wse_savegame_loaded 끝,
@@ -32,7 +32,7 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin6a', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
+SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
 CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt'}
 REV = {v: k for k, v in OPC.items()}
 # 원본 get_knighthood_order_info 표(2026-11-28 설치본 해석, OSO_00 3-3절). 생성기 출력과 따로 적어 두고 비교한다
