@@ -3318,6 +3318,14 @@ def layout_tests(report=False):
         assert vm.slot(C.XK + C.XK_APPLY) == named(bx, 'x_apply')[0] and vm.slot(C.XK + C.XK_CANCEL) == named(bx, 'x_cancel')[0]
         assert [named(bx, n)[1] for n in ('x_default',)] == [(72.0, 228.0, 24, 62)], '기본 장비로는 그대로'
         apart([b for _, k, _, b in bx if k in ('button', 'icon') and b[3] <= 85])
+        # 수정 지시서 8 DSN-67: 적용·취소의 아이콘은 앞 버튼보다 자기 버튼에 뚜렷이 가깝다(앞 버튼의 오른쪽 끝과 아이콘 왼쪽 끝의 틈 >= 2.5 x 아이콘 오른쪽 끝과 자기 버튼 왼쪽 끝의 틈).
+        # 하단 바의 버튼·아이콘이 겹치지 않는 것과 x_default의 상자는 위 두 줄이 본다
+        for nm in ('x_apply', 'x_cancel'):
+            icb, btn = icon_left_of(vm, bx, ic, nm)[1], named(bx, nm)[1]
+            prev = [b[1] for b, _ in low if b[1] <= icb[0]]
+            assert prev, ('DSN-67 아이콘 앞 버튼 없음', nm, icb)
+            before, own = icb[0] - max(prev), btn[0] - icb[1]
+            assert before >= 2.5 * own, ('DSN-67 하단 바 아이콘의 틈(앞 버튼과, 자기 버튼과)', nm, round(before, 1), round(own, 1))
 
     checks = [('DSN-41 공통 용어', t_terms), ('DSN-40 용어', t_words), ('DSN-40 검색 줄', t_search_rows), ('DSN-40 길어진 버튼', t_long_buttons),
               ('DSN-23 장비 편집 구역', t_equip_zone), ('DSN-23 장비 편집 틀·하단 줄', t_equip_frame), ('DSN-23 쪽당 20', t_equip_page),

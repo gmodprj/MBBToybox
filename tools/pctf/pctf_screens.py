@@ -2207,7 +2207,7 @@ def build_equip_editor(o, c, eq_id, workshop_id):
             op('str_store_troop_name', 1, L(1)), *text('x_title', 500, 692, sz=1150),
             *k.icon('reset', 44, 27, 32), *button('x_default', XK_DEFAULT, *EQ_BTN['x_default'], DANGER),
             *k.icon('cancel', 798, 27, 32), *button('x_cancel', XK_CANCEL, *EQ_BTN['x_cancel']),      # 적용 | 취소(맨 오른쪽) 순서(DSN-57). 만드는 순서는 그대로
-            *k.icon('save', 636, 27, 32), *button('x_apply', XK_APPLY, *EQ_BTN['x_apply']),
+            *k.icon('save', 628, 27, 32), *button('x_apply', XK_APPLY, *EQ_BTN['x_apply']),      # 수정 지시서 8 DSN-67: 저장 아이콘 x 636 -> 628(적용 버튼과 함께 8 왼쪽)
             op('troop_get_slot', L(2), D, X_SLOT)]
     for ek, (x, y) in enumerate(SLOT_POS):
         load += [op('create_image_button_overlay', L(19), cell, cell), *size(L(19), EQ_SLOT_SIZE), *place(L(19), x, y),
