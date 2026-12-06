@@ -13,7 +13,7 @@ Bannerlord 모드 RTS Camera와 RTS Camera Command System(v5.5.5)의 기능을 �
 | 대상 | Warband 1.174 (Steam) + WSE2 x64 + PoP 3.9.5 Complete, 기준 빌드 `build\fin8`(2026-12-05), 기준일 2026-12-05 |
 | 참고 모드 | RTS Camera v5.5.5, RTS Camera Command System v5.5.5 (Bannerlord v1.5.7용, 2026-11-23). MIT, Copyright (c) 2020 Li Zhenhuan. 설치본 `E:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord\Modules\RTSCamera*` |
 | 참고 소스 | [lzh-mb-mod/RTSCamera](https://github.com/lzh-mb-mod/RTSCamera) 태그 `release-v5.5.5-for-bannerlord-v1.5.7`(커밋 `bb795fb`), 공용 틀 [lzh-mb-mod/MissionLibrary](https://github.com/lzh-mb-mod/MissionLibrary)(MIT). 기준일 별 30개, 릴리스 ZIP 다운로드 186회 |
-| 넥서스 | 두 모드가 한 페이지 [mods/355](https://www.nexusmods.com/mountandblade2bannerlord/mods/355)에 파일 두 개로 있다. **페이지는 열지 못했다**(자동 조회가 HTTP 403). 다운로드 수·추천·갱신일은 미확인 |
+| 넥서스 | 두 모드가 한 페이지 [mods/355](https://www.nexusmods.com/mountandblade2bannerlord/mods/355)(제목 `RTS Camera (War Sails Compatible)`)에 한 압축으로 있다. 2026-12-06 기준 추천 1.1만, 고유 다운로드 32.9만, 전체 다운로드 92.3만, 조회 220.3만, 최신 v5.5.5(2026-11-23, Bannerlord v1.5.7용), 첫 등록 2020-04-09. 처음엔 자동 조회가 HTTP 403이라 못 열었고 2026-12-06 웨일의 Claude 확장으로 읽었다(2-2절) |
 | 코드 사용 | 엔진이 달라(C#/Harmony ↔ Warband 모듈 txt) 코드를 옮기지 않는다. 기능과 동작 규칙만 참고해 이 저장소의 Python 생성기로 새로 쓴다. 라이선스가 MIT라 동작을 참고하는 데 제한은 없다 |
 | 범위 | 싱글 플레이 전용(`CLAUDE.md` 3-1). 멀티플레이 템플릿에는 넣지 않는다 |
 
@@ -43,6 +43,50 @@ Bannerlord 모드 RTS Camera와 RTS Camera Command System(v5.5.5)의 기능을 �
 | 원판이 고친 문제 | 플레이어 캐릭터가 혼자 돌격하던 문제(e3.6.0에서 고침), F·G 키 입력 충돌 | 키 충돌은 게임 키로 피함 |
 
 Warband용으로는 WSE2 모드 TrueRTS(F10)가 있으나 몸 처리 방식은 확인하지 못했다.
+
+### 2-2. 넥서스 페이지 확인과 보강 후보 (2026-12-06)
+
+넥서스 mods/355의 설명·파일·버그 탭을 사용자의 웨일(로그인 상태, Claude 확장)로 읽고, 지금 구현(설치본 `fin26`, `RTC_02_IMPLEMENTATION.md`)과 견줬다. 설명 탭은 소스에서 본 기능 목록과 대체로 같고, 아래 조작 세부는 페이지에서 새로 확인했다. 버그 탭(25쪽)은 Bannerlord 새 판에서의 충돌과 소리·슬로모션 문의가 대부분이라 이식에 쓸 내용이 없다. 파일 탭은 Bannerlord 판(1.2.12·1.3·1.4·1.5)별 압축과 옛 판 이력뿐이다.
+
+페이지에서 새로 확인한 조작(원판, 요약):
+
+- 카메라: Space·Z로 높이, Ctrl+↑/↓로 이동 속도 조절, Ctrl+가운데 클릭으로 속도 초기화, Ctrl+가운데 끌기로 카메라를 끌어 옮김. 명령을 내릴 때 카메라를 들어 올림(끌 수 있음). 옵션 `Switch Camera on Ordering`을 켜면 명령은 늘 자유 카메라에서.
+- 따라가기: 명령 UI가 열린 자유 카메라에서 E는 고른 대형에 카메라 붙이기. `;` 뒤 병사를 누르고 E면 그 병사 따라가기, 따라가는 중 왼쪽·오른쪽 버튼으로 다음·이전 병사. 메뉴의 `Watch Another Hero`로 영웅 고르기.
+- 명령: 가운데 클릭으로 아군 병사를 누르면 그 대형 고르기, 적 병사를 누르면 고른 대형이 그 적 대형에 돌격. Alt를 누르고 고르면 이동 명령을 유지한 채 대상만 정함(궁병이 자리를 지키며 그 대형을 쏨). 적 대형이 없어진 뒤 머물기·돌격은 옵션. 적 대형 표식 위에서 `적 바라보기`면 그 대형만 바라봄.
+- 표시(자유 카메라에서 명령 UI를 열었을 때): 고른 아군 초록, 고른 대형이 공격 중인 적 대형 빨강, 적이 노리는 아군 대형 짙은 파랑. 명령 위치 표식을 크게, 병종 카드 아래에 이동 명령 표시. 대기열의 이동 목표는 깃발, 경로는 화살표.
+- 일제 사격: H 자동(대부분 준비되면 쏨), J 수동(조준하고 기다림), K 발사.
+- 사망 뒤: `When To Control Ally After Death`를 `Always`로 두면 쓰러지는 즉시 아군 조종(같은 대형 먼저, 영웅·내 부대만 옵션). 지도에서 부상 상태로 만나면 `Command the battle`로 조종 없이 지휘만.
+
+지금 구현과 견준 보강 후보. '방법'의 연산은 `header_operations.py`(WSE2 포함)에서 있는 것만 확인했고 게임에서는 아직 보지 않았다.
+
+| 순위 | 후보 | 지금 | 방법(추정) | 크기 |
+| --- | --- | --- | --- | --- |
+| 1 | 가운데 클릭으로 아군 대형 고르기 | 숫자 키로만 | `mouse_get_world_projection` 광선으로 WSE2 `cast_ray_agents`(3620) → `agent_get_division` → `team_set_order_listener`. 지금의 `rtc_ground`와 같은 광선을 쓴다 | 작음 |
+| 2 | 대형 표식(번호·이름)과 명령 위치 표식 | 원본 명령 지도(Backspace)에서만 위치를 봄 | 대형별 평균 위치와 `team_get_order_position`을 `position_get_screen_projection`(750)으로 화면 좌표로 바꿔 입력 화면 `prsnt_rtc_cam`에 글자·작은 메시로 그림. 고른 대형은 다른 색(원판의 초록·빨강 강조 대체. 병사 외곽선 연산은 없다) | 중간 |
+| 3 | 일제 사격(수동·발사, 자동은 근사) | 없음 | 원본 명령 `mordr_hold_fire`(12)·`mordr_fire_at_will`(13)을 고른 대형에. 수동은 사격 중지 → 발사 키에 잠깐 자유 사격 → 다시 중지. 자동은 일정 간격 반복으로 근사(원판의 '대부분 준비되면'은 조준 상태를 읽을 연산이 없어 미확인) | 작음~중간 |
+| 4 | 카메라 이동 속도 조절·초기화, 가운데 끌기 이동 | 속도 고정(Shift 세 배) | 배율 변수 하나와 게임 키 두 개(조작 설정 칸은 `CUSTOM_MAX` 20 가운데 12를 씀). 끌기는 지금 오른쪽 끌기 회전과 같은 마우스 차이 계산 | 작음 |
+| 5 | 고른 대형에 카메라 붙이기, 병사 따라가기 | 없음(계획 4-1·4-2에 '가능', 미룸) | 매 프레임 대형 평균 위치를 카메라 목표로 보간. 병사는 `cast_ray_agents`로 고른 뒤 그 뒤쪽 위에 카메라 | 중간 |
+| 6 | 적 병사 가운데 클릭 → 그 적 대형 집중 공격 | 돌격(V)은 가장 가까운 적 | 고른 대형 병사에 `agent_set_scripted_destination`을 적 대형 평균 위치로 몇 초마다 갱신, 붙으면 풀기(계획 4-4). Alt 변형(이동 유지, 궁병만 그 대형을 쏨)은 사격 대상을 정하는 연산이 없어 불가로 본다 | 큼 |
+| 7 | 명령 대기열(Shift)과 깃발 | 없음(미룸) | 계획 4-4대로. 깃발은 2번의 화면 표식으로 대신하면 장면 소품이 필요 없다(fin27에 고수 명령 자리 표식이 있다) | 큼 |
+| 8 | 부상 상태로 지휘(전투 직전 메뉴) | 없음(미룸) | 계획 4-2대로 | 중간 |
+| 9 | 정찰·전술로 카메라 거리 제한, 경험치 | 없음 | 계획 4-1·4-5대로. 원판도 기본 꺼짐 옵션 | 작음 |
+| 추가 | 전투 전 배치 단계(병력 자리 잡기 → `전투 시작`) | 없음. 전투가 열리면 바로 움직인다 | 아래 '배치 단계'. **2026-12-06 구현(fin29·fin30)** | 중간~큼 |
+
+배치 단계(2026-12-06 사용자 질문으로 확인):
+
+- 원판: 전투에 들어가면 병력을 배치한 채 멈춰 두고, 명령을 내리면 대형이 그 자리로 순간 이동하며, `Ready`(전투 시작)를 누르면 전투가 시작되는 배치 단계는 **Bannerlord 본편 기능**이다(`DeploymentMissionController`, 대형·지휘관을 정하는 `Order of Battle` 화면). RTS Camera는 그 위에 배치 중 자동 자유 카메라, 배치 경계 안 카메라 제한, 배치 때 플레이어를 넣을 대형 옵션(`Auto Set Player Formation`), 배치 중 병사 강조·몸 순간 이동을 더한다(소스 `docs/Mission initialization, Deployment and player formation.md`, 설치본 `CHANGELOG.html`). 그래서 1차 비교(소스 기능 목록)에 따로 오르지 않았다.
+- Warband 원본에는 배치 단계가 없다. 통합 모듈에는 Immersive Pendor 0.45b의 `전투 계획`이 들어 있다. `menu_ip_prebattle`("어떻게 진을 칠까": 그냥 돌격 / 준비한 진형 I~III)과 `menu_ip_deploy`(보병·궁병·기병·동료를 플레이어 앞·오른쪽·뒤·왼쪽 12~13 m에 두는 계획, 계획 수는 전술 스킬 2·5·10에 1·2·3개), 전투 시작 때 그 자리로 병사를 `agent_set_position`으로 옮기고 정지시키는 `ip_deploy_apply`, 명령을 바꾸면 풀어 주는 `ip_deploy_release`가 있다. Immersive 조립본(`build\I`)에서도 통합본에서도 **이 메뉴로 가는 연결이 없어** 게임에 나오지 않는다. (정정 2026-12-06: 처음에는 두 스크립트를 부르는 곳도 없다고 적었으나 틀렸다. `mst_lead_charge`의 원본 트리거가 슬롯 202가 1 이상이면 0.5초마다 6번·병사 생성 때 `ip_deploy_apply`를, 명령을 내리면 `ip_deploy_release`를 부른다. 처음 찾을 때 스크립트 번호를 잘못 맞춰 놓쳤다. 메뉴만 이으면 계획이 움직인다.)
+- 구현(2026-12-06, 사용자 결정 '둘 다·전투 전에 묻기·적도 붙잡기'): 들판 전투를 열 때 Immersive 전투 직전 메뉴를 띄우고, 거기에 배치 선택지(그냥 배치, 계획 I~III로 세운 뒤 배치)와 계획 고치기를 더했다. 배치 중에는 모든 병사를 공격하지 않는 지정 목적지로 붙잡고(0.25초마다 다시), 네 팀 사격 중지·피해 0, 대형을 골라 지면을 클릭하면 그 자리에 줄 세워 옮긴다. 배치 거리는 설정 화면에서 고른다(10~1000 m, 기본 50 m). `전투 시작 (Enter)`로 풀고 사격을 되돌린다. 자세한 것은 `RTC_02_IMPLEMENTATION.md` 3-5절.
+- 처음 세운 방법(추정, 구현 전 기록): 전투가 열리면(`ti_after_mission_start`) 전장 지휘 배치 상태로 들어가 자유 카메라를 켜고, 양쪽 병사를 `agent_set_scripted_destination`(제자리, 다시 생각하지 않음)·`agent_set_speed_limit`으로 붙잡는다. 대형을 고르고 지면을 클릭하면 그 대형을 `agent_set_position`으로 그 자리에 옮긴다(Immersive `ip_deploy_apply`처럼 줄 세우기, 말 포함). 클릭 범위는 플레이어 시작 자리 둘레로 제한한다. 화면의 `전투 시작` 버튼(또는 키)을 누르면 붙잡은 것을 풀고 고수 명령을 남긴다. 시간을 멈추지는 않는다(시간 조절은 넣지 않는다는 결정). 정할 것: 배치 단계를 늘 켤지 물어볼지, 넣을 전투(들판만, 공성 제외 등), 배치 범위, 적을 숨길지, Immersive의 상대 위치 계획(I~III)을 함께 살릴지.
+
+1~4위는 2026-12-06 사용자 결정으로 넣었다(fin27, `RTC_02_IMPLEMENTATION.md` 3-3절, 게임 확인 4-1절). 위 표의 '방법(추정)'과 달라진 점:
+
+- 1위: `cast_ray_agents`는 광선 방향 규약을 확인하지 못해 쓰지 않고, 아군 병사 가슴을 화면 좌표로 바꿔 마우스와 가장 가까운 것을 고른다. 적 병사를 누르는 동작(6위)은 아직 없다.
+- 2위: 작은 메시 없이 외곽선 글자만 쓴다. 이름표 `번호 이름 인원`, 고수 명령 자리에 `[번호]`. 설정 화면에서 끌 수 있다.
+- 3위: 기본 키는 N(수동)·M(발사)·쉼표(자동). 원판의 H·J·K는 Warband에서 H 방패 버리기, J·K가 PoP 대형 단축키라 피했다. 자동은 2.5초 사격·4초 중지 되풀이로 근사.
+- 4위: ↑·↓로 ×5/4·×4/5(25~400%), Home으로 처음 속도. 원판의 Ctrl+가운데 클릭 초기화 대신 Ctrl+가운데 클릭은 대형 더하기(숫자 키와 같게), 가운데 끌기는 Ctrl 없이.
+
+넣지 않거나 할 수 없는 것: 시간 조절·슬로모션(사용자 결정으로 넣지 않음), 사망 뒤 아군 조종·빙의(싱글 조종 연산 없음, `RTC_02` 4-1절 `probe_pca`), 명령 줄 때 카메라 들어 올리기(Warband의 명령은 2D 명령 지도라 해당 없음), 원·사각 대형 보정과 대형 폭 고정 끌기(엔진 대형 배치 연산 없음, PoP motomataru 대형이 대신), 함선(War Sails) 기능, 공성 무기 사용 중지.
 
 ## 3. Warband에서 쓸 수 있는 것 (연산 확인)
 
@@ -179,7 +223,7 @@ Warband용으로는 WSE2 모드 TrueRTS(F10)가 있으나 몸 처리 방식은 �
 
 - RTS Camera 소스: https://github.com/lzh-mb-mod/RTSCamera (태그 `release-v5.5.5-for-bannerlord-v1.5.7`, `source/RTSCamera/src/`, `source/RTSCamera.CommandSystem/src/`)
 - MissionLibrary: https://github.com/lzh-mb-mod/MissionLibrary
-- 넥서스(열지 못함): https://www.nexusmods.com/mountandblade2bannerlord/mods/355
+- 넥서스(2026-12-06 웨일로 확인, 설명·파일·버그 탭): https://www.nexusmods.com/mountandblade2bannerlord/mods/355
 - 설치본 문서: `E:\SteamLibrary\steamapps\common\Mount & Blade II Bannerlord\Modules\RTSCamera\README.html`, `CHANGELOG.html`, `ModuleData\Languages\std_RTSCamera.xml`, `RTSCamera.CommandSystem\ModuleData\Languages\std_RTSCamera.CommandSystem.xml`
 - Warband 연산: `tools/wbmerge/third_party/wreck/header_operations.py`, `E:\SteamLibrary\steamapps\common\MountBlade Warband\WSE2 SDK\header_operations_addon.py`, `luaGuide.html`
 - pandol 병사 조종 보류 기록: `reports/Mount & Blade Warband PoP pandol 미이식 기능 정리 (가능·불가 판정·적용 계획).md`, `tools/wbmerge/features.json`의 `perform_soldier`
