@@ -21,7 +21,7 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 | `games/<game-slug>.md` | 1단계(있을 때) | 해당 게임의 빌드, 모드 방식, 경로, 알려진 문제 |
 | `HANDOFF.md` | 이 저장소의 모듈·생성기를 다룰 때 | 현재 상태, 다시 만들기와 설치, 시험, 세이브·백업·복구, 결정 기록, 남은 일, 주의, 문서 지도 |
 | `docs/TROUBLESHOOTING.md` | 문제가 생겼을 때, 문제를 풀고 난 뒤 | 겪은 문제의 증상·원인·조치 찾아보기(빌드·설치·시험·세이브·엔진·화면·모드별·작업 환경)와 풀리지 않은 것. 근거는 각 기록 문서 |
-| `docs/FEATURES.md` | 자체 모드의 기능을 다룰 때 | 자체 모드 9개의 기능 정의, 알려진 제한, 확인 상태 |
+| `docs/FEATURES.md` | 자체 모드의 기능을 다룰 때 | 자체 모드 10개의 기능 정의, 알려진 제한, 확인 상태 |
 | `tools/wbmerge/README.md` | 빌드 체인·생성기를 고칠 때 | 빌드 단계 구성, 생성기와 시험, 정의 파일 형식 |
 | `docs/oso/`, `docs/omcs/`, `docs/dfes/`, `docs/ui/` | 그 모드를 고칠 때 | 모드별 설계·결정·구현 기록(각 폴더의 `README.md`부터, `docs/ui/`는 `00-ui-principles.md`부터) |
 | `docs/pendor-tweaks-design.md`, `docs/uis-design.md`, `docs/qualis-stack-design.md` | 그 모드를 고칠 때 | Pendor Tweaks·전체 아이템 상점·쿠알리스 보석 주머니의 설계와 기록 |
@@ -157,6 +157,7 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 
 ## 9. git 브랜치
 
-- `main`과 `develop`에 직접 커밋하지 않는다. `develop`에서 `feat/*`·`fix/*`·`docs/*`·`chore/*` 브랜치를 만들어 작업하고, 시험이 통과하면 `develop`에 `--no-ff`로 병합한다.
-- `main`은 릴리스 때 `develop`에서만 병합한다.
-- 이 저장소는 원격이 없어 푸시·PR 없이 로컬 병합까지만 한다.
+- `main`과 `develop`에 직접 커밋·푸시하지 않는다. `develop`에서 `feat/*`·`fix/*`·`docs/*`·`chore/*` 브랜치를 만들어 작업하고, 시험이 통과하면 `develop`으로 PR을 올려 병합한다(merge commit).
+- `main`은 릴리스 때 `develop` → `main` PR로만 병합한다.
+- 원격은 GitHub `gmodprj/MBBToybox`(공개)다(2026-12-06부터). 커밋 작성자 이메일은 GitHub noreply 주소를 쓴다(개인 이메일을 공개 기록에 남기지 않음).
+- 공개 저장소이므로 모드 제작자의 파일(모듈 txt·번역·오버레이·텍스처)과 개인 정보·비밀값을 커밋하지 않는다(3-2).
