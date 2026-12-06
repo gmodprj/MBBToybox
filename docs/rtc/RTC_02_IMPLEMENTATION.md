@@ -114,7 +114,7 @@ Dec 05, 2026 · @claude
 | 파일 | 더한 것 |
 | --- | --- |
 | `variables.txt` | 212개(base 2800까지 채움 칸 `rtc_gap_*` 84 + `rtc_*` 128, 새 변수는 목록 끝에만. fin27에서 89개, fin29에서 9개, fin30에서 2개(`rtc_dr`, `rtc_ui_dr`) 더함) |
-| `scripts.txt` | 17개: `rtc_cfg_load`, `rtc_cfg_save`, `rtc_cam_apply`, `rtc_cam_off`, `rtc_ground`, `rtc_sel_sync`, `rtc_move`, `rtc_hint_update`, `rtc_body_hide`, `rtc_body_keep`, `rtc_body_back`, `rtc_key_names`, fin27의 `rtc_pick`, `rtc_marks`, `rtc_mark_at`, `rtc_volley_keys`, `rtc_volley_tick`, fin29의 `rtc_dep_enter`, `rtc_dep_place`, `rtc_dep_end`, `rtc_dep_hold`(모두 21개). 대역이 있으면 원본 `count_mission_casualties_from_agents`의 둘째 에이전트 순회 첫머리에 대역 병종 건너뛰기 2줄, 처치 수 스크립트 `print_kill_count_to_s0`·`pf_print_kill_count_to_s0_new`에 대역 처치 모으기·건너뛰기·플레이어 몫에 더하기(5-1절) |
+| `scripts.txt` | 21개: `rtc_cfg_load`, `rtc_cfg_save`, `rtc_cam_apply`, `rtc_cam_off`, `rtc_ground`, `rtc_sel_sync`, `rtc_move`, `rtc_hint_update`, `rtc_body_hide`, `rtc_body_keep`, `rtc_body_back`, `rtc_key_names`, fin27의 `rtc_pick`, `rtc_marks`, `rtc_mark_at`, `rtc_volley_keys`, `rtc_volley_tick`, fin29의 `rtc_dep_enter`, `rtc_dep_place`, `rtc_dep_end`, `rtc_dep_hold`(모두 21개). 대역이 있으면 원본 `count_mission_casualties_from_agents`의 둘째 에이전트 순회 첫머리에 대역 병종 건너뛰기 2줄, 처치 수 스크립트 `print_kill_count_to_s0`·`pf_print_kill_count_to_s0_new`에 대역 처치 모으기·건너뛰기·플레이어 몫에 더하기(5-1절) |
 | `troops.txt` | 대역이 있으면 목록 끝에 `trp_rtc_decoy` 1개 |
 | `presentations.txt` | 화면 2개 `prsnt_rtc_cam`·`prsnt_rtc_settings`, `prsnt_mod_options` 불러오기 끝에 버튼, 이벤트 앞에 분기 |
 | `quick_strings.txt` | 54개(fin30 기준 `qstr_rtc_*`) |
@@ -196,7 +196,7 @@ Dec 05, 2026 · @claude
 | fin29 | 배치 중 공격 막기(원본 Immersive 트리거 멈춤, 다시 붙잡기, 사격 중지, 피해 0) | (fin28 위에 덮음, 되돌릴 곳은 같은 `rtc_deploy_2026-12-06`) |
 | **fin30** | 배치 거리 설정 | `rtc_deprange_2026-12-06`(fin29 때 5개: `mission_templates`·`presentations`·`quick_strings`·`scripts`·`variables`.txt) |
 
-시험판 빌드(`probe_*`)의 생성 스크립트는 저장소에 넣지 않았다. 사거리 시험판 `fin29_r200`·`fin29_r1000`은 배치 거리 상수만 바꿔 체인을 돌린 것이다(`presentations.txt`·`quick_strings.txt`만 다름).
+시험판 빌드(`probe_*`)의 생성 스크립트는 저장소에 넣지 않았다. 사거리 시험판 `fin29_r200`·`fin29_r1000`은 배치 거리 상수만 바꿔 체인을 돌린 것이다(`presentations.txt`·`quick_strings.txt`만 다름). 두 시험판과 `fin28_full`은 2026-12-06 사용자 확인 뒤 지웠다.
 
 ## 5. 대역 병사 실험 (2026-12-05)
 
