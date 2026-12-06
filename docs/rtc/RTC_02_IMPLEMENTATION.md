@@ -196,7 +196,7 @@ Dec 05, 2026 · @claude
 | fin29 | 배치 중 공격 막기(원본 Immersive 트리거 멈춤, 다시 붙잡기, 사격 중지, 피해 0) | (fin28 위에 덮음, 되돌릴 곳은 같은 `rtc_deploy_2026-12-06`) |
 | **fin30** | 배치 거리 설정 | `rtc_deprange_2026-12-06`(fin29 때 5개: `mission_templates`·`presentations`·`quick_strings`·`scripts`·`variables`.txt) |
 
-시험판 빌드(`probe_*`)의 생성 스크립트는 저장소에 넣지 않았다. 사거리 시험판 `fin29_r200`·`fin29_r1000`은 배치 거리 상수만 바꿔 체인을 돌린 것이다(`presentations.txt`·`quick_strings.txt`만 다름).
+시험판 빌드(`probe_*`)의 생성 스크립트는 저장소에 넣지 않았다. 사거리 시험판 `fin29_r200`·`fin29_r1000`은 배치 거리 상수만 바꿔 체인을 돌린 것이다(`presentations.txt`·`quick_strings.txt`만 다름). 두 시험판과 `fin28_full`은 2026-12-06 사용자 확인 뒤 지웠다.
 
 ## 5. 대역 병사 실험 (2026-12-05)
 
