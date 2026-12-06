@@ -101,6 +101,9 @@ def run_ops(ops, V, var_names):
             V[name_of(args[0])] = val(args[1])
         elif n == 'val_clamp':
             k = name_of(args[0]); V[k] = max(val(args[1]), min(V[k], val(args[2]) - 1))
+        elif n in ('store_div', 'store_mul', 'store_sub'):      # 2026-12-07 식량 소모 훅
+            a, b = val(args[1]), val(args[2])
+            V[name_of(args[0])] = int(a / b) if n == 'store_div' else a * b if n == 'store_mul' else a - b
         else:
             raise AssertionError(f'해석기 밖 연산 {n}')
 
@@ -464,6 +467,15 @@ def audit5(cat, keys, tmp, No, So, blocks):
     check(len(rec) == 1 and rec[0][0] == 'xp' and 0 < rec[0][2] <= LIM, f'PTW-C07: 플레이어 경험치 40000%에 100000: {rec}')
     V = fresh(ptw_hero_xp_pct=200, ptw_troop_xp_pct=50); T = {5: troop(True), 7: troop(False)}; tick(V, [5, 7], T); T[5]['xp'] += 100; T[7]['sxp'] += 100
     check(tick(V, [5, 7], T) == [('xp', 5, 100), ('sxp', 7, -50)], 'PTW-C07: 보통 값의 경험치 보정이 달라짐')
+    # 2026-12-07 출처 배율: 전투 표식이 없으면 전투 외 %, 있으면 전투 %를 대상별 배율에 곱하고 표식을 지운다
+    if 'ptw_battle_flag' in No['var']:
+        V = fresh(ptw_hero_xp_pct=200, ptw_train_xp_pct=50, ptw_battle_xp_pct=300); T = {5: troop(True), 7: troop(False)}; tick(V, [5, 7], T)
+        T[5]['xp'] += 100; T[7]['sxp'] += 100
+        check(tick(V, [5, 7], T) == [('sxp', 7, -50)], '출처 배율: 전투 외 50% x 동료 200% = 100%, 병사 50%')
+        V['ptw_battle_flag'] = 1; T[5]['xp'] += 100; T[7]['sxp'] += 100
+        r_ = tick(V, [5, 7], T); check(r_ == [('xp', 5, 500), ('sxp', 7, 200)] and V['ptw_battle_flag'] == 0, f'출처 배율: 전투 300%: {r_}, 표식 {V["ptw_battle_flag"]}')
+        V = fresh(ptw_train_xp_pct=1, ptw_battle_xp_pct=1, ptw_player_xp_pct=50); T = {0: troop(True)}; tick(V, [0], T); T[0]['xp'] += 1000
+        r_ = tick(V, [0], T); check(r_ == [('xp', 0, -990)], f'출처 배율: 1% x 50%는 1%로: {r_}')
 
     # ---- PTW-C10: 레벨당 포인트의 음수 가감에서 빼지 못한 몫을 빚으로 적고 나중에 받은 포인트에서 뺀다
     for name, key in (('attr', 'attr_points_add'), ('skill', 'skill_points_add'), ('wp', 'weapon_points_add')):
@@ -854,14 +866,23 @@ def main():
             pt.build(o1, os.path.join(tmp, 'twice'), keys, cat, lay); check(False, '이미 적용된 입력을 막지 않음')
         except pi.PortError:
             pass
+        for half in pt.SRC_KEYS:      # 2026-12-07 출처 배율: 둘 중 하나만 고르면 멈춘다
+            try:
+                pt.build(SRC, os.path.join(tmp, 'half_' + half), [k for k in keys if k != half], cat, lay); check(False, f'출처 배율 {half}만 빼도 막지 않음')
+            except pi.PortError as e:
+                check('출처 배율' in str(e), f'출처 배율 {half}만 뺌: 다른 이유로 막힘 {e}')
 
         # 3b. 채움 칸 변수(pad_vars): 실제 배치 파일로. 기존 변수 번호가 하나도 바뀌지 않는다
         print('3b. 채움 칸 변수')
         real = pt.load_layout(pt.DEF_LAYOUT); old_keys = [k for k in keys if f'ptw_{k}' in real['vars']]; new_keys = [k for k in keys if k not in old_keys]
         old_lay = dict(base=real['base'], vars=real['vars'])
-        d0, d1 = os.path.join(tmp, 'p0'), os.path.join(tmp, 'p1'); pt.build(SRC, d0, old_keys, cat, old_lay); log1 = pt.build(SRC, d1, keys, cat, old_lay); V0, V1 = pi.names_of(d0)['var'], pi.names_of(d1)['var']
+        # 채움 칸은 두 번 늘었다: 2026-11-29(건설 시간 4설정 + 설정 밖 변수 6 = 14칸), 2026-12-07(출처 배율 2·식량 소모 1 + 식량 누적·전투 표식 = 8칸).
+        # 앞 14칸을 이미 저장된 배치로 주고 빌드하면 뒤 8칸이 그 뒤에 붙어야 한다
+        hist = real['pad_vars'][:14]; keys2 = ['battle_xp_pct', 'train_xp_pct', 'food_use_pct']
+        d0, d1 = os.path.join(tmp, 'p0'), os.path.join(tmp, 'p1'); pt.build(SRC, d0, old_keys, cat, old_lay); log1 = pt.build(SRC, d1, keys, cat, dict(old_lay, pad_vars=hist)); V0, V1 = pi.names_of(d0)['var'], pi.names_of(d1)['var']
         pv = log1['layout'].get('pad_vars', []); extra = ['ptw_lim', 'ptw_acc_prof_pct', 'ptw_acc_honor_pct', 'ptw_acc_relation_pct', 'ptw_acc_prosperity_pct', 'ptw_tick_n']      # 수정 지시서 5: 곱 한계, 나머지 누적, 추적 번호
-        check(pv == [x for k in new_keys for x in (f'ptw_{k}', f'ptw_ui_{k}')] + extra and len(pv) == 14, f'채움 칸 변수 {pv}')
+        check(hist == [x for k in new_keys if k not in keys2 for x in (f'ptw_{k}', f'ptw_ui_{k}')] + extra, f'2026-11-29 채움 칸 {hist}')
+        check(pv == hist + [x for k in keys2 for x in (f'ptw_{k}', f'ptw_ui_{k}')] + ['ptw_acc_food_use_pct', 'ptw_battle_flag'] and len(pv) == 22, f'채움 칸 변수 {pv}')
         check(log1['layout']['vars'] == real['vars'] and len(V0) == len(V1), '배치 vars가 늘어남')
         check([V1.index(x) for x in pv] == [real['base'] - 1 - j for j in range(len(pv))], '채움 칸 자리')
         # 설정 밖 변수(extra)는 옛 설정만 골라도 채움 칸에 들어가므로(d0) 자리 비교에서 뺀다: 그 밖에는 새 설정이 차지한 채움 칸만 달라야 한다
@@ -1002,7 +1023,7 @@ def main():
                     V = {x: 0 for x in No['var']}; V.update({f'ptw_build_time_{k}_pct': 777 for k in ('town', 'castle', 'village')}); V[f'ptw_build_time_{kind}_pct'] = pct; V['l5'] = days; V['l0'] = 10000; V['reg5'] = V['reg6'] = -1
                     sim(m[a_:z_], V, slot0); want = days if pct in (0, 100) else max(1, -(-days * pct // 100))
                     check((V['reg6'], V['reg5']) == (want, 10000), f'건설 {kind} 슬롯 {slot0} {days}일 {pct}%: {V["reg6"]}(기대 {want}), 비용 {V["reg5"]}')
-        k = next(iter(hooked_simple)); q0 = St1[k][1]; e_ = next(i for i, o in enumerate(q0) if ph.sym(o, No, K) == 'val_sub order_stronghold_upgrade_days 1')
+        k = next(k for k in hooked_simple if any(ph.sym(o, No, K) == 'val_sub order_stronghold_upgrade_days 1' for o in St1[k][1])); q0 = St1[k][1]; e_ = next(i for i, o in enumerate(q0) if ph.sym(o, No, K) == 'val_sub order_stronghold_upgrade_days 1')
         depth, end_ = 1, e_
         while depth:
             end_ += 1; n = pi.op_name(q0[end_][0]); depth += (n == 'try_begin') - (n == 'end_try')
@@ -1010,6 +1031,18 @@ def main():
             V = {x: 0 for x in No['var']}; V[days_v] = left; V['ptw_stronghold_rebuild_days'] = conf; c_ = sim(q0[:end_ + 1], V, 0)
             check(V[days_v] == want and ('party_set_slot' in c_) == done, f'재건 남은 {left} 설정 {conf}: {V[days_v]} {c_}')
         V = {x: 0 for x in No['var']}; V[days_v] = 60; V['ptw_stronghold_rebuild_days'] = 1; sim(q0[:end_ + 1], V, 0, quest=5); check(V[days_v] == 60, '추대 전에는 그대로')
+        # 7b. 식량 소모(2026-12-07): 소모 횟수 :l1에 배율을 곱하고 100으로 나눈 나머지를 쌓는다
+        print('7b. 식량 소모')
+        fk = [k for k in hooked_simple if any(ph.sym(o, No, K) == 'call_script consume_food :l12' for o in St1[k][1])]
+        check(len(fk) == 1, f'식량 소모 트리거 {fk}')
+        f1 = St1[fk[0]][1]; fs = [ph.sym(o, No, K) for o in f1]; f0 = [ph.sym(o, No, K) for o in St0[fk[0]][1]]
+        a_ = fs.index('assign :l7 :l1'); s_ = max(i for i in range(a_) if fs[i] == 'try_begin')
+        check(fs[:s_] + fs[a_:] == f0, '식량 소모 트리거: 넣은 블록 밖이 원본과 다름')
+        for pct, per, weeks, want in ((100, 7, 3, 21), (50, 7, 4, 14), (50, 1, 4, 2), (1, 30, 10, 3), (250, 3, 2, 15), (1000, 4, 1, 40), (0, 7, 2, 14)):
+            V = {x: 0 for x in No['var']}; V['ptw_food_use_pct'] = pct; got = 0
+            for _ in range(weeks):
+                V['l1'] = per; run_ops(f1[s_:a_], V, No['var']); got += V['l1']
+            check(got == want, f'식량 소모 {pct}% x 주당 {per} x {weeks}주: {got}(기대 {want})')
         # 8. 최종 검수 결함
         print('8. 최종 검수 결함(PTW-C01~C09)')
         audit(cat, keys, tmp, o1, No, So, Mo, Po)

@@ -124,6 +124,7 @@ SLOT_XP, SLOT_LEVEL, SLOT_PROF0, SLOT_PROF_PTS = 180, 181, 182, 189
 SLOT_SEEN = SLOT_LEVEL
 SLOT_DEBT = dict(attr_points_add=906, skill_points_add=907, weapon_points_add=908)
 TICK_KEYS = ('player_xp_pct', 'hero_xp_pct', 'troop_xp_pct', 'prof_pct', 'attr_points_add', 'skill_points_add', 'weapon_points_add')
+SRC_KEYS = ('battle_xp_pct', 'train_xp_pct')      # 2026-12-07 출처 배율 둘: 둘 다 고르거나 둘 다 뺀다(고르면 시간 추적이 대상별 배율에 곱한다)
 TICK_TRIGGER = 2          # 간격 1시간, 훈련장 위치 한 번 고정하는 트리거(조건이 try 안이라 매시간 끝까지 돈다)
 TICK_EXPECT_OPS = ['try_begin', 'eq training_ground_position_changed 0']
 
@@ -158,15 +159,26 @@ POINTS = (('troop_get_attribute_points', 'troop_set_attribute_points', 'attr_poi
           ('troop_get_proficiency_points', 'troop_set_proficiency_points', 'weapon_points_add'))
 
 
-def tick_ops(prof_acc=None):
-    """ptw_tick의 기호 연산. prof_acc = 숙련도 배율의 나머지 누적 변수 이름(prof_pct의 tick 훅에 carry가 있을 때)."""
+def _mix(v):
+    """대상별 경험치 배율 v에 출처 배율(:l17)을 곱한다(둘 다 0보다 클 때만, 결과는 1 이상). 둘 다 100이면 그대로."""
+    return ['try_begin', f'gt {v} 0', 'gt :l17 0', f'val_mul {v} :l17', f'val_div {v} 100', f'val_max {v} 1', 'end_try']
+
+
+def tick_ops(prof_acc=None, src=False):
+    """ptw_tick의 기호 연산. prof_acc = 숙련도 배율의 나머지 누적 변수 이름(prof_pct의 tick 훅에 carry가 있을 때).
+    src = 출처 배율(SRC_KEYS)을 골랐는가."""
+    mix = _mix if src else (lambda v: [])
     return (
-        ['val_add ptw_tick_n 1',
+        # 2026-12-07 출처 배율(사용자 결정 '전투·훈련 분리'): 지난 추적 뒤 전투가 있었으면(ptw_battle_flag, 전투 끝 사상자 집계·승리 경험치 분배 때 1)
+        # 이번 증가분은 전투 경험치 %, 아니면 전투 외 경험치 %. :l17 = 출처 배율, :l18 = 병사 배율에 곱한 값. 대상별 배율(:l6)에도 곱한다
+        (['assign :l17 ptw_train_xp_pct', 'try_begin', 'eq ptw_battle_flag 1', 'assign :l17 ptw_battle_xp_pct', 'end_try', 'assign ptw_battle_flag 0'] if src else [])
+        + ['assign :l18 ptw_troop_xp_pct', *mix(':l18'),
+         'val_add ptw_tick_n 1',
          'party_get_num_companion_stacks :l0 p_main_party', 'try_for_range :l1 0 :l0', 'party_stack_get_troop_id :l2 p_main_party :l1',
          'try_begin', 'troop_is_hero :l2',
          # 경험치(영웅): 플레이어와 동료를 따로
          'troop_get_xp :l3 :l2',
-         'try_begin', 'eq :l2 trp_player', 'assign :l6 ptw_player_xp_pct', 'else_try_begin', 'assign :l6 ptw_hero_xp_pct', 'end_try',
+         'try_begin', 'eq :l2 trp_player', 'assign :l6 ptw_player_xp_pct', 'else_try_begin', 'assign :l6 ptw_hero_xp_pct', 'end_try', *mix(':l6'),
          f'troop_get_slot :l4 :l2 {SLOT_XP}',
          'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
         + _scale(':l5', ':l6', ':l7')
@@ -196,7 +208,7 @@ def tick_ops(prof_acc=None):
            'else_try_begin', 'party_stack_get_experience :l3 p_main_party :l1', f'troop_get_slot :l4 :l2 {SLOT_XP}',
            'try_begin', 'gt :l4 0', f'or:troop_slot_eq :l2 {SLOT_SEEN} 0', f'troop_slot_eq :l2 {SLOT_SEEN} ptw_tick_n',
            'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
-        + _scale(':l5', 'ptw_troop_xp_pct', ':l7')
+        + _scale(':l5', ':l18', ':l7')
         + ['party_add_xp_to_stack p_main_party :l1 :l7', 'party_stack_get_experience :l3 p_main_party :l1', 'end_try',
            'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
            'store_add :l8 ptw_tick_n 1', f'troop_set_slot :l2 {SLOT_SEEN} :l8',
@@ -301,6 +313,8 @@ def extra_vars(keys, catalog):
     out = ['ptw_lim'] + [f'ptw_acc_{k}' for k in keys if carries(catalog[k])]
     if any(h['type'] == 'tick' for k in keys for h in catalog[k].get('hooks', [])):
         out.append('ptw_tick_n')
+    if 'battle_xp_pct' in keys:
+        out.append('ptw_battle_flag')      # 2026-12-07: 지난 추적 뒤 전투가 있었음(1)
     return out
 
 
@@ -577,8 +591,11 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
         miss = [k for k in TICK_KEYS if k not in keys]
         if miss:
             raise PortError(f'시간 추적 설정은 함께 골라야 한다. 빠진 키: {miss}')
+        src = [k for k in SRC_KEYS if k in keys]
+        if src and len(src) != len(SRC_KEYS):
+            raise PortError(f'출처 배율 설정은 둘 다 고르거나 둘 다 뺀다. 고른 것: {src}')
         prof = catalog.get('prof_pct', {})
-        tick = asm(tick_ops('ptw_acc_prof_pct' if 'prof_pct' in keys and carries(prof) else None), 'ptw_tick'); new_scripts.append('ptw_tick')
+        tick = asm(tick_ops('ptw_acc_prof_pct' if 'prof_pct' in keys and carries(prof) else None, bool(src)), 'ptw_tick'); new_scripts.append('ptw_tick')
     sb[1] = sb[1].replace(sb[1].strip(), str(nsc + len(new_scripts)))
     sb += ['ptw_validate -1', ops_line(validate), 'ptw_reset -1', ops_line(reset)]
     if tick:
