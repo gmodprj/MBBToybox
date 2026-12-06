@@ -5,10 +5,12 @@
 전투 중 F10으로 자유 카메라를 켜고, 카메라를 움직이며 숫자 키로 대형을 고르고, 지면을 왼쪽 클릭해 그 자리로 보낸다.
 - 목록 끝에만 더한다: 스크립트, 빠른 문자열, 화면 2(prsnt_rtc_cam·prsnt_rtc_settings), 변수(base 2800), 병종 1(대역 전용 trp_rtc_decoy, RTC_DECOY=0이면 없음).
   메뉴·단순 트리거는 더하지 않는다.
-- 전투 템플릿 TARGETS의 트리거 목록 끝에 트리거 5개(시작 때 설정 읽기, F10 켜기, 원본 명령 지도를 닫은 뒤 이어 가기, 끈 뒤 F10을 떼면 다시 켤 수 있게,
-  켜 있는 동안 숨긴 몸 지키기). 살아 있을 때 켜면 몸(타던 말 포함)을 투명·무물리로 장면 구석 땅속에 두고 끄면 되돌린다.
+- 전투 템플릿 TARGETS의 트리거 목록 끝에 트리거 8개(TRIGGERS: 시작 때 설정 읽기, F10 켜기, 원본 명령 지도를 닫은 뒤 이어 가기, 끈 뒤 F10을 떼면 다시 켤 수 있게,
+  켜 있는 동안 숨긴 몸 지키기, 대역이 쓰러지면 끄기, 원본 명령 키 덮기, 일제 사격). 살아 있을 때 켜면 몸(타던 말 포함)을 숨기고 대역이 싸우며 끄면 되돌린다.
+- (2026-12-06) 가운데 클릭으로 가리킨 아군의 대형 고르기, 가운데 끌기 이동, 이동 속도(↑·↓·Home), 화면 표식(대형 이름표·고수 명령 위치), 일제 사격(N·M·쉼표).
 - 모드 옵션 화면(prsnt_mod_options)의 불러오기 끝에 '전장 지휘' 버튼, 이벤트 앞에 그 분기.
-- 켜기·끄기는 세이브 밖 rtcconfig.json(키 off, 없으면 켜짐)에 둔다. 세이브에 남는 값은 변수뿐이고 전투가 시작할 때 다시 정해진다.
+- 켜기·끄기와 화면 표식은 세이브 밖 rtcconfig.json(키 off·nomark, 없으면 켜짐)에 둔다. 세이브에 남는 값은 변수뿐이고 전투가 시작할 때 다시 정해진다
+  (이동 속도는 세이브의 변수로 이어진다).
 - 클릭 이동은 원본 전투 지도(prsnt_battle)가 지도를 클릭했을 때 쓰는 연산(대형별 고수 명령과 PoP 대형 처리)을 빌드 때 떼어 와 쓴다.
   돌격·정지는 원본 명령 패널 스크립트(team_give_order_from_order_panel)를 부른다.
 설계와 결정은 docs/rtc/README.md·RTC_02_IMPLEMENTATION.md."""
@@ -75,7 +77,12 @@ VARS = ['rtc_on', 'rtc_cam', 'rtc_yaw', 'rtc_pitch', 'rtc_mx', 'rtc_my', 'rtc_t'
         # 2026-12-05 뒤에 더함(끝에만): 대역 에이전트(없으면 -1), 대역이 쓰러짐(1), 원본 명령 키 뒤 정지 명령까지 남은 프레임
         'rtc_dec', 'rtc_fell', 'rtc_fix',
         # 2026-12-05 뒤에 더함(끝에만): 대역을 만드는 중(1)
-        'rtc_spawn']
+        'rtc_spawn',
+        # 2026-12-06 뒤에 더함(끝에만): 카메라 이동 속도(%), 가운데 버튼 상태(0 뗌, 1 누름, 2 끄는 중)와 누른 자리, 화면 표식 켬(1),
+        # 표식 다시 셈 프레임, 일제 사격 시간(ms), 설정 화면 둘째 체크 상자
+        'rtc_spd', 'rtc_mdn', 'rtc_mdx', 'rtc_mdy', 'rtc_mark', 'rtc_mkf', 'rtc_vtl', 'rtc_ui_cb2',
+        # 대형 0~8마다: 이름표·명령 위치 오버레이, 평균 위치(cm)·인원, 일제 사격 방식(0 없음, 1 수동, 2 자동)·남은 ms·쏘는 중(1)
+        *[f'rtc_{p}{k}' for p in ('ol', 'om', 'fx', 'fy', 'fz', 'fn', 'vm', 'vt', 'vf') for k in range(9)]]
 CAM, SET, MODOPT, BATTLE = 'prsnt_rtc_cam', 'prsnt_rtc_settings', 'prsnt_mod_options', 'prsnt_battle'
 SCREENS = [CAM, SET]
 # 전투 템플릿(들판, 마을 습격·방어, 공성 3종과 성 안, 은신처). 대결·연습·마을 안 싸움·멀티플레이는 넣지 않는다
@@ -98,6 +105,10 @@ K_ZERO = 0x0B                             # 0 → 전체(grc_everyone 9)
 K_LEFT, K_RIGHT, K_PGUP, K_PGDN, K_V, K_B = 0xCB, 0xCD, 0xC9, 0xD1, 0x2F, 0x30
 K_FN = [0x3B + k for k in range(8)]      # F1~F8(원본 명령)
 K_EQ, K_MINUS = 0x0D, 0x0C                # 원본 '나머지!'·'근처의 병사!'
+K_MMB = 0xE2                              # 가운데 버튼
+# 2026-12-06 더한 키. ↑·↓는 원본 전투에서 쓰지 않고(교환 화면만), Home은 PoP 사망 카메라만 쓴다(자유 카메라 중에는 사망 카메라를 멈춤).
+# 일제 사격은 원판의 H·J·K 대신 N·M·쉼표: H는 원본 방패 버리기, J·K·L·;·U는 PoP 대형 단축키(횡대·방패벽 등, mst_lead_charge)다
+K_UPA, K_DNA, K_HOME, K_N, K_M, K_COMMA = 0xC8, 0xD0, 0xC7, 0x31, 0x32, 0x33
 # 전장 지휘 키는 WSE2 모드용 게임 키(gk_custom_1~)에 둔다: 설정 > 조작 설정에 '전장 지휘: …'로 보이고 사용자가 바꿀 수 있다.
 # 기본 키는 원본 전투 키 중 해로운 것(Q 임무 창, G 무기 버리기, C·I·P·L 창, H 방패 버리기, R 시점 전환, X 무기 모드)을 피한다.
 # WASD·왼쪽 Shift는 원본 이동·확대와 같지만 숨긴 몸은 물리가 꺼져 움직이지 않는다(2026-12-05 사용자 결정: 조작 설정에서 읽기)
@@ -110,6 +121,11 @@ CUSTOM = [  # (이름, 조작 설정에 보일 이름, 기본 키, 둘째 키)
     ('up', '전장 지휘: 높이 올리기', K_PGUP, -1), ('down', '전장 지휘: 높이 내리기', K_PGDN, -1),
     ('fast', '전장 지휘: 빠르게', K_LSHIFT, K_RSHIFT),
     ('charge', '전장 지휘: 돌격', K_V, -1), ('stand', '전장 지휘: 그 자리에 정지', K_B, -1),
+    # 2026-12-06 더함(끝에만, 앞의 게임 키 번호를 바꾸지 않는다)
+    ('spdup', '전장 지휘: 이동 속도 올리기', K_UPA, -1), ('spddn', '전장 지휘: 이동 속도 내리기', K_DNA, -1),
+    ('spd0', '전장 지휘: 처음 이동 속도', K_HOME, -1),
+    ('volley', '전장 지휘: 수동 일제 사격 켜고 끄기', K_N, -1), ('fire', '전장 지휘: 일제 사격 발사', K_M, -1),
+    ('auto', '전장 지휘: 자동 일제 사격 켜고 끄기', K_COMMA, -1),
 ]
 GK = {k: GK_BASE + i for i, (k, *_) in enumerate(CUSTOM)}
 KREG = {k: 40 + i for i, (k, *_) in enumerate(CUSTOM)}     # 키 이름을 담는 문자열 레지스터 s40~
@@ -124,11 +140,27 @@ CRLF, LF = chr(13) + chr(10), chr(10)
 # 미션 트리거의 omit_key_once로도 F1~F8은 막히지 않았다(2026-12-05 게임 내 확인). 그래서 켜 있는 동안 원본 명령 키가 눌리면
 # 다음 프레임들(ORDER_FIX 중 FIX_AT)에 고른 대형에 '그 자리에 정지'를 다시 내려 덮는다(2026-12-05 사용자 결정: 정지로 덮음).
 # 전장 지휘 게임 키에 배정된 키(사용자가 바꾼 키 포함)도 매 프레임 읽어 막는다. Tab·Esc·Backspace는 막지 않는다
-FIXED_OMIT = [*K_DIGIT, K_ZERO, *K_FN, K_EQ, K_MINUS, K_LMB, K_RMB, K_WUP, K_WDN]
+FIXED_OMIT = [*K_DIGIT, K_ZERO, *K_FN, K_EQ, K_MINUS, K_LMB, K_RMB, K_WUP, K_WDN, K_MMB]
 ORDER_KEYS = [*K_FN, K_EQ, K_MINUS]
 ORDER_FIX, FIX_AT = 8, (7, 2)              # 누른 뒤 8프레임을 세며 1·6프레임째에 정지(원본 하위 메뉴의 둘째 키가 늦게 와도 덮게 두 번)
 NUM_FROM = 4                              # 고른 대형이 이 수 이상이면 이름 대신 번호(셋째 줄이 오른쪽 아래 체력 막대에 닿지 않게, 2026-12-05 게임 내 확인)
 ORD_CHARGE, ORD_STAND = 2, 11            # mordr_charge, mordr_stand_ground
+ORD_HOLD, ORD_HOLD_FIRE, ORD_FIRE = 0, 12, 13   # mordr_hold(고수, 명령 위치 표식), mordr_hold_fire, mordr_fire_at_will
+# 일제 사격(2026-12-06 사용자 결정 '수동·발사·자동'). 병사의 조준 상태를 읽는 연산이 없어 시간으로 흉내 낸다:
+# 수동은 사격 중지, 발사 키에 FIRE_MS 동안 자유 사격 뒤 다시 중지. 자동은 FIRE_MS 자유 사격과 AUTO_HOLD 사격 중지를 되풀이(켜면 바로 쏨)
+FIRE_MS, AUTO_HOLD = 2500, 4000
+SPD0, SPD_LO, SPD_HI = 100, 25, 400       # 카메라 이동 속도(%), 한 번에 x5/4·x4/5
+PAN_K, PAN_BASE = 2, 300                 # 가운데 끌기: 화면 1000 단위당 (높이 + 3 m) x 2만큼 땅을 끌어 옮긴다
+DRAG_TH = 6                              # 가운데 버튼을 이만큼(1000 x 750 좌표) 넘게 움직이면 끌기, 아니면 클릭(대형 고르기)
+# 고르기: 아군 병사의 가슴(발 위 1 m)을 화면 좌표로 바꿔 마우스와 가로+세로 차가 PICK_PX(1000 x 750 좌표) 안인 것 중 가장 가까운 병사의 대형.
+# WSE2 cast_ray_agents는 광선 방향 규약을 확인하지 못해 쓰지 않는다. 카메라 뒤(카메라 기준 앞쪽 거리 1 m 이하)는 보지 않는다
+PICK_Z, PICK_PX, FRONT = 100, 30, 100
+MK_EVERY = 6                             # 표식: 이 프레임마다 대형 평균 위치·인원을 다시 센다(위치는 매 프레임 화면 좌표로)
+LABEL_Z, ORDER_Z = 250, 50               # 이름표는 평균 위치 2.5 m 위, 명령 위치 표식은 지면 0.5 m 위
+MK_SIZE, SEL_INK = 750, 0x66FF66          # 표식 글자 크기, 고른 대형 색(원판의 초록 강조 대신)
+# 표식을 숨기는 화면 구역: 아래 힌트 줄(y 92 미만), 위 힌트 줄(y 700 넘음), 좌우 끝, 왼쪽 아래 엔진 알림 구역(x 20~360, y 85~190)을 글자 폭만큼 넓힌 곳
+MK_X0, MK_X1, MK_Y0, MK_Y1, MK_NX, MK_NY = 10, 990, 92, 700, 420, 200
+H3_Y = 715                               # 넷째 힌트 줄(가운데 버튼·속도·일제 사격)은 화면 위. 아래 세 줄 위는 엔진 알림 구역과 겹친다
 
 # 카메라 수치(고정 소수 100 = cm, 각도는 도 x 100)
 PITCH0, RAISE0 = -3500, 1000             # 켤 때 내려다보는 각도, 몸(눈높이) 위로 올리는 높이(RTS Camera와 같은 10 m)
@@ -147,6 +179,9 @@ RAY_STEP, RAY_N, RAY_MAX, RAY_BISECT = 200, 500, 100000, 8   # 지면 찾기: 2 
 # 57 지면 찾기 결과, 58·59 마우스 광선, 60 지면 비교. 원본 지도 이동 연산은 1·3·60을 쓴다(3 = 목표)
 P_WANT, P_CAM, P_MOUSE, P_MOVE, P_GROUND, P_BMIN, P_BMAX, P_HIT, P_R0, P_R1, P_CMP = 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 61
 P_BODY = 62                              # 몸을 옮길 자리
+# 고르기·표식: 병사·표식 자리, 카메라 기준 상대 위치(앞 = y), 화면 좌표. 새 레지스터를 쓰지 않고 지면 찾기·이동 계산의 것을 다시 쓴다
+# (64부터는 원본 공성탑 스크립트가 쓴다: header_common pos_belfry_begin = 64. 지면 찾기·이동 계산과 같은 스크립트 안에서 함께 쓰지 않는다)
+P_PK, P_LOC, P_SCR = P_HIT, P_CMP, P_MOVE
 # 대역(spawn_agent)은 소속 부대가 없어(-1) 원본 에이전트 생성 트리거의 부대 조회가 'Invalid Party ID: -1'을 낸다(2026-12-05 게임 내 확인:
 # mst_lead_charge 생성 트리거의 agent_reassign_team·party_get_morale). 그런 생성 트리거는 대역을 만드는 동안(rtc_spawn 1) 건너뛰게 조건을 붙인다
 SPAWN_TRIGGER = '-25.000000'             # ti_on_agent_spawn
@@ -164,6 +199,10 @@ KEY_LINES = [
     ('k5', '숫자 1~9: 대형 고르기 (Ctrl을 누르면 더하기),  0: 전체'),
     ('k6', '왼쪽 클릭: 고른 대형이 그 지면으로 가서 고수'),
     ('k7', '{s50}: 돌격,  {s51}: 그 자리에 정지'),
+]
+KEY_LINES2 = [   # 2026-12-06 더함(문구 목록 끝에)
+    ('k8', '가운데 클릭: 가리킨 아군 병사의 대형 고르기 (Ctrl을 누르면 더하기),  가운데 버튼을 누른 채 끌기: 이동'),
+    ('k9', '{s52} {s53}: 이동 속도 ({s54}: 처음 속도),  {s55}: 수동 일제 사격,  {s56}: 발사,  {s57}: 자동 일제 사격'),
 ]
 TEXTS = [
     ('open', '전장 지휘'),
@@ -191,11 +230,29 @@ TEXTS = [
     ('num', '{s1} {reg1}'),
     ('fell', '전장 지휘: 대역이 쓰러져 전장 지휘를 끕니다.'),
     ('ordfix', '전장 지휘: 원본 명령 키 대신 고른 대형을 그 자리에 세웠습니다.'),
+    # 2026-12-06 더함(끝에만)
+    ('k_nomark', '{!}nomark'),
+    ('on2', '화면 표식 (대형 이름표와 명령 위치)'),
+    *KEY_LINES2,
+    ('h3', '가운데 클릭 대형 고르기   가운데 끌기 이동   {s52} {s53} 속도 ({s54} 처음)   {s55} 수동 일제 사격   {s56} 발사   {s57} 자동'),
+    ('spd', '전장 지휘: 카메라 이동 속도 {reg1}%'),
+    ('nopick', '전장 지휘: 가리킨 곳에 아군 병사가 없습니다.'),
+    ('mk_lab', '{reg1} {s1} {reg2}'),
+    ('mk_lab1', '{reg1} {s1} {reg2} (수동 사격)'),
+    ('mk_lab2', '{reg1} {s1} {reg2} (자동 사격)'),
+    ('mk_ord', '[{reg1}]'),
+    ('v_man', '전장 지휘: 고른 대형 수동 일제 사격 (사격 중지, {s56} 키로 발사)'),
+    ('v_auto', '전장 지휘: 고른 대형 자동 일제 사격'),
+    ('v_off', '전장 지휘: 고른 대형 일제 사격 끔 (자유 사격)'),
+    ('v_fire', '전장 지휘: 고른 대형 일제 사격!'),
+    ('v_none', '전장 지휘: 고른 대형이 없습니다.'),
 ]
 Q = {k: f'qstr_rtc_{k}' for k, _ in TEXTS}
 ELSE = 'else_try_begin'
 NAMES = ['rtc_cfg_load', 'rtc_cfg_save', 'rtc_cam_apply', 'rtc_cam_off', 'rtc_ground', 'rtc_sel_sync', 'rtc_move', 'rtc_hint_update',
-         'rtc_body_hide', 'rtc_body_keep', 'rtc_body_back', 'rtc_key_names']
+         'rtc_body_hide', 'rtc_body_keep', 'rtc_body_back', 'rtc_key_names',
+         # 2026-12-06 더함(끝에만)
+         'rtc_pick', 'rtc_marks', 'rtc_mark_at', 'rtc_volley_keys', 'rtc_volley_tick']
 
 # 원본 전투 지도의 지도 클릭 처리: 대형 0~8의 고수·위치 블록 9개 + PoP 대형 블록 1개
 MAP_ANCHOR = ['try_begin', 'eq g_formation_group0_selected 1', 'team_give_order :l3 0 0', 'team_set_order_position :l3 0 3']
@@ -350,13 +407,102 @@ def hint_update():
             'overlay_set_text rtc_hint 1', 'end_try']
 
 
+def friend(a, team):
+    """에이전트 a가 team의 살아 있는 사람 병사(숨긴 몸·대역 제외)이고 대형 0~8이면 통과, :l3 = 대형."""
+    return [f'agent_is_alive {a}', f'agent_is_human {a}', f'!eq {a} rtc_ag', f'!eq {a} rtc_dec', f'agent_get_team :l2 {a}', f'eq :l2 {team}',
+            f'agent_get_division :l3 {a}', 'is_between :l3 0 9']
+
+
+def pick():
+    """가운데 클릭: 인자 1 = 팀, 2 = 더하기(1). 마우스에 가장 가까운 아군 병사(화면 좌표, PICK_PX 안)의 대형을 고른다(숫자 키와 같게: 더하기가 아니면 그 대형만)."""
+    return ['store_script_param_1 :l0', 'store_script_param_2 :l1',
+            'set_fixed_point_multiplier 1000', f'mouse_get_position {P_SCR}', f'position_get_x :l5 {P_SCR}', f'position_get_y :l6 {P_SCR}',
+            'assign :l4 -1', f'assign :l7 {PICK_PX + 1}',
+            'try_for_agents :l8', *friend(':l8', ':l0'),
+            'set_fixed_point_multiplier 100', f'agent_get_position {P_PK} :l8', f'position_move_z {P_PK} {PICK_Z} 1',
+            f'position_transform_position_to_local {P_LOC} {P_CAM} {P_PK}', f'position_get_y :l9 {P_LOC}', f'gt :l9 {FRONT}',
+            'set_fixed_point_multiplier 1000', f'position_get_screen_projection {P_SCR} {P_PK}', f'position_get_x :l10 {P_SCR}', f'position_get_y :l11 {P_SCR}',
+            'val_sub :l10 :l5', 'val_sub :l11 :l6', 'val_abs :l10', 'val_abs :l11', 'val_add :l10 :l11',
+            'gt :l7 :l10', 'assign :l7 :l10', 'assign :l4 :l3', 'end_try',
+            'try_begin', 'ge :l4 0', *iff('eq :l1 0', 'team_set_order_listener :l0 -1'), 'team_set_order_listener :l0 :l4 1',
+            ELSE, f'display_message {Q["nopick"]}', 'end_try']
+
+
+def marks():
+    """화면 표식: 인자 1 = 팀. MK_EVERY 프레임마다 대형별 평균 위치·인원과 글(번호 이름 인원, 일제 사격 방식)·색(고른 대형 초록)을 다시 정하고,
+    매 프레임 이름표(평균 위치 위)와 고수 명령 위치 표식([번호])을 화면 좌표에 둔다. 인원이 0이면 둘 다 숨긴다."""
+    clear = [f'assign rtc_{p}{k} 0' for k in range(9) for p in ('fx', 'fy', 'fz', 'fn')]
+    chain = [x for k in range(9) for x in ([ELSE] if k else []) + [f'eq :l3 {k}', f'val_add rtc_fx{k} :l4', f'val_add rtc_fy{k} :l5',
+                                                                   f'val_add rtc_fz{k} :l6', f'val_add rtc_fn{k} 1']]
+    count = ['set_fixed_point_multiplier 100', 'try_for_agents :l1', *friend(':l1', ':l0'), f'agent_get_position {P_PK} :l1',
+             f'position_get_x :l4 {P_PK}', f'position_get_y :l5 {P_PK}', f'position_get_z :l6 {P_PK}', 'try_begin', *chain, 'end_try', 'end_try']
+    texts = [x for k in range(9) for x in iff(
+        f'gt rtc_fn{k} 0', *[f'val_div rtc_f{c}{k} rtc_fn{k}' for c in 'xyz'],
+        f'str_store_class_name 1 {k}', f'assign reg1 {k + 1}', f'assign reg2 rtc_fn{k}',
+        'try_begin', f'eq rtc_vm{k} 1', f'str_store_string 2 {Q["mk_lab1"]}', ELSE, f'eq rtc_vm{k} 2', f'str_store_string 2 {Q["mk_lab2"]}',
+        ELSE, f'str_store_string 2 {Q["mk_lab"]}', 'end_try',
+        f'overlay_set_text rtc_ol{k} 2', f'str_store_string 3 {Q["mk_ord"]}', f'overlay_set_text rtc_om{k} 3',
+        'assign :l7 ' + str(HINT_INK), *iff(f'class_is_listening_order :l0 {k}', f'assign :l7 {SEL_INK}'),
+        f'overlay_set_color rtc_ol{k} :l7', f'overlay_set_color rtc_om{k} :l7')]
+    draw = [x for k in range(9) for x in (
+        'try_begin', f'gt rtc_fn{k} 0', 'set_fixed_point_multiplier 100', f'init_position {P_PK}', *[f'position_set_{c} {P_PK} rtc_f{c}{k}' for c in 'xyz'],
+        f'position_move_z {P_PK} {LABEL_Z} 1', f'call_script rtc_mark_at rtc_ol{k}', ELSE, f'overlay_set_display rtc_ol{k} 0', 'end_try',
+        'try_begin', f'gt rtc_fn{k} 0', f'team_get_movement_order :l1 :l0 {k}', f'eq :l1 {ORD_HOLD}', 'set_fixed_point_multiplier 100',
+        f'team_get_order_position {P_PK} :l0 {k}', f'position_set_z_to_ground_level {P_PK}', f'position_move_z {P_PK} {ORDER_Z} 1',
+        f'call_script rtc_mark_at rtc_om{k}', ELSE, f'overlay_set_display rtc_om{k} 0', 'end_try')]
+    return ['store_script_param_1 :l0', 'val_add rtc_mkf 1', *iff(f'ge rtc_mkf {MK_EVERY}', 'assign rtc_mkf 0', *clear, *count, *texts), *draw]
+
+
+def mark_at():
+    """인자 1 = 오버레이. 위치 P_PK가 카메라 앞이고 화면 좌표가 표식 구역(힌트 줄·엔진 알림 구역 밖) 안이면 그 자리에 보이고, 아니면 숨긴다."""
+    return ['store_script_param_1 :l0', 'assign :l1 0', 'set_fixed_point_multiplier 100',
+            f'position_transform_position_to_local {P_LOC} {P_CAM} {P_PK}', f'position_get_y :l2 {P_LOC}',
+            'try_begin', f'gt :l2 {FRONT}', 'set_fixed_point_multiplier 1000', f'position_get_screen_projection {P_SCR} {P_PK}',
+            f'position_get_x :l3 {P_SCR}', f'position_get_y :l4 {P_SCR}', f'is_between :l3 {MK_X0} {MK_X1}', f'is_between :l4 {MK_Y0} {MK_Y1}',
+            f'or:ge :l3 {MK_NX}', f'ge :l4 {MK_NY}', 'assign :l1 1', 'end_try',
+            'try_begin', 'eq :l1 1', f'overlay_set_position :l0 {P_SCR}', 'overlay_set_display :l0 1', ELSE, 'overlay_set_display :l0 0', 'end_try']
+
+
+def volley_keys():
+    """일제 사격 키(전장 지휘가 켜진 전투에서, 자유 카메라 안팎). 대상은 지금 고른 대형(class_is_listening_order).
+    수동: 고른 대형 중 수동이 아닌 것이 있으면 모두 수동(사격 중지), 아니면 모두 끔(자유 사격).
+    발사: 고른 대형을 FIRE_MS 동안 자유 사격(일제 사격이 꺼져 있던 대형은 수동으로 바꾼다). 자동: 수동과 같은 방식으로 켜고 끄며, 켜면 바로 쏜다."""
+    sel = lambda k, *b: iff(f'class_is_listening_order :l1 {k}', *b)  # noqa: E731
+
+    def toggle(gk, mode, msg, first):
+        notall = ['assign :l2 0', 'assign :l3 0', *[x for k in range(9) for x in sel(k, 'val_add :l3 1', *iff(f'!eq rtc_vm{k} {mode}', 'assign :l2 1'))]]
+        on = [x for k in range(9) for x in sel(k, f'assign rtc_vm{k} {mode}', *first(k))]
+        off = [x for k in range(9) for x in sel(k, f'assign rtc_vm{k} 0', f'assign rtc_vf{k} 0', f'team_give_order :l1 {k} {ORD_FIRE}')]
+        return iff(f'game_key_clicked {GK[gk]}', *notall,
+                   'try_begin', 'eq :l3 0', f'display_message {Q["v_none"]}',
+                   ELSE, 'eq :l2 1', *on, 'call_script rtc_key_names', f'display_message {Q[msg]}', ELSE, *off, f'display_message {Q["v_off"]}', 'end_try')
+    hold = lambda k: [f'assign rtc_vf{k} 0', f'assign rtc_vt{k} 0', f'team_give_order :l1 {k} {ORD_HOLD_FIRE}']  # noqa: E731
+    shoot = lambda k: [f'assign rtc_vf{k} 1', f'assign rtc_vt{k} {FIRE_MS}', f'team_give_order :l1 {k} {ORD_FIRE}']  # noqa: E731
+    fire = iff(f'game_key_clicked {GK["fire"]}', 'assign :l3 0',
+               *[x for k in range(9) for x in sel(k, 'val_add :l3 1', *iff(f'eq rtc_vm{k} 0', f'assign rtc_vm{k} 1'), *shoot(k))],
+               'try_begin', 'eq :l3 0', f'display_message {Q["v_none"]}', ELSE, f'display_message {Q["v_fire"]}', 'end_try')
+    return ['get_player_agent_no :l0', 'ge :l0 0', 'agent_get_team :l1 :l0',
+            *toggle('volley', 1, 'v_man', hold), *fire, *toggle('auto', 2, 'v_auto', shoot)]
+
+
+def volley_tick():
+    """매 프레임(전투 트리거): 지난 프레임부터 ms만큼 남은 시간을 줄이고, 다 되면 수동은 사격 중지로, 자동은 쏘기·멈추기를 바꾼다."""
+    return ['store_application_time :l0', 'store_sub :l1 :l0 rtc_vtl', 'assign rtc_vtl :l0', 'val_clamp :l1 0 201',
+            'get_player_agent_no :l2', 'ge :l2 0', 'agent_get_team :l3 :l2',
+            *[x for k in range(9) for x in iff(
+                f'gt rtc_vm{k} 0', f'or:eq rtc_vf{k} 1', f'eq rtc_vm{k} 2', f'val_sub rtc_vt{k} :l1', f'!gt rtc_vt{k} 0',
+                'try_begin', f'eq rtc_vf{k} 1', f'assign rtc_vf{k} 0', f'assign rtc_vt{k} {AUTO_HOLD}', f'team_give_order :l3 {k} {ORD_HOLD_FIRE}',
+                ELSE, f'assign rtc_vf{k} 1', f'assign rtc_vt{k} {FIRE_MS}', f'team_give_order :l3 {k} {ORD_FIRE}', 'end_try')]]
+
+
 def scripts(map_ops):
     return {
-        # reg0 = 1 켜짐(파일이 없거나 off가 0), 0 꺼짐
-        'rtc_cfg_load': ['assign reg0 1', 'dict_create :l0', *iff(f'dict_load_file_json :l0 {Q["cfg"]}'), f'dict_get_int :l1 :l0 {Q["k_off"]} 0',
-                         *iff('eq :l1 1', 'assign reg0 0'), 'dict_free :l0'],
-        # 인자 1 = 켜짐(1)·꺼짐(0)
-        'rtc_cfg_save': ['store_script_param_1 :l0', 'store_sub :l1 1 :l0', 'val_clamp :l1 0 2', 'dict_create :l2', f'dict_set_int :l2 {Q["k_off"]} :l1',
+        # reg0 = 1 켜짐(파일이 없거나 off가 0), 0 꺼짐. reg1 = 1 화면 표식 켬(nomark가 0이거나 없음), 0 끔
+        'rtc_cfg_load': ['assign reg0 1', 'assign reg1 1', 'dict_create :l0', *iff(f'dict_load_file_json :l0 {Q["cfg"]}'), f'dict_get_int :l1 :l0 {Q["k_off"]} 0',
+                         *iff('eq :l1 1', 'assign reg0 0'), f'dict_get_int :l2 :l0 {Q["k_nomark"]} 0', *iff('eq :l2 1', 'assign reg1 0'), 'dict_free :l0'],
+        # 인자 1 = 켜짐(1)·꺼짐(0), 2 = 화면 표식 켬(1)·끔(0)
+        'rtc_cfg_save': ['store_script_param_1 :l0', 'store_script_param_2 :l3', 'store_sub :l1 1 :l0', 'val_clamp :l1 0 2', 'store_sub :l4 1 :l3', 'val_clamp :l4 0 2',
+                         'dict_create :l2', f'dict_set_int :l2 {Q["k_off"]} :l1', f'dict_set_int :l2 {Q["k_nomark"]} :l4',
                          f'dict_save_json :l2 {Q["cfg"]}', 'dict_free :l2'],
         'rtc_cam_apply': cam_apply(),
         'rtc_cam_off': cam_off(),
@@ -369,6 +515,11 @@ def scripts(map_ops):
         **body_scripts(),
         # s40~ = 전장 지휘 게임 키에 지금 배정된 키 이름(조작 설정에서 바꾼 것)
         'rtc_key_names': [f'game_key_get_mapped_key_name {KREG[k]} {GK[k]}' for k in GK],
+        'rtc_pick': pick(),
+        'rtc_marks': marks(),
+        'rtc_mark_at': mark_at(),
+        'rtc_volley_keys': volley_keys(),
+        'rtc_volley_tick': volley_tick(),
     }
 
 
@@ -409,22 +560,31 @@ def cam_screen():
             'store_application_time rtc_t', 'assign rtc_t0 0', 'call_script rtc_key_names',
             *line('h1', 64), *line('h2', 42), f'create_text_overlay rtc_hint {Q["sel0"]} {TF_CENTER | TF_OUTLINE}', 'position_set_x 1 500', 'position_set_y 1 20',
             'overlay_set_position rtc_hint 1', 'position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size rtc_hint 1', f'overlay_set_color rtc_hint {HINT_INK}',
-            'assign rtc_selm -1']
+            'assign rtc_selm -1',
+            # 2026-12-06: 넷째 힌트 줄(화면 위), 이동 속도(처음이거나 범위 밖이면 100%), 가운데 버튼 상태, 표식 오버레이(숨긴 채 만들고 run에서 둔다)
+            *line('h3', H3_Y), *iff(f'!is_between rtc_spd {SPD_LO} {SPD_HI + 1}', f'assign rtc_spd {SPD0}'), 'assign rtc_mdn 0', f'assign rtc_mkf {MK_EVERY}',
+            *[x for k in range(9) for ov in (f'rtc_ol{k}', f'rtc_om{k}') for x in (
+                f'create_text_overlay {ov} {Q["mk_ord"]} {TF_CENTER | TF_OUTLINE}', f'position_set_x 1 {MK_SIZE}', f'position_set_y 1 {MK_SIZE}',
+                f'overlay_set_size {ov} 1', f'overlay_set_color {ov} {HINT_INK}', f'overlay_set_display {ov} 0')]]
     either = lambda a, b: ['try_begin', f'or:key_is_down {a}', f'key_is_down {b}']  # noqa: E731
     move = ['assign :l7 0', 'assign :l8 0', 'assign :l9 0',                       # 오른쪽, 앞, 위
             *iff(f'game_key_is_down {GK["fwd"]}', 'val_add :l8 1'), *iff(f'game_key_is_down {GK["back"]}', 'val_sub :l8 1'),
             *iff(f'game_key_is_down {GK["right"]}', 'val_add :l7 1'), *iff(f'game_key_is_down {GK["left"]}', 'val_sub :l7 1'),
-            *iff(f'!key_is_down {K_RMB}', *iff(f'!gt :l2 {EDGE}', 'val_sub :l7 1'), *iff(f'ge :l2 {1000 - EDGE}', 'val_add :l7 1'),
+            *iff(f'!key_is_down {K_RMB}', '!eq rtc_mdn 2', *iff(f'!gt :l2 {EDGE}', 'val_sub :l7 1'), *iff(f'ge :l2 {1000 - EDGE}', 'val_add :l7 1'),
                  *iff(f'ge :l3 {750 - EDGE}', 'val_add :l8 1'), *iff(f'!gt :l3 {EDGE}', 'val_sub :l8 1')),
             'val_clamp :l7 -1 2', 'val_clamp :l8 -1 2',
             *iff(f'game_key_is_down {GK["up"]}', 'val_add :l9 1'), *iff(f'game_key_is_down {GK["down"]}', 'val_sub :l9 1'),
             *want_from_vars(), f'copy_position {P_GROUND} {P_WANT}', f'position_set_z_to_ground_level {P_GROUND}',
             f'position_get_z :l10 {P_WANT}', f'position_get_z :l11 {P_GROUND}', 'store_sub :l12 :l10 :l11', 'val_max :l12 0',
             f'store_mul :l13 :l12 {SPEED_H}', 'val_div :l13 2', f'val_add :l13 {SPEED0}', *iff(f'game_key_is_down {GK["fast"]}', f'val_mul :l13 {FAST}'),
+            'val_mul :l13 rtc_spd', 'val_div :l13 100',
             'store_mul :l14 :l13 :l1', 'val_div :l14 1000',                       # 이번 프레임 거리(cm)
             f'init_position {P_MOVE}', f'position_copy_origin {P_MOVE} {P_WANT}', f'position_rotate_z_floating {P_MOVE} rtc_yaw',
             'store_mul :l15 :l7 :l14', f'position_move_x {P_MOVE} :l15', 'store_mul :l15 :l8 :l14', f'position_move_y {P_MOVE} :l15',
             'store_mul :l15 :l9 :l14', f'position_move_z {P_MOVE} :l15',
+            # 가운데 끌기: 땅을 잡아 끌듯 마우스와 반대로(화면 1000 단위당 (높이 + PAN_BASE) x PAN_K)
+            *iff('eq rtc_mdn 2', f'store_add :l15 :l12 {PAN_BASE}', f'val_mul :l15 {PAN_K}', 'store_mul :l21 :l18 :l15', 'val_div :l21 -1000', f'position_move_x {P_MOVE} :l21',
+                 'store_mul :l21 :l19 :l15', 'val_div :l21 -1000', f'position_move_y {P_MOVE} :l21'),
             *iff(f'key_clicked {K_WUP}', 'store_mul :l15 :l12 15', 'val_div :l15 100', 'val_add :l15 100', 'val_mul :l15 -1', f'position_move_z {P_MOVE} :l15'),
             *iff(f'key_clicked {K_WDN}', 'store_mul :l15 :l12 15', 'val_div :l15 100', 'val_add :l15 100', f'position_move_z {P_MOVE} :l15'),
             f'copy_position {P_WANT} {P_MOVE}', 'call_script rtc_cam_apply']
@@ -432,9 +592,19 @@ def cam_screen():
             f'store_mul :l6 :l1 {YAW_KEY}', *iff(f'game_key_is_down {GK["rotl"]}', 'val_add rtc_yaw :l6'), *iff(f'game_key_is_down {GK["rotr"]}', 'val_sub rtc_yaw :l6'),
             *iff('gt rtc_yaw 36000', 'val_sub rtc_yaw 36000'), *iff('!ge rtc_yaw -36000', 'val_add rtc_yaw 36000'),
             f'val_clamp rtc_pitch {PITCH_LO} {PITCH_HI + 1}']
+    # 가운데 버튼: 누름(1) → DRAG_TH 넘게 움직이면 끌기(2, 이동) → 뗌(0). 끌지 않고 떼면 :l20 = 1(클릭: 가리킨 병사의 대형 고르기)
+    mid = ['assign :l18 :l4', 'assign :l19 :l5', 'assign :l20 0',
+           'try_begin', f'key_is_down {K_MMB}', *iff('eq rtc_mdn 0', 'assign rtc_mdn 1', 'assign rtc_mdx :l2', 'assign rtc_mdy :l3'),
+           *iff('eq rtc_mdn 1', 'store_sub :l21 :l2 rtc_mdx', 'val_abs :l21', 'store_sub :l22 :l3 rtc_mdy', 'val_abs :l22', 'val_add :l21 :l22', f'gt :l21 {DRAG_TH}',
+                'assign rtc_mdn 2'),
+           ELSE, *iff('eq rtc_mdn 1', 'assign :l20 1'), 'assign rtc_mdn 0', 'end_try']
+    speed = [x for gk, ops in (('spdup', ['val_mul rtc_spd 5', 'val_div rtc_spd 4', f'val_min rtc_spd {SPD_HI}']),
+                               ('spddn', ['val_mul rtc_spd 4', 'val_div rtc_spd 5', f'val_max rtc_spd {SPD_LO}']), ('spd0', [f'assign rtc_spd {SPD0}']))
+             for x in iff(f'game_key_clicked {GK[gk]}', *ops, 'assign reg1 rtc_spd', f'display_message {Q["spd"]}')]
     pick = [x for k in range(9) for x in iff(f'key_clicked {K_DIGIT[k]}', *either(K_LCTRL, K_RCTRL), f'team_set_order_listener :l17 {k} 1',
                                              ELSE, 'team_set_order_listener :l17 -1', f'team_set_order_listener :l17 {k} 1', 'end_try')]
     pick += iff(f'key_clicked {K_ZERO}', 'team_set_order_listener :l17 9')
+    pick += iff('eq :l20 1', *either(K_LCTRL, K_RCTRL), 'call_script rtc_pick :l17 1', ELSE, 'call_script rtc_pick :l17 0', 'end_try')
     orders = [*iff(f'key_clicked {K_LMB}', 'call_script rtc_ground',
                    'try_begin', 'eq reg0 1', f'copy_position 3 {P_HIT}', 'call_script rtc_move :l17', f'display_message {Q["moved"]}',
                    ELSE, f'display_message {Q["noground"]}', 'end_try'),
@@ -453,15 +623,20 @@ def cam_screen():
            *iff('!gt :l1 0', f'assign :l1 {DT0}'),
            'set_fixed_point_multiplier 1000', f'mouse_get_position {P_MOUSE}', f'position_get_x :l2 {P_MOUSE}', f'position_get_y :l3 {P_MOUSE}',
            'set_fixed_point_multiplier 100', 'store_sub :l4 :l2 rtc_mx', 'store_sub :l5 :l3 rtc_my', 'assign rtc_mx :l2', 'assign rtc_my :l3',
-           *turn, *move,
+           *mid, *speed, *turn, *move,
            'get_player_agent_no :l16', 'agent_get_team :l17 :l16',
-           *pick, *orders,
+           *pick, *orders, 'call_script rtc_volley_keys',
            'call_script rtc_hint_update :l17 :l16',
+           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17'),
            *order_seen(),
            *[f'omit_key_once {k}' for k in FIXED_OMIT],      # 위에서 키를 읽은 뒤 이번 프레임의 원본 동작을 막는다
            *[x for g in GK.values() for alt in (0, 1) for x in (f'game_key_get_key :l29 {g} {alt}', *iff('gt :l29 0', 'omit_key_once :l29'))],
            'end_try', 'end_try']
     return load, run, ['store_trigger_param_1 :l0']
+
+
+CB2_X = 540                              # 둘째 체크 상자(화면 표식) 가로 자리
+KEY_DY = 28                              # 조작 안내 줄 간격(9줄과 경고가 둘째 카드 안, 경고가 엔진 알림 구역 y 190 위에 오게)
 
 
 def settings_screen(mesh):
@@ -473,25 +648,29 @@ def settings_screen(mesh):
         return [f'create_text_overlay reg20 {Q[q]} {flags}', *place(x, y), *(U.size(sz) if sz else []), *(U.color(c) if c is not None else [])]
     load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', 'call_script rtc_key_names',
             *U.frame(mesh, place, 'command'), *text('title', 500, 690, TF_CENTER | TF_OUTLINE),
-            *U.card(mesh, place, 50, 546, 900, 112), *U.card(mesh, place, 50, 200, 900, 334),
+            *U.card(mesh, place, 50, 546, 900, 112), *U.card(mesh, place, 50, 180, 900, 354),
             f'create_check_box_overlay rtc_ui_cb {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(90, 612, 'rtc_ui_cb'),
-            'call_script rtc_cfg_load', 'overlay_set_val rtc_ui_cb reg0',
-            *text('on', 126, 608), *text('on_note', 90, 566, sz=850, c=U.MUTED),
+            f'create_check_box_overlay rtc_ui_cb2 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(CB2_X, 612, 'rtc_ui_cb2'),
+            'call_script rtc_cfg_load', 'overlay_set_val rtc_ui_cb reg0', 'overlay_set_val rtc_ui_cb2 reg1',
+            *text('on', 126, 608), *text('on2', CB2_X + 36, 608), *text('on_note', 90, 566, sz=850, c=U.MUTED),
             *U.icon(mesh, place, 'command', 74, 490, 30), *text('keys', 112, 494),
             *U.rule(mesh, place, 70, 482, 860),
-            *[x for i, (q, _) in enumerate(KEY_LINES) for x in text(q, 90, 446 - 34 * i, sz=900)],
-            *text('warn', 90, 446 - 34 * len(KEY_LINES), sz=900, c=U.RED),
+            *[x for i, (q, _) in enumerate(KEY_LINES + KEY_LINES2) for x in text(q, 90, 446 - KEY_DY * i, sz=900)],
+            *text('warn', 90, 446 - KEY_DY * len(KEY_LINES + KEY_LINES2), sz=900, c=U.RED),
             f'create_game_button_overlay rtc_ui_done {Q["done"]}', *place(500, 24, 'rtc_ui_done')]
     run = [*iff('key_clicked 1', f'start_presentation {MODOPT}')]
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
-          'try_begin', 'eq :l0 rtc_ui_cb', 'call_script rtc_cfg_save :l1', ELSE, 'eq :l0 rtc_ui_done', f'start_presentation {MODOPT}', 'end_try']
+          'try_begin', 'eq :l0 rtc_ui_cb', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save :l1 reg1',
+          ELSE, 'eq :l0 rtc_ui_cb2', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save reg0 :l1', ELSE, 'eq :l0 rtc_ui_done', f'start_presentation {MODOPT}', 'end_try']
     return load, run, ev
 
 
 # 전투 템플릿에 붙이는 트리거: (머리, 조건, 결과)
 TRIGGERS = [
     (('0.000000', '0.000000', '100000000.000000'), [], ['call_script rtc_cfg_load', 'assign rtc_on reg0', 'assign rtc_cam 0', 'assign rtc_ag -1', 'assign rtc_ride -1',
-                                                                 'assign rtc_dec -1', 'assign rtc_fell 0', 'assign rtc_fix 0', 'assign rtc_spawn 0']),   # 시작 때 한 번
+                                                                 'assign rtc_dec -1', 'assign rtc_fell 0', 'assign rtc_fix 0', 'assign rtc_spawn 0',
+                                                                 'assign rtc_mark reg1', 'assign rtc_mdn 0', 'store_application_time rtc_vtl',
+                                                                 *[f'assign rtc_{p}{k} 0' for k in range(9) for p in ('vm', 'vt', 'vf')]]),   # 시작 때 한 번
     (('0.000000', '0.000000', '0.000000'), ['eq rtc_on 1', 'eq rtc_cam 0', f'game_key_clicked {GK["toggle"]}', f'!is_presentation_active {BATTLE}'], [f'start_presentation {CAM}']),
     # 원본 명령 지도(Backspace) 같은 다른 화면이 자유 카메라 화면을 닫았으면, 그 화면이 닫힌 뒤 이어 간다
     (('0.000000', '0.000000', '0.000000'), ['eq rtc_cam 1', f'!is_presentation_active {CAM}', f'!is_presentation_active {BATTLE}'], [f'start_presentation {CAM}']),
@@ -502,14 +681,17 @@ TRIGGERS = [
     (('0.000000', '0.000000', '0.000000'), ['eq rtc_cam 1', 'eq rtc_fell 1'], [f'display_message {Q["fell"]}', 'call_script rtc_cam_off']),
     # 켜 있는 동안 원본 명령 키(F1~F8·=·-)가 눌리면 뒤 프레임에 고른 대형을 그 자리에 세운다(막을 수 없어 덮는다)
     (('0.000000', '0.000000', '0.000000'), ['eq rtc_cam 1'], order_fix()),
+    # 2026-12-06: 일제 사격. 자유 카메라 밖에서는 여기서 키를 읽고(안에서는 화면 run이 읽는다), 매 프레임 사격 시간을 센다
+    (('0.000000', '0.000000', '0.000000'), ['eq rtc_on 1'], [*iff('!eq rtc_cam 1', 'call_script rtc_volley_keys'), 'call_script rtc_volley_tick']),
 ]
 OFF_TRIGGER = 3                          # 이 트리거의 결과 끝에 미션마다 '처치 수 HUD 다시 열기'(원본 블록)를 붙인다
 
 
 # ------------------------------------------------------------------ 조립
-def controls_ini():
-    """WSE2 module_controls.ini: CustomN[0] = 기본 키, [1] = 둘째 키, [i][0]·[i][1] = 보조 키(없음 -1). WSE2 SDK 틀과 같은 순서(이름 정렬)."""
-    keys = {i + 1: (c[2], c[3]) for i, c in enumerate(CUSTOM)}
+def controls_ini(custom=None):
+    """WSE2 module_controls.ini: CustomN[0] = 기본 키, [1] = 둘째 키, [i][0]·[i][1] = 보조 키(없음 -1). WSE2 SDK 틀과 같은 순서(이름 정렬).
+    custom = 앞의 키 몇 개(이 단계의 이전 판이 설치한 파일을 알아보는 데 쓴다)."""
+    keys = {i + 1: (c[2], c[3]) for i, c in enumerate(CUSTOM if custom is None else custom)}
     out = []
     for n in sorted(range(1, CUSTOM_MAX + 1), key=lambda n: f'Custom{n}'):
         a, b = keys.get(n, (-1, -1))
@@ -517,9 +699,13 @@ def controls_ini():
     return '\n'.join(out) + '\n'
 
 
-def ui_lines():
+def ui_lines(custom=None):
     """조작 설정 화면의 이름(엔진 문자열 ui_custom_key_N, N = gk_custom_N)."""
-    return [f'ui_custom_key_{i + 1}|{c[1]}' for i, c in enumerate(CUSTOM)]
+    return [f'ui_custom_key_{i + 1}|{c[1]}' for i, c in enumerate(CUSTOM if custom is None else custom)]
+
+
+# 이 단계의 이전 판이 설치한 키 수(앞부분이 같고 끝에만 더했다): 2026-12-05 12개, 2026-12-06 18개
+OLD_KEYS = (12,)
 
 
 def ui_src(src, lang):
@@ -528,9 +714,11 @@ def ui_src(src, lang):
     nl = CRLF if CRLF in t else LF
     if not t.endswith(nl):
         t += nl
-    tail = ''.join(f'{line}{nl}' for line in ui_lines())
-    if t.endswith(tail):
-        t = t[:-len(tail)]
+    for n in (len(CUSTOM), *OLD_KEYS):
+        tail = ''.join(f'{line}{nl}' for line in ui_lines(CUSTOM[:n]))
+        if t.endswith(tail):
+            t = t[:-len(tail)]
+            break
     if 'ui_custom_key_' in t:
         raise PortError(f'languages/{lang}/ui.csv에 ui_custom_key_가 이미 있다')
     return t, nl
@@ -609,7 +797,7 @@ def build(src, out):
     # 빌드 체인은 설치본의 ini·languages를 입력에 덮으므로, 이 단계가 전에 설치한 것과 똑같은 내용이면 받아서 다시 만든다. 다르면 멈춘다
     for f in ('module_controls.ini', CONTROLS):
         q = os.path.join(src, f)
-        if os.path.exists(q) and not (f == CONTROLS and open(q, 'rb').read() == controls_ini().replace(LF, CRLF).encode('ascii')):
+        if os.path.exists(q) and not (f == CONTROLS and open(q, 'rb').read() in [controls_ini(CUSTOM[:n]).replace(LF, CRLF).encode('ascii') for n in (len(CUSTOM), *OLD_KEYS)]):
             raise PortError(f'입력에 {f}가 이미 있다(모드용 게임 키를 다른 데서 쓴다)')
     ui_base = {lang: ui_src(src, lang) for lang in ('en', 'ko')}
     if 'trp_dfes_store' not in N['trp']:
