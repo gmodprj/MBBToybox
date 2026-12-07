@@ -40,6 +40,7 @@ VAR_END = 3000
 # (일반 병종으로 만든 시험판은 대형 고르기·끄기가 정상). 2026-12-06 사용자 결정: 대역 전용 병종(DECOY_TRP)을 병종 목록 끝에 더하고,
 # 켤 때마다 플레이어의 이름·속성·스킬·숙련·병과·장비(0~9칸, 개조 포함)·얼굴·성별을 복사해 만든다. 어느 부대에도 들지 않는다
 DECOY = os.environ.get('RTC_DECOY', '1') != '0'
+PROBE = os.environ.get('RTC_PROBE', '0') == '1'   # 진단판(설치 시험 전용): 붙잡은 줄이 풀리는 이유를 화면에 찍는다
 DECOY_TRP = 'trp_rtc_decoy'
 DECOY_MODEL = 'trp_dfes_store'            # 빈 영웅 병종 레코드(18단계 끝)를 본떠 이름·세력만 바꾼다
 DECOY_FACE_S = 38                         # 얼굴 키를 잠깐 담는 문자열 레지스터(s40~는 키 이름)
@@ -101,7 +102,9 @@ VARS = ['rtc_on', 'rtc_cam', 'rtc_yaw', 'rtc_pitch', 'rtc_mx', 'rtc_my', 'rtc_t'
         # 끌기 화살표 점·머리 오버레이, 대형 버튼 오버레이
         # 끌기 화살표 첫 오버레이(점 ARROW_N개, 이어서 머리)와 대형 버튼 첫 오버레이. 화면을 열 때 연달아 만들어 번호가 이어진다(첫 번호 + i).
         # 오버레이마다 변수를 두지 않는 것은 외교(20단계)가 변수 3000번부터 세이브 자리로 쓰고 있어 19단계 변수는 그 앞 빈 칸에만 더할 수 있어서다
-        'rtc_aw0', 'rtc_bt0']
+        'rtc_aw0', 'rtc_bt0',
+        # 2026-12-07 더함(끝에만): 전장 지휘 줄로 붙잡아 둔 대형 묶음(비트 k = 대형 k, 다음 이동 명령까지)
+        'rtc_bh']
 CAM, SET, MODOPT, BATTLE = 'prsnt_rtc_cam', 'prsnt_rtc_settings', 'prsnt_mod_options', 'prsnt_battle'
 SCREENS = [CAM, SET]
 # 전투 템플릿(들판, 마을 습격·방어, 공성 3종과 성 안, 은신처). 대결·연습·마을 안 싸움·멀티플레이는 넣지 않는다
@@ -248,6 +251,24 @@ P_PK, P_LOC, P_SCR = P_HIT, P_CMP, P_MOVE
 SPAWN_TRIGGER = '-25.000000'             # ti_on_agent_spawn
 SPAWN_PARTY = ('call_script agent_reassign_team', 'agent_get_party_id ')
 SLOT_COURAGE = 16                        # mst_lead_charge 생성 트리거가 계산해 두는 에이전트 슬롯(건너뛰므로 플레이어 값을 옮겨 준다)
+# 2026-12-07 대역의 대형(사용자 결정 '그 대형의 한 명으로'): PoP가 병사를 나누는 기준(생성 트리거·init_correct_troop_type)과 같게
+# 말을 탔으면 기병(2), 무기 칸 0~3에 활·쇠뇌·권총·총이 있으면 궁병(1), 아니면 보병(0). 병종 병과를 먼저 바꿔 만든다
+# (원래 대형에 명령이 가면 그 대형으로 돌아가는 엔진 버그). PoP는 에이전트 슬롯 46을 대형으로 보고 1초마다 되돌리므로 같이 둔다
+SLOT_DIV = 46
+RANGED_TYPES = (8, 9, 16, 17)            # itp_type_bow, crossbow, pistol, musket
+# 2026-12-07 전투 중 끌기·배치한 대형 유지(사용자 결정 '다음 명령까지 그대로'). PoP는 1초 트리거(mst_lead_charge)가 5초마다
+# 대형 0~2를 저장한 자리에 적 평균 위치 쪽으로 다시 세워(form_infantry 등) 끈 방향·줄이 몇 초 만에 덮였다(규율 없는 세력과의 전투에서는
+# 끌기가 PoP 자리를 바꾸지 않아 옛 자리로 돌아갔다). 그래서 끈 대형은 PoP 대형을 끄고(PoP 돌격처럼 대형 종류 0) 병사마다 지정 목적지(공격함)로
+# 줄 자리에 세우고, 그 대형의 이동 명령이 고수가 아니게 되거나 명령 위치가 줄 가운데에서 BH_EPS 넘게 옮겨지면(다른 명령) 풀어 준다
+PF_TYPES = ['infantry_formation_type', 'archer_formation_type', 'cavalry_formation_type']   # PoP 대형 0·1·2의 대형 종류(0 = 없음)
+# 2026-12-07 게임 확인(fin37 진단판): PoP 사수 AI(pf_shooter_ai, 0.3초마다)가 이동 명령이 고수·돌격인 대형의 도보 사수(활·쇠뇌·투척·총)의
+# 지정 목적지를 지워(고수면 agent_clear_scripted_mode) 투창 든 보병·궁병만 몇 초 만에 엔진 기본 대형으로 돌아갔다(말 탄 기병은 그대로).
+# 그래서 전투 중 붙잡은 대형에는 고수 대신 제자리 정지(ORD_STAND, 사수 AI가 보지 않음)를 주고, 병사마다 줄 자리를 슬롯에 두어
+# KEEP_DT마다 다시 준다(사수 AI가 정지로 바뀔 때 한 번 지우는 것과 다른 지우기 대비). 슬롯 번호는 모든 모드가 쓰지 않는 1210~1212
+SLOT_TK, SLOT_TX, SLOT_TY = 1210, 1211, 1212   # 붙잡은 대형 번호 + 1(0 = 없음), 줄 자리 x·y(cm)
+SLOT_ROUT = 15                                 # PoP 도주 상태(0이 아니면 도주 중: 다시 주지 않는다)
+KEEP_DT = '0.500000'
+BH_EPS = 100
 
 TF_CENTER, TF_LEFT, TF_OUTLINE = U.TF_CENTER, U.TF_LEFT, U.TF_OUTLINE
 HINT_INK = 0xFFFFFF                      # 힌트 글자: 흰색 + 검은 외곽선(밤 장면에서 검은 글자가 묻혔다, 2026-12-05 게임 내 확인)
@@ -346,7 +367,7 @@ NAMES = ['rtc_cfg_load', 'rtc_cfg_save', 'rtc_cam_apply', 'rtc_cam_off', 'rtc_gr
          'rtc_pick', 'rtc_marks', 'rtc_mark_at', 'rtc_volley_keys', 'rtc_volley_tick',
          'rtc_dep_enter', 'rtc_dep_place', 'rtc_dep_end', 'rtc_dep_hold',
          # 2026-12-07 더함(끝에만)
-         'rtc_move_dir', 'rtc_click', 'rtc_drag_draw', 'rtc_form_state', 'rtc_dep_redo', 'rtc_form_btn', 'rtc_minimap', 'rtc_ui_zone']
+         'rtc_line_watch', 'rtc_click', 'rtc_drag_draw', 'rtc_form_state', 'rtc_dep_redo', 'rtc_form_btn', 'rtc_minimap', 'rtc_ui_zone']
 
 # 원본 전투 지도의 지도 클릭 처리: 대형 0~8의 고수·위치 블록 9개 + PoP 대형 블록 1개
 MAP_ANCHOR = ['try_begin', 'eq g_formation_group0_selected 1', 'team_give_order :l3 0 0', 'team_set_order_position :l3 0 3']
@@ -411,14 +432,26 @@ def decoy_copy():
             f'try_for_range :l5 0 {EQUIP_SLOTS}', 'troop_get_inventory_slot :l6 trp_player :l5', f'troop_set_inventory_slot {DECOY_TRP} :l5 :l6',
             'troop_get_inventory_slot_modifier :l7 trp_player :l5', f'troop_set_inventory_slot_modifier {DECOY_TRP} :l5 :l7', 'end_try',
             f'str_store_troop_face_keys {DECOY_FACE_S} trp_player', f'troop_set_face_keys {DECOY_TRP} {DECOY_FACE_S}',
-            'troop_get_type :l8 trp_player', f'troop_set_type {DECOY_TRP} :l8']
+            'troop_get_type :l8 trp_player', f'troop_set_type {DECOY_TRP} :l8',
+            *decoy_class()]
+
+
+def decoy_class():
+    """:l10 = 대역의 대형(SLOT_DIV 설명): 말을 탔으면(rtc_ride) 2, 무기 칸 0~3에 RANGED_TYPES가 있으면 1, 아니면 0. 대역 병종의 병과도 그렇게 둔다."""
+    return ['assign :l10 0',
+            'try_for_range :l5 0 4', 'troop_get_inventory_slot :l6 trp_player :l5', 'ge :l6 1', 'item_get_type :l11 :l6',
+            *[f'or:eq :l11 {t}' for t in RANGED_TYPES[:-1]], f'eq :l11 {RANGED_TYPES[-1]}', 'assign :l10 1', 'end_try',
+            *iff('ge rtc_ride 0', 'assign :l10 2'),
+            f'troop_set_class {DECOY_TRP} :l10']
 
 
 def decoy_spawn():
-    """P_BODY(몸 자리)에 플레이어를 복사한 대역 전용 병종을 같은 팀·체력으로 만든다(DECOY일 때만)."""
+    """P_BODY(몸 자리)에 플레이어를 복사한 대역 전용 병종을 같은 팀·체력으로 만든다(DECOY일 때만). 대형은 장비로 정한다(decoy_class)."""
     return [*decoy_copy(), f'set_spawn_position {P_BODY}', 'assign rtc_spawn 1', f'spawn_agent {DECOY_TRP}', 'assign rtc_spawn 0', 'assign rtc_dec reg0', 'assign rtc_fell 0',
             f'agent_get_slot :l4 :l0 {SLOT_COURAGE}', f'agent_set_slot rtc_dec {SLOT_COURAGE} :l4',
             'agent_get_team :l2 :l0', 'agent_set_team rtc_dec :l2', 'agent_set_hit_points rtc_dec rtc_hp 1',
+            # PoP 생성 트리거가 말이 생길 때 탄 사람을 기병으로 옮기므로(걸어서 켜도) 만든 뒤 다시 정한다
+            'agent_set_division rtc_dec :l10', f'agent_set_slot rtc_dec {SLOT_DIV} :l10',
             *iff('eq rtc_ride -1', 'agent_get_horse :l3 rtc_dec', 'ge :l3 0', 'agent_set_horse rtc_dec -1',          # 걸어서 싸우던 중이면 대역도 말 없이
                  'agent_set_visibility :l3 0', 'agent_set_no_dynamics :l3 1', 'agent_fade_out :l3'),
             *iff('eq rtc_dep 2', f'agent_set_scripted_destination_no_attack rtc_dec {P_BODY} 1')]      # 배치 중이면 대역도 붙잡는다
@@ -507,8 +540,9 @@ def hint_update():
 
 
 def friend(a, team):
-    """에이전트 a가 team의 살아 있는 사람 병사(숨긴 몸·대역 제외)이고 대형 0~8이면 통과, :l3 = 대형."""
-    return [f'agent_is_alive {a}', f'agent_is_human {a}', f'!eq {a} rtc_ag', f'!eq {a} rtc_dec', f'agent_get_team :l2 {a}', f'eq :l2 {team}',
+    """에이전트 a가 team의 살아 있고 도망치지 않는 사람 병사(숨긴 몸 제외)이고 대형 0~8이면 통과, :l3 = 대형.
+    대역은 2026-12-07부터 장비로 정한 대형의 한 명으로 센다(고르기·표식·줄 세우기)."""
+    return [f'agent_is_alive {a}', f'agent_is_human {a}', f'!agent_is_routed {a}', f'!eq {a} rtc_ag', f'agent_get_team :l2 {a}', f'eq :l2 {team}',
             f'agent_get_division :l3 {a}', 'is_between :l3 0 9']
 
 
@@ -546,7 +580,8 @@ def marks():
     draw = [x for k in range(9) for x in (
         'try_begin', f'gt rtc_fn{k} 0', 'set_fixed_point_multiplier 100', f'init_position {P_PK}', *[f'position_set_{c} {P_PK} rtc_f{c}{k}' for c in 'xyz'],
         f'position_move_z {P_PK} {LABEL_Z} 1', f'call_script rtc_mark_at rtc_ol{k}', ELSE, f'overlay_set_display rtc_ol{k} 0', 'end_try',
-        'try_begin', f'gt rtc_fn{k} 0', f'team_get_movement_order :l1 :l0 {k}', f'eq :l1 {ORD_HOLD}', 'set_fixed_point_multiplier 100',
+        'try_begin', f'gt rtc_fn{k} 0', f'team_get_movement_order :l1 :l0 {k}', f'store_and :l2 rtc_bh {1 << k}',   # 고수, 또는 붙잡은 줄(제자리 정지)
+        f'or:eq :l1 {ORD_HOLD}', 'gt :l2 0', 'set_fixed_point_multiplier 100',
         f'team_get_order_position {P_PK} :l0 {k}', f'position_set_z_to_ground_level {P_PK}', f'position_move_z {P_PK} {ORDER_Z} 1',
         f'call_script rtc_mark_at rtc_om{k}', ELSE, f'overlay_set_display rtc_om{k} 0', 'end_try')]
     return ['store_script_param_1 :l0', 'val_add rtc_mkf 1', *iff(f'ge rtc_mkf {MK_EVERY}', 'assign rtc_mkf 0', *clear, *count, *texts), *draw]
@@ -614,14 +649,36 @@ def dep_enter():
             ELSE, 'assign rtc_dep 3', 'end_try']
 
 
+def keep_slots(a, tk, pos, t):
+    """에이전트 a에 붙잡은 대형 번호 + 1(tk)과 줄 자리(위치 pos의 x·y)를 둔다. t = 쓸 지역 변수. 고정 소수 100."""
+    return [f'agent_set_slot {a} {SLOT_TK} {tk}', f'position_get_x {t} {pos}', f'agent_set_slot {a} {SLOT_TX} {t}',
+            f'position_get_y {t} {pos}', f'agent_set_slot {a} {SLOT_TY} {t}']
+
+
+def line_keep():
+    """KEEP_DT마다(전투 중 붙잡은 대형이 있을 때): 붙잡은 대형(rtc_bh)에 그대로 있는 살아 있고 도주하지 않는 병사에게 슬롯의 줄 자리를
+    지정 목적지(공격함)로 다시 준다(PoP 사수 AI 등이 지운 것 되살리기). 다시 생각하게 하지는 않는다."""
+    return ['set_fixed_point_multiplier 100',
+            *[x for k in range(9) for x in iff(
+                f'store_and :l1 rtc_bh {1 << k}', 'gt :l1 0',
+                'try_for_agents :l0', f'agent_slot_eq :l0 {SLOT_TK} {k + 1}', 'agent_is_alive :l0', '!agent_is_routed :l0',
+                f'agent_slot_eq :l0 {SLOT_ROUT} 0', 'agent_get_division :l2 :l0', f'eq :l2 {k}',
+                f'init_position {P_R1}', f'agent_get_slot :l3 :l0 {SLOT_TX}', f'position_set_x {P_R1} :l3',
+                f'agent_get_slot :l3 :l0 {SLOT_TY}', f'position_set_y {P_R1} :l3', f'position_set_z_to_ground_level {P_R1}',
+                f'agent_set_scripted_destination :l0 {P_R1} 1', 'end_try')]]
+
+
 def dep_place():
-    """인자 1 = 팀, 2 = 대형 묶음(비트 k = 대형 k), 3 = 앞 방향(도 x 100), 위치 3 = 가운데 지면. 묶음의 대형마다 병사(숨긴 몸·대역·플레이어 제외)를
-    따로 줄 세워(대형 번호 순서로 왼쪽부터, 사이 DIV_GAP) 옮기고 그 자리에 붙잡는다. 한 줄 인원은 그 대형의 줄 수(rtc_rw, 0이면 ROW_N명씩),
-    옆·줄 간격은 SP_X·SP_Y에 간격 단계(rtc_sl) x SP_STEP을 더한다. 말을 탔으면 말을 옮긴다(탄 사람이 따라간다).
-    대형마다 배치한 가운데와 앞 방향을 rtc_cx·cy·cw에 두고 rtc_pk = 1(줄 수·간격을 바꾸면 그 자리에서 다시 세운다). reg0 = 옮긴 수.
-    지역 변수: :l50+k 인원, :l60+k 한 줄 인원, :l70+k 옆 간격, :l80+k 줄 간격, :l90+k 너비(friend가 :l2·:l3을 쓴다)."""
+    """인자 1 = 팀, 2 = 대형 묶음(비트 k = 대형 k), 3 = 앞 방향(도 x 100), 4 = 0 배치 중·1 전투 중, 위치 3 = 가운데 지면.
+    묶음의 대형마다 병사(숨긴 몸·플레이어 제외, 대역 포함)를 따로 줄 세운다(대형 번호 순서로 왼쪽부터, 사이 DIV_GAP).
+    배치 중이면 그 자리로 옮겨 붙잡고(공격하지 않음, 말을 탔으면 말을 옮겨 탄 사람이 따라간다), 전투 중이면 옮기지 않고 그 자리를
+    지정 목적지(공격함)로 주어 걸어가게 하고 그 대형을 붙잡음(rtc_bh)으로 표시하며 그 대형의 PoP 대형을 끈다(PF_TYPES 설명).
+    한 줄 인원은 그 대형의 줄 수(rtc_rw, 0이면 ROW_N명씩), 옆·줄 간격은 SP_X·SP_Y에 간격 단계(rtc_sl) x SP_STEP을 더한다.
+    대형마다 줄 가운데와 앞 방향을 rtc_cx·cy·cw에 두고 rtc_pk = 1(줄 수·간격을 바꾸면 그 자리에서 다시 세운다), 그 가운데·방향에 고수 명령을 낸다.
+    reg0 = 옮긴 수. 지역 변수: :l50+k 인원, :l60+k 한 줄 인원, :l70+k 옆 간격, :l80+k 줄 간격, :l90+k 너비(friend가 :l2·:l3을 쓴다)."""
     n, pr, sx, sy, w = (lambda k, b=b: f':l{b + k}' for b in (50, 60, 70, 80, 90))
-    first = ['store_script_param_1 :l0', 'store_script_param_2 :l40', 'store_script_param :l41 3', 'get_player_agent_no :l9', 'set_fixed_point_multiplier 100',
+    first = ['store_script_param_1 :l0', 'store_script_param_2 :l40', 'store_script_param :l41 3', 'store_script_param :l47 4',
+             'get_player_agent_no :l9', 'set_fixed_point_multiplier 100',
              f'init_position {P_R0}', f'position_copy_origin {P_R0} 3', f'position_rotate_z_floating {P_R0} :l41', 'assign :l42 0', 'assign :l43 0', 'assign :l1 0']
     count = [x for k in range(9) for x in (
         f'assign {n(k)} 0',
@@ -635,15 +692,23 @@ def dep_place():
              *iff('gt :l43 0', f'val_add :l42 {DIV_GAP}'), f'val_add :l42 {w(k)}', 'val_add :l43 1'))]
     place = [x for k in range(9) for x in iff(
         f'gt {n(k)} 0', 'assign :l46 0',
+        *iff('eq :l47 1', 'try_for_agents :l8', f'agent_slot_eq :l8 {SLOT_TK} {k + 1}', f'agent_set_slot :l8 {SLOT_TK} 0', 'end_try'),   # 지난 줄 자리 지우기
         'try_for_agents :l8', *friend(':l8', ':l0'), f'eq :l3 {k}', '!eq :l8 :l9',
         f'store_mod :l5 :l46 {pr(k)}', f'val_mul :l5 {sx(k)}', 'val_add :l5 :l45', f'store_div :l6 :l46 {pr(k)}', f'val_mul :l6 {sy(k)}', 'val_mul :l6 -1',
         f'copy_position {P_R1} {P_R0}', f'position_move_x {P_R1} :l5', f'position_move_y {P_R1} :l6', f'position_set_z_to_ground_level {P_R1}',
+        'try_begin', 'eq :l47 0',
         'agent_get_horse :l7 :l8', 'try_begin', 'ge :l7 0', f'agent_set_position :l7 {P_R1}', ELSE, f'agent_set_position :l8 {P_R1}', 'end_try',
-        f'agent_set_scripted_destination_no_attack :l8 {P_R1} 1', 'val_add :l46 1', 'val_add :l1 1', 'end_try',
-        f'store_div :l5 {w(k)} 2', 'val_add :l5 :l45', f'copy_position {P_R1} {P_R0}', f'position_move_x {P_R1} :l5',
+        f'agent_set_scripted_destination_no_attack :l8 {P_R1} 1',
+        ELSE, 'agent_clear_scripted_mode :l8', f'agent_set_scripted_destination :l8 {P_R1} 1', *keep_slots(':l8', k + 1, P_R1, ':l10'), 'end_try',
+        'val_add :l46 1', 'val_add :l1 1', 'end_try',
+        f'store_div :l5 {w(k)} 2', 'val_add :l5 :l45', f'copy_position {P_R1} {P_R0}', f'position_move_x {P_R1} :l5', f'position_set_z_to_ground_level {P_R1}',
         f'position_get_x rtc_cx{k} {P_R1}', f'position_get_y rtc_cy{k} {P_R1}', f'assign rtc_cw{k} :l41', f'assign rtc_pk{k} 1',
+        'try_begin', 'eq :l47 1', f'team_give_order :l0 {k} {ORD_STAND}', ELSE, f'team_give_order :l0 {k} {ORD_HOLD}', 'end_try',
+        f'team_set_order_position :l0 {k} {P_R1}',
+        *iff('eq :l47 1', f'store_and :l44 rtc_bh {1 << k}', 'eq :l44 0', f'val_add rtc_bh {1 << k}'),
+        *(iff('eq :l47 1', f'assign {PF_TYPES[k]} 0') if k < len(PF_TYPES) else []),
         f'val_add :l45 {w(k)}', f'val_add :l45 {DIV_GAP}')]
-    return [*first, *count, 'store_div :l45 :l42 -2', *place, 'assign reg0 :l1']
+    return [*first, *count, 'store_div :l45 :l42 -2', 'set_show_messages 0', *place, 'set_show_messages 1', 'assign reg0 :l1']
 
 
 def sel_mask(team, out):
@@ -651,16 +716,27 @@ def sel_mask(team, out):
     return [f'assign {out} 0', *[x for k in range(9) for x in iff(f'class_is_listening_order {team} {k}', f'val_add {out} {1 << k}')]]
 
 
-def move_dir(map_ops):
-    """인자 1 = 팀, 2 = 대형 묶음, 위치 3 = 목표(회전 = 앞 방향). 원본 지도 클릭 연산에서 PoP 대형이 적 쪽을 보게 돌리는 두 줄을 뺀 것을,
-    원본 선택 변수를 묶음대로 맞춰 부른다(배치·끌기에서 고른 방향을 지킨다)."""
-    drop = [s for s in map_ops if s.split()[:2] in (['call_script', 'team_get_average_position_of_enemies_augmented'], ['call_script', 'point_y_toward_position'])]
-    if len(drop) != 2 or drop[1].split()[2] != '3':
-        raise PortError(f'지도 클릭 연산의 PoP 방향 두 줄이 예상과 다르다: {drop}')
-    ops = [s for s in map_ops if s not in drop]
-    return ['store_script_param_1 :l3', 'store_script_param_2 :l4',
-            *[x for k in range(9) for x in (f'assign g_formation_group{k}_selected 0', *iff(f'store_and :l5 :l4 {1 << k}', 'gt :l5 0', f'assign g_formation_group{k}_selected 1'))],
-            *ops]
+def line_watch():
+    """붙잡아 둔 대형(rtc_bh) 지키기(전투 트리거가 매 프레임): 플레이어 팀의 그 대형 이동 명령이 고수가 아니게 되었거나(돌격·따라와·후퇴 등)
+    명령 위치가 줄 가운데(rtc_cx·cy)에서 가로+세로 BH_EPS 넘게 옮겨졌으면(다른 자리 클릭·원본 지도·원본 명령) 표시를 지우고
+    그 대형 병사의 지정 목적지를 지워 새 명령을 따르게 한다. 2026-12-07 사용자 결정 '다음 명령까지 그대로'.
+    2026-12-07 이 자리(스크립트 번호)는 쓰지 않게 된 rtc_move_dir였다(배치·끌기가 대형마다 줄 가운데에 고수를 낸다).
+    2026-12-07 게임 확인 뒤: 붙잡은 대형의 이동 명령은 제자리 정지(ORD_STAND, SLOT_TK 설명)라 그것이 아니게 되면 푼다.
+    인자 1 = 1이면(제자리 정지 키·정지 덮기: 같은 명령이라 위 검사로 알 수 없다) 고른 대형 중 붙잡은 것을 바로 푼다.
+    풀 때 그 줄 자리 슬롯을 가진 병사(대형을 옮겨 간 병사 포함)의 지정 목적지를 지운다."""
+    return ['store_script_param_1 :l20', 'get_player_agent_no :l0', 'ge :l0 0', 'agent_get_team :l1 :l0', 'set_fixed_point_multiplier 100',
+            *[x for k in range(9) for x in iff(
+                f'store_and :l4 rtc_bh {1 << k}', 'gt :l4 0', 'assign :l5 0',
+                f'team_get_movement_order :l6 :l1 {k}', 'assign :l9 :l6',
+                'try_begin', 'eq :l20 1', f'class_is_listening_order :l1 {k}', 'assign :l5 1',
+                ELSE, 'eq :l20 1',
+                ELSE, f'!eq :l6 {ORD_STAND}', 'assign :l5 1',
+                ELSE, f'team_get_order_position {P_PK} :l1 {k}', f'position_get_x :l6 {P_PK}', f'position_get_y :l7 {P_PK}',
+                f'val_sub :l6 rtc_cx{k}', f'val_sub :l7 rtc_cy{k}', 'val_abs :l6', 'val_abs :l7', 'val_add :l6 :l7', f'gt :l6 {BH_EPS}', 'assign :l5 1', 'end_try',
+                'eq :l5 1', f'val_sub rtc_bh {1 << k}',
+                *([f'str_store_class_name 1 {k}', 'assign reg1 :l9', 'assign reg2 :l6', f'display_message {Q["mk_lab"]}'] if PROBE else []),
+                'try_for_agents :l8', f'agent_slot_eq :l8 {SLOT_TK} {k + 1}', f'agent_set_slot :l8 {SLOT_TK} 0', 'agent_is_alive :l8',
+                'agent_clear_scripted_mode :l8', 'agent_force_rethink :l8', 'end_try')]]
 
 
 def at_lg(p):
@@ -670,15 +746,15 @@ def at_lg(p):
 
 def click():
     """왼쪽 클릭·끌기를 뗐을 때: 인자 1 = 팀, 2 = 끌었음(1, 방향 rtc_lyw)·그냥 클릭(0). 목표 = 누른 지면.
-    배치 중: 시작 자리에서 배치 거리 안이면 고른 대형을 그 자리에 줄 세워 옮기고(앞 = 끈 방향, 그냥 클릭이면 카메라 방향) 그 방향으로 고수 명령을 남긴다.
-    전투 중: 끌었으면 그 방향으로 고수(PoP 대형도 그 방향), 그냥 클릭이면 원본 지도 클릭과 같다."""
+    배치 중: 시작 자리에서 배치 거리 안이면 고른 대형을 그 자리에 줄 세워 옮긴다(앞 = 끈 방향, 그냥 클릭이면 카메라 방향, 대형마다 줄 가운데에 고수).
+    전투 중: 끌었으면 배치처럼 줄 자리를 주어 걸어가게 하고 다음 이동 명령까지 붙잡는다(dep_place 1), 그냥 클릭이면 원본 지도 클릭과 같다
+    (붙잡은 대형이면 명령 위치가 옮겨져 rtc_line_watch가 풀어 준다)."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'assign :l2 rtc_yaw', *iff('eq :l1 1', 'assign :l2 rtc_lyw'), *sel_mask(':l0', ':l4'),
             'try_begin', 'eq rtc_dep 2', *at_lg(3), f'init_position {P_R0}', f'position_set_x {P_R0} rtc_dx', f'position_set_y {P_R0} rtc_dy', f'position_set_z {P_R0} rtc_lgz',
             f'get_distance_between_positions :l6 {P_R0} 3',
-            'try_begin', '!gt :l6 rtc_dr', 'call_script rtc_dep_place :l0 :l4 :l2', *at_lg(3), 'position_rotate_z_floating 3 :l2', 'call_script rtc_move_dir :l0 :l4',
-            f'display_message {Q["dep_moved"]}',
+            'try_begin', '!gt :l6 rtc_dr', 'call_script rtc_dep_place :l0 :l4 :l2 0', f'display_message {Q["dep_moved"]}',
             ELSE, 'store_div reg1 :l6 100', 'store_div reg2 rtc_dr 100', f'display_message {Q["dep_far"]}', 'end_try',
-            ELSE, 'eq :l1 1', *at_lg(3), 'position_rotate_z_floating 3 :l2', 'call_script rtc_move_dir :l0 :l4', f'display_message {Q["moved_dir"]}',
+            ELSE, 'eq :l1 1', *at_lg(3), 'call_script rtc_dep_place :l0 :l4 :l2 1', f'display_message {Q["moved_dir"]}',
             ELSE, *at_lg(3), 'call_script rtc_move :l0', f'display_message {Q["moved"]}', 'end_try']
 
 
@@ -712,23 +788,25 @@ def drag_draw():
 
 
 def form_state():
-    """인자 1 = 팀, 2 = 원본 명령 번호. 고른 대형마다 줄 수(1~5열 횡대)·간격 단계(밀집 -1, 산개 +1, SL_LO~SL_HI)를 바꾸고, 배치 중이면 그 대형을 다시 세운다."""
+    """인자 1 = 팀, 2 = 원본 명령 번호. 고른 대형마다 줄 수(1~5열 횡대)·간격 단계(밀집 -1, 산개 +1, SL_LO~SL_HI)를 바꾸고,
+    배치 중이면 그 대형을, 전투 중이면 붙잡아 둔(rtc_bh) 대형을 그 자리에서 다시 세운다."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1',
             *[x for k in range(9) for x in iff(
                 f'class_is_listening_order :l0 {k}',
                 'try_begin', f'is_between :l1 {ORD_ROW1} {ORD_ROW1 + 5}', f'store_sub rtc_rw{k} :l1 {ORD_ROW1 - 1}',
                 ELSE, f'eq :l1 {ORD_CLOSER}', f'val_sub rtc_sl{k} 1', f'val_max rtc_sl{k} {SL_LO}',
                 ELSE, f'eq :l1 {ORD_SPREAD}', f'val_add rtc_sl{k} 1', f'val_min rtc_sl{k} {SL_HI}', 'end_try')],
-            *iff('eq rtc_dep 2', 'call_script rtc_dep_redo :l0')]
+            'try_begin', 'eq rtc_dep 2', 'call_script rtc_dep_redo :l0 0', ELSE, 'gt rtc_bh 0', 'call_script rtc_dep_redo :l0 1', 'end_try']
 
 
 def dep_redo():
-    """배치 중 줄 수·간격이 바뀌었을 때: 인자 1 = 팀. 고른 대형마다 배치한 가운데·방향(배치한 적이 없으면 지금 평균 자리·배치 기본 방향)에서
-    그 대형만 다시 줄 세우고 고수 명령 자리를 옮긴다."""
-    return ['store_script_param_1 :l0', 'get_player_agent_no :l9',
+    """줄 수·간격이 바뀌었을 때: 인자 1 = 팀, 2 = 0 배치 중(고른 대형), 1 전투 중(고른 대형 중 붙잡아 둔 것만).
+    대형마다 배치한 가운데·방향(배치한 적이 없으면 지금 평균 자리·배치 기본 방향)에서 그 대형만 다시 줄 세운다(고수 명령도 dep_place가 낸다)."""
+    return ['store_script_param_1 :l0', 'store_script_param_2 :l20', 'get_player_agent_no :l9',
             *[x for k in range(9) for x in iff(
-                f'class_is_listening_order :l0 {k}', 'set_fixed_point_multiplier 100',
-                'assign :l10 0',
+                f'class_is_listening_order :l0 {k}',
+                f'store_and :l21 rtc_bh {1 << k}', *iff('eq :l20 0', 'assign :l21 1'), 'gt :l21 0',      # 전투 중이면 붙잡아 둔 대형만
+                'set_fixed_point_multiplier 100', 'assign :l10 0',
                 'try_begin', f'eq rtc_pk{k} 1', f'assign :l5 rtc_cx{k}', f'assign :l6 rtc_cy{k}', f'assign :l7 rtc_cw{k}', 'assign :l10 1',
                 ELSE, 'assign :l5 0', 'assign :l6 0', 'assign :l7 rtc_dyw0',
                 'try_for_agents :l8', *friend(':l8', ':l0'), f'eq :l3 {k}', '!eq :l8 :l9', f'agent_get_position {P_PK} :l8',
@@ -736,9 +814,7 @@ def dep_redo():
                 'gt :l10 0', 'val_div :l5 :l10', 'val_div :l6 :l10', 'end_try',
                 'gt :l10 0',                                     # 배치한 적도 병사도 없으면 건너뛴다
                 'set_fixed_point_multiplier 100', 'init_position 3', 'position_set_x 3 :l5', 'position_set_y 3 :l6', 'position_set_z_to_ground_level 3',
-                f'call_script rtc_dep_place :l0 {1 << k} :l7',
-                'set_fixed_point_multiplier 100', 'init_position 3', 'position_set_x 3 :l5', 'position_set_y 3 :l6', 'position_set_z_to_ground_level 3',
-                'position_rotate_z_floating 3 :l7', f'call_script rtc_move_dir :l0 {1 << k}')]]
+                f'call_script rtc_dep_place :l0 {1 << k} :l7 :l20')]]
 
 
 def form_btn():
@@ -771,9 +847,26 @@ def ui_zone():
 
 
 def dep_end():
-    """전투 시작: 붙잡은 병사(양쪽)를 모두 풀고 배치를 끝낸다. 자유 카메라 화면이 떠 있으면 안내·버튼을 숨긴다."""
+    """전투 시작: 붙잡은 병사(양쪽)를 풀고 배치를 끝낸다. 자유 카메라 화면이 떠 있으면 안내·버튼을 숨긴다.
+    2026-12-07: 배치 중 줄 세운 플레이어 팀 대형(rtc_pk)은 풀지 않고 그 줄 자리를 공격하는 지정 목적지로 바꿔 다음 이동 명령까지 붙잡는다
+    (rtc_bh, 그 대형의 PoP 대형은 끈다. PF_TYPES 설명: 풀면 PoP가 5초 안에 적 쪽으로 다시 세웠다)."""
+    pk = [x for k in range(9) for x in iff(f'eq :l6 {k}', f'eq rtc_pk{k} 1', 'assign :l4 1')]
     return ['try_begin', 'eq rtc_dep 2',
-            'try_for_agents :l1', 'agent_is_alive :l1', 'agent_is_human :l1', 'agent_clear_scripted_mode :l1', 'agent_force_rethink :l1', 'end_try',
+            'get_player_agent_no :l2', 'assign :l3 -1', *iff('ge :l2 0', 'agent_get_team :l3 :l2'),
+            'try_for_agents :l1', 'agent_is_alive :l1', 'agent_is_human :l1', 'assign :l4 0',
+            *iff('!eq :l1 :l2', '!eq :l1 rtc_ag', 'agent_get_team :l5 :l1', 'eq :l5 :l3', 'agent_get_division :l6 :l1', *pk),
+            'try_begin', 'eq :l4 1', 'set_fixed_point_multiplier 100', f'agent_get_scripted_destination {P_PK} :l1', 'agent_clear_scripted_mode :l1',
+            f'agent_set_scripted_destination :l1 {P_PK} 1', 'store_add :l7 :l6 1', *keep_slots(':l1', ':l7', P_PK, ':l8'),
+            ELSE, 'agent_clear_scripted_mode :l1', 'agent_force_rethink :l1', 'end_try',
+            'end_try',
+            *[x for k in range(9) for x in iff(f'eq rtc_pk{k} 1', f'store_and :l7 rtc_bh {1 << k}', 'eq :l7 0', f'val_add rtc_bh {1 << k}')],
+            # 붙잡은 대형은 제자리 정지(PoP 사수 AI가 보지 않음), 명령 위치는 줄 가운데 그대로
+            'set_fixed_point_multiplier 100', 'set_show_messages 0',
+            *[x for k in range(9) for x in iff(f'eq rtc_pk{k} 1', 'ge :l3 0', f'team_give_order :l3 {k} {ORD_STAND}',
+                                                f'init_position {P_R1}', f'position_set_x {P_R1} rtc_cx{k}', f'position_set_y {P_R1} rtc_cy{k}',
+                                                f'position_set_z_to_ground_level {P_R1}', f'team_set_order_position :l3 {k} {P_R1}')],
+            'set_show_messages 1',
+            *[x for k in range(len(PF_TYPES)) for x in iff(f'eq rtc_pk{k} 1', f'assign {PF_TYPES[k]} 0')],
             *fire_all(ORD_FIRE),
             # 일제 사격을 켜 둔 대형은 다시 사격 중지에서 시작(자동은 다음 프레임에 바로 쏜다)
             *iff('get_player_agent_no :l2', 'ge :l2 0', 'agent_get_team :l3 :l2', 'set_show_messages 0',
@@ -824,7 +917,7 @@ def scripts(map_ops, mini_ops):
         'rtc_dep_end': dep_end(),
         'rtc_dep_hold': dep_hold(),
         # 2026-12-07 더함(끝에만)
-        'rtc_move_dir': move_dir(map_ops),
+        'rtc_line_watch': line_watch(),
         'rtc_click': click(),
         'rtc_drag_draw': drag_draw(),
         'rtc_form_state': form_state(),
@@ -847,7 +940,7 @@ def order_fix():
             'try_begin', *[f'or:key_clicked {k}' for k in ORDER_KEYS[:-1]], f'key_clicked {ORDER_KEYS[-1]}', f'assign rtc_fix {ORDER_FIX}',
             ELSE, 'gt rtc_fix 0', 'val_sub rtc_fix 1',
             'try_begin', *[f'or:eq rtc_fix {a}' for a in at[:-1]], f'eq rtc_fix {at[-1]}', 'eq rtc_nofix 0',      # 2026-12-07: 대형·사격 명령은 덮지 않는다
-            'get_player_agent_no :l0', 'agent_get_team :l1 :l0', 'call_script rtc_sel_sync :l1', f'call_script team_give_order_from_order_panel :l0 {ORD_STAND}',
+            'get_player_agent_no :l0', 'agent_get_team :l1 :l0', 'call_script rtc_sel_sync :l1', f'call_script team_give_order_from_order_panel :l0 {ORD_STAND}', 'call_script rtc_line_watch 1',
             *iff(f'eq rtc_fix {at[0]}', f'display_message {Q["ordfix"]}'), 'end_try',
             'end_try']
 
@@ -952,7 +1045,7 @@ def cam_screen(mesh):
     orders = [*lmb,
               *iff('eq rtc_dep 2', f'game_key_clicked {GK["go"]}', 'call_script rtc_dep_end'),
               *iff(f'game_key_clicked {GK["charge"]}', 'call_script rtc_sel_sync :l17', f'call_script team_give_order_from_order_panel :l16 {ORD_CHARGE}', f'display_message {Q["charge"]}'),
-              *iff(f'game_key_clicked {GK["stand"]}', 'call_script rtc_sel_sync :l17', f'call_script team_give_order_from_order_panel :l16 {ORD_STAND}', f'display_message {Q["stand"]}')]
+              *iff(f'game_key_clicked {GK["stand"]}', 'call_script rtc_sel_sync :l17', f'call_script team_give_order_from_order_panel :l16 {ORD_STAND}', 'call_script rtc_line_watch 1', f'display_message {Q["stand"]}')]
     run = ['set_fixed_point_multiplier 100',
            'try_begin', '!eq rtc_cam 1', 'presentation_set_duration 0',      # 전투 트리거가 껐으면(대역이 쓰러짐) 닫는다
            ELSE,
@@ -1034,7 +1127,7 @@ TRIGGERS = [
                                                                  'assign rtc_mark reg1', 'assign rtc_mdn 0', 'store_application_time rtc_vtl',
                                                                  *[f'assign rtc_{p}{k} 0' for k in range(9) for p in ('vm', 'vt', 'vf')],
                                                                  *[f'assign rtc_{p}{k} 0' for k in range(9) for p in ('rw', 'sl', 'pk')],
-                                                                 'assign rtc_ldn 0', 'assign rtc_nofix 0', 'assign rtc_ofrm 0', 'assign rtc_mini 0',
+                                                                 'assign rtc_ldn 0', 'assign rtc_nofix 0', 'assign rtc_ofrm 0', 'assign rtc_mini 0', 'assign rtc_bh 0',
                                                                  *dep_start()]),   # 시작 때 한 번
     (('0.000000', '0.000000', '0.000000'), ['eq rtc_on 1', 'eq rtc_cam 0', f'game_key_clicked {GK["toggle"]}', f'!is_presentation_active {BATTLE}'], [f'start_presentation {CAM}']),
     # 원본 명령 지도(Backspace) 같은 다른 화면이 자유 카메라 화면을 닫았으면, 그 화면이 닫힌 뒤 이어 간다
@@ -1063,7 +1156,15 @@ TRIGGERS = [
       *iff('eq rtc_cam 1', *[f'or:eq :l0 {o}' for o in NOFIX_ORDERS[:-1]], f'eq :l0 {NOFIX_ORDERS[-1]}', f'assign rtc_nofix {ORDER_FIX + 2}'),
       *iff('eq rtc_ofrm 0', f'or:eq :l0 {ORD_CLOSER}', f'or:eq :l0 {ORD_SPREAD}', f'is_between :l0 {ORD_ROW1} {ORD_ROW1 + 5}',
            'get_player_agent_no :l1', 'ge :l1 0', 'agent_get_team :l2 :l1', 'call_script rtc_form_state :l2 :l0')]),
+    # 2026-12-07: 전투 중 끌기·배치로 붙잡아 둔 대형을 다음 이동 명령이 오면 풀어 준다(자유 카메라 안팎, 전장 지휘를 꺼도)
+    (('0.000000', '0.000000', '0.000000'), ['gt rtc_bh 0', '!eq rtc_dep 2'], ['call_script rtc_line_watch 0']),
+    # 2026-12-07 게임 확인 뒤: 붙잡은 줄 자리를 KEEP_DT마다 다시 준다(SLOT_TK 설명)
+    ((KEEP_DT, '0.000000', '0.000000'), ['gt rtc_bh 0', '!eq rtc_dep 2'], line_keep()),
 ]
+if PROBE:   # 진단판: 2초마다 붙잡은 묶음(rtc_bh)과 보병·기병 PoP 대형 종류를 찍는다(99 = 표시)
+    TRIGGERS.append((('2.000000', '0.000000', '0.000000'), ['eq rtc_on 1'],
+                     ['str_store_class_name 1 0', 'assign reg1 rtc_bh', f'store_mul reg2 {PF_TYPES[0]} 10', f'val_add reg2 {PF_TYPES[2]}',
+                      f'display_message {Q["mk_lab"]}']))
 OFF_TRIGGER = 3                          # 이 트리거의 결과 끝에 미션마다 '처치 수 HUD 다시 열기'(원본 블록)를 붙인다
 
 
@@ -1227,7 +1328,7 @@ def build(src, out):
     if BASE + len(VARS) > VAR_END:
         raise PortError(f'전장 지휘 변수가 {BASE + len(VARS)}번까지 간다: 외교 변수 자리({VAR_END}번부터)와 겹친다')
     for v in ('deathcam_on', 'deathcam_death_pos_x', 'g_option_formations', *[f'g_formation_group{k}_selected' for k in range(9)],
-              MINI_ON, 'g_battle_map_width', 'g_battle_map_height'):
+              MINI_ON, 'g_battle_map_width', 'g_battle_map_height', *PF_TYPES):
         if v not in N['var']:
             raise PortError(f'원본 변수 없음: {v}')
     for s in ('team_give_order_from_order_panel', 'ip_deploy_apply', 'ip_deploy_tiers', *MINI_SCRIPTS):
