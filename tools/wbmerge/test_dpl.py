@@ -21,6 +21,8 @@ import dpl_patch as P  # noqa: E402
 import dpl_ranges as DR  # noqa: E402
 import dpl_dfes as DF  # noqa: E402
 import dpl_ui as U  # noqa: E402
+import dpl_colors as DC  # noqa: E402
+import palette_check as PC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK  # noqa: E402
 from port_items import PortError, OPC  # noqa: E402
 
@@ -35,6 +37,7 @@ class VM(TD.VM):
     def reset(self):
         super().reset()
         self.dialogs, self.lordrel, self.pw, self.relmul = [], 0, 1, 1
+        self.fcolor = {}
 
     def run(self, name, *args):
         if name == 'troop_get_player_relation':
@@ -61,6 +64,8 @@ class VM(TD.VM):
             check(raw == '{s100}' and not re.search(r'\b(faction|troop|party)\d', self.dialogs[-1]), f'알림 창 문장 고정·링크 없음 {raw!r} {self.dialogs[-1]!r}')
         elif n == 'troop_equip_items':
             pass
+        elif n == 'faction_set_color':
+            self.fcolor[self.ix(v(0))] = v(1)
         elif n in ('troop_set_name', 'troop_set_plural_name') and a[1] >> TAG_SHIFT == 22:      # 빠른 문자열도 받는다(엔진처럼)
             (self.tnames if n == 'troop_set_name' else self.tplural)[self.ix(v(0))] = self.text(a[1])
         else:
@@ -221,6 +226,8 @@ def load(vm):
     vm.tslots[(S0, b + DD.KILL)] = 9
     vm.run('dfes_load')
     check(vm.g('dpl_on') == 0 and vm.tslots[(S0, b + DD.KILL)] == 9, '다시 불러오기')
+    # 세력 색: 옛 세이브도 불러올 때마다 새 색
+    check(vm.fcolor == {vm.N['fac'].index(f): new for f, _, new in DC.COLORS}, '불러올 때 세력 색')
     return g
 
 
@@ -923,6 +930,25 @@ def screen(vm, d):
     layout(vm, '외교(국왕 아님)')
 
 
+def colors(a, b):
+    """factions.txt: 색 칸만 바뀌고, 새 색은 서로·고정 색과 dE2000 >= 18, 밝기 L* >= 50."""
+    want = {f: new for f, _, new in DC.COLORS}
+    got = {}
+    for x, y in zip(a, b):
+        tx, ty = x.split(' '), y.split(' ')
+        diff = [j for j in range(max(len(tx), len(ty))) if tx[j:j + 1] != ty[j:j + 1]]
+        for j in diff:
+            fac = ty[j - 3] if j >= 3 else ''
+            check(fac in want, f'factions.txt 색 아닌 칸이 바뀜 {y[:60]}')
+            got[fac] = int(ty[j])
+    check(got == want, f'factions.txt 색 {sorted(set(want) ^ set(got))}')
+    pal = {**{f: c for f, c in want.items() if f != 'fac_noldor_castle'}, **DC.FIXED}
+    d, p, q = PC.closest(pal)
+    check(d >= 18, f'가장 가까운 두 세력 색 {p}·{q} dE2000 {d:.1f}')
+    dark = [f for f, c in want.items() if PC.lab(c)[0] < 50]
+    check(not dark, f'어두운 세력 색 {dark}')
+
+
 def files(src, out):
     N0, N1 = load_names(src), load_names(out)
     for k in N0:
@@ -935,7 +961,9 @@ def files(src, out):
     for f in ('simple_triggers.txt', 'triggers.txt', 'factions.txt', 'parties.txt', 'item_kinds1.txt', 'quests.txt', 'strings.txt'):
         a, b = (read_lines(os.path.join(d, f)) for d in (src, out))
         check(len(a) == len(b) and a[:2] == b[:2], f'{f} 줄 수')
-        if f not in ('simple_triggers.txt', 'triggers.txt'):
+        if f == 'factions.txt':
+            colors(a, b)
+        elif f not in ('simple_triggers.txt', 'triggers.txt'):
             check(a == b, f'{f} 그대로')
     T0, T1 = (read_lines(os.path.join(d, 'troops.txt')) for d in (src, out))
     check(T1[2:len(T0) - 1] == T0[2:-1] or T1[2:102] == T0[2:102], '기존 병종 그대로')
