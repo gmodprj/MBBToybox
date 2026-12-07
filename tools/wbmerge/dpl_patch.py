@@ -6,6 +6,7 @@ Diplomacy 4.3의 외교 기능(조약 사다리·참전·만료, 사절 제안, 
 - 목록 끝에만 더한다: 병종 141(새 영웅 20, 예비 영주 120, 보관 1), 파티 틀 20(새 영웅), 변수(base 3000), 스크립트, 빠른 문자열, 화면 4, 메뉴 1, 대화 8, 대화 상태 2.
   단순 트리거는 더하지 않는다(시간 순환은 dfes_tick 끝, 하루 순환은 randomly_start_war_peace_new 끝).
 - DFES 스크립트는 확장 자료로 다시 만들어 같은 이름의 본문을 바꾼다(dpl_dfes.py). 구간 확장은 dpl_ranges.py(사용처 목록 dpl_ranges.json).
+- 세력 색(dpl_colors.py): factions.txt의 색과 불러올 때(dpl_load) 맞추기.
 - 원본 고침: 전쟁 시작 끝(참전), 영주 AI 결정 끝(전령 명령), 야영 행동 메뉴(외교), 도시·마을 메뉴(기부), 강화 제안 메뉴(조건), DFES 현황 화면(외교 규칙 버튼)."""
 import argparse
 import os
@@ -25,6 +26,7 @@ import dpl_ranges as DR  # noqa: E402
 import dpl_dfes as DX  # noqa: E402
 import dpl_treaty as DT  # noqa: E402
 import dpl_ui as DU  # noqa: E402
+import dpl_colors as DC  # noqa: E402
 
 TEXTS = DT.TEXTS + DX.TEXTS + DU.TEXTS + DX.NAME_TEXTS
 NAMES = DX.NAMES + DT.NAMES
@@ -106,6 +108,10 @@ def build(src, out, update=False):
     edit('party_templates.txt', templates)
     pads = [f'dpl_gap_{i}' for i in range(DD.BASE - len(N['var']))]
     edit('variables.txt', lambda L: L + pads + DD.VARS)
+
+    def err(m):
+        raise PortError(m)
+    edit('factions.txt', lambda L: DC.factions(L, err))
 
     amod = type('M', (), {})()
     amod.kinds = dict(KINDS)
