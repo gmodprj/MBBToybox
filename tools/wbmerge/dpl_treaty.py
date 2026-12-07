@@ -11,10 +11,16 @@ DSHAR = DD.DSHAR
 SING = D.NATIONS[DD.SINGAL]['fac']
 JOIN = 27                               # 보관 슬롯: 참전 처리 중(겹친 참전을 막는다)
 KINDS = 5
+BOX = 100                               # 알림 창 문장 칸. 창은 나중 프레임에 그려지고 그 사이 엔진 스크립트(game_get_date_text 등)가 s1~를 덮는다
 
 
 def news(key, c=D.COLOR_NEWS):
     return f'display_log_message qstr_dpl_{key} {c}'
+
+
+def box(key, *plain):
+    """알림 창: plain(링크 없는 이름 담기, 창은 <fac=..> 표식을 그리지 않는다) 뒤 문장을 s{BOX}에 지금 완성해 띄운다."""
+    return [*plain, f'str_store_string {BOX} qstr_dpl_{key}', 'dialog_box qstr_dpl_box qstr_dpl_title']
 
 
 def tslot(tgt, out):
@@ -56,7 +62,7 @@ def scripts():
                        'set_relation :l0 :l1 :l6', 'store_mul :l7 :l2 20', *tslot(':l1', ':l8'), 'faction_set_slot :l0 :l8 :l7', *tslot(':l0', ':l8'), 'faction_set_slot :l1 :l8 :l7',
                        *iff('eq :l2 4', *joins), 'call_script exchange_prisoners_between_factions :l0 :l1',
                        'str_store_faction_name_link 1 :l0', 'str_store_faction_name_link 2 :l1', *kind_name(':l2', 3),
-                       *tri(['or:eq :l0 players_kingdom', 'eq :l1 players_kingdom', news('n_treaty_me', 0xFFEE66), 'dialog_box qstr_dpl_n_treaty_me qstr_dpl_title'], [news('n_treaty')]),
+                       *tri(['or:eq :l0 players_kingdom', 'eq :l1 players_kingdom', news('n_treaty_me', 0xFFEE66), *box('n_treaty_me', 'str_store_faction_name 1 :l0', 'str_store_faction_name 2 :l1')], [news('n_treaty')]),
                        'call_script update_faction_notes :l0', 'call_script update_faction_notes :l1', 'assign g_recalculate_ais 1']
     # ---- 참전 <공격> <방어> <알림>: diplomacy_start_war_between_kingdoms 끝
     B['dpl_join'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3',
@@ -126,11 +132,12 @@ def scripts():
                            *[f'troop_get_slot :l{2 + i} {S} {s}' for i, s in enumerate((DD.ENV_FAC, DD.ENV_KIND, DD.ENV_GOLD, DD.ENV_WANT, DD.ENV_GIVE))], f'troop_set_slot {S} {DD.ENV_FAC} 0',
                            'call_script dpl_ruler', 'eq reg0 1', 'faction_slot_eq :l2 21 0', 'str_store_faction_name_link 1 :l2', *kind_name(':l3', 2),
                            'assign :l7 1', *iff('gt :l4 0', 'store_troop_gold :l8 trp_player', '!ge :l8 :l4', 'assign :l7 0'),
-                           *tri(['eq :l7 0', news('n_nogold', D.COLOR_BAD), 'dialog_box qstr_dpl_n_nogold qstr_dpl_title'],
+                           *tri(['eq :l7 0', news('n_nogold', D.COLOR_BAD), *box('n_nogold', 'str_store_faction_name 1 :l2')],
                                 # 조약은 dpl_treaty가 대화 상자를 띄운다. s1·s2는 dpl_deal이 덮으니 다시 담는다
                                 ['call_script dpl_accept :l2 :l3 :l4 :l5 :l6 0', 'eq reg1 1', 'call_script dpl_deal :l2 :l3 :l4 :l5 :l6',
-                                 'str_store_faction_name_link 1 :l2', *kind_name(':l3', 2), news('n_yes', 0xFFEE66), *iff('eq :l3 5', 'dialog_box qstr_dpl_n_yes qstr_dpl_title')],
-                                [news('n_no', D.COLOR_BAD), 'dialog_box qstr_dpl_n_no qstr_dpl_title']))]
+                                 'str_store_faction_name_link 1 :l2', *kind_name(':l3', 2), news('n_yes', 0xFFEE66), *iff('eq :l3 5', *box('n_yes', 'str_store_faction_name 1 :l2'))],
+                                # 거절: dpl_accept가 s1·s2를 덮었을 수 있어 다시 담는다
+                                ['str_store_faction_name_link 1 :l2', *kind_name(':l3', 2), news('n_no', D.COLOR_BAD), *box('n_no', 'str_store_faction_name 1 :l2')]))]
     # ---- 선물 <대상 병종(군주·영주·귀부인)> <디나르> → reg0 1 줬다. 7일에 한 번
     B['dpl_gift'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign reg0 0', 'store_current_day :l2', f'store_add :l3 :l0 {DD.GIFT_AT}', f'troop_get_slot :l4 {S} :l3',
                      'store_troop_gold :l5 trp_player',
@@ -177,4 +184,4 @@ TEXTS = [('title', '외교'), ('k1', '불가침 조약'), ('k2', '무역 협정'
          ('n_nogold', '공물로 줄 돈이 모자라 사절이 {s1}과(와)의 협상을 그만두었습니다.'), ('n_nogold2', '돈이 모자랍니다.'),
          ('n_gift_wait', '선물은 7일에 한 번만 보낼 수 있습니다.'), ('n_gift', '{s1}이(가) 선물을 받았습니다. (관계 +{reg1})'), ('n_donate', '{s1} 주민에게 기부했습니다. 번영과 주민 관계가 오릅니다.'),
          ('n_ord0', '{s1}에게 자유롭게 움직이라고 전했습니다.'), ('n_ord1', '{s1}에게 내 부대를 따르라고 전했습니다.'), ('n_ord2', '{s1}에게 가까운 거점으로 가라고 전했습니다.'),
-         ('n_ord3', '{s1}에게 가까운 거점 주변을 순찰하라고 전했습니다.')]
+         ('n_ord3', '{s1}에게 가까운 거점 주변을 순찰하라고 전했습니다.'), ('box', '{s100}')]
