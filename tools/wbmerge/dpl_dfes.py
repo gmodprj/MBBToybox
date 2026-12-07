@@ -15,6 +15,7 @@ import dfes_power
 import dfes_view
 import dfes_scripts as DS
 import dpl_data as DD
+import dpl_colors as DC
 from dfes_dsl import base, get, put, arr, arrput, tri, iff, loop, alive_party, realm, ELSE, P0, P1, PSF  # noqa: F401
 
 MODS = [D, dfes_dsl, dfes_state, dfes_raid, dfes_hooks, dfes_power, dfes_view]
@@ -188,7 +189,7 @@ def scripts():
                                                                  f'troop_set_slot {D.S} {D.BASE + D.W * k + DD.KILL + j} :l1')]
     B['dpl_load'] = [*iff('!ge dpl_ver 1', 'assign dpl_ver 1', *[f'assign dpl_{k} {d}' for k, d, _ in DD.OPTS], f'assign dpl_pool_days {DD.POOL_DAYS[0]}', *move, *init_hero,
                           *loop(':l1', DD.HERO_TRP[0], S, *[f'troop_set_slot :l1 {s} -1' for s in (8, 10, 12, 30, 31, 32, 33, 34, 38, 154)], 'troop_set_slot :l1 2 0', 'troop_set_note_available :l1 0')),
-                     *loop(':l1', 0, DD.N_POOL, 'call_script dpl_name :l1')]
+                     *loop(':l1', 0, DD.N_POOL, 'call_script dpl_name :l1'), *DC.load_ops()]      # 세력 색은 세이브에 들어 있어 불러올 때마다 맞춘다
     # 건국 직후 <k>: 첫 보충일, 규칙을 바로 적용
     B['dpl_found'] = ['store_script_param_1 :l0', 'store_current_day :l1', 'val_add :l1 1', f'store_add :l2 :l0 {DD.POOL_DAY}', f'troop_set_slot {S} :l2 :l1', 'call_script dpl_rules']
     # ---- 시간 순환(dfes_tick 끝)

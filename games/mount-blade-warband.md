@@ -202,6 +202,7 @@
 - (2026-12-05, OMCS 관계) PoP `change_player_relation_with_faction`은 플레이어 관계를 `fac_player_faction`, `fac_player_supporters_faction`, `fac_player_knights`에 쓴다. 플레이어가 다른 왕국의 용병·봉신이면 그 왕국 세력은 제 관계를 그대로 가진다. `set_relation`은 양쪽에 같이 쓴다.
 - (2026-12-05, 한글화) pandol 한글 번역의 `menu_simple_encounter`(원문 `{reg10}` = 아군, `{reg11}` = 적군)와 `menu_join_battle`(원문 `{s1}` = 적, `{s2}` = 아군 부대)이 자리표시자를 바꿔 써서 병력 수와 편이 거꾸로 나왔다. 10단계가 고친다.
 - (2026-12-05, OSO 장비 상점) PoP 장비 개선 상점(`prepare_dummy_and_wardrobe_for_upgrade`)은 아이템 번호 1572(`itm_strange_rune_dagger`) 앞까지만 돌고 아이템 슬롯 65(맞춤 병종용 표시, `kt_init_item_slots`가 1414개에 0·1을 넣음)가 0이 아닌 것만 받는다. 상점 병종 `trp_wardrobe`는 인벤토리 관리 15라 빈칸이 96개가 최대이고, 넘치면 비싼 것만 남는다. 컴파일된 txt의 아이템 상수는 태그 4<<56이 붙지만(예: 288230376151713316 = 1572) 엔진은 아래 비트만 읽어 순회 끝에 그냥 정수를 써도 된다.
+- (2026-12-07, 세력 색) 월드맵 라벨 색은 거점·부대를 가진 세력의 색(`factions.txt`의 색 칸)이다. 세력 색은 세이브에 들어가므로 `factions.txt`만 바꾸면 새 게임에만 적용되고, 옛 세이브는 불러올 때 `faction_set_color`로 맞춰야 한다. PoP에서 세력 색을 바꾸는 원본 코드는 플레이어 왕국 색 고르기 대화와 소기사단 무작위 색(`generate_minor_order_knight`)뿐이다. 이 저장소는 나라가 될 수 있는 세력 19개의 색을 바꿨다(`docs/dpl/DPL_02_LOG.md` 7절)
 
 ## 6. 관련 정리 문서
 

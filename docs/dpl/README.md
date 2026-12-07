@@ -77,7 +77,7 @@ DFES 스크립트를 이 단계에서 확장 자료로 다시 만들어 같은 �
 | --- | --- |
 | 이 문서 | 결정과 설계 |
 | `DPL_02_LOG.md` | 구현·시험·게임 내 확인 기록 |
-| `tools/wbmerge/dpl_*.py` | 생성기(자료 `dpl_data`, 구간 `dpl_ranges`, DFES 확장 `dpl_dfes`, 조약 `dpl_treaty`, 화면 `dpl_ui`) |
+| `tools/wbmerge/dpl_*.py` | 생성기(자료 `dpl_data`, 구간 `dpl_ranges`, DFES 확장 `dpl_dfes`, 조약 `dpl_treaty`, 화면 `dpl_ui`, 세력 색 `dpl_colors`) |
 
 ## 출처
 
