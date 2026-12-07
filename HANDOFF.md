@@ -15,7 +15,7 @@
 | 규모(설치본 `fin34` 기준) | 병종 3,384, 아이템 2,835, 전역 변수 3,012, 빠른 문자열 7,329, 스크립트 1,392, 화면 140, 메뉴 401 |
 | 게임 언어 | `ko`(`%APPDATA%\Mount&Blade Warband WSE2\language.txt`). 본체 `languages\ko`와 모듈 `languages\ko`(빌드 13단계가 `en`을 복사)를 쓴다. 런처 문구는 글꼴 때문에 영어로 둠 |
 | 공유 | 개인용. Immersive와 pandol 모두 재배포 불가. 저장소는 공개라 모듈 txt·번역·오버레이·텍스처(모드 제작자의 파일)를 커밋하거나 외부에 올리지 않는다 |
-| git | 원격 GitHub `gmodprj/MBBToybox`(공개, 2026-12-06부터). 작성자 이메일은 GitHub noreply. `develop`에서 작업 브랜치(`feat/*`·`fix/*`·`docs/*`·`chore/*`)를 따고 시험이 통과하면 `develop`으로 PR(merge commit), 릴리스는 `develop` → `main` PR로만. `main`·`develop`에 직접 커밋·푸시하지 않는다. 마지막 릴리스는 2026-12-07 `develop` → `main` PR(설치본 `fin34`: 전장 지휘 배치 방향·대형 버튼·작은 지도, Pendor Tweaks 경험치·식량 배율, 21단계 야영 메뉴 정리). 그 전 릴리스는 2026-12-06 PR #3(설치본 `fin32`: 외교(DPL), GitHub 공개 문서 정리). 작업 브랜치는 병합 뒤 로컬·원격에서 지운다 |
+| git | 원격 GitHub `gmodprj/MBBToybox`(공개, 2026-12-06부터). 작성자 이메일은 GitHub noreply. `develop`에서 작업 브랜치(`feat/*`·`fix/*`·`docs/*`·`chore/*`)를 따고 시험이 통과하면 `develop`으로 PR(merge commit), 릴리스는 `develop` → `main` PR로만. `main`·`develop`에 직접 커밋·푸시하지 않는다. 마지막 릴리스는 2026-12-07 `develop` → `main` PR(설치본 `fin35`: 외교 알림 창의 날짜 끼어듦과 링크 표식 수정). 그 전 릴리스는 같은 날 PR #6(설치본 `fin34`: 전장 지휘 배치 방향·대형 버튼·작은 지도, Pendor Tweaks 경험치·식량 배율, 21단계 야영 메뉴 정리). 그 전 릴리스는 2026-12-06 PR #3(설치본 `fin32`: 외교(DPL), GitHub 공개 문서 정리). 작업 브랜치는 병합 뒤 로컬·원격에서 지운다 |
 
 자체 모드(빌드 단계 순). 기능 설명은 `docs/FEATURES.md`, 설계와 기록은 '문서' 칸.
 
