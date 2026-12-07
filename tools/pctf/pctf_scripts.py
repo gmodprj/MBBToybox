@@ -1465,7 +1465,7 @@ def build_link_scripts(o, c):
         op('try_end'),
     ]
     def lv_step(step, lv):
-        # 레벨 lv에서 한 번에 넣을 경험치(XP_STEP: 엔진 표로 정해 다음 레벨 간격보다 작다)
+        # 레벨 lv에서 한 번에 넣을 경험치(XP_STEP: 엔진 표로 정해 다음 레벨 간격보다 작고, 엔진 상한 30000을 넘지 않는다)
         out = [op('store_mul', step, lv, 100)]
         for lvl, amount in sorted(XP_STEP.items()):
             out += [op('try_begin'), op('eq', lv, lvl), op('assign', step, amount), op('try_end')]
@@ -1473,12 +1473,11 @@ def build_link_scripts(o, c):
 
     def lv_loop(troop, target, i, lv, step, prev):
         # troop에 경험치를 넣어 레벨을 target까지 올린다(넘지 않음). 엔진에 레벨을 정하는 연산이 없다. 레벨이 바뀔 때마다
-        # 그 레벨의 XP_STEP만큼씩 넣는다(시작 레벨 1~61 x 경험치(0, 레벨 값의 절반, 레벨 값, 중간, 다음 레벨 직전) x 목표 전부를
-        # 실제 표로 모의 실행: 늘 목표에 정확히, 최대 133번). 옛 방식(늘 레벨 x 100)은 목표 62가 59에서 멈췄고(2만 번 소진),
-        # 앞 레벨에 넣은 양으로 단계를 키우는 방식은 세이브를 불러온 직후(레벨만 남고 경험치가 낮음) 61에서 멈췄다(2026-12-08 실측).
+        # 그 레벨의 XP_STEP만큼씩, 최대 LV_LOOP_MAX번 넣는다. 엔진이 한 번에 30000까지만 넣어(XP_ADD_MAX) 경험치 0에서 레벨 62는
+        # 2만 1천여 번이 든다. 옛 한도 2만 번으로는 목표 62가 59(늘 레벨 x 100) 또는 61(단계를 키운 판)에서 멈췄다(2026-12-08 실측).
         return [op('store_character_level', prev, troop)] + lv_step(step, prev) + [
             op('set_show_messages', 0),
-            op('try_for_range', i, 0, 20000),
+            op('try_for_range', i, 0, LV_LOOP_MAX),
             op('store_character_level', lv, troop),
             op('try_begin'), op('ge', lv, target), op('break_loop'), op('try_end'),
             op('try_begin'), op('gt', lv, prev), op('assign', prev, lv),
