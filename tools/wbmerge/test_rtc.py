@@ -106,6 +106,8 @@ class VM:
         self.div = {}; self.nonhuman = set(); self.morder = {}; self.opos = {}
         # 2026-12-06 배치 단계: 병종 슬롯, 지정 목적지(공격하지 않음 여부), 지정 모드를 지운 에이전트, 다시 생각하게 한 에이전트
         self.tslot = {}; self.scripted = {}; self.cleared = []; self.rethink = []; self.jumps = []
+        # 2026-12-07: 병종 병과, 아이템 종류, 도망치는 에이전트
+        self.tclass = {}; self.itype = {}; self.routed = set()
 
     # 값
     def val(self, a, loc):
@@ -250,10 +252,14 @@ class VM:
             return v(0) != self.horse and v(0) not in self.horses.values() and v(0) not in self.nonhuman
         if n == 'main_hero_fallen':
             return self.fallen
+        if n == 'agent_is_routed':
+            return v(0) in self.routed
         if n == 'is_presentation_active':
             return a[0] in self.prsnt
         if n == 'troop_slot_eq':
             return self.tslot.get((v(0), v(1)), 0) == v(2)
+        if n == 'agent_slot_eq':
+            return self.aslot.get((v(0), v(1)), 0) == v(2)
         if n == 'troop_slot_ge':
             return self.tslot.get((v(0), v(1)), 0) >= v(2)
         if n == 'dict_load_file_json':
@@ -266,8 +272,8 @@ class VM:
     def op(self, n, a, loc, params):
         v = lambda k: self.val(a[k], loc)  # noqa: E731
         put = lambda k, x: self.put(a[k], x, loc)  # noqa: E731
-        conds = ('eq', 'gt', 'ge', 'is_between', 'key_is_down', 'key_clicked', 'game_key_is_down', 'game_key_clicked', 'class_is_listening_order', 'agent_is_alive', 'agent_is_human', 'main_hero_fallen',
-                 'is_presentation_active', 'dict_load_file_json', 'troop_slot_eq', 'troop_slot_ge')
+        conds = ('eq', 'gt', 'ge', 'is_between', 'key_is_down', 'key_clicked', 'game_key_is_down', 'game_key_clicked', 'class_is_listening_order', 'agent_is_alive', 'agent_is_human', 'main_hero_fallen', 'agent_is_routed',
+                 'is_presentation_active', 'dict_load_file_json', 'troop_slot_eq', 'troop_slot_ge', 'agent_slot_eq')
         if n in conds:
             return self.cond(n, a, loc)
         if n == 'end_try' or n == 'else_try_begin':
@@ -473,6 +479,16 @@ class VM:
             self.tslot[(v(0), v(1))] = v(2)
         elif n == 'agent_set_scripted_destination_no_attack':
             self.scripted[v(0)] = (tuple(round(c, 2) for c in self.P(v(1)).o), 'no_attack', v(2))
+        elif n == 'agent_set_scripted_destination':
+            self.scripted[v(0)] = (tuple(round(c, 2) for c in self.P(v(1)).o), 'attack', v(2))
+        elif n == 'agent_get_scripted_destination':
+            q = Pos(); q.o = list(self.scripted[v(1)][0]); self.pos[int(v(0))] = q
+        elif n == 'agent_set_division':
+            self.div[v(0)] = v(1)
+        elif n == 'troop_set_class':
+            self.tclass[v(0)] = v(1)
+        elif n == 'item_get_type':
+            put(0, self.itype.get(v(1), 0))
         elif n == 'agent_clear_scripted_mode':
             self.scripted.pop(v(0), None); self.cleared.append(v(0))
         elif n == 'agent_force_rethink':
@@ -561,6 +577,24 @@ def decoy_tests(vm, cam, run, trig):
     i_copy = next(k for k, c in enumerate(vm.calls) if c[0] == 'copy_complete_troop')
     check(vm.spawned == [(R.DECOY_TRP, 100)] and i_copy == 0, '대역 복사는 만들기 전에')
     gear({0: 21}, {}); check(vm.inv.get((R.DECOY_TRP, 0)) == 21 and vm.inv.get((R.DECOY_TRP, 1)) == -1, '다음 켜기: 바뀐 장비를 다시 복사(빈 칸도)')
+    # 2026-12-07 대역의 대형(사용자 결정 '그 대형의 한 명으로'): 말을 탔으면 기병, 무기 칸에 활·쇠뇌·권총·총이 있으면 궁병, 아니면 보병.
+    # 병종 병과를 만들기 전에 두고, 만든 뒤 대형과 PoP 대형 슬롯도 둔다(PoP 생성 트리거가 말 때문에 바꿔 두어도)
+    def cls(eq, horse=-1):
+        vm.reset(); vm.files = {}; vm.g['deathcam_on'] = 0; vm.horse = horse; vm.spawn_horse = horse >= 0
+        vm.body = {vm.player: home.copy()}
+        if horse >= 0:
+            vm.body[horse] = home.copy()
+        vm.teams = {vm.player: 3}
+        for k, (it, ty) in eq.items():
+            vm.inv[('trp_player', k)] = it; vm.itype[it] = ty
+        vm.exec(cam[-60.0]); d = vm.g['rtc_dec']
+        return vm.tclass.get(R.DECOY_TRP), vm.div.get(d), vm.aslot.get((d, R.SLOT_DIV))
+    for nm, eq, horse, want in (('칼·방패', {0: (11, 2), 1: (12, 7)}, -1, 0), ('활', {0: (11, 2), 2: (13, 8)}, -1, 1), ('쇠뇌', {3: (14, 9)}, -1, 1),
+                                ('총', {1: (15, 17)}, -1, 1), ('권총', {1: (16, 16)}, -1, 1), ('던지는 무기만', {0: (17, 10)}, -1, 0),
+                                ('활이지만 말을 탐', {0: (13, 8)}, 9, 2), ('칼·말을 탐', {0: (11, 2)}, 9, 2), ('장비 없음', {}, -1, 0),
+                                ('말 칸(8)에 활 종류가 있어도 무기 칸만 본다', {8: (18, 8)}, -1, 0)):
+        got = cls(eq, horse)
+        check(got == (want, want, want), f'대역의 대형({nm}): 병과·대형·PoP 슬롯 {got}, 예상 {want}')
     on(); d = vm.g['rtc_dec']      # gear()는 용기 슬롯을 두지 않으니 기본 켜기로 다시
     check(vm.spawn_flag == [1] and vm.g['rtc_spawn'] == 0 and vm.aslot.get((d, R.SLOT_COURAGE)) == 4321,
           '대역: 만드는 동안만 rtc_spawn 1(원본 부대 조회 생성 트리거를 건너뜀), 건너뛴 슬롯은 플레이어 값으로')
@@ -607,7 +641,7 @@ def decoy_tests(vm, cam, run, trig):
     for _ in range(R.ORDER_FIX + 2):
         n0 = len(vm.calls); fire(vm, fix); seq.append(len(vm.calls) - n0)
     stand = ('team_give_order_from_order_panel', vm.player, R.ORD_STAND)
-    check(seq == [1, 0, 0, 0, 0, 1, 0, 0, 0, 0] and vm.calls == [stand, stand] and vm.msgs == [Q['ordfix']] and vm.g['g_formation_group2_selected'] == 1 and vm.g['rtc_fix'] == 0,
+    check(seq == [1, 0, 0, 0, 0, 1, 0, 0, 0, 0] and vm.calls == [stand, stand] and 'call_script rtc_line_watch 1' in R.order_fix() and vm.msgs == [Q['ordfix']] and vm.g['g_formation_group2_selected'] == 1 and vm.g['rtc_fix'] == 0,
           f'정지 덮기: 1·6프레임째 고른 대형(2)에 정지, 알림 한 번 ({seq})')
     vm.calls = []; vm.clicked = {R.K_FN[0]}; fire(vm, fix); vm.clicked = set(); fire(vm, fix); fire(vm, fix)
     vm.clicked = {R.K_EQ}; fire(vm, fix); vm.clicked = set(); fire(vm, fix)
@@ -701,6 +735,11 @@ def new_tests(mod, out, cam, run, trig):
     gz = vm.ground(2.0, 20.0) + R.ORDER_Z / 100
     check(om[2].get('text') == '[3]' and om[2].get('display') == 1 and near(om[2].get('pos'), scr((2.0, 20.0, gz))) and om[4].get('display') == 0,
           f'명령 위치 표식: 고수 명령인 대형 2만 지면 위 [3] ({om[2].get("pos")})')
+    vm.morder[(1, 4)] = R.ORD_STAND; vm.opos[(1, 4)] = (2.0, 20.0, 5.0); frames(vm, run, 1)
+    check(om[4].get('display') == 0, '제자리 정지라도 붙잡지 않은 대형 4는 표식 없음')
+    vm.g['rtc_bh'] = 1 << 4; frames(vm, run, 1)
+    check(om[4].get('display') == 1 and om[4].get('text') == '[5]', '붙잡은 대형 4(제자리 정지)는 표식 [5]')
+    vm.g['rtc_bh'] = 0; vm.morder[(1, 4)] = 1; frames(vm, run, 1)
     vm.body[20].o = [-1.0, 15.0, 0.0]; frames(vm, run, 1)
     check(near(ol[2].get('pos'), scr((-3.0, 15.0, 0.0), R.LABEL_Z / 100)), '평균 위치는 몇 프레임마다 다시 센다(바로는 그대로)')
     frames(vm, run, R.MK_EVERY)
@@ -866,14 +905,74 @@ def dec07_tests(mod, out, cam, run, trig, st):
         vm.run_script('rtc_ui_zone', *xy); check(vm.regs[0] == want, f'버튼 구역 {xy} → {want}')
     vm.g['rtc_dep'] = 3; vm.run_script('rtc_ui_zone', 500, 650); check(vm.regs[0] == 0, '배치가 끝나면 전투 시작 버튼 구역 없음')
     vm.g['rtc_mini'] = 0; vm.run_script('rtc_ui_zone', 900, 700); check(vm.regs[0] == 0, '작은 지도를 그리지 않으면 지도 구역 없음')
-    # 전투 중 끌기: 그 방향으로 고수(PoP 대형도 적 쪽으로 돌리지 않는다). 그냥 클릭은 원래대로
-    vm.g.update(rtc_dep=3, g_option_formations=1, g_disciplined_faction=1, cavalry_formation_type=1); vm.listen = {0, 2}; vm.orders = []; vm.calls = []; vm.msgs = []
+    # 전투 중 끌기(2026-12-07 사용자 결정 '다음 명령까지 그대로'): 옮기지 않고 배치와 같은 줄 자리를 공격하는 지정 목적지로 주고, 대형마다 줄 가운데에 고수,
+    # 붙잡음 표시, 그 대형의 PoP 대형을 끈다(PoP가 5초마다 적 쪽으로 다시 세우지 않게)
+    scene(); vm.g.update(rtc_dep=3, rtc_bh=0, g_option_formations=1, g_disciplined_faction=1, infantry_formation_type=1, archer_formation_type=1, cavalry_formation_type=4)
+    vm.g.update({f'rtc_{p}{k}': 0 for k in range(9) for p in ('rw', 'sl', 'pk')}); vm.listen = {0, 2}; vm.orders = []; vm.calls = []; vm.msgs = []
+    g0, g2 = [i for i in sorted(vm.body) if vm.div.get(i) == 0 and vm.teams.get(i) == 1], [33, 34]
+    before = where(g0 + g2)
     vm.mouse, vm.ray = (500, 375), down(10.0, 20.0); lclick(vm, run, drag=((600, 375), down(0.0, 30.0)))
+    lay = layout([g0, g2], 10.0, 20.0, 45.0)
     names = [c[0] for c in vm.calls]
-    check(vm.orders[:4] == [('order', 1, 0, 0), ('pos', 1, 0, (10.0, 20.0, 0.0)), ('order', 1, 2, 0), ('pos', 1, 2, (10.0, 20.0, 0.0))] and vm.msgs == [Q['moved_dir']]
-          and 'form_cavalry' in names and 'team_get_average_position_of_enemies_augmented' not in names and 'point_y_toward_position' not in names
-          and abs(math.degrees(math.atan2(-vm.P(3).axis(1)[0], vm.P(3).axis(1)[1])) - 45) < 0.1,
-          f'전투 중 끌기: 누른 곳에 고수, 앞 45도(PoP 대형도 그 방향) {names}')
+    check(where(g0 + g2) == before and all(vm.scripted.get(i, (None, ''))[1] == 'attack' and list(vm.scripted[i][0][:2]) == lay[i] for i in g0 + g2)
+          and vm.msgs == [Q['moved_dir']] and not any(n.startswith('form_') or n == 'point_y_toward_position' for n in names),
+          f'전투 중 끌기: 옮기지 않고 앞 45도 줄 자리로 걸어가게(공격함), PoP 대형 짓기 없음 {names}')
+    check(vm.g['rtc_bh'] == 0b101 and vm.g['infantry_formation_type'] == 0 and vm.g['cavalry_formation_type'] == 0 and vm.g['archer_formation_type'] == 1
+          and ('order', 1, 0, R.ORD_STAND) in vm.orders and ('order', 1, 2, R.ORD_STAND) in vm.orders and ('order', 1, 0, R.ORD_HOLD) not in vm.orders
+          and vm.g['rtc_pk0'] == 1 and vm.g['rtc_cw2'] == 4500,
+          '전투 중 끌기: 대형 0·2를 붙잡음으로 표시, 그 대형의 PoP 대형만 끄고, 대형마다 줄 가운데에 제자리 정지(PoP 사수 AI가 보는 고수가 아님)')
+    slot_ok = lambda ids, lay_: all(vm.aslot.get((i, R.SLOT_TK)) == vm.div[i] + 1 and abs(vm.aslot.get((i, R.SLOT_TX), 0) - lay_[i][0] * 100) <= 1  # noqa: E731
+                                    and abs(vm.aslot.get((i, R.SLOT_TY), 0) - lay_[i][1] * 100) <= 1 for i in ids)
+    check(slot_ok(g0 + g2, lay), '전투 중 끌기: 병사마다 슬롯에 붙잡은 대형 번호 + 1과 줄 자리(cm)')
+    # 지키기(매 프레임): 고수이고 명령 위치가 줄 가운데면 그대로, 다른 자리·다른 이동 명령이면 그 대형만 풀어 준다
+    watch = trig[12]
+    check(R.TRIGGERS[12][1] == ['gt rtc_bh 0', '!eq rtc_dep 2'], '지키기 트리거: 붙잡은 대형이 있고 배치 중이 아닐 때')
+    check(R.TRIGGERS[12][2] == ['call_script rtc_line_watch 0'], '지키기 트리거: 인자 0(명령·위치로 판단)')
+    vm.morder[(1, 0)] = R.ORD_STAND; vm.morder[(1, 2)] = R.ORD_HOLD; vm.opos[(1, 0)] = (vm.g['rtc_cx0'] / 100, vm.g['rtc_cy0'] / 100, 0.0)
+    vm.cleared = []; vm.run_script('rtc_line_watch', 0)
+    check(vm.g['rtc_bh'] == 0b001 and set(vm.cleared) == set(g2) and all(vm.aslot.get((i, R.SLOT_TK)) == 0 for i in g2) and all(i in vm.scripted for i in g0),
+          '지키기: 이동 명령이 아직 고수(제자리 정지가 아님)인 대형 2는 풀고 슬롯을 지운다')
+    vm.g['rtc_bh'] = 0b101; vm.aslot.update({(i, R.SLOT_TK): 3 for i in g2})
+    for i in g2:
+        q = Pos(); q.o = [lay[i][0], lay[i][1], 0.0]; vm.scripted[i] = (tuple(q.o), 'attack', 1)
+    for k in (0, 2):
+        vm.morder[(1, k)] = R.ORD_STAND; vm.opos[(1, k)] = (vm.g[f'rtc_cx{k}'] / 100, vm.g[f'rtc_cy{k}'] / 100, 0.0)
+    vm.cleared = []; vm.rethink = []; fire(vm, watch)
+    check(vm.g['rtc_bh'] == 0b101 and vm.cleared == [] and all(i in vm.scripted for i in g0 + g2), '지키기: 제자리 정지·줄 가운데 그대로면 붙잡아 둔다')
+    vm.opos[(1, 0)] = (vm.g['rtc_cx0'] / 100 + 0.8, vm.g['rtc_cy0'] / 100, 0.0); fire(vm, watch)
+    check(vm.g['rtc_bh'] == 0b101 and vm.cleared == [], f'지키기: 명령 위치가 {R.BH_EPS} cm 안에서 흔들리면 그대로')
+    # 다시 주기(KEEP_DT마다): PoP 사수 AI가 지정 목적지를 지워도 슬롯의 줄 자리를 다시 준다. 도주·PoP 도주 상태·다른 대형으로 옮긴 병사는 건너뛴다
+    keep = trig[13]
+    check(R.TRIGGERS[13][0][0] == R.KEEP_DT and R.TRIGGERS[13][1] == ['gt rtc_bh 0', '!eq rtc_dep 2'], f'다시 주기 트리거: {R.KEEP_DT}초마다, 붙잡은 대형이 있고 배치 중이 아닐 때')
+    vm.scripted = {}; vm.routed = {31}; vm.aslot[(32, R.SLOT_ROUT)] = 1; vm.div[34] = 3; fire(vm, keep)
+    check(set(vm.scripted) == {30, 33} and all(vm.scripted[i][1] == 'attack' and abs(vm.scripted[i][0][0] - lay[i][0]) <= 0.01 and abs(vm.scripted[i][0][1] - lay[i][1]) <= 0.01 for i in (30, 33)),
+          f'다시 주기: 지워진 줄 자리를 공격하는 지정 목적지로 다시(도주·PoP 도주·대형 옮긴 병사는 빼고) {sorted(vm.scripted)}')
+    vm.routed = set(); vm.aslot[(32, R.SLOT_ROUT)] = 0; vm.div[34] = 2; fire(vm, keep)
+    check(set(vm.scripted) == set(g0 + g2), '다시 주기: 돌아오면 다시 준다')
+    vm.g['rtc_dep'] = 2; check(not fire(vm, keep), '배치 중에는 다시 주기 없음'); vm.g['rtc_dep'] = 3
+    # 제자리 정지 키·정지 덮기(같은 명령이라 위 검사로 알 수 없다): 인자 1이면 고른 대형 중 붙잡은 것만 바로 푼다
+    vm.listen = {0}; vm.g['rtc_bh'] = 0b101; vm.cleared = []; vm.run_script('rtc_line_watch', 1)
+    check(vm.g['rtc_bh'] == 0b100 and set(vm.cleared) == set(g0) and all(vm.aslot.get((i, R.SLOT_TK)) == 0 for i in g0), '정지 키: 고른 대형 0만 풀어 준다')
+    vm.listen = {2}; vm.g['rtc_bh'] = 0b100; vm.cleared = []; vm.run_script('rtc_line_watch', 1); vm.g['rtc_bh'] = 0b100
+    check(vm.g['rtc_bh'] == 0b100 and set(vm.cleared) == set(g2), '정지 키: 고른 대형 2 풀기(시험 뒤 다시 붙잡음)')
+    for i in g0:
+        vm.aslot[(i, R.SLOT_TK)] = 1; vm.scripted[i] = ((lay[i][0], lay[i][1], 0.0), 'attack', 1)
+    for i in g2:
+        vm.aslot[(i, R.SLOT_TK)] = 3; vm.scripted[i] = ((lay[i][0], lay[i][1], 0.0), 'attack', 1)
+    vm.g['rtc_bh'] = 0b101; vm.cleared = []
+    # 줄 수 바꾸기: 붙잡아 둔 대형은 전투 중에도 그 자리에서 다시 세운다
+    vm.listen = {2}; vm.g['rtc_ofrm'] = 0; vm.tp = (R.ORD_ROW1 + 1, vm.player); fire(vm, order_tr)
+    lay2 = layout([g2], vm.g['rtc_cx2'] / 100, vm.g['rtc_cy2'] / 100, 45.0, rows=[2])
+    check(vm.g['rtc_rw2'] == 2 and all(abs(vm.scripted[i][0][0] - lay2[i][0]) < 0.02 and abs(vm.scripted[i][0][1] - lay2[i][1]) < 0.02 for i in g2) and where(g2) == {i: before[i] for i in g2},
+          '전투 중 2열 명령: 붙잡아 둔 대형을 그 가운데·방향에서 2열 자리로 다시(옮기지 않고)')
+    vm.opos[(1, 0)] = (vm.g['rtc_cx0'] / 100 + 5.0, vm.g['rtc_cy0'] / 100, 0.0); vm.cleared = []; fire(vm, watch)
+    check(vm.g['rtc_bh'] == 0b100 and set(vm.cleared) == set(g0) and set(g0) <= set(vm.rethink) and not any(i in vm.scripted for i in g0) and all(i in vm.scripted for i in g2),
+          '지키기: 대형 0의 명령 위치가 다른 자리로 옮겨지면(다른 명령) 대형 0만 풀어 준다')
+    vm.morder[(1, 2)] = R.ORD_CHARGE; vm.cleared = []; fire(vm, watch)
+    check(vm.g['rtc_bh'] == 0 and set(vm.cleared) == set(g2) and not fire(vm, watch), '지키기: 대형 2가 돌격(고수가 아님)하면 풀고, 붙잡은 대형이 없으면 트리거 없음')
+    vm.g['rtc_bh'] = 1; vm.g['rtc_dep'] = 2; check(not fire(vm, watch), '배치 중에는 지키기 없음'); vm.g.update(rtc_bh=0, rtc_dep=3)
+    vm.listen = {3}; vm.g['rtc_pk3'] = 1; vm.g['rtc_bh'] = 0; vm.scripted = {}; vm.tp = (R.ORD_ROW1 + 2, vm.player); fire(vm, order_tr)
+    check(vm.scripted == {} and vm.g['rtc_rw3'] == 3, '전투 중 줄 수 명령: 붙잡지 않은 대형은 줄 수만 기억하고 다시 세우지 않는다')
     vm.calls = []; vm.msgs = []; vm.mouse = (500, 375); vm.ray = down(10.0, 20.0); lclick(vm, run)
     names = [c[0] for c in vm.calls]
     check(vm.msgs == [Q['moved']] and 'point_y_toward_position' in names, '전투 중 그냥 클릭: 원본 지도 클릭과 같다(PoP 대형은 적 쪽)')
@@ -991,16 +1090,22 @@ def dep_tests(mod, out, cam, run, trig):
     check([vm.g[f'rtc_{p}2'] for p in ('cx', 'cy', 'cw', 'pk')] == [*rot(c2), 3000, 1] and [vm.g[f'rtc_{p}3'] for p in ('cx', 'cy', 'cw', 'pk')] == [*rot(c3), 3000, 1]
           and vm.g.get('rtc_pk0', 0) == 0, '배치한 대형마다 가운데·앞 방향을 기억(줄 수·간격을 바꾸면 그 자리에서 다시 세운다)')
     check(all(vm.scripted[i][0] == tuple(round(c, 2) for c in vm.body[i].o) for i in (30, 31, 40, 41)), '고르지 않은 대형과 적은 그 자리에 그대로')
-    check(('order', 1, 3, 0) in vm.orders and ('pos', 1, 3, (10.0, 20.0, 0.0)) in vm.orders and vm.msgs == [Q['dep_moved']],
-          '배치한 대형에 그 자리 고수 명령(전투 시작 뒤 그대로 선다), 알림')
+    def near(o, cm):
+        return o[0] == 'pos' and abs(o[3][0] * 100 - cm[0]) <= 1 and abs(o[3][1] * 100 - cm[1]) <= 1
+    check(('order', 1, 3, 0) in vm.orders and ('order', 1, 2, 0) in vm.orders and any(near(o, rot(c3)) and o[2] == 3 for o in vm.orders)
+          and any(near(o, rot(c2)) and o[2] == 2 for o in vm.orders) and vm.msgs == [Q['dep_moved']] and 'rtc_move_dir' not in vm.scripts,
+          '배치한 대형마다 그 줄 가운데에 고수 명령(전투 시작 뒤 그대로 선다), 알림')
+    check(vm.g.get('rtc_bh', 0) == 0, '배치 중에는 붙잡음 표시(rtc_bh)를 두지 않는다(전투 시작 때 둔다)')
     vm.orders = []; vm.msgs = []; vm.ray = ((50.6, 0.25, 30.0), (0.0, 0.0, -1.0)); lclick(vm, run)
     check(vm.orders == [] and vm.msgs == [Q['dep_far']] and vm.regs.get(1) == 50 and got == [[round(c, 2) for c in vm.body[i].o[:2]] for i in order],
           f'배치 기준에서 {R.DEP_R // 100} m 밖은 옮기지 않고 알림(클릭한 곳 거리 {vm.regs.get(1)} m)')
     vm.ray = ((50.4, 0.25, 30.0), (0.0, 0.0, -1.0)); vm.listen = {0}; vm.msgs = []; lclick(vm, run)
-    check(vm.msgs == [Q['dep_moved']] and [round(c, 2) for c in vm.body[30].o[:2]] == layout([[30, 31, 32]], 50.4, 0.25, 30.0)[30], f'{R.DEP_R // 100} m 안쪽 끝은 옮긴다')
+    g0 = [30, 31, 32] + ([vm.g['rtc_dec']] if R.DECOY else [])          # 대역은 보병(장비 없음·걸어서)으로 대형 0의 한 명
+    lay0 = layout([g0], 50.4, 0.25, 30.0)
+    check(vm.msgs == [Q['dep_moved']] and all([round(c, 2) for c in vm.body[i].o[:2]] == lay0[i] for i in g0), f'{R.DEP_R // 100} m 안쪽 끝은 옮긴다(대역도 대형 0의 줄에)')
     # 전투 시작: 키(화면 안), 버튼 둘레 클릭, 버튼 이벤트, 화면 밖 키
     def begin(how):
-        scene(); vm.g.update(rtc_dep=2, rtc_cam=1); vm.prsnt = {R.CAM}; vm.msgs = []
+        scene(); vm.g.update(rtc_dep=2, rtc_cam=1, rtc_bh=0); vm.g.update({f'rtc_pk{k}': 0 for k in range(9)}); vm.prsnt = {R.CAM}; vm.msgs = []
         for i in vm.body:
             if i != 51:          # 말은 붙잡지 않는다
                 vm.scripted[i] = ((0, 0, 0), 'no_attack', 1)
@@ -1021,6 +1126,25 @@ def dep_tests(mod, out, cam, run, trig):
         vm.g['rtc_cam'] = 0; vm.g['rtc_on'] = 1; vm.clicked = {R.K_ENTER}; fire(vm, dep); vm.clicked = set()
     for nm, how in (('Enter(전투 시작 키)', key), ('버튼 둘레 왼쪽 클릭', click), ('버튼 이벤트', ev), ('자유 카메라 밖에서 Enter', outside)):
         check(begin(how), f'전투 시작({nm}): 양쪽 모두 풀고 다시 생각하게, 모든 팀 자유 사격(일제 사격 켠 대형 2는 다시 사격 중지), 알림, 안내·버튼 숨김')
+    # 2026-12-07: 배치 중 줄 세운 플레이어 팀 대형(3, 2)은 풀지 않고 줄 자리를 공격하는 지정 목적지로 바꿔 붙잡는다. 적·줄 세우지 않은 대형은 푼다
+    scene(); vm.g.update(rtc_dep=2, rtc_cam=1, rtc_bh=0, infantry_formation_type=1, archer_formation_type=1, cavalry_formation_type=4)
+    vm.g.update({f'rtc_pk{k}': 0 for k in range(9)}); vm.g.update(rtc_pk3=1, rtc_pk2=1); vm.prsnt = {R.CAM}
+    spot = {i: (float(i), 7.0, 0.0) for i in vm.body if i != 51}
+    vm.scripted = {i: (spot[i], 'no_attack', 1) for i in spot if i != vm.player}; vm.rethink = []
+    vm.clicked = {R.K_ENTER}; frames(vm, run, 1); vm.clicked = set()
+    held = [33, 34] + list(range(60, 82))
+    check(vm.g['rtc_dep'] == 3 and all(vm.scripted.get(i) == (spot[i], 'attack', 1) for i in held) and not any(i in vm.scripted for i in (30, 31, 32, 40, 41))
+          and {30, 40, 41} <= set(vm.rethink) and not set(held) & set(vm.rethink),
+          '전투 시작: 줄 세운 대형(2·3)은 그 줄 자리를 공격하는 지정 목적지로 붙잡고, 줄 세우지 않은 대형(0)과 적은 푼다')
+    check(vm.g['rtc_bh'] == (1 << 2) | (1 << 3) and vm.g['cavalry_formation_type'] == 0 and vm.g['infantry_formation_type'] == 1 and vm.g['archer_formation_type'] == 1,
+          '전투 시작: 줄 세운 대형을 붙잡음으로 표시하고 그 대형의 PoP 대형만 끈다(기병 0, 보병·궁병 그대로)')
+    ctr = {k: (round(vm.g[f'rtc_cx{k}'] / 100, 2), round(vm.g[f'rtc_cy{k}'] / 100, 2)) for k in (2, 3)}
+    check(all(('order', 1, k, R.ORD_STAND) in vm.orders and any(o[:3] == ('pos', 1, k) and tuple(o[3][:2]) == ctr[k] for o in vm.orders) for k in (2, 3))
+          and not any(o[:3] == ('order', 1, 0) and o[3] == R.ORD_STAND for o in vm.orders),
+          f'전투 시작: 붙잡은 대형(2·3)에 제자리 정지, 명령 위치는 줄 가운데 그대로 {ctr}')
+    check(all(vm.aslot.get((i, R.SLOT_TK)) == vm.div[i] + 1 and vm.aslot.get((i, R.SLOT_TX)) == round(spot[i][0] * 100) and vm.aslot.get((i, R.SLOT_TY)) == round(spot[i][1] * 100) for i in held)
+          and not any(vm.aslot.get((i, R.SLOT_TK)) for i in (30, 31, 32, 40, 41)),
+          '전투 시작: 붙잡은 병사마다 슬롯에 대형 번호 + 1과 줄 자리(cm), 풀린 병사는 없음')
     vm.g.update(rtc_dep=2, rtc_cam=1); vm.clicked = {R.K_ENTER}; ok = fire(vm, dep); vm.clicked = set()
     check(vm.g['rtc_dep'] == 2, '자유 카메라 안에서는 전투 트리거가 전투 시작 키를 읽지 않는다(화면이 읽는다)')
     vm.g['rtc_dep'] = 3; vm.msgs = []; vm.listen = {0}; vm.ray = ((10.0, 20.0, 30.0), (0.0, 0.0, -1.0)); lclick(vm, run)
@@ -1398,8 +1522,10 @@ def run_vm(mod, out):
     # 돌격·정지
     vm.listen = {1}; vm.calls = []; vm.clicked = {R.K_CHARGE}; frames(vm, run, 1)
     check(vm.calls == [('team_give_order_from_order_panel', vm.player, R.ORD_CHARGE)] and vm.g['g_formation_group1_selected'] == 1, f'G: 원본 명령 패널 스크립트로 돌격 {vm.calls}')
-    vm.calls = []; vm.clicked = {R.K_STAND}; frames(vm, run, 1)
-    check(vm.calls == [('team_give_order_from_order_panel', vm.player, R.ORD_STAND)], 'X: 그 자리에 정지')
+    aid = 900; vm.body[aid] = Pos(); vm.g['rtc_bh'] = 0b11; vm.aslot[(aid, R.SLOT_TK)] = 2; vm.calls = []; vm.clicked = {R.K_STAND}; frames(vm, run, 1)
+    check(vm.calls == [('team_give_order_from_order_panel', vm.player, R.ORD_STAND)] and vm.g['rtc_bh'] == 0b01 and vm.aslot[(aid, R.SLOT_TK)] == 0,
+          'X: 그 자리에 정지, 고른 대형(1)이 붙잡혀 있었으면 풀어 준다(줄 자리 슬롯도 지움)')
+    vm.g['rtc_bh'] = 0; vm.body.pop(aid)
     # 힌트 줄
     vm.listen = {0, 2}; vm.alive = True; frames(vm, run, 1)
     t = vm.ovl[vm.g['rtc_hint']]['text']
