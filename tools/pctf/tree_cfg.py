@@ -264,7 +264,12 @@ def compile_spec(spec, m):
                     continue
                 slots[base] = int(nd[key])
         if nd.get('class') is not None:
-            slots[C.CLS_BASE + p] = CLASS_OF[nd['class']] + 1
+            c = nd['class']
+            c = CLASS_OF[c] if c in CLASS_OF else c     # 이름(보병·궁수·기병·궁기병) 또는 병과 번호 0~8(게임에서 고른 5번째 이후 부대)
+            if not isinstance(c, int) or not 0 <= c <= 8:
+                errs.append(f"{nd['key']}: class {nd['class']}는 병과 이름이나 0~8이어야 함")
+            else:
+                slots[C.CLS_BASE + p] = c + 1
     for p, n in parents.items():
         slots[C.G_NODE_BASE + p * C.G_NODE_STRIDE + C.N_PARENTS] = n
     if errs:
@@ -394,6 +399,20 @@ def g_check(d, t):
 
 
 # ---------------------------------------------------------------- 장비 정책(명세의 tier_rules)
+def check_requirements(spec, m):
+    """병종이 든 장비의 요구치(힘·승마·강궁·방패·강투)와 말 위 사용 불가 무기를 경고로 돌려준다(tree_audit C1~C6, 2026-12-07)."""
+    import tree_audit as TA     # tree_audit가 이 모듈을 읽으므로 여기서 읽는다
+    det = TA.item_detail(m)
+    out = []
+    for tr in spec['trees']:
+        for nd in tr['nodes']:
+            if nd.get('equip') and nd.get('stats'):
+                _, iss = TA.audit_node(nd, m, det)
+                out += [f"{nd['key']}({nd.get('name', '')}): {c} {msg}" for c, msg in iss
+                        if c in ('C1', 'C2', 'C3', 'C4', 'C5', 'C6')]
+    return out
+
+
 def check_policy(spec, d, m, plan):
     """tier_rules 키(티어 이름별):
     phoenix_armor  true면 머리·몸통이 '불사조' 장비여야 한다
@@ -569,6 +588,9 @@ def main(argv):
         print(f'작성: {out} (키 {len(d)}개, 병종 {len(plan)}개)')
         print('검사(게임 규칙):', '통과' if not errs else '\n  ' + '\n  '.join(errs))
         print('검사(장비 정책):', '통과' if not pol else '\n  ' + '\n  '.join(pol))
+        req = check_requirements(spec, m)
+        if req:
+            print('경고(장비 요구치, 게임은 그대로 받음):\n  ' + '\n  '.join(req))
         if errs or pol:
             raise SystemExit(1)
         if cmd == 'install':

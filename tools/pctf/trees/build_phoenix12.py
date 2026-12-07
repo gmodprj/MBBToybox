@@ -9,12 +9,22 @@
 - 모집 비용: PoP game_get_join_cost 공식((레벨+5)^2+40)/5(말 탄 병종 2배)을 T1 레벨에 적용 x 설계서 T1 유지비 비율
   (일반 1, 특수 4, 영웅 10) x 병과 유지비 가중치(기병은 이미 2배라 가중치 대신 공식의 2배만).
 - 진급 경험치: 설계서 표(500~15,000) x 계열 배율(일반 1, 특수 0.8, 영웅 0.6).
+개선(2026-12-07, docs/pctf-phoenix12-tree-plan.md, 사용자 결정 D1~D5):
+- 장비를 붙인 뒤 fit()이 스킬·숙련·힘을 장비에 맞춘다(P1~P5·P7·P10). 요구 힘이 5 넘게 모자라면 멈춘다.
+- 기병 g5~g10 무기1은 게이볼그(D1-나), 기병 g5 살레온 화염창 → 흑건, 파쇄대 T7 패왕의 검 → 흑도 · 암소.
+- 13번째 트리 '성전 불사조 총사대'(Pool 84~95, 갈래 2개, 병과 번호 6). 게임에서 만든 6병종을 조정하고 3단계씩 확장.
 실행: py -I -X utf8 tools/pctf/trees/build_phoenix12.py
 """
 import json
+import math
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..'))
+sys.path.insert(0, os.path.join(HERE, '..', '..', 'wbmerge'))
+import tree_audit as TA  # noqa: E402
+import tree_cfg as TC  # noqa: E402
 SKILL_KO = {'IF': '강철 피부', 'PS': '강타', 'PT': '강투', 'PD': '강궁', 'WM': '무기 숙련', 'SH': '방패',
             'AT': '운동', 'RI': '승마', 'HA': '기마 궁술'}
 PROF_KO = ('한손 무기', '양손 무기', '폴암', '활', '석궁', '투척')
@@ -85,7 +95,8 @@ WEAPONS = {
            6: ['itm_Juggernaut', 'itm_Spiked_Club', 'itm_Sarleon_spear', 'itm_black_keys'],
            7: ['itm_Juggernaut', 'itm_Dire_sickle', 'itm_toumingshou_Strengthen', 'itm_Maryse_Throwing_Knives'],
            8: ['itm_Holy_Codex_sword', 'itm_Dire_sickle', 'itm_toumingshou_Strengthen', 'itm_Maryse_Throwing_Knives'],
-           9: ['itm_Army_chief_sword', 'itm_Cavalas_sword', 'itm_Gae_Bolg_1', 'itm_Dmedia_Throwing_Knives']},
+           # 패왕의 검(요구 힘 70) 대신 흑도 · 암소(45). 힘을 12 넘게 올려야 해서 장비를 바꾼다(P7)
+           9: ['itm_Army_chief_sword', 'itm_Black_Katana_Dark_Night', 'itm_Gae_Bolg_1', 'itm_Dmedia_Throwing_Knives']},
     'sp': {0: ['itm_boar_spear', 'itm_sword_medieval_a', 'itm_tab_shield_kite_b'],
            1: ['itm_melitine_spear2', 'itm_vanskerry_sword', 'itm_heater_shield_16', 'itm_war_darts'],
            2: ['itm_north_spear', 'itm_empire_broadsword', 'itm_rohanshieldA', 'itm_jarid'],
@@ -100,12 +111,13 @@ WEAPONS = {
             2: ['itm_long_cavalry_lance', 'itm_empire_broadsword', 'itm_melitine_metal_shield'],
             3: ['itm_Empire_Religious_lance_a', 'itm_kingslayer', 'itm_phoenix_heater_shield'],
             4: ['itm_long_phoenix_knight_lance', 'itm_Ravenstern_Longsword', 'itm_phoenix_battle_shield', 'itm_jarid'],
-            5: ['itm_Empire_Spear', 'itm_Fightingpriest_Sword', 'itm_spak_knightsh', 'itm_Sarleon_spear'],
-            6: ['itm_Empire_Spear', 'itm_Net_flame_blade', 'itm_spak_knightsh', 'itm_Stinger_Darts'],
-            7: ['itm_knight_heavy_halberd', 'itm_Net_flame_blade', 'itm_Cavalas_shield', 'itm_toumingshou_Strengthen'],
-            8: ['itm_knight_heavy_halberd', 'itm_GE_tou4_6', 'itm_Cavalas_shield', 'itm_toumingshou_Strengthen'],
-            9: ["itm_Heaven's_Light", 'itm_GE_tou4_6', 'itm_eunomia_manifest', 'itm_Saxon_throwing_axes'],
-            10: ["itm_Heaven's_Light", 'itm_Zangetsu', 'itm_eunomia_manifest', 'itm_Saxon_throwing_axes'],
+            # g5~g10 무기1: 말 위에서 못 쓰는 창·핼버드·셉터 대신 게이볼그(D1-나, 2026-12-07)
+            5: ['itm_Gae_Bolg', 'itm_Fightingpriest_Sword', 'itm_spak_knightsh', 'itm_black_keys'],
+            6: ['itm_Gae_Bolg', 'itm_Net_flame_blade', 'itm_spak_knightsh', 'itm_Stinger_Darts'],
+            7: ['itm_Gae_Bolg', 'itm_Net_flame_blade', 'itm_Cavalas_shield', 'itm_toumingshou_Strengthen'],
+            8: ['itm_Gae_Bolg', 'itm_GE_tou4_6', 'itm_Cavalas_shield', 'itm_toumingshou_Strengthen'],
+            9: ['itm_Gae_Bolg', 'itm_GE_tou4_6', 'itm_eunomia_manifest', 'itm_Saxon_throwing_axes'],
+            10: ['itm_Gae_Bolg', 'itm_Zangetsu', 'itm_eunomia_manifest', 'itm_Saxon_throwing_axes'],
             11: ['itm_Gae_Bolg', 'itm_Excalibur', 'itm_eunomia_manifest', 'itm_Gae_Bolg_1']},
     'ar': {0: ['itm_short_bow', 'itm_arrows', 'itm_arrows', 'itm_sword_viking_2_small'],
            1: ['itm_long_bow', 'itm_arrows', 'itm_barbed_arrows', 'itm_vanskerry_sword'],
@@ -266,6 +278,139 @@ def equip(fam, role, shape, t, g):
     return e
 
 
+M = TC.Module()
+DET = TA.item_detail(M)
+MELEE = ('한손', '양손', '폴암')
+RANGED = ('활', '석궁', '투척', '권총', '머스킷')
+STR_T = ('한손', '양손', '폴암', '석궁')
+STR_SWAP_OK = {'itm_Gae_Bolg'}     # D1-나: 힘을 30까지 올려 쓴다
+
+
+def ceil(x):
+    return int(math.ceil(x - 1e-9))
+
+
+def gear(eq):
+    """[(칸, id, 종류, 요구치, 근접 전환 종류)]"""
+    out = []
+    for slot, v in eq.items():
+        iid = v.partition('@')[0]
+        i = M.index[iid]
+        f, diff = DET[i]
+        alt = TA.TYPES.get(DET[i + 1][0] & 0xff) if f & TA.NEXTMELEE and (f & 0xff) in TA.WEAPON_T else None
+        out.append((slot, iid, TA.TYPES.get(f & 0xff), diff, alt))
+    return out
+
+
+def fit(nd, ranged_role):
+    """장비에 맞춰 스킬·숙련·힘을 고친다(계획 P1~P5·P7·P10). 올리기만 하고, 해당 장비가 없는 스킬은 0."""
+    s = nd['stats']
+    g = gear(nd['equip'])
+    ws = [x for x in g if x[0].startswith('무기')]
+    types = {x[2] for x in ws}
+    horse = next((x for x in g if x[0] == '말'), None)
+    # P10: 든 근접 종류(근접 무기·총의 근접 전환)는 근접 최고 숙련의 70% 이상
+    held = {t for x in ws for t in (x[2], x[4]) if t in MELEE}
+    top = max(s[TA.PROF_OF[t]] for t in MELEE)
+    for t in held:
+        s[TA.PROF_OF[t]] = max(s[TA.PROF_OF[t]], ceil(top * 0.7))
+    # P1·P2: 투척
+    thrown = [x for x in ws if x[2] == '투척']
+    if thrown:
+        main = max(s.get(TA.PROF_OF[x[2]], 0) for x in ws if x[2] in TA.PROF_OF and x[2] != '투척')
+        s['투척'] = min(999, max(s['투척'], ceil(main * (0.5 if ranged_role else 0.6))))
+        s['강투'] = min(15, max(max(x[3] for x in thrown), s['강타'] - 1))
+    # P3: 방패(기병은 강타의 0.6, 모두 요구치 이상)
+    shields = [x for x in ws if x[2] == '방패']
+    if shields:
+        need = max(1, max(x[3] for x in shields))
+        base = TA_rnd(s['강타'] * 0.6) if horse else s['방패']
+        s['방패'] = min(15, max(base, s['방패'], need))
+    if horse:
+        s['운동'] = max(s['운동'], TA_rnd(s['승마'] * 0.5))      # P4
+        if not types & set(RANGED):
+            s['기마 궁술'] = 0                                  # P5
+        s['승마'] = max(s['승마'], horse[3])                      # P7
+    for x in ws:                                                   # P7: 활 요구 강궁
+        if x[2] == '활':
+            s['강궁'] = max(s['강궁'], x[3])
+    for sk, t in (('방패', '방패'), ('강궁', '활'), ('강투', '투척')):     # 장비 없는 스킬은 0
+        if t not in types:
+            s[sk] = 0
+    if not horse:
+        s['승마'] = s['기마 궁술'] = 0
+    need = [(x[3], x[1]) for x in g if (x[0].startswith('무기') and x[2] in STR_T) or x[0] in ('머리', '몸통', '발', '손')]
+    for diff, iid in need:                                         # P7: 요구 힘
+        if diff > s['힘']:
+            if diff - s['힘'] > 5 and iid not in STR_SWAP_OK:
+                raise SystemExit(f"{nd['name']}: {iid} 요구 힘 {diff} > 힘 {s['힘']}(5 넘게 모자람, 장비를 바꿀 것)")
+            s['힘'] = diff
+    for k in ('강투', '방패', '운동', '승마', '기마 궁술', '강궁'):
+        assert 0 <= s[k] <= 15, (nd['name'], k, s[k])
+
+
+def TA_rnd(x):
+    return int(x + 0.5)
+
+
+# 성전 불사조 총사대(사용자가 게임에서 만든 13번째 트리, 2026-12-07 조정·확장). 계획 5절
+# (Pool, 키, 이름, 유형, 레벨, 사다리 g, 승급 대상, 속성, 화기, 든 근접 숙련, 나머지 근접, (강철 피부, 강타, 운동, 무기 숙련), 무기)
+GUNNERS = [
+    (84, 'G84', '불사조 사격훈련병', '신병', 30, 3, ['G85'], (30, 32, 12, 10), 300, 180, 120, (5, 4, 5, 4),
+     ['itm_arquebus_1', 'itm_knight_war_axe', 'itm_bullets_1', 'itm_bullets_1']),
+    (85, 'G85', '불사조 화기신병', '궁병', 35, 4, ['G86'], (34, 36, 13, 11), 340, 200, 140, (6, 5, 6, 5),
+     ['itm_matchlock', 'itm_Ravenstern_Longsword', 'itm_bullets_1', 'itm_bullets_1']),
+    (86, 'G86', '불사조 화승총병', '궁병', 40, 5, ['G87'], (38, 41, 14, 12), 380, 230, 150, (7, 6, 7, 6),
+     ['itm_arquebus_5', 'itm_hipparchus', 'itm_Fightingpriest_Sword', 'itm_bullets_1']),
+    (87, 'G87', '불사조 정예 화승총병', '궁병', 45, 6, ['G88', 'G89'], (42, 46, 15, 13), 430, 260, 170, (8, 7, 8, 7),
+     ['itm_arquebus_6', 'itm_hipparchus', 'itm_Net_flame_blade', 'itm_bullets_1']),
+    (88, 'G88', '성전 불사조 엽병', '궁병', 50, 8, ['G90'], (48, 52, 16, 14), 480, 290, 190, (9, 9, 10, 8),
+     ['itm_arquebus_3', 'itm_hipparchus', 'itm_YDSWD_Strengthen', 'itm_bullets_1']),
+    (89, 'G89', '성전 불사조 저격병', '궁병', 50, 8, ['G93'], (48, 52, 16, 14), 480, 290, 190, (10, 8, 9, 8),
+     ['itm_claudius', 'itm_eratosthenes', 'itm_Moonlight_Haze', 'itm_bullets_1']),
+    (90, 'G90', '성전 불사조 돌격엽병', '궁병', 54, 9, ['G91'], (52, 56, 17, 15), 540, 320, 220, (10, 10, 11, 9),
+     ['itm_arquebus_3', 'itm_hipparchus', 'itm_Rending_Blossom', 'itm_bullets_1']),
+    (91, 'G91', '성전 불사조 화염엽병', '궁병', 58, 10, ['G92'], (56, 60, 18, 16), 600, 360, 240, (12, 12, 13, 11),
+     ['itm_arquebus_3', 'itm_hipparchus', 'itm_Zangetsu', 'itm_bullets_1']),
+    (92, 'G92', '성전 불사조 엽병대장', '궁병', 62, 11, [], (60, 64, 20, 18), 680, 410, 270, (14, 14, 15, 13),
+     ['itm_hipparchus', 'itm_eratosthenes', 'itm_Excalibur', 'itm_bullets_1']),
+    (93, 'G93', '성전 불사조 명포수', '궁병', 54, 9, ['G94'], (52, 56, 17, 15), 540, 320, 220, (10, 9, 10, 9),
+     ['itm_claudius', 'itm_eratosthenes', 'itm_YDSWD_Strengthen', 'itm_bullets_1']),
+    (94, 'G94', '성전 불사조 신탄사수', '궁병', 58, 10, ['G95'], (56, 60, 18, 16), 600, 360, 240, (12, 11, 12, 11),
+     ['itm_claudius', 'itm_eratosthenes', 'itm_Moonlight_Haze', 'itm_bullets_1']),
+    (95, 'G95', '성전 불사조 천벌 저격수', '궁병', 62, 11, [], (60, 64, 20, 18), 680, 410, 270, (14, 13, 14, 13),
+     ['itm_claudius', 'itm_eratosthenes', 'itm_Excalibur', 'itm_bullets_1']),
+]
+GUN_COST = {30: (55, 1200, 4000), 35: (75, 1500, 5000), 40: (100, 1800, 6000), 45: (130, 2500, 7200),
+            50: (180, 4000, 9000), 54: (250, 6000, 12000), 58: (340, 8000, 15000), 62: (450, None, None)}   # 주급, 승급 비용, 경험치
+GUN_RECRUIT = 1113      # ((30+5)^2+40)//5 = 253 x 특수 비율 4 x 석궁 가중치 1.1 (D4)
+GUN_CLASS = 6           # 사용자가 정한 병과 번호(7번째 부대)
+
+
+def build_gunners():
+    nodes = []
+    for pool, key, name, typ, level, g, up, attrs, fire, melee, rest, sk, weapons in GUNNERS:
+        st = dict(zip(('힘', '민첩', '지능', '카리스마'), attrs))
+        held = {t for w in weapons for _, _, t0, _, alt in gear({'무기1': w}) for t in (t0, alt) if t in MELEE}
+        for t in MELEE:
+            st[TA.PROF_OF[t]] = melee if t in held else rest
+        st.update({'활': 50, '석궁': 50, '투척': 50, '화기': fire})
+        st.update({SKILL_KO[s]: 0 for s in SKILL_KO})
+        st.update(dict(zip(('강철 피부', '강타', '운동', '무기 숙련'), sk)))
+        b = '@최고' if g >= BEST_FROM else ''
+        e = {f'무기{k + 1}': w + b for k, w in enumerate(weapons)}
+        full = equip('S', 'inf', 'rng', 0, g)
+        e.update({k: v for k, v in full.items() if not k.startswith('무기')})
+        wage, cost, xp = GUN_COST[level]
+        nd = {'key': key, 'pool': pool, 'name': name, 'type': typ, 'tier': RULE[g], 'grade': g, 'level': level,
+              'up': up, 'stats': st, 'wage': wage, 'equip': e, 'class': GUN_CLASS}
+        if up:
+            nd['upgrade_cost'], nd['upgrade_xp'] = cost, xp
+        fit(nd, True)
+        nodes.append(nd)
+    return {'name': '성전 불사조 총사대', 'recruit': True, 'recruit_cost': GUN_RECRUIT, 'root': 'G84', 'nodes': nodes}
+
+
 def build():
     trees, seen = [], set()
     for fam, role, shape, types, weight, tname, names, attrs, skeys, skills, profs in TREES:
@@ -288,15 +433,21 @@ def build():
             if t < 7:
                 nd['upgrade_cost'] = F['up'][k]
                 nd['upgrade_xp'] = rnd(UP_XP[k] * F['xp'])
+            fit(nd, role in ('ar', 'xb'))
             nodes.append(nd)
         mounted = role == 'cav'
         cost = join_cost(names[0][1], mounted) * F['rec'] * (1 if mounted else weight)
         trees.append({'name': tname, 'recruit': True, 'recruit_cost': rnd(cost), 'root': nodes[0]['key'], 'nodes': nodes})
+    gun = build_gunners()
+    for nd in gun['nodes']:
+        assert nd['name'] not in seen, nd['name']
+        seen.add(nd['name'])
+    trees.append(gun)
     return trees
 
 
 spec = {
-    'about': '불사조 군단 12트리(일반 6·특수 3·영웅 3, 84병종). tools/pctf/trees/build_phoenix12.py가 설계서에서 생성한다(직접 고치지 말고 생성기를 고칠 것). 키 설명은 README.md',
+    'about': '불사조 군단 12트리(일반 6·특수 3·영웅 3, 84병종) + 성전 불사조 총사대(12병종, Pool 84~95). tools/pctf/trees/build_phoenix12.py가 설계서에서 생성한다(직접 고치지 말고 생성기를 고칠 것). 키 설명은 README.md',
     'file': {'slot': 4, 'name': '불사조 군단 12트리'},
     'recruit_cost': 0,
     'active_tree': 1,

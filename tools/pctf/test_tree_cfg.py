@@ -94,6 +94,24 @@ for key, lim in (('upgrade_cost', T.C.UW_MAX_COST), ('wage', T.C.UW_MAX_WAGE), (
             got = False if key in str(e) and '범위' in str(e) else None
         expect(f"{key} {val}: {'받음' if ok else '범위 밖 거부'}", got is ok)
 
+# 2026-12-07: 병과는 이름 또는 번호 0~8(게임에서 고른 5번째 이후 부대). 추출하면 번호 그대로
+for val, ok in (('궁수', True), (6, True), (8, True), (9, False), (-1, False)):
+    s = copy.deepcopy(SPEC)
+    s['trees'][0]['nodes'][1]['class'] = val
+    try:
+        dd, _ = T.compile_spec(s, m)
+        got = T.extract(dd, m, 3, 'x')['trees'][0]['nodes'][1].get('class') == val
+    except SystemExit as e:
+        got = False if 'class' in str(e) else None
+    expect(f"class {val}: {'받음·추출 같음' if ok else '거부'}", got is ok)
+
+# 2026-12-07: 장비 요구치 경고(방패를 들었는데 방패 스킬 0)
+s = copy.deepcopy(SPEC)
+s['trees'][0]['nodes'][1]['stats']['방패'] = 0
+expect('방패 스킬 0 요구치 경고', any(' C4 ' in x for x in T.check_requirements(s, m)))
+s['trees'][0]['nodes'][1]['stats']['방패'] = 15
+expect('방패 스킬을 맞추면 경고 없음', not any(' C4 ' in x for x in T.check_requirements(s, m)))
+
 ex = T.extract(d, m, 3, 'x')
 ex['tier_rules'], ex['tier_order'] = SPEC['tier_rules'], SPEC['tier_order']
 d2, _ = T.compile_spec(ex, m)
