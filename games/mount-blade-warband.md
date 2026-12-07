@@ -204,6 +204,7 @@
 - (2026-12-05, 한글화) pandol 한글 번역의 `menu_simple_encounter`(원문 `{reg10}` = 아군, `{reg11}` = 적군)와 `menu_join_battle`(원문 `{s1}` = 적, `{s2}` = 아군 부대)이 자리표시자를 바꿔 써서 병력 수와 편이 거꾸로 나왔다. 10단계가 고친다.
 - (2026-12-05, OSO 장비 상점) PoP 장비 개선 상점(`prepare_dummy_and_wardrobe_for_upgrade`)은 아이템 번호 1572(`itm_strange_rune_dagger`) 앞까지만 돌고 아이템 슬롯 65(맞춤 병종용 표시, `kt_init_item_slots`가 1414개에 0·1을 넣음)가 0이 아닌 것만 받는다. 상점 병종 `trp_wardrobe`는 인벤토리 관리 15라 빈칸이 96개가 최대이고, 넘치면 비싼 것만 남는다. 컴파일된 txt의 아이템 상수는 태그 4<<56이 붙지만(예: 288230376151713316 = 1572) 엔진은 아래 비트만 읽어 순회 끝에 그냥 정수를 써도 된다.
 - (2026-12-07, 세력 색) 월드맵 라벨 색은 거점·부대를 가진 세력의 색(`factions.txt`의 색 칸)이다. 세력 색은 세이브에 들어가므로 `factions.txt`만 바꾸면 새 게임에만 적용되고, 옛 세이브는 불러올 때 `faction_set_color`로 맞춰야 한다. PoP에서 세력 색을 바꾸는 원본 코드는 플레이어 왕국 색 고르기 대화와 소기사단 무작위 색(`generate_minor_order_knight`)뿐이다. 이 저장소는 나라가 될 수 있는 세력 19개의 색을 바꿨다(`docs/dpl/DPL_02_LOG.md` 7절)
+- (2026-12-07, 병사 AI 조사) 설치본의 화기는 권총 6·머스킷 9·탄환 2(아이템 2,835개 가운데)이고, 처음부터 총을 든 병종은 3,384개 가운데 6개(`barclay_sapper_adv`, `barclay_Skirmishers`, `Holy_Sword_Knight`, NPC 3)다. 파비스 아이템은 5개(`itm_tab_shield_pavise_a`~`d`, `itm_spak_pavise_1`). 사기 스크립트는 `apply_effect_of_other_people_on_courage_scores`·`apply_death_effect_on_courage_scores`·`decide_run_away_or_not`(PoP는 `formation_decide_run_away_or_not`과 `orig_decide_run_away_or_not`도 있음), 공성 AI는 `siege_init_ai_and_belfry`·`cf_siege_assign_men_to_belfry`·`siege_move_archers_to_archer_positions`다. PoP 3.9.5 초판에는 '둔기 선호' 명령이 끝까지 남아 원거리 병사가 3초 뒤 근접 무기로 바꾸던 결함이 있었고 핫픽스로 고쳤다고 한다(스팀 토론, 설치본이 핫픽스 판인지는 미확인). WSE2 연산 헤더에 AI 무기 바꾸기를 막는 `agent_ai_set_can_weapon_switch`(3343) 등이 있다(게임 미확인). 정리는 `reports/`의 병사 AI 개선 정리 문서
 
 ## 6. 관련 정리 문서
 
@@ -221,6 +222,7 @@
 - `reports/Mount & Blade Warband PoP PCTF Phase 1 Core 정리 (Pool·저장·검증).md` — PCTF Pool·저장·검증 구현 기록
 - `reports/Mount & Blade Warband PoP pandol 미이식 기능 정리 (가능·불가 판정·적용 계획).md` — pandol 기능 가운데 옮기지 않은 것의 판정(기절 후 병사 조종 보류 포함)
 - `reports/Mount & Blade Warband PoP 아이템 접두사 정리 (상태·강화·가격 배율).md`와 `... 상점 강화 단계 누락 장비 목록.csv` — 접두사 표와 상점 강화 누락 목록
+- `reports/Mount & Blade Warband PoP 병사 AI 개선 정리 (화기·공성·사기·근접 AI).md` — Dec 07, 2026 (AI 모드·OSP 20여 개 비교, 반영 후보 8개와 사용자 결정. 시작·진행·완결은 `docs/sai/`)
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·다시 만들기와 설치·시험·세이브와 백업·결정·남은 일). 2026-12-03까지의 단계별 기록은 `docs/archive/HANDOFF_2026-12-03.md`
 - `docs/FEATURES.md` — 자체 모드 9개의 기능 정의, `docs/final/COMPLETION.md` — 2026-12-05 최종 검수 완료 보고

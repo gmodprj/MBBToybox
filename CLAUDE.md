@@ -27,6 +27,7 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 | `docs/pendor-tweaks-design.md`, `docs/uis-design.md`, `docs/qualis-stack-design.md` | 그 모드를 고칠 때 | Pendor Tweaks·전체 아이템 상점·쿠알리스 보석 주머니의 설계와 기록 |
 | `docs/rtc/` | 전장 지휘(RTS 카메라·명령) 작업을 할 때 | 계획(`README.md`)과 기본 기능 구현 기록(`RTC_02_IMPLEMENTATION.md`). 생성기는 빌드 19단계 `tools/wbmerge/rtc_patch.py` |
 | `docs/dpl/` | 외교(조약·참전·강화 조건·선물·전령)와 DFES 세력 규칙·새 영웅·예비 영주 작업을 할 때 | 결정과 설계(`README.md`), 구현·시험·게임 확인 기록(`DPL_02_LOG.md`). 생성기는 빌드 20단계 `tools/wbmerge/dpl_patch.py`(`dpl_*.py`) |
+| `docs/sai/` | 병사 AI 개선(화기·공성·사기·근접 AI) 작업을 할 때 | 시작(`SAI_00_START.md`)·진행·질문과 답(`SAI_01_PROGRESS.md`)·완결과 구현 순서(`SAI_03_COMPLETE.md`). 모드별 기능 검토와 반영안은 `reports/`의 병사 AI 개선 정리 문서 |
 | `docs/pctf-unsupported-features-plan.md` | PCTF 기능을 더할 때 | 미구현 검토안(사용자 결정 필요) |
 | `docs/final/`, `docs/review/` | 검수 이력이 필요할 때 | 2026-12-04~05 최종 검수(`docs/final/README.md`, `COMPLETION.md`), 2026-12 전체 재검수 |
 | `docs/archive/`, `reports/`, `docs/bannerlord/` | 옛 기록·조사 문서가 필요할 때 | 2026-12-03까지의 인계 기록, 조사·설치 정리 문서, 배너로드 이식 원본 보관(작업은 `E:\Toybox's\MB2B Toybox`) |
