@@ -1464,22 +1464,27 @@ def build_link_scripts(o, c):
         op('store_add', L(9), L(8), c['pool']), op('party_add_members', L(0), L(9), L(7)),
         op('try_end'),
     ]
-    def lv_loop(troop, target, i, lv, step, acc, prev):
-        # troop에 경험치를 넣어 레벨을 target까지 올린다(넘지 않음). 엔진에 레벨을 정하는 연산이 없다.
-        # 처음 한 번은 현재 레벨 x 100, 레벨이 오를 때마다 바로 앞 레벨을 올리는 데 넣은 경험치의 절반(최소 레벨 x 100).
-        # 레벨 사이 경험치는 레벨이 높을수록 커서(감소하지 않음) 한 번 넣는 양이 다음 레벨 간격보다 작다 -> 한 번에 두 레벨을
-        # 건너뛰지 않는다. 옛 방식(늘 레벨 x 100)은 레벨 59 근처에서 2만 번을 다 써 멈췄다(2026-12-08 실측, 목표 62).
-        return [
-            op('store_character_level', prev, troop), op('store_mul', step, prev, 100), op('assign', acc, 0),
+    def lv_step(step, lv):
+        # 레벨 lv에서 한 번에 넣을 경험치(XP_STEP: 엔진 표로 정해 다음 레벨 간격보다 작다)
+        out = [op('store_mul', step, lv, 100)]
+        for lvl, amount in sorted(XP_STEP.items()):
+            out += [op('try_begin'), op('eq', lv, lvl), op('assign', step, amount), op('try_end')]
+        return out
+
+    def lv_loop(troop, target, i, lv, step, prev):
+        # troop에 경험치를 넣어 레벨을 target까지 올린다(넘지 않음). 엔진에 레벨을 정하는 연산이 없다. 레벨이 바뀔 때마다
+        # 그 레벨의 XP_STEP만큼씩 넣는다(시작 레벨 1~61 x 경험치(0, 레벨 값의 절반, 레벨 값, 중간, 다음 레벨 직전) x 목표 전부를
+        # 실제 표로 모의 실행: 늘 목표에 정확히, 최대 133번). 옛 방식(늘 레벨 x 100)은 목표 62가 59에서 멈췄고(2만 번 소진),
+        # 앞 레벨에 넣은 양으로 단계를 키우는 방식은 세이브를 불러온 직후(레벨만 남고 경험치가 낮음) 61에서 멈췄다(2026-12-08 실측).
+        return [op('store_character_level', prev, troop)] + lv_step(step, prev) + [
             op('set_show_messages', 0),
             op('try_for_range', i, 0, 20000),
             op('store_character_level', lv, troop),
             op('try_begin'), op('ge', lv, target), op('break_loop'), op('try_end'),
-            op('try_begin'), op('gt', lv, prev),
-            op('store_div', step, acc, 2), op('store_mul', acc, lv, 100), op('val_max', step, acc),
-            op('assign', acc, 0), op('assign', prev, lv),
+            op('try_begin'), op('gt', lv, prev), op('assign', prev, lv),
+        ] + lv_step(step, lv) + [
             op('try_end'),
-            op('add_xp_to_troop', step, troop), op('val_add', acc, step),
+            op('add_xp_to_troop', step, troop),
             op('try_end'),
             op('set_show_messages', 1),
         ]
@@ -1488,7 +1493,7 @@ def build_link_scripts(o, c):
         op('store_script_param', L(0), 1), op('store_add', L(1), L(0), c['pool']),
         op('store_add', L(2), L(0), LV_BASE), op('troop_get_slot', L(3), D, L(2)),
         op('try_begin'), op('gt', L(3), 0),
-    ] + lv_loop(L(1), L(3), L(4), L(5), L(6), L(7), L(8)) + [
+    ] + lv_loop(L(1), L(3), L(4), L(5), L(6), L(7)) + [
         op('try_end'),
     ]
     # (파티) 승급 대상이 없는 Pool 병종 스택의 승급 가능 수를 0으로(WSE2). 승급 가능 수는 경험치를 얻을 때 쌓이는 값이라
@@ -1527,7 +1532,7 @@ def build_link_scripts(o, c):
         op('troop_set_inventory_slot_modifier', L(2), L(4), L(7)), op('try_end'),
         op('try_end'),
         op('store_character_level', L(8), L(1)),
-    ] + lv_loop(L(2), L(8), L(4), L(9), L(10), L(11), L(12))
+    ] + lv_loop(L(2), L(8), L(4), L(9), L(10), L(11))
 
     def swap(to_twin):
         # (파티) 켜기: 자식 0개 Pool 스택 -> leaf, 1개 -> one. 끄기: 두 쌍둥이 구간 -> Pool.
