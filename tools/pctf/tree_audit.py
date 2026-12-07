@@ -4,7 +4,8 @@
 병종이 든 장비와 능력치·스킬·숙련이 맞지 않는 곳을 분류 코드로 알린다. 무엇도 고치지 않는다(읽기 전용).
 
 사용(py -I -X utf8 tools/pctf/tree_audit.py ...):
-  <공용 파일.json | 명세.json> [--md <출력.md>] [--detail <출력.txt>]
+  <공용 파일.json | 명세.json> [--md <출력.md>] [--detail <출력.txt>] [--intent C10,...]
+  --intent: 의도로 둔 코드. 따로 세고 '지적 있는 병종'과 md 표에서 뺀다(12트리는 C10: 대기병 보조 양손 무기, 창벽·기병의 양손 창 + 전환용 방패)
 
 분류 코드(심각도 상: 장비를 못 쓸 수 있음, 중: 성능 손실, 하: 낭비·일관성):
   C1 상  기병(말 있음)인데 말 위에서 못 쓰는 무기(itp_cant_use_on_horseback)
@@ -64,7 +65,7 @@ def audit_node(nd, m, det):
         v = nd['equip'].get(slot)
         if not v:
             continue
-        iid = v.partition('@')[0]
+        iid = (v if isinstance(v, str) else v['item']).partition('@')[0]
         i = m.index[iid]
         flags, diff = det[i]
         ty = flags & 0xff
@@ -125,6 +126,7 @@ def main(argv):
     path = argv[0]
     md = argv[argv.index('--md') + 1] if '--md' in argv else None
     detail = argv[argv.index('--detail') + 1] if '--detail' in argv else None
+    intent = set(argv[argv.index('--intent') + 1].split(',')) if '--intent' in argv else set()
     m = TC.Module()
     det = item_detail(m)
     trees = load_trees(path, m)
@@ -133,10 +135,11 @@ def main(argv):
         lines.append(f"\n## {tr['name']}")
         for nd in tr['nodes']:
             gear, iss = audit_node(nd, m, det)
-            codes = sorted({c for c, _ in iss}, key=lambda c: int(c[1:]))
-            for c in codes:
+            allc = sorted({c for c, _ in iss}, key=lambda c: int(c[1:]))
+            for c in allc:
                 total[c] = total.get(c, 0) + 1
-            rows.append((tr['name'], nd['name'], nd.get('level'), codes, iss))
+            codes = [c for c in allc if c not in intent]
+            rows.append((tr['name'], nd['name'], nd.get('level'), codes, [x for x in iss if x[0] not in intent]))
             s = nd['stats']
             lines.append(f"- {nd['name']} Lv{nd.get('level')} " + ' '.join(f'{k}{v}' for k, v in s.items()))
             for g in gear:
@@ -147,7 +150,7 @@ def main(argv):
                 lines.append(f'    ! {c} {msg}')
     print(f"병종 {len(rows)}개, 지적 있는 병종 {sum(1 for r in rows if r[3])}개")
     for c in sorted(total, key=lambda c: int(c[1:])):
-        print(f"  {c}({SEV[c]}) {total[c]}개 병종")
+        print(f"  {c}({SEV[c]}) {total[c]}개 병종" + (' (의도)' if c in intent else ''))
     if detail:
         open(detail, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     if md:
