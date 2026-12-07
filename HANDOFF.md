@@ -15,7 +15,7 @@
 | 규모(설치본 `fin34` 기준) | 병종 3,384, 아이템 2,835, 전역 변수 3,012, 빠른 문자열 7,329, 스크립트 1,392, 화면 140, 메뉴 401 |
 | 게임 언어 | `ko`(`%APPDATA%\Mount&Blade Warband WSE2\language.txt`). 본체 `languages\ko`와 모듈 `languages\ko`(빌드 13단계가 `en`을 복사)를 쓴다. 런처 문구는 글꼴 때문에 영어로 둠 |
 | 공유 | 개인용. Immersive와 pandol 모두 재배포 불가. 저장소는 공개라 모듈 txt·번역·오버레이·텍스처(모드 제작자의 파일)를 커밋하거나 외부에 올리지 않는다 |
-| git | 원격 GitHub `gmodprj/MBBToybox`(공개, 2026-12-06부터). 작성자 이메일은 GitHub noreply. `develop`에서 작업 브랜치(`feat/*`·`fix/*`·`docs/*`·`chore/*`)를 따고 시험이 통과하면 `develop`으로 PR(merge commit), 릴리스는 `develop` → `main` PR로만. `main`·`develop`에 직접 커밋·푸시하지 않는다. 마지막 릴리스는 2026-12-07 `develop` → `main` PR(설치본 `fin35`: 외교 알림 창의 날짜 끼어듦과 링크 표식 수정). 그 전 릴리스는 같은 날 PR #6(설치본 `fin34`: 전장 지휘 배치 방향·대형 버튼·작은 지도, Pendor Tweaks 경험치·식량 배율, 21단계 야영 메뉴 정리). 그 전 릴리스는 2026-12-06 PR #3(설치본 `fin32`: 외교(DPL), GitHub 공개 문서 정리). 작업 브랜치는 병합 뒤 로컬·원격에서 지운다 |
+| git | 원격 GitHub `gmodprj/MBBToybox`(공개, 2026-12-06부터). 작성자 이메일은 GitHub noreply. `develop`에서 작업 브랜치(`feat/*`·`fix/*`·`docs/*`·`chore/*`)를 따고 시험이 통과하면 `develop`으로 PR(merge commit), 릴리스는 `develop` → `main` PR로만. `main`·`develop`에 직접 커밋·푸시하지 않는다. 마지막 릴리스는 2026-12-07 `develop` → `main` PR(설치본 `fin36`: 나라가 될 수 있는 세력 19개의 색을 서로 갈리게, 불러올 때 맞춤). 그 전 릴리스는 같은 날 PR #9(설치본 `fin35`: 외교 알림 창의 날짜 끼어듦과 링크 표식 수정). 그 전 릴리스는 같은 날 PR #6(설치본 `fin34`: 전장 지휘 배치 방향·대형 버튼·작은 지도, Pendor Tweaks 경험치·식량 배율, 21단계 야영 메뉴 정리). 그 전 릴리스는 2026-12-06 PR #3(설치본 `fin32`: 외교(DPL), GitHub 공개 문서 정리). 작업 브랜치는 병합 뒤 로컬·원격에서 지운다 |
 
 자체 모드(빌드 단계 순). 기능 설명은 `docs/FEATURES.md`, 설계와 기록은 '문서' 칸.
 
@@ -93,7 +93,7 @@
 | `tools/wbmerge/ui_icons.py`, `oso_meshes.py` | 아이콘과 목록 줄 메시(리소스 파일을 만든다. 체인의 8b·16b단계) |
 | `tools/l10n/` | 번역 키 추출, 본체 `languages\ko` UI 문구 조립 |
 | `docs/final/` | 2026-12-04~05 최종 검수: 단위별 계획·작업·진행·결과(`01_pctf`~`09_build_docs`), 디자인 검수(`10_design`), 수정 지시서·보고서·재확인(`11_fix`), 완료 보고 `COMPLETION.md` |
-| `build\`(git 제외) | 남길 것: `txt`(체인 입력), `fin34`(설치본), `fin33`(그 앞 설치본, 전체 묶음 58건 입력), `fin32`(외교 설치본, `base19`는 `test_dpl` 입력), `fin31`(그 앞 설치본), `fin30`·`fin29`·`fin28`(그 앞 설치본, `fin28\base18`은 `test_rtc` 배치 단계 판 입력), `fin27`·`fin26`·`fin25`·`fin24`(그 앞 설치본), `fin23`(대역 끔 마지막 설치본), `fin20`(`fin23` 직전 설치본), `fin18`(`test_rtc` 기본 입력 `base18`), `fin14`·`fin13`(전장 지휘 초기), `fin12`(전장 지휘 전 설치본), `fin7`(최종 검수 빌드, 시험 기본 입력), `fin6a`(수정 8 전 설치본), `fin5`(수정 7 전 설치본), `ps3`(검수 전 설치본), `ps2\res`(`oso_ui.brf`), `pandol_overlay`, `pandol_audit`, `wiki`, `pctf_tree`, 시험 기본 입력(`tweaks_build`·`features_build`·`qst_pre15`·`pctf_build`), `final`(검수 캡처와 스크립트). 나머지는 정리 후보다(삭제는 사용자 확인 뒤. `full_iso*`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다) |
+| `build\`(git 제외) | 남길 것: `txt`(체인 입력), `fin36`(설치본), `fin35`·`fin34`(그 앞 설치본), `fin33`(그 앞 설치본, 전체 묶음 58건 입력), `fin32`(외교 설치본, `base19`는 `test_dpl` 입력), `fin31`(그 앞 설치본), `fin30`·`fin29`·`fin28`(그 앞 설치본, `fin28\base18`은 `test_rtc` 배치 단계 판 입력), `fin27`·`fin26`·`fin25`·`fin24`(그 앞 설치본), `fin23`(대역 끔 마지막 설치본), `fin20`(`fin23` 직전 설치본), `fin18`(`test_rtc` 기본 입력 `base18`), `fin14`·`fin13`(전장 지휘 초기), `fin12`(전장 지휘 전 설치본), `fin7`(최종 검수 빌드, 시험 기본 입력), `fin6a`(수정 8 전 설치본), `fin5`(수정 7 전 설치본), `ps3`(검수 전 설치본), `ps2\res`(`oso_ui.brf`), `pandol_overlay`, `pandol_audit`, `wiki`, `pctf_tree`, 시험 기본 입력(`tweaks_build`·`features_build`·`qst_pre15`·`pctf_build`), `final`(검수 캡처와 스크립트). 나머지는 정리 후보다(삭제는 사용자 확인 뒤. `full_iso*`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다) |
 
 ## 6. 결정 기록
 
