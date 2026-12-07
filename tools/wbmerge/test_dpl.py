@@ -4,6 +4,7 @@
 만료, 규칙 P1~P4, 강화 금지, 공격 우선, 조약 AI, 제안, 상대 평가, 결과 적용, 사절, 선물, 기부, 전령, 예비 영주(보충·상한·해제), 새 영웅 처치, 시간 순환.
 4 화면: 외교·강화 조건·전령·규칙 화면의 배치와 버튼. 5 이중 적용·Modules 출력 거부."""
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -20,7 +21,7 @@ import dpl_patch as P  # noqa: E402
 import dpl_ranges as DR  # noqa: E402
 import dpl_dfes as DF  # noqa: E402
 import dpl_ui as U  # noqa: E402
-from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT  # noqa: E402
+from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK  # noqa: E402
 from port_items import PortError, OPC  # noqa: E402
 
 check, bad = TD.check, TD.bad
@@ -55,6 +56,9 @@ class VM(TD.VM):
     def extra(self, n, a, v, loc):
         if n == 'dialog_box':
             self.dialogs.append(self.text(a[0]))
+            raw = self.qtext[a[0] & IDX_MASK] if a[0] >> TAG_SHIFT == 22 else ''
+            # 창은 나중에 그려진다: 문장은 s100에 미리 완성돼 있고, 링크 표식(해석기에서 faction15 꼴)이 없어야 한다
+            check(raw == '{s100}' and not re.search(r'\b(faction|troop|party)\d', self.dialogs[-1]), f'알림 창 문장 고정·링크 없음 {raw!r} {self.dialogs[-1]!r}')
         elif n == 'troop_equip_items':
             pass
         elif n in ('troop_set_name', 'troop_set_plural_name') and a[1] >> TAG_SHIFT == 22:      # 빠른 문자열도 받는다(엔진처럼)
