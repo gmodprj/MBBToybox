@@ -90,6 +90,7 @@ class VM:
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
         self.labels, self.meshes = {}, {}     # 배치 시험: 겹침 -> (문구 이름, 정렬, 실제 글), 메시 겹침 -> 메시
         self.stacks, self.gold, self.levels, self.xp = [], 0, {}, {}
+        self.xp_gap, self.xp_calls = (lambda lv: 1000 * lv), 0     # 레벨 L -> L+1 경험치, add_xp_to_troop 호출 수
         self.parties = {}     # 부대 0(본대) 밖의 부대 -> 스택 목록. 없는 번호는 본대 스택(self.stacks)을 쓴다
         self.classes = {}
         self.stats, self.capacity = {}, 100
@@ -419,12 +420,13 @@ class VM:
                 pass
             elif n == 'store_character_level':
                 self.put(a[0], self.levels.get(v(1), 1), loc)
-            elif n == 'add_xp_to_troop':           # 시험용 경험치 표: 레벨 L -> L+1에 1000 x L
+            elif n == 'add_xp_to_troop':           # 시험용 경험치 표: 레벨 L -> L+1에 self.xp_gap(L)(기본 1000 x L)
                 t = v(1)
+                self.xp_calls += 1
                 self.xp[t] = self.xp.get(t, 0) + v(0)
                 lv = self.levels.get(t, 1)
-                while self.xp[t] >= 1000 * lv:
-                    self.xp[t] -= 1000 * lv
+                while self.xp[t] >= self.xp_gap(lv):
+                    self.xp[t] -= self.xp_gap(lv)
                     lv += 1
                 self.levels[t] = lv
             elif n == 'break_loop':
@@ -2566,6 +2568,24 @@ def link_tests():
     assert vm.levels[POOL + 9] == 12 and vm.slot(C.LV_BASE + 9) == 12, '복제는 레벨도'
     vm.run('pctf_reset_troop', 9)
     assert vm.slot(C.LV_BASE + 9) == 0
+    # 가파른 경험치 표(레벨 61 -> 62 간격 약 4천만)에서도 목표 62에 정확히, 적은 호출로(옛 방식은 59 근처에서 2만 번 소진)
+    vm.xp_gap = lambda lv: int(600 * 1.2 ** lv)
+    vm.levels[POOL], vm.xp[POOL], vm.xp_calls = 1, 0, 0
+    vm.trigger, vm.trigger2 = lv_box, 62
+    vm.block(event, 0, len(event), {}, [])
+    vm.trigger = lv_up
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.levels[POOL] == 62 and vm.slot(C.LV_BASE) == 62, ('가파른 표 목표 62', vm.levels[POOL])
+    assert vm.xp_calls < 1000, ('경험치 호출 수', vm.xp_calls)
+    calls = vm.xp_calls
+    vm.levels[POOL], vm.xp[POOL] = 58, 12345                 # 중간 레벨·남은 경험치에서 시작해도 넘지 않음
+    vm.run('pctf_restore_troop', 0)
+    assert vm.levels[POOL] == 62, vm.levels[POOL]
+    vm.levels[LEAF], vm.xp[LEAF], vm.xp_calls = 1, 0, 0       # 쌍둥이 병종 동기화도 같은 방식
+    vm.run('pctf_leaf_sync', 0, LEAF)
+    assert vm.levels[LEAF] == 62 and vm.xp_calls < 1000, ('쌍둥이 레벨', vm.levels[LEAF], vm.xp_calls)
+    vm.xp_gap = lambda lv: 1000 * lv
+    print('  가파른 표 레벨 62: 경험치 호출', calls)
     assert (C.LV_BASE, C.LV_BASE + C.POOL) in C.SHARED_RANGES
     # 승급 경험치: 숫자 상자는 바로 저장, 복제는 복사, 병종 초기화·전체 초기화는 0, 공용 파일
     uxp_box = vm.slot(C.WS_OV + C.WK_UXP)
