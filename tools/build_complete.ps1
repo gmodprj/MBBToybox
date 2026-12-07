@@ -18,6 +18,7 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 18단계에서 중립 세력 국가화(DFES, tools\wbmerge\dfes_patch.py, docs\dfes\)를 붙인다. -NoDfes는 18단계를 건너뛴다.
 19단계에서 전장 지휘(RTC, tools\wbmerge\rtc_patch.py, docs\rtc\)를 붙인다. -NoRtc는 19단계를 건너뛴다.
 20단계에서 외교(DPL, tools\wbmerge\dpl_patch.py, docs\dpl\)를 붙인다. -NoDpl은 20단계를 건너뛴다(19단계를 건너뛰면 20단계도 건너뛴다).
+21단계에서 야영 '행동을 취하기' 메뉴를 하위 메뉴 둘로 정리한다(tools\wbmerge\camp_menu.py). 늘 돈다.
   (FIX-4 표식 변수 pf_var_layout_v2는 14단계 시점의 변수 목록 끝(1774번으로 고정)이어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다.
    15~19단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
@@ -289,5 +290,8 @@ if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc -or $NoDpl) {
   Step '20. 외교 (tools\wbmerge\dpl_patch.py)'
   Invoke-TxtPatch '외교' "$toolDir\dpl_patch.py" 'dpl_build'
 }
+# 2026-12-07 야영 '행동을 취하기' 메뉴 정리: 이름·깃발·복장과 모드 기능을 하위 메뉴 둘(메뉴 목록 끝)로 옮긴다. 빠진 모드의 선택지는 건너뛴다
+Step '21. 야영 행동 메뉴 정리 (tools\wbmerge\camp_menu.py)'
+Invoke-TxtPatch '메뉴 정리' "$toolDir\camp_menu.py" 'menu_build'
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

@@ -96,6 +96,14 @@
   "ptw_acc_honor_pct",
   "ptw_acc_relation_pct",
   "ptw_acc_prosperity_pct",
-  "ptw_tick_n"
+  "ptw_tick_n",
+  "ptw_battle_xp_pct",
+  "ptw_ui_battle_xp_pct",
+  "ptw_train_xp_pct",
+  "ptw_ui_train_xp_pct",
+  "ptw_food_use_pct",
+  "ptw_ui_food_use_pct",
+  "ptw_acc_food_use_pct",
+  "ptw_battle_flag"
  ]
 }
