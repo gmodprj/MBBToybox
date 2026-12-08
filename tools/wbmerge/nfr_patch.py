@@ -14,13 +14,20 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from wbfmt import read_lines, write_lines, load_names  # noqa: E402
+from wbfmt import read_lines, write_lines, load_names, block_tokens, parse_block  # noqa: E402
 from port_items import split_tail, PortError, KINDS  # noqa: E402
 from pf_settings import txt  # noqa: E402
+from pf_hooks import assemble, sym  # noqa: E402
 import nfr_data as NF  # noqa: E402
+import nfr_logic as LG  # noqa: E402
 
 S = NF.S
-CHANGED = ['troops.txt', 'party_templates.txt', 'variables.txt']
+CHANGED = ['troops.txt', 'party_templates.txt', 'variables.txt', 'scripts.txt']
+NAMES = LG.NAMES
+# 원본 스크립트 갈고리: 기호 연산 줄(anchor) 바로 앞에 넣는 것, 끝에 붙이는 것
+BEFORE = {'cf_reinforce_party': (['try_begin', 'gt :l8 0', 'party_add_template :l0 :l8'], ['call_script nfr_pick :l0 :l3 :l8', 'assign :l8 reg0'])}
+TAIL = {'dfes_mend': ['call_script nfr_field :l0']}
+HOOK_SCRIPTS = sorted([*BEFORE, *TAIL])
 
 
 def check_input(src, out, N):
@@ -84,6 +91,45 @@ def build(src, out):
     edit('troops.txt', troops)
     edit('party_templates.txt', templates)
     edit('variables.txt', lambda L: L + pads + NF.VARS)
+
+    amod = type('M', (), {})()
+    amod.kinds = dict(KINDS)
+    amod.N = {k: list(v) for k, v in N.items()}
+    amod.N['trp'] += [S]
+    amod.N['pt'] += NF.PTS_ALL
+    amod.N['var'] += pads + NF.VARS
+    amod.N['script'] += NAMES
+    asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
+    blk = lambda L_, w: ' '.join(block_tokens(asm(L_, w)))  # noqa: E731
+    symb = lambda ops: [sym(o, amod.N, amod.kinds) for o in ops]  # noqa: E731
+
+    def scripts(L):
+        if int(L[1]) != len(N['script']):
+            raise PortError('scripts.txt 개수')
+        at = lambda n: next(k for k, x in enumerate(L) if x.split() == [n, '-1']) + 1  # noqa: E731
+
+        def body(n):
+            return parse_block(L[at(n)].split(), 0)[0]
+
+        def put(n, ops):
+            L[at(n)] = ' ' + ' '.join(block_tokens(ops)) + ' '
+        for n, (anchor, lines) in BEFORE.items():
+            ops = body(n)
+            s = symb(ops)
+            hit = [i for i in range(len(s)) if s[i:i + len(anchor)] == anchor]
+            if len(hit) != 1:
+                raise PortError(f'{n}: 갈고리 자리 {len(hit)}곳(1곳이어야 함)')
+            put(n, ops[:hit[0]] + asm(lines, n) + ops[hit[0]:])
+        for n, lines in TAIL.items():
+            put(n, body(n) + asm(lines, n))
+        new = {**LG.scripts()}
+        if sorted(new) != sorted(NAMES):
+            raise PortError(f'스크립트 목록 {set(new) ^ set(NAMES)}')
+        for n in NAMES:
+            L += [f'{n} -1', ' ' + blk(new[n], n) + ' ']
+        L[1] = L[1].replace(L[1].strip(), str(len(N['script']) + len(NAMES)))
+        return L
+    edit('scripts.txt', scripts)
     return dict(troops=1, templates=len(NF.PTS_ALL), pads=len(pads))
 
 
