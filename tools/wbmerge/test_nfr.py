@@ -495,6 +495,7 @@ def entries(src, out):
 
     # open_back: 장면 안(도시)에서 → 모집 화면 → 돌아오면 도시 메뉴, 지도에서 → 만남 떠나기
     vm.agent = 5
+    vm.s('talk_context', 1)  # tc_court_talk
     vm.s('current_town', g.t0)
     ok(ans[5])
     check(vm.jumped == [P.OPEN_MENU, 'finish_mission'] and (sl(NF.SEL), sl(NF.FROM), sl(NF.PEND), sl(NF.BACK)) == (a, 1, 1, vm.N['menu'].index('menu_town')), f'장면 안: 메뉴로 넘기고 임무 끝 {vm.jumped}')
@@ -505,15 +506,29 @@ def entries(src, out):
     vm.s('current_town', g.c0)
     ok(ans[5])
     check(sl(NF.BACK) == vm.N['menu'].index('menu_castle_outside'), '성 안이면 성 메뉴')
-    vm.agent = -1
+    # 게임 확인(2026-12-09): 지도 만남에서도 get_player_agent_no가 0 이상이고 current_town은 지난 도시로 남는다
+    vm.s('talk_context', 2)  # tc_party_encounter
     ok(ans[5])
-    check(vm.jumped == [P.OPEN_MENU] and sl(NF.BACK) == 0, '지도 만남: 임무 끝 없음, BACK 0')
+    check(vm.jumped == [P.OPEN_MENU] and sl(NF.BACK) == 0, '지도 만남(옛 행위자 번호가 남아도): 임무 끝 없음, BACK 0')
+    vm.s('talk_context', 14)  # tc_tavern_talk
+    ok(ans[5])
+    check(vm.jumped == [P.OPEN_MENU, 'finish_mission'] and sl(NF.BACK) == vm.N['menu'].index('menu_castle_outside'), '주점 대화는 장면 안')
+    vm.s('talk_context', 2)
+    ok(ans[5])
     ok(mops)
     ok(mops)
     check(vm.jumped == ['leave_encounter', 'change_screen_return'], '지도 만남: 돌아오면 만남 떠나기')
     vm.tslots[(St, NF.BACK)] = vm.N['menu'].index('menu_town')
     ok(mo[0][3])
     check(vm.jumped == ['menu_town'] and mo[0][0] == 'mno_nfr_open_back', '메뉴의 돌아가기 선택지')
+
+
+def layout(vm, nm):
+    """test_dpl.layout + 게임 버튼 폭 50 이상(PCTF 규칙 50~300. 폭 40이면 엔진이 글자를 줄여 숫자가 안 보였다, 게임 확인 2026-12-09)."""
+    TP.layout(vm, nm)
+    for ov, o in vm.overlays.items():
+        if o[0] == 'create_game_button_overlay' and ov in vm.ovsize:
+            check(vm.ovsize[ov][0] >= 50, f'{nm} 버튼 폭 50 미만 {vm.ovsize[ov]} {o[1]}')
 
 
 def screen(out):
@@ -567,13 +582,13 @@ def screen(out):
 
     # 현황
     t = show(STATUS)
-    TP.layout(vm, '현황')
+    layout(vm, '현황')
     check('모험가단' in t and '메텐하임 변절자' in t and '정예 전사' in t and t.count('국가') >= 2 and '중립' in t, f'현황 줄 {t[:12]}')
     check(all(slot(k) == -1 for k in range(NF.N)) and slot(21) == -1 and slot(20) != -1, '무료·치트가 아니면 줄 모집·치트 버튼 없음')
     vm.s('nfr_free', 1)
     vm.s('cheat_mode', 1)
     t = show(STATUS)
-    TP.layout(vm, '현황(무료·치트)')
+    layout(vm, '현황(무료·치트)')
     check(all(slot(k) != -1 for k in range(NF.N)) and slot(21) != -1 and any('어디서나' in x for x in t), '무료 모드: 줄마다 모집 버튼, 치트 버튼')
     check(press(STATUS, m) == [RECRUIT] and (sl(NF.SEL), sl(NF.FROM), sl(NF.FRESH)) == (m, 0, 1), '줄 모집 → 모집 화면(그 나라, 현황에서)')
     show(STATUS)
@@ -587,14 +602,14 @@ def screen(out):
     vm.tslots[(St, NF.SEL)], vm.tslots[(St, NF.FROM)], vm.tslots[(St, NF.FRESH)] = a, 0, 1
     vm.tslots[(St, NF.ROWN + 2)] = 9
     t = show(RECRUIT)
-    TP.layout(vm, '모집 일반')
+    layout(vm, '모집 일반')
     gen = NF.TIERS['advent'][0]
     check(sl(NF.TAB) == 0 and sl(NF.FRESH) == 0 and sl(NF.ROWN + 2) == 0, 'recruit_fresh: 새로 열면 첫 탭, 수량 비움')
     check(len(kinds('create_number_box_overlay')) == min(len(gen), U.VROWS) and any('일반 40, 상위 12, 최상위 0, 특수 0' in x for x in t), f'일반 줄 상자, 남은 수 {[x for x in t if "남은 수" in x]}')
     check(any('정예 전사' in x and '관계 30' in x for x in t), '머리: 지위·관계')
     check(press(RECRUIT, 1) == [RECRUIT] and sl(NF.TAB) == 1, '상위 탭')
     t = show(RECRUIT)
-    TP.layout(vm, '모집 상위')
+    layout(vm, '모집 상위')
     up = NF.TIERS['advent'][1]
     check(len(kinds('create_number_box_overlay')) == min(len(up), U.VROWS), f'상위 줄 {len(up)}')
     j = sl(NF.VIS)
@@ -606,7 +621,7 @@ def screen(out):
     check(press(RECRUIT, 30) == [RECRUIT] and vm.members[g.main].get(vm.trp[up[0]]) == 3 and vm.gold == 100000 - 3 * c, '모집 버튼 → 모집')
     vm.tslots[(St, NF.TAB)] = 2
     t = show(RECRUIT)
-    TP.layout(vm, '모집 잠김')
+    layout(vm, '모집 잠김')
     check(not kinds('create_number_box_overlay') and any('지위 5 이상에서 열립니다' in x for x in t), '잠긴 등급: 상자 없음, 여는 지위')
     vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 5
     vm.tslots[(St, NF.TAB)] = 0
@@ -615,7 +630,7 @@ def screen(out):
     vm.s('nfr_free', 1)
     vm.tslots[(St, NF.TAB)] = 3
     t = show(RECRUIT)
-    TP.layout(vm, '모집 무료')
+    layout(vm, '모집 무료')
     check(len(kinds('create_number_box_overlay')) == len(NF.TIERS['advent'][3]) and any('무료' in x for x in t), '무료 모드: 특수도 상자')
     vm.s('nfr_free', 0)
     vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
@@ -633,7 +648,7 @@ def screen(out):
 
     # 설정
     t = show(SETTINGS)
-    TP.layout(vm, '설정')
+    layout(vm, '설정')
     check(len(kinds('create_number_box_overlay')) == len(NF.OPTS) and kinds('create_check_box_overlay')[0][2] == 1, '설정: 상자 10개, 켜기 체크')
     press(SETTINGS, 0, 0)
     check(vm.g('nfr_off') == 1, '체크 끄기 → nfr_off 1')
@@ -652,7 +667,7 @@ def screen(out):
     vm.s('cheat_mode', 1)
     vm.tslots[(St, NF.CSEL)] = m
     t = show(CHEAT)
-    TP.layout(vm, '치트')
+    layout(vm, '치트')
     check(not vm.closed and any(x.startswith('메텐하임 변절자: 국가') for x in t), f'치트 머리 {[x for x in t if ":" in x][:3]}')
     check(press(CHEAT, a) == [CHEAT] and sl(NF.CSEL) == a, '나라 고르기')
     show(CHEAT)

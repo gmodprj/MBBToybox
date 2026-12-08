@@ -36,7 +36,7 @@ TEXTS = [
     ('ch_title', '시험과 치트 (게임 치트 모드)'), ('ch_head', '{s1}: {s2}, 지위 점수 {reg1}, 관계 {reg2}'),
     ('c_move', '영웅 부대 부르기'), ('c_found', '즉시 건국 (가까운 거점)'), ('c_rel_up', '관계 +10'), ('c_rel_dn', '관계 -10'), ('c_rel80', '관계 80으로'),
     ('c_p10', '지위 점수 +10'), ('c_p50', '지위 점수 +50'), ('c_p0', '지위 점수 0으로'), ('c_week', '이번 주 한도 초기화'), ('c_free', '조건 없이 모집: {s3}'),
-    ('on', '켬'), ('off', '끔'), ('c_rank', '지위 바로 정하기'), *[(f'c_r{r}', str(r)) for r in range(1, 8)],
+    ('on', '켬'), ('off', '끔'), ('c_rank', '지위 바로 정하기'), *[(f'c_r{r}', f'지위 {r}') for r in range(1, 8)],
     ('ch_note', '치트 모드에서만 보입니다. 바꾼 값은 세이브에 남습니다.'),
     ('c_moved', '{s1}을(를) 당신 곁으로 옮겼습니다.'), ('c_nohero', '이 나라의 영웅 부대를 부를 수 없습니다. (영웅이 포로이거나 부대 없이 머묾)'), ('c_spawned', '{s1}을(를) 당신 곁에 냈습니다.'), ('c_already', '이미 국가입니다.'),
     ('c_founded', '{s1}을(를) 차지해 나라를 세웠습니다.'), ('c_fail', '건국하지 못했습니다. (DFES가 꺼져 있거나 세력이 남아 있지 않음)'),
@@ -214,9 +214,10 @@ def cheat(mesh):
            *tri(['eq nfr_free 1', 'str_store_string 3 qstr_nfr_on'], ['str_store_string 3 qstr_nfr_off'])]
     for i, q in enumerate(ACTS):
         ld += btn(q, 710, 586 - 38 * i, 20 + i, 300, 32)
-    ld += [*text('c_rank', 490, 204, 850)]
+    # 지위 버튼은 왼쪽 카드의 세력 목록 아래 두 줄(폭 40이면 엔진이 글자를 줄여 숫자가 안 보였다, 게임 확인 2026-12-09)
+    ld += [*text('c_rank', 70, 312, 850)]
     for r in range(1, 8):
-        ld += btn(f'c_r{r}', 640 + 46 * (r - 1), 196, 29 + r, 40, 32)
+        ld += btn(f'c_r{r}', 105 + 100 * ((r - 1) % 4), 266 - 46 * ((r - 1) // 4), 29 + r, 90, 32)
     ld += [*text('ch_note', O.NOTE_X, 120, 800, c=O.MUTED), *K['foot'](40)]
     rn = iff('key_clicked 1', f'start_presentation {STATUS}')
     m = K['match']

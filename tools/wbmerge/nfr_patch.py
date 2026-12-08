@@ -208,10 +208,14 @@ def build(src, out):
         sid = lambda s: (st + STATES).index(s)  # noqa: E731
         fk = ['store_faction_of_troop :l0 g_talk_troop', 'call_script dfes_of_fac :l0', 'assign :l1 reg0']
         cond = ['troop_slot_eq g_talk_troop 2 2', *fk, 'ge :l1 0', 'call_script nfr_can :l1', 'eq reg0 0', 'str_store_faction_name 1 :l0']
-        back = ['assign :l2 0', 'get_player_agent_no :l3', 'try_begin', 'ge :l3 0', 'is_between current_town p_town_1 p_castle_1', 'assign :l2 menu_town',
-                'else_try_begin', 'ge :l3 0', 'is_between current_town p_castle_1 p_village_1', 'assign :l2 menu_castle_outside', 'end_try']
+        # 장면 안 대화인지는 talk_context로 가린다(0 도시 걷기, 1 궁정, 14 주점, 16 정원). 지도 만남(2)에서도
+        # get_player_agent_no가 0 이상이고 current_town이 지난 도시로 남아 있어 행위자 번호로는 못 가린다(게임 확인 2026-12-09).
+        scene = ['assign :l3 0', 'try_begin', 'is_between talk_context 0 2', 'assign :l3 1', 'else_try_begin', 'eq talk_context 14', 'assign :l3 1',
+                 'else_try_begin', 'eq talk_context 16', 'assign :l3 1', 'end_try']
+        back = ['assign :l2 0', *scene, 'try_begin', 'eq :l3 1', 'is_between current_town p_town_1 p_castle_1', 'assign :l2 menu_town',
+                'else_try_begin', 'eq :l3 1', 'is_between current_town p_castle_1 p_village_1', 'assign :l2 menu_castle_outside', 'end_try']
         cons = [*fk, f'troop_set_slot {S} {NF.SEL} :l1', f'troop_set_slot {S} {NF.FROM} 1', f'troop_set_slot {S} {NF.FRESH} 1', f'troop_set_slot {S} {NF.PEND} 1',
-                *back, f'troop_set_slot {S} {NF.BACK} :l2', f'jump_to_menu {OPEN_MENU}', 'try_begin', 'ge :l3 0', 'finish_mission', 'end_try']
+                *back, f'troop_set_slot {S} {NF.BACK} :l2', f'jump_to_menu {OPEN_MENU}', 'try_begin', 'eq :l3 1', 'finish_mission', 'end_try']
         add = [f'dlga_lord_talk:nfr_ask 69631 {sid("lord_talk")}  {blk(cond, "ask")} {txt(ENTRY["ask"])}  {sid("nfr_ask")}  0  NO_VOICEOVER ',
                f'dlga_nfr_ask:close_window 4095 {sid("nfr_ask")}  0 {txt(ENTRY["answer"])}  {sid("close_window")}  {blk(cons, "ask")}  NO_VOICEOVER ']
         L[1] = L[1].replace(L[1].strip(), str(int(L[1]) + len(add)))
