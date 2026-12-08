@@ -64,9 +64,13 @@ def cheat():
                            *[x for k, n in enumerate(D.NATIONS) for x in iff(f'eq :l0 {k}', *[y for i in range(len(n['heroes'])) for y in iff(
                                '!ge :l1 0', f'call_script dfes_hero_party {k} {i}', 'gt reg0 0', 'party_is_active reg0', 'assign :l1 reg0')])],
                            'assign reg0 :l1']
-    # 영웅 부대를 플레이어 곁으로 <k>
-    B['nfr_cheat_move'] = ['store_script_param_1 :l0', 'call_script nfr_hero_party :l0', 'assign :l1 reg0',
+    # 영웅 부대를 플레이어 곁으로 <k>. 지도에 없으면 중립일 때 첫 영웅의 부대를 DFES 출현과 같은 방식(틀 슬롯 7)으로 곁에 낸다(포로인 영웅은 내지 않음)
+    spawn = [x for k, n in enumerate(D.NATIONS) for x in iff(
+        f'eq :l0 {k}', f'!troop_slot_ge {n["heroes"][0][0]} 8 1', f'call_script dfes_cell {n["heroes"][0][0]}', '!ge reg0 0',
+        'set_spawn_radius 3', f'spawn_around_party p_main_party {n["heroes"][0][1]}', 'assign :l1 reg0', f'party_template_set_slot {n["heroes"][0][1]} 7 :l1')]
+    B['nfr_cheat_move'] = ['store_script_param_1 :l0', 'call_script nfr_hero_party :l0', 'assign :l1 reg0', *fac_of(':l2', ':l0'),
                            *tri(['gt :l1 0', 'party_relocate_near_party :l1 p_main_party 3', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_moved {GOOD}'],
+                                ['call_script dfes_of_fac :l2', '!eq reg0 :l0', *spawn, 'gt :l1 0', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_spawned {GOOD}'],
                                 [f'display_message qstr_nfr_c_nohero {BAD}'])]
     # 즉시 건국 <k>: 영웅 부대에서 가장 가까운, 그 세력 것이 아닌 도시·성을 DFES 함락 경로로 차지한다
     B['nfr_cheat_found'] = ['store_script_param_1 :l0', *fac_of(':l1', ':l0'), 'call_script nfr_hero_party :l0', 'assign :l2 reg0', 'call_script dfes_of_fac :l1',

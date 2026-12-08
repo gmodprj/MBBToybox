@@ -684,12 +684,20 @@ def screen(out):
     vm.tslots[(St, NF.CSEL)] = r
     show(CHEAT)
     vm.msgs.clear()
+    vm.tslots[(g.hero(r), 8)] = 1
+    n_p = len(vm.parties)
     press(CHEAT, 20)
-    check(any('지도에 없습니다' in x for x in vm.msgs), '영웅 부대 없음 알림')
+    check(any('부를 수 없습니다' in x for x in vm.msgs) and len(vm.parties) == n_p, '포로인 영웅은 내지 않음')
+    vm.tslots[(g.hero(r), 8)] = -1
+    rpt = vm.N['pt'].index(D.NATIONS[r]['heroes'][0][1])
+    press(CHEAT, 20)
+    sp = [p for p, x in vm.parties.items() if x['pt'] == rpt]
+    check(len(sp) == 1 and vm.pos[sp[0]] == vm.pos[g.main] and vm.tslot6.get((rpt, 7)) == sp[0] and any('냈습니다' in x for x in vm.msgs), f'중립이고 지도에 없으면 곁에 냄 {sp}')
+    vm.parties.pop(sp[0])
     hp = g.party(r, 0)
     vm.pos[hp] = -3000
     press(CHEAT, 20)
-    check(vm.pos[hp] == vm.pos[g.main] + 3, '영웅 부대를 곁으로')
+    check(vm.pos[hp] == vm.pos[g.main] + 3, '지도에 있으면 곁으로 옮김')
     vm.pos[hp] = vm.pos[g.c0] + 1
     vm.party_fac[g.c0] = vm.party_fac[g.t0]
     press(CHEAT, 21)
@@ -697,6 +705,11 @@ def screen(out):
     vm.msgs.clear()
     press(CHEAT, 21)
     check(any('이미 국가' in x for x in vm.msgs) and len(vm.gave) == 1, '이미 국가면 그대로')
+    vm.parties.pop(hp)
+    vm.msgs.clear()
+    n_p = len(vm.parties)
+    press(CHEAT, 20)
+    check(any('부를 수 없습니다' in x for x in vm.msgs) and len(vm.parties) == n_p, '국가가 된 뒤에는 새로 내지 않음(영주 부대만)')
     vm.s('cheat_mode', 0)
     n0 = vm.pts(a)
     vm.tslots[(St, NF.CSEL)] = a
