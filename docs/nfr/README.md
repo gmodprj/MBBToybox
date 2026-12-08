@@ -11,7 +11,7 @@ Dec 08, 2026 · @claude
 | 기준점 | Warband 1.174 (Steam) + WSE2 x64 + PoP 3.9.5 Complete, 설치본 `build\sai5\module`, 기준일 2026-12-08 |
 | 작업 유형 | 설치·구성(자체 모드 추가, `CLAUDE.md` 4장: 0~8단계 전부) |
 | 브랜치 | `feat/nfr-neutral-recruit`(develop `bf2b5f7`에서) |
-| 빌드 단계 | 23단계(22단계 병사 AI 뒤), 생성기 `tools/wbmerge/nfr_*.py`(예정) |
+| 빌드 단계 | 23단계(22단계 병사 AI 뒤), 생성기 `tools/wbmerge/nfr_patch.py`(`nfr_data`·`nfr_logic`·`nfr_ui`), 시험 `test_nfr.py` |
 | 범위 | 싱글 플레이 전용(`CLAUDE.md` 3-1). 대상은 DFES 13개 세력(놀도르 제외) |
 
 ## 2. 요청 (2026-12-08, 사용자)
@@ -42,11 +42,11 @@ Dec 08, 2026 · @claude
 | 1 | 기준점(1절) | 끝 |
 | 2 | 병종 조사 `NFR_00_RESEARCH.md` | 끝 |
 | 3 | 설계 질문과 답(4절), 설계 `NFR_01_DESIGN.md`(승인), 호환성: 세이브 칸·변수·병종·부대 틀은 목록 끝에만, DFES·외교 스크립트와의 접점 | 끝 |
-| 4 | 설치 전 백업 `backup\nfr_<날짜>` | |
-| 5 | 생성기 구현, 시험용 즉석 기능, 빌드 | |
-| 6 | 해석기 시험, 전체 시험 묶음, 게임 확인 | |
-| 7 | 진행·완료 문서, 인계·기능·트러블슈팅 문서 갱신 | |
-| 8 | 최종 점검(`docs/review-checklist.md`), develop PR | |
+| 4 | 설치 전 백업 `backup\nfr_2026-12-09`(sai5 때 9개), `backup\nfr3_2026-12-09`(nfr2 때 3개) | 끝 |
+| 5 | 생성기 구현, 시험용 즉석 기능, 빌드(`build\nfr2`, 게임 확인 뒤 고친 `build\nfr3`) | 끝 |
+| 6 | 해석기 시험, 전체 시험 묶음, 게임 확인(`NFR_03_COMPLETE.md`) | 끝 |
+| 7 | 진행·완료 문서, 인계·기능·트러블슈팅 문서 갱신 | 끝 |
+| 8 | 최종 점검(`docs/review-checklist.md`), develop PR | 끝 |
 
 ## 4. 결정 (질문과 답)
 
