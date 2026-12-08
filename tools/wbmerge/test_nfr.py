@@ -17,6 +17,7 @@ sys.argv = sys.argv[:1]
 from wbfmt import read_lines, load_names, parse_block  # noqa: E402
 from port_items import KINDS  # noqa: E402
 from pf_hooks import sym  # noqa: E402
+from pf_settings import txt  # noqa: E402
 import nfr_data as NF  # noqa: E402
 import dfes_data as D  # noqa: E402
 import test_dpl as TP  # noqa: E402
@@ -387,6 +388,133 @@ class SVM(VM):
             return
         return super().run(name, *args)
 
+    def extra(self, n, a, v, loc):
+        if n == 'finish_mission':
+            self.jumped.append(n)
+            return True
+        if n == 'get_player_agent_no':
+            self.put(a[0], getattr(self, 'agent', -1), loc)
+            return True
+        return super().extra(n, a, v, loc)
+
+
+def menu_options(d, m):
+    """메뉴 m → (머리 선택지 수, [(선택지, 조건, 문구, 결과)])."""
+    L = read_lines(os.path.join(d, 'menus.txt'))
+    i = next(k for k, x in enumerate(L) if x.split()[:1] == [m])
+    t, out, j = L[i + 1].split(), [], 0
+    while j < len(t):
+        c, k = parse_block(t, j + 1)
+        q, e = parse_block(t, k + 1)
+        out.append((t[j], c, t[k], q))
+        j = e + 1
+    return int(L[i].split()[-1]), out
+
+
+def entries(src, out):
+    print('3-12 여는 곳')
+    import nfr_patch as P
+    import nfr_ui as U
+    from test_oso import Fail
+    vm = SVM(out)
+    vm.gave = []
+    g = W(vm)
+    St = vm.trp[NF.S]
+    PFI = vm.N['fac'].index('fac_player_faction')
+    sl = lambda i: vm.tslots.get((St, i), 0)  # noqa: E731
+
+    def ok(ops):
+        vm.opened, vm.jumped = [], []
+        try:
+            vm.ops(ops)
+            return True
+        except Fail:
+            return False
+    n0, o0 = menu_options(src, 'menu_camp_mods')
+    n1, o1 = menu_options(out, 'menu_camp_mods')
+    ids = [x[0] for x in o1]
+    i = ids.index('mno_nfr_camp')
+    check(n1 == n0 + 1 == len(o1) and ids[i - 1:i + 2] == ['mno_dfes_camp', 'mno_nfr_camp', 'mno_omcs_camp'] and [x for x in o1 if x[0] != 'mno_nfr_camp'] == o0,
+          f'야영 모드 기능: DFES 다음, 나머지 그대로 {ids[i - 1:i + 2]}')
+    check(ok(o1[i][3]) and vm.opened == [U.STATUS] and o1[i][2] == txt(P.ENTRY['camp']), '야영 선택지 → 현황')
+    a = NF.KEY['advent']
+    Fa = g.nation(a)
+    vm.s('players_kingdom', 0)
+    vm.hours = 5000
+    for menu, before, oid, center in P.TOWNS:
+        n0, o0 = menu_options(src, menu)
+        n1, o1 = menu_options(out, menu)
+        ids = [x[0] for x in o1]
+        i = ids.index(oid)
+        check(n1 == n0 + 1 and ids[i + 1] == before and [x for x in o1 if x[0] != oid] == o0, f'{menu}: {before} 앞, 나머지 그대로')
+        c = g.t0 if center == 'current_town' else g.c0
+        vm.s(center, c)
+        vm.party_fac[c] = Fa
+        res = []
+        for rel, free, fac in ((30, 0, Fa), (5, 0, Fa), (5, 1, Fa), (30, 0, g.F(NF.KEY['robber']))):
+            vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = rel
+            vm.s('nfr_free', free)
+            vm.party_fac[c] = fac
+            res.append(ok(o1[i][1]))
+        vm.s('nfr_free', 0)
+        vm.party_fac[c] = Fa
+        vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
+        ok(o1[i][1])
+        check(res == [True, False, True, False] and vm.strs.get(1) == 'fac_adventurers', f'{oid} 조건: 국가·조건 충족(또는 무료)만 {res}')
+        check(ok(o1[i][3]) and vm.opened == [U.RECRUIT] and (sl(NF.SEL), sl(NF.FROM), sl(NF.FRESH)) == (a, 2, 1), f'{oid} → 모집 화면(메뉴에서)')
+    # 영주 대화
+    A = [x for x in read_lines(os.path.join(src, 'conversation.txt'))]
+    B = [x for x in read_lines(os.path.join(out, 'conversation.txt'))]
+    st = [x for x in read_lines(os.path.join(out, 'dialog_states.txt')) if x.strip()]
+    new = [x for x in B if x.startswith('dlga_') and x not in A]
+    a_, b_ = [x for x in A if x.strip()], [x for x in B if x.strip()]
+    check(int(B[1]) == int(A[1]) + 2 and len(new) == 2 and st[-1] == 'nfr_ask' and b_[2:len(a_)] == a_[2:] and b_[len(a_):] == new, f'대화 2줄 끝에, 상태 nfr_ask {len(new)}')
+    dl = {}
+    for x in new:
+        t = x.split()
+        c, j = parse_block(t, 3)
+        q, _ = parse_block(t, j + 2)
+        dl[t[0]] = (int(t[1]), st[int(t[2])], c, t[j], st[int(t[j + 1])], q)
+    ask, ans = dl['dlga_lord_talk:nfr_ask'], dl['dlga_nfr_ask:close_window']
+    check(ask[1] == 'lord_talk' and ask[4] == 'nfr_ask' and ans[1] == 'nfr_ask' and ans[4] == 'close_window' and ask[0] & 0x10000 and not ans[0] & 0x10000, '대화 흐름: 영주 대화 → 플레이어 → 영주 답 → 닫기')
+    lord = vm.trp['trp_dfes_advent_1']
+    vm.fac_of[lord] = Fa
+    vm.s('g_talk_troop', lord)
+    res = []
+    for occ, rel in ((2, 30), (0, 30), (2, 5)):
+        vm.tslots[(lord, 2)] = occ
+        vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = rel
+        res.append(ok(ask[2]))
+    vm.tslots[(lord, 2)] = 2
+    vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
+    check(res == [True, False, False], f'대화 조건: 국가 영주 + 점수 조건 {res}')
+    L = read_lines(os.path.join(out, 'menus.txt'))
+    mi =next(k for k, x in enumerate(L) if x.split()[:1] == [P.OPEN_MENU])
+    mops = parse_block(L[mi].split(), 4)[0]
+    _, mo = menu_options(out, P.OPEN_MENU)
+
+    # open_back: 장면 안(도시)에서 → 모집 화면 → 돌아오면 도시 메뉴, 지도에서 → 만남 떠나기
+    vm.agent = 5
+    vm.s('current_town', g.t0)
+    ok(ans[5])
+    check(vm.jumped == [P.OPEN_MENU, 'finish_mission'] and (sl(NF.SEL), sl(NF.FROM), sl(NF.PEND), sl(NF.BACK)) == (a, 1, 1, vm.N['menu'].index('menu_town')), f'장면 안: 메뉴로 넘기고 임무 끝 {vm.jumped}')
+    ok(mops)
+    check(vm.opened == [U.RECRUIT] and sl(NF.PEND) == 0 and vm.jumped == [], '대화 뒤 메뉴 → 모집 화면')
+    ok(mops)
+    check(vm.opened == [] and vm.jumped == ['menu_town'] and sl(NF.BACK) == 0, '돌아오면 도시 메뉴')
+    vm.s('current_town', g.c0)
+    ok(ans[5])
+    check(sl(NF.BACK) == vm.N['menu'].index('menu_castle_outside'), '성 안이면 성 메뉴')
+    vm.agent = -1
+    ok(ans[5])
+    check(vm.jumped == [P.OPEN_MENU] and sl(NF.BACK) == 0, '지도 만남: 임무 끝 없음, BACK 0')
+    ok(mops)
+    ok(mops)
+    check(vm.jumped == ['leave_encounter', 'change_screen_return'], '지도 만남: 돌아오면 만남 떠나기')
+    vm.tslots[(St, NF.BACK)] = vm.N['menu'].index('menu_town')
+    ok(mo[0][3])
+    check(vm.jumped == ['menu_town'] and mo[0][0] == 'mno_nfr_open_back', '메뉴의 돌아가기 선택지')
+
 
 def screen(out):
     print('3-11 화면')
@@ -687,6 +815,7 @@ def main():
         points(out)
         recruit(out)
         screen(out)
+        entries(SRC, out)
         hooks(SRC, out)
         reject(SRC, tmp)
     finally:

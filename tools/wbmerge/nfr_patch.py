@@ -23,7 +23,14 @@ import nfr_logic as LG  # noqa: E402
 import nfr_ui as UI  # noqa: E402
 
 S = NF.S
-CHANGED = ['troops.txt', 'party_templates.txt', 'variables.txt', 'scripts.txt', 'quick_strings.txt', 'menus.txt', 'presentations.txt']
+CHANGED = ['troops.txt', 'party_templates.txt', 'variables.txt', 'scripts.txt', 'quick_strings.txt', 'menus.txt', 'presentations.txt', 'dialog_states.txt', 'conversation.txt']
+# 여는 곳: 야영 모드 기능(DFES 다음), 도시·성 메뉴(나가기 앞), 영주 대화, 대화 뒤 화면을 여는 메뉴
+CAMP = ('menu_camp_mods', 'mno_dfes_camp', 'mno_omcs_camp')       # (메뉴, 바로 앞 선택지, 바로 뒤 선택지)
+TOWNS = (('menu_town', 'mno_town_leave', 'mno_nfr_town', 'current_town'), ('menu_castle_outside', 'mno_castle_leave', 'mno_nfr_castle', 'g_encountered_party'))
+OPEN_MENU = 'menu_nfr_open'
+STATES = ['nfr_ask']
+ENTRY = dict(camp='중립 국가 지위와 모집', town='{s1} 병영 (지위에 따른 모집)', ask='{s1} 병영에서 병력을 청하러 왔습니다.', answer='좋소. 우리 병영을 쓰시오.',
+             open='병영', back='돌아간다')
 NAMES = LG.NAMES
 # 원본 스크립트 갈고리: 기호 연산 줄(anchor) 바로 앞에 넣는 것, 끝에 붙이는 것
 BEFORE = {'cf_reinforce_party': (['try_begin', 'gt :l8 0', 'party_add_template :l0 :l8'], ['call_script nfr_pick :l0 :l3 :l8', 'assign :l8 reg0'])}
@@ -54,7 +61,7 @@ def check_input(src, out, N):
     if missing:
         raise PortError(f'DFES 증원 틀이 없다: {missing}')
     keys = [k for k, _ in TEXTS]
-    bad = [t for _, t in TEXTS if not font_ok(t)] + sorted({k for k in keys if keys.count(k) > 1})
+    bad = [t for _, t in TEXTS + list(ENTRY.items()) if not font_ok(t)] + sorted({k for k in keys if keys.count(k) > 1})
     if bad:
         raise PortError(f'문구(글꼴에 없는 글자·겹친 키): {bad[:5]}')
 
@@ -154,6 +161,25 @@ def build(src, out):
         L[0] = L[0].replace(L[0].strip(), str(len(N['qstr']) + len(TEXTS)))
         return L + [f'qstr_nfr_{k} {txt(v)}' for k, v in TEXTS]
 
+    def opt(oid, text, ops, cond=()):
+        return f'{oid} {blk(list(cond), oid) if cond else "0"} {txt(text)} {blk(ops, oid)} . '
+
+    def insert_opt(L, menu, before, line, after=None):
+        i = next(k for k, x in enumerate(L) if x.split()[:1] == [menu])
+        n = L[i].split()[-1]
+        s = ' ' + L[i + 1] + ' '
+        if s.count(f' {before} ') != 1 or (after and s.count(f' {after} ') != 1):
+            raise PortError(f'{menu}에 {before}·{after}가 하나가 아니다')
+        if after and s.index(f' {after} ') > s.index(f' {before} '):
+            raise PortError(f'{menu}: {after} 뒤가 {before}가 아니다')
+        L[i] = L[i][:L[i].rindex(n)] + str(int(n) + 1)
+        p = s.index(f' {before} ') + 1
+        L[i + 1] = (s[:p] + line + s[p:])[1:-1]
+
+    def back_ops():
+        return ['try_begin', f'troop_slot_ge {S} {NF.BACK} 1', f'troop_get_slot :l0 {S} {NF.BACK}', f'troop_set_slot {S} {NF.BACK} 0', 'jump_to_menu :l0',
+                'else_try_begin', 'leave_encounter', 'change_screen_return', 'end_try']
+
     def menus(L):
         if int(L[1]) != len(N['menu']):
             raise PortError('menus.txt 개수')
@@ -162,7 +188,34 @@ def build(src, out):
             t = L[i].split()
             ops, j = parse_block(t, 4)
             L[i] = ' '.join(t[:4] + block_tokens(asm(lines, m) + ops) + t[j:])
-        return L
+        menu, after, before = CAMP
+        insert_opt(L, menu, before, opt('mno_nfr_camp', ENTRY['camp'], [f'start_presentation {UI.STATUS}']), after)
+        for menu, before, oid, center in TOWNS:
+            k = ['store_faction_of_party :l0 ' + center, 'call_script dfes_of_fac :l0', 'assign :l1 reg0']
+            cond = [*k, 'ge :l1 0', 'call_script nfr_can :l1', 'or:eq reg0 0', 'eq nfr_free 1', 'str_store_faction_name 1 :l0']
+            insert_opt(L, menu, before, opt(oid, ENTRY['town'], [*k, 'ge :l1 0', *UI.open_recruit(':l1', 2)], cond))
+        # 대화 뒤 화면을 여는 메뉴: PEND면 모집 화면, 돌아오면 BACK 메뉴(없으면 지도)
+        head = [f'troop_get_slot :l0 {S} {NF.PEND}', 'try_begin', 'eq :l0 1', f'troop_set_slot {S} {NF.PEND} 0', f'start_presentation {UI.RECRUIT}',
+                'else_try_begin', *back_ops(), 'end_try']
+        L[1] = L[1].replace(L[1].strip(), str(len(N['menu']) + 1))
+        return L + [f'{OPEN_MENU} 4096 {txt(ENTRY["open"])} none {blk(head, OPEN_MENU)} 1', ' ' + opt('mno_nfr_open_back', ENTRY['back'], back_ops())]
+
+    def states(L):
+        return L + STATES
+
+    def talk(L):
+        st = [x for x in read_lines(os.path.join(src, 'dialog_states.txt')) if x.strip()]
+        sid = lambda s: (st + STATES).index(s)  # noqa: E731
+        fk = ['store_faction_of_troop :l0 g_talk_troop', 'call_script dfes_of_fac :l0', 'assign :l1 reg0']
+        cond = ['troop_slot_eq g_talk_troop 2 2', *fk, 'ge :l1 0', 'call_script nfr_can :l1', 'eq reg0 0', 'str_store_faction_name 1 :l0']
+        back = ['assign :l2 0', 'get_player_agent_no :l3', 'try_begin', 'ge :l3 0', 'is_between current_town p_town_1 p_castle_1', 'assign :l2 menu_town',
+                'else_try_begin', 'ge :l3 0', 'is_between current_town p_castle_1 p_village_1', 'assign :l2 menu_castle_outside', 'end_try']
+        cons = [*fk, f'troop_set_slot {S} {NF.SEL} :l1', f'troop_set_slot {S} {NF.FROM} 1', f'troop_set_slot {S} {NF.FRESH} 1', f'troop_set_slot {S} {NF.PEND} 1',
+                *back, f'troop_set_slot {S} {NF.BACK} :l2', f'jump_to_menu {OPEN_MENU}', 'try_begin', 'ge :l3 0', 'finish_mission', 'end_try']
+        add = [f'dlga_lord_talk:nfr_ask 69631 {sid("lord_talk")}  {blk(cond, "ask")} {txt(ENTRY["ask"])}  {sid("nfr_ask")}  0  NO_VOICEOVER ',
+               f'dlga_nfr_ask:close_window 4095 {sid("nfr_ask")}  0 {txt(ENTRY["answer"])}  {sid("close_window")}  {blk(cons, "ask")}  NO_VOICEOVER ']
+        L[1] = L[1].replace(L[1].strip(), str(int(L[1]) + len(add)))
+        return L + add
 
     def pres(L):
         if int(L[1]) != len(N['prsnt']):
@@ -173,10 +226,13 @@ def build(src, out):
             L = L + ['', f'{nm} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
         return L
     amod.N['prsnt'] += UI.SCREENS
+    amod.N['menu'] += [OPEN_MENU]
     edit('scripts.txt', scripts)
     edit('quick_strings.txt', qs)
     edit('menus.txt', menus)
     edit('presentations.txt', pres)
+    edit('dialog_states.txt', states)
+    edit('conversation.txt', talk)
     return dict(troops=1, templates=len(NF.PTS_ALL), pads=len(pads))
 
 
