@@ -1295,7 +1295,15 @@ def scope(out):
     sg = {m: v for m, v in sg.items() if v}
     check(sg == {'mst_lead_charge': [18], 'mst_castle_attack_walls_defenders_sally': [9]}, f'부대를 조회하는 원본 생성 트리거 {sg}')
     nspawn = sum(len(v) for v in sg.values()) if R.DECOY else 0
-    for f, allow in (('scripts.txt', 2 + len(R.KILLS) if R.DECOY else 1), ('quick_strings.txt', 1), ('variables.txt', 0), ('presentations.txt', 3), ('mission_templates.txt', len(R.TARGETS) + nwrap + nspawn), ('menus.txt', 2 * (len(R.ENCOUNTER) + 2)), *([('troops.txt', 1)] if R.DECOY else [])):
+    # 2026-12-08: PoP 적 AI 전술 트리거(전술 시작·5초마다·규율 세력 첫 판·1초마다)는 배치 중(첫 프레임 rtc_dreq 2, rtc_dep 1·2) 돌지 않는다
+    tactic = lambda bl: any(R.tactic_call(s) for s in mod0.sym(bl[0]) + mod0.sym(bl[1]))  # noqa: E731
+    tg = {m: [i for i, (h, bl) in enumerate(mod0.mission_triggers(m)) if tactic(bl)] for m in R.TARGETS}
+    tg = {m: v for m, v in tg.items() if v}
+    check(tg.get('mst_lead_charge') == [38, 41, 69, 71] and R.DEP_GUARD == ['!eq rtc_dreq 2', '!is_between rtc_dep 1 3']
+          and R.TACTIC_SCRIPTS == ('battle_tactic_init', 'battle_tactic_apply', 'field_tactics'),
+          f'PoP 적 AI 전술 트리거에 배치 중 멈춤 조건 {tg}')
+    ntactic = sum(len(v) for v in tg.values())
+    for f, allow in (('scripts.txt', 2 + len(R.KILLS) if R.DECOY else 1), ('quick_strings.txt', 1), ('variables.txt', 0), ('presentations.txt', 3), ('mission_templates.txt', len(R.TARGETS) + nwrap + nspawn + ntactic), ('menus.txt', 2 * (len(R.ENCOUNTER) + 2)), *([('troops.txt', 1)] if R.DECOY else [])):
         a, b = read_lines(os.path.join(SRC, f)), read_lines(os.path.join(out, f))
         sm = difflib.SequenceMatcher(None, a, b, autojunk=False)
         rep = sum(i2 - i1 for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag in ('replace', 'delete'))
@@ -1325,7 +1333,8 @@ def scope(out):
             c0, s0 = mod0.sym(bl[0]), mod0.sym(bl[1])
             check(not hud_wrap(c0)[1], f'{m}: 조건에서 HUD를 열지 않는다')
             s1, got = hud_wrap(s0)
-            exp_old.append((h, [(['!eq rtc_spawn 1'] + c0) if R.DECOY and spawn_party(h, s0) else c0, s1]))      # 대역을 만드는 동안 건너뜀
+            ce = (['!eq rtc_spawn 1'] + c0) if R.DECOY and spawn_party(h, s0) else c0      # 대역을 만드는 동안 건너뜀
+            exp_old.append((h, [(R.DEP_GUARD + ce) if tactic(bl) else ce, s1]))             # 배치 중 PoP 적 AI 전술 멈춤
             for b in got:
                 nm = sorted({o.split()[1] for o in b if o.split()[:1] == ['start_presentation']})
                 wraps.append(' '.join(nm)); kc += [b] if R.KILLCOUNT in nm else []
@@ -1335,7 +1344,7 @@ def scope(out):
         exp = [(list(h), [c, s]) for h, c, s in R.TRIGGERS]
         if len(kc) == 1:
             exp[R.OFF_TRIGGER][1][1] = exp[R.OFF_TRIGGER][1][1] + ['try_begin', f'!is_presentation_active {R.BATTLE}', *[f'!is_presentation_active {p}' for p in R.HUD[:3]], *kc[0], 'end_try']
-        check(len(kc) == 1 and same and new == exp, f'{m}: 기존 트리거 {len(t0)}개(HUD 여는 블록 {len(wraps)}개만 감쌈, 부대 조회 생성 트리거 {len(sg.get(m, []))}개에 조건), 끝에 {len(new)}개(끄기 뒤 처치 수 HUD 다시 열기 포함)')
+        check(len(kc) == 1 and same and new == exp, f'{m}: 기존 트리거 {len(t0)}개(HUD 여는 블록 {len(wraps)}개만 감쌈, 부대 조회 생성 트리거 {len(sg.get(m, []))}개·전술 트리거 {len(tg.get(m, []))}개에 조건), 끝에 {len(new)}개(끄기 뒤 처치 수 HUD 다시 열기 포함)')
     # 조작 설정의 전장 지휘 키: module_controls.ini(기본 키)와 ui.csv 이름표(1부터, ui_custom_key_N = gk_custom_N)
     raw = open(os.path.join(out, 'module_controls_template.ini'), 'rb').read()
     want = []
