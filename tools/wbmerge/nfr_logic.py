@@ -51,6 +51,46 @@ def scripts():
                            'party_is_active :l1', 'party_get_num_companions :l3 :l1', f'!ge :l3 {NF.FIELD_MAX}',
                            'call_script nfr_hero_pt :l0', 'party_add_template :l1 reg0', 'end_try')]
     B.update(points())
+    B.update(recruit())
+    return B
+
+
+def recruit():
+    B = {}
+    # 주 새로 시작 <k>: 168시간이 지났으면 시작 시각을 지금으로, 등급별 수 0
+    B['nfr_week'] = ['store_script_param_1 :l0', 'store_current_hours :l1', *fget(':l2', ':l0', NF.WEEK), 'store_sub :l3 :l1 :l2',
+                     *iff(f'ge :l3 {NF.WEEK_HOURS}', *fput(':l0', NF.WEEK, ':l1'), *[x for t in range(4) for x in fput(':l0', NF.CNT0 + t, 0)])]
+    # 이번 주 남은 수 <k> <등급> → reg0(−1 무제한, 0 잠김·다 씀)
+    B['nfr_left'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'call_script nfr_week :l0', 'assign :l9 0',
+                     *tri(['eq nfr_free 1', 'assign :l9 -1'],
+                          ['call_script nfr_can :l0', 'eq reg0 0', 'assign :l2 reg1', 'assign :l3 reg2',
+                           *tri(['eq :l3 7', f'ge :l2 {NF.UNLIMITED_REL}', 'assign :l9 -1'],
+                                ['assign :l4 -1', *[x for r in range(7) for x in iff(f'eq :l3 {r + 1}', f'assign :l4 {NF.OPEN[r]}')], 'ge :l4 :l1',
+                                 *tri(['eq :l1 0', 'store_mul :l5 :l3 10'], ['eq :l1 1', 'store_sub :l5 :l3 2', 'val_mul :l5 6'], ['eq :l1 2', 'store_sub :l5 :l3 4', 'val_mul :l5 4'], ['assign :l5 3']),
+                                 *tri(['ge :l2 60', 'val_mul :l5 2'], ['ge :l2 40', 'val_mul :l5 3', 'val_div :l5 2']),
+                                 *fslot(':l0', NF.CNT0), 'val_add :l90 :l1', f'troop_get_slot :l7 {S} :l90', 'store_sub :l9 :l5 :l7', 'val_max :l9 0'])]),
+                     'assign reg0 :l9']
+    # 1명 값 <병종> → reg0(무료 모드 0)
+    B['nfr_cost'] = ['store_script_param_1 :l0', *tri(['eq nfr_free 1', 'assign :l1 0'], ['call_script game_get_join_cost :l0', 'assign :l1 reg0']), 'assign reg0 :l1']
+    # 모집 <k>: 화면 줄(ROWT 병종, ROWN 수, ROWG 등급, NROW 줄 수)을 한도·자리로 줄이고, 돈이 되면 더한다. reg0 = 모집한 수
+    rows = lambda *body: loop(':l1', 0, ':l2', *body)  # noqa: E731
+    B['nfr_buy'] = ['store_script_param_1 :l0', f'troop_get_slot :l2 {S} {NF.NROW}', *[x for t in range(4) for x in ('call_script nfr_left :l0 ' + str(t), f'troop_set_slot {S} {NF.LEFT + t} reg0')],
+                    'party_get_free_companions_capacity :l3 p_main_party', 'val_max :l3 0', 'assign :l4 0', 'assign :l5 0', 'assign :l6 0',
+                    *rows(f'store_add :l10 :l1 {NF.ROWN}', f'troop_get_slot :l11 {S} :l10', 'gt :l11 0', 'assign :l12 :l11',
+                          f'store_add :l13 :l1 {NF.ROWG}', f'troop_get_slot :l13 {S} :l13', f'val_add :l13 {NF.LEFT}', f'troop_get_slot :l14 {S} :l13',
+                          *iff('ge :l14 0', 'val_min :l11 :l14', 'val_sub :l14 :l11', f'troop_set_slot {S} :l13 :l14'),
+                          'val_min :l11 :l3', 'val_sub :l3 :l11', *iff('!eq :l11 :l12', 'assign :l6 1'), f'troop_set_slot {S} :l10 :l11',
+                          f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15', 'call_script nfr_cost :l15', 'store_mul :l16 reg0 :l11', 'val_add :l4 :l16', 'val_add :l5 :l11'),
+                    *iff('eq :l6 1', f'display_message qstr_nfr_cut {BAD}'),
+                    'store_troop_gold :l7 trp_player', 'assign :l9 0',
+                    *tri(['eq :l5 0', f'display_message qstr_nfr_none {BAD}'],
+                         ['gt :l4 :l7', 'assign reg1 :l4', f'display_message qstr_nfr_nogold {BAD}'],
+                         [*rows(f'store_add :l10 :l1 {NF.ROWN}', f'troop_get_slot :l11 {S} :l10', 'gt :l11 0', f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15',
+                                'party_add_members p_main_party :l15 :l11', f'troop_set_slot {S} :l10 0',
+                                *iff('eq nfr_free 0', f'store_add :l13 :l1 {NF.ROWG}', f'troop_get_slot :l13 {S} :l13', *fslot(':l0', NF.CNT0), 'val_add :l90 :l13',
+                                     f'troop_get_slot :l14 {S} :l90', 'val_add :l14 :l11', f'troop_set_slot {S} :l90 :l14')),
+                          *iff('gt :l4 0', 'troop_remove_gold trp_player :l4'), 'assign reg1 :l5', 'assign reg2 :l4', f'display_message qstr_nfr_bought {GOOD}', 'assign :l9 :l5']),
+                    'assign reg0 :l9']
     return B
 
 
@@ -111,5 +151,8 @@ def rank_name(r, s):
 
 TEXTS = [('pts_up', '{s1} 지위 점수 +{reg1} (합계 {reg2})'), ('pts_down', '{s1} 지위 점수 -{reg1} (합계 {reg2})'),
          ('box', '{s100}'), ('title', '중립 국가 지위'), ('rank_new', '{s1}에서 당신의 지위가 {s2}(으)로 바뀌었습니다. (지위 점수 {reg2})'),
-         *[(f'rk{i + 1}', nm) for i, nm in enumerate(NF.RANK_NAMES)], ('rk0', '없음')]
-NAMES = ['nfr_kind', 'nfr_hero_pt', 'nfr_pick', 'nfr_field', 'nfr_rank', 'nfr_can', 'nfr_add', 'nfr_quest', 'nfr_battle', 'nfr_gift']
+         *[(f'rk{i + 1}', nm) for i, nm in enumerate(NF.RANK_NAMES)], ('rk0', '없음'),
+         ('cut', '부대 자리나 이번 주 한도가 모자라 일부만 모집합니다.'), ('none', '모집할 병력을 고르십시오.'),
+         ('nogold', '돈이 모자랍니다. ({reg1} 디나르 필요)'), ('bought', '{reg1}명을 모집했습니다. ({reg2} 디나르)')]
+NAMES = ['nfr_kind', 'nfr_hero_pt', 'nfr_pick', 'nfr_field', 'nfr_rank', 'nfr_can', 'nfr_add', 'nfr_quest', 'nfr_battle', 'nfr_gift',
+         'nfr_week', 'nfr_left', 'nfr_cost', 'nfr_buy']

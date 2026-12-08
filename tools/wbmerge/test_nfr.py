@@ -261,6 +261,115 @@ def points(out):
     check(vm.pts(k) == 118, '기부 실패(7일)면 없음')
 
 
+def recruit(out):
+    print('3-8 주간 한도')
+    vm = VM(out)
+    g = W(vm)
+    k = NF.KEY['advent']
+    F = g.nation(k)
+    PFI = vm.N['fac'].index('fac_player_faction')
+    vm.s('players_kingdom', 0)
+    St = vm.trp[NF.S]
+    vm.hours = 5000
+
+    def setup(rank, rel):
+        vm.relation[(F, PFI)] = vm.relation[(PFI, F)] = rel
+        vm.set_pts(k, NF.RANKS[rank - 1], shown=rank)
+
+    def left(rank, rel):
+        setup(rank, rel)
+        out_ = []
+        for t in range(4):
+            vm.run('nfr_left', k, t)
+            out_.append(vm.regs[0])
+        return out_
+    got = {(r, rel): left(r, rel) for r, rel in ((1, 20), (2, 39), (3, 20), (4, 45), (6, 60), (7, 79), (7, 80))}
+    want = {(1, 20): [10, 0, 0, 0], (2, 39): [20, 0, 0, 0], (3, 20): [30, 6, 0, 0], (4, 45): [60, 18, 0, 0], (6, 60): [120, 48, 16, 0],
+            (7, 79): [140, 60, 24, 6], (7, 80): [-1, -1, -1, -1]}
+    check(got == want, f'한도(지위·관계 배율·무제한) {got}')
+    vm.s('nfr_free', 1)
+    check(left(1, 0) == [-1] * 4, '무료 모드는 무제한')
+    vm.s('nfr_free', 0)
+    check(left(3, 5) == [0] * 4, '조건 미달은 0')
+
+    print('3-9 주 초기화')
+    setup(1, 20)
+    base = NF.FB + NF.FW * k
+    vm.tslots[(St, base + NF.WEEK)] = vm.hours
+    vm.tslots[(St, base + NF.CNT0)] = 7
+    vm.hours += 167
+    vm.run('nfr_left', k, 0)
+    a = vm.regs[0]
+    vm.hours += 1
+    vm.run('nfr_left', k, 0)
+    check((a, vm.regs[0], vm.tslots[(St, base + NF.WEEK)]) == (3, 10, vm.hours), f'167시간 유지, 168시간 초기화 {a, vm.regs[0]}')
+
+    print('3-10 모집')
+    main = g.main
+    up = vm.trp[NF.TIERS['advent'][1][0]]
+    low = vm.trp[NF.TIERS['advent'][0][0]]
+    vm.run('nfr_cost', up)
+    c_up = vm.regs[0]
+    vm.run('nfr_cost', low)
+    c_low = vm.regs[0]
+    lv = vm.level[up]
+    want_c = ((lv + 5) ** 2 + 40) // 5
+    check(c_up in (want_c, want_c * 2) and c_low > 0, f'1명 값 = 원본 고용비(레벨, 기마 x2) {c_up} {c_low} 레벨 {lv}')
+    vm.s('nfr_free', 1)
+    vm.run('nfr_cost', up)
+    check(vm.regs[0] == 0, '무료 모드 값 0')
+    vm.s('nfr_free', 0)
+
+    def rows(*r):
+        for i, (t, n, tier) in enumerate(r):
+            vm.tslots[(St, NF.ROWT + i)] = t
+            vm.tslots[(St, NF.ROWN + i)] = n
+            vm.tslots[(St, NF.ROWG + i)] = tier
+        vm.tslots[(St, NF.NROW)] = len(r)
+
+    def buy():
+        vm.msgs.clear()
+        vm.run('nfr_buy', k)
+        return vm.regs[0]
+    setup(3, 20)
+    vm.tslots[(St, base + NF.WEEK)] = vm.hours
+    for t in range(4):
+        vm.tslots[(St, base + NF.CNT0 + t)] = 0
+    vm.members[main] = {}
+    vm.free[main] = 100
+    vm.gold = 100000
+    rows((up, 3, 1))
+    n = buy()
+    check(n == 3 and vm.gold == 100000 - 3 * c_up and vm.members[main].get(up) == 3 and vm.tslots[(St, base + NF.CNT0 + 1)] == 3, f'buy: 상위 3명 {n} {vm.msgs}')
+    check(vm.tslots[(St, NF.ROWN)] == 0, '모집 뒤 수량 0')
+    rows((up, 5, 1))
+    n = buy()
+    check(n == 3 and vm.members[main][up] == 6 and any('일부' in m for m in vm.msgs), f'주간 한도(남은 3)만 {n} {vm.msgs}')
+    vm.tslots[(St, base + NF.CNT0)] = 0
+    vm.free[main] = 2
+    g0 = vm.gold
+    rows((low, 5, 0))
+    n = buy()
+    check(n == 2 and vm.gold == g0 - 2 * c_low and any('일부' in m for m in vm.msgs), f'buy_capacity: 자리 2 {n}')
+    vm.free[main] = 100
+    vm.gold = c_low * 2 - 1
+    rows((low, 2, 0))
+    m0 = dict(vm.members[main])
+    n = buy()
+    check(n == 0 and vm.gold == c_low * 2 - 1 and vm.members[main] == m0 and any('돈이 모자랍니다' in m for m in vm.msgs), f'buy_gold {vm.msgs}')
+    rows((low, 0, 0))
+    check(buy() == 0 and any('고르십시오' in m for m in vm.msgs), '고른 것 없음')
+    sp = vm.trp[NF.TIERS['advent'][3][0]]
+    setup(1, 0)
+    vm.s('nfr_free', 1)
+    vm.gold = 0
+    rows((sp, 4, 3), (up, 2, 1))
+    cnt = [vm.tslots.get((St, base + NF.CNT0 + t), 0) for t in range(4)]
+    n = buy()
+    check(n == 6 and vm.gold == 0 and vm.members[main].get(sp) == 4 and [vm.tslots.get((St, base + NF.CNT0 + t), 0) for t in range(4)] == cnt, f'buy_free: 무료·잠김 무시·수 그대로 {n}')
+    vm.s('nfr_free', 0)
+
+
 def menu_ops(d, m):
     N = load_names(d)
     t = next(x for x in read_lines(os.path.join(d, 'menus.txt')) if x.split()[:1] == [m]).split()
@@ -370,6 +479,7 @@ def main():
         files(SRC, out)
         reinforce(out)
         points(out)
+        recruit(out)
         hooks(SRC, out)
         reject(SRC, tmp)
     finally:
