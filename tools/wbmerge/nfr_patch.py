@@ -22,12 +22,20 @@ import nfr_data as NF  # noqa: E402
 import nfr_logic as LG  # noqa: E402
 
 S = NF.S
-CHANGED = ['troops.txt', 'party_templates.txt', 'variables.txt', 'scripts.txt']
+CHANGED = ['troops.txt', 'party_templates.txt', 'variables.txt', 'scripts.txt', 'quick_strings.txt', 'menus.txt']
 NAMES = LG.NAMES
 # 원본 스크립트 갈고리: 기호 연산 줄(anchor) 바로 앞에 넣는 것, 끝에 붙이는 것
 BEFORE = {'cf_reinforce_party': (['try_begin', 'gt :l8 0', 'party_add_template :l0 :l8'], ['call_script nfr_pick :l0 :l3 :l8', 'assign :l8 reg0'])}
-TAIL = {'dfes_mend': ['call_script nfr_field :l0']}
-HOOK_SCRIPTS = sorted([*BEFORE, *TAIL])
+TAIL = {'dfes_mend': ['call_script nfr_field :l0'],
+        'dpl_gift': ['assign :l20 reg0', 'try_begin', 'eq :l20 1', 'store_faction_of_troop :l21 :l0', 'call_script nfr_gift :l21 :l1', 'end_try', 'assign reg0 :l20'],
+        'dpl_donate': ['store_troop_gold :l21 trp_player', 'store_sub :l22 :l20 :l21', 'try_begin', 'ge :l22 2000', 'store_faction_of_party :l23 :l0', 'call_script nfr_gift :l23 :l22', 'end_try']}
+# 머리(매개변수를 읽은 연산들 바로 뒤)에 넣는 것: (있어야 하는 앞 연산, 넣을 줄)
+HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['call_script nfr_quest :l0 :l1']),
+        'fail_quest': (['store_script_param :l0 1'], ['call_script nfr_quest :l0 -1']),
+        'dpl_donate': (['store_script_param_1 :l0'], ['store_troop_gold :l20 trp_player'])}
+HOOK_SCRIPTS = sorted({*BEFORE, *TAIL, *HEAD})
+MENU_HEAD = {'menu_total_victory': ['call_script nfr_battle 1'], 'menu_total_defeat': ['call_script nfr_battle 0']}
+TEXTS = LG.TEXTS
 
 
 def check_input(src, out, N):
@@ -99,6 +107,7 @@ def build(src, out):
     amod.N['pt'] += NF.PTS_ALL
     amod.N['var'] += pads + NF.VARS
     amod.N['script'] += NAMES
+    amod.N['qstr'] += [f'qstr_nfr_{k}' for k, _ in TEXTS]
     asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
     blk = lambda L_, w: ' '.join(block_tokens(asm(L_, w)))  # noqa: E731
     symb = lambda ops: [sym(o, amod.N, amod.kinds) for o in ops]  # noqa: E731
@@ -122,6 +131,11 @@ def build(src, out):
             put(n, ops[:hit[0]] + asm(lines, n) + ops[hit[0]:])
         for n, lines in TAIL.items():
             put(n, body(n) + asm(lines, n))
+        for n, (pre, lines) in HEAD.items():
+            ops = body(n)
+            if symb(ops[:len(pre)]) != pre:
+                raise PortError(f'{n}: 머리 연산이 다르다 {symb(ops[:len(pre)])}')
+            put(n, ops[:len(pre)] + asm(lines, n) + ops[len(pre):])
         new = {**LG.scripts()}
         if sorted(new) != sorted(NAMES):
             raise PortError(f'스크립트 목록 {set(new) ^ set(NAMES)}')
@@ -129,7 +143,24 @@ def build(src, out):
             L += [f'{n} -1', ' ' + blk(new[n], n) + ' ']
         L[1] = L[1].replace(L[1].strip(), str(len(N['script']) + len(NAMES)))
         return L
+    def qs(L):
+        if int(L[0]) != len(N['qstr']):
+            raise PortError('quick_strings.txt 개수')
+        L[0] = L[0].replace(L[0].strip(), str(len(N['qstr']) + len(TEXTS)))
+        return L + [f'qstr_nfr_{k} {txt(v)}' for k, v in TEXTS]
+
+    def menus(L):
+        if int(L[1]) != len(N['menu']):
+            raise PortError('menus.txt 개수')
+        for m, lines in MENU_HEAD.items():
+            i = next(k for k, x in enumerate(L) if x.split()[:1] == [m])
+            t = L[i].split()
+            ops, j = parse_block(t, 4)
+            L[i] = ' '.join(t[:4] + block_tokens(asm(lines, m) + ops) + t[j:])
+        return L
     edit('scripts.txt', scripts)
+    edit('quick_strings.txt', qs)
+    edit('menus.txt', menus)
     return dict(troops=1, templates=len(NF.PTS_ALL), pads=len(pads))
 
 

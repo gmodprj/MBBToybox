@@ -38,7 +38,19 @@ def script_ops(d):
 
 
 class VM(TP.VM):
-    pass
+    def extra(self, n, a, v, loc):
+        if n == 'quest_get_slot':
+            self.put(a[0], self.qslots.get((self.ix(v(1)), v(2)), 0), loc)
+            return True
+        return super().extra(n, a, v, loc)
+
+    def pts(self, k):
+        return self.tslots.get((self.trp[NF.S], NF.FB + NF.FW * k + NF.PTS), 0)
+
+    def set_pts(self, k, x, shown=None):
+        self.tslots[(self.trp[NF.S], NF.FB + NF.FW * k + NF.PTS)] = x
+        if shown is not None:
+            self.tslots[(self.trp[NF.S], NF.FB + NF.FW * k + NF.SHOWN)] = shown
 
 
 class W(TP.W):
@@ -124,6 +136,137 @@ def reinforce(out):
     check(field() == [], '국가가 아니면 없음')
 
 
+def points(out):
+    print('3-4 점수와 지위')
+    vm = VM(out)
+    g = W(vm)
+    k = NF.KEY['singal']
+    F = g.nation(k)
+    PFI = vm.N['fac'].index('fac_player_faction')
+    vm.s('players_kingdom', 0)
+
+    def rel(x):
+        vm.relation[(F, PFI)] = vm.relation[(PFI, F)] = x
+
+    def add(d, force=0):
+        vm.run('nfr_add', k, d, force)
+        return vm.pts(k)
+    rel(20)
+    vm.msgs.clear()
+    check(add(10) == 10 and vm.msgs[-1].endswith('+10 (합계 10)'), f'관계 20: +10 {vm.msgs}')
+    rel(19)
+    check(add(10) == 10, '관계 19: 그대로')
+    vm.s('players_kingdom', F)
+    rel(0)
+    check(add(5) == 15, '봉신이면 관계 0에서도')
+    vm.s('players_kingdom', 0)
+    rel(20)
+    vm.set_pts(k, 3)
+    check(add(-5) == 0 and '-3' in vm.msgs[-1], f'0 아래로 내리지 않음 {vm.msgs[-1]}')
+    ranks = []
+    for p in (0, 29, 30, 59, 60, 100, 149, 150, 219, 220, 299, 300, 9999):
+        vm.set_pts(k, p)
+        vm.run('nfr_rank', k)
+        ranks.append(vm.regs[0])
+    check(ranks == [1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6, 7, 7], f'지위 경계 {ranks}')
+    vm.set_pts(k, 25, shown=1)
+    vm.dialogs.clear()
+    add(10)
+    n1 = len(vm.dialogs)
+    add(1)
+    check(n1 == 1 and len(vm.dialogs) == 1 and '동지' in vm.dialogs[0], f'지위 바뀔 때만 알림 창 {vm.dialogs}')
+    vm.run('nfr_can', k)
+    check((vm.regs[0], vm.regs[1], vm.regs[2]) == (0, 20, 2), f'nfr_can 가능·관계·지위 {vm.regs[0], vm.regs[1], vm.regs[2]}')
+    rel(5)
+    vm.run('nfr_can', k)
+    check((vm.regs[0], vm.regs[2]) == (3, 0), 'nfr_can 조건 미달')
+    vm.set_pts(k, 40)
+    check(add(-30, 1) == 10, '강제 감점은 조건 미달이어도(국가일 때)')
+    vm.s('nfr_d_rel', -20)
+    vm.run('nfr_can', k)
+    check(vm.regs[0] == 0, '관계 문턱 설정 0')
+    vm.s('nfr_d_rel', 0)
+    rel(20)
+    vm.s('nfr_off', 1)
+    vm.run('nfr_can', k)
+    check(vm.regs[0] == 1 and add(10) == 10, '끄면 1, 점수 그대로')
+    vm.s('nfr_off', 0)
+    g.neutral(k)
+    vm.run('nfr_can', k)
+    check(vm.regs[0] == 2 and add(10) == 10 and add(-30, 1) == 10, 'points_fallen: 국가 아님 → 오르지도 깎이지도 않음, 점수는 남음')
+    g.nation(k)
+
+    print('3-5 퀘스트')
+    lord = vm.trp['trp_dfes_singal_1']
+    vm.fac_of[lord] = F
+    vm.tslots[(lord, 2)] = 2
+    q = 5
+    vm.qslots[(q, 6)] = lord
+    vm.set_pts(k, 100, shown=4)
+    for pct, want in ((100, 110), (50, 115), (-1, 110)):
+        vm.run('nfr_quest', q, pct)
+        check(vm.pts(k) == want, f'퀘스트 {pct} → {want} ({vm.pts(k)})')
+    vm.tslots[(lord, 2)] = 0
+    vm.run('nfr_quest', q, 100)
+    check(vm.pts(k) == 110, '영주가 아니면 없음')
+    vm.tslots[(lord, 2)] = 2
+    vm.fac_of[lord] = g.F(NF.KEY['advent'])
+    vm.run('nfr_quest', q, 100)
+    check(vm.pts(k) == 110, '국가가 아닌 세력 영주면 없음')
+
+    print('3-6 전투')
+    E = vm.N['fac'].index('fac_kingdom_1')
+    ep = g.lord_party(-1, slot0=0, fac=E)
+    cas = vm.N['p'].index('p_total_enemy_casualties')
+    vm.relation[(E, F)] = vm.relation[(F, E)] = -10
+    vm.s('g_enemy_party', ep)
+    vm.hours = 1000
+
+    def battle(won, n_cas, fresh=True):
+        if fresh:
+            vm.hours += 1
+        vm.companions[cas] = n_cas
+        b = vm.pts(k)
+        vm.run('nfr_battle', won)
+        return vm.pts(k) - b
+    vm.set_pts(k, 100, shown=4)
+    got = [battle(1, 90), battle(1, 90, fresh=False), battle(1, 600), battle(0, 10)]
+    check(got == [4, 0, 10, -2], f'battle_once·승리·최대·패배 {got}')
+    vm.relation[(E, F)] = vm.relation[(F, E)] = 5
+    check(battle(1, 90) == 0, '전쟁 중이 아닌 상대는 없음')
+    vm.party_fac[ep] = F
+    rel(0)
+    check(battle(1, 90) == -30, '그 나라와 싸움 −30(조건 미달이어도)')
+    rel(20)
+
+    print('3-7 선물·기부')
+    vm.set_pts(k, 100, shown=4)
+    vm.run('nfr_gift', F, 3000)
+    a1 = vm.pts(k)
+    vm.run('nfr_gift', F, 20000)
+    check((a1, vm.pts(k)) == (103, 113), f'선물 3천 +3, 2만 +10 {a1, vm.pts(k)}')
+    vm.run('nfr_gift', F, 999)
+    check(vm.pts(k) == 113, '1천 미만은 없음')
+    t = vm.trp['trp_hero_burilgi']
+    vm.gold = 10000
+    vm.run('dpl_gift', t, 3000)
+    check(vm.regs[0] == 1 and vm.pts(k) == 116 and vm.gold == 7000, f'외교 선물 끝 갈고리, reg0 유지 {vm.regs[0]} {vm.pts(k)}')
+    vm.run('dpl_gift', t, 3000)
+    check(vm.regs[0] == 0 and vm.pts(k) == 116, '선물 실패(7일)면 없음')
+    town = g.t0
+    vm.party_fac[town] = F
+    vm.run('dpl_donate', town)
+    check(vm.pts(k) == 118 and vm.gold == 5000, f'기부 2천 +2 {vm.pts(k)}')
+    vm.run('dpl_donate', town)
+    check(vm.pts(k) == 118, '기부 실패(7일)면 없음')
+
+
+def menu_ops(d, m):
+    N = load_names(d)
+    t = next(x for x in read_lines(os.path.join(d, 'menus.txt')) if x.split()[:1] == [m]).split()
+    return [sym(o, N, KINDS) for o in parse_block(t, 4)[0]]
+
+
 def hooks(src, out):
     print('3-3 갈고리 자리')
     A, B = script_ops(src), script_ops(out)
@@ -135,6 +278,12 @@ def hooks(src, out):
     check(b[i:i + 5] == ['call_script nfr_pick :l0 :l3 :l8', 'assign :l8 reg0', 'try_begin', 'gt :l8 0', 'party_add_template :l0 :l8'] and b[:i] + b[i + 2:] == A['cf_reinforce_party'],
           '보충: 틀 붙이기 바로 앞, 나머지 그대로')
     check(B['dfes_mend'] == A['dfes_mend'] + ['call_script nfr_field :l0'], 'DFES 하루 보충 끝에 야전 부대')
+    check(B['finish_quest'][:3] == A['finish_quest'][:2] + ['call_script nfr_quest :l0 :l1'] and B['finish_quest'][3:] == A['finish_quest'][2:], '퀘스트 성공 머리')
+    check(B['fail_quest'][:2] == A['fail_quest'][:1] + ['call_script nfr_quest :l0 -1'] and B['fail_quest'][2:] == A['fail_quest'][1:], '퀘스트 실패 머리')
+    check(B['dpl_gift'][:len(A['dpl_gift'])] == A['dpl_gift'] and B['dpl_donate'][1] == 'store_troop_gold :l20 trp_player', '외교 선물·기부 갈고리')
+    for m, w in (('menu_total_victory', 1), ('menu_total_defeat', 0)):
+        a, b = menu_ops(src, m), menu_ops(out, m)
+        check(b == [f'call_script nfr_battle {w}'] + a, f'{m} 머리')
 
 
 def data(src):
@@ -166,8 +315,8 @@ def files(src, out):
     diff = [f for f in same if open(os.path.join(src, f), 'rb').read() != open(os.path.join(out, f), 'rb').read()]
     check(diff == [], f'바꾸지 않는 파일 그대로 {diff}')
     for f in P.CHANGED:
-        if f == 'scripts.txt':
-            continue      # 원본 스크립트 본문은 hooks()가 본다
+        if f in ('scripts.txt', 'menus.txt'):
+            continue      # 원본 스크립트 본문·메뉴는 hooks()·entries()가 본다
         a, b = read_lines(os.path.join(src, f)), read_lines(os.path.join(out, f))
         a = [x for x in a if x.strip()]
         b = [x for x in b if x.strip()]
@@ -220,11 +369,13 @@ def main():
         P.build(SRC, out)
         files(SRC, out)
         reinforce(out)
+        points(out)
         hooks(SRC, out)
         reject(SRC, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    print('기능 시험', '통과' if not FAIL else f'실패 {len(FAIL)}건')
+    FAIL.extend(TP.bad)      # 해석기 안의 검사(알림 창 문장 고정 등)
+    print('기능 시험', '통과' if not FAIL else f'실패 {len(FAIL)}건 {FAIL[:5]}')
     sys.exit(1 if FAIL else 0)
 
 

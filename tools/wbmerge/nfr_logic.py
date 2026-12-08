@@ -50,7 +50,66 @@ def scripts():
                            'try_for_parties :l1', 'party_get_template_id :l2 :l1', *[f'or:eq :l2 {p}' for p in NF.FIELD_PT[:-1]], f'eq :l2 {NF.FIELD_PT[-1]}',
                            'party_is_active :l1', 'party_get_num_companions :l3 :l1', f'!ge :l3 {NF.FIELD_MAX}',
                            'call_script nfr_hero_pt :l0', 'party_add_template :l1 reg0', 'end_try')]
+    B.update(points())
     return B
 
 
-NAMES = ['nfr_kind', 'nfr_hero_pt', 'nfr_pick', 'nfr_field']
+BOX = 100
+GOOD, BAD = D.COLOR_NEWS, D.COLOR_BAD
+PF = 'fac_player_faction'
+
+
+def fac_of(x, k):
+    """x = 세력 번호 k의 세력(DFES 세력 칸 FAC)."""
+    return [f'store_mul :l91 {k} {D.W}', f'val_add :l91 {D.BASE + D.FAC}', f'troop_get_slot {x} {D.S} :l91']
+
+
+def points():
+    B = {}
+    # 점수 → 지위 <k> → reg0 1~7
+    B['nfr_rank'] = ['store_script_param_1 :l0', *fget(':l1', ':l0', NF.PTS), 'assign :l2 1', *[x for t in NF.RANKS[1:] for x in iff(f'ge :l1 {t}', 'val_add :l2 1')], 'assign reg0 :l2']
+    # 점수 조건 <k> → reg0 0 가능·1 꺼짐·2 국가 아님·3 조건 미달, reg1 관계, reg2 지위(가능할 때만, 아니면 0)
+    B['nfr_can'] = ['store_script_param_1 :l0', *fac_of(':l1', ':l0'), f'store_relation :l2 :l1 {PF}', 'assign :l5 0',
+                    *tri(['!eq nfr_off 0', 'assign :l3 1'], ['call_script dfes_of_fac :l1', '!eq reg0 :l0', 'assign :l3 2'],
+                         ['!eq players_kingdom :l1', *cfg('rel', ':l4'), '!ge :l2 :l4', 'assign :l3 3'], ['assign :l3 0', 'call_script nfr_rank :l0', 'assign :l5 reg0']),
+                    'assign reg0 :l3', 'assign reg1 :l2', 'assign reg2 :l5']
+    # 점수 더하기 <k> <변화> <강제 1: 조건 없이(나라가 국가이기만 하면)>. 0 아래로 내리지 않는다. 지위가 바뀌면 알림 창
+    B['nfr_add'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', 'call_script nfr_can :l0', 'assign :l3 reg0',
+                    *iff('eq nfr_off 0', 'or:eq :l3 0', 'eq :l2 1', '!eq :l3 2', '!eq :l1 0',
+                         *fget(':l4', ':l0', NF.PTS), 'store_add :l5 :l4 :l1', 'val_max :l5 0', *fput(':l0', NF.PTS, ':l5'), 'store_sub :l6 :l5 :l4',
+                         *fac_of(':l7', ':l0'), 'str_store_faction_name 1 :l7', 'assign reg2 :l5',
+                         *tri(['gt :l6 0', 'assign reg1 :l6', f'display_message qstr_nfr_pts_up {GOOD}'],
+                              ['!ge :l6 0', 'store_sub reg1 0 :l6', f'display_message qstr_nfr_pts_down {BAD}']),
+                         'call_script nfr_rank :l0', 'assign :l8 reg0', *fget(':l9', ':l0', NF.SHOWN),
+                         *iff('!eq :l8 :l9', *fput(':l0', NF.SHOWN, ':l8'), *fac_of(':l7', ':l0'), 'str_store_faction_name 1 :l7',
+                              *rank_name(':l8', 2), 'assign reg2 :l5', f'str_store_string {BOX} qstr_nfr_rank_new', 'dialog_box qstr_nfr_box qstr_nfr_title'))]
+    # 퀘스트 끝 <퀘스트> <완료율, -1 = 실패>: 의뢰한 사람이 국가의 영주면
+    B['nfr_quest'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'quest_get_slot :l2 :l0 6',
+                      *iff('gt :l2 0', 'troop_slot_eq :l2 2 2', 'store_faction_of_troop :l3 :l2', 'call_script dfes_of_fac :l3', 'assign :l4 reg0', 'ge :l4 0',
+                           *tri(['ge :l1 0', *cfg('q_ok', ':l5'), 'val_mul :l5 :l1', 'val_div :l5 100', 'val_max :l5 1'], [*cfg('q_fail', ':l5'), 'val_mul :l5 -1']),
+                           'call_script nfr_add :l4 :l5 0')]
+    # 전투 끝 <이김 1/0>: 같은 전투(시각·적 부대)는 한 번만
+    B['nfr_battle'] = ['store_script_param_1 :l0', 'store_current_hours :l1', f'troop_get_slot :l2 {S} {NF.BT_HOUR}', f'troop_get_slot :l3 {S} {NF.BT_PARTY}', 'assign :l4 1',
+                       *iff('eq :l1 :l2', 'eq :l3 g_enemy_party', 'assign :l4 0'),
+                       *iff('eq :l4 1', 'eq nfr_off 0', 'ge g_enemy_party 0', f'troop_set_slot {S} {NF.BT_HOUR} :l1', f'troop_set_slot {S} {NF.BT_PARTY} g_enemy_party',
+                            'store_faction_of_party :l5 g_enemy_party', 'party_get_num_companions :l6 p_total_enemy_casualties',
+                            *loop(':l7', 0, NF.N, *fac_of(':l8', ':l7'), 'call_script dfes_of_fac :l8', 'eq reg0 :l7',
+                                  *tri(['eq :l5 :l8', *cfg('attack', ':l9'), 'val_mul :l9 -1', 'call_script nfr_add :l7 :l9 1'],
+                                       ['store_relation :l10 :l5 :l8', '!ge :l10 0',
+                                        *tri(['eq :l0 1', 'store_div :l9 :l6 30', 'val_add :l9 1', *cfg('win', ':l11'), 'val_min :l9 :l11'], [*cfg('loss', ':l9'), 'val_mul :l9 -1']),
+                                        'call_script nfr_add :l7 :l9 0'])))]
+    # 선물·기부 <세력> <금액>: 1천 디나르마다 1, 한 번 최대 gift
+    B['nfr_gift'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'call_script dfes_of_fac :l0', 'assign :l2 reg0',
+                     *iff('ge :l2 0', 'store_div :l3 :l1 1000', *cfg('gift', ':l4'), 'val_min :l3 :l4', 'gt :l3 0', 'call_script nfr_add :l2 :l3 0')]
+    return B
+
+
+def rank_name(r, s):
+    """s{s} = 지위 r(1~7)의 이름."""
+    return [x for i in range(7) for x in iff(f'eq {r} {i + 1}', f'str_store_string {s} qstr_nfr_rk{i + 1}')]
+
+
+TEXTS = [('pts_up', '{s1} 지위 점수 +{reg1} (합계 {reg2})'), ('pts_down', '{s1} 지위 점수 -{reg1} (합계 {reg2})'),
+         ('box', '{s100}'), ('title', '중립 국가 지위'), ('rank_new', '{s1}에서 당신의 지위가 {s2}(으)로 바뀌었습니다. (지위 점수 {reg2})'),
+         *[(f'rk{i + 1}', nm) for i, nm in enumerate(NF.RANK_NAMES)], ('rk0', '없음')]
+NAMES = ['nfr_kind', 'nfr_hero_pt', 'nfr_pick', 'nfr_field', 'nfr_rank', 'nfr_can', 'nfr_add', 'nfr_quest', 'nfr_battle', 'nfr_gift']
