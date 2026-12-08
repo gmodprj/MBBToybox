@@ -90,6 +90,8 @@ class VM:
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
         self.labels, self.meshes = {}, {}     # 배치 시험: 겹침 -> (문구 이름, 정렬, 실제 글), 메시 겹침 -> 메시
         self.stacks, self.gold, self.levels, self.xp = [], 0, {}, {}
+        self.xp_add_max = 30000
+        self.xp_at, self.xp_calls = (lambda lv: 500 * lv * (lv - 1)), 0     # 레벨 L이 되는 누적 경험치(L -> L+1 간격 1000 x L), add_xp_to_troop 호출 수
         self.parties = {}     # 부대 0(본대) 밖의 부대 -> 스택 목록. 없는 번호는 본대 스택(self.stacks)을 쓴다
         self.classes = {}
         self.stats, self.capacity = {}, 100
@@ -419,12 +421,12 @@ class VM:
                 pass
             elif n == 'store_character_level':
                 self.put(a[0], self.levels.get(v(1), 1), loc)
-            elif n == 'add_xp_to_troop':           # 시험용 경험치 표: 레벨 L -> L+1에 1000 x L
-                t = v(1)
-                self.xp[t] = self.xp.get(t, 0) + v(0)
+            elif n == 'add_xp_to_troop':           # 엔진처럼 레벨을 따로 두고 누적 경험치가 다음 레벨 값을 넘으면 올린다
+                t = v(1)                           # (세이브를 불러온 직후처럼 경험치가 레벨보다 낮을 수 있다)
+                self.xp_calls += 1
+                self.xp[t] = self.xp.get(t, 0) + min(v(0), self.xp_add_max)     # 엔진은 한 번에 30000까지만
                 lv = self.levels.get(t, 1)
-                while self.xp[t] >= 1000 * lv:
-                    self.xp[t] -= 1000 * lv
+                while lv < 63 and self.xp[t] >= self.xp_at(lv + 1):
                     lv += 1
                 self.levels[t] = lv
             elif n == 'break_loop':
@@ -2566,6 +2568,46 @@ def link_tests():
     assert vm.levels[POOL + 9] == 12 and vm.slot(C.LV_BASE + 9) == 12, '복제는 레벨도'
     vm.run('pctf_reset_troop', 9)
     assert vm.slot(C.LV_BASE + 9) == 0
+    # 실제 엔진 경험치 표(mb_warband_wse2_x64.exe, 레벨 1~63 누적). 옛 방식(늘 레벨 x 100, 2만 번)은 목표 62가 59에서 멈췄고,
+    # 61 -> 62 간격이 3.24억이라 이미 61인 병종(세이브를 불러온 직후라 경험치가 레벨보다 낮을 수도 있음)이 한 번에 62가 되지
+    # 못했다(2026-12-08 실측). 엔진이 한 번에 30000까지만 넣어(시험 VM도 같음) 경험치 0에서 62는 2만 1천여 번이 든다 -> 한도 8만 번
+    wb = [0, 600, 1360, 2296, 3426, 4768, 6345, 8179, 10297, 13010, 16161, 19806, 24007, 28832, 34362, 40682, 47892, 56103, 65441,
+          77233, 90809, 106425, 124371, 144981, 168636, 195769, 226879, 262533, 303381, 350164, 412091, 484440, 568947, 667638,
+          782877, 917424, 1074494, 1257843, 1471851, 1721626, 2070551, 2489361, 2992033, 3595340, 4319408, 5188389, 6231267,
+          7482821, 8984785, 11236531, 14051314, 17569892, 21968215, 27466219, 34338823, 42929679, 53668349, 67091786, 83871183,
+          160204600, 320304600, 644046000, 2050460000]
+    assert all(C.XP_AT_LEVEL[lv] == wb[lv - 1] for lv in range(1, 63)), '상수 표와 시험 표가 같음'
+    vm.xp_at = lambda lv: wb[lv - 1]
+    vm.levels[POOL], vm.xp[POOL], vm.xp_calls = 1, 0, 0
+    vm.trigger, vm.trigger2 = lv_box, 62
+    vm.block(event, 0, len(event), {}, [])
+    vm.trigger = lv_up
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.levels[POOL] == 62 and vm.slot(C.LV_BASE) == 62, ('실제 표 목표 62', vm.levels[POOL])
+    calls = vm.xp_calls
+    assert 21000 < calls < 22000, ('경험치 호출 수', calls)
+    for start, xp in ((58, wb[57] + 12345), (60, wb[59] + 5), (61, 0), (61, wb[60]), (61, wb[61] - 1), (59, 0)):
+        vm.levels[POOL], vm.xp[POOL], vm.xp_calls = start, xp, 0     # 경험치 0: 레벨만 남고 경험치가 낮은 경우
+        vm.run('pctf_restore_troop', 0)
+        assert vm.levels[POOL] == 62 and vm.xp_calls < C.LV_LOOP_MAX, ('실제 표', start, xp, vm.levels[POOL], vm.xp_calls)
+    for start, xp, tgt in ((58, 0, 59), (59, wb[58], 60), (60, 0, 61), (9, 0, 11), (30, 0, 31)):   # 목표를 넘지 않음
+        vm.levels[POOL], vm.xp[POOL] = start, xp
+        vm.trigger, vm.trigger2 = lv_box, tgt
+        vm.block(event, 0, len(event), {}, [])
+        vm.trigger = lv_up
+        vm.block(event, 0, len(event), {}, [])
+        assert vm.levels[POOL] == tgt, ('목표', start, xp, tgt, vm.levels[POOL])
+    vm.levels[LEAF], vm.xp[LEAF], vm.xp_calls = 1, 0, 0       # 쌍둥이 병종 동기화도 같은 방식(Pool 0은 지금 31)
+    vm.run('pctf_leaf_sync', 0, LEAF)
+    assert vm.levels[LEAF] == 31, ('쌍둥이 레벨', vm.levels[LEAF], vm.xp_calls)
+    vm.levels[POOL], vm.xp[POOL] = 61, 0                     # 목표 62로 마무리
+    vm.trigger, vm.trigger2 = lv_box, 62
+    vm.block(event, 0, len(event), {}, [])
+    vm.trigger = lv_up
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.levels[POOL] == 62
+    vm.xp_at = lambda lv: 500 * lv * (lv - 1)
+    print('  실제 경험치 표 레벨 1 -> 62: 경험치 호출', calls)
     assert (C.LV_BASE, C.LV_BASE + C.POOL) in C.SHARED_RANGES
     # 승급 경험치: 숫자 상자는 바로 저장, 복제는 복사, 병종 초기화·전체 초기화는 0, 공용 파일
     uxp_box = vm.slot(C.WS_OV + C.WK_UXP)
