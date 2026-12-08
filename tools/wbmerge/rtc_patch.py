@@ -250,6 +250,18 @@ P_PK, P_LOC, P_SCR = P_HIT, P_CMP, P_MOVE
 # mst_lead_charge 생성 트리거의 agent_reassign_team·party_get_morale). 그런 생성 트리거는 대역을 만드는 동안(rtc_spawn 1) 건너뛰게 조건을 붙인다
 SPAWN_TRIGGER = '-25.000000'             # ti_on_agent_spawn
 SPAWN_PARTY = ('call_script agent_reassign_team', 'agent_get_party_id ')
+# 2026-12-08(사용자 보고: 들판 전투 배치 중 시작을 누르지 않았는데 적이 움직임): PoP 적 AI 전술 트리거(전술 시작 battle_tactic_init,
+# 5초마다 battle_tactic_apply, 규율 세력 field_tactics 첫 판·1초마다)가 배치 중에도 돌아 적에게 목적지·명령을 주거나 붙잡음을 지웠고,
+# 0.25초마다 다시 붙잡기 전까지 적이 걸어 나갔다. 이 스크립트를 부르는 트리거는 배치 중(첫 프레임의 rtc_dreq 2, rtc_dep 1·2) 돌지 않게 조건을 붙인다.
+# 첫 프레임은 원본 트리거가 전장 지휘 시작 트리거(목록 끝)보다 먼저 조건을 보므로 메뉴에서 고른 값(rtc_dreq 2)으로 막는다. 한 번만 도는 것은 배치가 끝난 뒤 돈다
+TACTIC_SCRIPTS = ('battle_tactic_init', 'battle_tactic_apply', 'field_tactics')
+DEP_GUARD = ['!eq rtc_dreq 2', '!is_between rtc_dep 1 3']
+
+
+def tactic_call(s):
+    return s.split()[:1] == ['call_script'] and len(s.split()) > 1 and s.split()[1] in TACTIC_SCRIPTS
+
+
 SLOT_COURAGE = 16                        # mst_lead_charge 생성 트리거가 계산해 두는 에이전트 슬롯(건너뛰므로 플레이어 값을 옮겨 준다)
 # 2026-12-07 대역의 대형(사용자 결정 '그 대형의 한 명으로'): PoP가 병사를 나누는 기준(생성 트리거·init_correct_troop_type)과 같게
 # 말을 탔으면 기병(2), 무기 칸 0~3에 활·쇠뇌·권총·총이 있으면 궁병(1), 아니면 보병(0). 병종 병과를 먼저 바꿔 만든다
@@ -1442,7 +1454,7 @@ def build(src, out):
         return L
 
     hud_ix = {N['prsnt'].index(p): p for p in HUD}
-    guarded, spawn_guarded = {}, {}
+    guarded, spawn_guarded, tactic_guarded = {}, {}, {}
     kinds = dict(KINDS)
 
     def msts(L):
@@ -1475,6 +1487,9 @@ def build(src, out):
                         raise PortError(f'{m}: 생성 트리거가 HUD를 연다')
                     cond2 = asm(['!eq rtc_spawn 1'], 'spawn guard') + cond
                     spawn_guarded.setdefault(m, []).append(k - c - 1)
+                if any(tactic_call(sym(o, N, kinds)) for o in cond + cons):
+                    cond2 = asm(DEP_GUARD, 'dep guard') + cond2
+                    tactic_guarded.setdefault(m, []).append(k - c - 1)
                 if got or cond2 is not cond:
                     L[k] = ' '.join(t[:3]) + '  ' + ' '.join(block_tokens(cond2)) + '  ' + ' '.join(block_tokens(cons2)) + ' '
             if len(kc) != 1:
@@ -1575,7 +1590,7 @@ def build(src, out):
     edit('presentations.txt', pres)
     edit('mission_templates.txt', msts)
     edit('menus.txt', menus)
-    return dict(menus=[e[0] for e in ENCOUNTER] + [PREBATTLE, PLANMENU], vars=len(pads) + len(VARS), scripts=len(NAMES), texts=len(TEXTS), screens=SCREENS, targets=TARGETS, map_ops=len(map_ops), hud=guarded, controls=len(CUSTOM), spawn=spawn_guarded, troops=[DECOY_TRP] if DECOY else [])
+    return dict(menus=[e[0] for e in ENCOUNTER] + [PREBATTLE, PLANMENU], vars=len(pads) + len(VARS), scripts=len(NAMES), texts=len(TEXTS), screens=SCREENS, targets=TARGETS, map_ops=len(map_ops), hud=guarded, controls=len(CUSTOM), spawn=spawn_guarded, tactics=tactic_guarded, troops=[DECOY_TRP] if DECOY else [])
 
 
 def main():
