@@ -5,7 +5,7 @@
 | 명세 | 생성기 | 공용 파일 자리·이름 | 내용 |
 | --- | --- | --- | --- |
 | `pctf_tree.json` | `build_phoenix.py` | 3 `불사조 군단` | 35병종(수련병 → 견습 3종 → 6계열 T3~T7, 영웅 1) |
-| `phoenix12.json` | `build_phoenix12.py` | 4 `불사조 군단 12트리` | 12개 독립 트리 84병종(일반 6·특수 3·영웅 3) |
+| `phoenix12.json` | `build_phoenix12.py` | 4 `불사조 군단 12트리` | 12개 독립 트리 84병종(일반 6·특수 3·영웅 3) + `성전 불사조 총사대` 12병종(Pool 84~95, 2026-12-08). 장비에 맞춘 스킬·숙련 규칙은 `docs/pctf-phoenix12-tree-plan.md` |
 
 명세는 생성기가 설계서 수치로 만든다. 고칠 때는 생성기를 고쳐 다시 실행한다. `tools/pctf/tree_cfg.py`가 이것을 PCTF 공용 파일(`pctfshared<자리>.json`, 게임 안 설정 → 파일 목록)로 바꾸고, 넣기 전에 게임과 같은 검증 규칙과 아래 장비 정책을 검사한다.
 
@@ -18,7 +18,10 @@ py -I -X utf8 tools/pctf/tree_cfg.py dump build/pctf_tree/pctfshared3.json      
 py -I -X utf8 tools/pctf/tree_cfg.py install tools/pctf/trees/pctf_tree.json      # WSE 폴더에 쓰기(막히면 build/pctf_tree/install에 준비)
 py -I -X utf8 tools/pctf/tree_cfg.py extract <공용 파일> <명세.json>              # 게임에서 만든 파일 → 명세
 py -I -X utf8 tools/pctf/test_tree_cfg.py
+py -I -X utf8 tools/pctf/tree_audit.py tools/pctf/trees/phoenix12.json --intent C10   # 장비 대비 스킬·숙련·요구치 점검(읽기 전용)
 ```
+
+`compile`·`install`은 장비 요구치(힘·승마·강궁·방패·강투)와 말 위 사용 불가 무기를 경고로 알린다(게임은 그대로 받으므로 실패로 세지 않음). 분류 코드는 `tree_audit.py` 머리말.
 
 WSE 폴더(문서 폴더)는 Windows 랜섬웨어 방지가 Python·PowerShell 쓰기를 막는다(2026-11-27). 그때 `install`은 `build/pctf_tree/install`에 공용 파일과 목록 파일(기존 목록 + 이 자리)을 준비하고, 사용자가 탐색기로 두 파일을 WSE 폴더에 복사한다.
 
@@ -52,7 +55,7 @@ WSE 폴더(문서 폴더)는 Windows 랜섬웨어 방지가 Python·PowerShell �
 | `stats` | `힘 민첩 지능 카리스마`, `한손 무기 양손 무기 폴암 활 석궁 투척 화기`(0~999, `화기`는 2026-12-02부터), `강철 피부 강타 강투 강궁 무기 숙련 방패 운동 승마 기마 궁술`(0~15). 적지 않은 값은 파일에 쓰지 않아 세이브의 현재 값이 남는다 |
 | `equip` | `무기1~무기4 머리 몸통 발 손 말` → `"itm_id"` 또는 `"itm_id@접두사"`. 접두사: 영문 id·한국어 이름, `최고`(아이템이 허용하는 가장 좋은 것), `티어`(그 티어의 `armor_imod`). 아이템이 허용하지 않는 접두사는 컴파일 오류 |
 | `upgrade_cost`, `wage`, `upgrade_xp` | 승급 비용(1명)·주급·승급 경험치(0 = 게임 기본) |
-| `class` | 병과 직접 지정(보병·궁수·기병·궁기병). 없으면 유형을 따름 |
+| `class` | 병과 직접 지정: 보병·궁수·기병·궁기병 또는 병과 번호 0~8(5번째 이후 부대, 게임 화면의 번호 − 1). 없으면 유형을 따름 |
 | `pool` | Pool 번호 고정(0~269). 없으면 앞에서부터 차례로 |
 
 ## 장비 정책(`tier_rules`)
