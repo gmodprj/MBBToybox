@@ -370,6 +370,212 @@ def recruit(out):
     vm.s('nfr_free', 0)
 
 
+KO = ['싱갈 부족', '모험가단', '무법 기사', '농민 반란군', '안개산 부족', '뱀 교단', '자투', '메텐하임 변절자', '베카비아 왕국', '바클레이 제국', '멜리틴 제국', '이단심문단', '이단자들']
+
+
+class SVM(VM):
+    """화면 시험: 원본의 큰 스크립트(거점 넘기기·관계 바꾸기)는 결과만 흉내 낸다."""
+    def run(self, name, *args):
+        if name == 'give_center_to_faction':
+            self.gave.append(args)
+            self.party_fac[args[0]] = args[1]
+            return
+        if name in ('change_player_relation_with_faction', 'set_player_relation_with_faction'):
+            P = self.N['fac'].index('fac_player_faction')
+            r = args[1] + (self.relation.get((args[0], P), 0) if name.startswith('change') else 0)
+            self.relation[(args[0], P)] = self.relation[(P, args[0])] = max(-100, min(100, r))
+            return
+        return super().run(name, *args)
+
+
+def screen(out):
+    print('3-11 화면')
+    import nfr_ui as U
+    vm = SVM(out)
+    vm.gave = []
+    g = W(vm)
+    L = read_lines(os.path.join(out, 'presentations.txt'))
+    P_ = {}
+    for nm in U.SCREENS:
+        i = next(k for k, x in enumerate(L) if x.startswith(nm + ' '))
+        P_[nm] = [parse_block(L[i + 1 + k].split(), 1)[0] for k in range(3)]
+    STATUS, RECRUIT, SETTINGS, CHEAT = U.SCREENS
+    St = vm.trp[NF.S]
+    PFI = vm.N['fac'].index('fac_player_faction')
+    names = sorted(((n['fac'], KO[k]) for k, n in enumerate(D.NATIONS)), key=lambda x: -len(x[0]))
+    vm.tnames = {vm.trp[t]: '멜리틴 충격 보병 대장' for key in NF.KEYS for tier in NF.TIERS[key] for t in tier}
+    slot = lambda i: vm.tslots.get((St, NF.UI + i), -1)  # noqa: E731
+    sl = lambda i: vm.tslots.get((St, i), 0)  # noqa: E731
+
+    def show(nm):
+        for d in (vm.overlays, vm.ovpos, vm.ovsize, vm.ovflag):
+            d.clear()
+        vm.opened, vm.closed = [], False
+        vm.ops(P_[nm][0])
+        for o in vm.overlays.values():
+            for f, s in names:
+                o[1] = o[1].replace(f, s) if o[1] else o[1]
+        return [o[1] for o in vm.overlays.values() if o[1]]
+
+    def press(nm, i, v=0):
+        vm.opened, vm.closed = [], False
+        ov = slot(i)
+        check(ov != -1, f'{nm} 요소 {i}')
+        vm.ops(P_[nm][2], ov, v)
+        return vm.opened
+
+    def kinds(k):
+        return [o for o in vm.overlays.values() if o[0] == k]
+    a, m = NF.KEY['advent'], NF.KEY['mett']
+    Fa, Fm = g.nation(a), g.nation(m)
+    vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
+    vm.s('players_kingdom', 0)
+    vm.hours = 5000
+    vm.set_pts(a, 100, shown=4)
+    fb = NF.FB + NF.FW * a
+    vm.tslots[(St, fb + NF.WEEK)] = vm.hours - 30
+    vm.free[g.main] = 50
+    vm.gold = 100000
+
+    # 현황
+    t = show(STATUS)
+    TP.layout(vm, '현황')
+    check('모험가단' in t and '메텐하임 변절자' in t and '정예 전사' in t and t.count('국가') >= 2 and '중립' in t, f'현황 줄 {t[:12]}')
+    check(all(slot(k) == -1 for k in range(NF.N)) and slot(21) == -1 and slot(20) != -1, '무료·치트가 아니면 줄 모집·치트 버튼 없음')
+    vm.s('nfr_free', 1)
+    vm.s('cheat_mode', 1)
+    t = show(STATUS)
+    TP.layout(vm, '현황(무료·치트)')
+    check(all(slot(k) != -1 for k in range(NF.N)) and slot(21) != -1 and any('어디서나' in x for x in t), '무료 모드: 줄마다 모집 버튼, 치트 버튼')
+    check(press(STATUS, m) == [RECRUIT] and (sl(NF.SEL), sl(NF.FROM), sl(NF.FRESH)) == (m, 0, 1), '줄 모집 → 모집 화면(그 나라, 현황에서)')
+    show(STATUS)
+    check(press(STATUS, 20) == [SETTINGS] and press(STATUS, 21) == [CHEAT], '설정·치트 버튼')
+    press(STATUS, 22)
+    check(vm.closed, '현황 닫기')
+    vm.s('nfr_free', 0)
+    vm.s('cheat_mode', 0)
+
+    # 모집
+    vm.tslots[(St, NF.SEL)], vm.tslots[(St, NF.FROM)], vm.tslots[(St, NF.FRESH)] = a, 0, 1
+    vm.tslots[(St, NF.ROWN + 2)] = 9
+    t = show(RECRUIT)
+    TP.layout(vm, '모집 일반')
+    gen = NF.TIERS['advent'][0]
+    check(sl(NF.TAB) == 0 and sl(NF.FRESH) == 0 and sl(NF.ROWN + 2) == 0, 'recruit_fresh: 새로 열면 첫 탭, 수량 비움')
+    check(len(kinds('create_number_box_overlay')) == min(len(gen), U.VROWS) and any('일반 40, 상위 12, 최상위 0, 특수 0' in x for x in t), f'일반 줄 상자, 남은 수 {[x for x in t if "남은 수" in x]}')
+    check(any('정예 전사' in x and '관계 30' in x for x in t), '머리: 지위·관계')
+    check(press(RECRUIT, 1) == [RECRUIT] and sl(NF.TAB) == 1, '상위 탭')
+    t = show(RECRUIT)
+    TP.layout(vm, '모집 상위')
+    up = NF.TIERS['advent'][1]
+    check(len(kinds('create_number_box_overlay')) == min(len(up), U.VROWS), f'상위 줄 {len(up)}')
+    j = sl(NF.VIS)
+    check(press(RECRUIT, 10, 3) == [RECRUIT] and sl(NF.ROWN + j) == 3 and vm.trp[up[0]] == sl(NF.ROWT + j), '수량 상자 → 줄 수량')
+    t = show(RECRUIT)
+    vm.run('nfr_cost', vm.trp[up[0]])
+    c = vm.regs[0]
+    check(any(f'모집 ({3 * c} 디나르)' == x for x in t) and kinds('create_number_box_overlay')[0][2] == 3, f'합계 버튼과 상자 값 {3 * c}')
+    check(press(RECRUIT, 30) == [RECRUIT] and vm.members[g.main].get(vm.trp[up[0]]) == 3 and vm.gold == 100000 - 3 * c, '모집 버튼 → 모집')
+    vm.tslots[(St, NF.TAB)] = 2
+    t = show(RECRUIT)
+    TP.layout(vm, '모집 잠김')
+    check(not kinds('create_number_box_overlay') and any('지위 5 이상에서 열립니다' in x for x in t), '잠긴 등급: 상자 없음, 여는 지위')
+    vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 5
+    vm.tslots[(St, NF.TAB)] = 0
+    t = show(RECRUIT)
+    check(not kinds('create_number_box_overlay') and any('관계가 20 이상' in x for x in t), '조건 미달: 상자 없음, 까닭')
+    vm.s('nfr_free', 1)
+    vm.tslots[(St, NF.TAB)] = 3
+    t = show(RECRUIT)
+    TP.layout(vm, '모집 무료')
+    check(len(kinds('create_number_box_overlay')) == len(NF.TIERS['advent'][3]) and any('무료' in x for x in t), '무료 모드: 특수도 상자')
+    vm.s('nfr_free', 0)
+    vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
+    vm.tslots[(St, NF.TAB)] = 0
+    show(RECRUIT)
+    check(press(RECRUIT, 31) == [STATUS], '현황에서 열었으면 닫기 → 현황')
+    vm.tslots[(St, NF.FROM)] = 1
+    show(RECRUIT)
+    check(press(RECRUIT, 31) == [] and vm.closed, '대화·메뉴에서 열었으면 닫기 → 닫힘')
+    vm.key = 1
+    vm.opened, vm.closed = [], False
+    vm.ops(P_[RECRUIT][1])
+    check(vm.closed, 'Esc 닫기')
+    vm.key = 0
+
+    # 설정
+    t = show(SETTINGS)
+    TP.layout(vm, '설정')
+    check(len(kinds('create_number_box_overlay')) == len(NF.OPTS) and kinds('create_check_box_overlay')[0][2] == 1, '설정: 상자 10개, 켜기 체크')
+    press(SETTINGS, 0, 0)
+    check(vm.g('nfr_off') == 1, '체크 끄기 → nfr_off 1')
+    press(SETTINGS, 0, 1)
+    i = [k for k, *_ in NF.OPTS].index('rel') + 1
+    press(SETTINGS, i, 30)
+    a1 = vm.g('nfr_d_rel')
+    press(SETTINGS, i, 999)
+    check((vm.g('nfr_off'), a1, vm.g('nfr_d_rel')) == (0, 10, 80), f'설정 값은 기본과의 차, 범위로 자름 {a1, vm.g("nfr_d_rel")}')
+    check(press(SETTINGS, 20) == [SETTINGS] and vm.g('nfr_d_rel') == 0, '기본값')
+    check(press(SETTINGS, 21) == [STATUS], '설정 닫기 → 현황')
+
+    # 치트
+    show(CHEAT)
+    check(vm.closed, '치트 모드가 아니면 바로 닫힘')
+    vm.s('cheat_mode', 1)
+    vm.tslots[(St, NF.CSEL)] = m
+    t = show(CHEAT)
+    TP.layout(vm, '치트')
+    check(not vm.closed and any(x.startswith('메텐하임 변절자: 국가') for x in t), f'치트 머리 {[x for x in t if ":" in x][:3]}')
+    check(press(CHEAT, a) == [CHEAT] and sl(NF.CSEL) == a, '나라 고르기')
+    show(CHEAT)
+    vm.set_pts(a, 100, shown=4)
+    press(CHEAT, 25)
+    p1 = vm.pts(a)
+    press(CHEAT, 26)
+    p2 = vm.pts(a)
+    press(CHEAT, 27)
+    check((p1, p2, vm.pts(a)) == (110, 160, 0), f'점수 +10·+50·0 {p1, p2, vm.pts(a)}')
+    vm.dialogs.clear()
+    press(CHEAT, 29 + 5)
+    check(vm.pts(a) == NF.RANKS[4] and sl(fb + NF.SHOWN) == 5 and not vm.dialogs, '지위 5 바로 정하기(알림 없이)')
+    press(CHEAT, 24)
+    r1 = vm.relation[(Fa, PFI)]
+    press(CHEAT, 22)
+    r2 = vm.relation[(Fa, PFI)]
+    press(CHEAT, 23)
+    check((r1, r2, vm.relation[(Fa, PFI)]) == (80, 90, 80), f'관계 80·+10·-10 {r1, r2}')
+    vm.tslots[(St, fb + NF.WEEK)] = vm.hours
+    vm.tslots[(St, fb + NF.CNT0 + 1)] = 5
+    press(CHEAT, 28)
+    check(sl(fb + NF.WEEK) == vm.hours and sl(fb + NF.CNT0 + 1) == 0, '이번 주 한도 초기화')
+    press(CHEAT, 29)
+    f1 = vm.g('nfr_free')
+    press(CHEAT, 29)
+    check((f1, vm.g('nfr_free')) == (1, 0), '무료 모집 켜기·끄기')
+    r = NF.KEY['robber']
+    vm.tslots[(St, NF.CSEL)] = r
+    show(CHEAT)
+    vm.msgs.clear()
+    press(CHEAT, 20)
+    check(any('지도에 없습니다' in x for x in vm.msgs), '영웅 부대 없음 알림')
+    hp = g.party(r, 0)
+    vm.pos[hp] = -3000
+    press(CHEAT, 20)
+    check(vm.pos[hp] == vm.pos[g.main] + 3, '영웅 부대를 곁으로')
+    vm.pos[hp] = vm.pos[g.c0] + 1
+    vm.party_fac[g.c0] = vm.party_fac[g.t0]
+    press(CHEAT, 21)
+    check(g.get(r, D.STATE) == D.NATION and vm.gave == [(g.c0, g.F(r))] and vm.party_fac[g.c0] == g.F(r), f'즉시 건국: 가장 가까운 거점 {vm.gave} {g.get(r, D.STATE)}')
+    vm.msgs.clear()
+    press(CHEAT, 21)
+    check(any('이미 국가' in x for x in vm.msgs) and len(vm.gave) == 1, '이미 국가면 그대로')
+    vm.s('cheat_mode', 0)
+    n0 = vm.pts(a)
+    vm.tslots[(St, NF.CSEL)] = a
+    vm.ops(P_[CHEAT][2], slot(26), 0)
+    check(vm.pts(a) == n0, '치트 모드가 꺼지면 버튼도 무시')
+
+
 def menu_ops(d, m):
     N = load_names(d)
     t = next(x for x in read_lines(os.path.join(d, 'menus.txt')) if x.split()[:1] == [m]).split()
@@ -480,6 +686,7 @@ def main():
         reinforce(out)
         points(out)
         recruit(out)
+        screen(out)
         hooks(SRC, out)
         reject(SRC, tmp)
     finally:

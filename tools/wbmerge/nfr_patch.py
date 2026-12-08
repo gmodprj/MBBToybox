@@ -16,13 +16,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from wbfmt import read_lines, write_lines, load_names, block_tokens, parse_block  # noqa: E402
 from port_items import split_tail, PortError, KINDS  # noqa: E402
-from pf_settings import txt  # noqa: E402
+from pf_settings import txt, font_ok  # noqa: E402
 from pf_hooks import assemble, sym  # noqa: E402
 import nfr_data as NF  # noqa: E402
 import nfr_logic as LG  # noqa: E402
+import nfr_ui as UI  # noqa: E402
 
 S = NF.S
-CHANGED = ['troops.txt', 'party_templates.txt', 'variables.txt', 'scripts.txt', 'quick_strings.txt', 'menus.txt']
+CHANGED = ['troops.txt', 'party_templates.txt', 'variables.txt', 'scripts.txt', 'quick_strings.txt', 'menus.txt', 'presentations.txt']
 NAMES = LG.NAMES
 # 원본 스크립트 갈고리: 기호 연산 줄(anchor) 바로 앞에 넣는 것, 끝에 붙이는 것
 BEFORE = {'cf_reinforce_party': (['try_begin', 'gt :l8 0', 'party_add_template :l0 :l8'], ['call_script nfr_pick :l0 :l3 :l8', 'assign :l8 reg0'])}
@@ -35,7 +36,7 @@ HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'
         'dpl_donate': (['store_script_param_1 :l0'], ['store_troop_gold :l20 trp_player'])}
 HOOK_SCRIPTS = sorted({*BEFORE, *TAIL, *HEAD})
 MENU_HEAD = {'menu_total_victory': ['call_script nfr_battle 1'], 'menu_total_defeat': ['call_script nfr_battle 0']}
-TEXTS = LG.TEXTS
+TEXTS = LG.TEXTS + UI.TEXTS
 
 
 def check_input(src, out, N):
@@ -52,6 +53,10 @@ def check_input(src, out, N):
     missing = [p for k in NF.KEYS for p in [f'pt_dfes_{k}_a'] if p not in N['pt']]
     if missing:
         raise PortError(f'DFES 증원 틀이 없다: {missing}')
+    keys = [k for k, _ in TEXTS]
+    bad = [t for _, t in TEXTS if not font_ok(t)] + sorted({k for k in keys if keys.count(k) > 1})
+    if bad:
+        raise PortError(f'문구(글꼴에 없는 글자·겹친 키): {bad[:5]}')
 
 
 def build(src, out):
@@ -158,9 +163,20 @@ def build(src, out):
             ops, j = parse_block(t, 4)
             L[i] = ' '.join(t[:4] + block_tokens(asm(lines, m) + ops) + t[j:])
         return L
+
+    def pres(L):
+        if int(L[1]) != len(N['prsnt']):
+            raise PortError('presentations.txt 개수')
+        mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
+        L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(UI.SCREENS)))
+        for nm, scr in zip(UI.SCREENS, UI.presentations(mesh), strict=True):
+            L = L + ['', f'{nm} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
+        return L
+    amod.N['prsnt'] += UI.SCREENS
     edit('scripts.txt', scripts)
     edit('quick_strings.txt', qs)
     edit('menus.txt', menus)
+    edit('presentations.txt', pres)
     return dict(troops=1, templates=len(NF.PTS_ALL), pads=len(pads))
 
 

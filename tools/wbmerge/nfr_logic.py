@@ -52,6 +52,35 @@ def scripts():
                            'call_script nfr_hero_pt :l0', 'party_add_template :l1 reg0', 'end_try')]
     B.update(points())
     B.update(recruit())
+    B.update(cheat())
+    return B
+
+
+def cheat():
+    """시험·치트 화면(게임 치트 모드)이 부르는 것."""
+    B = {}
+    # 세력 번호 k → reg0 지도에 있는 영웅 부대(-1)
+    B['nfr_hero_party'] = ['store_script_param_1 :l0', 'assign :l1 -1',
+                           *[x for k, n in enumerate(D.NATIONS) for x in iff(f'eq :l0 {k}', *[y for i in range(len(n['heroes'])) for y in iff(
+                               '!ge :l1 0', f'call_script dfes_hero_party {k} {i}', 'gt reg0 0', 'party_is_active reg0', 'assign :l1 reg0')])],
+                           'assign reg0 :l1']
+    # 영웅 부대를 플레이어 곁으로 <k>
+    B['nfr_cheat_move'] = ['store_script_param_1 :l0', 'call_script nfr_hero_party :l0', 'assign :l1 reg0',
+                           *tri(['gt :l1 0', 'party_relocate_near_party :l1 p_main_party 3', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_moved {GOOD}'],
+                                [f'display_message qstr_nfr_c_nohero {BAD}'])]
+    # 즉시 건국 <k>: 영웅 부대에서 가장 가까운, 그 세력 것이 아닌 도시·성을 DFES 함락 경로로 차지한다
+    B['nfr_cheat_found'] = ['store_script_param_1 :l0', *fac_of(':l1', ':l0'), 'call_script nfr_hero_party :l0', 'assign :l2 reg0', 'call_script dfes_of_fac :l1',
+                            *tri(['eq reg0 :l0', f'display_message qstr_nfr_c_already {BAD}'], ['!gt :l2 0', f'display_message qstr_nfr_c_nohero {BAD}'],
+                                 ['assign :l3 -1', 'assign :l4 999999',
+                                  *loop(':l5', 'p_town_1', 'p_village_1', 'store_faction_of_party :l6 :l5', '!eq :l6 :l1', 'store_distance_to_party_from_party :l7 :l2 :l5',
+                                        '!ge :l7 :l4', 'assign :l4 :l7', 'assign :l3 :l5'),
+                                  'ge :l3 0', 'call_script dfes_capture :l2 :l3', 'call_script dfes_of_fac :l1',
+                                  *tri(['eq reg0 :l0', 'call_script give_center_to_faction :l3 :l1', 'str_store_party_name 1 :l3', f'display_message qstr_nfr_c_founded {GOOD}'],
+                                       [f'display_message qstr_nfr_c_fail {BAD}'])])]
+    # 지위 점수 <k> <값> <1 더하기, 0 정하기>: 알림 없이 바꾸고 알린 지위도 맞춘다
+    B['nfr_cheat_pts'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', *fget(':l3', ':l0', NF.PTS),
+                          *tri(['eq :l2 1', 'val_add :l3 :l1'], ['assign :l3 :l1']), 'val_max :l3 0', *fput(':l0', NF.PTS, ':l3'),
+                          'call_script nfr_rank :l0', *fput(':l0', NF.SHOWN, 'reg0')]
     return B
 
 
@@ -155,4 +184,4 @@ TEXTS = [('pts_up', '{s1} 지위 점수 +{reg1} (합계 {reg2})'), ('pts_down', 
          ('cut', '부대 자리나 이번 주 한도가 모자라 일부만 모집합니다.'), ('none', '모집할 병력을 고르십시오.'),
          ('nogold', '돈이 모자랍니다. ({reg1} 디나르 필요)'), ('bought', '{reg1}명을 모집했습니다. ({reg2} 디나르)')]
 NAMES = ['nfr_kind', 'nfr_hero_pt', 'nfr_pick', 'nfr_field', 'nfr_rank', 'nfr_can', 'nfr_add', 'nfr_quest', 'nfr_battle', 'nfr_gift',
-         'nfr_week', 'nfr_left', 'nfr_cost', 'nfr_buy']
+         'nfr_week', 'nfr_left', 'nfr_cost', 'nfr_buy', 'nfr_hero_party', 'nfr_cheat_move', 'nfr_cheat_found', 'nfr_cheat_pts']

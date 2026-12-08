@@ -23,7 +23,7 @@ Dec 09, 2026 · @claude
 | 3 | 영웅·가신 보충 | 끝 |
 | 4 | 점수와 지위 | 끝 |
 | 5 | 모집 계산 | 끝 |
-| 6 | 화면 4개 | |
+| 6 | 화면 4개 | 끝 |
 | 7 | 여는 곳 | |
 | 8 | 빌드 체인·전체 시험 | |
 | 9 | 설치·게임 확인·문서·PR | |
@@ -31,3 +31,4 @@ Dec 09, 2026 · @claude
 ## 3. 기록
 
 - Task 1: 연구 문서 6절 표의 한국어 이름·레벨을 `languages/ko/troops.csv`와 `troops.txt`로 병종 id에 맞췄다. 표에서 세력 이름을 줄여 쓴 칸(멜리틴 '궁병' 등)은 그 세력 병종 가운데 이름이 끝나는 것으로 찾았다. 애매한 것(보안관 = `trp_slaver_chief`, 추적자 = `trp_militia_ranger`, 멜리틴 친위대 = `trp_melitine_shock_infantry2` 등)은 이름표로 다시 대조했다. 한 등급 최대 줄 수는 모험가단 상위 13개.
+- Task 6: 화면 4개(`nfr_ui.py`: 현황 `prsnt_nfr`, 모집 `prsnt_nfr_recruit`, 설정 `prsnt_nfr_settings`, 시험·치트 `prsnt_nfr_cheat`)와 치트 스크립트 4개(`nfr_hero_party`, `nfr_cheat_move`, `nfr_cheat_found`, `nfr_cheat_pts`). 만드는 중에 보관 병종 칸 겹침을 찾아 고쳤다: 세력 칸 간격 32(100~515)가 화면 요소 구역(400~499)과 겹쳐, 화면을 열 때 마지막 세 나라(이단심문단·이단자들 등)의 점수가 지워질 뻔했다. 간격을 16(100~307)으로 줄이고 `nfr_data`에 구역 겹침 검사(assert)를 넣었다. 게임 글꼴에 가운뎃점(·)이 없어 화면 문구는 '와'·쉼표로 썼다. 즉시 건국은 원본 함락 순서(`dfes_capture` → 국가면 `give_center_to_faction`)를 따른다. 해석기 시험은 원본의 큰 스크립트 두 가지(거점 넘기기·관계 바꾸기)를 결과만 흉내 낸다(게임 내 확인 대상).
