@@ -28,6 +28,7 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 | `docs/rtc/` | 전장 지휘(RTS 카메라·명령) 작업을 할 때 | 계획(`README.md`)과 기본 기능 구현 기록(`RTC_02_IMPLEMENTATION.md`). 생성기는 빌드 19단계 `tools/wbmerge/rtc_patch.py` |
 | `docs/dpl/` | 외교(조약·참전·강화 조건·선물·전령)와 DFES 세력 규칙·새 영웅·예비 영주 작업을 할 때 | 결정과 설계(`README.md`), 구현·시험·게임 확인 기록(`DPL_02_LOG.md`). 생성기는 빌드 20단계 `tools/wbmerge/dpl_patch.py`(`dpl_*.py`) |
 | `docs/sai/` | 병사 AI 개선(화기·공성·사기·근접 AI) 작업을 할 때 | 시작(`SAI_00_START.md`)·진행·질문과 답(`SAI_01_PROGRESS.md`)·완결과 구현 순서(`SAI_03_COMPLETE.md`). 구현 시작·진행·완결(`SAI_04`~`SAI_06`). 모드별 기능 검토와 반영안은 `reports/`의 병사 AI 개선 정리 문서. 생성기는 빌드 22단계 `tools/wbmerge/sai_patch.py` |
+| `docs/nfr/` | 중립 국가(DFES 국가가 된 중립 세력)의 상위~특수 병종 보충, 플레이어 지위 점수와 모집 작업을 할 때 | 안내(`README.md`)·병종 조사(`NFR_00_RESEARCH.md`)·설계(`NFR_01_DESIGN.md`)·계획(`NFR_PLAN.md`)·진행(`NFR_02_PROGRESS.md`)·완결(`NFR_03_COMPLETE.md`). 생성기는 빌드 23단계 `tools/wbmerge/nfr_patch.py` |
 | `docs/pctf-unsupported-features-plan.md` | PCTF 기능을 더할 때 | 미구현 검토안(사용자 결정 필요) |
 | `docs/final/`, `docs/review/` | 검수 이력이 필요할 때 | 2026-12-04~05 최종 검수(`docs/final/README.md`, `COMPLETION.md`), 2026-12 전체 재검수 |
 | `docs/archive/`, `reports/`, `docs/bannerlord/` | 옛 기록·조사 문서가 필요할 때 | 2026-12-03까지의 인계 기록, 조사·설치 정리 문서, 배너로드 이식 원본 보관(작업은 `E:\Toybox's\MB2B Toybox`) |
