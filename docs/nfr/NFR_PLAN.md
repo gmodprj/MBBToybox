@@ -23,7 +23,7 @@ Dec 08, 2026 · @claude
 - 주간 한도(세력·등급별, 게임 시간 168시간): 일반 10×지위, 상위 6×(지위−2), 최상위 4×(지위−4), 특수 3(지위 7). 관계 40~59 ×1.5, 60 이상 ×2(내림). 지위 7 + 관계 ≥ 80이면 무제한.
 - 비용 1명 = 원본 `game_get_join_cost`(reg0). 치트 `어디서나 조건 없이 모집`이 켜지면 무료·조건 없음·한도 없음(부대 인원 상한만 지킨다).
 - 영웅 보충 50/35/15(상위/최상위/특수), 가신 10%(가신 정예 틀). 국가가 아닌 세력의 영웅·가신은 그대로.
-- 치트 도구는 게임 치트 모드(`cheat_mode` = 1)일 때만 보인다.
+- 치트 도구는 게임 치트 모드(`cheat_mode` = 1)일 때만 보인다. → 2026-12-09 사용자 수정: NFR 설정 화면의 `치트 사용`(`nfr_cheat` = 1)일 때만 보이고, 게임 치트 모드와는 무관하다(`NFR_03_COMPLETE.md` 6절).
 - 문구는 한국어, 글꼴에 있는 글자만(`font_ok`). 화면은 공통 틀(`docs/final/10_design/RULES.md`: 왼쪽 위 아이콘, 제목, 하단 바, 실행 버튼 맨 아래 줄, 왼쪽 아래 엔진 알림 구역 x 20~360·y 85~190을 비움).
 - 모든 명령은 `py -I -X utf8 <스크립트> <인자>`(stdin heredoc 금지). 커밋 작성자는 GitHub noreply, 브랜치 `feat/nfr-neutral-recruit` → develop PR.
 
@@ -61,10 +61,10 @@ Dec 08, 2026 · @claude
 - `S = 'trp_nfr_store'`, `BASE = 3200`, `N = 13`(=`dfes_data.N`, 순서 = `dfes_data.NATIONS`)
 - `TIERS: dict[str, list[list[str]]]` 세력 키 → [일반, 상위, 최상위, 특수] 병종 id 목록(연구 문서 6절 표를 id로 옮긴 것. 이름→id는 `languages/ko/troops.csv`·`nft.json`으로 맞춘다)
 - `RANKS = [0, 30, 60, 100, 150, 220, 300]`, `RANK_NAMES`(7개), `OPEN = [0, 0, 1, 1, 2, 2, 3]`(지위 1~7이 여는 가장 높은 등급)
-- 슬롯: 세력 k 칸 `FB = 100`, `FW = 32` → `PTS, SHOWN, WEEK, CNT0 = 0, 1, 2, 3`(CNT0~CNT0+3 등급별 이번 주 수). 전역 `SEL, FROM, BACK, PEND, CSEL, BT_HOUR, BT_PARTY = 0, 1, 2, 3, 4, 5, 6`, 화면 요소 `UI = 400`, 모집 목록 줄 병종 `ROWT = 500`, 줄 수량 `ROWN = 560`
+- 슬롯: 세력 k 칸 `FB = 100`, `FW = 32`(구현은 16, 13세력 x 16 = 100~307) → `PTS, SHOWN, WEEK, CNT0 = 0, 1, 2, 3`(CNT0~CNT0+3 등급별 이번 주 수). 전역 `SEL, FROM, BACK, PEND, CSEL, BT_HOUR, BT_PARTY = 0, 1, 2, 3, 4, 5, 6`, 화면 요소 `UI = 400`, 모집 목록 줄 병종 `ROWT = 500`, 줄 수량 `ROWN = 560`
 - 설정 `OPTS = [(키, 기본, 최소, 최대, 이름표)]`: `rel` 20 0 100, `q_ok` 10 0 50, `q_fail` 5 0 50, `win` 10 0 50, `loss` 2 0 50, `attack` 30 0 200, `gift` 10 0 50, `h1` 50 0 100, `h2` 35 0 100, `vassal` 10 0 100. 변수 이름 `nfr_d_<키>`(기본과의 차)
-- `VARS = ['nfr_off', 'nfr_free', *[f'nfr_d_{k}' ...], 'nfr_pad_1', 'nfr_pad_2', 'nfr_pad_3']`
-- 부대 틀 `PT[k] = [f'pt_nfr_{key}_h1', '_h2', '_h3', '_v']`(세력 순서대로 4개씩 = 52), `PTS_ALL`
+- `VARS = ['nfr_off', 'nfr_free', *[f'nfr_d_{k}' ...], 'nfr_pad_1', 'nfr_pad_2', 'nfr_pad_3']`(2026-12-09 `nfr_pad_1` 자리를 `nfr_cheat`로 써서 변수 번호는 그대로)
+- 부대 틀 `PT[k] = [f'pt_nfr_{key}_h1', '_h2', '_h3', '_v']`(세력 순서대로 4개씩 = 52), `PTS_ALL`. 2026-12-09 최종 검토 뒤 상위 둘째·셋째 묶음 `_h1b`·`_h1c`를 더해 6개씩 = 78(`NFR_03_COMPLETE.md` 5절)
 - `def check(N, troops_lines) -> list[str]`: 등급표 병종이 모두 있고 영웅 플래그가 없으며 세력마다 4등급이 비지 않았는지(오류 문장 목록)
 
 - [ ] **Step 1: 실패하는 시험** — `test_nfr.py`에 `data(src)`: `NFR.check(load_names(src), ...) == []`, `len(NFR.TIERS) == 13`, 모든 세력의 4등급 길이 ≥ 1, `len(PTS_ALL) == 52`, `RANKS`가 오름차순, `OPEN`.
