@@ -115,7 +115,7 @@ VIS = 700                       # 모집 화면에 보이는 줄 j의 줄 번호
 # 칸 구역이 겹치지 않는지(화면을 열 때 UI 구역을 -1로 비우므로 겹치면 점수가 지워진다)
 _AREAS = [(0, 10), (FB, FB + FW * N), (UI, UI + 100), (ROWT, ROWT + 60), (ROWN, ROWN + 60), (ROWG, ROWG + 60), (LEFT, LEFT + 4), (VIS, VIS + 14)]
 assert FW >= CNT0 + 4 and all(a[1] <= b[0] for a, b in zip(sorted(_AREAS), sorted(_AREAS)[1:])), _AREAS
-FIELD_MAX = 60                  # 이단자 야전 부대 보충 상한(인원)
+VROWS = 14                      # 모집 화면에 한 번에 보이는 줄(두 열 x 7). 한 등급이 이보다 많으면 넘는 줄이 안 보인다
 
 # ---- 설정(Q5·Q8·Q3·Q4): (키, 기본, 최소, 최대, 이름표). 변수 nfr_d_<키> = 값 − 기본(0 = 기본, 옛 세이브에서도 기본)
 OPTS = [('rel', 20, 0, 100, '점수 조건 관계 (봉신이 아닐 때)'), ('q_ok', 10, 0, 50, '그 나라 영주 퀘스트 성공'), ('q_fail', 5, 0, 50, '그 퀘스트 실패 (감점)'),
@@ -123,10 +123,12 @@ OPTS = [('rel', 20, 0, 100, '점수 조건 관계 (봉신이 아닐 때)'), ('q_
         ('gift', 10, 0, 50, '선물과 기부 1천 디나르마다 1 (한 번 최대)'), ('h1', 50, 0, 100, '영웅 보충: 상위 비율 (%)'), ('h2', 35, 0, 100, '영웅 보충: 최상위 비율 (%)'),
         ('vassal', 10, 0, 100, '가신 보충: 정예 확률 (%)')]
 DEF = {k: d for k, d, *_ in OPTS}
-VARS = ['nfr_off', 'nfr_free', *[f'nfr_d_{k}' for k, *_ in OPTS], 'nfr_pad_1', 'nfr_pad_2', 'nfr_pad_3']
+# nfr_cheat = 설정 화면의 치트 켜기(1이면 현황 화면에 치트 버튼). 예비 칸 nfr_pad_1 자리를 써서 변수 번호가 그대로다(옛 세이브는 0 = 꺼짐)
+VARS = ['nfr_off', 'nfr_free', *[f'nfr_d_{k}' for k, *_ in OPTS], 'nfr_cheat', 'nfr_pad_2', 'nfr_pad_3']
 
-# ---- 부대 틀: 세력마다 상위·최상위·특수(영웅), 가신 정예
-PT_KIND = ['h1', 'h2', 'h3', 'v']
+# ---- 부대 틀: 세력마다 상위·최상위·특수(영웅), 가신 정예, 상위 둘째·셋째 묶음(틀은 6칸이라 상위가 6을 넘는 세력은 묶음을 돌려 쓴다)
+PT_KIND = ['h1', 'h2', 'h3', 'v', 'h1b', 'h1c']
+H1_KINDS = [0, 4, 5]            # 상위 틀 묶음(PT_KIND 번호): 영웅 보충이 상위를 고르면 이 셋 중 하나를 고른다
 PT = [[f'pt_nfr_{k}_{x}' for x in PT_KIND] for k in KEYS]
 PTS_ALL = [p for row in PT for p in row]
 
@@ -138,10 +140,25 @@ FIELD_KEY = [n['key'] for n in D.NATIONS if n.get('field')]
 
 
 def template_troops(k, kind):
-    """부대 틀의 병력 목록(최대 6)."""
+    """부대 틀의 병력 목록(최대 6).
+
+    상위 h1·h1b·h1c: 상위 목록을 ceil(n/6) 묶음으로 엇갈려 나눈 것(묶음이 하나면 셋 다 같다). 셋을 합치면 상위 전부.
+    가신 정예 v: 최상위 앞 3 + 남은 칸만큼 상위 앞에서부터(최상위가 늘 들어간다)."""
     t = TIERS[KEYS[k]]
-    src = {'h1': t[1], 'h2': t[2], 'h3': t[3], 'v': t[1] + t[2]}[kind]
-    return src[:6]
+    if kind in ('h1', 'h1b', 'h1c'):
+        n = -(-len(t[1]) // 6)
+        return t[1][('h1', 'h1b', 'h1c').index(kind) % n::n]
+    if kind == 'v':
+        top = t[2][:3]
+        return top + t[1][:6 - len(top)]
+    return {'h2': t[2], 'h3': t[3]}[kind][:6]
+
+
+def template_min(lines, pid):
+    """party_templates.txt 줄들에서 틀 pid의 최소 인원(병력 줄마다 min의 합)."""
+    t = next(x for x in lines if x.split()[:1] == [pid]).split()
+    st = [int(x) for x in t[6:] if x != '-1']
+    return sum(st[i + 1] for i in range(0, len(st), 4))
 
 
 def stack_size(kind, n):
@@ -175,4 +192,8 @@ def check(trp_names, lines):
             err.append(f'{k} 등급 수')
         if sum(len(x) for x in TIERS.get(k, [])) > ROWN - ROWT:
             err.append(f'{k} 줄 수 초과')
+        if any(len(x) > VROWS for x in TIERS.get(k, [])):
+            err.append(f'{k} 한 등급 줄 수가 화면 {VROWS}줄 초과')
+        if len(TIERS.get(k, [])) == 4 and len(TIERS[k][1]) > 18:
+            err.append(f'{k} 상위가 18개 초과(틀 묶음 3개로 다 담지 못함)')
     return err

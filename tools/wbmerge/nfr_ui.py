@@ -10,7 +10,8 @@ STATUS, RECRUIT, SETTINGS, CHEAT = 'prsnt_nfr', 'prsnt_nfr_recruit', 'prsnt_nfr_
 SCREENS = [STATUS, RECRUIT, SETTINGS, CHEAT]
 UI = NF.UI
 TAB, FRESH, VIS = NF.TAB, NF.FRESH, NF.VIS
-VROWS = 14                         # 모집 화면에 한 번에 보이는 줄(두 열 x 7)
+VROWS = NF.VROWS                   # 모집 화면에 한 번에 보이는 줄(두 열 x 7)
+CLASS_NAMES = ['보병', '궁병', '기병', '기타']     # troop_get_class 0·1·2, 그 밖(3~8 사용자 분류)
 ACTS = ['c_move', 'c_found', 'c_rel_up', 'c_rel_dn', 'c_rel80', 'c_p10', 'c_p50', 'c_p0', 'c_week', 'c_free']
 NEED = [1, 3, 5, 7]                # 등급 t가 열리는 지위
 
@@ -19,25 +20,25 @@ TEXTS = [
     ('st_title', '중립 국가 지위와 모집'), ('h_name', '나라'), ('h_st', '상태'), ('h_rank', '지위'), ('h_pts', '점수'), ('h_rel', '관계'),
     ('h_left', '이번 주 남은 수 (일반/상위/최상위/특수)'), ('v_s1', '{s1}'), ('v_s2', '{s2}'), ('v_num', '{reg1}'), ('v_dash', '-'),
     ('nat', '국가'), ('neu', '중립'), ('inf', '무제한'), ('num', '{reg1}'), ('v_left', '{s10} / {s11} / {s12} / {s13}'),
-    ('b_rec', '모집'), ('b_set', '설정'), ('b_cheat', '시험과 치트'), ('done', '닫기'), ('esc', 'Esc: 닫기'),
+    ('b_rec', '모집'), ('b_set', '설정'), ('b_cheat', '치트'), ('done', '닫기'), ('esc', 'Esc: 닫기'),
     ('st_note', '그 나라가 국가이고, 봉신이거나 관계가 {reg1} 이상이면 지위 점수가 쌓입니다.^그 나라 영주 대화나 도시나 성 메뉴에서 모집합니다.'),
     ('st_free', '치트: 어디서나 조건 없이 무료로 모집합니다. 줄의 모집 버튼을 누르십시오.'),
     # 모집
     ('rc_title', '{s1} 병영'), ('rc_h1', '지위 {s2} (점수 {reg1}), 관계 {reg2}, {reg3}일 뒤 한도 초기화'), ('rc_free', '치트: 조건과 한도 없이 무료로 모집합니다.'),
     ('rc_h2', '이번 주 남은 수: 일반 {s10}, 상위 {s11}, 최상위 {s12}, 특수 {s13}'), ('rc_h3', '부대 남은 자리 {reg1}명, 가진 돈 {reg2} 디나르'),
-    *[(f't{t}', nm) for t, nm in enumerate(NF.TIER_NAMES)], ('rc_lv', 'Lv {reg1}'),
+    *[(f't{t}', nm) for t, nm in enumerate(NF.TIER_NAMES)], ('rc_lv', 'Lv {reg1}'), *[(f'cls{i}', nm) for i, nm in enumerate(CLASS_NAMES)],
     ('rc_locked', '지위 {reg1} 이상에서 열립니다.'), ('rc_full', '이번 주 이 등급의 한도를 다 썼습니다.'),
     ('rc_c1', '이 기능이 꺼져 있습니다. (설정)'), ('rc_c2', '이 나라는 지금 국가가 아닙니다.'), ('rc_c3', '이 나라의 봉신이거나 관계가 {reg1} 이상이어야 모집할 수 있습니다.'),
     ('b_buy', '모집 ({reg1} 디나르)'),
     # 설정
-    ('set_title', '중립 국가 지위와 모집 설정'), ('set_on', '켜기 (국가 영웅과 가신 보충, 지위 점수, 모집)'), *[(f'opt_{k}', lb) for k, _, _, _, lb in NF.OPTS],
+    ('set_title', '중립 국가 지위와 모집 설정'), ('set_on', '켜기 (국가 영웅과 가신 보충, 지위 점수, 모집)'), ('set_cheat', '치트 사용 (현황 화면에 치트 버튼)'), *[(f'opt_{k}', lb) for k, _, _, _, lb in NF.OPTS],
     ('opt_rng', '기본 {reg1}, {reg2}~{reg3}'), ('b_reset', '기본값'), ('set_note', '영웅 보충의 특수 비율은 100에서 상위와 최상위 비율을 뺀 나머지입니다.'),
     # 치트
-    ('ch_title', '시험과 치트 (게임 치트 모드)'), ('ch_head', '{s1}: {s2}, 지위 점수 {reg1}, 관계 {reg2}'),
+    ('ch_title', '시험과 치트'), ('ch_head', '{s1}: {s2}, 지위 점수 {reg1}, 관계 {reg2}'),
     ('c_move', '영웅 부대 부르기'), ('c_found', '즉시 건국 (가까운 거점)'), ('c_rel_up', '관계 +10'), ('c_rel_dn', '관계 -10'), ('c_rel80', '관계 80으로'),
     ('c_p10', '지위 점수 +10'), ('c_p50', '지위 점수 +50'), ('c_p0', '지위 점수 0으로'), ('c_week', '이번 주 한도 초기화'), ('c_free', '조건 없이 모집: {s3}'),
     ('on', '켬'), ('off', '끔'), ('c_rank', '지위 바로 정하기'), *[(f'c_r{r}', f'지위 {r}') for r in range(1, 8)],
-    ('ch_note', '치트 모드에서만 보입니다. 바꾼 값은 세이브에 남습니다.'),
+    ('ch_note', '설정에서 치트를 켰을 때만 보입니다. 바꾼 값은 세이브에 남습니다.'),
     ('c_moved', '{s1}을(를) 당신 곁으로 옮겼습니다.'), ('c_nohero', '이 나라의 영웅 부대를 부를 수 없습니다. (영웅이 포로이거나 부대 없이 머묾)'), ('c_spawned', '{s1}을(를) 당신 곁에 냈습니다.'), ('c_already', '이미 국가입니다.'),
     ('c_founded', '{s1}을(를) 차지해 나라를 세웠습니다.'), ('c_fail', '건국하지 못했습니다. (DFES가 꺼져 있거나 세력이 남아 있지 않음)'),
 ]
@@ -89,14 +90,15 @@ def status(mesh):
           *[x for q, cx in cols for x in text(q, cx, 640, 800, c=O.MUTED)], *O.rule(mesh, K['place'], 58, 632, 884),
           *loop(':l0', 0, NF.N, 'store_mul :l4 :l0 33', 'store_sub :l4 604 :l4', *fac_of(':l1', ':l0'), 'str_store_faction_name 1 :l1', *text('v_s1', 70, ':l4', 800),
                 'call_script nfr_can :l0', 'assign :l2 reg0', 'assign :l3 reg1', 'assign :l5 reg2',
-                *tri(['eq :l2 2', *text('neu', 250, ':l4', 800, c=O.MUTED)], [*text('nat', 250, ':l4', 800, c=O.GREEN)]),
+                # 상태 글자는 nfr_can(꺼져 있으면 국가인지 보기 전에 1)이 아니라 DFES 국가 여부로
+                'call_script dfes_of_fac :l1', *tri(['eq reg0 :l0', *text('nat', 250, ':l4', 800, c=O.GREEN)], [*text('neu', 250, ':l4', 800, c=O.MUTED)]),
                 *tri(['gt :l5 0', *rank_name(':l5', 2), *text('v_s2', 330, ':l4', 800)], [*text('rk0', 330, ':l4', 800, c=O.MUTED)]),
                 *fget(':l6', ':l0', NF.PTS), 'assign reg1 :l6', *text('v_num', 440, ':l4', 800), 'assign reg1 :l3', *text('v_num', 510, ':l4', 800),
                 *tri(['or:eq :l2 0', 'eq nfr_free 1', *lefts(':l0'), *text('v_left', 580, ':l4', 800)], [*text('v_dash', 580, ':l4', 800, c=O.MUTED)]),
                 *iff('eq nfr_free 1', 'store_sub :l7 :l4 6', 'create_game_button_overlay reg20 qstr_nfr_b_rec', 'position_set_x 1 90', 'position_set_y 1 28', 'overlay_set_size reg20 1',
                      *K['place'](895, ':l7'), *keep(':l0'))),
           *tri(['eq nfr_free 1', *text('st_free', O.NOTE_X, 160, 800, c=O.RED)], [*cfg_reg('rel', 'reg1'), *text('st_note', O.NOTE_X, 150, 800, c=O.MUTED)]),
-          *btn('b_set', 140, 22, 20, 150, 42), *iff('eq cheat_mode 1', *btn('b_cheat', 310, 22, 21, 150, 42)), *K['foot'](22)]
+          *btn('b_set', 140, 22, 20, 150, 42), *iff('eq nfr_cheat 1', *btn('b_cheat', 310, 22, 21, 150, 42)), *K['foot'](22)]
     rn = iff('key_clicked 1', 'presentation_set_duration 0')
     m = K['match']
     ev = ['store_trigger_param_1 :l0',
@@ -154,10 +156,12 @@ def recruit(mesh):
                  f'store_add :l3 :l1 {NF.ROWT}', f'troop_get_slot :l3 {S} :l3', 'store_div :l4 :l70 7', 'store_mod :l5 :l70 7',
                  'store_mul :l6 :l4 440', 'val_add :l6 64', 'store_mul :l7 :l5 36', 'store_sub :l7 500 :l7',
                  'str_store_troop_name 1 :l3', *text('v_s1', ':l6', ':l7', 800), *iff('eq :l68 1', *O.color(O.MUTED)),
-                 'store_character_level reg1 :l3', 'store_add :l8 :l6 215', *text('rc_lv', ':l8', ':l7', 800, c=O.MUTED),
-                 'call_script nfr_cost :l3', 'assign reg1 reg0', 'store_add :l8 :l6 275', *text('num', ':l8', ':l7', 800),
+                 'store_character_level reg1 :l3', 'store_add :l8 :l6 210', *text('rc_lv', ':l8', ':l7', 800, c=O.MUTED),
+                 'troop_get_class :l14 :l3', 'store_add :l8 :l6 255',
+                 *tri(*[[f'eq :l14 {i}', *text(f'cls{i}', ':l8', ':l7', 800, c=O.MUTED)] for i in range(3)], [*text('cls3', ':l8', ':l7', 800, c=O.MUTED)]),
+                 'call_script nfr_cost :l3', 'assign reg1 reg0', 'store_add :l8 :l6 295', *text('num', ':l8', ':l7', 800),
                  *iff('eq :l68 0', '!eq :l67 0', 'assign :l9 100', *iff('gt :l67 0', 'store_add :l9 :l67 1', 'val_min :l9 100'),
-                      'create_number_box_overlay reg20 0 :l9', 'store_add :l8 :l6 335', 'store_sub :l10 :l7 6', *place(':l8', ':l10'),
+                      'create_number_box_overlay reg20 0 :l9', 'store_add :l8 :l6 345', 'store_sub :l10 :l7 6', *place(':l8', ':l10'),
                       f'store_add :l11 :l70 10', *keep(':l11'), f'store_add :l12 :l1 {NF.ROWN}', f'troop_get_slot :l12 {S} :l12', 'overlay_set_val reg20 :l12',
                       f'store_add :l13 :l70 {VIS}', f'troop_set_slot {S} :l13 :l1'),
                  'val_add :l70 1'),
@@ -184,7 +188,10 @@ def settings(mesh):
     text, btn, keep, place = K['text'], K['btn'], K['keep'], K['place']
     ld = [*K['head']('set_title', 'settings'), *O.card(mesh, place, 50, 200, 900, 466),
           f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(90, 621), *keep(0), 'store_sub :l1 1 nfr_off', 'overlay_set_val reg20 :l1',
-          *text('set_on', 124, 620, 900)]
+          *text('set_on', 124, 620, 900),
+          # 치트 켜기(2026-12-09 사용자 수정): 게임 치트 모드와 무관한 NFR 자체 스위치, 켜면 현황 화면에 치트 버튼
+          f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(640, 621), *keep(18), 'overlay_set_val reg20 nfr_cheat',
+          *text('set_cheat', 674, 620, 900)]
     for i, (k, d, lo, hi, _) in enumerate(NF.OPTS, 1):
         y = 620 - 38 * i
         ld += [*text(f'opt_{k}', 124, y, 850), f'create_number_box_overlay reg20 {lo} {hi + 1}', *place(600, y - 6), *keep(i), f'store_add :l1 nfr_d_{k} {d}', 'overlay_set_val reg20 :l1',
@@ -194,8 +201,9 @@ def settings(mesh):
     m = K['match']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
           *tri(m(0, 'val_clamp :l1 0 2', 'store_sub nfr_off 1 :l1'),
+               m(18, 'val_clamp :l1 0 2', 'assign nfr_cheat :l1', *iff('eq :l1 0', 'assign nfr_free 0')),
                *[m(i, f'val_clamp :l1 {lo} {hi + 1}', f'store_sub nfr_d_{k} :l1 {d}') for i, (k, d, lo, hi, _) in enumerate(NF.OPTS, 1)],
-               m(20, 'assign nfr_off 0', *[f'assign nfr_d_{k} 0' for k, *_ in NF.OPTS], f'start_presentation {SETTINGS}'),
+               m(20, 'assign nfr_off 0', 'assign nfr_cheat 0', 'assign nfr_free 0', *[f'assign nfr_d_{k} 0' for k, *_ in NF.OPTS], f'start_presentation {SETTINGS}'),
                m(21, f'start_presentation {STATUS}'))]
     return ld, rn, ev
 
@@ -203,14 +211,15 @@ def settings(mesh):
 def cheat(mesh):
     K = kit(mesh)
     text, btn, keep, place = K['text'], K['btn'], K['keep'], K['place']
-    ld = [*K['head']('ch_title', 'cheat' if 'mesh_ic_cheat' in mesh else 'settings'), *iff('!eq cheat_mode 1', 'presentation_set_duration 0'),
+    ld = [*K['head']('ch_title', 'cheat' if 'mesh_ic_cheat' in mesh else 'settings'), *iff('!eq nfr_cheat 1', 'presentation_set_duration 0'),
           f'troop_get_slot :l61 {S} {NF.CSEL}', 'val_clamp :l61 0 ' + str(NF.N), *fac_of(':l62', ':l61'),
           *O.card(mesh, place, 50, 200, 410, 466), *O.card(mesh, place, 470, 160, 480, 506)]
     for k in range(NF.N):
         cx, y = 140 + 210 * (k // 7), 620 - 44 * (k % 7)
         ld += [*fac_of(':l1', k), 'str_store_faction_name 1 :l1', *btn('v_s1', cx, y, k, 190, 34), *iff(f'eq :l61 {k}', *O.color(O.GREEN))]
-    ld += ['str_store_faction_name 1 :l62', 'call_script nfr_can :l61', 'assign reg2 reg1', *tri(['eq reg0 2', 'str_store_string 2 qstr_nfr_neu'], ['str_store_string 2 qstr_nfr_nat']),
-           *fget(':l1', ':l61', NF.PTS), 'assign reg1 :l1', *text('ch_head', 490, 636, 850),
+    ld += ['str_store_faction_name 1 :l62', 'call_script nfr_can :l61', 'assign :l3 reg1', 'call_script dfes_of_fac :l62',
+           *tri(['eq reg0 :l61', 'str_store_string 2 qstr_nfr_nat'], ['str_store_string 2 qstr_nfr_neu']),
+           *fget(':l1', ':l61', NF.PTS), 'assign reg1 :l1', 'assign reg2 :l3', *text('ch_head', 490, 636, 850),
            *tri(['eq nfr_free 1', 'str_store_string 3 qstr_nfr_on'], ['str_store_string 3 qstr_nfr_off'])]
     for i, q in enumerate(ACTS):
         ld += btn(q, 710, 586 - 38 * i, 20 + i, 300, 32)
@@ -229,7 +238,7 @@ def cheat(mesh):
            ['store_current_hours :l3', f'val_sub :l3 {NF.WEEK_HOURS}', *fput(':l61', NF.WEEK, ':l3'), 'call_script nfr_week :l61'],
            ['store_sub nfr_free 1 nfr_free']]
     ev = ['store_trigger_param_1 :l0', f'troop_get_slot :l61 {S} {NF.CSEL}', *fac_of(':l62', ':l61'),
-          *iff('eq cheat_mode 1',
+          *iff('eq nfr_cheat 1',
                *tri(*[m(k, f'troop_set_slot {S} {NF.CSEL} {k}', me) for k in range(NF.N)],
                     *[m(20 + i, *a, me) for i, a in enumerate(act)],
                     *[m(29 + r, f'call_script nfr_cheat_pts :l61 {NF.RANKS[r - 1]} 0', me) for r in range(1, 8)],

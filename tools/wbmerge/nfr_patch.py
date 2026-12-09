@@ -2,9 +2,9 @@
 
 사용: py -I -X utf8 nfr_patch.py <입력 모듈> <출력 폴더>
 
-- 국가가 된 중립 세력(DFES)의 영웅은 상위·최상위·특수 틀(50/35/15), 가신은 10%로 정예 틀을 보충받는다(원본 cf_reinforce_party 분기).
+- 국가가 된 중립 세력(DFES)의 영웅은 상위·최상위·특수 틀(50/35/15, 상위는 묶음 셋 중 하나), 가신은 10%로 정예 틀(최상위 + 상위)을 보충받는다(원본 cf_reinforce_party 분기).
 - 플레이어는 그 나라 지위 점수(퀘스트·전투·선물·기부)로 지위 1~7을 얻고, 지위가 여는 등급까지 주간 한도 안에서 모집한다.
-- 목록 끝에만 더한다: 병종 1(보관), 부대 틀 52, 변수(base 3200까지 채움 칸 nfr_gap_* 뒤), 스크립트, 빠른 문자열, 화면, 메뉴, 대화, 대화 상태.
+- 목록 끝에만 더한다: 병종 1(보관), 부대 틀 78(세력마다 6), 변수(base 3200까지 채움 칸 nfr_gap_* 뒤), 스크립트, 빠른 문자열, 화면, 메뉴, 대화, 대화 상태.
   단순 트리거는 더하지 않는다.
 설계는 docs/nfr/NFR_01_DESIGN.md, 계획은 docs/nfr/NFR_PLAN.md."""
 import argparse
@@ -91,7 +91,7 @@ def build(src, out):
         L[1] = L[1].replace(L[1].strip(), str(len(N['trp']) + 1))
         return L + ['', ' '.join(h), *L[s + 1:s + 6]]
 
-    # ---- 부대 틀 52개: 머리는 DFES 증원 틀 a의 것, 병력은 등급표
+    # ---- 부대 틀 78개: 머리는 DFES 증원 틀 a의 것, 병력은 등급표
     def templates(L):
         if int(L[1]) != len(N['pt']):
             raise PortError('party_templates.txt 개수')
@@ -107,6 +107,7 @@ def build(src, out):
         L[1] = L[1].replace(L[1].strip(), str(len(N['pt']) + len(add)))
         return L + add
 
+    field_min = [NF.template_min(read_lines(os.path.join(src, 'party_templates.txt')), p) for p in NF.FIELD_PT]
     pads = [f'nfr_gap_{i}' for i in range(NF.BASE - len(N['var']))]
     edit('troops.txt', troops)
     edit('party_templates.txt', templates)
@@ -148,7 +149,7 @@ def build(src, out):
             if symb(ops[:len(pre)]) != pre:
                 raise PortError(f'{n}: 머리 연산이 다르다 {symb(ops[:len(pre)])}')
             put(n, ops[:len(pre)] + asm(lines, n) + ops[len(pre):])
-        new = {**LG.scripts()}
+        new = {**LG.scripts(field_min)}
         if sorted(new) != sorted(NAMES):
             raise PortError(f'스크립트 목록 {set(new) ^ set(NAMES)}')
         for n in NAMES:
@@ -212,8 +213,10 @@ def build(src, out):
         # get_player_agent_no가 0 이상이고 current_town이 지난 도시로 남아 있어 행위자 번호로는 못 가린다(게임 확인 2026-12-09).
         scene = ['assign :l3 0', 'try_begin', 'is_between talk_context 0 2', 'assign :l3 1', 'else_try_begin', 'eq talk_context 14', 'assign :l3 1',
                  'else_try_begin', 'eq talk_context 16', 'assign :l3 1', 'end_try']
+        # 성문 대화(3, 성 바깥 메뉴의 면담)는 장면이 아니어서 임무를 끝내지 않고 그 성의 바깥 메뉴로 돌아간다
         back = ['assign :l2 0', *scene, 'try_begin', 'eq :l3 1', 'is_between current_town p_town_1 p_castle_1', 'assign :l2 menu_town',
-                'else_try_begin', 'eq :l3 1', 'is_between current_town p_castle_1 p_village_1', 'assign :l2 menu_castle_outside', 'end_try']
+                'else_try_begin', 'eq :l3 1', 'is_between current_town p_castle_1 p_village_1', 'assign :l2 menu_castle_outside',
+                'else_try_begin', 'eq talk_context 3', 'is_between g_encountered_party p_castle_1 p_village_1', 'assign :l2 menu_castle_outside', 'end_try']
         cons = [*fk, f'troop_set_slot {S} {NF.SEL} :l1', f'troop_set_slot {S} {NF.FROM} 1', f'troop_set_slot {S} {NF.FRESH} 1', f'troop_set_slot {S} {NF.PEND} 1',
                 *back, f'troop_set_slot {S} {NF.BACK} :l2', f'jump_to_menu {OPEN_MENU}', 'try_begin', 'eq :l3 1', 'finish_mission', 'end_try']
         add = [f'dlga_lord_talk:nfr_ask 69631 {sid("lord_talk")}  {blk(cond, "ask")} {txt(ENTRY["ask"])}  {sid("nfr_ask")}  0  NO_VOICEOVER ',
