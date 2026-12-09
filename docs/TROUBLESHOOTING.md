@@ -368,6 +368,7 @@ Dec 05, 2026 · @claude
 | 가신 정예 보충에 최상위 병종이 나오지 않는다(4세력, 검토에서 찾음) | 부대 틀은 6칸인데 `상위 + 최상위`를 앞에서 6칸 잘라 상위가 많은 세력은 최상위가 빠졌다 | 정예 틀은 최상위 3 + 상위, 상위가 6을 넘으면 상위 틀을 세 묶음으로 나눈다. `nfr_data.check`가 묶음 한도를 검사한다 | `NFR_03` 5절 |
 | 그 나라에서 처음 점수가 오르자 `중립 국가 지위` 창(`…지위가 … 바뀌었습니다`)이 뜬다(검토에서 찾음) | 마지막으로 알린 지위 칸의 처음 값 0을 지위 1과 다르다고 셌다 | 알린 지위가 0이면 알림 없이 맞추기만 한다 | `NFR_03` 5절 |
 | 설정에서 기능을 끄면 현황 화면의 모든 세력이 `국가`로 보인다(검토에서 찾음) | 상태 글자를 조건 검사 결과(꺼짐이면 국가인지 보기 전에 1)로 갈랐다 | 상태 글자는 DFES 국가 여부(`dfes_of_fac`)로 가린다 | `NFR_03` 5절 |
+| 플레이어 부대 스킬(수술 포함)을 15로 올렸는데 뱀 교단·이단 나라에서 모집한 상위~특수 병력이 전투에서 부상 없이 모두 죽는다(2026-12-09, 사용자 게임 시험) | 결함이 아니다. PoP 원본 병종에 '항상 죽음' 표식(`tf_allways_fall_dead`, 0x80)이 있어 쓰러지면 수술과 상관없이 죽는다. NFR 병종 150개 중 17개: 뱀 교단 9(`trp_zombie`·`trp_dread_infantry`·`trp_azi_dahaka_cav`·`trp_anaconda_knight`·`trp_anaconda_juggernaught`·`trp_snake_priestess`·`trp_asp_vanguard`·`trp_azi_dahaka_priestess`·`trp_anaconda_tyrant`), 이단 8(`trp_fallen`·`trp_fallen_footman`·`trp_fallen_veteran`·`trp_fallen_warrior`·`trp_fallen_revenant`·`trp_bloodsworn_witch`·`trp_poss_doomguide`·`trp_demonic_magnus`) | 고치지 않는다(원본 설계). NFR 모집은 `party_add_members p_main_party`로 기존 병종을 더할 뿐이라 다른 부대 스킬(통솔의 급료·부대 규모·사기, 훈련, 응급처치·상처 치료)은 다른 병사와 똑같이 받는다. 같은 나라의 표식 없는 병종(스네이크 팔로워·스네이크 암즈맨·코브라 워리어, 이단 미니언·시어 이니시에이트 등)까지 모두 죽으면 다른 원인이니 따로 본다. 표식은 `troops.txt` 병종 줄 다섯째 칸(플래그)으로 확인한다 | `NFR_03` 9절 |
 
 ### 10. 게임 확인(원격 조작)
 
