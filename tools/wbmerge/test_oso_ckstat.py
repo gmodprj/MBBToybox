@@ -243,10 +243,24 @@ def screen_tests(out, sid):
     c0 = vm.g('oso_ck_cat'); load(); vm.ops(S[2], ov(C.SLOT_NEXT)); check(vm.g('oso_ck_cat') == c0 + 1, '다음 갈래')
     load(); vm.ops(S[2], ov(C.SLOT_PREV)); vm.ops(S[2], ov(C.SLOT_PREV)); check(vm.g('oso_ck_cat') > 1, '처음에서 이전은 끝으로')
     load(); vm.ops(S[2], ov(C.SLOT_BACK)); check(vm.opened == [O.CHEAT], '치트: 뒤로 → 치트 화면')
-    vm.msgs = []; vm.jumped = []; load(); vm.ops(S[2], ov(C.SLOT_EQ)); check(vm.jumped == [] and vm.msgs == ['장비는 기사단 요새에 있을 때만 고를 수 있습니다.'], f'요새 밖 {vm.msgs}')
+    # 2026-12-10 사용자 수정: 치트 장비 고르기는 요새 밖에서도 열린다
+    vm.msgs = []; vm.jumped = []; vm.closed = False; load(); vm.ops(S[2], ov(C.SLOT_EQ))
+    check(vm.jumped == ['menu_upgrade_screen'] and vm.msgs == [] and vm.g('oso_ck_eq') == 2 and vm.player_troop == 'trp_wardrobe' and vm.closed, f'요새 밖: 원본 장비 화면으로 {vm.msgs}')
+    # 돈 내고 걸어 둔 교체가 진행 중이면 바로 끝내고 연다(완료일에 고른 칸을 덮지 않게)
+    K, KS = T['trp_player_knight'], T['trp_player_knight_save']; bi = 100; vm.items[bi] = (0, 0, 0, 1)
+    vm.s('g_pop_upgrade_knight_days', 2); vm.s('g_pop_upgrade_knight_slot', 3); vm.s('g_pop_upgrade_knight_item', bi)
+    vm.msgs = []; vm.jumped = []; vm.stub = []; vm.closed = False; load(); vm.ops(S[2], ov(C.SLOT_EQ))
+    check(vm.g('g_pop_upgrade_knight_days') == 0 and vm.inv.get((KS, 3), [None])[0] == bi, f'교체 중: 걸어 둔 아이템을 _save 칸에 {vm.inv.get((KS, 3))}')
+    cp = [s for s in vm.stub if s[0] == 'copy_complete_troop']
+    check(cp == [('copy_complete_troop', K, KS, 0), ('copy_complete_troop', KS, K, 1)], f'교체 중: 매일 트리거와 같은 복사 {cp}')
+    check(vm.msgs and vm.msgs[0].startswith('진행 중이던') and vm.msgs[0].endswith('장비 교체를 바로 끝냈습니다.') and vm.jumped == ['menu_upgrade_screen'], f'교체 중: 알리고 장비 화면으로 {vm.msgs}')
+    vm.s('oso_ck_troop', 1); vm.s('g_pop_upgrade_knight_days', 4); vm.s('g_pop_upgrade_squire_days', 0); vm.stub = []; vm.msgs = []; vm.jumped = []
+    load(); vm.ops(S[2], ov(C.SLOT_EQ))
+    check(vm.g('g_pop_upgrade_knight_days') == 4 and not [s for s in vm.stub if s[0] == 'copy_complete_troop'] and vm.msgs == [] and vm.g('g_pop_upgrade_troop') == T['trp_player_sergeant'],
+          '하사관을 고르면 기사의 교체는 건드리지 않음')
+    vm.s('oso_ck_troop', 0); vm.s('g_pop_upgrade_knight_days', 0)
     mp, sh = vm.N['p'].index('p_main_party'), vm.N['p'].index(O.SH); vm.pos[mp] = vm.pos[sh] = 5
-    vm.s('g_pop_upgrade_knight_days', 2); vm.msgs = []; load(); vm.ops(S[2], ov(C.SLOT_EQ)); check(vm.jumped == [] and vm.msgs and '이미 장비를 바꾸는 중' in vm.msgs[0], '교체 중이면 안내')
-    vm.s('g_pop_upgrade_knight_days', 0); load(); vm.ops(S[2], ov(C.SLOT_EQ))
+    vm.jumped = []; load(); vm.ops(S[2], ov(C.SLOT_EQ))
     check(vm.jumped == ['menu_upgrade_screen'] and vm.g('oso_ck_eq') == 2 and vm.g('g_pop_upgrade_troop') == T['trp_player_knight'] and vm.player_troop == 'trp_wardrobe' and vm.closed, '요새: 원본 장비 화면으로')
 
 
@@ -258,6 +272,7 @@ def equip_tests(out):
         vm.items[i] = (0, 0, 0, 1)
     world(vm, cko=1); vm.inv = {}; vm.s('oso_ck_eq', 2); vm.s('g_pop_upgrade_troop', K); vm.s('g_pop_upgrade_troop_dummy', KD)
     vm.inv[(KD, 0)] = [it[0], 3, 1]; vm.inv[(KD, 6)] = [it[1], 0, 1]; vm.inv[(K, 1)] = [it[2], 0, 1]; vm.inv[(KS, 1)] = [it[2], 0, 1]
+    mp, sh = vm.N['p'].index('p_main_party'), vm.N['p'].index(O.SH); vm.pos[mp] = vm.pos[sh] = 5      # 요새에 있음
     vm.msgs = []; vm.jumped = []; vm.stub = []; vm.run('oso_ck_back')
     got = {t: {s: vm.inv.get((t, s), [None])[:2] for s in (0, 1, 6)} for t in (K, KS)}
     check(all(got[t] == {0: [it[0], 3], 1: [None], 6: [it[1], 0]} for t in (K, KS)), f'더미 장비를 병종·_save에 {got}')
@@ -267,6 +282,10 @@ def equip_tests(out):
     check(len(vm.msgs) == 1 and vm.msgs[0].endswith('장비가 그대로입니다.') and vm.jumped[-1] == O.MENU, f'바뀐 칸이 없으면 그대로라고 {vm.msgs}')
     vm.inv[(KD, 0)] = [it[0], 5, 1]; vm.s('oso_ck_eq', 2); vm.msgs = []; vm.run('oso_ck_back')
     check(vm.msgs[0].endswith('장비를 바꿨습니다.') and vm.inv[(K, 0)][:2] == [it[0], 5], f'같은 아이템도 수식어가 바뀌면 바꿨다고 {vm.msgs}')
+    # 요새 밖(2026-12-10): 야영 메뉴가 이 화면을 다시 연다
+    vm.pos[mp] = 40; vm.inv[(KD, 0)] = [it[1], 2, 1]; vm.s('oso_ck_eq', 2); vm.msgs = []; vm.jumped = []; vm.stub = []; vm.run('oso_ck_back')
+    check(vm.tslots.get((T[O.STORE], O.RET_SLOT)) == C.RET_CKSTAT_CAMP and vm.jumped == [C.CAMP_MENU] and vm.g('oso_ck_eq') == 0 and not vm.stub, f'요새 밖: 야영 메뉴로 {vm.jumped}')
+    check(vm.inv[(K, 0)][:2] == [it[1], 2] and vm.inv[(KS, 0)][:2] == [it[1], 2] and vm.msgs[0].endswith('장비를 바꿨습니다.'), '요새 밖: 병종·_save에 바로')
     world(vm, cko=1); vm.s('oso_ck_eq', 1); vm.s('g_pop_upgrade_troop', K); vm.find = (it[0], 5); vm.stub = []; vm.run('oso_ck_back')
     check(vm.g('oso_confirm') == OD.CF_BUY and vm.tslots.get((T[O.STORE], O.RET_SLOT)) == OD.RET_ORDERS and vm.stub[:1] == [('find_item_to_upgrade', K)], '기사단 화면 경로는 그대로(주문 패널)')
 
@@ -297,6 +316,14 @@ def entry_tests(out):
         return [sym(o, N if d == out else load_names(d), k2) for o in parse_block(t, 4)[0]]
     m = menu(O.MENU); k = m.index(f'eq :l8 {C.RET_CKSTAT}')
     check(m[k + 1] == f'start_presentation {C.PRSNT}', '요새 메뉴 복귀 분기')
+    cm, ca = menu(C.CAMP_MENU), menu(C.CAMP_MENU, os.path.abspath(TT.SRC))
+    tail = [f'troop_get_slot :l8 {O.STORE} {O.RET_SLOT}', 'try_begin', f'eq :l8 {C.RET_CKSTAT_CAMP}', f'troop_set_slot {O.STORE} {O.RET_SLOT} 0', f'start_presentation {C.PRSNT}', 'end_try']
+    check(cm == ca + tail, f'야영 메뉴: 원본 머리 + 복귀 분기({len(ca)} → {len(cm)})')
+    raw = parse_block([x for x in read_lines(os.path.join(out, 'menus.txt')) if x.split()[:1] == [C.CAMP_MENU]][0].split(), 4)[0][len(ca):]
+    vm.tslots[(T[O.STORE], O.RET_SLOT)] = C.RET_CKSTAT_CAMP; vm.opened = []; vm.ops(raw)
+    check(vm.opened == [C.PRSNT] and vm.tslots[(T[O.STORE], O.RET_SLOT)] == 0, f'야영 메뉴: 복귀 표시를 지우고 능력치 수정 화면 {vm.opened}')
+    vm.opened = []; vm.ops(raw); check(vm.opened == [], '야영 메뉴: 표시가 없으면 열지 않음')
+    vm.tslots[(T[O.STORE], O.RET_SLOT)] = C.RET_CKSTAT; vm.opened = []; vm.ops(raw); check(vm.opened == [], '야영 메뉴: 요새 복귀 표시(5)는 열지 않음')
     check('ge oso_ck_eq 1' in menu(OD.UPG_MENU) and 'eq oso_ck_eq 1' not in menu(OD.UPG_MENU), '장비 메뉴: 표시 1·2 모두 oso_ck_back')
     um, ua = menu(OD.UPG_MENU), menu(OD.UPG_MENU, os.path.abspath(TT.SRC))
     check(len(um) == len(ua) + 5 and um[-3:] == ua[-3:], f'장비 메뉴: 원본 + 5개, 끝이 원본과 같음({len(ua)} → {len(um)})')      # 2026-12-06 줄 중간 주석이 뒤를 지운 결함

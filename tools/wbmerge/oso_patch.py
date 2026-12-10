@@ -331,6 +331,7 @@ def build(src, out, cfg, layout=None):
     s = ' ' + mb[i + 1] + ' '; pos = s.index(f' {ANCHOR} ') + 1
     mb[i + 1] = (s[:pos] + opts + s[pos:])[1:-1]
     upgrade_menu_hook(mb, N, amod.kinds, asm)
+    camp_menu_hook(mb, asm)
     write_lines(os.path.join(out, 'menus.txt'), mb + [''] * max(mt, 1))
 
     # ---- 화면
@@ -564,6 +565,17 @@ def upgrade_menu_hook(mb, N, kinds, asm):
     # oso_ck_eq 1 = 기사단 화면에서 연 장비 교체, 2 = 치트 장비 고르기(OSO_24). 둘 다 oso_ck_back이 받는다
     ops = ops[:a] + asm(['try_begin', 'ge oso_ck_eq 1', 'call_script oso_ck_back', ELSE], 'upgrade menu') + ops[a:b] + asm(['end_try'], 'upgrade menu') + ops[b:]
     mb[i[0]] = ' '.join(t[:4] + block_tokens(ops) + [t[-1]])
+
+
+def camp_menu_hook(mb, asm):
+    """야영 메뉴(menu_camp) 머리 끝: 요새 밖에서 연 치트 장비 고르기에서 돌아오면(RET_SLOT = RET_CKSTAT_CAMP) 능력치 수정 화면을 다시 연다(2026-12-10)."""
+    i = [j for j, x in enumerate(mb) if x.split()[:1] == [CKS.CAMP_MENU]]
+    if len(i) != 1:
+        raise PortError(f'{CKS.CAMP_MENU} 위치 {len(i)}개')
+    t = mb[i[0]].split(); head, j = parse_block(t, 4)
+    head = head + asm([f'troop_get_slot :l8 {STORE} {RET_SLOT}', 'try_begin', f'eq :l8 {CKS.RET_CKSTAT_CAMP}', f'troop_set_slot {STORE} {RET_SLOT} 0',
+                       f'start_presentation {CKS.PRSNT}', 'end_try'], 'camp head')
+    mb[i[0]] = ' '.join(t[:4] + block_tokens(head) + t[j:])
 
 
 def main():
