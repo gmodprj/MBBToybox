@@ -425,6 +425,7 @@ Dec 05, 2026 · @claude
 | 백업 폴더 안에 `.omc\state`가 생겼다(2026-12-09) | 셸 작업 폴더가 백업 폴더로 옮겨진 채 남아, 플러그인 훅이 그 자리에 상태 파일을 썼다 | 백업 폴더에서 지우고, 셸에서는 절대 경로를 쓴다 | `docs/nfr/NFR_03_COMPLETE.md` 작업 중 |
 | PowerShell `$env:USERPROFILE\Documents`가 없다고 나온다 | 문서 폴더가 OneDrive 아래(`OneDrive\문서`)로 옮겨져 있다 | `[Environment]::GetFolderPath('MyDocuments')`로 경로를 얻는다. `rgl_log.txt`는 게임 폴더에 있다 | `docs/nfr/NFR_03_COMPLETE.md` 작업 중 |
 | 병합 커밋 메시지의 `build\fin26`이 `buildin26`으로 들어갔다(2026-12-06) | Bash `printf`가 메시지 안의 `\f`를 제어 문자로 바꿨다 | 메시지 파일은 파일 쓰기 도구로 만든다. 아직 다른 곳에 없는 병합이면 `git commit --amend -F <파일>`로 고친다 | 인계 8절 |
+| 릴리스 PR(`develop` → `main`)의 `gh pr merge`가 자동 모드 권한 분류기에 거부된다(2026-12-11) | 이번 요청에 `main` 병합 지시가 없는데 앞 작업의 흐름을 따라 병합하려 했다(같은 명령이 사용자가 `main 머지`를 적은 차례에는 통과) | 작업 브랜치 → `develop` 병합과 브랜치 정리까지 하고, 릴리스는 사용자에게 묻는다. 사용자가 지시하면 같은 명령을 다시 돌린다 | 인계 1절(git) |
 | `git merge -F -`가 `could not read file '-'`로 실패한다 | 병합 메시지를 표준 입력으로 못 읽는다 | 메시지를 파일로 써서 `-F <파일>` | 인계 8절 |
 | PowerShell에서 변수가 서로 덮이거나 `py`가 가려진다 | 변수·함수 이름에 대소문자 구분이 없다 | 이름이 겹치지 않게 짓는다 | 인계 8절 |
 | 병합이 충돌로 실패했는데 작업 브랜치가 지워지고 PR이 닫혔다(2026-12-08) | `gh pr merge`와 브랜치 지우기를 한 명령줄에 이어 붙였다. 원격 작업 브랜치가 지워지면 GitHub가 PR을 닫는다 | 병합 결과(`gh pr view --json state`가 MERGED)를 본 뒤에 지운다. 닫혔으면 커밋에서 브랜치를 되살려 푸시하고 `gh pr reopen` | `SAI_06` 4절 |
