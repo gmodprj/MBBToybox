@@ -53,7 +53,8 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 검증 센터 | 모든 트리의 노드 수·시작 병종·끊긴 연결·순환을 검사하고 편집 화면으로 보낸다 |
 | 프리셋 | 트리를 세이브 안 슬롯에 저장·불러오기·삭제 |
 | 설정 | 사용 켜기/끄기, 기본 모집 비용, 트리 수 한도, 공용 파일(여러 개, 이름 붙여 저장·불러오기, 세이브별 자동 동기화 대상 선택), 전체 초기화 |
-| 공용 파일 | 트리·병종·설정을 세이브 밖 JSON에 두어 모든 세이브가 함께 쓴다. 게임 밖 명세 도구 `tools/pctf/tree_cfg.py`가 JSON 명세를 검사해 공용 파일로 만든다 |
+| 공용 파일 | 트리·병종·설정을 세이브 밖 JSON에 두어 모든 세이브가 함께 쓴다(자리 30개, 2026-12-10부터). 게임 밖 명세 도구 `tools/pctf/tree_cfg.py`가 JSON 명세를 검사해 공용 파일로 만든다 |
+| 미리 만든 군단 | `불사조 군단 12트리`(자리 4)와 그것을 틀로 한 기사단 군단 18개(자리 10~27, 13트리 96병종, 그 기사단·문화권 장비). 설정 → 공용 파일에서 골라 불러온다. 만드는 법은 `docs/pctf-order-legions-plan.md` |
 | 도움말 | 화면 안 도움말 한 쪽 |
 
 화면 13개: `pctf_main`, `pctf_trees`, `pctf_editor`, `pctf_workshop`, `pctf_equip`, `pctf_stats`, `pctf_preview`, `pctf_upgrade`, `pctf_recruit`, `pctf_check`, `pctf_presets`, `pctf_settings`, `pctf_help`.
