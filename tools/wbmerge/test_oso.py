@@ -579,7 +579,8 @@ def blocks(d):
 
 HOOKS = {('scripts', 'uis_balance', 1), ('scripts', 'uis_pay', 1), ('menus', 'menu_stronghold', 1), ('scripts', 'game_start', 1), ('scripts', 'wse_savegame_loaded', 1),
          ('presentations', 'prsnt_mod_options', 1), ('presentations', 'prsnt_mod_options', 3), ('menus', 'menu_upgrade_screen', 1),      # OSO_19 장비 화면 복귀
-         ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1)}      # 장비 개선 상점의 사용 가능 판정 거르기 뺌(2026-12-05)
+         ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1),      # 장비 개선 상점의 사용 가능 판정 거르기 뺌(2026-12-05)
+         ('menus', 'menu_camp', 1)}      # OSO_24 치트 장비 고르기를 요새 밖에서 닫으면 야영 메뉴가 화면을 다시 엶(2026-12-10)
 
 
 def n_simple(d):
@@ -625,7 +626,7 @@ def identity_tests(src, out):
         elif k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 4개, 나머지는 원본 그대로
             check(B[k][:2] == A[k][:2] and B[k][6:] == A[k][2:] and len(B[k]) == len(A[k]) + 4, f'{k}: 원본 연산이 그대로 있지 않다')
         else:
-            lead = 1 if k[0] == 'menus' else 0          # 요새 메뉴 머리 맨 앞: oso_op_close(P12)
+            lead = 1 if k[1] == 'menu_stronghold' else 0          # 요새 메뉴 머리 맨 앞: oso_op_close(P12). 야영 메뉴는 끝에만 붙임
             check(B[k][lead:lead + len(A[k])] == A[k], f'{k}: 원본 연산이 앞에 그대로 있지 않다')
     new = sorted({(f, w) for f, w, _ in B if (f, w, 1) not in A})
     expect = {('scripts', n) for n in O.NEW_SCRIPTS} | {('presentations', p) for p in O.NEW_PRSNT} | \
@@ -3443,7 +3444,7 @@ def vm_p19c_tests(out, cfg):
             setup(); put(RS, r_); vm.ops(ops); check(ov(RS) == 0, f'R19 {name}: 남은 표시를 지움'); menu(); check(vm.opened == [], f'R19 {name} 뒤 안 엶')
         setup(); put(O.RS_OPEN, 1); vm.ops(ops); check(vm.mainp == mp and ov(O.RS_OPEN) == 0, 'R19 로드 때 주 부대 되돌리기는 그대로')
     users = {w for f, w, ops_ in blk for code, a in ops_ if REV.get(code & 0x3FFFFFFF) in ('troop_set_slot', 'troop_get_slot', 'troop_slot_eq', 'troop_slot_ge') and RS in a[1:] and ST in [x & IDX_MASK for x in a if x > 0 and x >> TAG_SHIFT == 5]}
-    check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop', 'oso_ck_back'}, f'R19 슬롯 {RS} 사용처 {users}')
+    check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop', 'oso_ck_back', 'menu_camp'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
     Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS) + len(O.CH.TEXTS_CH23) + len(O.SE.TEXTS_SETS23) + len(O.CKS.TEXTS_CK)      # OSO_18~OSO_24 문구는 그 뒤

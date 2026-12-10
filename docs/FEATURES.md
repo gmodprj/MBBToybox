@@ -164,7 +164,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 ### 9-4. 치트 (싱글 플레이 전용, 세이브별)
 
-즉시 건설, 모든 기사단 모집, 비용 무료, 한도와 조건 해제, 프리셋 제한 없음, 계급 제한 해제, 비용·유지비 면제, 지휘관 상태 고정, 기사단 자금·군사 예산 +100만, 기사단 관계와 기사단장 퀘스트 조정(19개 기사단 관계·계급·소속, 퀘스트 단계), 개인 기사단 능력치 무료 수정과 장비 고르기(원본 장비 화면, 요새에서, 즉시·무료).
+즉시 건설, 모든 기사단 모집, 비용 무료, 한도와 조건 해제, 프리셋 제한 없음, 계급 제한 해제, 비용·유지비 면제, 지휘관 상태 고정, 기사단 자금·군사 예산 +100만, 기사단 관계와 기사단장 퀘스트 조정(19개 기사단 관계·계급·소속, 퀘스트 단계), 개인 기사단 능력치 무료 수정과 장비 고르기(원본 장비 화면, 어디서든, 즉시·무료).
 
 화면 23개: `oso_hq`, `oso_recruit`, `oso_promote`, `oso_garrison`, `oso_training`, `oso_orders`, `oso_facility`, `oso_finance`, `oso_report`, `oso_eximp`, `oso_storage`, `oso_stock`, `oso_patrol`, `oso_orderpatrol`, `oso_pick`, `oso_presets`, `oso_preset_edit`, `oso_settings`, `oso_config`, `oso_sets`, `oso_cheat`, `oso_gmq`, `oso_ckstat`.
 
