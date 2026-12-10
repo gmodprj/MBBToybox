@@ -137,6 +137,27 @@ expect('order_armor: 목록 밖 몸통 검출', any('몸통이 기사단·문화
 
 sys.path.insert(0, os.path.join(HERE, 'trees'))
 import build_orders as BO  # noqa: E402
+import tree_audit as TA  # noqa: E402
+DET = TA.item_detail(m)
+NEED = {'말': '승마', '활': '강궁', '방패': '방패', '투척': '강투', '한손': '힘', '양손': '힘', '폴암': '힘', '석궁': '힘',
+        '머리': '힘', '몸통': '힘', '발': '힘', '손': '힘'}
+
+
+def gear_of(nd):
+    """칸 -> (종류, 양손잡이, 말 위 불가, 근접 전환 종류, 접두사 포함 요구치). 추출한(게임이 받는) 병종"""
+    out = {}
+    for slot in TA.SLOTS:
+        v = nd['equip'].get(slot)
+        if v:
+            iid, _, imod = v.partition('@')
+            i = m.index[iid]
+            fl, diff = DET[i]
+            alt = TA.TYPES.get(DET[i + 1][0] & 0xff) if fl & TA.NEXTMELEE and (fl & 0xff) in TA.WEAPON_T else None
+            out[slot] = (TA.TYPES.get(fl & 0xff), bool(fl & TA.TWO), bool(fl & TA.NOHORSE), alt, diff + TA.IMOD_REQ.get(imod, 0))
+    return out
+
+
+PH = TA.load_trees(os.path.join(HERE, 'trees', 'phoenix12.json'), m)
 slots = {json.load(open(os.path.join(HERE, 'trees', f), encoding='utf-8'))['file']['slot'] for f in ('pctf_tree.json', 'phoenix12.json')}
 for o in BO.ORDERS:
     fpath = os.path.join(HERE, 'trees', 'orders', f"{o['slug']}.json")
@@ -153,6 +174,37 @@ for o in BO.ORDERS:
     expect(f"{o['slug']}: 자리 {spec['file']['slot']}가 다른 명세와 겹치지 않고 1~{T.C.X_FILES - 1}",
            spec['file']['slot'] not in slots and 1 <= spec['file']['slot'] < T.C.X_FILES)
     slots.add(spec['file']['slot'])
+    # 장비와 능력치 부합(2026-12-10 사용자 지시: 개선 전 불사조처럼 장비에 맞지 않는 능력치·스킬·숙련이 없게).
+    # 1) 감사 도구(접두사 요구치·원거리 숙련 포함) C10 말고 지적 0, C10 병종은 불사조와 같은 수
+    trees = TA.load_trees(fpath, m)
+    codes = [{c for c, _ in TA.audit_node(nd, m, DET)[1]} for tr in trees for nd in tr['nodes']]
+    ph_codes = [{c for c, _ in TA.audit_node(nd, m, DET)[1]} for tr in PH for nd in tr['nodes']]
+    expect(f"{o['slug']}: 감사 지적 0(C10 의도 {sum('C10' in c for c in codes)} = 불사조 {sum('C10' in c for c in ph_codes)})",
+           all(c <= {'C10'} for c in codes) and [('C10' in c) for c in codes] == [('C10' in c) for c in ph_codes])
+    # 2) 불사조 원본과 병종마다 대조: 능력치·스킬·숙련·레벨 같음, 칸마다 장비 종류·양손잡이·말 위 불가·근접 전환 같음,
+    #    접두사 포함 요구치 <= 그 병종의 해당 능력치(힘·승마·강궁·방패·강투)
+    bad = []
+    for tr, ptr in zip(trees, PH):
+        for nd, pn in zip(tr['nodes'], ptr['nodes']):
+            g, pg = gear_of(nd), gear_of(pn)
+            # 방패·승마만 새 방패·말 요구치를 따라 바뀔 수 있다(build_phoenix12.fit P3·P7). 요구치 이상, 불사조 값과 요구치 중 큰 값 이하
+            diff = {k for k in set(nd['stats']) | set(pn['stats']) if nd['stats'].get(k) != pn['stats'].get(k)}
+            if diff - {'방패', '승마'} or nd.get('level') != pn.get('level'):
+                bad.append(f"{nd['name']}: 불사조 {pn['name']}와 다른 능력치 {sorted(diff - {'방패', '승마'})} 또는 레벨")
+            for sk, ty in (('방패', '방패'), ('승마', '말')):
+                if sk in diff:
+                    req = max([x[4] for x in g.values() if x[0] == ty], default=0)
+                    if not req <= nd['stats'][sk] <= max(pn['stats'].get(sk, 0), req):
+                        bad.append(f"{nd['name']}: {sk} {pn['stats'].get(sk)} -> {nd['stats'][sk]}, 새 요구치 {req}")
+            if set(g) != set(pg):
+                bad.append(f"{nd['name']}: 장비 칸 {sorted(g)} != {sorted(pg)}")
+            for slot in g:
+                if slot in pg and g[slot][:4] != pg[slot][:4]:
+                    bad.append(f"{nd['name']} {slot}: 종류·플래그 {g[slot][:4]} != 불사조 {pg[slot][:4]}")
+                need = NEED.get(g[slot][0])
+                if need and nd['stats'].get(need, 0) < g[slot][4]:
+                    bad.append(f"{nd['name']} {slot}: 요구 {need} {g[slot][4]} > {nd['stats'].get(need, 0)}")
+    expect(f"{o['slug']}: 불사조와 병종별 대조(능력치 같음·장비 종류 같음·요구치 충족) {bad[:3]}", not bad)
 
 print('실패', len(fails)) if fails else print('모두 통과')
 sys.exit(1 if fails else 0)

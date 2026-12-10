@@ -19,6 +19,10 @@
   C9 하  해당 장비가 없는데 방패·강궁·강투·승마 스킬이 있다
   C10 하 양손잡이 무기와 방패를 함께 든다(전환용 보조 무기면 의도일 수 있음)
   C11 하 말이 있는데 운동 0(말을 잃으면 느림)
+  C12 중 든 원거리 무기(활·석궁·권총·머스킷)의 숙련이 그 병종 최고 숙련의 50% 미만
+
+요구치는 아이템 기본 요구치 + 강화 접두사 가산(걸작 +4, 튼튼한 +2, 명마 +2, 고집 센 +1, imods.py STATS)이다(2026-12-10).
+명세는 컴파일 → 추출해 게임이 받는 접두사(@티어·@최고를 푼 것)로 본다.
 """
 import json
 import os
@@ -37,7 +41,8 @@ TWO, NOHORSE, NEXTMELEE = 0x200000, 0x10000000, 0x20000000
 PROF_OF = {'한손': '한손 무기', '양손': '양손 무기', '폴암': '폴암', '활': '활', '석궁': '석궁', '투척': '투척',
            '권총': '화기', '머스킷': '화기'}
 SEV = {'C1': '상', 'C2': '상', 'C3': '상', 'C4': '중', 'C5': '중', 'C6': '중', 'C7': '중', 'C8': '하', 'C9': '하',
-       'C10': '하', 'C11': '하'}
+       'C10': '하', 'C11': '하', 'C12': '중'}
+IMOD_REQ = {'masterwork': 4, 'strong': 2, 'champion': 2, 'stubborn': 1}     # 요구치 가산(imods.py STATS의 '요구 +n')
 SLOTS = ('무기1', '무기2', '무기3', '무기4', '머리', '몸통', '발', '손', '말')
 
 
@@ -53,8 +58,12 @@ def item_detail(m):
 
 def load_trees(path, m):
     d = json.load(open(path, encoding='utf-8'))
-    if 'trees' in d:
-        return d['trees']
+    if 'trees' in d:      # 명세: 게임이 받는 그대로(접두사 풀림) 보려고 컴파일 후 추출한다. 트리 이름은 명세 것
+        names = [t['name'] for t in d['trees']]
+        trees = TC.extract(TC.compile_spec(d, m)[0], m)['trees']
+        for t, n in zip(trees, names):
+            t['name'] = n
+        return trees
     return TC.extract(d, m)['trees']
 
 
@@ -65,20 +74,22 @@ def audit_node(nd, m, det):
         v = nd['equip'].get(slot)
         if not v:
             continue
-        iid = (v if isinstance(v, str) else v['item']).partition('@')[0]
+        iid, _, imod = (v if isinstance(v, str) else v['item']).partition('@')
         i = m.index[iid]
         flags, diff = det[i]
+        diff += IMOD_REQ.get(imod, 0)
         ty = flags & 0xff
         alt = None
         if flags & NEXTMELEE and ty in WEAPON_T:
             alt = TYPES.get(det[i + 1][0] & 0xff)
-        gear.append(dict(slot=slot, ko=m.ko.get(iid, iid), type=TYPES.get(ty, str(ty)), diff=diff,
+        gear.append(dict(slot=slot, imod=imod, ko=m.ko.get(iid, iid), type=TYPES.get(ty, str(ty)), diff=diff,
                          two=bool(flags & TWO), nohorse=bool(flags & NOHORSE), alt=alt))
     ws = [g for g in gear if g['slot'].startswith('무기')]
     types = {g['type'] for g in ws}
     horse = next((g for g in gear if g['slot'] == '말'), None)
     melee = {k: s.get(PROF_OF[k], 0) for k in ('한손', '양손', '폴암')}
     top_m = max(melee.values()) or 1
+    top_all = max(s.get(p, 0) for p in set(PROF_OF.values())) or 1
     main = max((s.get(PROF_OF[g['type']], 0) for g in ws if g['type'] in PROF_OF), default=top_m)
     iss = []
     for g in ws:
@@ -99,6 +110,8 @@ def audit_node(nd, m, det):
         for mt in [x for x in (t if t in melee else None, g['alt']) if x in melee]:
             if melee[mt] < 0.7 * top_m:
                 iss.append(('C7', f"{g['ko']}({mt}{' 전환' if mt == g['alt'] else ''}) 숙련 {melee[mt]} < 근접 최고 {top_m}의 70%"))
+        if t in ('활', '석궁', '권총', '머스킷') and s.get(PROF_OF[t], 0) < 0.5 * top_all:
+            iss.append(('C12', f"{g['ko']}({t}) 숙련 {s.get(PROF_OF[t], 0)} < 최고 숙련 {top_all}의 50%"))
         if (t == '양손' or (t == '폴암' and g['two'])) and '방패' in types:
             iss.append(('C10', f"양손잡이 {g['ko']} + 방패"))
     for g in gear:
@@ -143,7 +156,7 @@ def main(argv):
             s = nd['stats']
             lines.append(f"- {nd['name']} Lv{nd.get('level')} " + ' '.join(f'{k}{v}' for k, v in s.items()))
             for g in gear:
-                lines.append(f"    {g['slot']} {g['ko']} {g['type']} 요구{g['diff']}"
+                lines.append(f"    {g['slot']} {g['ko']}{'@' + g['imod'] if g['imod'] else ''} {g['type']} 요구{g['diff']}"
                              + (' 양손잡이' if g['two'] else '') + (' 말위불가' if g['nohorse'] else '')
                              + (f" 근접전환={g['alt']}" if g['alt'] else ''))
             for c, msg in iss:
