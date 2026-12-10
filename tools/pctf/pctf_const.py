@@ -193,9 +193,11 @@ SEARCH_READY = 9424                     # 1이면 이번 로드에서 검색어 
 X_DONE, X_OFF = 14350, 14351
 # 공용 파일 여러 개(2026-11-25 사용자 지시). 파일 자리 0은 예전 단일 파일 이름(pctfshared), 1~ 은 pctfshared<번호>.
 # 표시 이름은 목록 파일(pctfindex)의 f<자리>에 둔다. X_FILE: 이 세이브의 자동 동기화 대상 자리(세이브별, 기본 0),
-# X_SEL: 설정 화면에서 고른 자리 + 1, X_MAP: 설정 화면 목록 순서 -> 자리.
-X_FILES = 10
-X_FILE, X_SEL, X_MAP = 14352, 14353, 14354
+# X_SEL: 설정 화면에서 고른 자리 + 1, X_MAP: 설정 화면 목록 순서 -> 자리(화면을 열 때마다 다시 채운다).
+# 2026-12-10 기사단 군단 18개(자리 10~27)를 위해 10 -> 30. X_MAP은 14354~14363에서 빈 구역으로 옮겼다(예전 칸은 비워 둠).
+X_FILES = 30
+X_FILE, X_SEL = 14352, 14353
+X_MAP = 16360
 LEAF_VIEW, LEAF_BUSY = 14364, 14365   # 쌍둥이 사용 중인 부대 창(0 없음, 1 내 부대 보기, 2 교환), 승급 비용 콜백 안 변환 중
 LEAF_ON_VIEW, LEAF_ON_EXCHANGE = 1, 2  # LEAF_VIEW 값. 2이면 되돌릴 때 모든 부대를 훑는다(상대 부대로 넘어간 쌍둥이)
 WSE_JSON = dict(dict_create=3200, dict_free=3201, dict_has_key=3207, dict_get_str=3210, dict_get_int=3211,
@@ -661,7 +663,7 @@ def check_slot_ranges():
               ('v_ov', V_OV, V_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE), ('presets_firearm', PSF_BASE, PSF_BASE + PRESETS * PRESET_NODES),
               ('old_r_base', OLD_R_BASE, OLD_R_BASE + TREES * R_STRIDE), ('ws', WS_POOL, WS_DIALOG + 1),
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
-              ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_MAP + X_FILES),
+              ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_SEL + 1), ('x_map', X_MAP, X_MAP + X_FILES),
               ('equip_editor', EQX, X_END), ('leaf', LEAF_VIEW, LEAF_BUSY + 1), ('up_wage', UW_BASE, UW_BASE + POOL * UW_STRIDE),
               ('level', LV_BASE, LV_BASE + POOL), ('upgrade_xp', UXP_BASE, UXP_BASE + POOL), ('class', CLS_BASE, CLS_BASE + POOL), ('e_from', E_FROM, E_FROM + 1), ('ws_lv', WS_LV_BUF, WS_LV_POOL + 1)]
     ranges.sort(key=lambda r: r[1])

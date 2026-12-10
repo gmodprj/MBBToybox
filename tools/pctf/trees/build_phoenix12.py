@@ -263,23 +263,48 @@ def join_cost(level, mounted):
     return c * 2 if mounted else c
 
 
-def equip(fam, role, shape, t, g):
+def equip(fam, role, shape, t, g, tab=None):
+    """tab: 다른 기사단 군단의 표(HEAD·BODY·HORSE·WEAPONS·T7_WEAPONS·T7_HORSE, build_orders.py). 없으면 불사조 표."""
+    tab = tab or {}
+    head, body, horse = tab.get('HEAD', HEAD), tab.get('BODY', BODY), tab.get('HORSE', HORSE)
+    weap, t7w, t7h = tab.get('WEAPONS', WEAPONS), tab.get('T7_WEAPONS', T7_WEAPONS), tab.get('T7_HORSE', T7_HORSE)
     best = g >= BEST_FROM
     b = '@최고' if best else ''
-    weapons = T7_WEAPONS.get((fam, role)) if t == 7 and (fam, role) in T7_WEAPONS else pick(WEAPONS[role], g)
+    weapons = t7w.get((fam, role)) if t == 7 and (fam, role) in t7w else pick(weap[role], g)
     e = {f'무기{k + 1}': w + b for k, w in enumerate(weapons)}
     armor = '@최고' if best else ('@티어' if g >= 2 else '')
-    e['머리'] = pick(HEAD[shape], g) + armor
-    e['몸통'] = pick(BODY[shape], g) + armor
+    e['머리'] = pick(head[shape], g) + armor
+    e['몸통'] = pick(body[shape], g) + armor
     e['발'] = pick(FEET, g) + b
     e['손'] = pick(HAND, g) + b
     if role == 'cav':
-        e['말'] = (T7_HORSE.get((fam, role)) if t == 7 and (fam, role) in T7_HORSE else pick(HORSE, g)) + b
+        e['말'] = (t7h.get((fam, role)) if t == 7 and (fam, role) in t7h else pick(horse, g)) + b
     return e
 
 
 M = TC.Module()
 DET = TA.item_detail(M)
+NOHORSE = TA.NOHORSE
+
+
+def TA_DET(iid):
+    """아이템 플래그(item_kinds1.txt)."""
+    return DET[M.index[iid]][0]
+
+
+def _stats():
+    """아이템 아이디 → (머리 방어, 몸통 방어, 요구치, 값). build_orders.py가 사다리를 고를 때 쓴다."""
+    from wbfmt import read_lines
+    out = {}
+    for ln in read_lines(os.path.join(M.dir, 'item_kinds1.txt')):
+        t = ln.split()
+        if t and t[0].startswith('itm_'):
+            k = 4 + 2 * int(t[3])
+            out[t[0]] = (int(t[k + 6]), int(t[k + 7]), int(t[k + 9]), int(t[k + 2]))
+    return out
+
+
+STATS = _stats()
 MELEE = ('한손', '양손', '폴암')
 RANGED = ('활', '석궁', '투척', '권총', '머스킷')
 STR_T = ('한손', '양손', '폴암', '석궁')
@@ -387,9 +412,11 @@ GUN_RECRUIT = 1113      # ((30+5)^2+40)//5 = 253 x 특수 비율 4 x 석궁 가�
 GUN_CLASS = 6           # 사용자가 정한 병과 번호(7번째 부대)
 
 
-def build_gunners():
+def build_gunners(tab=None, names=None, tree_name='성전 불사조 총사대'):
+    """names: 병종 이름 12개(GUNNERS 순서, 다른 기사단 군단). tab은 equip()와 같다."""
     nodes = []
-    for pool, key, name, typ, level, g, up, attrs, fire, melee, rest, sk, weapons in GUNNERS:
+    for n, (pool, key, name, typ, level, g, up, attrs, fire, melee, rest, sk, weapons) in enumerate(GUNNERS):
+        name = names[n] if names else name
         st = dict(zip(('힘', '민첩', '지능', '카리스마'), attrs))
         held = {t for w in weapons for _, _, t0, _, alt in gear({'무기1': w}) for t in (t0, alt) if t in MELEE}
         for t in MELEE:
@@ -399,7 +426,7 @@ def build_gunners():
         st.update(dict(zip(('강철 피부', '강타', '운동', '무기 숙련'), sk)))
         b = '@최고' if g >= BEST_FROM else ''
         e = {f'무기{k + 1}': w + b for k, w in enumerate(weapons)}
-        full = equip('S', 'inf', 'rng', 0, g)
+        full = equip('S', 'inf', 'rng', 0, g, tab)
         e.update({k: v for k, v in full.items() if not k.startswith('무기')})
         wage, cost, xp = GUN_COST[level]
         nd = {'key': key, 'pool': pool, 'name': name, 'type': typ, 'tier': RULE[g], 'grade': g, 'level': level,
@@ -408,17 +435,21 @@ def build_gunners():
             nd['upgrade_cost'], nd['upgrade_xp'] = cost, xp
         fit(nd, True)
         nodes.append(nd)
-    return {'name': '성전 불사조 총사대', 'recruit': True, 'recruit_cost': GUN_RECRUIT, 'root': 'G84', 'nodes': nodes}
+    return {'name': tree_name, 'recruit': True, 'recruit_cost': GUN_RECRUIT, 'root': 'G84', 'nodes': nodes}
 
 
-def build():
+def build(tab=None, names=None, gunners=False):
+    """names: 트리마다 (트리 이름, 병종 이름 7개)(TREES 순서, 다른 기사단 군단). gunners면 총사대를 끝에 더한다."""
     trees, seen = [], set()
-    for fam, role, shape, types, weight, tname, names, attrs, skeys, skills, profs in TREES:
+    for n, (fam, role, shape, types, weight, tname, tnames, attrs, skeys, skills, profs) in enumerate(TREES):
+        if names:
+            tname = names[n][0]
         F = FAM[fam]
         nodes = []
         for k in range(7):
             t = k + 1
-            name, level = names[k]
+            name, level = tnames[k]
+            name = names[n][1][k] if names else name
             assert name not in seen, name
             seen.add(name)
             f = mult(t)
@@ -429,44 +460,51 @@ def build():
             g = F['g'][k]
             nd = {'key': f'{fam}{role}{t}', 'name': name, 'type': types[0] if t <= 2 else types[1], 'tier': RULE[g],
                   'grade': g, 'level': level, 'up': [f'{fam}{role}{t + 1}'] if t < 7 else [], 'stats': st,
-                  'wage': rnd(F['wage'][k] * weight), 'equip': equip(fam, role, shape, t, g)}
+                  'wage': rnd(F['wage'][k] * weight), 'equip': equip(fam, role, shape, t, g, tab)}
             if t < 7:
                 nd['upgrade_cost'] = F['up'][k]
                 nd['upgrade_xp'] = rnd(UP_XP[k] * F['xp'])
             fit(nd, role in ('ar', 'xb'))
             nodes.append(nd)
         mounted = role == 'cav'
-        cost = join_cost(names[0][1], mounted) * F['rec'] * (1 if mounted else weight)
+        cost = join_cost(tnames[0][1], mounted) * F['rec'] * (1 if mounted else weight)
         trees.append({'name': tname, 'recruit': True, 'recruit_cost': rnd(cost), 'root': nodes[0]['key'], 'nodes': nodes})
-    gun = build_gunners()
-    for nd in gun['nodes']:
-        assert nd['name'] not in seen, nd['name']
-        seen.add(nd['name'])
-    trees.append(gun)
+    if gunners:
+        gun = build_gunners()
+        for nd in gun['nodes']:
+            assert nd['name'] not in seen, nd['name']
+            seen.add(nd['name'])
+        trees.append(gun)
     return trees
 
 
-spec = {
-    'about': '불사조 군단 12트리(일반 6·특수 3·영웅 3, 84병종) + 성전 불사조 총사대(12병종, Pool 84~95). tools/pctf/trees/build_phoenix12.py가 설계서에서 생성한다(직접 고치지 말고 생성기를 고칠 것). 키 설명은 README.md',
-    'file': {'slot': 4, 'name': '불사조 군단 12트리'},
-    'recruit_cost': 0,
-    'active_tree': 1,
-    'tier_order': ['기초', '중하위', '중급', '상급', '최상급', '특수', '전설'],
-    'tier_rules': {
-        '기초': {},
-        '중하위': {'phoenix_armor': True, 'armor_imod': '기본'},
-        '중급': {'phoenix_armor': True, 'armor_imod': '두꺼운'},
-        '상급': {'phoenix_armor': True, 'armor_imod': '강화된', 'effect_weapons': 4, 'effect_weapons_ranged': 3},
-        '최상급': {'phoenix_armor': True, 'armor_imod': '위엄 있는', 'effect_weapons': 4, 'effect_weapons_ranged': 3},
-        '특수': {'phoenix_armor': True, 'armor_imod': '최고', 'effect_weapons': 4, 'effect_weapons_ranged': 3, 'all_best': True},
-        '전설': {'phoenix_armor': True, 'armor_imod': '최고', 'effect_weapons': 4, 'effect_weapons_ranged': 3, 'all_best': True},
-    },
-    'trees': build(),
+TIER_RULES = {
+    '기초': {},
+    '중하위': {'phoenix_armor': True, 'armor_imod': '기본'},
+    '중급': {'phoenix_armor': True, 'armor_imod': '두꺼운'},
+    '상급': {'phoenix_armor': True, 'armor_imod': '강화된', 'effect_weapons': 4, 'effect_weapons_ranged': 3},
+    '최상급': {'phoenix_armor': True, 'armor_imod': '위엄 있는', 'effect_weapons': 4, 'effect_weapons_ranged': 3},
+    '특수': {'phoenix_armor': True, 'armor_imod': '최고', 'effect_weapons': 4, 'effect_weapons_ranged': 3, 'all_best': True},
+    '전설': {'phoenix_armor': True, 'armor_imod': '최고', 'effect_weapons': 4, 'effect_weapons_ranged': 3, 'all_best': True},
 }
-out = os.path.join(HERE, 'phoenix12.json')
-with open(out, 'w', encoding='utf-8') as fh:
-    json.dump(spec, fh, ensure_ascii=False, indent=1)
-    fh.write('\n')
-print('작성:', out, '트리', len(spec['trees']), '병종', sum(len(t['nodes']) for t in spec['trees']))
-for t in spec['trees']:
-    print(f"  {t['name']}: 모집 {t['recruit_cost']}")
+
+
+def make_spec(trees, slot, name, rules, about):
+    return {'about': about, 'file': {'slot': slot, 'name': name}, 'recruit_cost': 0, 'active_tree': 1,
+            'tier_order': ['기초', '중하위', '중급', '상급', '최상급', '특수', '전설'], 'tier_rules': rules, 'trees': trees}
+
+
+def main():
+    spec = make_spec(build(gunners=True), 4, '불사조 군단 12트리', TIER_RULES,
+                     '불사조 군단 12트리(일반 6·특수 3·영웅 3, 84병종) + 성전 불사조 총사대(12병종, Pool 84~95). tools/pctf/trees/build_phoenix12.py가 설계서에서 생성한다(직접 고치지 말고 생성기를 고칠 것). 키 설명은 README.md')
+    out = os.path.join(HERE, 'phoenix12.json')
+    with open(out, 'w', encoding='utf-8') as fh:
+        json.dump(spec, fh, ensure_ascii=False, indent=1)
+        fh.write('\n')
+    print('작성:', out, '트리', len(spec['trees']), '병종', sum(len(t['nodes']) for t in spec['trees']))
+    for t in spec['trees']:
+        print(f"  {t['name']}: 모집 {t['recruit_cost']}")
+
+
+if __name__ == '__main__':
+    main()

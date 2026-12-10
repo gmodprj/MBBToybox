@@ -53,7 +53,8 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 검증 센터 | 모든 트리의 노드 수·시작 병종·끊긴 연결·순환을 검사하고 편집 화면으로 보낸다 |
 | 프리셋 | 트리를 세이브 안 슬롯에 저장·불러오기·삭제 |
 | 설정 | 사용 켜기/끄기, 기본 모집 비용, 트리 수 한도, 공용 파일(여러 개, 이름 붙여 저장·불러오기, 세이브별 자동 동기화 대상 선택), 전체 초기화 |
-| 공용 파일 | 트리·병종·설정을 세이브 밖 JSON에 두어 모든 세이브가 함께 쓴다. 게임 밖 명세 도구 `tools/pctf/tree_cfg.py`가 JSON 명세를 검사해 공용 파일로 만든다 |
+| 공용 파일 | 트리·병종·설정을 세이브 밖 JSON에 두어 모든 세이브가 함께 쓴다(자리 30개, 2026-12-10부터). 게임 밖 명세 도구 `tools/pctf/tree_cfg.py`가 JSON 명세를 검사해 공용 파일로 만든다 |
+| 미리 만든 군단 | `불사조 군단 12트리`(자리 4)와 그것을 틀로 한 기사단 군단 18개(자리 10~27, 13트리 96병종, 그 기사단·문화권 장비). 설정 → 공용 파일에서 골라 불러온다. 만드는 법은 `docs/pctf-order-legions-plan.md` |
 | 도움말 | 화면 안 도움말 한 쪽 |
 
 화면 13개: `pctf_main`, `pctf_trees`, `pctf_editor`, `pctf_workshop`, `pctf_equip`, `pctf_stats`, `pctf_preview`, `pctf_upgrade`, `pctf_recruit`, `pctf_check`, `pctf_presets`, `pctf_settings`, `pctf_help`.
@@ -164,7 +165,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 ### 9-4. 치트 (싱글 플레이 전용, 세이브별)
 
-즉시 건설, 모든 기사단 모집, 비용 무료, 한도와 조건 해제, 프리셋 제한 없음, 계급 제한 해제, 비용·유지비 면제, 지휘관 상태 고정, 기사단 자금·군사 예산 +100만, 기사단 관계와 기사단장 퀘스트 조정(19개 기사단 관계·계급·소속, 퀘스트 단계), 개인 기사단 능력치 무료 수정과 장비 고르기(원본 장비 화면, 요새에서, 즉시·무료).
+즉시 건설, 모든 기사단 모집, 비용 무료, 한도와 조건 해제, 프리셋 제한 없음, 계급 제한 해제, 비용·유지비 면제, 지휘관 상태 고정, 기사단 자금·군사 예산 +100만, 기사단 관계와 기사단장 퀘스트 조정(19개 기사단 관계·계급·소속, 퀘스트 단계), 개인 기사단 능력치 무료 수정과 장비 고르기(원본 장비 화면, 어디서든, 즉시·무료).
 
 화면 23개: `oso_hq`, `oso_recruit`, `oso_promote`, `oso_garrison`, `oso_training`, `oso_orders`, `oso_facility`, `oso_finance`, `oso_report`, `oso_eximp`, `oso_storage`, `oso_stock`, `oso_patrol`, `oso_orderpatrol`, `oso_pick`, `oso_presets`, `oso_preset_edit`, `oso_settings`, `oso_config`, `oso_sets`, `oso_cheat`, `oso_gmq`, `oso_ckstat`.
 

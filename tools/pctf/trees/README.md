@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | `pctf_tree.json` | `build_phoenix.py` | 3 `불사조 군단` | 35병종(수련병 → 견습 3종 → 6계열 T3~T7, 영웅 1) |
 | `phoenix12.json` | `build_phoenix12.py` | 4 `불사조 군단 12트리` | 12개 독립 트리 84병종(일반 6·특수 3·영웅 3) + `성전 불사조 총사대` 12병종(Pool 84~95, 2026-12-08). 장비에 맞춘 스킬·숙련 규칙은 `docs/pctf-phoenix12-tree-plan.md` |
+| `orders/<기사단>.json` 18개 | `build_orders.py` | 10~27 `<기사단> 군단` | 불사조 군단 12트리 + 총사대(13트리 96병종)를 틀로 머리·몸통·말·방패·기병창을 그 기사단(문화권) 장비로, 이름을 기사단에 맞게(2026-12-10). `docs/pctf-order-legions-plan.md` |
 
 명세는 생성기가 설계서 수치로 만든다. 고칠 때는 생성기를 고쳐 다시 실행한다. `tools/pctf/tree_cfg.py`가 이것을 PCTF 공용 파일(`pctfshared<자리>.json`, 게임 안 설정 → 파일 목록)로 바꾸고, 넣기 전에 게임과 같은 검증 규칙과 아래 장비 정책을 검사한다.
 
@@ -16,6 +17,7 @@ py -I -X utf8 tools/pctf/tree_cfg.py catalog --out build/pctf_tree/catalog.md   
 py -I -X utf8 tools/pctf/tree_cfg.py compile tools/pctf/trees/pctf_tree.json      # build/pctf_tree/pctfshared<자리>.json + 검사
 py -I -X utf8 tools/pctf/tree_cfg.py dump build/pctf_tree/pctfshared3.json        # 트리 표로 확인
 py -I -X utf8 tools/pctf/tree_cfg.py install tools/pctf/trees/pctf_tree.json      # WSE 폴더에 쓰기(막히면 build/pctf_tree/install에 준비)
+py -I -X utf8 tools/pctf/tree_cfg.py install tools/pctf/trees/orders/*.json      # 명세 여러 개를 한 번에(목록 파일에 함께 넣음)
 py -I -X utf8 tools/pctf/tree_cfg.py extract <공용 파일> <명세.json>              # 게임에서 만든 파일 → 명세
 py -I -X utf8 tools/pctf/test_tree_cfg.py
 py -I -X utf8 tools/pctf/tree_audit.py tools/pctf/trees/phoenix12.json --intent C10   # 장비 대비 스킬·숙련·요구치 점검(읽기 전용)
@@ -23,7 +25,7 @@ py -I -X utf8 tools/pctf/tree_audit.py tools/pctf/trees/phoenix12.json --intent 
 
 `compile`·`install`은 장비 요구치(힘·승마·강궁·방패·강투)와 말 위 사용 불가 무기를 경고로 알린다(게임은 그대로 받으므로 실패로 세지 않음). 분류 코드는 `tree_audit.py` 머리말.
 
-WSE 폴더(문서 폴더)는 Windows 랜섬웨어 방지가 Python·PowerShell 쓰기를 막는다(2026-11-27). 그때 `install`은 `build/pctf_tree/install`에 공용 파일과 목록 파일(기존 목록 + 이 자리)을 준비하고, 사용자가 탐색기로 두 파일을 WSE 폴더에 복사한다.
+WSE 폴더(문서 폴더)는 Windows 랜섬웨어 방지가 Python·PowerShell 쓰기를 막는다(2026-11-27). 그때 `install`은 `build/pctf_tree/install`에 공용 파일과 목록 파일(기존 목록 + 이 자리들)을 준비하고, 사용자가 탐색기로 그 파일들을 WSE 폴더에 복사한다.
 
 게임 안 적용: 캠프 → 행동 → 병종 공방 → PCTF 열기 → 설정 → 파일 목록에서 이 이름 → `선택 파일 불러오기`(이 세이브만) 또는 `자동 동기화 켜기`. 불러오면 Pool 270개 전체의 트리·프로필이 파일 내용으로 바뀐다(다른 트리는 지워짐). 파티 병력은 그대로.
 
@@ -31,7 +33,7 @@ WSE 폴더(문서 폴더)는 Windows 랜섬웨어 방지가 Python·PowerShell �
 
 | 키 | 뜻 |
 | --- | --- |
-| `file.slot`, `file.name` | 공용 파일 자리(1~9, 0은 기본 공용 파일이라 설치 안 함), 목록 표시 이름 |
+| `file.slot`, `file.name` | 공용 파일 자리(1~29, 0은 기본 공용 파일이라 설치 안 함. 2026-12-10에 1~9에서 늘림), 목록 표시 이름 |
 | `recruit_cost` | 기본 모집 비용(0 = 50디나르, -1 = 무료) |
 | `active_tree` | 활성 트리(1부터, 또는 트리 이름) |
 | `tier_order` | 쓸 수 있는 티어 이름 |
@@ -63,6 +65,7 @@ WSE 폴더(문서 폴더)는 Windows 랜섬웨어 방지가 Python·PowerShell �
 | 키 | 검사 |
 | --- | --- |
 | `phoenix_armor` | 머리·몸통이 이름에 '불사조'가 든 장비 |
+| `order_armor` | 머리·몸통이 명세 최상위 `order_armor_items`(기사단·문화권 장비 아이디 목록) 안에 있다(기사단 군단, 2026-12-10) |
 | `armor_imod` | 머리·몸통의 접두사가 이 값(`티어` 표기의 기준이기도 함) |
 | `effect_weapons` | 무기 칸 4개 중 효과(스킬) 장비 최소 개수. 효과 장비 = 아이템 설명에 `[효과]` 줄이 있는 것 |
 | `effect_weapons_ranged` | 활·석궁·총을 든 병종의 최소 개수(효과 탄약이 없어 탄약 칸을 하나 뺀다) |

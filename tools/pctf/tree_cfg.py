@@ -9,7 +9,7 @@
   compile <명세.json> [<출력.json>] 명세 → 공용 파일(기본 출력 build/pctf_tree/pctfshared<자리>.json) + 검사
   check <공용 파일.json> [<명세.json>] 공용 파일 검사(명세를 주면 장비 정책도)
   dump <공용 파일.json>            공용 파일을 트리·병종 표로 풀어 쓴다
-  install <명세.json>              compile 후 WSE 폴더에 pctfshared<자리>.json과 목록(pctfindex.json) 이름을 쓴다
+  install <명세.json> [...]        compile 후 WSE 폴더에 pctfshared<자리>.json과 목록(pctfindex.json) 이름을 쓴다(명세 여러 개면 한꺼번에)
 """
 import json
 import os
@@ -416,6 +416,7 @@ def check_requirements(spec, m):
 def check_policy(spec, d, m, plan):
     """tier_rules 키(티어 이름별):
     phoenix_armor  true면 머리·몸통이 '불사조' 장비여야 한다
+    order_armor  true면 머리·몸통이 명세의 order_armor_items(기사단·문화권 장비 아이디 목록) 안에 있어야 한다(기사단 군단, build_orders.py)
     armor_imod / imod  강화 단계(접두사 이름, '최고' 가능). 머리·몸통(armor_imod) 또는 모든 장비(imod)의 기대값
     effect_weapons  무기 칸 중 효과(스킬) 장비여야 하는 최소 개수(4면 네 칸 모두)
     effect_weapons_ranged  탄약이 필요한 무기를 든 병종의 최소 개수(효과 탄약이 없어 탄약 칸을 뺀다)
@@ -440,6 +441,11 @@ def check_policy(spec, d, m, plan):
             for s in (4, 5):
                 if s not in items or not m.is_phoenix(items[s][0]):
                     out.append(f'{tag}: {"머리" if s == 4 else "몸통"}이 불사조 장비가 아님')
+        if r.get('order_armor'):
+            allowed = set(spec.get('order_armor_items', []))
+            for s in (4, 5):
+                if s not in items or m.items[items[s][0]] not in allowed:
+                    out.append(f'{tag}: {"머리" if s == 4 else "몸통"}이 기사단·문화권 장비가 아님')
         lad = r.get('armor_imod')
         if lad:
             for s in (4, 5):
@@ -576,39 +582,49 @@ def main(argv):
             print(text)
         return
     if cmd in ('compile', 'install'):
-        spec = json.load(open(args[0], encoding='utf-8'))
-        d, plan = compile_spec(spec, m)
-        slot = int(spec['file']['slot'])
-        fname = 'pctfshared.json' if slot == 0 else f'pctfshared{slot}.json'
-        out = args[1] if len(args) > 1 and cmd == 'compile' else os.path.join(OUT_DIR, fname)
-        write_shared(d, out)
-        warns = []
-        errs = check_shared(load_shared(out), m, warns) + warns     # 만든 파일은 경고도 허용하지 않는다
-        pol = check_policy(spec, load_shared(out), m, plan)
-        print(f'작성: {out} (키 {len(d)}개, 병종 {len(plan)}개)')
-        print('검사(게임 규칙):', '통과' if not errs else '\n  ' + '\n  '.join(errs))
-        print('검사(장비 정책):', '통과' if not pol else '\n  ' + '\n  '.join(pol))
-        req = check_requirements(spec, m)
-        if req:
-            print('경고(장비 요구치, 게임은 그대로 받음):\n  ' + '\n  '.join(req))
-        if errs or pol:
-            raise SystemExit(1)
+        # compile <명세> [출력], install <명세> [명세 ...](여러 개면 목록 파일에 한꺼번에 넣는다, 2026-12-10 기사단 군단 18개)
+        specs = args[:1] if cmd == 'compile' else args
+        built = []
+        for sp in specs:
+            spec = json.load(open(sp, encoding='utf-8'))
+            d, plan = compile_spec(spec, m)
+            slot = int(spec['file']['slot'])
+            if cmd == 'install' and not 1 <= slot < C.X_FILES:
+                raise SystemExit(f'{sp}: 설치 자리는 1~{C.X_FILES - 1}(자리 0은 기본 공용 파일)')
+            if slot in [b[0] for b in built]:
+                raise SystemExit(f'{sp}: 자리 {slot}이 겹친다')
+            fname = 'pctfshared.json' if slot == 0 else f'pctfshared{slot}.json'
+            out = args[1] if len(args) > 1 and cmd == 'compile' else os.path.join(OUT_DIR, fname)
+            write_shared(d, out)
+            warns = []
+            errs = check_shared(load_shared(out), m, warns) + warns     # 만든 파일은 경고도 허용하지 않는다
+            pol = check_policy(spec, load_shared(out), m, plan)
+            print(f'작성: {out} (키 {len(d)}개, 병종 {len(plan)}개)')
+            print('검사(게임 규칙):', '통과' if not errs else '\n  ' + '\n  '.join(errs))
+            print('검사(장비 정책):', '통과' if not pol else '\n  ' + '\n  '.join(pol))
+            req = check_requirements(spec, m)
+            if req:
+                print('경고(장비 요구치, 게임은 그대로 받음):\n  ' + '\n  '.join(req))
+            if errs or pol:
+                raise SystemExit(1)
+            built.append((slot, fname, d, spec['file']['name']))
         if cmd == 'install':
-            if not 1 <= slot < C.X_FILES:
-                raise SystemExit('설치 자리는 1~9(자리 0은 기본 공용 파일)')
             ix_path = os.path.join(WSE_DIR, 'pctfindex.json')
             ix = json.load(open(ix_path, encoding='utf-8')) if os.path.exists(ix_path) else {}
-            ix[f'f{slot}'] = spec['file']['name']
+            for slot, fname, d, name in built:
+                ix[f'f{slot}'] = name
             stage = os.path.join(OUT_DIR, 'install')
-            write_shared(d, os.path.join(stage, fname))
-            write_shared(ix, os.path.join(stage, 'pctfindex.json'))     # 기존 목록 + 이 자리
+            for slot, fname, d, name in built:
+                write_shared(d, os.path.join(stage, fname))
+            write_shared(ix, os.path.join(stage, 'pctfindex.json'))     # 기존 목록 + 이 자리들
             try:
-                write_shared(d, os.path.join(WSE_DIR, fname))
+                for slot, fname, d, name in built:
+                    write_shared(d, os.path.join(WSE_DIR, fname))
                 write_shared(ix, ix_path)
-                print('설치:', WSE_DIR, '/ 목록 이름:', spec['file']['name'])
-            except OSError as e:     # 문서 폴더 쓰기가 막힌 환경(2026-11-27 실측): 준비한 두 파일을 사용자가 복사
+                print('설치:', WSE_DIR, '/ 목록 이름:', ', '.join(b[3] for b in built))
+            except OSError as e:     # 문서 폴더 쓰기가 막힌 환경(2026-11-27 실측): 준비한 파일을 사용자가 복사
                 print('WSE 폴더 쓰기 실패:', e)
-                print('준비한 파일:', stage, '(이 폴더의 두 파일을 WSE 폴더에 복사)')
+                print('준비한 파일:', stage, f'(공용 파일 {len(built)}개와 pctfindex.json을 WSE 폴더에 복사)')
         return
     if cmd == 'check':
         d = load_shared(args[0])

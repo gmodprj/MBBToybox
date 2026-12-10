@@ -5,7 +5,7 @@ B 단계별 추가 수치: 수치 설정의 '개인 기사단 강화' 4쪽. 기�
   소급 반영: 목표 = 단계 x 설정, 지금까지 더한 양(병종 슬롯 APPLIED~)과의 차이만 더하거나 뺀다(실제로 바뀐 양을 적는다. 기술 15 상한 등).
   반영 시점: 게임 시작·세이브 불러오기, 설정을 바꿀 때(oso_cfg_save), 전투력 강화 뒤(oso_imp_do), 매일(원본 작전실 대화로 강화했을 때).
 A 직접 수정: 기사단 관리 → 개인 기사단 → '능력치 수정' 화면. 올린 만큼 기사단 자금(비용 무료 치트면 무료), 내린 값은 돌려받지 않는다.
-치트: 치트 화면 → '개인 기사단' = 같은 화면을 비용 없이 바로 적용, 장비 고르기(원본 장비 화면, 돌아오면 바로 바꿈. 요새에 있을 때만).
+치트: 치트 화면 → '개인 기사단' = 같은 화면을 비용 없이 바로 적용, 장비 고르기(원본 장비 화면, 돌아오면 바로 바꿈. 어디서든. 2026-12-10까지는 요새에서만).
 바꾼 능력치·장비는 늘 _save 병종에도 쓴다(원본 detect_load_restore_custom_troops가 불러올 때 _save를 병종으로 되돌려 쓴다)."""
 import os
 import sys
@@ -22,6 +22,8 @@ MODE, READY = 121, 123         # 0 기사단 화면에서(비용), 1 치트에�
 APPLIED = 940                  # 기사·하사관 병종 슬롯 940~959: B로 더한 양(port_features.SLOT_RESERVED)
 IMP_SLOT = 162                 # 원본 강화 단계(개인 기사단은 trp_player_knight)
 RET_CKSTAT = 5                 # 요새 메뉴가 다시 열 화면(oso_patch RET_SLOT 값, 치트 장비 고르기에서 돌아올 때)
+RET_CKSTAT_CAMP = 6            # 같은 것을 야영 메뉴가 다시 연다(요새 밖에서 고른 때, 2026-12-10)
+CAMP_MENU = 'menu_camp'
 CF_APPLY = 30
 LOG_KIND = 52
 TROOPS = (('k', '기사', 'trp_player_knight', 'trp_player_knight_save'), ('s', '하사관', 'trp_player_sergeant', 'trp_player_sergeant_save'))
@@ -92,7 +94,7 @@ TEXTS_CK = [
     ('cks_note2', '단계별 추가 수치는 수치 설정의 개인 기사단 강화 쪽에서 정합니다.'),
     ('cks_revert', '되돌리기'), ('cks_apply', '적용'), ('cks_back', '뒤로'), ('cks_eq', '장비 고르기'),
     ('cks_eq_note', '장비 화면에서 바꾼 장비는 돌아오면 바로 바뀝니다(치트).'),
-    ('cks_eq_where', '장비는 기사단 요새에 있을 때만 고를 수 있습니다.'),
+    ('cks_eq_busy', '진행 중이던 {s1} 장비 교체를 바로 끝냈습니다.'),      # 2026-12-10: 옛 'cks_eq_where'(요새에서만) 자리. 빠른 문자열 번호 유지
     ('cks_eq_done', '{s1} 장비를 바꿨습니다.'),
     ('cks_eq_same', '{s1} 장비가 그대로입니다.'),
     ('cks_cf', '{s1} 능력치 {reg1}곳을 바꿉니다.^비용 {reg2} 디나르 (기사단 자금 {reg3} -> {reg4})'),
@@ -190,14 +192,19 @@ def scripts(sk):
                          'end_try', 'end_try']
     # 화면 열기 <0 기사단 화면, 1 치트>
     B['oso_cks_open'] = ['store_script_param_1 :l0', f'troop_set_slot {CK} {MODE} :l0', f'troop_set_slot {CK} {READY} 0', 'assign oso_confirm 0', f'start_presentation {PRSNT}']
-    # 치트 장비 고르기: 교체 중이면 안내, 요새 밖이면 안내, 아니면 원본 장비 화면(oso_ck_open과 같은 준비, 표시 2). 돌아오면 oso_ck_back의 치트 분기
-    B['oso_cks_equip'] = [*sel_troop(':l0'), 'assign :l1 g_pop_upgrade_knight_days', 'try_begin', 'eq oso_ck_troop 1', 'assign :l1 g_pop_upgrade_squire_days', 'end_try',
-                          f'store_distance_to_party_from_party :l2 p_main_party {SH}',
-                          'try_begin', 'gt :l1 0', 'display_message qstr_oso_od_ck_why_busy 16732240',
-                          ELSE, 'gt :l2 1', 'display_message qstr_oso_cks_eq_where 16732240',
-                          ELSE, 'assign g_pop_upgrade_troop :l0', 'call_script oso_ck_setcat oso_ck_cat', 'assign menu_control 0', 'assign oso_ck_eq 2',
+    # 치트 장비 고르기: 어디서든 연다(2026-12-10 사용자 수정: 치트는 요새 밖에서도). 원본 장비 화면(oso_ck_open과 같은 준비, 표시 2). 돌아오면 oso_ck_back의 치트 분기
+    #   돈 내고 걸어 둔 장비 교체가 진행 중이면 매일 트리거(원본 18번)와 같은 처리로 바로 끝낸 뒤 연다. 그대로 두면 완료일에 고른 칸을 덮는다
+    finish = lambda tr, sv, who: ['call_script copy_complete_troop ' + tr + ' ' + sv + ' 0',      # noqa: E731
+                                  f'troop_set_inventory_slot {sv} g_pop_upgrade_{who}_slot g_pop_upgrade_{who}_item',
+                                  f'call_script copy_complete_troop {sv} {tr} 1', f'assign g_pop_upgrade_{who}_days 0']
+    B['oso_cks_equip'] = [*sel_troop(':l0'),
+                          'try_begin', 'eq oso_ck_troop 1', 'gt g_pop_upgrade_squire_days 0', *finish('trp_player_sergeant', 'trp_player_sergeant_save', 'squire'),
+                          'str_store_troop_name_plural 1 :l0', 'display_message qstr_oso_cks_eq_busy 4474111',
+                          ELSE, '!eq oso_ck_troop 1', 'gt g_pop_upgrade_knight_days 0', *finish('trp_player_knight', 'trp_player_knight_save', 'knight'),
+                          'str_store_troop_name_plural 1 :l0', 'display_message qstr_oso_cks_eq_busy 4474111', 'end_try',
+                          'assign g_pop_upgrade_troop :l0', 'call_script oso_ck_setcat oso_ck_cat', 'assign menu_control 0', 'assign oso_ck_eq 2',
                           'store_troop_gold :l3 trp_player', 'store_troop_gold :l4 trp_wardrobe', 'val_sub :l3 :l4', 'troop_add_gold trp_wardrobe :l3',
-                          'set_player_troop trp_wardrobe', 'jump_to_menu menu_upgrade_screen', 'presentation_set_duration 0', 'end_try']
+                          'set_player_troop trp_wardrobe', 'jump_to_menu menu_upgrade_screen', 'presentation_set_duration 0']
     return B
 
 
@@ -212,7 +219,10 @@ def cheat_back():
             *[x for t in ('g_pop_upgrade_troop', ':l0') for x in (f'troop_set_inventory_slot {t} :l1 :l2', 'try_begin', 'ge :l2 0', f'troop_set_inventory_slot_modifier {t} :l1 :l3', 'end_try')], 'end_try',
             'str_store_troop_name_plural 1 g_pop_upgrade_troop',
             'try_begin', 'gt :l4 0', 'display_message qstr_oso_cks_eq_done 4474111', ELSE, 'display_message qstr_oso_cks_eq_same 4474111', 'end_try',
-            f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT}', f'jump_to_menu {MENU}']
+            # 요새에 있으면 요새 메뉴가, 밖이면 야영 메뉴가 이 화면을 다시 연다(oso_patch camp_menu_hook)
+            f'store_distance_to_party_from_party :l7 p_main_party {SH}',
+            'try_begin', '!gt :l7 1', f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT}', f'jump_to_menu {MENU}',
+            ELSE, f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT_CAMP}', f'jump_to_menu {CAMP_MENU}', 'end_try']
 
 
 def hooks(B):
