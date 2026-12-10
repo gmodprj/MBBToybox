@@ -64,7 +64,8 @@ def build(src, out, cfg, layout=None):
     late = [k for k, *_ in P if k.startswith(('command_', 'op_')) and k not in late14 + late15 + late16 + late17 + late24 + late23]
     late13 = ['training_fee']              # P13
     late25 = [k for k, *_ in P if k.startswith(CKS.LATE_KEYS)]                # OSO_24
-    allv = (VARS + [f'oso_c_{k}' for k, *_ in P if k not in late + late13 + late14 + late15 + late16 + late17 + late24 + late19 + late23 + late25] + ['oso_lv_command'] + [f'oso_c_{k}' for k in late]
+    late26 = ['ei_repeat']                                                     # A151 가져오기 횟수
+    allv = (VARS + [f'oso_c_{k}' for k, *_ in P if k not in late + late13 + late14 + late15 + late16 + late17 + late24 + late19 + late23 + late25 + late26] + ['oso_lv_command'] + [f'oso_c_{k}' for k in late]
             + ['oso_train_minlv'] + [f'oso_c_{k}' for k in late13 + late14]
             + ['oso_ar_on', 'oso_ar_target', 'oso_ar_day', 'oso_ar_min'] + [f'oso_c_{k}' for k in late15]
             + ['oso_tr_npc'] + [f'oso_c_{k}' for k in late16]
@@ -74,7 +75,8 @@ def build(src, out, cfg, layout=None):
             + OD.VARS_OD + [f'oso_c_{k}' for k in late19]      # OSO_19
             + CH.VARS_CH      # OSO_20 치트(세이브별, 0 = 꺼짐). OSO_23 oso_ch_preset은 이 목록 끝
             + [f'oso_c_{k}' for k in late23] + ['oso_ch_preset']      # OSO_23 (oso_ch_preset = 치트 프리셋 제한 없음)
-            + [f'oso_c_{k}' for k in late25])      # OSO_24 개인 기사단 강화 설정
+            + [f'oso_c_{k}' for k in late25]      # OSO_24 개인 기사단 강화 설정
+            + [f'oso_c_{k}' for k in late26])      # A151 가져오기 횟수
     if NEW_SCRIPTS[-len(CKS.SCRIPTS):] != CKS.SCRIPTS or NEW_PRSNT[-1] != CKS.PRSNT:
         raise PortError('oso_const의 새 스크립트·화면 목록 끝이 oso_ckstat와 다르다')
     sk = [x.split()[0] for x in read_lines(os.path.join(src, 'skills.txt')) if x.startswith('skl_')]
@@ -439,6 +441,8 @@ def build(src, out, cfg, layout=None):
                f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(144, 566), *keep(30),
                'store_sub :l0 1 oso_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
                *text('set_on', 180, 562),
+               f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(524, 566), *keep(35),
+               'overlay_set_val reg20 oso_c_ei_repeat', *text('set_ei_rep', 560, 562),      # A151 가져오기 횟수 제한 없음
                *text('set_note', 100, 520), *size(900), *color(MUTED),
                *text('set_note2', 100, 484), *size(900), *color(MUTED),      # P20(A94)
                *gbutton('set_cfg', 500, 392, 32, 220, 42),      # 설정 버튼 4개 62 간격: 392·330(군사 지휘, 17단계)·268·206
@@ -451,8 +455,9 @@ def build(src, out, cfg, layout=None):
     st_run = ['try_begin', 'key_clicked 1', back, 'end_try']
     st_ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
              f'troop_get_slot :l2 {STORE} {UI_SLOT + 30}', f'troop_get_slot :l3 {STORE} {UI_SLOT + 31}',
-             f'troop_get_slot :l4 {STORE} {UI_SLOT + 32}',
+             f'troop_get_slot :l4 {STORE} {UI_SLOT + 32}', f'troop_get_slot :l6 {STORE} {UI_SLOT + 35}',
              'try_begin', 'eq :l0 :l2', 'store_sub oso_off 1 :l1', 'val_clamp oso_off 0 2',
+             ELSE, 'eq :l0 :l6', 'assign oso_c_ei_repeat :l1', 'val_clamp oso_c_ei_repeat 0 2', 'call_script oso_cfg_save',
              ELSE, 'eq :l0 :l3', back, ELSE, 'eq :l0 :l4', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} 0', 'assign oso_confirm 0', f'start_presentation {CONFIG}', 'end_try', *ch_ev, *se_ev]
     PL = read_lines(os.path.join(out, 'presentations.txt')); pb, pt = split_tail(PL)
     if int(pb[1].strip()) != len(N['prsnt']):

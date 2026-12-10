@@ -72,6 +72,10 @@ TEXTS_EI = KEYS + [
     ('ei_m_fail', '가져오지 못했습니다. 미리보기의 사유를 보십시오.'),
     ('rp_45', '{reg1}일: 요새 기록을 파일 {reg2}에 내보냄'),
     ('rp_46', '{reg1}일: 파일 {reg2}에서 요새 기록을 가져옴, 자금 {reg3} 디나르'),
+    ('ei_rep', '가져오기 횟수 제한 없음(매번 더함)'),      # A151
+    ('ei_conf_in3', '가져오기 횟수 제한 없음 설정이라 다시 가져올 수 있습니다.'),
+    ('ei_pv_noroom', '창고: 빈 칸이 없어 물품 {reg2}개를 못 넣습니다(창고 갈래는 다시 가져올 수 있음).'),      # 창고 결함(A151)
+    ('set_ei_rep', '가져오기 횟수 제한 없음'),
 ]
 
 
@@ -240,7 +244,7 @@ def ei_scripts(n_itm, n_trp, fac_max, pc):
           ELSE, 'dict_get_int :l10 :l3 qstr_oso_xk_nitm 0', f'gt :l10 {n_itm}', 'assign :l4 4',
           ELSE, 'dict_get_int :l10 :l3 qstr_oso_xk_ntrp 0', f'gt :l10 {n_trp}', 'assign :l4 4', 'end_try', 'end_try',
           'try_begin', 'eq :l4 0', 'dict_get_int :l12 :l3 qstr_oso_xk_mask 0', 'dict_get_int :l6 :l3 qstr_oso_xk_knight 0', *rset('has', ':l12'), *rset('knight', ':l6'),
-          *[x for k in range(4) for x in (*bit(':l13', ':l1', k), *bit(':l14', ':l12', k), *bit(':l15', 'oso_ei_done', k),
+          *[x for k in range(4) for x in (*bit(':l13', ':l1', k), *bit(':l14', ':l12', k), *bit(':l15', 'oso_ei_done', k), 'try_begin', 'eq oso_c_ei_repeat 1', 'assign :l15 0', 'end_try',
                                           'try_begin', 'eq :l13 1', 'eq :l14 1', 'eq :l15 0', f'val_add :l5 {1 << k}', 'end_try')],
           'try_begin', 'eq :l5 0', 'assign :l4 5', 'end_try', 'end_try',
           *rset('allow', ':l5'),
@@ -303,7 +307,9 @@ def ei_scripts(n_itm, n_trp, fac_max, pc):
            'call_script oso_ei_ext 2 :l53', 'assign :l51 reg0', 'store_sub :l54 :l53 :l51', 'store_add :l50 :l52 :l54', 'end_try',
            *rget(':l55', 'rgold'), 'store_add :l56 :l50 :l55', f'store_sub :l57 {FUNDS_CAP} oso_funds', 'val_max :l57 0', 'assign :l58 :l56', 'val_min :l58 :l57',
            'store_sub :l59 :l56 :l58', *rset('fover', ':l59'), 'assign :l60 :l50', 'val_min :l60 :l58', *rset('funds', ':l60'), *rset('budget', ':l51'),
-           'try_begin', 'eq :l2 1', 'val_add oso_funds :l58', 'call_script oso_ei_ext 3 :l51', 'val_add oso_ei_done :l5',
+           'try_begin', 'eq :l2 1', 'val_add oso_funds :l58', 'call_script oso_ei_ext 3 :l51', 'assign :l62 :l5', *bit(':l13', ':l5', 1), *rget(':l63', 'items'),
+           'try_begin', 'eq :l13 1', 'eq :l63 0', 'val_sub :l62 2', 'end_try',
+           *[x for k in range(4) for x in (*bit(':l13', ':l62', k), *bit(':l64', 'oso_ei_done', k), 'try_begin', 'eq :l13 1', 'eq :l64 0', f'val_add oso_ei_done {1 << k}', 'end_try')],
            'store_add :l61 :l58 :l51', f'call_script oso_log {LOG_KINDS["ei_in"]} 0 :l0 :l61',
            ELSE, *[f'troop_get_slot oso_lv_{f} {S2} {EI_LV + i}' for i, f in enumerate(FACILITIES)], 'end_try',
            'end_try', 'dict_free :l3', *rset('err', ':l4'), 'assign reg0 :l4']
@@ -329,7 +335,7 @@ def ei_presentation(mesh, text, place):
           f'troop_get_slot :l31 {S2} {EI_MASK}', 'val_clamp :l31 0 16', f'troop_set_slot {S2} {EI_MASK} :l31',
           *[f'call_script oso_ei_head {n}' for n in range(1, EI_FILES + 1)],
           'call_script oso_ei_import :l30 :l31 0', 'assign :l32 reg0',
-          *text('ei_once', 560, 640), *color(MUTED),
+          'try_begin', 'eq oso_c_ei_repeat 1', *text('ei_rep', 560, 640), ELSE, *text('ei_once', 560, 640), 'end_try', *color(MUTED),
           'try_begin', 'eq oso_confirm 0',
           *rule(mesh, place, 50, 626, 900),
           *card(mesh, place, 40, 450, 920, 172), *list_well(mesh, place, 'l', 548, EI_FILES), *card(mesh, place, 50, 372, 900, 72), *card(mesh, place, 50, 118, 900, 246),
@@ -347,7 +353,7 @@ def ei_presentation(mesh, text, place):
     ld += [*text('ei_cats', 70, 400)]
     for k, (c, _) in enumerate(CATS_EI):
         ld += [f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(cx[k] + 40, 404), *keep2(10 + k),
-               *bit(':l37', ':l31', k), 'overlay_set_val reg20 :l37', *bit(':l38', 'oso_ei_done', k),
+               *bit(':l37', ':l31', k), 'overlay_set_val reg20 :l37', *bit(':l38', 'oso_ei_done', k), 'try_begin', 'eq oso_c_ei_repeat 1', 'assign :l38 0', 'end_try',
                *text(f'ei_c_{c}', cx[k] + 74, 400), 'try_begin', 'eq :l38 1', *color(MUTED), 'end_try']
     ld += [*tbutton('ei_all', 826, 400, 14, 92)]
     # 미리보기(가져오기 계획). 줄은 위에서부터 차례로(:l40 = 다음 줄 y, 간격 24로 10줄까지 카드 안에 수용)
@@ -355,16 +361,16 @@ def ei_presentation(mesh, text, place):
     rg = lambda reg, k: f'troop_get_slot {reg} {S2} {EI_R + R[k]}'  # noqa: E731
     ld += ['assign :l40 338', 'assign reg1 :l30',
            'try_begin', 'eq :l32 0', *nl('ei_pv_head'),
-           'try_begin', 'gt oso_ei_done 0', *text('ei_pv_done', 930, 338, TF_RIGHT), *size(860), *color(MUTED), 'end_try',
+           'try_begin', 'gt oso_ei_done 0', 'eq oso_c_ei_repeat 0', *text('ei_pv_done', 930, 338, TF_RIGHT), *size(860), *color(MUTED), 'end_try',
            rg(':l41', 'knight'), 'try_begin', 'gt :l41 0', '!eq :l41 :l22', 'store_faction_of_troop :l42 :l41', 'str_store_faction_name 1 :l42', *nl('ei_pv_order'), 'end_try',
            rg(':l43', 'allow'),
            *bit(':l44', ':l43', 0), 'try_begin', 'eq :l44 1', rg('reg1', 'bld'), *nl('ei_pv_bld'), rg(':l45', 'cancel'), *nl('ei_pv_cancel', ['eq :l45 1']), 'end_try',
-           *bit(':l44', ':l43', 1), 'try_begin', 'eq :l44 1', rg('reg1', 'items'), rg('reg2', 'iover'), *nl('ei_pv_items'), 'end_try',
+           *bit(':l44', ':l43', 1), 'try_begin', 'eq :l44 1', rg('reg1', 'items'), rg('reg2', 'iover'), 'try_begin', 'eq reg1 0', 'gt reg2 0', *nl('ei_pv_noroom'), ELSE, *nl('ei_pv_items'), 'end_try', 'end_try',
            *bit(':l44', ':l43', 2), 'try_begin', 'eq :l44 1', rg('reg1', 'same'), rg('reg2', 'mapped'), rg('reg3', 'gover'), *nl('ei_pv_gar'),
            rg('reg1', 'refund'), rg('reg2', 'rgold'), *nl('ei_pv_refund', ['gt reg1 0']), 'end_try',
            *bit(':l44', ':l43', 3), 'try_begin', 'eq :l44 1', rg('reg1', 'funds'), rg('reg2', 'budget'), *nl('ei_pv_fund'), 'end_try',
            rg('reg1', 'fover'), *nl('ei_pv_fover', ['gt reg1 0']), rg('reg1', 'bad'), *nl('ei_pv_bad', ['gt reg1 0']),
-           *[x for e in range(1, 6) for x in (ELSE, f'eq :l32 {e}', 'assign reg1 :l30', *nl(f'ei_e{e}'), *color(RED), *(nl('ei_pv_done', ['gt oso_ei_done 0']) if e == 5 else []))],
+           *[x for e in range(1, 6) for x in (ELSE, f'eq :l32 {e}', 'assign reg1 :l30', *nl(f'ei_e{e}'), *color(RED), *(nl('ei_pv_done', ['gt oso_ei_done 0', 'eq oso_c_ei_repeat 0']) if e == 5 else []))],
            'end_try',
            # 상태 줄(DSN-06: 파일 머리줄 가운데, 알림 구역 위)과 아래 버튼
            f'troop_get_slot :l46 {S2} {EI_MSG}', 'assign reg1 :l30',
@@ -375,7 +381,7 @@ def ei_presentation(mesh, text, place):
            *icon(mesh, place, 'load', 372, 27, 36), *gbutton('ei_in', 500, 24, 21, 190, 42), 'try_begin', '!eq :l32 0', *color(MUTED), 'end_try',
            *gbutton('to_hq', 740, 24, 22, 190, 42),
            ELSE, 'eq oso_confirm 1', *panel(['assign reg1 :l30', *ptext('ei_conf_out'), *ptext('ei_conf_out2', 500, 390), *color(RED)]),
-           ELSE, 'eq oso_confirm 2', *panel(['assign reg1 :l30', *ptext('ei_conf_in'), *ptext('ei_conf_in2', 500, 390), *color(RED)]),
+           ELSE, 'eq oso_confirm 2', *panel(['assign reg1 :l30', *ptext('ei_conf_in'), 'try_begin', 'eq oso_c_ei_repeat 1', *ptext('ei_conf_in3', 500, 390), ELSE, *ptext('ei_conf_in2', 500, 390), *color(RED), 'end_try']),
            'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
     msg = lambda m: [f'troop_set_slot {S2} {EI_MSG} {m}']  # noqa: E731

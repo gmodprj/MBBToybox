@@ -89,7 +89,7 @@ def param_tests(P):
         rows[p[5]] = rows.get(p[5], 0) + 1
     check(all(rows[p] <= O.CFG_ROWS for p in rows if p >= 0) and [rows[pg + k] for k in range(4)] == [11, 9, 11, 9], f'쪽별 줄 {[rows.get(pg + k) for k in range(4)]}, 지부 쪽 {rows[O.FACILITIES.index("cko") + 1]}')
     lay = O.load_json(O.DEF_LAYOUT)['vars']
-    check(lay[-len(ck):] == [f'oso_c_{p[0]}' for p in ck] and lay[:226] == lay[:226] and len(lay) == 226 + len(ck), f'변수 배치 끝 {lay[-3:]} ({len(lay)}개)')
+    check(lay[226:226 + len(ck)] == [f'oso_c_{p[0]}' for p in ck] and len(lay) >= 226 + len(ck), f'변수 배치 226~ {lay[226:229]} ({len(lay)}개)')      # 그 뒤는 A151 oso_c_ei_repeat(test_oso_eximp)
     check(O.load_json(O.DEF_LAYOUT)['base'] + len(lay) <= 2400, '변수가 OMCS(2400) 앞에서 끝남')
     check(all(f'cfg_pg_ck{k}' in O.TEXT_OF for k in range(4)), '쪽 제목 문구')
     check(set(range(C.APPLIED, C.APPLIED + C.NST)) <= PF.SLOT_RESERVED['trp'], '기록 슬롯을 10단계 재배정이 고르지 않는다')
