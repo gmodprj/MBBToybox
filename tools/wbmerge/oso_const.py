@@ -641,6 +641,7 @@ def make_params(cfg):
     put(op, 'recruit_mul', 'ps_mul', 1, 1000, '프리셋: 원본 계열 병종 모집가 (주급 x 배수)', pg)
     import oso_ckstat as CKS      # OSO_24: 개인 기사단 강화(B 단계별 추가 수치 4쪽, A 비용은 지부 쪽). 변수 배치 끝(oso_patch late25)
     CKS.params(rc, put)
+    put(rc['eximp'], 'repeat', 'ei_repeat', 0, 1, '', -1)      # A151 가져오기 횟수(설정 화면 체크박스, 수치 설정 쪽에는 없음). 변수 배치 끝(oso_patch late26)
     for key, dv, lo, hi, label, pg in P:
         if not (isinstance(dv, int) and lo <= dv <= hi):
             raise PortError(f'oso.json {key} = {dv}: 허용 범위 {lo}~{hi} 밖')

@@ -158,12 +158,25 @@ def vm_tests(out):
     new('trp_dragon_knight')
     for p in range(10, 106):
         vm.inv[(S, p)] = [it[5], 0, 1]
-    vm.run('oso_ei_import', 1, 2, 1); r = res(vm); check(r['items'] == 0 and r['iover'] == 3, f'창고 꽉 참 {r}')
+    vm.run('oso_ei_import', 1, 2, 1); r = res(vm); check(r['items'] == 0 and r['iover'] == 3 and vm.g('oso_ei_done') == 0, f'창고 꽉 참(갈래는 남김, A151) {r}')
     new('trp_dragon_knight')
     for p in range(10, 105):
         vm.inv[(S, p)] = [it[5], 0, 1]
     vm.run('oso_ei_import', 1, 3, 1); r = res(vm)
     check(r['items'] == 3 and vm.inv.get((S, 105), [0])[0] == it[0] and vm.inv.get((S + 1, 10), [0])[0] == it[3], f'건물을 먼저 넣어 2쪽까지 {r}')
+    # A151 창고 결함: 새 게임(창고 0등급)에 창고 갈래만 가져오면 하나도 못 넣는다. 그 갈래는 가져옴으로 치지 않아 시설과 함께 다시 가져올 수 있다
+    new('trp_dragon_knight'); vm.run('oso_ei_import', 1, 2, 1); r = res(vm)
+    check(vm.regs[0] == 0 and r['items'] == 0 and r['iover'] == 3 and not vm.inv and vm.g('oso_ei_done') == 0, f'0등급 창고: 창고 갈래 남김 {r} {vm.g("oso_ei_done")}')
+    vm.run('oso_ei_import', 1, 3, 1); r = res(vm)
+    check(r['items'] == 3 and len(vm.inv) == 3 and vm.g('oso_ei_done') == 3, f'시설과 함께 다시 가져옴 {r} {vm.g("oso_ei_done")}')
+    # A151 가져오기 횟수 제한 없음: 갈래마다 몇 번이든, 가져올 때마다 더한다. 가져온 갈래 표시는 비트가 넘치지 않는다
+    new('trp_dragon_knight'); vm.s('oso_c_ei_repeat', 1); f_ = []
+    for _ in range(3):
+        vm.run('oso_ei_import', 1, 15, 1); f_.append((vm.regs[0], vm.g('oso_funds'), len(vm.inv), vm.members[W.sh].get(T['trp_dragon_knight'])))
+    check([x[0] for x in f_] == [0, 0, 0] and f_[1][1] == 2 * f_[0][1] and f_[2][1] == 3 * f_[0][1] and [x[2] for x in f_] == [3, 6, 9] and [x[3] for x in f_] == [20, 40, 60], f'제한 없음: 세 번 더함 {f_}')
+    check(vm.g('oso_ei_done') == 15, f'제한 없음: 가져온 갈래 표시 {vm.g("oso_ei_done")}')
+    lay_ = O.load_json(O.DEF_LAYOUT)['vars']; check(lay_[-1] == 'oso_c_ei_repeat' and len(lay_) == 270, f'A151 변수 배치 끝 {lay_[-2:]} ({len(lay_)}개)')
+    vm.s('oso_c_ei_repeat', 0); vm.run('oso_ei_import', 1, 15, 0); check(vm.regs[0] == 5, '제한을 다시 켜면 가져온 갈래는 막힘')
     # 공사 취소
     new('trp_dragon_knight'); vm.s('oso_build_fac', O.FACILITIES.index('barracks') + 1); vm.s('oso_build_lv', 2); vm.s('oso_build_paid', 1000)
     vm.run('oso_ei_import', 1, 1, 0); check(res(vm)['cancel'] == 1 and vm.g('oso_build_fac') > 0, '미리보기는 취소하지 않음')
@@ -272,6 +285,21 @@ def screen_tests(out, files):
     check(all(vm.ovpos[k][0] + TO.text_width(vm.overlays[k][1]) < boxes_[i + 1] - 4 for i, k in enumerate(lab)), '갈래 이름이 다음 상자·전체 버튼과 겹치지 않음')
     vm.ops(P[2], ov(21)); check(vm.g('oso_confirm') == 0 and slot(vm, EI.EI_MSG) == 25, '다시 가져오기 막힘')
     tx = load(); check('가져오지 못했습니다. 미리보기의 사유를 보십시오.' in tx, '실패 문구')
+    # A151 가져오기 횟수 제한 없음: 안내 줄이 바뀌고, 가져온 갈래도 회색이 아니며, 확인 패널은 다시 가져올 수 있다고 말한다
+    vm.s('oso_c_ei_repeat', 1); tx = load()
+    lab = [k for k, (kind, t, _) in vm.overlays.items() if t in [v for _, v in EI.CATS_EI]]
+    check('가져오기 횟수 제한 없음(매번 더함)' in tx and '가져오기는 갈래마다 한 게임에 한 번입니다.' not in tx
+          and '회색 갈래는 이 게임에서 이미 가져왔습니다.' not in tx and all(vm.ovcol.get(k) != EI.MUTED for k in lab), f'제한 없음 화면 {tx}')
+    check(all(TO.text_width(t) < 880 for t in tx) and not TO.overlaps(vm), f'제한 없음 화면 폭·겹침 {TO.overlaps(vm)}')
+    vm.ops(P[2], ov(21)); check(vm.g('oso_confirm') == 2, '제한 없음: 다시 가져오기 패널')
+    tx = load(); check('가져오기 횟수 제한 없음 설정이라 다시 가져올 수 있습니다.' in tx and '가져온 갈래는 이 게임에서 다시 가져올 수 없습니다.' not in tx and not TO.overlaps(vm), f'제한 없음 패널 {tx}')
+    load(); vm.ops(P[2], ov(O.CONFIRM_SLOTS[0])); check(slot(vm, EI.EI_MSG) == 20 and vm.g('oso_ei_done') == 15, '제한 없음: 다시 가져옴')
+    vm.s('oso_c_ei_repeat', 0); tx = load()
+    # A151 창고 자리 없음 안내: 창고 줄을 대신한다(미리보기 줄 수는 그대로)
+    vm.s('oso_c_ei_repeat', 1); vm.s('oso_lv_storage', 0); vm.s('oso_ei_done', 0); vm.files['osoexport3'] = dict(vm.files['osoexport1'], b4=0)
+    vm.ops(P[2], ov(2)); tx = load()
+    check('창고: 빈 칸이 없어 물품 3개를 못 넣습니다(창고 갈래는 다시 가져올 수 있음).' in tx and not [t for t in tx if t.startswith('창고: 물품')] and all(TO.text_width(t) < 880 for t in tx), f'창고 자리 없음 안내 {[t for t in tx if t.startswith("창고")]}')
+    vm.s('oso_c_ei_repeat', 0); vm.ops(P[2], ov(0)); load()
     vm.opened = []; vm.ops(P[2], ov(22)); check(vm.opened == [O.HQ], '본부로')
     vm.key = 1; vm.opened = []; vm.ops(P[1]); check(vm.opened == [O.HQ], 'Esc → 본부'); vm.key = None
     vm.s('oso_off', 1); load(); check(vm.closed, '쓸 수 없으면 닫힘')

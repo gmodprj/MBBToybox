@@ -788,6 +788,10 @@ def vm_tests(out):
     vm.ops(P[O.SETTINGS][2], ov(30), 0); check(vm.g('oso_off') == 1, '체크 해제 -> 꺼짐')
     vm.ops(P[O.SETTINGS][2], ov(30), 1); check(vm.g('oso_off') == 0, '체크 -> 켬')
     vm.ops(P[O.SETTINGS][2], ov(31)); check(vm.opened[-1:] == [O.HOOK_PRSNT], '완료 -> 모드 옵션')
+    for rp in (0, 1):      # A151 가져오기 횟수 제한 없음 체크박스(osoconfig.json에 저장)
+        vm.reset(); vm.s('oso_c_ei_repeat', rp); vm.ops(P[O.SETTINGS][0]); check(vm.overlays[ov(35)][2] == rp and vm.overlays[ov(35) + 1][1] == '가져오기 횟수 제한 없음', f'가져오기 횟수 체크박스 {rp}')
+    vm.calls = []; vm.ops(P[O.SETTINGS][2], ov(35), 1); check(vm.g('oso_c_ei_repeat') == 1 and 'oso_cfg_save' in vm.calls and vm.g('oso_off') == 0, f'체크 -> 제한 없음, 공용 파일 저장 {vm.calls}')
+    vm.ops(P[O.SETTINGS][2], ov(35), 0); check(vm.g('oso_c_ei_repeat') == 0, '체크 해제 -> 한 번')
     vm.reset(); vm.overlays.clear(); vm.ovpos.clear(); vm.ovflag.clear(); vm.ops(P[O.SETTINGS][0]); x_ = [o[1] for o in vm.overlays.values()]      # A94
     check(x_.count('나가 있는 기사단 순찰대는 그대로 남고, 다시 켤 때까지 복귀와 보충, 정산을 하지 않습니다.') == 1 and not overlaps(vm) and text_width(x_[-1]) < 1000, f'A94 안내 {x_} {overlaps(vm)}')
     check(all(text_width(t) * 0.8 < 740 * 1.4 for t in x_ if t), 'A94 안내 폭')
