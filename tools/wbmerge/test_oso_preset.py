@@ -59,8 +59,8 @@ class VMC(VMP):
         return self.box[0]
 
 
-def setup(vm, funds=10 ** 6, chapters=()):
-    T = TT.world(vm, funds=funds, chapters=chapters, command=3, barracks=3)
+def setup(vm, funds=10 ** 6, chapters=(), knight='trp_phoenix_knight'):
+    T = TT.world(vm, knight=knight, funds=funds, chapters=chapters, command=3, barracks=3)
     vm.files = {}; vm.pnames = {}
     N = vm.N; sh, mp = N['p'].index(O.SH), N['p'].index('p_main_party')
     vm.members = {sh: {}, mp: {}}; vm.companions = {sh: 0, mp: 0}; vm.wounded = {}; vm.free = {mp: 1000}
@@ -122,8 +122,8 @@ def vm_tests(out):
     hi = [t for t in lin if vm.level.get(t, 0) >= 10 and t not in (pk, dk, ps_)]; lo = [t for t in lin if vm.level.get(t, 0) < 10]
     check(hi and price(hi[0]) == (wage(vm, hi[0]) * pm, -1), f'원본 계열 레벨 10 이상 {hi[:3]}')
     check(not lo or price(lo[0])[0] == -1, '원본 계열 레벨 10 미만은 모집 불가')
-    vm.run('oso_nb_troop'); nb = vm.regs[0]; vm.s('oso_nb_pool', 7); vm.run('oso_ps_prep')
-    check(price(nb) == (vm.g('oso_c_nb_price'), 7), f'귀족 신병 {price(nb)}')
+    vm.run('oso_validate', 0); vm.run('oso_nb_troop', vm.regs[1]); nb = vm.regs[0]; vm.s('oso_nb_pool', 7); vm.run('oso_ps_prep')
+    check(nb == T['trp_empire_nobleman'] and nb in lin and price(nb) == (wage(vm, nb) * pm, -1), f'원본 계열에 든 귀족은 원본 계열 값(A150) {price(nb)}')
     far = next(t for t in range(1, len(N['trp'])) if t not in lin + [pk, dk, ps_, nb, T['trp_dragon_drake']] and not vm.flags.get(t, 0) & 16 and vm.level.get(t, 0) >= 1)
     check(price(far)[0] == -1, '범위 밖 병종은 모집 불가'); check(price(T['trp_player'])[0] == -1, '영웅은 불가')
     vm.s('oso_ch_preset', 1); check(price(far)[0] == wage(vm, far) * pm, '치트: 모든 일반 병종 모집'); vm.s('oso_ch_preset', 0)
@@ -136,8 +136,6 @@ def vm_tests(out):
     vm.members[sh] = {ps_: 9}; vm.run('oso_ps_check', 1, 0); check(vm.regs[0] == 0 and vm.tslots[(E, PS.SRC + 1)] == 0, '주둔군에도 없고 모집도 안 되면 사용 불가')
     vm.s('oso_ch_preset', 1); vm.run('oso_ps_prep'); vm.run('oso_ps_check', 1, 0); check(vm.regs[0] == 1, '치트: 사용 불가 없음'); vm.s('oso_ch_preset', 0)
     vm.run('oso_ps_check', 1, 7); check(vm.regs[0] == 0 and vm.regs[3] == 0, '빈 자리는 사용 불가')
-    put(vm, P1, 0, [(nb, 10)]); vm.s('oso_nb_pool', 3); vm.run('oso_ps_prep'); vm.run('oso_ps_check', 1, 0)
-    check(vm.regs[2] == 3 * vm.g('oso_c_nb_price'), '귀족 신병 비용은 남은 인원까지')
     # 최종 검수 OSX-C07: 카드의 예상 비용은 실제 모집과 같은 판정. 순찰대(종류 1)는 치트 '비용 무료', 군대(종류 2)는 치트 '비용, 유지비 면제'가 켜져 있으면 0
     put(vm, P1, 0, [(pk, 10), (ps_, 4)]); put(vm, P2, 0, [(pk, 10), (ps_, 4)]); vm.members[sh] = {ps_: 1}; vm.companions[sh] = 1; vm.run('oso_ps_prep')
     cost = lambda kind: (vm.run('oso_ps_check', kind, 0), vm.regs[2])[1]  # noqa: E731
@@ -172,6 +170,15 @@ def vm_tests(out):
     check(sorted(vm.tslots[(E, PS.CAND + i)] for i in range(PS.CMAX)) == fake[:PS.CMAX] and all(vm.tslots[(E, PS.CCNT + i)] == 3 for i in range(PS.CMAX)), 'OSX-C04: 후보 1,500개의 병종·인원 칸')
     check(zone() == z0 and price(pk) == p0, f'OSX-C04: 후보 1,500개가 모집 범위 칸을 덮었다({sorted(k for k in z0 if zone()[k] != z0[k])[:6]}...)')
     vm.members[mp] = {}; vm.companions[mp] = 0
+    print('[2b] 원본 계열 밖 귀족(매 기사단의 파이어즈베인 귀족, A150)')
+    T, sh, mp = setup(vm, funds=10 ** 6, knight='trp_falcon_knight'); vm.run('oso_validate', 0); vm.run('oso_nb_troop', vm.regs[1]); nb = vm.regs[0]
+    check(nb == T['trp_fierd_noblewoman'], f'매 기사단 귀족 {nb}')
+    vm.s('oso_nb_pool', 7); vm.run('oso_ps_prep'); check(price(nb) == (vm.g('oso_c_nb_price'), 7), f'귀족 신병 {price(nb)}')
+    put(vm, P1, 0, [(nb, 10)]); vm.s('oso_nb_pool', 3); vm.run('oso_ps_prep'); vm.run('oso_ps_check', 1, 0)
+    check(vm.regs[2] == 3 * vm.g('oso_c_nb_price'), '귀족 신병 비용은 남은 인원까지')
+    put(vm, P1, 0, [(nb, 8)]); vm.run('oso_ps_apply_op', 1, 0); vm.s('oso_nb_pool', 3); vm.s('oso_funds', 10 ** 6)
+    q2 = 1501; vm.parties[q2] = dict(pt=-1, slots={}, pris={}); vm.members[q2] = {}; vm.companions[q2] = 0
+    vm.run('oso_ps_opfill', 1, q2); check(vm.members[q2] == {nb: 3} and vm.g('oso_nb_pool') == 0, f'귀족 신병은 남은 인원까지 {vm.members[q2]}')
 
     print('[3] 순찰대')
     T, sh, mp = setup(vm, funds=10 ** 6); b, rb = O.OP_BASE, O.RS_BASE
@@ -186,9 +193,6 @@ def vm_tests(out):
     check(vm.members[q] == {ps_: 5, pk: 4} and vm.g('oso_funds') == f0 - 4 * wage(vm, pk) * mk and vm.g('oso_wk_out') == 4 * wage(vm, pk) * mk, f'보충 모집(자금 한도) {vm.members[q]}')
     check(any('모자란 인원 4명을 모집' in m for m in vm.msgs), '모집 알림')
     vm.s('oso_ch_free', 1); vm.s('oso_funds', 0); vm.run('oso_ps_opfill', 3, q); check(vm.members[q][pk] == 10 and vm.g('oso_funds') == 0, '비용 무료 치트'); vm.s('oso_ch_free', 0)
-    vm.run('oso_nb_troop'); nb = vm.regs[0]; put(vm, P1, 0, [(nb, 8)]); vm.run('oso_ps_apply_op', 1, 0); vm.s('oso_nb_pool', 3); vm.s('oso_funds', 10 ** 6)
-    q2 = 1501; vm.parties[q2] = dict(pt=-1, slots={}, pris={}); vm.members[q2] = {}; vm.companions[q2] = 0
-    vm.run('oso_ps_opfill', 1, q2); check(vm.members[q2] == {nb: 3} and vm.g('oso_nb_pool') == 0, f'귀족 신병은 남은 인원까지 {vm.members[q2]}')
     vm.tslots[(OPS, b3 + O.F_PRESET)] = 0; vm.run('oso_ps_opfill', 3, q); vm.run('oso_op_avail', 3); check(vm.regs[0] == 5, '손으로 고른 순찰대는 모집하지 않음')
     vm.tslots[(OPS, b3 + O.F_PRESET)] = 1; vm.run('oso_op_save', 3, q); check(vm.tslots[(OPS, b3 + O.F_PRESET)] == 0, '인원 선택으로 고치면 프리셋 표시 지움')
     # 편성: 주둔군 5 + 모집 10
