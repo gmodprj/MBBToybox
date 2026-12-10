@@ -126,5 +126,33 @@ for fname in ('pctf_tree.json', 'phoenix12.json'):
                   if ord(ch) > 127 and not (lambda b: len(b) == 2)(ch.encode('euc-kr', 'ignore'))})
     expect(f'{fname} 이름 글자가 게임 글꼴(KS X 1001 한글·ASCII)에 있음 {bad}', not bad)
 
+# 2026-12-10 기사단 군단 18개(자리 10~27): order_armor 규칙, 실제 명세 통과, 생성기 재현, 자리 겹침 없음
+s = copy.deepcopy(SPEC)
+s['tier_rules'] = {k: ({kk: vv for kk, vv in v.items() if kk != 'phoenix_armor'} | ({'order_armor': True} if v.get('phoenix_armor') else {}))
+                   for k, v in SPEC['tier_rules'].items()}
+s['order_armor_items'] = ['itm_phoenix_barbutte_helmet', 'itm_phoenix_armor']
+expect('order_armor: 목록 안의 장비면 통과', not run(s)[1])
+s['order_armor_items'] = ['itm_phoenix_barbutte_helmet']
+expect('order_armor: 목록 밖 몸통 검출', any('몸통이 기사단·문화권 장비가 아님' in x for x in run(s)[1]))
+
+sys.path.insert(0, os.path.join(HERE, 'trees'))
+import build_orders as BO  # noqa: E402
+slots = {json.load(open(os.path.join(HERE, 'trees', f), encoding='utf-8'))['file']['slot'] for f in ('pctf_tree.json', 'phoenix12.json')}
+for o in BO.ORDERS:
+    fpath = os.path.join(HERE, 'trees', 'orders', f"{o['slug']}.json")
+    spec = json.load(open(fpath, encoding='utf-8'))
+    gen = json.loads(json.dumps(BO.make(o)[0], ensure_ascii=False))
+    expect(f"{o['slug']}: 생성기 출력과 파일이 같음", gen == spec)
+    errs, pol, d = run(spec)
+    expect(f"{o['slug']}: 게임 규칙·정책 통과 ({len(pol) + len(errs)}건), 13트리 96병종",
+           not errs and not pol and len(spec['trees']) == 13 and sum(len(t['nodes']) for t in spec['trees']) == 96)
+    names = [nd['name'] for tr in spec['trees'] for nd in tr['nodes']]
+    bad = sorted({ch for x in names + [tr['name'] for tr in spec['trees']] + [spec['file']['name']] for ch in x
+                  if ord(ch) > 127 and not (lambda b: len(b) == 2)(ch.encode('euc-kr', 'ignore'))})
+    expect(f"{o['slug']}: 이름 중복 없음·글꼴에 있음 {bad}", len(set(names)) == len(names) and not bad)
+    expect(f"{o['slug']}: 자리 {spec['file']['slot']}가 다른 명세와 겹치지 않고 1~{T.C.X_FILES - 1}",
+           spec['file']['slot'] not in slots and 1 <= spec['file']['slot'] < T.C.X_FILES)
+    slots.add(spec['file']['slot'])
+
 print('실패', len(fails)) if fails else print('모두 통과')
 sys.exit(1 if fails else 0)
