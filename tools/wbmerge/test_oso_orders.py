@@ -114,7 +114,7 @@ def vm_tests(out):
     world(vm, chapters=CH, cko=1); vm.run('oso_ord_list', pk); check(lst() == [pk, dk, T['trp_player_knight']], '개인 기사단은 지부 시설이 있을 때')
     world(vm, knight='trp_dragon_knight', chapters=CH); vm.run('oso_ord_list', dk); check(lst() == [dk], '소속 기사단 지부는 다른 기사단이 아님')
     world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.run('oso_validate', 1); vm.run('oso_ord_pick')
-    r = vm.regs; check((r[0], r[1], r[2], r[3]) == (0, dk, T['trp_dragon_drake'], vm.fac_of[dk]) and (r[4], r[5]) == (T['trp_rav_knight'], T['trp_rav_kierguard']), f'고르기 {[r[k] for k in range(6)]}')
+    r = vm.regs; check((r[0], r[1], r[2], r[3]) == (0, dk, T['trp_dragon_drake'], vm.fac_of[dk]) and (r[4], r[5]) == (T['trp_rav_nobleman'], T['trp_rav_nobleman']), f'고르기 {[r[k] for k in range(6)]}')
     world(vm, chapters=CH); vm.s('oso_ord_sel', lk); vm.run('oso_validate', 1); vm.run('oso_ord_pick')
     check(vm.regs[1] == pk and vm.g('oso_ord_sel') == 0, '남의 성 지부는 못 고르고 소속으로')
     world(vm, chapters=CH, oso_off=0); vm.s('oso_ord_sel', dk); vm.s('oso_off', 1); vm.run('oso_validate', 0); vm.run('oso_ord_pick'); check(vm.regs[0] == 1 and vm.g('oso_ord_sel') == dk, '쓸 수 없으면 그대로 둠')
@@ -127,19 +127,27 @@ def vm_tests(out):
     world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.free[mp] = 50; vm.s('oso_rc_qty', 2); vm.run('oso_recruit_do')
     check(vm.members.get(mp) == {dk: 2}, f'다른 기사단 모집 {vm.members}')
     world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.s('oso_rc_troop', 1); vm.run('oso_recruit_calc'); check(vm.regs[10] == T['trp_dragon_drake'], '다른 기사단 하사관 모집')
-    world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.members = {mp: {T['trp_rav_knight']: 4}}; vm.tslots[(T['trp_player'], 7)] = 10 ** 5
+    world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.members = {mp: {T['trp_rav_nobleman']: 4}}; vm.tslots[(T['trp_player'], 7)] = 10 ** 5
     vm.s('oso_pm_qty', 4); vm.s('oso_pm_mode', 1); vm.run('oso_convert_do')
-    check(vm.members[mp].get(dk) == 4 and not vm.members[mp].get(T['trp_rav_knight']), f'다른 기사단 변환 {vm.members}')
+    check(vm.members[mp].get(dk) == 4 and not vm.members[mp].get(T['trp_rav_nobleman']), f'다른 기사단 변환 {vm.members}')
     world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.members = {mp: {T['trp_dragon_drake']: 3}}; vm.run('oso_squire_do', 3)
     check(vm.members[mp].get(dk) == 3, f'다른 기사단 하사관 -> 기사 {vm.members}')
     world(vm, chapters=CH); vm.s('oso_ord_sel', dk); vm.run('oso_lines', dk); n1 = vm.tslots[(T[O.STORE], O.LINE_SLOT)]; vm.run('oso_lines', pk)
     check(n1 > 0 and vm.tslots[(T[O.STORE], O.LINE_SLOT)] > 0, '원본 계열은 기사단마다')
 
     print('[2] 귀족 신병')
+    # A150: 기사단마다 귀족 한 종. 개인 기사단은 왕국 문화, 왕국이 없으면 펜도르
+    ck_ = T['trp_player_knight']
     for cult, want in [*[(F.index(c), T[t]) for c, t in OD.NOBLES], (0, T[OD.NOBLE_DEFAULT])]:
-        world(vm); kf = F.index('fac_kingdom_1'); vm.s('players_kingdom', kf); vm.fslots[(kf, 10)] = cult; vm.run('oso_nb_troop')
+        world(vm); kf = F.index('fac_kingdom_1'); vm.s('players_kingdom', kf); vm.fslots[(kf, 10)] = cult; vm.run('oso_nb_troop', ck_)
         check(vm.regs[0] == want, f'문화 {cult} -> {vm.regs[0]}')
-    world(vm); vm.run('oso_nb_troop'); check(vm.regs[0] == T[OD.NOBLE_DEFAULT], '왕국 없음 -> 펜도르 귀족')
+    world(vm); vm.run('oso_nb_troop', ck_); check(vm.regs[0] == T[OD.NOBLE_DEFAULT], '왕국 없음 -> 펜도르 귀족')
+    kn_all = [i for i in range(T['trp_dragon_knight'], ck_)]
+    check(sorted(T[k] for k in OD.NOBLE_OF_ORDER) == kn_all, '귀족 표가 19개 기사단을 모두 덮는다')
+    for k, t in OD.NOBLE_OF_ORDER.items():
+        world(vm); kf = F.index('fac_kingdom_1'); vm.s('players_kingdom', kf); vm.fslots[(kf, 10)] = F.index('fac_culture_1'); vm.run('oso_nb_troop', T[k])
+        check(vm.regs[0] == T[t], f'{k} -> {t} (왕국 문화와 무관) {vm.regs[0]}')
+    world(vm); vm.run('oso_nb_troop', 0); check(vm.regs[0] == T[OD.NOBLE_DEFAULT], '표에 없음 -> 펜도르 귀족')
     world(vm, training=2); vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 4 and any('귀족 신병 4명' in m for m in vm.msgs), f'주간 +4 {vm.g("oso_nb_pool")}')
     vm.s('oso_nb_pool', 18); vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 20, '최대 20')
     vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 20, '최대에서 그대로')
@@ -147,10 +155,12 @@ def vm_tests(out):
     world(vm); vm.run('oso_nb_week'); check(vm.g('oso_nb_pool') == 0, '훈련장 없으면 없음')
     world(vm, training=1); vm.s('oso_funds', 10 ** 6); vm.run('oso_settle'); check(vm.g('oso_nb_pool') == 2, '주간 정산에서 늘어남')
     world(vm, oso_nb_pool=3); vm.free[mp] = 50; vm.s('oso_rc_troop', 2); vm.run('oso_recruit_calc')
-    check((vm.regs[10], vm.regs[12], vm.regs[14], vm.regs[15]) == (T[OD.NOBLE_DEFAULT], 500, 3, 4), f'귀족 계산 {[vm.regs[k] for k in range(10, 16)]}')
+    check((vm.regs[10], vm.regs[12], vm.regs[14], vm.regs[15]) == (T[OD.NOBLE_OF_ORDER['trp_phoenix_knight']], 500, 3, 4), f'귀족 계산 {[vm.regs[k] for k in range(10, 16)]}')
     vm.s('oso_rc_qty', 2); vm.run('oso_recruit_do')
-    check(vm.members.get(mp) == {T[OD.NOBLE_DEFAULT]: 2} and vm.g('oso_nb_pool') == 1 and vm.g('oso_funds') == 10 ** 7 - 1000, f'귀족 모집 {vm.members} {vm.g("oso_nb_pool")}')
+    check(vm.members.get(mp) == {T[OD.NOBLE_OF_ORDER['trp_phoenix_knight']]: 2} and vm.g('oso_nb_pool') == 1 and vm.g('oso_funds') == 10 ** 7 - 1000, f'귀족 모집 {vm.members} {vm.g("oso_nb_pool")}')
     vm.s('oso_rc_qty', 2); vm.members = {}; vm.run('oso_recruit_do'); check(vm.members == {} and vm.g('oso_nb_pool') == 1, '인원보다 많이는 무변경')
+    world(vm, chapters=CH, oso_nb_pool=3); vm.s('oso_ord_sel', dk); vm.free[mp] = 50; vm.s('oso_rc_troop', 2); vm.run('oso_recruit_calc')
+    check(vm.regs[10] == T['trp_rav_nobleman'], f'귀족 신병은 고른 기사단의 귀족 {vm.regs[10]}')
 
     print('[3] 개인 기사단 지부')
     ix = O.FACILITIES.index('cko') + 1
@@ -378,7 +388,7 @@ def screen_tests(out):
     check(not TO.overlaps(vm), f'귀족 겹침 {TO.overlaps(vm)}')
     world(vm, chapters=[]); tx = load(RC); check('기사단 바꾸기' not in tx, '고를 기사단이 하나면 바꾸기 없음')
     world(vm, chapters=CH); PM = PR[O.PROMOTE]; tx = load(PM); check('기사단 바꾸기' in tx and not TO.overlaps(vm), f'승급소 {TO.overlaps(vm)}')
-    vm.ops(PM[2], ov(60)); tx = load(PM); check(any('trp_rav_knight -> trp_dragon_knight' in t for t in tx), f'승급소 바꾼 뒤 {[t for t in tx if "->" in t]}')
+    vm.ops(PM[2], ov(60)); tx = load(PM); check(any('trp_rav_nobleman -> trp_dragon_knight' in t for t in tx), f'승급소 바꾼 뒤 {[t for t in tx if "->" in t]}')
     # 본부 병력 분류
     HQ = PR[O.HQ]; world(vm); TO.hq_cat(vm, [k for k, _ in O.FEATURES].index('orders')); load(HQ)
     bt = [o[1] for o in vm.overlays.values() if o[0] == 'create_game_button_overlay']

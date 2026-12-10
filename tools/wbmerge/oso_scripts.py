@@ -50,9 +50,8 @@ def script_bodies(cfg, lim):
         'try_begin', 'eq :l1 0',
         'assign reg1 :l2', 'store_sub reg2 :l2 trp_dragon_knight', 'val_add reg2 trp_dragon_drake', 'assign reg3 :l3',
         'try_begin', 'eq :l0 1',
-        'assign :l5 reg21', 'assign :l6 reg22', 'assign :l7 reg23',
-        'call_script get_knighthood_order_info :l2', 'assign reg4 reg21', 'assign reg5 reg22',
-        'assign reg21 :l5', 'assign reg22 :l6', 'assign reg23 :l7',
+        # A150: 변환 원본 = 그 기사단의 귀족 한 종(oso_nb_troop은 reg0을 쓰므로 사유를 되돌린다)
+        'assign :l5 reg0', 'call_script oso_nb_troop :l2', 'assign reg4 reg0', 'assign reg5 reg0', 'assign reg0 :l5',
         'end_try', 'end_try']
     init = ['try_begin', '!ge oso_version 1',
             'assign oso_funds 0', 'assign oso_suspended 0',
@@ -98,7 +97,7 @@ def p2_scripts(cfg):
     # 모집 계산 -> reg10 병종, reg11 주급, reg12 1명 가격, reg13 빈 자리, reg14 최대, reg15 제한 사유(1 자금, 2 부대, 3 주둔 한도)
     # OSO_19: oso_ord_pick(고른 기사단), 병종 2 = 귀족 신병(값 고정, 요새 인원까지, 제한 사유 4)
     calc = ['call_script oso_validate 0', 'call_script oso_ord_pick', 'assign :l0 reg1', 'try_begin', 'eq oso_rc_troop 1', 'assign :l0 reg2', 'end_try',
-            'try_begin', 'eq oso_rc_troop 2', 'call_script oso_nb_troop', 'assign :l0 reg0', 'end_try',
+            'try_begin', 'eq oso_rc_troop 2', 'call_script oso_nb_troop reg1', 'assign :l0 reg0', 'end_try',
             'call_script oso_troop_wage :l0', 'assign :l1 reg0',
             f'store_mul :l2 :l1 {mk}', 'try_begin', 'eq oso_rc_troop 1', f'store_mul :l2 :l1 {ms}', 'end_try',
             'try_begin', 'eq oso_rc_troop 2', f'assign :l2 {cfg["orders"]["noble_price"]}', 'end_try',

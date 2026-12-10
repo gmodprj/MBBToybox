@@ -4,7 +4,7 @@ A125 다른 기사단: 플레이어가 영주인 도시·성에 지부(거점 �
      고른 기사단은 oso_ord_sel(0 = 소속 기사단). 모집·변환·원본 계열 승급·하사관 -> 기사 스크립트가 oso_validate 뒤에 oso_ord_pick을 불러
      기사·하사관·세력·변환 원본(reg1~reg5)을 고른 기사단 것으로 바꾼다. 변환 명성은 원본 작전실 공식(그 기사단과의 관계)에 학교 할인.
 A126 귀족 신병: 요새 자체 인원 oso_nb_pool. 주간 정산 때 훈련장 등급 x 설정만큼 늘고(효과 정지 중 없음) 등급 x 설정이 최대.
-     모집소 셋째 병종 '귀족 신병', 1명 모집가는 설정(기본 500), 기사단 자금에서. 병종은 왕국 문화의 귀족(원본 작전실과 같은 표), 왕국이 없으면 펜도르.
+     모집소 셋째 병종 '귀족 신병', 1명 모집가는 설정(기본 500), 기사단 자금에서. 병종은 그 기사단의 귀족(A150, NOBLE_OF_ORDER. 개인 기사단은 왕국 문화, 왕국이 없으면 펜도르).
 A127 개인 기사단 지부: 시설(최대 1등급, 기본 2만·7일). 건설 조건 명예 30·쿠알리스 보석 1개(시작할 때 보석을 쓰고 취소하면 돌려준다).
      완공되면 개인 기사단(CKO)이 기사단 바꾸기 목록에 들어가고, 기사단 화면에서 장비 개선(원본 장비 화면을 그대로 쓰고 비용은 기사단 자금)·신병 성별 기준.
 A128 전투력 강화: 소속 기사단, 지부가 있는 다른 기사단, 개인 기사단(지부 시설이 있을 때)을 기사단 화면에서 강화. 원본 작전실 공식·효과를 빌드 때 떼어 쓰고
@@ -36,6 +36,17 @@ ORDER_TROOPS = (('trp_player_knight', 'trp_player_knight_save'), ('trp_player_se
 NOBLES = [('fac_culture_1', 'trp_sarleon_nobleman'), ('fac_culture_2', 'trp_rav_nobleman'), ('fac_culture_3', 'trp_dshar_nobleman'),
           ('fac_culture_4', 'trp_fierd_noblewoman'), ('fac_culture_5', 'trp_empire_nobleman')]
 NOBLE_DEFAULT = 'trp_pendor_nobleman'
+# A150(2026-12-10, 사용자 결정): 요새의 변환 원본과 귀족 신병은 기사단마다 귀족 한 종. 기사 원본(get_knighthood_order_info reg21)의 문화를 따르고,
+# 원본이 여성 모험가인 매 기사단은 파이어즈베인 귀족. 개인 기사단(trp_player_knight)은 왕국 문화(NOBLES), 왕국이 없으면 펜도르.
+# 원본 작전실 변환과 원본 계열 승급 표(oso_lines)는 원본 표 그대로 둔다.
+NOBLE_OF_ORDER = {
+    'trp_dragon_knight': 'trp_rav_nobleman', 'trp_lion_knight': 'trp_sarleon_nobleman', 'trp_empire_immortal': 'trp_empire_nobleman',
+    'trp_dshar_windrider': 'trp_dshar_nobleman', 'trp_lady_valkyrie': 'trp_fierd_noblewoman', 'trp_griffon_knight': 'trp_pendor_nobleman',
+    'trp_falcon_knight': 'trp_fierd_noblewoman', 'trp_raven_spear_knight': 'trp_rav_nobleman', 'trp_radiant_cross_knight': 'trp_pendor_nobleman',
+    'trp_clarion_ranger': 'trp_sarleon_nobleman', 'trp_dawn_knight': 'trp_pendor_nobleman', 'trp_ebony_gauntlet': 'trp_pendor_nobleman',
+    'trp_shadow_centurion': 'trp_empire_nobleman', 'trp_silvermist_ranger': 'trp_pendor_nobleman', 'trp_eventide_knight': 'trp_pendor_nobleman',
+    'trp_phoenix_knight': 'trp_empire_nobleman', 'trp_shadowwolves_knight': 'trp_empire_nobleman', 'trp_scorpion_assassin_knight': 'trp_dshar_nobleman',
+    'trp_kraken_knight': 'trp_fierd_noblewoman'}
 VARS_OD = ['oso_ord_sel', 'oso_nb_pool', 'oso_lv_cko', 'oso_od_tab', 'oso_od_row', 'oso_ck_troop', 'oso_ck_cat', 'oso_ck_eq']
 LATE_KEYS = ('cko_', 'nb_')    # 설정 변수(oso_c_*) 중 이 묶음은 변수 목록 끝에
 SCRIPTS = ['oso_ord_list', 'oso_ord_ok', 'oso_ord_pick', 'oso_ord_next', 'oso_nb_troop', 'oso_nb_week',
@@ -316,17 +327,20 @@ def scripts(cfg, cats):
                          'try_begin', 'eq :l9 0', 'gt oso_ord_sel 0', 'assign :l0 reg1', 'call_script oso_ord_ok oso_ord_sel :l0',
                          'try_begin', 'eq reg0 1',
                          'assign reg1 oso_ord_sel', 'store_sub reg2 oso_ord_sel trp_dragon_knight', 'val_add reg2 trp_dragon_drake', 'store_faction_of_troop reg3 oso_ord_sel',
-                         'assign :l1 reg21', 'assign :l2 reg22', 'assign :l3 reg23', 'call_script get_knighthood_order_info oso_ord_sel',
-                         'assign reg4 reg21', 'assign reg5 reg22', 'assign reg21 :l1', 'assign reg22 :l2', 'assign reg23 :l3',
+                         'call_script oso_nb_troop oso_ord_sel', 'assign reg4 reg0', 'assign reg5 reg0',     # A150 변환 원본 = 그 기사단의 귀족
                          ELSE, 'assign oso_ord_sel 0', 'end_try', 'end_try', 'assign reg0 :l9']
     B['oso_ord_next'] = ['call_script oso_validate 0', 'try_begin', 'eq reg0 0', 'call_script oso_ord_list reg1', 'assign :l1 reg0', 'assign :l2 0',
                          'try_for_range :l3 1 :l1', f'store_add :l4 :l3 {LIST}', f'troop_slot_eq {S3} :l4 oso_ord_sel', 'assign :l2 :l3', 'end_try',
                          'val_add :l2 1', 'try_begin', 'ge :l2 :l1', 'assign :l2 0', 'end_try',
                          'assign oso_ord_sel 0', 'try_begin', 'gt :l2 0', f'store_add :l4 :l2 {LIST}', f'troop_get_slot oso_ord_sel {S3} :l4', 'end_try',
                          'assign oso_rc_qty 1', 'assign oso_pm_qty 1', 'assign oso_pm_row 0', 'end_try']
-    # 귀족 신병 병종 → reg0(원본 작전실 표: 왕국 문화)
-    B['oso_nb_troop'] = [f'assign reg0 {NOBLE_DEFAULT}', 'assign :l0 0', 'try_begin', 'gt players_kingdom 0', 'faction_get_slot :l0 players_kingdom 10', 'end_try',
-                         *[x for c, t in NOBLES for x in ('try_begin', f'eq :l0 {c}', f'assign reg0 {t}', 'end_try')]]
+    # <기사> → reg0 그 기사단의 귀족(A150): 귀족 신병 병종이자 요새 변환 원본. 개인 기사단은 왕국 문화(원본 작전실 표), 표에 없으면 펜도르
+    B['oso_nb_troop'] = ['store_script_param_1 :l1', f'assign reg0 {NOBLE_DEFAULT}',
+                         'try_begin', 'eq :l1 trp_player_knight',
+                         'assign :l0 0', 'try_begin', 'gt players_kingdom 0', 'faction_get_slot :l0 players_kingdom 10', 'end_try',
+                         *[x for c, t in NOBLES for x in ('try_begin', f'eq :l0 {c}', f'assign reg0 {t}', 'end_try')],
+                         *[x for k, t in NOBLE_OF_ORDER.items() for x in (ELSE, f'eq :l1 {k}', f'assign reg0 {t}')],
+                         'end_try']
     # 주간 정산 끝(효과 정지가 정해진 뒤): 훈련장 등급만큼 귀족 신병이 늘어난다
     B['oso_nb_week'] = ['try_begin', 'eq oso_suspended 0', 'gt oso_lv_training 0',
                         f'store_mul :l0 oso_lv_training {od["noble_week_per_level"]}', f'store_mul :l1 oso_lv_training {od["noble_cap_per_level"]}',

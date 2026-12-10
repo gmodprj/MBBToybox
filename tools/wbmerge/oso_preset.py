@@ -149,7 +149,7 @@ def scripts(cfg, n_trp):
                         'call_script oso_lines :l5', f'troop_get_slot :l11 {STORE} {LINE_SLOT}', 'val_mul :l11 2',
                         'try_for_range :l12 0 :l11', f'store_add :l13 :l12 {LINE_SLOT + 1}', f'troop_get_slot :l14 {STORE} :l13', '!troop_is_hero :l14',
                         'store_character_level :l6 :l14', 'ge :l6 10', f'!ge :l15 {P_LMAX}', f'store_add :l4 :l15 {P_L + 1}', f'troop_set_slot {E} :l4 :l14', 'val_add :l15 1', 'end_try',
-                        'end_try', *s(P_L, ':l15'), 'call_script oso_nb_troop', *s(P_NB, 'reg0'), 'end_try']
+                        'end_try', *s(P_L, ':l15'), 'call_script oso_nb_troop :l1', *s(P_NB, 'reg0'), 'end_try']
     # <병종> → reg0 1명 모집가(-1 = 모집 불가), reg1 모집 상한(-1 = 없음, 귀족 신병은 남은 인원). oso_ps_prep 뒤에 부른다
     B['oso_ps_price'] = ['store_script_param_1 :l0', 'assign :l8 -1', 'assign :l9 -1',
                          'try_begin', 'gt :l0 0', '!troop_is_hero :l0', 'call_script oso_troop_wage :l0', 'assign :l7 reg0', 'val_max :l7 1',
