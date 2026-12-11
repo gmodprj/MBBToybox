@@ -25,7 +25,8 @@ Dec 11, 2026 · @claude
 | git | `develop` 깨끗함(`e950082`), 원격 `origin/develop`과 같음, 열린 PR 없음. 이 작업 브랜치 `docs/final2-review` |
 | 설치본 | `pwsh -File tools\install_plan.ps1 -Build "<저장소 절대 경로>\build\er2"` 결과 바뀔 파일 0개, 새 파일 0개(설치 스크립트 대상 파일이 `build\er2\module`과 같음. `module.ini`·`Resource\`는 이 스크립트가 보지 않는다) |
 | 게임 | 실행 중 아님 |
-| 전체 시험 | 마지막 기록은 `build\er2_log\summary.txt`(2026-12-11, 60건 통과). 이번 검수에서 관문 G1 시작 때 한 번 다시 돌려 기준으로 삼는다 |
+| 전체 시험 | 마지막 기록은 `build\er2_log\summary.txt`(2026-12-11, 60건 통과). 이번 검수에서 관문 G1a 시작 때 한 번 다시 돌려 기준으로 삼는다 |
+| 인접 저장소 | `E:\Toybox's\MB2B Toybox`: HEAD `d41941a`(브랜치 `feat/m4e-hq-screen`), 로컬 브랜치 `develop` `d41941a`·`feat/m4e-hq-screen` `d41941a`·`main` `a0dda55`·`spike/m1` `2dd19c1`, 작업 트리에 커밋하지 않은 변경 13줄(다른 세션의 작업으로 보임). 수정 세션 직전·직후에 다시 재서 그 사이의 변화만 본다 |
 | 세이브 | `sg00.sav`(2026-12-11 08:35)·`sg02.sav`(사용자 것), `sg04.sav`(`p23`), `last_savegame_backup.sav`. 문서 폴더는 OneDrive 아래라 `[Environment]::GetFolderPath('MyDocuments')`로 찾는다 |
 | 교차 검토 도구 | `codex-cli` 0.154.0(설정 모델 `gpt-5.6-sol`, 추론 `xhigh`), `agy` 1.5.24(`gemini-4-neon-xhigh`, Gemini 주간 한도 100% 남음) |
 
