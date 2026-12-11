@@ -23,6 +23,10 @@ import dpl_dfes as DF  # noqa: E402
 import dpl_ui as U  # noqa: E402
 import dpl_colors as DC  # noqa: E402
 import palette_check as PC  # noqa: E402
+import omcs_core  # noqa: E402
+import omcs_growth  # noqa: E402
+import oso_const  # noqa: E402
+import port_features as pf  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK  # noqa: E402
 from port_items import PortError, OPC  # noqa: E402
 
@@ -384,8 +388,20 @@ def rules(vm):
     g.rel(Bn, g.F(DD.KEY['myst']), -50)
     vm.run('dpl_rules')
     M = g.F(DD.KEY['melitine'])
-    check((B, J) in vm.wars() and all(vm.relation[(B, f)] == -30 for f in others if f not in (J, g.F(DD.KEY['myst']))) and vm.relation[(B, g.F(DD.KEY['myst']))] == -50, f'P4 원정대 {vm.wars()}')
+    check((B, J) in vm.wars() and all(vm.relation[(B, f)] == 0 for f in others if f not in (J, g.F(DD.KEY['myst']))) and vm.relation[(B, g.F(DD.KEY['myst']))] == -50, f'P4 원정대 {vm.wars()}')
     check(vm.relation[(M, J)] <= -30 if (M, J) in vm.relation else True, 'P4 멜리틴도')
+    # DFES를 끈 세이브에서는 규칙이 돌지 않는다(U2)
+    g = W(vm)
+    g.rules(p3=1, p4=1)
+    vm.s('dfes_on', 0)
+    E = g.nation(DD.KEY['heretic'])
+    for k in g.K:
+        g.rel(E, k, 0)
+    Bc, R = g.F(DD.KEY['barclay']), g.F(DD.KEY['rebel'])
+    g.rel(Bc, R, 0)
+    vm.run('dpl_daily', 1)
+    check(vm.wars() == [] and vm.relation[(Bc, R)] == 0, f'DFES 꺼짐: 규칙이 돌지 않음 {vm.wars()} {vm.relation[(Bc, R)]}')
+    vm.s('dfes_on', 1)
 
 
 def gates(vm):
@@ -415,6 +431,11 @@ def gates(vm):
     g.rules(p3=1)
     vm.run('dpl_chance', DD.CULTS[0])
     check(vm.regs[0] == 100, '공격 확률 상한')
+    g.rules(p3=1)
+    vm.s('dfes_on', 0)
+    vm.run('dpl_nopeace', E, K1)
+    check(vm.regs[0] == 0, f'DFES 꺼짐: 강화 금지 없음 {vm.regs[0]}')
+    vm.s('dfes_on', 1)
 
 
 def ai(vm):
@@ -607,6 +628,20 @@ def orders(vm):
     vm.tslots[(t, 10)] = -1
     vm.run('dpl_order', t, 1)
     check(len(vm.msgs) == 5, f'부대 없는 영주에게는 안 보냄 {vm.msgs}')
+    # OMCS가 같은 파티에 쓰는 슬롯(900 군대 만든 시각, 901 전투 합류 시각)과 겹치지 않는다
+    vm.tslots[(t, 10)] = pid
+    sl = vm.parties[pid]['slots']
+    sl.clear()
+    sl[900] = 1234
+    vm.run('npc_decision_checklist_party_ai', t)
+    check(sl[900] == 1234 and (vm.regs[0], vm.regs[1]) == (2, 0), f'전령 훅이 OMCS 만든 시각을 지우지 않음 {sl}')
+    vm.run('dpl_order', t, 1)
+    check(sl[900] == 1234, f'전령 명령이 OMCS 만든 시각 자리에 쓰지 않음 {sl}')
+    sl.clear()
+    vm.run('dpl_order', t, 2)
+    sl[901] = vm.hours + 1
+    vm.run('npc_decision_checklist_party_ai', t)
+    check((vm.regs[0], vm.regs[1]) == (7, g.c0), f'전령 대상 거점이 전투 합류 시각에 덮이지 않음 {vm.regs[0], vm.regs[1]}')
 
 
 def pool(vm):
@@ -625,6 +660,13 @@ def pool(vm):
         vm.party_fac[c] = F
     lords = lambda: sum(vm.tslots.get((t, 2)) == 2 and vm.fac_of.get(t) == F for t in range(len(vm.N['trp'])))  # noqa: E731
     n0 = lords()
+    d0 = vm.tslots[(S0, DD.POOL_DAY + k)]
+    vm.s('dfes_on', 0)
+    vm.day += 5
+    vm.run('dpl_pool_day', k)
+    check(lords() == n0 and vm.tslots[(S0, DD.POOL_DAY + k)] == d0, f'DFES 꺼짐: 예비 영주 보충 없음, 다음 보충일도 그대로 {n0} → {lords()}')
+    vm.day -= 5
+    vm.s('dfes_on', 1)
     want = min(5 * DD.POOL_PER, DD.MAX_POOL)
     days = []
     for d in range(1, 60):
@@ -980,12 +1022,31 @@ def files(src, out):
         check(sum(k in x.split() for x in M) == 1, f'메뉴 {k}')
 
 
+def slots(tmp):
+    """파티 슬롯: 앞 단계(OMCS·OSO)와 겹치지 않고, 겹치면 빌드가 멈춘다."""
+    mine = set(range(DD.ORDER_SLOT, DD.ORDER_SLOT + 3))
+    use = [{omcs_core.BORN_SLOT}, {omcs_growth.JOIN_SLOT}, {oso_const.CKO_GEM_SLOT}, mine]
+    check(len(set().union(*use)) == sum(map(len, use)) and set().union(*use) <= pf.SLOT_RESERVED['p'], f'파티 슬롯이 서로 겹치지 않고 모두 예약돼 있음 {use} {sorted(pf.SLOT_RESERVED["p"])}')
+    hit = mine & pf.slot_usage_text(SRC)['p']
+    check(not hit, f'20단계 입력이 전령 슬롯을 쓰지 않음 {sorted(hit)}')
+    old = DD.ORDER_SLOT
+    DD.ORDER_SLOT = 900
+    try:
+        P.build(SRC, os.path.join(tmp, 'slot'))
+        check(False, '겹치는 전령 슬롯을 거부해야 함')
+    except PortError:
+        pass
+    finally:
+        DD.ORDER_SLOT = old
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix='dpl_')
     out = os.path.join(tmp, 'o')
     try:
         P.build(SRC, out)
         files(SRC, out)
+        slots(tmp)
         vm = VM(out)
         game(vm, SRC)
         screen(vm, out)

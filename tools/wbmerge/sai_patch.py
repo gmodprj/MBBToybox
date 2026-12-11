@@ -202,7 +202,7 @@ def s_keep():
     return ['store_application_time :l20', 'set_fixed_point_multiplier 100',
             'try_for_agents :l0', 'agent_is_alive :l0', 'agent_is_human :l0', 'agent_is_non_player :l0',
             f'agent_get_slot :l1 :l0 {SL_KEEP}',
-            'try_begin', 'gt :l1 0', 'ge :l20 :l1', 'agent_clear_scripted_mode :l0', f'agent_set_slot :l0 {SL_KEEP} 0',
+            'try_begin', 'gt :l1 0', 'ge :l20 :l1', *iff(f'agent_slot_eq :l0 {S_RTC_HOLD} 0', 'agent_clear_scripted_mode :l0'), f'agent_set_slot :l0 {SL_KEEP} 0',
             ELSE, 'eq :l1 0',
             f'agent_slot_eq :l0 {S_ROUT} 0', f'agent_slot_eq :l0 {S_RTC_HOLD} 0', f'agent_slot_eq :l0 {SL_ROT} 0', f'agent_slot_eq :l0 {SL_SARCH} 0',
             f'agent_slot_eq :l0 {S_BX} 0', f'agent_slot_eq :l0 {S_SARCH_ON} 0', 'agent_get_horse :l2 :l0', 'eq :l2 -1',
@@ -237,7 +237,7 @@ def s_volley():
             # 교대 사격(물러난 병사는 무기를 바꿨어도 풀어 준다)
             *ts_get(':l7', ':l1', 'vst', ':l2'),
             f'agent_get_slot :l8 :l0 {SL_ROT}',
-            'try_begin', 'gt :l8 0', 'try_begin', '!or:eq :l6 5', 'or:ge :l20 :l8', 'eq :l11 0', 'agent_clear_scripted_mode :l0', f'agent_set_slot :l0 {SL_ROT} 0', 'end_try',
+            'try_begin', 'gt :l8 0', 'try_begin', '!or:eq :l6 5', 'or:ge :l20 :l8', 'eq :l11 0', *iff(f'agent_slot_eq :l0 {S_RTC_HOLD} 0', 'agent_clear_scripted_mode :l0'), f'agent_set_slot :l0 {SL_ROT} 0', 'end_try',
             ELSE, '!eq :l7 0', 'eq :l11 1', 'eq :l6 5', 'agent_is_non_player :l0', 'agent_get_horse :l9 :l0', 'eq :l9 -1',
             f'agent_slot_eq :l0 {S_RTC_HOLD} 0', f'agent_slot_eq :l0 {SL_KEEP} 0', f'agent_slot_eq :l0 {SL_SARCH} 0', f'agent_slot_eq :l0 {S_BX} 0', f'agent_slot_eq :l0 {S_ROUT} 0',
             f'agent_get_position {P3} :l0', f'position_move_y {P3} -{ROT_BACK}', f'agent_set_scripted_destination :l0 {P3} 1',
@@ -453,7 +453,7 @@ def scripts(decoy):
 
 
 # ------------------------------------------------------------------ 전투 트리거: (머리, 조건, 결과)
-READY = ['gt sai_lock_cm 0', '!eq rtc_dep 2']     # 첫 전투의 시작 트리거가 값을 정한 뒤, 전장 지휘 배치 중이 아닐 때
+READY = ['gt sai_lock_cm 0', '!is_between rtc_dep 1 3']     # 첫 전투의 시작 트리거가 값을 정한 뒤, 전장 지휘 배치 대기·배치 중이 아닐 때
 AGENT_TRIGGERS = [
     (('0.000000', '0.000000', '100000000.000000'), [], ['call_script sai_start']),
     (('0.500000', '0.000000', '0.000000'), [f'eq {OFF["lock"]} 0', *READY], ['call_script sai_lock_tick']),

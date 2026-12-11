@@ -19,6 +19,7 @@ from wbfmt import read_lines, write_lines, load_names, block_tokens, parse_block
 from port_items import split_tail, PortError, KINDS  # noqa: E402
 from pf_settings import txt, font_ok  # noqa: E402
 from pf_hooks import assemble, sym  # noqa: E402
+import port_features as pf  # noqa: E402
 import dfes_data as D  # noqa: E402
 import dfes_scripts as DFS  # noqa: E402
 import dpl_data as DD  # noqa: E402
@@ -43,6 +44,9 @@ def build(src, out, update=False):
         raise PortError('이미 외교가 적용된 입력이다')
     if 'trp_rtc_decoy' not in N['trp'] or len(N['trp']) != DD.P0 or len(N['var']) > DD.BASE or 'dfes_tick' not in N['script']:
         raise PortError(f'19단계 출력이 아니다(병종 {len(N["trp"])}, 변수 {len(N["var"])})')
+    clash = sorted(pf.slot_usage_text(src)['p'] & set(range(DD.ORDER_SLOT, DD.ORDER_SLOT + 3)))
+    if clash:
+        raise PortError(f'파티 슬롯 {clash}을 입력이 이미 쓴다: dpl_data.ORDER_SLOT을 옮길 것')
     keys = [k for k, _ in TEXTS]
     if len(set(keys)) != len(keys):
         raise PortError(f'문구 키 중복 {[k for k in keys if keys.count(k) > 1][:5]}')

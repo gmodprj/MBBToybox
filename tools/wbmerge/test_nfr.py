@@ -917,6 +917,53 @@ def reject(src, tmp):
             check(True, f'거부: {why}')
 
 
+def keep(out):
+    print('3-8 갈고리가 호출자의 레지스터·문자열을 지킴')
+    vm = VM(out)
+    g = W(vm)
+    k = NF.KEY['singal']
+    F = g.nation(k)
+    name = vm.N['fac'][F]
+    PFI = vm.N['fac'].index('fac_player_faction')
+    vm.relation[(F, PFI)] = vm.relation[(PFI, F)] = 20
+    vm.s('players_kingdom', 0)
+    vm.s('nfr_d_rel', 0)
+    lord = vm.trp['trp_dfes_singal_1']
+    vm.fac_of[lord] = F
+    vm.tslots[(lord, 2)] = 2
+    q = 5
+    vm.qslots[(q, 6)] = lord
+    K1 = vm.N['fac'].index('fac_kingdom_1')
+    ep = g.lord_party(-1, slot0=0, fac=K1)
+    vm.relation[(K1, F)] = vm.relation[(F, K1)] = -10
+    vm.s('g_enemy_party', ep)
+    vm.companions[vm.N['p'].index('p_total_enemy_casualties')] = 90
+    regs, strs = (111, 222, 333), ('의뢰 영주 이름', '둘째 문자열')
+
+    def call(off, pts, shown, script, *args):
+        """→ (reg0~2, 문자열 1·2, 새 알림 줄)."""
+        vm.s('nfr_off', off)
+        vm.set_pts(k, pts, shown=shown)
+        vm.hours += 1
+        vm.regs[0], vm.regs[1], vm.regs[2] = regs
+        vm.strs[1], vm.strs[2] = strs
+        n = len(vm.msgs)
+        vm.run(script, *args)
+        return (vm.regs[0], vm.regs[1], vm.regs[2]), (vm.strs[1], vm.strs[2]), vm.msgs[n:]
+    for off in (0, 1):
+        for script, args in (('nfr_quest', (q, -1)), ('nfr_quest', (q, 100)), ('nfr_gift', (F, 3000)), ('nfr_battle', (1,))):
+            r, s, m = call(off, 100, 4, script, *args)
+            said = m == [] if off else len(m) == 1 and m[0].startswith(name)
+            check(r == regs and s == strs and said, f'{"꺼짐" if off else "켜짐"} {script} {args}: reg0~2·문자열 1·2 그대로, 알림 {"없음" if off else "한 줄"} {r} {s} {m}')
+        lp = g.lord_party(lord, slot0=13, fac=F)
+        r, s, m = call(off, 100, 4, 'nfr_pick', lp, lord, 7)
+        want = 7 if off else vm.N['pt'].index('pt_nfr_singal_v')
+        check(r == (want, *regs[1:]) and s == strs and m == [], f'{"꺼짐" if off else "켜짐"} nfr_pick: reg0만 돌려줌 {r} {s}')
+    vm.dialogs.clear()
+    r, s, m = call(0, 29, 1, 'nfr_gift', F, 3000)
+    check(len(vm.dialogs) == 1 and name in vm.dialogs[0] and '동지' in vm.dialogs[0] and r == regs and s == strs, f'지위가 바뀌는 선물: 알림 창에 세력·지위 이름, 값은 그대로 {vm.dialogs} {r} {s}')
+
+
 def main():
     data(SRC)
     import nfr_patch as P
@@ -927,6 +974,7 @@ def main():
         files(SRC, out)
         reinforce(out)
         points(out)
+        keep(out)
         recruit(out)
         screen(out)
         entries(SRC, out)

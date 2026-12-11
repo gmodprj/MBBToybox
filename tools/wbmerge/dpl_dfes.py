@@ -125,12 +125,13 @@ def scripts():
     # <k> → reg0 6시간마다 공격 확률(P3: 이단자·뱀 교단 2배)
     B['dpl_chance'] = ['store_script_param_1 :l0', 'assign :l1 dfes_chance',
                        *iff('eq dpl_p3 1', *[f'or:eq :l0 {k}' for k in DD.CULTS[:-1]], f'eq :l0 {DD.CULTS[-1]}', 'val_mul :l1 2', 'val_min :l1 100'), 'assign reg0 :l1']
-    # <세력> <세력> → reg0 1: 규칙이 강화·조약을 막는다
+    # <세력> <세력> → reg0 1: 규칙이 강화·조약을 막는다(DFES가 꺼져 있으면 0)
     pair = lambda xs, ys: iff(*is_fac(':l0', xs), *is_fac(':l1', ys), 'assign :l2 1')  # noqa: E731
     B['dpl_nopeace'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign :l2 0',
-                        *iff('eq dpl_p2 1', *pair(DD.CRUSADERS, DD.CULTS), *pair(DD.CULTS, DD.CRUSADERS)),
-                        *iff('eq dpl_p3 1', *is_fac(':l0', DD.CULTS), 'assign :l2 1'), *iff('eq dpl_p3 1', *is_fac(':l1', DD.CULTS), 'assign :l2 1'),
-                        *iff('eq dpl_p1 1', *[x for a, b in ((':l0', ':l1'), (':l1', ':l0')) for x in iff(f'eq {a} {fac_of(DD.SINGAL)}', f'eq {b} {DD.DSHAR}', 'assign :l2 0')]),
+                        *iff('eq dfes_on 1',
+                             *iff('eq dpl_p2 1', *pair(DD.CRUSADERS, DD.CULTS), *pair(DD.CULTS, DD.CRUSADERS)),
+                             *iff('eq dpl_p3 1', *is_fac(':l0', DD.CULTS), 'assign :l2 1'), *iff('eq dpl_p3 1', *is_fac(':l1', DD.CULTS), 'assign :l2 1'),
+                             *iff('eq dpl_p1 1', *[x for a, b in ((':l0', ':l1'), (':l1', ':l0')) for x in iff(f'eq {a} {fac_of(DD.SINGAL)}', f'eq {b} {DD.DSHAR}', 'assign :l2 0')])),
                         'assign reg0 :l2']
     # ---- 예비 영주
     # <예비 순번 j> 이름을 다시 쓴다(슬롯 값으로). 이름 = 앞 음절(순번 // 5) + 뒤 음절(순번 % 5). 빠른 문자열은 번호 산술 대신 분기로 고른다
@@ -154,10 +155,10 @@ def scripts():
                         'assign :l14 -1', *loop(':l15', P0, P1, 'eq :l14 -1', 'store_faction_of_party :l16 :l15', 'eq :l16 :l4', 'assign :l14 :l15'),
                         *iff('ge :l14 0', 'call_script create_kingdom_hero_party :l2 :l14', *iff('gt pout_party 0', 'call_script party_set_ai_state pout_party 7 :l14')),
                         'str_store_troop_name_link 1 :l2', 'str_store_faction_name_link 2 :l4', news('n_lord')]
-    # 하루 <k>: 영주 수가 목표보다 적으면 한 명
+    # 하루 <k>: 영주 수가 목표보다 적으면 한 명(DFES가 켜져 있을 때만. 꺼져 있는 동안 다음 보충일도 밀리지 않는다)
     lords_of = ['assign :l20 0', *[x for a, b in dfes_dsl.LORDS + ((DD.HERO_TRP[0], S),) for x in loop(':l21', a, b, 'troop_slot_eq :l21 2 2', 'store_faction_of_troop :l22 :l21', 'eq :l22 :l4', 'val_add :l20 1')]]
     B['dpl_pool_day'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', D.FAC), *get(':l5', ':l3', D.STATE),
-                         *iff('eq dpl_pool 1', f'eq :l5 {D.NATION}', 'store_current_day :l6', f'store_add :l7 :l0 {DD.POOL_DAY}', f'troop_get_slot :l8 {S} :l7', 'ge :l6 :l8',
+                         *iff('eq dpl_pool 1', 'eq dfes_on 1', f'eq :l5 {D.NATION}', 'store_current_day :l6', f'store_add :l7 :l0 {DD.POOL_DAY}', f'troop_get_slot :l8 {S} :l7', 'ge :l6 :l8',
                               'store_add :l9 :l6 dpl_pool_days', f'troop_set_slot {S} :l7 :l9',
                               'call_script dfes_terr :l0', f'store_mul :l10 reg0 {DD.POOL_PER}', f'val_min :l10 {DD.MAX_POOL}', *lords_of, '!ge :l20 :l10',
                               'assign :l11 -1', *loop(':l12', 0, DD.N_POOL, 'eq :l11 -1', f'store_add :l13 :l12 {DD.NAME_AT}', f'troop_slot_eq {S} :l13 0', f'store_add :l14 :l12 {DD.POOL[0]}',

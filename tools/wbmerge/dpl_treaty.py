@@ -74,7 +74,7 @@ def scripts():
                                        ['gt :l7 60', 'ge :l9 0', '!ge :l6 1', 'call_script dpl_nopeace :l3 :l1', 'eq reg0 0', 'str_store_faction_name_link 1 :l3', 'str_store_faction_name_link 2 :l0',
                                         'str_store_faction_name_link 3 :l1', news('n_join'), *war(':l3', ':l1')])),
                           f'troop_set_slot {S} {JOIN} 0')]
-    # ---- 규칙 P1~P4 (하루, 건국 직후)
+    # ---- 규칙 P1~P4 (하루, 건국 직후). DFES가 켜져 있고 두 쪽이 모두 국가(P1·P3은 왕국 포함)일 때만
     p1 = iff('eq dpl_p1 1', *nation(SING), f'faction_slot_eq {DSHAR} 21 0', f'store_relation :l1 {SING} {DSHAR}',
              *iff('!ge :l1 0', f'call_script diplomacy_start_peace_between_kingdoms {SING} {DSHAR} 1'),
              f'store_relation :l1 {SING} {DSHAR}', 'val_max :l1 40', f'set_relation {SING} {DSHAR} :l1', *tslot(DSHAR, ':l2'), f'faction_set_slot {SING} :l2 80', *tslot(SING, ':l2'), f'faction_set_slot {DSHAR} :l2 80')
@@ -85,9 +85,8 @@ def scripts():
                                                              *realms(':l1', ':l2', f'!eq :l1 {fac(h)}', f'store_relation :l4 {fac(h)} :l1', 'ge :l4 0',
                                                                      *iff('eq :l5 0', *war(fac(h), ':l1')), 'val_sub :l5 1'))])
     p4 = iff('eq dpl_p4 1', *[x for e in DD.EXPED for k in range(D.N) if k != e
-                              for x in iff(f'store_relation :l1 {fac(e)} {fac(k)}', 'gt :l1 -30',
-                                           *tri([*nation(fac(e)), *nation(fac(k)), *war(fac(e), fac(k))], [f'set_relation {fac(e)} {fac(k)} -30']))])
-    B['dpl_rules'] = [*p1, *p2, *p3, *p4]
+                              for x in iff(*nation(fac(e)), *nation(fac(k)), f'store_relation :l1 {fac(e)} {fac(k)}', 'gt :l1 -30', *war(fac(e), fac(k)))])
+    B['dpl_rules'] = iff('eq dfes_on 1', *p1, *p2, *p3, *p4)
     # ---- 하루 <원본 인자>: randomly_start_war_peace_new 끝
     expire = realms(':l1', ':l2', *realms(':l3', ':l4', 'gt :l3 :l1', *tslot(':l3', ':l5'), 'faction_get_slot :l6 :l1 :l5',
                                          *[x for v, q in ((61, 'x_ally'), (41, 'x_def'), (21, 'x_trade')) for x in iff(f'eq :l6 {v}', 'str_store_faction_name_link 1 :l1', 'str_store_faction_name_link 2 :l3',

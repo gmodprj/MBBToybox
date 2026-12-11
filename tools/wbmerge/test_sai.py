@@ -320,6 +320,12 @@ def run_vm(mod, out):
     agent(vm, 10, 0, 0, 0, z=2.0, items=[BOW, SWORD], wield=BOW, ammo=10); agent(vm, 20, 1, 0, 6, z=3.0, wield=SWORD); vm.run_script('sai_keep_tick')
     dst = vm.scripted.get(10)
     check(dst is not None and abs(dst[0][2] - 2.0) < 0.01, f'④ 적이 1 m 위: 물러나고 자리 높이는 병사 높이(2 m) {dst}')
+    # 물러나는 2초 안에 전장 지휘가 그 대형을 붙잡으면 만료 때 줄 자리 목적지를 지우지 않는다
+    g = fresh(); vm.mult = 100
+    agent(vm, 10, 0, 0, 0, items=[BOW, SWORD], wield=BOW, ammo=10)
+    vm.aslot[(10, S.SL_KEEP)] = 3000; vm.aslot[(10, S.S_RTC_HOLD)] = 2; vm.scripted[10] = ((7.0, 7.0, 0.0), 'attack', 1)
+    vm.time = 3000; vm.run_script('sai_keep_tick')
+    check(10 in vm.scripted and vm.cleared == [] and vm.aslot[(10, S.SL_KEEP)] == 0, f'④ 만료: 전장 지휘가 붙잡은 병사의 목적지는 지우지 않음 {vm.cleared}')
 
     # ⑤ 일제·교대 사격
     g = fresh(); vm.mult = 100
@@ -363,6 +369,11 @@ def run_vm(mod, out):
     g = fresh(); agent(vm, 30, 1, 0, 0, items=[XBOW], wield=XBOW, ammo=5, div=3); vm.aslot[(30, S.SL_ROT)] = 99999; vm.scripted[30] = ((0, 0, 0), 'attack', 1)
     vm.wield[(30, 0)] = SWORD; vm.att[30] = 5; vm.run_script('sai_volley_tick')
     check(30 not in vm.scripted and vm.aslot[(30, S.SL_ROT)] == 0, '⑤ 물러난 병사가 근접 무기로 바꾸면 풀어 줌')
+    g = fresh(); vm.mult = 100
+    agent(vm, 30, 1, 0, 0, items=[XBOW], wield=XBOW, ammo=5, div=3)
+    vm.aslot[(30, S.SL_ROT)] = 100; vm.aslot[(30, S.S_RTC_HOLD)] = 4; vm.scripted[30] = ((7.0, 7.0, 0.0), 'attack', 1)
+    vm.time = 1000; vm.run_script('sai_volley_tick')
+    check(30 in vm.scripted and vm.cleared == [] and vm.aslot[(30, S.SL_ROT)] == 0, f'⑤ 만료: 붙잡힌 병사의 목적지는 지우지 않음 {vm.cleared}')
 
     # ⑦ 창벽·방패벽
     g = fresh(); vm.mult = 100; vm.time = 1000
@@ -557,6 +568,11 @@ def run_vm(mod, out):
     check(not vm.run_ok(conds[6]), '조건: PoP 패주 끄기면 사기 트리거를 돌리지 않음')
     g['rtc_dep'] = 2
     check(not any(vm.run_ok(c) for c in conds[1:6]), '조건: 전장 지휘 배치 중에는 돌리지 않음')
+    g['g_option_routing'] = 0
+    g['rtc_dep'] = 1
+    check(not any(vm.run_ok(c) for c in conds[1:7]), '조건: 전장 지휘 배치 대기 중(rtc_dep 1)에는 사기 트리거까지 돌리지 않음')
+    g['rtc_dep'] = 3
+    check(all(vm.run_ok(c) for c in conds[1:7]), '조건: 배치가 끝난 뒤(rtc_dep 3)에는 돈다')
     g['rtc_dep'] = 0
     for k, c in zip(['lock', 'keep', 'volley', 'wall', 'melee'], conds[1:6]):
         g[S.OFF[k]] = 1

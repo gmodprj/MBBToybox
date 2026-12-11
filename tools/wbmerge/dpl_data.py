@@ -53,8 +53,8 @@ COUNT_AT = 270                          # 세력 k에 임명된 누계(이름 �
 HERO_KILL = 290                         # 새 영웅 i의 처치 기준(store_num_parties_destroyed_by_player)
 UI = 400                                # 화면 요소 번호 400~
 GIFT_AT = 10000                         # 병종 t의 다음 선물 가능일(10000 + t), 거점 p는 20000 + p
-# 영주 전령 명령(파티 슬롯 DPL_ORDER = 명령, +1 = 대상, +2 = 끝 시각)
-ORDER_SLOT = 900
+# 영주 전령 명령(영주 파티의 파티 슬롯 903 명령, 904 대상 거점, 905 끝 시각). 900·901은 OMCS(만든 시각·전투 합류 시각), 902는 OSO(지부 공사 보석 수)가 쓴다
+ORDER_SLOT = 903
 ORD_NONE, ORD_FOLLOW, ORD_HOME, ORD_PATROL = 0, 1, 2, 3
 
 VARS = ['dpl_ver', 'dpl_on', 'dpl_p1', 'dpl_p2', 'dpl_p3', 'dpl_p4', 'dpl_pool', 'dpl_pool_days', 'dpl_cnt', 'dpl_pad_1', 'dpl_pad_2', 'dpl_pad_3']
