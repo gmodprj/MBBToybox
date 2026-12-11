@@ -56,7 +56,7 @@ X(맞물린 곳 회귀) 2~4항을 기준 빌드 `build\final2\base\`의 단계 �
 | DPL 규칙(`dpl_on`·`dpl_p1~p4` 0) | `dpl_join`은 `dpl_on`, 규칙은 `dpl_p*`에서 멈춤. `dpl_daily`의 만료 처리와 `dpl_order_ai`는 스위치가 없다. 구간 확장은 끌 수 없고 새 영웅·예비 영주 구간은 병종 슬롯 2가 2일 때만 걸린다 | 규칙은 막힘. `dpl_order_ai`는 X-C01 |
 | NFR(`nfr_off` 1) | `nfr_pick`·`nfr_battle`·`nfr_field`는 머리에서 멈춤. `nfr_quest`·`nfr_gift`는 레지스터를 덮은 뒤 멈춤 | X-C06 |
 | NFR `치트 사용` 끔 | `nfr_can`·`nfr_left`·`nfr_cost`가 부를 때마다 `nfr_free`를 0으로 맞춤. 메뉴 조건은 `nfr_can` 뒤에 `nfr_free`를 읽음 | 막힘 |
-| DFES(`dfes_on` 0) | `dfes_step`·`dfes_tick`·`dfes_order`·`dfes_capture`·`dfes_assault`와 `dpl_tick`이 `dfes_on`에서 멈춤. `dfes_load`·`dpl_load`는 늘 돎(고정 표 쓰기) | DFES 자체는 막힘. DPL P4는 X-C03 |
+| DFES(`dfes_on` 0) | `dfes_step`·`dfes_tick`·`dfes_order`·`dfes_capture`·`dfes_assault`와 `dpl_tick`이 `dfes_on`에서 멈춤. `dfes_load`·`dpl_load`는 늘 돎(고정 표 쓰기). (2026-12-12 덧붙임: `dfes_tick`·`dpl_tick`은 `dfes_on`에서 통째로 멈추지 않는다. `dfes_tick`은 `dfes_ver`만 보고 돌며 안의 겨눔·등장·선전포고 갈래만 `dfes_on`을 본다, `dfes_state.py:193~196`. `dpl_tick`은 `dpl_dfes.py:99`·`:196~198`) | DFES 자체는 막힘. DPL P4는 X-C03 |
 | OSO `가져오기 횟수 제한 없음` 끔 | 읽는 곳이 OSO 스크립트·화면뿐 | 다른 단위에 영향 없음 |
 | 개인 기사단 강화 추가 수치 0 | `oso_ck_bonus`는 목표(단계 x 설정 / 10)와 적어 둔 양(슬롯 940~959)의 차이가 0이면 아무것도 안 함. `menu_camp` 머리 훅은 슬롯 286이 6일 때만 | 없는 것과 같음 |
 | Tweaks 배율 100% | `finish_quest`의 두 블록은 100이면 건너뜀. `count_mission_casualties_from_agents`·`party_give_xp_and_gold` 머리는 표시 변수만 세움(0은 `ptw_validate`가 100으로) | 원본 값은 안 바뀜. tick 안 계산이 100에서 같은지는 MISC 단위 몫 |
