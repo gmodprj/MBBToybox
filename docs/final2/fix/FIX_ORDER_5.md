@@ -53,3 +53,23 @@ Dec 12, 2026 · @claude
 
 - 묶음의 시험을 `runall.sh`의 그 줄과 같은 인자로 돌린다. 입력은 바로 앞 단계의 `build\final2\fx2\base*`를 쓰고(읽기만), 조립한 출력은 `build\final2\fix5\<묶음>` 아래에 둔다. 새 단정은 고치기 전 생성기에서 실패하는지 먼저 본다.
 - 커밋 하나, 메시지 머리 `fix(final2-5): <묶음> - <요약>`. 보고서(항목 표, 전후 생성 결과의 차이, 시험 결과, 새로 본 것)를 함께 넣는다.
+
+## 5. 이어지는 항목 (W6~W8)
+
+W1~W5를 고친 세션들이 `새로 본 것`에 적은 것을 검수 세션이 코드에서 확인해 더했다. 공통 규칙·동시 작업 규칙·끝내기는 위와 같고, 커밋을 하나 더 만들고 자기 보고서 끝에 절을 덧붙인다.
+
+### W6 (하, NFR 묶음) 메뉴에서 끝나는 퀘스트의 지위 알림이 양피지 위에서 안 읽힌다
+- 지금: `nfr_quest`가 `nfr_add`의 넷째 매개변수로 늘 0을 준다. 원본 메뉴는 `finish_quest`·`finish_quest_simple`·`end_quest`·`fail_quest`·`abort_quest`를 직접 부르는 자리가 있다(`fx2\base22` 기준 `menu_collect_taxes_failed`, `menu_village_infestation_removed`, `menu_total_victory`, `menu_train_peasants_against_bandits_*`, `menu_kingdom_army_*`, `menu_bandit_lair`, `menu_besiegers_camp_with_allies`, `menu_village_infest_bandits_result`, `menu_town_tournament` 등).
+- 방법: 보관 병종의 칸 하나 `QMENU = 12`(`nfr_data.py`, `QDONE`·`RPOP` 옆, `_AREAS`의 첫 구역을 `(0, 13)`으로)를 표시로 쓴다. `nfr_patch.py`의 `menus`가 `menus.txt`의 모든 메뉴 본문과 선택지 결과에서 위 다섯 스크립트를 직접 부르는 `call_script` 하나하나를 `troop_set_slot <S> 12 1` / 원래 연산 / `troop_set_slot <S> 12 0`으로 감싼다. `nfr_quest`는 그 칸을 읽어 `nfr_add`의 넷째로 넘긴다. 조건 블록 안의 호출이면 멈춘다(`PortError`). 감싼 자리가 하나도 없어도 멈춘다. 다른 스크립트를 거쳐 간접으로 불리는 것은 다루지 않는다(원본의 관계·점수 줄과 함께 밝은 색으로 남는다).
+- 시험: 감싼 자리 수와 메뉴 이름 목록을 생성 결과에서 다시 세어 다섯 스크립트의 직접 호출이 모두 감싸였는지, 감싼 것을 벗기면 원래 연산 열과 같은지, 메뉴 호출은 어두운 색·스크립트와 대화 호출은 밝은 색인지, 끝난 뒤 칸이 0인지. 옛 세이브(칸 0)에서 지금과 같은지.
+
+### W7 (중, OSO 묶음) 보고서 화면이 같은 강화를 기사 병종 이름으로 보인다
+- 지금: `oso_screens.py`의 `p9_presentation`이 기록 종류와 상관없이 `str_store_troop_name 1 :l9`를 쓴다. 종류 `improve`(48)는 알림(W4)·확인 창과 달리 `G2KNT 전투력 강화 2단계`가 된다.
+- 방법: 이름을 넣는 갈래에 `improve`를 따로 두어 `:l9` 병종의 세력 이름을 넣는다(W4와 같은 두 연산). `:l9`가 0 이하면 지금처럼 빈 문자열. 기록에 남는 값은 그대로 둔다(옛 기록도 새 이름으로 보인다). 같은 화면의 다른 종류 가운데 기사단 전체의 일인데 병종 이름으로 보이는 것이 있는지 `LOG_KINDS`를 모두 훑어 보고서에 표로 적고, 고치지는 않는다.
+- 고칠 수 있는 파일: `tools/wbmerge/oso_screens.py`, 그 화면의 단정이 있는 `tools/wbmerge/test_oso*.py`.
+
+### W8 (하) 우리 문구의 `스킬`을 게임 이름 `기술`로 맞춘다
+- 지금: 게임 화면(`languages/ko/ui.csv`의 `ui_skills`·`ui_skill_points`)은 `기술`·`기술 포인트`인데 우리 문구 여섯 곳이 `스킬`이다. 번역 파일의 아이템 설명(`스킬 상한 초과 불가`)은 번역 제작자의 것이라 손대지 않는다.
+- PCTF 묶음: `tools/pctf/pctf_const.py`의 `STAT_TABS` 이름 `전투 스킬`·`기동 스킬` → `전투 기술`·`기동 기술`. `tools/wbmerge/tweaks.json`의 `skill_points_add` 이름 `레벨당 스킬 포인트 가감` → `레벨당 기술 포인트 가감`, `tools/wbmerge/ptw_tweaks.py`의 `info` 세 줄의 `스킬` → `기술`. 단정은 `tools/pctf/test_core.py`·`tools/wbmerge/test_ptw_tweaks.py`에서 새 이름으로 고친다. `docs/FEATURES.md`와 `docs/pendor-tweaks-design.md`에서 이 화면 이름을 그대로 옮긴 줄만 맞춘다.
+- OSO 묶음: `tools/wbmerge/oso_const.py`의 `tr_npc`(`훈련 스킬` → `훈련 기술`)와 `npc_pct` 이름표(`담당자 훈련 스킬 1당` → `담당자 훈련 기술 1당`). 단정은 `test_oso.py`. `docs/oso/OSO_07_TRAINING.md`에서 화면 문구를 그대로 옮긴 줄만 맞춘다(`OSO_DECISIONS.md`는 지난 기록이라 그대로).
+- 시험: 자기 생성기의 화면 문구에 `스킬`이 남지 않았음을 단정한다. 글자 수가 같아 폭은 변하지 않는다.
