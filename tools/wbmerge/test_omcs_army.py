@@ -295,6 +295,22 @@ def money_tests(vm):
     vm.run('omcs_summary'); check(got == {1: [0, 2], 2: [1]} and (g.d(C.SUM + 4), g.d(C.SUM + 5)) == (2, 1), f'R2-C17 영주의 군대 {got} 요약 {(g.d(C.SUM + 4), g.d(C.SUM + 5))}'); vm.s('omcs_al_flt', 0)
 
 
+# V035: 양피지 화면·메뉴에서만 뜨는 알림(어둡게)과 지도에서도 뜨는 알림(예전 색)
+NOTE_DARK = [*(f'prsnt_omcs_{x}' for x in 'army compose council fief gear gorder group orders recruit settings target'.split()),
+             *(f'omcs_{x}' for x in 'army_create bg_move ch_budget gear_auto gear_do ld_appoint ps_set recruit retire rk_down xc_close'.split())]
+NOTE_KEEP = {'omcs_ai_flee': [A.RD], 'omcs_army_tick': [A.MG], 'omcs_disband': [A.MG], 'omcs_fill_auto': [A.MG], 'omcs_gr_run': [A.MG, A.RD], 'omcs_ld_end': [A.MG], 'omcs_order_run': [A.MG, A.RD],
+             'omcs_rk_up': [A.MG], 'omcs_sg_run': [A.MG, A.RD], 'omcs_escape': [A.MG], 'omcs_gw_daily': [A.MG], 'omcs_heal': [A.MG], 'omcs_settle': [A.MG, A.RD], 'omcs_sg_auto': [A.MG], 'omcs_exp': [A.MG],
+             'menu_omcs_army.mno_omcs_mt_follow': [A.MG]}      # 알림 뒤 지도로 나간다
+NOTE_REFUSE = {f'qstr_{x}' for x in 'omcs_xc_over omcs_bg_cap omcs_gw_down omcs_ps_cut omcs_cp_budget omcs_ldw_11 omcs_rc_bad omcs_clean_left'.split()}      # 예전에 빨강이던 문구
+
+
+def note_tests(out):
+    TO.note_check(check, out, 'omcs_', NOTE_DARK, NOTE_KEEP)
+    C_ = TO.note_colors(out, 'omcs_')
+    bad_ = [(w, q, c) for w in NOTE_DARK for q, c in C_.get(w, []) if (c == O.NOTE_BAD) != (q in NOTE_REFUSE)]
+    check(not bad_, f'알림 색: 거절·모자람만 짙은 빨강 {bad_[:5]}')
+
+
 def ui_tests(out):
     vm = TC.VM(out); TM.load_items(out, vm); S = {}; T = vm.trp
     for f, name, ops in pa.walk(out):
@@ -378,7 +394,7 @@ def main():
         vm = TC.VM(d); TM.load_items(d, vm); return vm
     for k, (n, f) in enumerate(parts, 1):
         print(f'[{k}] {n}'); f(vmof(out))
-    print('[5] 화면'); ui_tests(out)
+    print('[5] 화면'); ui_tests(out); note_tests(out)
     print('[6] 변이'); quiet[0] = True; B = A.scripts(TC.SRC, N0); n0 = len(bad)
     muts = [('omcs_compose', 'val_add :l5 99', 'val_add :l5 0', 0), ('omcs_compose', '!gt :l18 :l3', 'eq 0 0', 0), ('omcs_compose', 'gt :l20 :l24', 'ge :l24 :l20', 0), ('omcs_draft_ratio', 'val_add :l7 :l3', 'val_add :l7 0', 0), ('omcs_draft_clamp', 'val_add reg2 1', 'val_add reg2 2', 0),
             ('omcs_move', 'val_min :l3 :l5', 'val_min :l3 9999', 1), ('omcs_move', 'party_wound_members :l1 :l2 :l6', 'assign :l99 0', 1), ('omcs_move_fit', 'val_min :l3 reg0', 'val_min :l3 9999', 1), ('omcs_move_fit', 'party_wound_members :l0 :l2 :l5', 'assign :l99 0', 1), ('omcs_swap', 'val_min :l7 :l4', 'val_min :l7 9999', 1), ('omcs_move', '!troop_is_hero :l2', 'eq 0 0', 1),

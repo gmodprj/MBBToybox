@@ -84,7 +84,7 @@ def oso_hooks(B, lim):
     # 즉시 건설
     splice(B, 'oso_build_start', ['assign oso_build_done :l4'], after=[*cheat_on('oso_ch_build'), 'store_current_hours oso_build_done', 'end_try'])
     splice(B, 'oso_build_start', ['assign reg0 :l9'], before=[*cheat_on('oso_ch_build'), 'eq :l9 1', 'call_script oso_build_check', 'end_try'], end=True)
-    splice(B, 'oso_build_start', ['display_message qstr_oso_fc_started 4474111'], before=['try_begin', '!eq oso_ch_build 1'], after=['end_try'])      # 바로 끝나는 공사는 완공 알림 하나만
+    splice(B, 'oso_build_start', [f'display_message qstr_oso_fc_started {NOTE_NEWS}'], before=['try_begin', '!eq oso_ch_build 1'], after=['end_try'])      # 바로 끝나는 공사는 완공 알림 하나만
     # 모든 기사단 모집: 거점 검사 결과를 1로, 개인 기사단은 시설이 없어도
     splice(B, 'oso_ord_list', ['eq :l3 1'], before=[*cheat_on('oso_ch_allord'), 'assign :l3 1', 'end_try'])
     splice(B, 'oso_ord_list', ['ge oso_lv_cko 1'], before=['or:eq oso_ch_allord 1'])
@@ -102,7 +102,7 @@ def oso_hooks(B, lim):
     splice(B, 'oso_daily', ['val_max :l9 1'], after=[*cheat_on('oso_ch_limit'), 'assign :l9 :l7', 'end_try'])
     # 자금 버튼
     B['oso_ch_gift'] = [f'store_sub :l0 {FUNDS_CAP} oso_funds', f'val_min :l0 {GIFT}', 'val_max :l0 0', 'val_add oso_funds :l0',
-                        'try_begin', 'eq :l0 0', 'display_message qstr_oso_fn_cap 16732240', ELSE, 'assign reg1 :l0', 'display_message qstr_oso_ch_gifted 4474111', 'end_try']
+                        'try_begin', 'eq :l0 0', f'display_message qstr_oso_fn_cap {NOTE_BAD}', ELSE, 'assign reg1 :l0', f'display_message qstr_oso_ch_gifted {NOTE_NEWS}', 'end_try']
 
 
 def extracted_hooks(ex, asm):
@@ -129,7 +129,7 @@ def omcs_hooks(B):
     splice(B, 'omcs_heal', ['troop_set_health :l3 :l4'], before=[*cheat_on('oso_ch_state'), 'assign :l4 100', 'end_try'])
     splice(B, 'omcs_loyal', ['val_clamp :l6 0 101'], before=[*cheat_on('oso_ch_state'), 'assign :l6 100', 'end_try'])
     B['omcs_ch_budget'] = [f'store_sub :l0 {FUNDS_CAP} omcs_budget', f'val_min :l0 {GIFT}', 'val_max :l0 0', 'val_add omcs_budget :l0',
-                           'try_begin', 'eq :l0 0', 'display_message qstr_omcs_bg_cap 16732240', ELSE, 'assign reg1 :l0', 'display_message qstr_omcs_ch_budgeted 4474111', 'end_try']
+                           'try_begin', 'eq :l0 0', f'display_message qstr_omcs_bg_cap {NOTE_BAD}', ELSE, 'assign reg1 :l0', f'display_message qstr_omcs_ch_budgeted {NOTE_NEWS}', 'end_try']
 
 
 def presentation(mesh, text, place, keep):

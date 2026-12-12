@@ -259,7 +259,7 @@ def terms_screen(mesh):
     gold = lambda d: [f'troop_get_slot :l3 {S} {DD.TERMS_GOLD}', f'val_add :l3 {d}', 'val_clamp :l3 -50000 50001', f'troop_set_slot {S} {DD.TERMS_GOLD} :l3', f'start_presentation {TERMS}']  # noqa: E731
     send = [f'troop_get_slot :l11 {S} {DD.TERMS_FAC}', f'troop_get_slot :l12 {S} {DD.TERMS_GOLD}', f'troop_get_slot :l13 {S} {DD.TERMS_WANT}', f'troop_get_slot :l14 {S} {DD.TERMS_GIVE}',
             f'troop_get_slot :l15 {S} {DD.TERMS_FROM}', 'store_troop_gold :l16 trp_player', 'str_store_faction_name_link 1 :l11',
-            *tri(['gt :l12 :l16', 'display_message qstr_dpl_t_nogold 16737877'],
+            *tri(['gt :l12 :l16', f'display_message qstr_dpl_t_nogold {O.NOTE_BAD}'],
                  ['eq :l15 1', 'call_script dpl_accept :l11 5 :l12 :l13 :l14 1',
                   *tri(['eq reg1 1', 'call_script dpl_deal :l11 5 :l12 :l13 :l14', 'str_store_faction_name_link 1 :l11', 'display_log_message qstr_dpl_t_yes 16772710', f'troop_set_slot {S} {DONE} 1'],
                        # 거절: dpl_accept가 s1을 덮었을 수 있어 다시 담는다. 이 제안에서는 조건을 다시 낼 수 없게 적어 둔다(dpl_patch의 mno_dpl_peace_terms)

@@ -115,7 +115,7 @@ def presentations(mesh, place, text, keep, sk, hq):
                        'try_begin', 'eq reg0 1', 'assign omcs_rc_name -1', ELSE, 'overlay_set_text :l4 qstr_oso_omcs_nm_bad', 'end_try', f'troop_get_slot :l5 {O.STORE} {UR + 5}', 'overlay_set_text :l5 1']),
           *on(UR + 6, ['store_sub omcs_rc_sex 1 omcs_rc_sex', 'val_clamp omcs_rc_sex 0 2', 'call_script omcs_rc_roll 3', me]), *on(UR + 7, ['call_script omcs_rc_roll 1', me]), *on(UR + 8, ['call_script omcs_rc_roll 2', me]),
           *on(UR + 9, ['!eq :l2 -1', 'call_script omcs_rc_army', 'try_begin', 'eq reg0 0', f'assign oso_confirm {CF_RECRUIT}', 'end_try', me]), *on(UR + 10, [f'start_presentation {LIST}']),
-          ELSE, *on(ok_s, ['assign oso_confirm 0', 'call_script omcs_recruit_all', 'try_begin', 'eq reg0 1', f'start_presentation {DETAIL}', ELSE, 'display_message qstr_oso_omcs_rc_bad 16732240', me, 'end_try']), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
+          ELSE, *on(ok_s, ['assign oso_confirm 0', 'call_script omcs_recruit_all', 'try_begin', 'eq reg0 1', f'start_presentation {DETAIL}', ELSE, f'display_message qstr_oso_omcs_rc_bad {O.NOTE_BAD}', me, 'end_try']), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     out[RECRUIT] = (ld, esc(RECRUIT, LIST), ev)
 
     # ---- 상세

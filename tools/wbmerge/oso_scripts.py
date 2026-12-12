@@ -113,27 +113,27 @@ def p2_scripts(cfg):
           'try_begin', 'eq oso_rc_dest 0', 'party_add_members p_main_party :l1 :l0', ELSE, f'party_add_members {SH} :l1 :l0', 'end_try',
           'try_begin', 'eq oso_rc_troop 2', 'val_sub oso_nb_pool :l0', 'val_max oso_nb_pool 0', 'end_try',
           f'call_script oso_log {LOG_KINDS["recruit"]} :l1 :l0 :l4',
-          'str_store_troop_name 1 :l1', 'assign reg1 :l0', 'assign reg2 :l4', *paid_msg(':l4', 'oso_rc_done', 4474111), 'assign :l9 1',
+          'str_store_troop_name 1 :l1', 'assign reg1 :l0', 'assign reg2 :l4', *paid_msg(':l4', 'oso_rc_done', NOTE_NEWS), 'assign :l9 1',
           'end_try',
-          'try_begin', 'eq :l9 0', 'display_message qstr_oso_rc_fail 16732240', 'end_try', 'assign reg0 :l9']
+          'try_begin', 'eq :l9 0', f'display_message qstr_oso_rc_fail {NOTE_BAD}', 'end_try', 'assign reg0 :l9']
     deposit = ['store_script_param_1 :l0', 'store_troop_gold :l1 trp_player',
                'try_begin', '!ge :l0 0', 'assign :l0 :l1', 'end_try', 'val_min :l0 :l1',
                f'store_sub :l2 {FUNDS_CAP} oso_funds', 'val_min :l0 :l2', 'val_max :l0 0',
                'try_begin', 'gt :l0 0', 'troop_remove_gold trp_player :l0', 'val_add oso_funds :l0', 'val_add oso_wk_in :l0',
-               f'call_script oso_log {LOG_KINDS["deposit"]} 0 0 :l0', 'assign reg1 :l0', 'display_message qstr_oso_fn_done_in 4474111', 'end_try',
+               f'call_script oso_log {LOG_KINDS["deposit"]} 0 0 :l0', 'assign reg1 :l0', f'display_message qstr_oso_fn_done_in {NOTE_NEWS}', 'end_try',
                'assign reg0 :l0']
     withdraw = ['store_script_param_1 :l0',
                 'try_begin', '!ge :l0 0', 'assign :l0 oso_funds', 'end_try', 'val_min :l0 oso_funds', 'val_max :l0 0',
                 'try_begin', 'gt :l0 0', 'val_sub oso_funds :l0', 'val_add oso_wk_wd :l0', 'troop_add_gold trp_player :l0',
-                f'call_script oso_log {LOG_KINDS["withdraw"]} 0 0 :l0', 'assign reg1 :l0', 'display_message qstr_oso_fn_done_out 4474111', 'end_try',
+                f'call_script oso_log {LOG_KINDS["withdraw"]} 0 0 :l0', 'assign reg1 :l0', f'display_message qstr_oso_fn_done_out {NOTE_NEWS}', 'end_try',
                 'assign reg0 :l0']
     # P19(R21) <2 입금·3 인출>: oso_fin_amt로 실제 옮겨질 금액이 있으면 확인 패널, 없으면 알림만
     fplan = ['store_script_param_1 :l0', 'assign :l1 oso_fin_amt', 'store_troop_gold :l2 trp_player',
              'try_begin', 'eq :l0 3', 'assign :l2 oso_funds', 'end_try', 'try_begin', '!ge :l1 0', 'assign :l1 :l2', 'end_try', 'val_min :l1 :l2',
              'try_begin', 'eq :l0 2', f'store_sub :l3 {FUNDS_CAP} oso_funds', 'val_min :l1 :l3', 'end_try',
              'try_begin', 'gt :l1 0', 'assign oso_confirm :l0',
-             ELSE, 'eq :l0 2', f'ge oso_funds {FUNDS_CAP}', 'gt :l2 0', 'display_message qstr_oso_fn_cap 16732240',      # 받는 쪽이 상한
-             ELSE, 'display_message qstr_oso_fn_cf_zero 16732240', 'end_try']
+             ELSE, 'eq :l0 2', f'ge oso_funds {FUNDS_CAP}', 'gt :l2 0', f'display_message qstr_oso_fn_cap {NOTE_BAD}',      # 받는 쪽이 상한
+             ELSE, f'display_message qstr_oso_fn_cf_zero {NOTE_BAD}', 'end_try']
     return dict(oso_fin_plan=fplan, oso_upkeep=upkeep, oso_log=log, oso_recruit_calc=calc, oso_recruit_do=do, oso_deposit=deposit, oso_withdraw=withdraw)
 
 
@@ -200,7 +200,7 @@ def p3_scripts(cfg):
            f'call_script oso_log {LOG_KINDS["convert"]} :l1 :l20 :l8',
            'try_begin', 'gt :l5 0', f'call_script oso_log {LOG_KINDS["convert_gem"]} :l1 :l5 :l6', 'end_try',
            'str_store_troop_name 1 :l1', 'assign reg1 :l20', 'assign reg2 :l5', 'assign reg3 :l8',
-           'display_message qstr_oso_pm_done_conv 4474111',
+           f'display_message qstr_oso_pm_done_conv {NOTE_NEWS}',
            'end_try']
     # 원본 계열 단계 계획 <단계> → reg30 아래, reg31 위, reg32 건강, reg33 1명 비용, reg34 최대(건강·자금)
     lplan = ['store_script_param_1 :l0', 'assign reg30 0', 'assign reg31 0', 'assign reg32 0', 'assign reg33 0', 'assign reg34 0',
@@ -217,7 +217,7 @@ def p3_scripts(cfg):
            'try_begin', 'gt :l5 0', 'store_mul :l7 :l5 :l4', 'ge oso_funds :l7',
            'val_sub oso_funds :l7', 'val_add oso_wk_out :l7', 'call_script oso_move :l6 :l2 :l3 :l5',
            f'call_script oso_log {LOG_KINDS["line"]} :l3 :l5 :l7',
-           'str_store_troop_name 1 :l3', 'assign reg1 :l5', 'assign reg2 :l7', *paid_msg(':l7', 'oso_pm_done_line', 4474111),
+           'str_store_troop_name 1 :l3', 'assign reg1 :l5', 'assign reg2 :l7', *paid_msg(':l7', 'oso_pm_done_line', NOTE_NEWS),
            'end_try']
     # 일괄 <0 계획·1 실행> → reg0 인원, reg1 비용. 단계는 아래 병종 레벨이 높은 것부터라 한 번에 두 단계 오르지 않는다
     lall = ['store_script_param_1 :l0', 'assign :l1 0', 'assign :l2 0', 'assign :l3 oso_funds',
@@ -239,14 +239,14 @@ def p3_scripts(cfg):
            'assign :l1 reg30', 'assign :l2 reg31', 'store_mul :l3 reg33 :l0', *party,
            'val_sub oso_funds :l3', 'val_add oso_wk_out :l3', 'call_script oso_move :l6 :l1 :l2 :l0',
            f'call_script oso_log {LOG_KINDS["line"]} :l2 :l0 :l3',
-           'str_store_troop_name 1 :l2', 'assign reg1 :l0', 'assign reg2 :l3', *paid_msg(':l3', 'oso_pm_done_line', 4474111), 'end_try']
+           'str_store_troop_name 1 :l2', 'assign reg1 :l0', 'assign reg2 :l3', *paid_msg(':l3', 'oso_pm_done_line', NOTE_NEWS), 'end_try']
     # P19(R21) <4 변환·5 원본 계열·12 하사관·6 가능한 모두>: 실행할 인원이 있으면 확인 패널, 없으면 알림만
     mplan = ['store_script_param_1 :l0', 'assign :l1 oso_pm_qty',
              'try_begin', 'eq :l0 4', 'call_script oso_convert_plan', 'store_add :l1 reg36 reg37',
              ELSE, 'eq :l0 5', 'call_script oso_line_plan oso_pm_row', 'val_min :l1 reg34',
              ELSE, 'eq :l0 12', 'call_script oso_squire_plan', 'val_min :l1 reg34',
              ELSE, 'call_script oso_line_all 0', 'assign :l1 reg0', 'end_try',
-             'try_begin', 'gt :l1 0', 'assign oso_confirm :l0', ELSE, 'display_message qstr_oso_pm_cf_zero 16732240', 'end_try']
+             'try_begin', 'gt :l1 0', 'assign oso_confirm :l0', ELSE, f'display_message qstr_oso_pm_cf_zero {NOTE_BAD}', 'end_try']
     return dict(oso_pm_plan=mplan, oso_squire_plan=qplan, oso_squire_do=qdo, oso_healthy=healthy, oso_wounded=wounded, oso_move=move, oso_convert_plan=plan, oso_convert_do=cdo,
                 oso_line_plan=lplan, oso_line_do=ldo, oso_line_all=lall)
 
@@ -290,9 +290,9 @@ def p4_scripts(cfg):
                'val_sub :l3 :l15', 'val_add :l9 :l15', f'call_script oso_log {LOG_KINDS["garrison_return"]} :l6 :l15 0',
                'end_try',
                'try_begin', 'gt :l9 0', 'assign reg1 :l1', 'assign reg2 :l9',
-               'try_begin', 'eq :l18 1', 'display_message qstr_oso_gs_moved_susp 4474111', ELSE, 'display_message qstr_oso_gs_moved 4474111', 'end_try',
+               'try_begin', 'eq :l18 1', f'display_message qstr_oso_gs_moved_susp {NOTE_NEWS}', ELSE, f'display_message qstr_oso_gs_moved {NOTE_NEWS}', 'end_try',
                'end_try',
-               'try_begin', 'gt :l3 0', 'assign reg1 :l3', 'display_message qstr_oso_gs_over 16732240', 'end_try',
+               'try_begin', 'gt :l3 0', 'assign reg1 :l3', f'display_message qstr_oso_gs_over {NOTE_BAD}', 'end_try',
                'end_try', f'troop_set_slot {STORE} {PRE_EXCHANGE_SLOT} 0']
     sort = ['store_script_param_1 :l14', f'party_get_num_companion_stacks :l0 {SH}',
             'try_for_range :l1 0 :l0', 'store_sub :l2 :l0 :l1',
@@ -310,7 +310,7 @@ def p4_scripts(cfg):
             f'party_stack_get_troop_id :l11 {SH} :l3', f'party_stack_get_size :l12 {SH} :l3', f'party_stack_get_num_wounded :l13 {SH} :l3',
             f'party_remove_members {SH} :l11 :l12', f'party_add_members {SH} :l11 :l12',
             'try_begin', 'gt :l13 0', f'party_wound_members {SH} :l11 :l13', 'end_try',
-            'end_try', *[x for m in range(3) for x in ('try_begin', f'eq :l14 {m}', f'display_message qstr_oso_gs_sorted{m} 4474111', 'end_try')]]
+            'end_try', *[x for m in range(3) for x in ('try_begin', f'eq :l14 {m}', f'display_message qstr_oso_gs_sorted{m} {NOTE_NEWS}', 'end_try')]]
     # 해산 <병종> <인원(음수 = 전부)>(A67): 부상병부터, 영웅 제외, 환급 없음. 스택을 통째로 다시 넣어 부상 수를 맞춘다 → reg0 해산 인원
     dismiss = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign :l9 0', 'try_begin', 'gt :l0 0', '!troop_is_hero :l0',
                f'call_script oso_wounded {SH} :l0', 'assign :l2 reg0', f'call_script oso_healthy {SH} :l0', 'store_add :l3 reg0 :l2',
@@ -318,7 +318,7 @@ def p4_scripts(cfg):
                'store_sub :l4 :l3 :l1', 'val_sub :l2 :l1', f'party_remove_members {SH} :l0 :l3',
                'try_begin', 'gt :l4 0', f'party_add_members {SH} :l0 :l4', 'try_begin', 'gt :l2 0', f'party_wound_members {SH} :l0 :l2', 'end_try', 'end_try',
                f'call_script oso_log {LOG_KINDS["dismiss"]} :l0 :l1 0', 'assign :l9 :l1',
-               'str_store_troop_name 1 :l0', 'assign reg1 :l1', 'display_message qstr_oso_gs_dismissed 4474111', 'end_try', 'assign reg0 :l9']
+               'str_store_troop_name 1 :l0', 'assign reg1 :l1', f'display_message qstr_oso_gs_dismissed {NOTE_NEWS}', 'end_try', 'assign reg0 :l9']
     return dict(oso_garrison_wage=wage, oso_enforce_limit=enforce, oso_sort_garrison=sort, oso_dismiss=dismiss)
 
 
@@ -380,13 +380,13 @@ def p5_scripts(cfg, lim):
              'assign oso_build_fac :l0', 'assign oso_build_lv :l1', 'assign oso_build_paid :l2',
              'store_current_hours :l4', 'store_mul :l5 :l3 24', 'val_add :l4 :l5', 'assign oso_build_done :l4',
              f'call_script oso_log {LOG_KINDS["build_start"]} :l0 :l1 :l2',
-             *names(':l0', 1), 'assign reg1 :l1', 'assign reg2 :l3', 'display_message qstr_oso_fc_started 4474111', 'assign :l9 1',
+             *names(':l0', 1), 'assign reg1 :l1', 'assign reg2 :l3', f'display_message qstr_oso_fc_started {NOTE_NEWS}', 'assign :l9 1',
              'end_try', 'assign reg0 :l9']
     cancel = ['assign :l9 0', 'try_begin', 'gt oso_build_fac 0',
               f'store_mul :l0 oso_build_paid {refund}', 'val_div :l0 100', f'store_sub :l1 {FUNDS_CAP} oso_funds', 'val_min :l0 :l1', 'val_max :l0 0', 'val_add oso_funds :l0', 'val_add oso_wk_in :l0',      # A98
               f'call_script oso_log {LOG_KINDS["build_cancel"]} oso_build_fac oso_build_lv :l0',
               'assign oso_build_fac 0', 'assign oso_build_lv 0', 'assign oso_build_paid 0', 'assign oso_build_done 0',
-              'assign reg1 :l0', 'display_message qstr_oso_fc_canceled 4474111', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
+              'assign reg1 :l0', f'display_message qstr_oso_fc_canceled {NOTE_NEWS}', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
     check = ['try_begin', 'gt oso_build_fac 0', 'store_current_hours :l0', 'ge :l0 oso_build_done',
              'assign :l1 oso_build_fac', 'assign :l2 oso_build_lv', 'call_script oso_fac_set :l1 :l2',
              f'call_script oso_log {LOG_KINDS["build_done"]} :l1 :l2 0',
@@ -570,8 +570,8 @@ def p17_scripts(cfg):
             *each([*mine, 'call_script oso_stock_price :l21 :l23', 'val_add :l2 reg0', 'val_add :l1 1']), 'end_try',
             'try_begin', 'gt :l1 0', f'store_sub :l3 {FUNDS_CAP} oso_funds', 'try_begin', 'ge :l3 :l2',
             *each([*mine, 'troop_set_inventory_slot :l21 :l23 -1']), 'val_add oso_funds :l2', 'val_add oso_wk_in :l2',
-            f'call_script oso_log {LOG_KINDS["sell"]} 0 :l1 :l2', *name(':l0'), 'assign reg1 :l1', 'assign reg2 :l2', 'display_message qstr_oso_stk_sold 4474111',
-            ELSE, 'assign :l1 0', 'assign :l2 0', 'display_message qstr_oso_stk_cap 16732240', 'end_try', 'end_try',
+            f'call_script oso_log {LOG_KINDS["sell"]} 0 :l1 :l2', *name(':l0'), 'assign reg1 :l1', 'assign reg2 :l2', f'display_message qstr_oso_stk_sold {NOTE_NEWS}',
+            ELSE, 'assign :l1 0', 'assign :l2 0', f'display_message qstr_oso_stk_cap {NOTE_BAD}', 'end_try', 'end_try',
             'assign reg0 :l1', 'assign reg1 :l2']
     # <분류>: 플레이어 소지품(장비 칸 제외)의 같은 분류를 창고 빈칸으로(접두사·남은 양 그대로) → reg0 옮긴 개수, reg1 못 옮긴 개수
     put_ = ['store_script_param_1 :l0', 'assign :l1 0', 'assign :l2 0', 'assign :l11 0', 'call_script oso_validate 0', 'try_begin', 'eq reg0 0', 'assign :l11 1', *pages,
@@ -584,9 +584,9 @@ def p17_scripts(cfg):
             'troop_set_inventory_slot :l21 :l23 :l5', 'troop_set_inventory_slot_modifier :l21 :l23 :l6',
             'try_begin', 'gt :l7 1', 'troop_inventory_slot_set_item_amount :l21 :l23 :l8', 'end_try', 'assign :l9 1', 'end_try', 'end_try',
             'try_begin', 'eq :l9 1', 'troop_set_inventory_slot trp_player :l4 -1', 'val_add :l1 1', ELSE, 'val_add :l2 1', 'end_try', 'end_try', 'end_try',
-            *name(':l0'), 'try_begin', 'gt :l1 0', 'assign reg1 :l1', 'display_message qstr_oso_stk_moved 4474111', 'end_try',
-            'try_begin', 'gt :l2 0', 'assign reg1 :l2', 'display_message qstr_oso_stk_full 16732240',
-            ELSE, 'eq :l11 1', 'eq :l1 0', 'display_message qstr_oso_stk_none 16732240', 'end_try', 'assign reg0 :l1', 'assign reg1 :l2']
+            *name(':l0'), 'try_begin', 'gt :l1 0', 'assign reg1 :l1', f'display_message qstr_oso_stk_moved {NOTE_NEWS}', 'end_try',
+            'try_begin', 'gt :l2 0', 'assign reg1 :l2', f'display_message qstr_oso_stk_full {NOTE_BAD}',
+            ELSE, 'eq :l11 1', 'eq :l1 0', f'display_message qstr_oso_stk_none {NOTE_BAD}', 'end_try', 'assign reg0 :l1', 'assign reg1 :l2']
     return dict(oso_stock_class=cls, oso_stock_price=price, oso_stock_count=count, oso_stock_sell=sell, oso_stock_put=put_)
 
 
@@ -599,7 +599,7 @@ def p8_scripts(cfg):
     ret = ['store_script_param_1 :l0', 'try_begin', 'party_is_active :l0', f'party_slot_ge :l0 {T_} 1',
            f'party_set_slot :l0 {T_} 0', f'party_set_ai_behavior :l0 {AI_TRAVEL_TO_PARTY}', f'party_set_ai_object :l0 {SH}',
            'party_get_num_companions :l1 :l0', f'call_script oso_log {LOG_KINDS["patrol_return"]} 0 :l1 0',
-           'str_store_party_name 1 :l0', 'display_message qstr_oso_pt_returned 4474111', 'end_try']
+           'str_store_party_name 1 :l0', f'display_message qstr_oso_pt_returned {NOTE_NEWS}', 'end_try']
     dis = ['store_script_param_1 :l0', 'try_begin', 'party_is_active :l0',
            'party_get_num_companions :l1 :l0', 'assign :l2 0', 'party_get_num_prisoner_stacks :l3 :l0',
            'try_for_range :l4 0 :l3', 'store_sub :l5 :l3 :l4', 'val_sub :l5 1',
@@ -731,10 +731,10 @@ def p11_scripts(cfg):
                f'troop_set_slot {STORE} {RS_OPEN} 0', 'end_try', 'assign reg0 :l0']
     # 인원 선택을 닫고 돌아옴: 오른쪽 구성을 기본 인원으로. 0명이면 그대로. 요새 옆이면 바로 맞춤(A62)
     cls = ['call_script oso_op_restore', 'assign :l0 reg0', 'try_begin', 'gt :l0 0', 'val_sub :l0 1', *base(':l0', ':l1'),
-           'try_begin', f'party_get_num_companions :l2 {RS_RIGHT}', 'eq :l2 0', 'display_message qstr_oso_op_zero 16732240',
+           'try_begin', f'party_get_num_companions :l2 {RS_RIGHT}', 'eq :l2 0', f'display_message qstr_oso_op_zero {NOTE_BAD}',
            ELSE, f'call_script oso_op_save :l0 {RS_RIGHT}', 'assign :l3 reg0', 'assign :l4 reg1',
-           f'call_script oso_log {LOG_KINDS["op_roster"]} 0 :l3 0', 'store_add reg1 :l0 1', 'assign reg2 :l3', 'display_message qstr_oso_op_saved 4474111',
-           'try_begin', 'eq :l4 1', 'display_message qstr_oso_op_cut 16732240', 'end_try',
+           f'call_script oso_log {LOG_KINDS["op_roster"]} 0 :l3 0', 'store_add reg1 :l0 1', 'assign reg2 :l3', f'display_message qstr_oso_op_saved {NOTE_NEWS}',
+           'try_begin', 'eq :l4 1', f'display_message qstr_oso_op_cut {NOTE_BAD}', 'end_try',
            *get(':l1', F_PARTY, ':l5'), *get(':l1', F_STATE, ':l6'),
            'try_begin', 'gt :l5 0', f'eq :l6 {ST_ACTIVE}', *alive(':l5', ':l7'),
            f'store_distance_to_party_from_party :l8 :l5 {SH}', f'!ge :l8 {OP_ARRIVE}', 'call_script oso_op_near :l0', 'end_try', 'end_try',
@@ -902,7 +902,7 @@ def p11_scripts(cfg):
             # 이미 나가 있으면 지금부터, 아니면 출동할 때 정한다
             'assign :l18 0', *get(':l1', F_PARTY, ':l19'), 'try_begin', 'gt :l19 0', 'store_current_hours :l18', 'val_mul :l17 24', 'val_add :l18 :l17', 'end_try',
             *put(':l1', F_XEND, ':l18', ':l16'), 'assign :l15 1',
-            ELSE, 'display_message qstr_oso_op_xnone 16732240', 'end_try', 'assign reg0 :l15']
+            ELSE, f'display_message qstr_oso_op_xnone {NOTE_BAD}', 'end_try', 'assign reg0 :l15']
     # <번호> <적> → reg0 대피할 도시·성(없으면 0). 우호 = 우리 세력·플레이어 영지·관계 > 0, 포위되지 않음. 이미 정한 곳이 아직 우호면 그대로,
     # 아니면 요새보다 가깝고 적보다 우리가 먼저 닿을 곳 중 가장 가까운 것
     refuge = ['store_script_param :l0 1', 'store_script_param :l14 2', *base(':l0', ':l1'), *get(':l1', F_PARTY, ':l2'), *get(':l1', F_SAFE, ':l3'),

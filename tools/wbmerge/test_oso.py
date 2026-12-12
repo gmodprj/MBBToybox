@@ -498,7 +498,7 @@ class VM:
             elif n == 'set_relation':      # 엔진처럼 양쪽 방향 모두
                 x, y = self.ix(v(0)), self.ix(v(1)); self.relation[(x, y)] = v(2); self.relation[(y, x)] = v(2)
             elif n == 'display_message':
-                self.msgs.append(self.text(a[0])); self.msgcol.append(a[1] if len(a) > 1 else None); self.seq.append(('msg', self.msgs[-1]))
+                self.msgcol[len(self.msgs):] = [a[1] if len(a) > 1 else None]; self.msgs.append(self.text(a[0])); self.seq.append(('msg', self.msgs[-1]))
             elif n == 'set_trigger_result':
                 self.result = v(0)
             elif n == 'str_store_string':
@@ -582,6 +582,51 @@ HOOKS = {('scripts', 'uis_balance', 1), ('scripts', 'uis_pay', 1), ('menus', 'me
          ('presentations', 'prsnt_mod_options', 1), ('presentations', 'prsnt_mod_options', 3), ('menus', 'menu_upgrade_screen', 1),      # OSO_19 장비 화면 복귀
          ('scripts', 'prepare_dummy_and_wardrobe_for_upgrade', 1),      # 장비 개선 상점의 사용 가능 판정 거르기 뺌(2026-12-05)
          ('menus', 'menu_camp', 1)}      # OSO_24 치트 장비 고르기를 요새 밖에서 닫으면 야영 메뉴가 화면을 다시 엶(2026-12-10)
+
+
+def note_colors(d, pre):
+    """생성 결과의 알림(display_message·display_log_message) 색: {스크립트·화면·메뉴 선택지 이름: [(문구, 색. 없으면 None)]}. pre(하나 또는 여럿)로 시작하는 모드의 것만."""
+    N = load_names(d); out = {}; pre = (pre,) if isinstance(pre, str) else tuple(pre)
+    for _, w, ops in pa.walk(d):
+        for o_, a in ops:
+            if not a or REV.get(o_ & 0x3FFFFFFF) not in ('display_message', 'display_log_message'):
+                continue
+            q = N['qstr'][a[0] & IDX_MASK] if a[0] >> TAG_SHIFT == 22 else str(a[0])
+            if w.replace('prsnt_', '').replace('menu_', '').startswith(pre) or q.startswith(tuple('qstr_' + x for x in pre)):
+                out.setdefault(w, []).append((q, a[1] if len(a) > 1 else None))
+    return out
+
+
+def note_check(check_, d, pre, dark, keep):
+    """V035: 양피지 화면·메뉴 위 알림(dark의 이름)은 어두운 색만, 나머지(keep = {이름: 색들})는 예전 색 그대로. 어느 쪽에도 없는 자리는 실패(새 알림은 판정해서 더한다)."""
+    C_ = note_colors(d, pre); dark = set(dark)
+    check_(set(C_) == dark | set(keep) and not dark & set(keep), f'알림 색: 판정한 자리와 같음. 판정 없음 {sorted(set(C_) - dark - set(keep))}, 없는 이름 {sorted((dark | set(keep)) - set(C_))}')
+    light = [(w, q, c) for w in sorted(dark) for q, c in C_.get(w, []) if c not in (O.NOTE_NEWS, O.NOTE_BAD, O.NOTE_ME)]
+    check_(not light, f'알림 색: 어둡게 {light[:4]} 외 {max(0, len(light) - 4)}건')
+    moved = [(w, sorted({str(c) for _, c in C_.get(w, [])})) for w, want in keep.items() if {c for _, c in C_.get(w, [])} != set(want)]
+    check_(not moved, f'알림 색: 그대로 {moved[:4]}')
+
+
+NB, NR = 4474111, 16732240      # 기사단 요새·군사 지휘의 밝은 파랑·빨강(지도·대화에서도 뜨는 알림)
+NOTE_DARK = [*(f'prsnt_oso_{x}' for x in 'ckstat orderpatrol orders preset_edit presets sets'.split()),
+             *(f'oso_{x}' for x in ('build_cancel build_start ch_gift ck_buy ck_remove cks_apply convert_do deposit dismiss fin_plan gq_join gq_leave gq_pts gq_rank gq_rebuild gq_rel gq_reset gq_step '
+                                    'imp_do line_do op_xset patrol_return pm_plan ps_apply_op recruit_do sort_garrison squire_do stock_put stock_sell withdraw ck_open ck_back op_close enforce_limit').split())]
+NOTE_KEEP = {'oso_cks_equip': [None],      # 어두운 원본 장비 창 위(R2-C09)
+             'oso_build_check': [NB], 'oso_op_clear': [NB], 'oso_op_form': [NB, NR], 'oso_op_home': [NB, NR], 'oso_op_lose': [NR], 'oso_patrol_disband': [NB], 'oso_ps_opfill': [NB],      # 화면과 지도 둘 다
+             'oso_auto_promote': [NB], 'oso_auto_recruit': [NB], 'oso_nb_week': [NB], 'oso_op_tick': [NB, NR], 'oso_settle': [NB, NR], 'oso_train': [NR]}      # 지도
+
+
+def note_tests(out):
+    print('[2-2] 알림 색(V035)')
+    note_check(check, out, ('oso_', 'omcs_'), NOTE_DARK, NOTE_KEEP)
+    C_ = note_colors(out, ('oso_', 'omcs_'))
+    bad_ = [(w, q, c) for w in NOTE_DARK for q, c in C_.get(w, []) if (c == O.NOTE_BAD) != (q[5:] in NOTE_REFUSE)]
+    check(not bad_, f'알림 색: 거절·모자람만 짙은 빨강 {bad_[:5]}')
+
+
+# 예전에 빨강이던 문구(거절·모자람·경고)
+NOTE_REFUSE = {f'oso_{x}' for x in ('rc_fail fn_cap fn_cf_zero pm_cf_zero gs_over stk_cap stk_full stk_none op_zero op_cut op_xnone od_imp_fail od_ck_fail od_ck_why_busy od_nm_bad ps_need_sel ps_full ps_unusable '
+                                    'ps_e_rows ps_e_empty ps_e_over fs_none fs_bad fs_noname fs_full cks_sw_block').split()}
 
 
 def n_simple(d):
@@ -3861,6 +3906,7 @@ def main():
         r = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.join(HERE, 'validate.py'), out], capture_output=True, text=True,
                            encoding='utf-8')
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-400:])
+        note_tests(out)
         vm_tests(out)
         vm_p2_tests(out, cfg)
         vm_p3_tests(out, cfg)

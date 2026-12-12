@@ -539,14 +539,14 @@ def build_scripts(o, c):
               op('try_begin'), op('eq', L(0), 1), op('str_store_string', 1, q['st_on']),
               op('else_try'), op('str_store_string', 1, q['st_off']), op('try_end'),
               op('troop_get_slot', reg(2), D, S_TREES), op('troop_get_slot', reg(3), D, S_POOL),
-              op('display_message', q['status'])]
+              op('display_message', q['status'], NOTE_NEWS)]
 
     inject = [op('troop_set_slot', D, b0 + F_NODE, 99), op('display_message', q['injected'])]
     toggle = [
         op('troop_get_slot', reg(0), D, S_ENABLED),
         op('store_sub', reg(0), 1, reg(0)),
         op('troop_set_slot', D, S_ENABLED, reg(0)),
-        op('display_message', q['toggled']),
+        op('display_message', q['toggled'], NOTE_NEWS),
     ]
     loaded = [
         op('troop_get_slot', L(9), D, UI_EQ_STATE),     # 장비 화면 도중의 상태가 남아 있으면 복구한다.

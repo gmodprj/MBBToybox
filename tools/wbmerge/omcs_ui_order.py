@@ -64,11 +64,11 @@ def presentations(mesh, place, text, keep, army):
             act = ['start_presentation prsnt_omcs_ai']
         elif n == 0:
             act = [f'call_script omcs_sg_check {i_}', 'assign :l6 reg0', *C.addr(':l7', i_, C.AB, C.AW), *C.fget(':l8', C.S2, ':l7', C.A_CMD), 'try_begin', '!eq :l6 0', *why(':l6', st), ELSE, 'eq :l8 0', f'troop_get_slot :l5 {O.STORE} {st}', 'overlay_set_text :l5 qstr_oso_omcs_od_nocmd',
-                   ELSE, f'call_script omcs_order_stop {i_}', f'store_add :l9 {C.C0} {i_}', 'str_store_troop_name 1 :l9', f'display_message qstr_omcs_od_stop {A.MG}', me, 'end_try']
+                   ELSE, f'call_script omcs_order_stop {i_}', f'store_add :l9 {C.C0} {i_}', 'str_store_troop_name 1 :l9', f'display_message qstr_omcs_od_stop {O.NOTE_NEWS}', me, 'end_try']
         elif n in TARGETED:
             act = [f'call_script omcs_order_check {i_} {n}', 'assign :l6 reg0', 'try_begin', '!eq :l6 0', *why(':l6', st), ELSE, 'assign omcs_gr_mode 0', f'assign omcs_od_cmd {n}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', 'assign omcs_od_kind 0', f'troop_set_slot {S3} {D.OD_OWN} 0', f'start_presentation {TARGET}', 'end_try']
         else:
-            act = [f'call_script omcs_order_set {i_} {n} 0 0', 'assign :l6 reg0', 'try_begin', '!eq :l6 0', *why(':l6', st), ELSE, f'store_add :l9 {C.C0} {i_}', 'str_store_troop_name 1 :l9', f'str_store_string 3 qstr_omcs_oc_{n}', f'display_message qstr_omcs_od_set {A.MG}', me, 'end_try']
+            act = [f'call_script omcs_order_set {i_} {n} 0 0', 'assign :l6 reg0', 'try_begin', '!eq :l6 0', *why(':l6', st), ELSE, f'store_add :l9 {C.C0} {i_}', 'str_store_troop_name 1 :l9', f'str_store_string 3 qstr_omcs_oc_{n}', f'display_message qstr_omcs_od_set {O.NOTE_NEWS}', me, 'end_try']
         ev += on(UO + k, ['!eq :l2 -1', *act])
     out[ORDERS] = (ld, ['try_begin', 'key_clicked 1', f'start_presentation {army}', 'end_try'], ev)
 
@@ -116,10 +116,10 @@ def presentations(mesh, place, text, keep, army):
                               f'troop_get_slot :l5 {O.STORE} {st}', 'overlay_set_text :l5 qstr_oso_omcs_gxw_11', ELSE,
                               'assign :l7 0', *A.disp('omcs_od_rad', len(D.RADII), lambda k: [f'assign :l7 {D.RADII[k]}']),
                               # 작전 그룹의 임무와 집결지도 이 화면에서 고른다
-                              'try_begin', 'gt omcs_gr_mode 0', 'try_begin', 'eq omcs_gr_mode 1', 'call_script omcs_gr_order omcs_gr_sel omcs_od_cmd omcs_od_sel :l7', ELSE, 'call_script omcs_gr_rally omcs_gr_sel omcs_od_sel', 'end_try', 'assign :l6 reg0', 'try_begin', 'eq :l6 0', 'call_script omcs_gr_name omcs_gr_sel', 'str_store_string 3 qstr_omcs_oc_0', *A.disp('omcs_od_cmd', len(D.NAMES_CMD), lambda n: [f'str_store_string 3 qstr_omcs_oc_{n}']), 'try_begin', 'eq omcs_gr_mode 1', f'display_message qstr_oso_omcs_gd_set {A.MG}', ELSE, f'display_message qstr_oso_omcs_gd_rset {A.MG}', 'end_try', 'assign omcs_gr_mode 0', 'start_presentation prsnt_omcs_group',
+                              'try_begin', 'gt omcs_gr_mode 0', 'try_begin', 'eq omcs_gr_mode 1', 'call_script omcs_gr_order omcs_gr_sel omcs_od_cmd omcs_od_sel :l7', ELSE, 'call_script omcs_gr_rally omcs_gr_sel omcs_od_sel', 'end_try', 'assign :l6 reg0', 'try_begin', 'eq :l6 0', 'call_script omcs_gr_name omcs_gr_sel', 'str_store_string 3 qstr_omcs_oc_0', *A.disp('omcs_od_cmd', len(D.NAMES_CMD), lambda n: [f'str_store_string 3 qstr_omcs_oc_{n}']), 'try_begin', 'eq omcs_gr_mode 1', f'display_message qstr_oso_omcs_gd_set {O.NOTE_NEWS}', ELSE, f'display_message qstr_oso_omcs_gd_rset {O.NOTE_NEWS}', 'end_try', 'assign omcs_gr_mode 0', 'start_presentation prsnt_omcs_group',
                               ELSE, f'troop_get_slot :l5 {O.STORE} {st}', *[x for k in (3, 8, 9, 10, 11, 17) for x in ('try_begin', f'eq :l6 {k}', f'overlay_set_text :l5 qstr_oso_omcs_gxw_{k}', 'end_try')], 'end_try',
                               ELSE, f'call_script omcs_order_set {i_} omcs_od_cmd omcs_od_sel :l7', 'assign :l6 reg0', 'try_begin', '!eq :l6 0', *why(':l6', st),
-                              ELSE, f'store_add :l9 {C.C0} {i_}', 'str_store_troop_name 1 :l9', 'str_store_string 3 qstr_omcs_oc_0', *A.disp('omcs_od_cmd', len(D.NAMES_CMD), lambda n: [f'str_store_string 3 qstr_omcs_oc_{n}']), f'display_message qstr_omcs_od_set {A.MG}', f'start_presentation {ORDERS}', 'end_try', 'end_try', 'end_try']),
+                              ELSE, f'store_add :l9 {C.C0} {i_}', 'str_store_troop_name 1 :l9', 'str_store_string 3 qstr_omcs_oc_0', *A.disp('omcs_od_cmd', len(D.NAMES_CMD), lambda n: [f'str_store_string 3 qstr_omcs_oc_{n}']), f'display_message qstr_omcs_od_set {O.NOTE_NEWS}', f'start_presentation {ORDERS}', 'end_try', 'end_try', 'end_try']),
           *on(UT + ROWS + 5, back)]
     out[TARGET] = (ld, ['try_begin', 'key_clicked 1', *back, 'end_try'], ev)
     return out

@@ -236,6 +236,7 @@ K_SET_X_DEL, K_SET_X_LIST, K_SET_X_NAME, K_SET_X_NEW = 14, 15, 16, 17   # 선택
 SET_M_RESET, SET_M_LOAD, SET_M_SYNC, SET_M_SAVE, SET_M_DEL, SET_M_NEW = 1, 2, 3, 4, 5, 6   # 설정 화면 확인창(NEW: 새 이름이 목록의 이름과 같음)
 K_SET_TREE_DOWN, K_SET_TREE_UP, K_SET_DOWN100, K_SET_UP100 = 7, 8, 9, 10
 K_SET_TOGGLE, K_SET_DOWN, K_SET_UP, K_SET_RESET, K_SET_BACK, K_SET_OK, K_SET_CANCEL = range(7)
+NOTE_NEWS, NOTE_BAD, NOTE_ME = 0x1A2F6B, 0x8A1C00, 0x6E3400      # 양피지 화면·메뉴 위 알림 글자색(wbmerge/oso_ui.py와 같은 값, 최종 검수 2차 V035)
 V_OV = 14340                            # 미리보기 겹침 ID(설정 버튼 구역과 분리)
 UI_STATUS_OV = 14341                    # 왼쪽 위 상태 줄 글자의 겹침 번호(with_status가 그릴 때마다 다시 적는다)
 UI_WS_PREVIEW_OV = 4448

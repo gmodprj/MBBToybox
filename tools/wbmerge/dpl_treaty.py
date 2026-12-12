@@ -5,6 +5,7 @@
 import dfes_data as D
 import dpl_data as DD
 from dfes_dsl import tri, iff, loop, realm, PSF, P0, P1
+from oso_ui import NOTE_NEWS, NOTE_BAD
 
 S = DD.S
 DSHAR = DD.DSHAR
@@ -16,6 +17,11 @@ BOX = 100                               # 알림 창 문장 칸. 창은 나중 �
 
 def news(key, c=D.COLOR_NEWS):
     return f'display_log_message qstr_dpl_{key} {c}'
+
+
+def news2(key, dark, c=D.COLOR_NEWS):
+    """외교 화면(양피지)과 대화 두 곳에서 뜨는 알림: 화면 위에서는 어두운 색, 아니면 밝은 색(V035)."""
+    return tri(['is_presentation_active prsnt_dpl', news(key, dark)], [news(key, c)])
 
 
 def box(key, *plain):
@@ -138,7 +144,7 @@ def scripts():
     B['dpl_send'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', 'store_script_param :l3 4', 'store_script_param :l4 5',
                      f'troop_set_slot {S} {DD.ENV_FAC} :l0', f'troop_set_slot {S} {DD.ENV_KIND} :l1', 'store_current_hours :l5', 'store_random_in_range :l6 48 97', 'val_add :l5 :l6',
                      f'troop_set_slot {S} {DD.ENV_DUE} :l5', f'troop_set_slot {S} {DD.ENV_GOLD} :l2', f'troop_set_slot {S} {DD.ENV_WANT} :l3', f'troop_set_slot {S} {DD.ENV_GIVE} :l4',
-                     'str_store_faction_name_link 1 :l0', news('n_sent')]
+                     'str_store_faction_name_link 1 :l0', news('n_sent', NOTE_NEWS)]
     # ---- 시간: 사절이 돌아왔다. 조약은 보낸 뒤 전쟁이 났거나 같거나 더 높은 조약이 생겼으면 없던 일로 한다
     lost = ['str_store_faction_name_link 1 :l2', news('n_lost', D.COLOR_BAD), *box('n_lost', 'str_store_faction_name 1 :l2')]
     answer = ['str_store_faction_name_link 1 :l2', *kind_name(':l3', 2),
@@ -158,16 +164,16 @@ def scripts():
     # ---- 선물 <대상 병종(군주·영주·귀부인)> <디나르> → reg0 1 줬다, 0 대기 중, 2 돈이 모자람, 3 관계가 상한(원 관계 = 병종 슬롯 22, 또는 보이는 관계 100)이라 보내지 않음. 7일에 한 번
     B['dpl_gift'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign reg0 0', 'store_current_day :l2', f'store_add :l3 :l0 {DD.GIFT_AT}', f'troop_get_slot :l4 {S} :l3',
                      'store_troop_gold :l5 trp_player',
-                     *tri(['gt :l4 :l2', news('n_gift_wait', D.COLOR_BAD)], ['!ge :l5 :l1', news('n_nogold2', D.COLOR_BAD), 'assign reg0 2'],
-                          ['call_script troop_get_player_relation :l0', 'troop_get_slot :l9 :l0 22', 'or:ge :l9 100', 'ge reg0 100', 'str_store_troop_name_link 1 :l0', news('n_gift_full', D.COLOR_BAD), 'assign reg0 3'],
+                     *tri(['gt :l4 :l2', *news2('n_gift_wait', NOTE_BAD, D.COLOR_BAD)], ['!ge :l5 :l1', *news2('n_nogold2', NOTE_BAD, D.COLOR_BAD), 'assign reg0 2'],
+                          ['call_script troop_get_player_relation :l0', 'troop_get_slot :l9 :l0 22', 'or:ge :l9 100', 'ge reg0 100', 'str_store_troop_name_link 1 :l0', *news2('n_gift_full', NOTE_BAD, D.COLOR_BAD), 'assign reg0 3'],
                           ['troop_remove_gold trp_player :l1', 'store_add :l6 :l2 7', f'troop_set_slot {S} :l3 :l6', 'store_div :l7 :l1 1000', 'val_max :l7 1', *iff('ge :l1 5000', 'val_add :l7 1'),
                            'call_script troop_get_player_relation :l0', 'assign :l8 reg0', 'call_script change_player_relation_with_troop :l0 :l7',
-                           'call_script troop_get_player_relation :l0', 'store_sub reg1 reg0 :l8', 'str_store_troop_name_link 1 :l0', news('n_gift'), 'assign reg0 1'])]
+                           'call_script troop_get_player_relation :l0', 'store_sub reg1 reg0 :l8', 'str_store_troop_name_link 1 :l0', *news2('n_gift', NOTE_NEWS), 'assign reg0 1'])]
     # ---- 주민 기부 <거점>: 2천 디나르, 번영 +3, 관계 +2, 7일에 한 번
     B['dpl_donate'] = ['store_script_param_1 :l0', 'store_current_day :l2', f'store_add :l3 :l0 {DD.GIFT_AT * 2}', f'troop_get_slot :l4 {S} :l3', 'store_troop_gold :l5 trp_player',
-                       *tri(['gt :l4 :l2', news('n_donate_wait', D.COLOR_BAD)], ['!ge :l5 2000', news('n_nogold2', D.COLOR_BAD)],
+                       *tri(['gt :l4 :l2', news('n_donate_wait', NOTE_BAD)], ['!ge :l5 2000', news('n_nogold2', NOTE_BAD)],
                             ['troop_remove_gold trp_player 2000', 'store_add :l6 :l2 7', f'troop_set_slot {S} :l3 :l6', 'call_script change_center_prosperity :l0 3',
-                             'call_script change_player_relation_with_center :l0 2', 'str_store_party_name_link 1 :l0', news('n_donate')])]
+                             'call_script change_player_relation_with_center :l0 2', 'str_store_party_name_link 1 :l0', news('n_donate', NOTE_NEWS)])]
     # ---- 영주 전령 <영주> <명령>: 72시간 동안 영주 AI 결정을 덮는다
     O = DD.ORDER_SLOT
     B['dpl_order'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'troop_get_slot :l2 :l0 10',
@@ -176,7 +182,7 @@ def scripts():
                            'assign :l4 -1', 'assign :l5 100000', 'store_faction_of_troop :l6 :l0',
                            *loop(':l7', P0, P1, 'store_faction_of_party :l8 :l7', 'eq :l8 :l6', 'store_distance_to_party_from_party :l9 :l7 :l2', '!ge :l9 :l5', 'assign :l5 :l9', 'assign :l4 :l7'),
                            f'party_set_slot :l2 {O + 1} :l4', 'call_script npc_decision_checklist_party_ai :l0', 'call_script party_set_ai_state :l2 reg0 reg1',
-                           'str_store_troop_name_link 1 :l0', *tri(*[[f'eq :l1 {i}', news(f'n_ord{i}')] for i in range(4)]))]
+                           'str_store_troop_name_link 1 :l0', *tri(*[[f'eq :l1 {i}', news(f'n_ord{i}', NOTE_NEWS)] for i in range(4)]))]
     # npc_decision_checklist_party_ai 끝 <영주>: 명령이 살아 있으면 reg0·reg1을 바꾼다
     B['dpl_order_ai'] = ['store_script_param_1 :l0', 'assign :l1 reg0', 'assign :l2 reg1', 'troop_get_slot :l3 :l0 10',
                          *iff('gt :l3 0', 'party_is_active :l3', f'party_get_slot :l4 :l3 {O}', 'gt :l4 0', f'party_get_slot :l5 :l3 {O + 2}', 'store_current_hours :l6',

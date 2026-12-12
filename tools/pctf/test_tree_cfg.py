@@ -44,6 +44,27 @@ def expect(label, cond):
         fails.append(label)
 
 
+# 최종 검수 2차 V035: 완성 모듈의 병종 공방 알림 색. 화면·메뉴에 머무는 알림은 어둡게, 지도에서 뜨는 알림은 색 없이(흰색)
+def note_colors():
+    import phase0_audit as pa
+    from port_items import OPC
+    from wbfmt import load_names, TAG_SHIFT, IDX_MASK
+    N, say, out = load_names(sys.argv[1]), (OPC['display_message'], OPC['display_log_message']), {}
+    for _, w, ops in pa.walk(sys.argv[1]):
+        for o, a in ops:
+            if o & 0x3FFFFFFF in say and a and a[0] >> TAG_SHIFT == 22 and N['qstr'][a[0] & IDX_MASK].startswith('qstr_pctf_'):
+                out.setdefault(w, set()).add(a[1] if len(a) > 1 else None)
+    return out
+
+
+_c = note_colors()
+_dark = {f'prsnt_pctf_{x}' for x in 'editor main presets recruit settings stats trees upgrade workshop'.split()} | {
+    'pctf_report', 'pctf_toggle', 'menu_pctf_equip.mno_pctf_eq_default', 'menu_pctf_equip.mno_pctf_eq_cancel', 'menu_pctf_reset_confirm.mno_pctf_reset_ok'}
+_keep = {'pctf_initialize', 'pctf_sample_edit', 'pctf_inject_error', 'wse_savegame_loaded', 'wse_game_saved'}
+expect(f'V035 알림 색: 판정한 자리와 같음 {sorted(set(_c) ^ (_dark | _keep))}', set(_c) == _dark | _keep)
+expect('V035 알림 색: 어둡게 ' + str([(w, _c.get(w)) for w in sorted(_dark) if not _c.get(w, {0}) <= {0x1A2F6B, 0x8A1C00, 0x6E3400}]), all(_c.get(w, {0}) <= {0x1A2F6B, 0x8A1C00, 0x6E3400} for w in _dark))
+expect('V035 알림 색: 그대로(흰색)', all(_c.get(w) == {None} for w in _keep))
+
 # 최종 검수 2차 PCTF2-C06: Root가 없는 트리도 안내로 끝나고, 컴파일은 입력 명세를 바꾸지 않는다
 before = copy.deepcopy(SPEC)
 s = copy.deepcopy(SPEC)

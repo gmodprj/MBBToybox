@@ -1074,6 +1074,16 @@ def screen(out):
     check(vm.pts(a) == n0, 'NFR 치트가 꺼지면 버튼도 무시')
 
 
+def notes(out):
+    """V035: 모집·치트 화면 위 알림은 어둡게, 어디서나 뜨는 지위 점수 알림은 그대로."""
+    print('3-11-2 알림 색')
+    TO = TP.TO
+    TO.note_check(check, out, 'nfr_', ['nfr_buy', 'nfr_cheat_found', 'nfr_cheat_move'], {'nfr_add': [D.COLOR_NEWS, D.COLOR_BAD]})
+    news = {'qstr_nfr_bought', 'qstr_nfr_c_moved', 'qstr_nfr_c_spawned', 'qstr_nfr_c_founded'}
+    bad_ = [(w, q, c) for w, x in TO.note_colors(out, 'nfr_').items() if w != 'nfr_add' for q, c in x if c != (TO.O.NOTE_NEWS if q in news else TO.O.NOTE_BAD)]
+    check(not bad_, f'알림 색: 한 일은 남색, 안 되는 까닭은 짙은 빨강 {bad_[:4]}')
+
+
 def cheat_move(out, scr):
     """치트 `영웅 부대 부르기`: 새 영웅의 부대도 찾고, 새로 낼 때는 DFES 출현 조건을 지킨다(사례마다 새 세계)."""
     def world(key, state=D.NEUTRAL):
@@ -1452,6 +1462,7 @@ def main():
         keep(out)
         recruit(out)
         screen(out)
+        notes(out)
         entries(SRC, out)
         hooks(SRC, out)
         reject(SRC, tmp)

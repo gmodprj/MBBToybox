@@ -421,17 +421,17 @@ def patch(d):
         ('enchant', '{!}강화 등급 고르기', [], [(o['jump_to_menu'], tagged('menu', mbase + 3))]),
         ('default', '{!}기본 장비로 되돌리기', [], [(o['call_script'], sid['pctf_selected']),
                                             (o['call_script'], sid['pctf_default_equipment'], reg(0)),
-                                            (o['display_message'], q['eq_default_done'])]),
+                                            (o['display_message'], q['eq_default_done'], NOTE_NEWS)]),
         ('apply', '{!}적용하고 병종 편집으로', [], [(o['call_script'], sid['pctf_eq_end']),
                                           (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
-        ('cancel', '{!}취소하고 병종 편집으로', [], [(o['call_script'], sid['pctf_eq_cancel']), (o['display_message'], q['eq_cancelled']),
+        ('cancel', '{!}취소하고 병종 편집으로', [], [(o['call_script'], sid['pctf_eq_cancel']), (o['display_message'], q['eq_cancelled'], NOTE_NEWS),
                                           (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
     ]
     eq_line = ' ' + ' '.join(f'mno_pctf_eq_{a} {block(u)} {txt(b)} {block(c)} . ' for a, b, u, c in eq_options)
     eq_title = txt('{!}장비 편집: {s1}^현재 분류 {s2}, {reg1} / {reg2} 쪽, 전체 {reg3}개^강화 등급: {s3}^분류를 고르면 장비 화면이 열립니다')
     M = M[:-1] + [f'menu_pctf_equip 4096 {eq_title} none {block(eq_head)} {len(eq_options)}', eq_line, '']
     confirm_options = [
-        ('ok', '{!}모두 초기화', call('pctf_reset') + [(o['display_message'], q['reset_done']), (o['jump_to_menu'], menu_new)]),
+        ('ok', '{!}모두 초기화', call('pctf_reset') + [(o['display_message'], q['reset_done'], NOTE_NEWS), (o['jump_to_menu'], menu_new)]),
         ('cancel', '{!}취소', [(o['jump_to_menu'], menu_new)]),
     ]
     confirm_line = ' ' + ' '.join(f'mno_pctf_reset_{a} {block([])} {txt(b)} {block(c)} . ' for a, b, c in confirm_options)

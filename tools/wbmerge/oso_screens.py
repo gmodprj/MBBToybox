@@ -478,7 +478,7 @@ def p11_presentation(cfg, mesh, text, place, keep):
           *on(sl(19), [*setf(F_XDAYS, ':l1'), 'call_script oso_op_xset :l30 0', *live, me]),
           *on(sl(11), [*f_(F_ANCHOR, ':l42'), 'call_script oso_pick_open 1 :l42']), *on(sl(12), [*nxt_fac, *live, me]),      # OSO_22: 기준 거점은 목록에서 고르기
           *on(sl(13), ['call_script oso_op_form :l30', me]),
-          *on(sl(14), [*setf(F_STATE, ST_REFILL), 'call_script oso_op_set_ai :l30', 'store_add reg1 :l30 1', 'display_message qstr_oso_op_returning 4474111', me]),
+          *on(sl(14), [*setf(F_STATE, ST_REFILL), 'call_script oso_op_set_ai :l30', 'store_add reg1 :l30 1', f'display_message qstr_oso_op_returning {NOTE_NEWS}', me]),
           *on(sl(15), ['assign oso_confirm 10', me]),
           *on(sl(16), [f'start_presentation {HQ}']),
           *on(sl(OP_TILE + OP_MAX), ['call_script oso_ps_open 1 1 :l30']),

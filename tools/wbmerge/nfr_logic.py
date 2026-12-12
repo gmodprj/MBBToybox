@@ -3,6 +3,7 @@ import nfr_data as NF
 import dfes_data as D
 import dpl_data as DD
 from dfes_dsl import iff, tri, loop, realm
+from oso_ui import NOTE_NEWS, NOTE_BAD
 
 S = NF.S
 FIRST_PT = NF.PT[0][0]            # 부대 틀 번호 = FIRST_PT + KW * k + 종류(NF.PT_KIND 번호)
@@ -87,20 +88,20 @@ def cheat():
         f'eq :l0 {k}', f'troop_slot_eq {D.S} {D.BASE + D.W * k + D.STATE} {D.NEUTRAL}', f'!troop_slot_ge {n["heroes"][0][0]} 8 1', f'call_script dfes_cell {n["heroes"][0][0]}', '!ge reg0 0', *may(k, n),
         'set_spawn_radius 3', f'spawn_around_party p_main_party {n["heroes"][0][1]}', 'assign :l1 reg0', f'party_template_set_slot {n["heroes"][0][1]} 7 :l1')]
     B['nfr_cheat_move'] = ['store_script_param_1 :l0', 'call_script nfr_hero_party :l0', 'assign :l1 reg0', *fac_of(':l2', ':l0'),
-                           *tri(['gt :l1 0', 'party_relocate_near_party :l1 p_main_party 3', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_moved {GOOD}'],
-                                ['call_script dfes_of_fac :l2', '!eq reg0 :l0', *spawn, 'gt :l1 0', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_spawned {GOOD}'],
-                                [f'display_message qstr_nfr_c_nohero {BAD}'])]
+                           *tri(['gt :l1 0', 'party_relocate_near_party :l1 p_main_party 3', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_moved {NOTE_NEWS}'],
+                                ['call_script dfes_of_fac :l2', '!eq reg0 :l0', *spawn, 'gt :l1 0', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_spawned {NOTE_NEWS}'],
+                                [f'display_message qstr_nfr_c_nohero {NOTE_BAD}'])]
     # 즉시 건국 <k>: 플레이어에게 가장 가까운, 그 세력과 플레이어 쪽(플레이어 세력, 속한 왕국) 것이 아닌 도시·성을 영웅 부대가 DFES 함락 경로로 차지한다
     B['nfr_cheat_found'] = ['store_script_param_1 :l0', *fac_of(':l1', ':l0'), 'call_script nfr_hero_party :l0', 'assign :l2 reg0', 'call_script dfes_of_fac :l1',
-                            *tri(['eq reg0 :l0', f'display_message qstr_nfr_c_already {BAD}'], ['!gt :l2 0', f'display_message qstr_nfr_c_f_nohero {BAD}'],
+                            *tri(['eq reg0 :l0', f'display_message qstr_nfr_c_already {NOTE_BAD}'], ['!gt :l2 0', f'display_message qstr_nfr_c_f_nohero {NOTE_BAD}'],
                                  ['assign :l3 -1', 'assign :l4 999999',
                                   *loop(':l5', 'p_town_1', 'p_village_1', 'store_faction_of_party :l6 :l5', '!eq :l6 :l1', '!eq :l6 fac_player_supporters_faction', '!eq :l6 players_kingdom',
                                         'store_distance_to_party_from_party :l7 p_main_party :l5',
                                         '!ge :l7 :l4', 'assign :l4 :l7', 'assign :l3 :l5'),
-                                  '!ge :l3 0', f'display_message qstr_nfr_c_f_nocenter {BAD}'],
+                                  '!ge :l3 0', f'display_message qstr_nfr_c_f_nocenter {NOTE_BAD}'],
                                  ['call_script dfes_capture :l2 :l3', 'call_script dfes_of_fac :l1',
-                                  *tri(['eq reg0 :l0', 'call_script give_center_to_faction :l3 :l1', 'str_store_party_name 1 :l3', f'display_message qstr_nfr_c_founded {GOOD}'],
-                                       [f'display_message qstr_nfr_c_fail {BAD}'])])]
+                                  *tri(['eq reg0 :l0', 'call_script give_center_to_faction :l3 :l1', 'str_store_party_name 1 :l3', f'display_message qstr_nfr_c_founded {NOTE_NEWS}'],
+                                       [f'display_message qstr_nfr_c_fail {NOTE_BAD}'])])]
     # 지위 점수 <k> <값> <1 더하기, 0 정하기>: 알림 없이 바꾸고 알린 지위도 맞춘다
     B['nfr_cheat_pts'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', *fget(':l3', ':l0', NF.PTS),
                           *tri(['eq :l2 1', 'val_add :l3 :l1'], ['assign :l3 :l1']), 'val_max :l3 0', *fput(':l0', NF.PTS, ':l3'),
@@ -137,18 +138,18 @@ def recruit():
                           'val_min :l11 :l3', 'val_sub :l3 :l11', *iff('!eq :l11 :l12', 'assign :l6 1'), f'troop_set_slot {S} :l22 :l11',
                           f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15', 'call_script nfr_cost :l15', 'store_mul :l16 reg0 :l11', 'val_add :l4 :l16', 'val_add :l5 :l11'),
                     'store_troop_gold :l7 trp_player', 'assign :l9 0',
-                    *tri(['eq :l5 0', 'eq :l18 0', f'display_message qstr_nfr_none {BAD}'],
-                         ['eq :l5 0', *tri(['eq :l17 0', f'display_message qstr_nfr_none_room {BAD}'], [f'display_message qstr_nfr_none_week {BAD}'])],
-                         ['gt :l4 :l7', 'assign reg1 :l4', f'display_message qstr_nfr_nogold {BAD}'],
+                    *tri(['eq :l5 0', 'eq :l18 0', f'display_message qstr_nfr_none {NOTE_BAD}'],
+                         ['eq :l5 0', *tri(['eq :l17 0', f'display_message qstr_nfr_none_room {NOTE_BAD}'], [f'display_message qstr_nfr_none_week {NOTE_BAD}'])],
+                         ['gt :l4 :l7', 'assign reg1 :l4', f'display_message qstr_nfr_nogold {NOTE_BAD}'],
                          ['assign :l20 0', 'assign :l21 0',      # 실제 든 돈, 실제 들어온 수
                           *rows(f'store_add :l22 :l1 {NF.ROWC}', f'troop_get_slot :l11 {S} :l22', 'gt :l11 0', f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15',
                                 'party_add_members p_main_party :l15 :l11', 'assign :l19 reg0', 'call_script nfr_cost :l15', 'store_mul :l16 reg0 :l19', 'val_add :l20 :l16', 'val_add :l21 :l19',
                                 *iff('!eq :l19 :l11', 'assign :l6 1'),
                                 *iff('eq nfr_free 0', f'store_add :l13 :l1 {NF.ROWG}', f'troop_get_slot :l13 {S} :l13', *fslot(':l0', NF.CNT0), 'val_add :l90 :l13',
                                      f'troop_get_slot :l14 {S} :l90', 'val_add :l14 :l19', f'troop_set_slot {S} :l90 :l14')),
-                          *tri(['gt :l21 0', *rows(f'store_add :l10 :l1 {NF.ROWN}', f'troop_set_slot {S} :l10 0'), *iff('eq :l6 1', f'display_message qstr_nfr_cut {BAD}'),
-                                *iff('gt :l20 0', 'troop_remove_gold trp_player :l20'), 'assign reg1 :l21', 'assign reg2 :l20', f'display_message qstr_nfr_bought {GOOD}', 'assign :l9 :l21'],
-                               [f'display_message qstr_nfr_none_room {BAD}'])]),
+                          *tri(['gt :l21 0', *rows(f'store_add :l10 :l1 {NF.ROWN}', f'troop_set_slot {S} :l10 0'), *iff('eq :l6 1', f'display_message qstr_nfr_cut {NOTE_BAD}'),
+                                *iff('gt :l20 0', 'troop_remove_gold trp_player :l20'), 'assign reg1 :l21', 'assign reg2 :l20', f'display_message qstr_nfr_bought {NOTE_NEWS}', 'assign :l9 :l21'],
+                               [f'display_message qstr_nfr_none_room {NOTE_BAD}'])]),
                     'assign reg0 :l9']
     return B
 
@@ -158,7 +159,7 @@ S_FAC, S_RANK = 101, 102            # 알림 문구의 세력·지위 이름. �
 # 갈고리(nfr_quest·nfr_gift·nfr_battle)는 원본 스크립트 한가운데서 불린다: 호출자의 reg0~2를 담아 두었다 되돌린다
 SAVE = [f'assign :l8{i} reg{i}' for i in range(3)]
 LOAD = [f'assign reg{i} :l8{i}' for i in range(3)]
-GOOD, BAD = D.COLOR_NEWS, D.COLOR_BAD
+GOOD, BAD = D.COLOR_NEWS, D.COLOR_BAD      # 지위 점수 알림(지도·대화·전투에서도 뜬다). 모집·치트 화면의 알림은 NOTE_NEWS·NOTE_BAD(V035)
 PF = 'fac_player_faction'
 
 

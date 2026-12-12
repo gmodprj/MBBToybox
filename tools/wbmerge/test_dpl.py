@@ -44,6 +44,12 @@ class VM(TD.VM):
         super().reset()
         self.dialogs, self.lordrel, self.pw, self.relmul, self.clobber = [], 0, 1, 1, ''
         self.fcolor = {}
+        self.active_prsnt = None      # 떠 있는 화면 번호(is_presentation_active)
+
+    def extra_cond(self, n, a, v):
+        if n == 'is_presentation_active':
+            return self.ix(v(0)) == self.active_prsnt
+        return super().extra_cond(n, a, v)
 
     def run(self, name, *args):
         if name == 'troop_get_player_relation':
@@ -1369,7 +1375,47 @@ def screen(vm, d):
         check(press(LORDS, 42) == [LORDS] and vm.tslots[(S0, DD.LPAGE)] == 0, '전령: 이전 쪽')
     donate_lines(vm, d)
     offer(vm, d)
+    notes(vm, d)
     TO.zone_sweep(check, 'test_dpl')
+
+
+def notes(vm, d):
+    """V035: 양피지 화면·메뉴 위 알림은 어두운 색, 지도·대화에서 뜨는 알림은 예전의 밝은 색."""
+    C_ = TO.note_colors(d, 'dpl_')
+    of = lambda w: {q[9:]: c for q, c in C_.get(w, [])}  # noqa: E731
+    ME = 0xFFEE66
+    got = of('prsnt_dpl_terms')
+    check(got == dict(t_nogold=O.NOTE_BAD, t_yes=ME, t_no=D.COLOR_BAD), f'알림 색: 강화 조건 돈 부족(화면이 남음)만 어둡게 {got}')
+    got = {**of('dpl_send'), **of('dpl_order')}
+    check(got == {k: O.NOTE_NEWS for k in ('n_sent', 'n_ord0', 'n_ord1', 'n_ord2', 'n_ord3')}, f'알림 색: 사절 출발·전령 {got}')
+    got = of('dpl_donate')
+    check(got == dict(n_donate_wait=O.NOTE_BAD, n_nogold2=O.NOTE_BAD, n_donate=O.NOTE_NEWS), f'알림 색: 기부 {got}')
+    for w in ('dpl_treaty', 'dpl_envoy', 'dpl_join', 'dpl_daily', 'dpl_appoint', 'dpl_hero_check', 'dpl_deal', 'menu_dpl_offer.mno_dpl_offer_ok'):
+        got = {c for _, c in C_.get(w, [])}
+        check(got and got <= {D.COLOR_NEWS, D.COLOR_BAD, ME}, f'알림 색: 지도 알림은 그대로 {w} {got}')
+    got = sorted((q[9:], c) for q, c in C_['dpl_gift'])
+    want = sorted((q, c) for q, dark, now in (('n_gift_wait', O.NOTE_BAD, D.COLOR_BAD), ('n_nogold2', O.NOTE_BAD, D.COLOR_BAD), ('n_gift_full', O.NOTE_BAD, D.COLOR_BAD),
+                                              ('n_gift', O.NOTE_NEWS, D.COLOR_NEWS)) for c in (dark, now))
+    check(got == want, f'알림 색: 선물은 네 알림 모두 두 색 {got}')
+    more = set(C_) - {'prsnt_dpl_terms', 'dpl_send', 'dpl_order', 'dpl_donate', 'dpl_treaty', 'dpl_envoy', 'dpl_join', 'dpl_daily', 'dpl_appoint', 'dpl_hero_check', 'dpl_deal',
+                      'menu_dpl_offer.mno_dpl_offer_ok', 'dpl_gift', 'dpl_appear_new'}
+    check(not more, f'알림 색: 판정이 없는 자리 {more}')
+    t = vm.trp[D.NATIONS[0]['heroes'][0][0]]
+    main_ = vm.N['prsnt'].index(U.SCREENS[0])
+    for nm, act, news, bad_ in (('화면 위 선물은 어둡게', main_, O.NOTE_NEWS, O.NOTE_BAD), ('대화의 선물은 밝게', None, D.COLOR_NEWS, D.COLOR_BAD),
+                                ('다른 화면이 떠 있으면 밝게', main_ + 1, D.COLOR_NEWS, D.COLOR_BAD)):
+        W(vm)
+        vm.active_prsnt = act
+        got = []
+        for gold, shown in ((6000, 0), (6000, 0), (10, 0), (6000, 100)):      # 줌, 7일 대기, 돈 모자람, 관계 상한
+            if gold == 10 or shown:
+                vm.day += 8
+            vm.gold, vm.lordrel = gold, shown
+            vm.run('dpl_gift', t, 1000)
+            got.append((vm.regs[0], vm.msgcol[-1]))
+            check(len(vm.msgcol) == len(vm.msgs), f'알림 색 기록의 길이 {len(vm.msgcol)} {len(vm.msgs)}')
+        check(got == [(1, news), (0, bad_), (2, bad_), (3, bad_)], f'알림 색: {nm} {got}')
+    vm.active_prsnt = None
 
 
 def donate_lines(vm, d):
