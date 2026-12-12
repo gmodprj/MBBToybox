@@ -196,8 +196,9 @@ def presentations(mesh, place, text, keep, sk, hq):
           *text('omcs_bg_in', 93, 294), *[x for i, a in enumerate(am) for x in tbutton(f'amt_{a}', 154 + 150 * i, 294, UB + i, 134)], *tbutton('fn_all', 804, 294, UB + 4, 120),
           *text('omcs_bg_out', 93, 232), *[x for i, a in enumerate(am) for x in tbutton(f'amt_{a}', 154 + 150 * i, 232, UB + 5 + i, 134)], *tbutton('fn_all', 804, 232, UB + 9, 120), *O.color(0xA01818),
           *gbutton('omcs_bg_det', 340, 24, UB + 11, 185, 42), *gbutton('omcs_ls_back', 660, 24, UB + 10, 185, 42)]
-    for c, f, q in ((CF_IN, 'oso_funds', 'omcs_bg_cf1'), (CF_OUT, 'omcs_budget', 'omcs_bg_cf2')):
-        ld += [ELSE, f'eq oso_confirm {c}', f'call_script omcs_bg_plan {1 if c == CF_IN else 2}', 'assign :l6 reg0', *panel(['try_begin', 'gt :l6 0', 'assign reg1 :l6', f'assign reg2 {f}', f'store_sub reg3 {f} :l6', *ptext(q), ELSE, *ptext('omcs_bg_zero'), 'end_try'])]
+    for c, f, q, to, cap in ((CF_IN, 'oso_funds', 'omcs_bg_cf1', 'omcs_budget', 'omcs_bg_cap'), (CF_OUT, 'omcs_budget', 'omcs_bg_cf2', 'oso_funds', 'fn_cap')):      # to = 받는 쪽, cap = 받는 쪽이 상한일 때의 문구
+        ld += [ELSE, f'eq oso_confirm {c}', f'call_script omcs_bg_plan {1 if c == CF_IN else 2}', 'assign :l6 reg0', *panel(['try_begin', 'gt :l6 0', 'assign reg1 :l6', f'assign reg2 {f}', f'store_sub reg3 {f} :l6', *ptext(q),
+                                                        ELSE, f'ge {to} {O.FUNDS_CAP}', f'gt {f} 0', *ptext(cap), ELSE, *ptext('omcs_bg_zero'), 'end_try'])]
     ld += ['end_try']
     ask = lambda c, a: ['!eq :l2 -1', f'assign omcs_amt {a}', f'assign oso_confirm {c}', me]  # noqa: E731
     ev = ['store_trigger_param_1 :l0', 'try_begin', 'eq oso_confirm 0', *[x for i, a in enumerate([*am, -1]) for x in (*on(UB + i, ask(CF_IN, a)), *on(UB + 5 + i, ask(CF_OUT, a)))], *on(UB + 10, [f'start_presentation {hq}']), *on(UB + 11, ['assign omcs_al_page 0', 'assign omcs_cp_back 0', 'start_presentation prsnt_omcs_armies']),

@@ -538,8 +538,18 @@ TEXT_OF = dict(TEXTS + TEXTS_END)
 # 2차 최종 검수에서 더한 문구. 16단계 문구 목록의 맨 끝에 붙는다(oso_patch). 새 문구는 이 목록 끝에만 더한다
 TEXTS_F2 = [('set_cheat', '치트 사용'),
             ('ei_pv_bld_cko', '시설: {reg1}개의 등급이 오릅니다(개인 기사단 지부는 건설 조건 미달로 그대로).'),
-            ('ei_m_in_cko', '파일 {reg1}에서 가져왔습니다(지부는 건설 조건 미달로 그대로).')]
+            ('ei_m_in_cko', '파일 {reg1}에서 가져왔습니다(지부는 건설 조건 미달로 그대로).'),
+            ('fc_cf_build_now', '{s1} {reg1}등급을 짓습니다.^비용 {reg2} 디나르(기사단 자금에서), 바로 완공(치트)'),
+            ('pm_conv_row_free', '{s1} -> {s2}: 건강 {reg1}명, 비용 없음 (비용 무료 치트)'),
+            ('rc_done_free', '{s1} {reg1}명을 모집했습니다.'), ('pm_done_line_free', '{s1} {reg1}명으로 승급했습니다.'),
+            ('od_ck_ordered_free', '{s1} 장비를 주문했습니다. {reg1}일 뒤 바뀝니다.'),
+            ('fn_cap', '기사단 자금이 상한(10억 디나르)이라 더할 수 없습니다.')]
 TEXT_OF.update(dict(TEXTS_F2))
+
+
+def paid_msg(cost, q, col):
+    """낸 돈을 괄호로 적는 알림: 비용(cost)이 0이면 돈 이야기가 없는 문구(<q>_free)로 낸다."""
+    return ['try_begin', f'eq {cost} 0', f'display_message qstr_{q}_free {col}', ELSE, f'display_message qstr_{q} {col}', 'end_try']
 
 
 def load_json(path):

@@ -207,6 +207,7 @@ def core_tests(out):
     w.new(1); vm.s('omcs_off', 1); vm.party_fac[w.sh] = w.kf; vm.relation[(w.psf, w.kf)] = vm.relation[(w.pf, w.kf)] = -10; vm.run('omcs_tick'); check(vm.parties[w.a(0, 0)]['obj'] == w.t2, f'적대 요새: 가장 가까운 우호 거점 {vm.parties[w.a(0, 0)]["obj"]}')
     # ---- 요약
     w.new(3); w.c(9, 0, C.CS_WAIT); w.a(1, C.A_STATE, 3); vm.run('omcs_summary'); got = [vm.tslots[(w.s3, C.SUM + k)] for k in range(6)]; check(got == [4, 3, 195, 45, 1, 2], f'요약 {got}')
+    w.new(1); w.c(0, C.C_LORD, 1); vm.run('omcs_summary'); got = [vm.tslots[(w.s3, C.SUM + k)] for k in (4, 5)]; check(got == [1, 0], f'R2-C16 영주 군대의 요약(작전 중, 대기) {got}')
     # ---- 정리
     w.new(3); w.lord(1); vm.parties[w.t1]['slots'][7] = w.c0 + 1; vm.party_fac[w.t1] = w.psf; w.c(8, 0, C.CS_PRISONER); vm.tslots[(w.c0 + 8, 8)] = w.t2; vm.parties[w.t2]['pris'] = {w.c0 + 8: 1}; w.g(0, 0, 1); w.a(0, C.A_GROUP, 0); w.g(0, C.G_LEADER, 0)
     vm.s('omcs_budget', 500); vm.s('oso_funds', 100); p = [w.a(i, 0) for i in range(3)]; vm.run('omcs_cleanup')
@@ -237,7 +238,7 @@ def ui_tests(out):
         elif mode == 1:
             vm.s('players_kingdom', 19); vm.s('player_has_homage', 1)
         t = load(U.HQ); nm = ['독립 왕국', '봉신', '용병', '무소속'][mode]
-        for s in ('군사 지휘 본부', f'국가 상태: {nm}', f'군사 본부 {lv}등급 (모집 계급: {O.CMD_RANKS[lv - 1]}까지)', '지휘관 숙소 0등급', '지휘관 2/60명', '군대 2개', '총 병력 130명', '정예 병력 30명', '작전 중 0개', '대기 중 2개', '군사 예산 1000000000 디나르', '유지비 부족: 새 모집과 승급을 할 수 없습니다'):
+        for s in ('군사 지휘 본부', f'국가 상태: {nm}', f'군사 본부 {lv}등급 (모집 계급: {O.CMD_RANKS[lv - 1]}까지)', '지휘관 숙소 0등급', '지휘관 2/60명', '군대 2개', '총 병력 130명', '정예 병력 30명', f'작전 중 {int(mode == 0)}개', f'대기 중 {2 - int(mode == 0)}개', '군사 예산 1000000000 디나르', '유지비 부족: 새 모집과 승급을 할 수 없습니다'):
             check(s in t, f'본부 문구 {s}')
         for i, (k, name, where) in enumerate(U.BUTTONS):
             want = f'{name}: 아직 열리지 않은 화면입니다.'

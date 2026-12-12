@@ -99,6 +99,8 @@ def script_tests(out):
     # ---- 모집 비용·기록·세력
     w = world(vm); vm.s('players_kingdom', 19); vm.s('player_has_homage', 1); b = vm.g('omcs_budget'); ok, i = hire(vm, w, 3); check(ok == 1 and b - vm.g('omcs_budget') == 250000 == vm.g('omcs_wk_out') == w.c(i, M.C_COST) and w.c(i, M.C_FAC) == 19, '비용')
     check(vm.g('omcs_rc_slot') == -1 and any('지휘관으로 모집했습니다. (군사 예산 -250000' in m for m in vm.msgs), f'알림 {vm.msgs[-1:]}'); check(w.val() == 0 and w.c(i, 0) == 1, '모집 뒤 무결성 0')
+    vm.s('oso_ch_mfree', 1); w = world(vm); vm.s('oso_ch_mfree', 1); vm.msgs = []; ok, i = hire(vm, w, 0); m_ = [m for m in vm.msgs if '모집했습니다' in m]; vm.s('oso_ch_mfree', 0)
+    check(ok == 1 and len(m_) == 1 and m_[0].endswith('지휘관으로 모집했습니다.'), f'R2-C11 비용 면제 모집 알림 {m_}')
     # ---- 실패하면 무변경
     for nm, kw, why, rank in [('꺼짐', {'omcs_off': 1}, 1, 0), ('재건', {O.REBUILD_VAR: 3}, 1, 0), ('야영', {'omcs_remote': 1}, 6, 0), ('정지', {'oso_suspended': 1}, 2, 0), ('본부 등급', {'oso_lv_warhq': 2}, 3, 2), ('예산', {'omcs_budget': 24999}, 5, 0)]:
         w = world(vm); vm.s('omcs_rc_rank', rank); vm.run('omcs_rc_open'); vm.s('omcs_rc_rank', rank); vm.run('omcs_rc_prep'); [vm.s(k, v) for k, v in kw.items()]; vm.run('omcs_rc_check'); check(vm.regs[0] == why, f'사유 {nm}: {vm.regs[0]}')
@@ -166,7 +168,7 @@ def script_tests(out):
             vm.tslots[(w.c0 + i, 8)] = 4
         lord = int(i % 7 == 0); w.c(i, C.C_LORD, lord); L.append(dict(i=i, st=st, r=i % 5, loy=(i * 37) % 101, exp=(i * 53) % 400, nm=vm.tnames[w.c0 + i], size=size, act=act, lord=lord))
     keys = [lambda x: -x['r'], lambda x: x['nm'], lambda x: -x['loy'], lambda x: -x['size'], lambda x: -x['exp'], lambda x: -x['lord'], lambda x: x['st']]
-    flt = [lambda x: True, lambda x: x['st'] in (1, 2), lambda x: x['st'] == 1 or (x['st'] == 2 and not x['act']), lambda x: x['act'] > 0, lambda x: x['st'] == 3, lambda x: x['st'] == 4, lambda x: x['lord']]
+    flt = [lambda x: True, lambda x: x['st'] in (1, 2), lambda x: not x['lord'] and (x['st'] == 1 or (x['st'] == 2 and not x['act'])), lambda x: x['act'] > 0 or (x['lord'] and x['st'] == 2), lambda x: x['st'] == 3, lambda x: x['st'] == 4, lambda x: x['lord']]
     for rk, st, so, q in itertools.product(range(0, 6), range(7), range(7), ('', '마', '없는 이름')):
         if q and (rk or so):
             continue
@@ -174,6 +176,11 @@ def script_tests(out):
         want = [x['i'] for x in sorted([x for x in L if (not rk or x['r'] == rk - 1) and flt[st](x) and q in x['nm']], key=keys[so])]; got = [vm.tslots[(w.s3, M.LS_AT + k)] for k in range(vm.regs[0])]
         check(got == want, f'목록 {rk} {st} {so} {q!r}: {got} != {want}')
     check(all(vm.tslots.get((w.s3, k), 0) in (0, -1) for k in range(100, 292)), '목록이 그룹 기록을 건드림')
+    # R2-C17: 영주(군대 있음, 군대 상태 0)는 대기가 아니라 작전 중
+    w = world(vm); [vm.s(f'omcs_ls_{k}', 0) for k in ('rank', 'sort', 'q')]; w.army(0); w.c(0, C.C_LORD, 1); w.c(1, C.C_STATE, C.CS_WAIT); got = {}
+    for st in (2, 3):
+        vm.s('omcs_ls_state', st); vm.run('omcs_list'); got[st] = [vm.tslots[(w.s3, M.LS_AT + k)] for k in range(vm.regs[0])]
+    check(got == {2: [1], 3: [0]}, f'R2-C17 지휘관 목록의 영주 {got}'); vm.s('omcs_ls_state', 0)
     # ---- 예산
     for mode, amt, fu, bu, mv in [(1, 1000, 5000, 0, 1000), (1, -1, 5000, 10, 5000), (1, 10000, 5000, 0, 5000), (1, 1000, 0, 0, 0), (1, 10 ** 6, 10 ** 9, O.FUNDS_CAP - 7, 7), (2, 1000, 10, 4000, 1000), (2, -1, 0, 4000, 4000), (2, 1000, O.FUNDS_CAP - 5, 4000, 5), (2, 1000, 0, 0, 0)]:
         w = world(vm); vm.s('oso_funds', fu); vm.s('omcs_budget', bu); vm.s('omcs_amt', amt); vm.run('omcs_bg_move', mode); d = mv if mode == 1 else -mv
@@ -287,6 +294,10 @@ def ui_tests(out):
     for k, (c, a) in enumerate([(K.CF_IN, x) for x in (*O.AMOUNTS, -1)] + [(K.CF_OUT, x) for x in (*O.AMOUNTS, -1)]):
         vm.s('oso_confirm', 0); load(K.BUDGET); click(K.BUDGET, B + k); check((vm.g('oso_confirm'), vm.g('omcs_amt')) == (c, a), f'예산 버튼 {k}')
     vm.s('omcs_amt', 1000); vm.s('oso_confirm', K.CF_IN); t = load(K.BUDGET); check(any('기사단 자금 50000 -> 49000' in x for x in t), f'배정 확인 {t}'); click(K.BUDGET, O.CONFIRM_SLOTS[0]); check((vm.g('omcs_budget'), vm.g('oso_funds')) == (3000, 49000), '배정'); vm.s('omcs_amt', -1); vm.s('oso_confirm', K.CF_OUT); load(K.BUDGET); click(K.BUDGET, O.CONFIRM_SLOTS[0]); check((vm.g('omcs_budget'), vm.g('oso_funds')) == (0, 52000), '회수')
+    # R2-C14: 받는 쪽이 상한이면 까닭을 말한다. 낼 돈이 없으면 그대로
+    for bu, fu, cf, want in ((O.FUNDS_CAP, 1000, K.CF_IN, '군사 예산이 상한'), (O.FUNDS_CAP, 0, K.CF_IN, '옮길 금액이 없습니다.'), (1000, O.FUNDS_CAP, K.CF_OUT, '기사단 자금이 상한'), (0, O.FUNDS_CAP, K.CF_OUT, '옮길 금액이 없습니다.')):
+        vm.s('omcs_budget', bu); vm.s('oso_funds', fu); vm.s('omcs_amt', 1000); vm.s('oso_confirm', cf); t = load(K.BUDGET); check(sum(1 for x in t if '상한(' in x or '옮길 금액이' in x) == 1 and any(x.startswith(want) for x in t), f'R2-C14 예산 {bu} 자금 {fu}: {t[-4:]}')
+    vm.s('omcs_budget', 0); vm.s('oso_funds', 52000); vm.s('omcs_amt', -1)
     vm.s('oso_confirm', K.CF_OUT); check('옮길 금액이 없습니다.' in load(K.BUDGET), '0원'); click(K.BUDGET, O.CONFIRM_SLOTS[1]); load(K.BUDGET); click(K.BUDGET, B + 10); check(vm.opened[-1:] == [U.HQ], '예산 → 본부')
 
 

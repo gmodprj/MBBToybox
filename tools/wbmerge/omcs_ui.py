@@ -83,6 +83,12 @@ def all_texts(P):
     return TEXTS + O.cfg_texts(P) + M.TEXTS + K.TEXTS + A.TEXTS + KA.TEXTS + D.TEXTS + KO.TEXTS + AI.TEXTS + AI.UTEXTS + G.TEXTS + G.UTEXTS + SG.TEXTS + LD.TEXTS + LD.UTEXTS + GR.TEXTS + GR.UTEXTS + GW.TEXTS + GW.UTEXTS + PSO.TEXTS
 
 
+# 2차 최종 검수에서 더한 문구. 17단계 문구 목록의 맨 끝에 붙는다(omcs_patch). 새 문구는 이 목록 끝에만 더한다
+TEXTS_F2 = [('ar_new_free', '{s1}: 군대를 편성했습니다. (병력 {reg1}명)'), ('ar_fill_free', '{s1}: 병력 {reg1}명을 보충했습니다.'),
+            ('rc_done_free', '{s1} ({s2}): 지휘관으로 모집했습니다.'), ('gw_rank_free', '{s1}: {s2}(으)로 승급했습니다.'),
+            ('bg_cap', '군사 예산이 상한(10억 디나르)이라 더할 수 없습니다.')]
+
+
 def presentations(P, mesh, sk):
     check_cfg_pages(P)
 

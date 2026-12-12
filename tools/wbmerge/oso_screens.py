@@ -595,7 +595,8 @@ def p5_presentation(cfg, mesh, text, place, keep):
             *gbutton('to_hq', 500, 24, sl(12), 190, 42),
             ELSE, 'eq oso_confirm 7',
             *panel(['call_script oso_fac_info oso_fc_sel', 'assign :l20 reg0', 'val_add :l20 1', 'assign :l21 reg2', 'assign :l22 reg3',
-                    *fname('oso_fc_sel', 1), 'assign reg1 :l20', 'assign reg2 :l21', 'assign reg3 :l22', *ptext('fc_cf_build', 500, 446),
+                    *fname('oso_fc_sel', 1), 'assign reg1 :l20', 'assign reg2 :l21', 'assign reg3 :l22',
+                    'try_begin', 'eq oso_ch_build 1', *ptext('fc_cf_build_now', 500, 446), ELSE, *ptext('fc_cf_build', 500, 446), 'end_try',      # 즉시 건설 치트면 기간 대신 '바로 완공'
                     'assign reg4 oso_funds', 'store_sub reg5 oso_funds :l21', *ptext('fc_cf_funds', 500, 382), *size(920),
                     'try_begin', f'eq oso_fc_sel {FACILITIES.index("cko") + 1}', f'gt {cfg["orders"]["cko_gems"]} 0',
                     f'assign reg4 {cfg["orders"]["cko_gems"]}', *ptext('fc_cf_cko_gem', 500, 346), *size(920), *color(RED), 'end_try']),
@@ -663,7 +664,8 @@ def p3_presentation(cfg, mesh, text, place, keep):
             *[x for r in (0, 1) for x in (
                 f'assign oso_pm_row {r}', 'call_script oso_convert_plan',
                 f'str_store_troop_name 1 reg30', f'str_store_troop_name 2 reg31', 'assign reg1 reg32', 'assign reg2 reg33', 'assign reg3 reg34',
-                *row_btn('pm_conv_row', 496 - ROW_P * r, 4 + r, [f'eq :l30 {r}']))],
+                'try_begin', 'eq oso_ch_free 1', *row_btn('pm_conv_row_free', 496 - ROW_P * r, 4 + r, [f'eq :l30 {r}']),
+                ELSE, *row_btn('pm_conv_row', 496 - ROW_P * r, 4 + r, [f'eq :l30 {r}']), 'end_try')],
             'assign oso_pm_row :l30',
             'call_script oso_squire_plan', 'str_store_troop_name 1 reg30', 'str_store_troop_name 2 reg31', 'assign reg1 reg32', 'assign reg2 reg33',
             *row_btn('pm_squire_row', 496 - ROW_P * 2, 28, ['eq :l30 2']),

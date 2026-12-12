@@ -122,7 +122,7 @@ def build(src, out, layout=None, update_ranges=False, features=True):
     # ---- 스크립트: omcs_init, game_start·wse_savegame_loaded 끝에서 부른다
     amod = type('M', (), {})(); amod.kinds = dict(KINDS); amod.N = {k: list(v) for k, v in N.items()}
     amod.N['trp'] += CMDS + STORES + TMPS; amod.N['pt'] = list(N['pt']) + [PT]; amod.N['var'] = list(N['var']) + pads + nvars; amod.N['script'] = list(N['script']) + (SCRIPTS if features else SCRIPTS[:1])
-    texts = OU.all_texts(P_) + CH.OMCS_TEXTS       # OSO_20 치트 예산 버튼
+    texts = OU.all_texts(P_) + CH.OMCS_TEXTS + OU.TEXTS_F2       # OSO_20 치트 예산 버튼, 2차 최종 검수
     if len({k for k, _ in texts}) != len(texts):
         raise PortError('문구 이름이 겹친다: %s' % sorted({k for k, _ in texts if [x for x, _ in texts].count(k) > 1}))
     amod.N['qstr'] = list(N['qstr']) + [f'qstr_omcs_{k}' for k, _ in texts]; amod.N['prsnt'] = list(N['prsnt']) + OU.NEW_PRSNT; amod.N['menu'] = list(N['menu']) + [OA.MENU]

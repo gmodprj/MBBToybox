@@ -3500,14 +3500,14 @@ def vm_p19c_tests(out, cfg):
     vm.items = {}; vm.inv = {}
 
     # ---- R21 0건이면 패널 없이 알림
-    Z, M_ = '실행할 것이 없습니다.', '옮길 금액이 없습니다.'; CAP = O.FUNDS_CAP
+    Z, M_ = '실행할 것이 없습니다.', '옮길 금액이 없습니다.'; CAP = O.FUNDS_CAP; MC = '기사단 자금이 상한(10억 디나르)이라 더할 수 없습니다.'
     for k in range(10):
         dep = k < 5; amt = [*O.AMOUNTS, None][k % 5]
         for gold, funds in ((0, 0), (25000, 0), (0, 25000), (500, 500), (25000, CAP), (25000, CAP + 5), (25000, CAP - 1), (1, 1), (5, -3)):
             setup(); vm.gold = gold; vm.s('oso_funds', funds); src_ = gold if dep else funds
             n_ = src_ if amt is None else min(amt, src_); n_ = max(0, min(n_, CAP - funds) if dep else n_)
             press(O.FINANCE, 70 + k); w_ = f'R21 재정 {k} 소지금 {gold} 자금 {funds}'
-            check((vm.g('oso_confirm'), vm.msgs, vm.gold, vm.g('oso_funds')) == ((2 if dep else 3) if n_ else 0, [] if n_ else [M_], gold, funds), f'{w_}: {vm.g("oso_confirm")} {vm.msgs}')
+            check((vm.g('oso_confirm'), vm.msgs, vm.gold, vm.g('oso_funds')) == ((2 if dep else 3) if n_ else 0, [] if n_ else [MC if dep and funds >= CAP and gold > 0 else M_], gold, funds), f'{w_}: {vm.g("oso_confirm")} {vm.msgs}')
             tx = load(O.FINANCE); check(('확인' in tx) == bool(n_) and any(t.startswith('이번 주:') for t in tx) == (not n_) and M_ not in tx, f'{w_}: 화면 {tx[-3:]}')
             if n_:
                 check(any(t.startswith(f'기사단 자금에 {n_} 디나르를 입금' if dep else f'기사단 자금에서 {n_} 디나르를 인출') for t in tx), f'{w_}: 패널 {tx[-3:]}')

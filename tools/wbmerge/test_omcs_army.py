@@ -187,6 +187,11 @@ def life_tests(vm):
     except ZeroDivisionError:
         err = '0으로 나눔'
     check(not err and g.size(p) == 50 and vm.g('omcs_budget') == 0, f'OSX-C01: 비용 면제 보충 {err} {g.size(p)}명(50이어야 함)'); vm.s('oso_ch_mfree', 0)
+    # R2-C11: 비용이 0이면 알림에 돈 이야기가 없다(끄면 원래 문구)
+    for free in (0, 1):
+        g = G(vm); vm.s('oso_ch_mfree', free); vm.msgs = []; p = g.mk(0, 0); a_ = [m for m in vm.msgs if '편성했습니다' in m]; vm.members[p] = {g.w.c0: 1}; vm.companions[p] = 1; vm.msgs = []; vm.run('omcs_fill_auto', 0, 0); b_ = [m for m in vm.msgs if '보충했습니다' in m]
+        check(len(a_) == len(b_) == 1 and all(('디나르' in m) == (not free) and '-0 ' not in m for m in a_ + b_) and (not free or (a_[0].endswith('명)') and b_[0].endswith('보충했습니다.'))), f'R2-C11 편성·보충 알림(면제 {free}) {a_} {b_}')
+    vm.s('oso_ch_mfree', 0)
     for nm, fn in [('전투', lambda: vm.parties[p].update(battle=4)), ('멀리', lambda: (vm.parties[p].pop('att'), vm.pos.update({p: 30})))]:
         g = G(vm); p = g.mk(0, 0); vm.members[p] = {g.w.c0: 1}; vm.companions[p] = 1; fn(); vm.run('omcs_fill', 0, 0, 10 ** 6); check(vm.regs[0] == 0 and g.size(p) == 0, f'보충 거부 {nm}')
     g = G(vm); p = g.mk(0, 0); t = max((x for x in vm.members[p] if x != g.w.c0), key=vm.members[p].get); vm.wounded[(p, t)] = 5; g.gar(m={t: (9, 0)}); tot = g.total(); vm.run('omcs_fill_auto', 0, 0); check(vm.wounded[(p, t)] == 0 and vm.wounded[(g.sh, t)] == 5 and g.total() == tot, '부상병 교대')
@@ -283,6 +288,11 @@ def money_tests(vm):
         for i in range(12):
             g.mk(i, 0); g.w.a(i, C.A_STATE, i)
         vm.companions[g.w.a(3, 0)] -= 1; vm.s('omcs_al_flt', flt); vm.run('omcs_army_list'); got = [g.d(A.AL_AT + k) for k in range(vm.regs[0])]; check(got == list(want), f'군대 목록 {flt}: {got}')
+    # R2-C16·R2-C17: 영주의 군대(스스로 활동)는 작전 중. 본부 요약의 두 수 = 목록의 두 거르기에 나오는 군대 수
+    g = G(vm); g.mk(0, 0); g.mk(1, 0); g.mk(2, 0); g.w.c(0, C.C_LORD, 1); g.w.a(2, C.A_STATE, 1); got = {}
+    for flt in (1, 2):
+        vm.s('omcs_al_flt', flt); vm.run('omcs_army_list'); got[flt] = [g.d(A.AL_AT + k) for k in range(vm.regs[0])]
+    vm.run('omcs_summary'); check(got == {1: [0, 2], 2: [1]} and (g.d(C.SUM + 4), g.d(C.SUM + 5)) == (2, 1), f'R2-C17 영주의 군대 {got} 요약 {(g.d(C.SUM + 4), g.d(C.SUM + 5))}'); vm.s('omcs_al_flt', 0)
 
 
 def ui_tests(out):
@@ -323,6 +333,10 @@ def ui_tests(out):
     vm.parties[p]['battle'] = 2; load(KA.ARMY); click(KA.ARMY, B['disband']); check(say(KA.UM + 8) == KA.CMD_WHY[2] and vm.g('oso_confirm') == 0, '전투 중 해산 거부'); vm.parties[p]['battle'] = -1; vm.parties[p]['att'] = g.sh; vm.pos[p] = 0; g.w.a(0, C.A_CMD, 0)
     x = [k for k in vm.members[p] if k != g.w.c0][0]; vm.members[p][x] -= 3; vm.companions[p] -= 3; load(KA.ARMY); click(KA.ARMY, B['fill']); check(vm.g('oso_confirm') == KA.CF_FILL, '보충 확인'); t = load(KA.ARMY); check(any('모집 3명' in y for y in t), f'보충 문구 {t}'); click(KA.ARMY, no); check(vm.g('oso_confirm') == 0 and g.size(p) == 497, '보충 취소'); vm.s('oso_confirm', KA.CF_FILL); load(KA.ARMY); click(KA.ARMY, ok); check(g.size(p) == 500 and vm.opened == [KA.ARMY], '보충 실행')
     load(KA.ARMY); click(KA.ARMY, B['disband']); t = load(KA.ARMY); check(any('병력 500명은 주둔군' in y for y in t), '해산 문구'); vm.key = 1; vm.ops(S[KA.ARMY][1]); vm.key = None; check(vm.g('oso_confirm') == 0 and vm.parties[p].get('active', True), 'Esc = 취소'); vm.s('oso_confirm', KA.CF_DISBAND); load(KA.ARMY); click(KA.ARMY, ok); check(not vm.parties[p]['active'] and vm.opened == [KA.ARMIES], '해산 실행'); load(KA.ARMY); check(KA.ARMIES in vm.opened, '없는 군대')
+    # R2-C18: 영주의 군대에는 할 수 없는 네 버튼은 흐리게, 여느 군대는 그대로(해산만 붉게)
+    for ld_ in (0, 1):
+        g = G(vm); g.mk(0, 0); g.w.lord(0) if ld_ else None; vm.s('omcs_sel', 0); vm.s('oso_confirm', 0); load(KA.ARMY); col = [vm.ovcol.get(ov(B[b])) for b in ('fill', 'xc', 'home', 'disband')]
+        check(col == ([O.MUTED] * 4 if ld_ else [None] * 3 + [0xA01818]), f'R2-C18 군대 상세 버튼 색(영주 {ld_}) {col}')
     # ---- 편성: 새 군대
     Q = KA.UC; g = G(vm); g.cmd(0, 1); vm.s('omcs_sel', 0); load(K.DETAIL); click(K.DETAIL, K.UD + 2); check(vm.opened == [KA.COMPOSE] and g.d(A.D_CMD) == 0, '상세 → 편성'); t = load(KA.COMPOSE); check('합계 0/100명' in t and '비율 합계 100%' in t and '목표 병력 (최대 200)' in t and '정예 비율 % (20~30)' in t, f'편성 문구 {t}')
     # 수정 지시서 3 DSN-35: 오른쪽 위 상자(위 끝 636)·아래 상자(위 끝 274)의 첫 줄 위 여백 = 왼쪽 상자(위 끝 636)의 첫 줄(목표 병력) 위 여백

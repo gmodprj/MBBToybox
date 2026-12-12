@@ -209,7 +209,7 @@ def extract(out, N, kinds, asm):
         raise PortError(f'원본 장비 주문 결과가 예상과 다르다: {s[:2]} ... {s[-1:]}')
     buy = (asm(['assign :l9 0', 'try_begin', 'ge oso_funds temp'], 'oso_ck_buy') + b[:-1]
            + asm(['val_sub oso_funds :l0', 'val_add oso_wk_out :l0', f'call_script oso_log {LOG_KINDS["ck_order"]} g_pop_upgrade_troop :l1 :l0',
-                  'str_store_troop_name_plural 1 g_pop_upgrade_troop', 'assign reg1 :l1', 'assign reg2 :l0', 'display_message qstr_oso_od_ck_ordered 4474111', 'assign :l9 1',
+                  'str_store_troop_name_plural 1 g_pop_upgrade_troop', 'assign reg1 :l1', 'assign reg2 :l0', *paid_msg(':l0', 'oso_od_ck_ordered', 4474111), 'assign :l9 1',
                   'end_try', 'try_begin', 'eq :l9 0', 'display_message qstr_oso_od_ck_fail 16732240', 'end_try', 'assign reg0 :l9'], 'oso_ck_buy'))
     r = get(DLG_REMOVE, 1); s = S(r)
     if s[0] != 'troop_set_inventory_slot g_pop_upgrade_troop pop_item_slot -1' or any('gold' in x for x in s):
