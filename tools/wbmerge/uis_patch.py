@@ -13,7 +13,7 @@
 - 구매: 개당 가격 = 아이템 값 x game_get_item_buy_price_factor / 100(거래 화면과 같은 가격 규칙, 거래 스킬·Pendor Tweaks
   구매 배율 포함). 계산하는 동안만 $g_encountered_party를 p_temp_party로 바꿔 직전 마을의 무역품 시세가 섞이지 않게 한다.
   잔액(uis_balance)·인벤토리 빈칸을 검사한 뒤 uis_pay로 내고, 성공하면 troop_add_item(플레이어, 아이템, 접두사)를 수량만큼 반복한다.
-- 진입: 캠프 → 행동 → '전체 아이템 상점'(menu_camp_action에 옵션 하나, 'mno_action_retire' 앞). 닫으면 행동 메뉴로.
+- 진입: 야영 → 행동을 취하기 → 모드 기능을 연다. → '전체 아이템 상점'(여기서는 menu_camp_action의 'mno_action_retire' 앞에 옵션 하나를 넣고 21단계가 모드 기능 메뉴로 옮긴다). 닫으면 모드 기능 메뉴로.
   진입 인자(슬롯 lock·disc, 기본 0 = 위와 같음): 다른 생성기(OSO 마구간·보급창고)가 분류를 말·식량으로 고정하고 할인율을 준다.
   캠프 진입은 두 값을 0으로 되돌린다.
 - 새 전역 변수·단순 트리거·메뉴는 만들지 않는다. 화면 상태는 trp_find_item_cheat의 슬롯 200~386에 둔다
