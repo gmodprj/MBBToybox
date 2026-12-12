@@ -40,7 +40,7 @@ def scripts(src, sk):
     B['omcs_gw_act'] = ['store_script_param_1 :l0', *cmd_of(':l0', ':l1'), 'store_current_day :l2', *fset(S1, ':l1', C_ACT, ':l2')]
     # 장비 구입: 한 주에 한 번만 충성도
     B['omcs_gw_gear'] = ['store_script_param_1 :l0', *army_of(':l0', ':l1'), *fget(':l2', S2, ':l1', A_GDAY), 'store_current_day :l3', 'assign :l4 1', 'try_begin', 'gt :l2 0', 'store_sub :l5 :l3 :l2', 'val_add :l5 1', '!ge :l5 7', 'assign :l4 0', 'end_try', 'try_begin', 'eq :l4 1', 'val_add :l3 1', *fset(S2, ':l1', A_GDAY, ':l3'), f'call_script omcs_loyal :l0 {GEAR}', 'end_try']
-    # 경험 <지휘관> <양>: 구간마다 통솔·전술·훈련·길찾기·공성 가운데 10 미만인 하나를 +1
+    # 경험 <지휘관> <양>: 구간마다 지도력·전술·훈련·길찾기·공성 가운데 10 미만인 하나를 +1
     SKS = [s for s, _, _ in M.SKILLS]
     B['omcs_exp'] = ['store_script_param :l0 1', 'store_script_param :l1 2', *cmd_of(':l0', ':l2'), f'store_add :l3 {C0} :l0', *fget(':l4', S1, ':l2', M.C_EXP), 'val_add :l4 :l1', 'val_min :l4 100000000', *fset(S1, ':l2', M.C_EXP, ':l4'), 'store_div :l5 :l4 omcs_c_gw_step', *fget(':l6', S1, ':l2', C_UPS),
                      'try_for_range :l7 0 10', '!ge :l6 :l5', 'val_add :l6 1', 'assign :l8 0', *[x for k, s in enumerate(SKS) for x in (f'store_skill_level :l{20 + k} {sk[s]} :l3', 'try_begin', f'!ge :l{20 + k} 10', 'val_add :l8 1', 'end_try')],
@@ -105,7 +105,7 @@ def scripts(src, sk):
 
 
 NAMES = ['omcs_loyal', 'omcs_gw_act', 'omcs_gw_gear', 'omcs_exp', 'omcs_bt_see', 'omcs_bt_round', 'omcs_bt_settle', 'omcs_bt_end', 'omcs_gw_siege', 'omcs_bt_tick', 'omcs_pb_start', 'omcs_pb_end', 'omcs_rk_cond', 'omcs_rk_check', 'omcs_rk_stats', 'omcs_rk_up', 'omcs_dn_check', 'omcs_rk_down', 'omcs_gw_daily', 'omcs_heal']
-TEXTS = [('gw_heal', '{s1}: 부상에서 회복했습니다. 군대를 다시 편성할 수 있습니다.'), ('gw_up', '{s1}: {s2} 능력이 {reg1}이 되었습니다.'), ('gw_rank', '{s1}: {s2}(으)로 승급했습니다. (군사 예산 -{reg1} 디나르)'), ('gw_down', '{s1}: {s2}(으)로 강등했습니다. (병력 {reg1}명은 요새로)'), ('gw_can', '{s1} ({s2}): 승급 조건을 채웠습니다.'), *[(f'gw_k{k}', s) for k, s in enumerate(['통솔', '전술', '훈련', '길찾기', '공성'])],
+TEXTS = [('gw_heal', '{s1}: 부상에서 회복했습니다. 군대를 다시 편성할 수 있습니다.'), ('gw_up', '{s1}: {s2} 능력이 {reg1}이 되었습니다.'), ('gw_rank', '{s1}: {s2}(으)로 승급했습니다. (군사 예산 -{reg1} 디나르)'), ('gw_down', '{s1}: {s2}(으)로 강등했습니다. (병력 {reg1}명은 요새로)'), ('gw_can', '{s1} ({s2}): 승급 조건을 채웠습니다.'), *[(f'gw_k{k}', s) for k, s in enumerate(['지도력', '전술', '훈련', '길찾기', '공성'])],
          ('cfg_gw', '성장'), ('cfg_rk1', '승급 조건 (기사대장, 고위기사)'), ('cfg_rk2', '승급 조건 (군단장, 총사령관)')]
 
 

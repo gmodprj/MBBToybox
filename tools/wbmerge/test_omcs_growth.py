@@ -252,7 +252,8 @@ def rank_tests(vm):
 
 def up_msg_tests(vm):
     """능력 상승 알림: 하나만 10 미만이면 그 능력이 오르고 이름과 값이 나온다."""
-    for (sk, _, _), name in zip(M.SKILLS, ['통솔', '전술', '훈련', '길찾기', '공성']):
+    check(dict(K.TEXTS)['dt_sk'].startswith('지도력 {reg1}, 전술 {reg2}'), '상세 정보 화면의 능력 이름도 게임 화면과 같다')
+    for (sk, _, _), name in zip(M.SKILLS, ['지도력', '전술', '훈련', '길찾기', '공성']):
         g = G(vm, 1); w = g.w
         for x, _, _ in M.SKILLS:
             vm.tskill[(w.c0, SK[x])] = 4 if x == sk else 10

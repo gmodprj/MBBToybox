@@ -88,7 +88,8 @@ def cheat():
         f'eq :l0 {k}', f'troop_slot_eq {D.S} {D.BASE + D.W * k + D.STATE} {D.NEUTRAL}', f'!troop_slot_ge {n["heroes"][0][0]} 8 1', f'call_script dfes_cell {n["heroes"][0][0]}', '!ge reg0 0', *may(k, n),
         'set_spawn_radius 3', f'spawn_around_party p_main_party {n["heroes"][0][1]}', 'assign :l1 reg0', f'party_template_set_slot {n["heroes"][0][1]} 7 :l1')]
     B['nfr_cheat_move'] = ['store_script_param_1 :l0', 'call_script nfr_hero_party :l0', 'assign :l1 reg0', *fac_of(':l2', ':l0'),
-                           *tri(['gt :l1 0', 'party_relocate_near_party :l1 p_main_party 3', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_moved {NOTE_NEWS}'],
+                           # 거점에 들어가(붙어) 있는 부대는 떼어야 옮겨진다
+                           *tri(['gt :l1 0', 'party_get_attached_to :l9 :l1', *iff('ge :l9 0', 'party_detach :l1'), 'party_relocate_near_party :l1 p_main_party 3', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_moved {NOTE_NEWS}'],
                                 ['call_script dfes_of_fac :l2', '!eq reg0 :l0', *spawn, 'gt :l1 0', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_spawned {NOTE_NEWS}'],
                                 [f'display_message qstr_nfr_c_nohero {NOTE_BAD}'])]
     # 즉시 건국 <k>: 플레이어에게 가장 가까운, 그 세력과 플레이어 쪽(플레이어 세력, 속한 왕국) 것이 아닌 도시·성을 영웅 부대가 DFES 함락 경로로 차지한다
@@ -164,13 +165,28 @@ PF = 'fac_player_faction'
 
 
 def note(key, light, dark, d=':l10'):
-    """알림 한 줄: d가 1이면(양피지 위) 어두운 색."""
+    """알림 한 줄: d가 1이면(양피지 위) 어두운 색. d가 None이면 늘 밝은 색."""
+    if d is None:
+        return [f'display_message qstr_nfr_{key} {light}']
     return tri([f'eq {d} 1', f'display_message qstr_nfr_{key} {dark}'], [f'display_message qstr_nfr_{key} {light}'])
 
 
 def fac_of(x, k):
     """x = 세력 번호 k의 세력(DFES 세력 칸 FAC)."""
     return [f'store_mul :l91 {k} {D.W}', f'val_add :l91 {D.BASE + D.FAC}', f'troop_get_slot {x} {D.S} :l91']
+
+
+def announce(d=':l10'):
+    """점수 알림과 지위 비교: :l0 세력 번호, :l5 지금 점수, :l6 점수 변화(0이면 점수 줄 없음), d 색(note). nfr_add와 nfr_tell이 함께 쓴다."""
+    return [*fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7', 'assign reg2 :l5',
+            *tri(['gt :l6 0', 'assign reg1 :l6', *note('pts_up', GOOD, NOTE_NEWS, d)],
+                 ['!ge :l6 0', 'store_sub reg1 0 :l6', *note('pts_down', BAD, NOTE_BAD, d)]),
+            'call_script nfr_rank :l0', 'assign :l8 reg0', *fget(':l9', ':l0', NF.SHOWN),
+            *iff('!eq :l8 :l9', *fput(':l0', NF.SHOWN, ':l8'),
+                 *iff('gt :l9 0', *fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7',
+                      *rank_name(':l8', S_RANK, 'rkto'), 'assign reg2 :l5',
+                      *tri(['gt :l6 0', *note('rank_new', GOOD, NOTE_NEWS, d)], note('rank_new', BAD, NOTE_BAD, d)),
+                      *[x for k in range(NF.N) for x in iff(f'eq :l0 {k}', f'str_store_string {BOX_K + k} qstr_nfr_rank_new', f'dialog_box qstr_nfr_box{k} qstr_nfr_title')]))]
 
 
 def points():
@@ -182,22 +198,17 @@ def points():
                     *tri(['!eq nfr_off 0', 'assign :l3 1'], ['call_script dfes_of_fac :l1', '!eq reg0 :l0', 'assign :l3 2'],
                          ['!eq players_kingdom :l1', *cfg('rel', ':l4'), '!ge :l2 :l4', 'assign :l3 3'], ['assign :l3 0', 'call_script nfr_rank :l0', 'assign :l5 reg0']),
                     'assign reg0 :l3', 'assign reg1 :l2', 'assign reg2 :l5']
-    # 점수 더하기 <k> <변화> <강제 1: 조건 없이(나라가 국가이기만 하면)> <메뉴 1: 게임 메뉴에서 불림>. 0 아래로 내리지 않는다. 지위가 바뀌면 알림 창과 같은 문장의 기록 줄
+    # 점수 더하기 <k> <변화> <강제 1: 조건 없이(나라가 국가이기만 하면)> <메뉴 1: 게임 메뉴에서 불림, 2: 알림을 지도로 미룸>. 0 아래로 내리지 않는다. 지위가 바뀌면 알림 창과 같은 문장의 기록 줄
     # (메뉴 선택지 안에서 띄운 창은 보이지 않을 수 있다. 그 나라에서 처음 점수가 움직일 때는 알린 지위가 비어 있어(0) 알림 없이 맞추기만 한다)
     # 매개변수는 늘 넷을 준다(빠뜨리면 앞 호출의 값이 남는다). :l10 = 양피지 위(메뉴나 외교 화면)
+    # 2(전투): 승리 메뉴는 곧바로 대화 화면(어두운 나무판)으로 넘어가는 일이 많아 한 색으로는 읽히지 않는다. 점수만 반영하고 바뀐 값을 HOLD에 모은다(nfr_tell이 알림)
     B['nfr_add'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', 'store_script_param :l10 4',
-                    *iff('is_presentation_active prsnt_dpl', 'assign :l10 1'), 'call_script nfr_can :l0', 'assign :l3 reg0',
+                    *iff('eq :l10 0', 'is_presentation_active prsnt_dpl', 'assign :l10 1'), 'call_script nfr_can :l0', 'assign :l3 reg0',
                     *iff('eq nfr_off 0', 'or:eq :l3 0', 'eq :l2 1', '!eq :l3 2', '!eq :l1 0',
                          *fget(':l4', ':l0', NF.PTS), 'store_add :l5 :l4 :l1', 'val_max :l5 0', *fput(':l0', NF.PTS, ':l5'), 'store_sub :l6 :l5 :l4',
-                         *fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7', 'assign reg2 :l5',
-                         *tri(['gt :l6 0', 'assign reg1 :l6', *note('pts_up', GOOD, NOTE_NEWS)],
-                              ['!ge :l6 0', 'store_sub reg1 0 :l6', *note('pts_down', BAD, NOTE_BAD)]),
-                         'call_script nfr_rank :l0', 'assign :l8 reg0', *fget(':l9', ':l0', NF.SHOWN),
-                         *iff('!eq :l8 :l9', *fput(':l0', NF.SHOWN, ':l8'),
-                              *iff('gt :l9 0', *fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7',
-                                   *rank_name(':l8', S_RANK, 'rkto'), 'assign reg2 :l5',
-                                   *tri(['gt :l6 0', *note('rank_new', GOOD, NOTE_NEWS)], note('rank_new', BAD, NOTE_BAD)),
-                                   *[x for k in range(NF.N) for x in iff(f'eq :l0 {k}', f'str_store_string {BOX_K + k} qstr_nfr_rank_new', f'dialog_box qstr_nfr_box{k} qstr_nfr_title')])))]
+                         *tri(['eq :l10 2', *fget(':l9', ':l0', NF.HOLD), 'val_add :l9 :l6', *fput(':l0', NF.HOLD, ':l9')], announce()))]
+    # 미뤄 둔 전투 알림(dfes_tick 끝, 지도에서 한 시간마다): 세력마다 HOLD를 비우고, 기능이 켜져 있으면 지금 점수를 합계로 밝은 색 알림과 지위 비교
+    B['nfr_tell'] = [*SAVE, *loop(':l0', 0, NF.N, *fget(':l6', ':l0', NF.HOLD), '!eq :l6 0', *fput(':l0', NF.HOLD, 0), 'eq nfr_off 0', *fget(':l5', ':l0', NF.PTS), *announce(None)), *LOAD]
     # 퀘스트 끝 <퀘스트> <완료율, -1 = 실패>: 의뢰한 사람이 국가의 영주면. 메뉴가 끝낸 것이면(QMENU 1) 어두운 색. 완료율 75% 미만은 점수 없음(원본은 이때 관계를 깎는다)
     B['nfr_quest'] = ['store_script_param :l0 1', 'store_script_param :l1 2',
                       *iff('eq nfr_off 0', *SAVE, 'quest_get_slot :l2 :l0 6',
@@ -216,10 +227,10 @@ def points():
                        *iff('eq :l4 1', 'eq nfr_off 0', 'ge g_enemy_party 0', *SAVE, f'troop_set_slot {S} {NF.BT_HOUR} :l1', f'troop_set_slot {S} {NF.BT_PARTY} g_enemy_party',
                             'store_faction_of_party :l5 g_enemy_party', *realm(':l5', ':l12'), 'party_get_num_companions :l6 p_total_enemy_casualties',
                             *loop(':l7', 0, NF.N, *fac_of(':l8', ':l7'), 'call_script dfes_of_fac :l8', 'eq reg0 :l7',
-                                  *tri(['eq :l5 :l8', *cfg('attack', ':l9'), 'val_mul :l9 -1', 'call_script nfr_add :l7 :l9 1 1'],
+                                  *tri(['eq :l5 :l8', *cfg('attack', ':l9'), 'val_mul :l9 -1', 'call_script nfr_add :l7 :l9 1 2'],
                                        ['eq :l12 1', 'store_relation :l10 :l5 :l8', '!ge :l10 0',
                                         *tri(['eq :l0 1', 'store_div :l9 :l6 30', 'val_add :l9 1', *cfg('win', ':l11'), 'val_min :l9 :l11'], [*cfg('loss', ':l9'), 'val_mul :l9 -1']),
-                                        'call_script nfr_add :l7 :l9 0 1'])),
+                                        'call_script nfr_add :l7 :l9 0 2'])),
                             *LOAD)]
     # 선물·기부 <세력> <금액> <메뉴 1>: 1천 디나르마다 1, 한 번 최대 gift
     B['nfr_gift'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l5 3',
@@ -251,4 +262,4 @@ TEXTS2 = [*[(f'box{k}', f'{{s{BOX_K + k}}}') for k in range(NF.N)],
           *[(f'rkto{i + 1}', ro(nm)) for i, nm in enumerate(NF.RANK_NAMES)]]
 NAMES = ['nfr_kind', 'nfr_hero_pt', 'nfr_pick', 'nfr_field', 'nfr_rank', 'nfr_can', 'nfr_add', 'nfr_quest', 'nfr_battle', 'nfr_gift',
          'nfr_week', 'nfr_left', 'nfr_cost', 'nfr_buy', 'nfr_hero_party', 'nfr_cheat_move', 'nfr_cheat_found', 'nfr_cheat_pts',
-         'nfr_quest_fin', 'nfr_quest_end']      # 새 스크립트는 끝에만
+         'nfr_quest_fin', 'nfr_quest_end', 'nfr_tell']      # 새 스크립트는 끝에만
