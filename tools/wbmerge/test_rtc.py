@@ -38,11 +38,17 @@ def check(ok, msg):
         FAIL.append(msg)
 
 
+def key_names():
+    """조작 설정 이름표 20줄: 쓰는 키 19개와 쓰지 않는 20번 칸."""
+    return [f'ui_custom_key_{i + 1}|{c[1]}' for i, c in enumerate(R.CUSTOM)] + ['ui_custom_key_20|' + SPARE]
+
+
 def width(s, size=1000):
     """글자 폭 어림(test_dfes.py의 width와 같은 식): 한글 18, 빈칸 8, 나머지 9."""
     return sum(18 if '가' <= c <= '힣' else 8 if c == ' ' else 9 for c in s) * size // 1000
 
 
+SPARE = '전장 지휘: (쓰지 않음)'      # 조작 설정 20번 칸의 이름(V012)
 # 기본 키의 이름(2026-12-11 게임의 조작 설정 화면에서 읽음, R.CUSTOM 차례). 글 폭을 셀 때 {s40}~에 넣는다
 KEY_NAMES = ['F10', 'W', 'S', 'A', 'D', 'Left Arrow', 'Right Arrow', 'Page Up', 'Page Down', 'Left Shift', 'V', 'B', 'Up Arrow', 'Down Arrow', 'Home', 'N', 'M', ',', 'Enter']
 # 어림 폭에 곱하는 화면별 비. 게임 측정 둘: 2026-12-07 넷째 힌트 줄(기본 키, 글자 800) 폭 760 / 어림 824,
@@ -1594,14 +1600,17 @@ def scope(out):
           f'module_controls_template.ini: 전장 지휘 키 {len(R.CUSTOM)}개 기본값(F10, W S A D, 화살표, PgUp/PgDn, Shift, V, B), CRLF')
     check(len(R.CUSTOM) == R.CUSTOM_MAX and all(R.GK[c[0]] == R.GK_BASE + i for i, c in enumerate(R.CUSTOM)) and R.GK_BASE == 75, f'게임 키 gk_custom_1~{len(R.CUSTOM)} = 75~{74 + len(R.CUSTOM)}')
     check(b'Custom20' not in raw and R.CUSTOM_MAX == len(R.CUSTOM) == 19, f'조작 설정 칸은 쓰는 만큼만 ({R.CUSTOM_MAX}칸)')
-    wide = max(width(c[1]) for c in R.CUSTOM)
+    # 이름표는 20줄이다: 사용자 문서 폴더에 저장된 옛 20번 칸이 이름 없는 줄로 남지 않게(V012)
+    names = key_names()
+    check(len(names) == 20 and R.ui_lines() == names, f'이름표 20줄, 끝 줄은 쓰지 않는 칸 ({len(R.ui_lines())}줄, {R.ui_lines()[-1]})')
+    wide = max([width(c[1]) for c in R.CUSTOM] + [width(SPARE)])
     check(wide <= width('전장 지휘: 이동 속도 올리기') and not any('켜고 끄기' in c[1] for c in R.CUSTOM), f'조작 설정 이름은 줄어들지 않던 가장 긴 이름보다 넓지 않다 ({wide})')
     for lang in ('en', 'ko'):
         a = open(os.path.join(SRC, 'languages', lang, 'ui.csv'), 'rb').read(); b = open(os.path.join(out, 'languages', lang, 'ui.csv'), 'rb').read()
         nl = CRLF.encode() if CRLF.encode() in a else LF.encode()
-        add = b''.join(f'ui_custom_key_{i + 1}|{c[1]}'.encode('utf-8') + nl for i, c in enumerate(R.CUSTOM))
+        add = b''.join(x.encode('utf-8') + nl for x in names)
         base = a if a.endswith(nl) else a + nl
-        check(b == base + add, f'languages/{lang}/ui.csv: 원본 그대로, 끝에 이름표 {len(R.CUSTOM)}줄')
+        check(b == base + add, f'languages/{lang}/ui.csv: 원본 그대로, 끝에 이름표 {len(names)}줄')
     extra = sorted(os.path.relpath(os.path.join(d, f), out).replace(os.sep, '/') for d, _, fs in os.walk(out) for f in fs if not f.endswith('.txt'))
     check(extra == ['languages/en/ui.csv', 'languages/ko/ui.csv', 'module_controls_template.ini'], f'txt 밖 출력 {extra}')
     fell, last = R.TRIGGERS[5], R.TRIGGERS[6]
@@ -1981,7 +1990,19 @@ def refusals(out):
         R.build(inst, os.path.join(tmp, 'o_inst'))
         same = all(open(os.path.join(out, f), 'rb').read() == open(os.path.join(tmp, 'o_inst', f), 'rb').read()
                    for f in ('module_controls_template.ini', 'languages/en/ui.csv', 'languages/ko/ui.csv', 'presentations.txt', 'mission_templates.txt'))
-        check(same, '설치본의 이름표 줄·template 파일이 입력에 있어도 똑같이 다시 만든다(빌드 체인은 설치본 languages·ini를 읽음)')
+        check(same, '설치본의 이름표 줄(20줄)·template 파일이 입력에 있어도 똑같이 다시 만든다(빌드 체인은 설치본 languages·ini를 읽음)')
+        # 2026-12-12 설치본(fx4): 틀 19칸, 지금 이름 19줄, 20번 줄 없음
+        for lang in ('en', 'ko'):
+            a = open(os.path.join(SRC, 'languages', lang, 'ui.csv'), 'rb').read(); nl = CRLF.encode() if CRLF.encode() in a else LF.encode()
+            a = a if a.endswith(nl) else a + nl
+            open(os.path.join(inst, 'languages', lang, 'ui.csv'), 'wb').write(a + b''.join(x.encode('utf-8') + nl for x in key_names()[:19]))
+        try:
+            R.build(inst, os.path.join(tmp, 'o_fx4'))
+            same = all(open(os.path.join(out, f), 'rb').read() == open(os.path.join(tmp, 'o_fx4', f), 'rb').read()
+                       for f in ('module_controls_template.ini', 'languages/en/ui.csv', 'languages/ko/ui.csv'))
+        except PortError as e:
+            same = False; print(f'       {e}')
+        check(same, '20번 줄이 없는 설치본(이름표 19줄)이 입력에 있어도 똑같이 다시 만든다')
         # 이전 판(2026-12-05 키 12개, 2026-12-06 fin27 키 18개, 2026-12-12까지 키 19개. 모두 20칸·옛 이름)이 설치한 template 파일·이름표 줄이 입력에 있어도 같은 결과(키는 끝에만 더함)
         for nk in (12, 18, 19):
             old = R.CUSTOM[:nk]

@@ -164,6 +164,7 @@ KREG = {k: 40 + i for i, (k, *_) in enumerate(CUSTOM)}     # 키 이름을 담�
 K_TOGGLE, K_ROTL, K_ROTR, K_UP, K_DOWN, K_FAST, K_CHARGE, K_STAND = K_F10, K_LEFT, K_RIGHT, K_PGUP, K_PGDN, K_LSHIFT, K_V, K_B
 CUSTOM_MAX = len(CUSTOM)                  # module_controls_template.ini에 적는 칸 수(쓰는 만큼만. 2026-12-11까지는 20칸이었다 = OLD_SLOTS)
 OLD_SLOTS = 20
+SPARE_NAME = '전장 지휘: (쓰지 않음)'      # 20번 칸의 이름표. 엔진이 옛 설치본의 20칸을 사용자 문서 폴더에 저장해 두어, 이름이 없으면 조작 설정 끝에 빈 줄이 남는다(틀에는 이 칸이 없다)
 # 모듈 폴더의 기본 키 파일 이름. WSE2는 module_controls_template.ini를 기본값으로 읽고 module_controls.ini는 읽지 않는다
 # (2026-12-05 게임 내 확인: module_controls.ini만 두면 조작 설정에 '키가 지정되지 않음', template 이름으로 두면 기본 키가 나옴)
 CONTROLS = 'module_controls_template.ini'
@@ -1335,9 +1336,9 @@ def controls_ini(custom=None, slots=None):
     return '\n'.join(out) + '\n'
 
 
-def ui_lines(custom=None):
-    """조작 설정 화면의 이름(엔진 문자열 ui_custom_key_N, N = gk_custom_N)."""
-    return [f'ui_custom_key_{i + 1}|{c[1]}' for i, c in enumerate(CUSTOM if custom is None else custom)]
+def ui_lines(spare=True):
+    """조작 설정 화면의 이름(엔진 문자열 ui_custom_key_N, N = gk_custom_N). 끝은 쓰지 않는 20번 칸(spare=False면 뺀다: 2026-12-12 설치본의 19줄을 알아보는 데 쓴다)."""
+    return [f'ui_custom_key_{i + 1}|{c[1]}' for i, c in enumerate(CUSTOM)] + ([f'ui_custom_key_{OLD_SLOTS}|{SPARE_NAME}'] if spare else [])
 
 
 # 이 단계의 이전 판이 설치한 키 수(앞부분이 같고 끝에만 더했다): 2026-12-05 12개, 2026-12-06 18개
@@ -1359,7 +1360,7 @@ def ui_src(src, lang):
     nl = CRLF if CRLF in t else LF
     if not t.endswith(nl):
         t += nl
-    for lines in (ui_lines(), old_ui_lines(len(OLD_NAMES)), *[old_ui_lines(n) for n in OLD_KEYS]):
+    for lines in (ui_lines(), ui_lines(spare=False), old_ui_lines(len(OLD_NAMES)), *[old_ui_lines(n) for n in OLD_KEYS]):
         tail = ''.join(f'{line}{nl}' for line in lines)
         if t.endswith(tail):
             t = t[:-len(tail)]
@@ -1505,7 +1506,7 @@ def build(src, out):
     for m_ in (PREBATTLE, PLANMENU, 'menu_battle_debrief', 'menu_camp', *[e[0] for e in ENCOUNTER]):
         if m_ not in N['menu']:
             raise PortError(f'원본 메뉴 없음: {m_}')
-    bad = [t for k, t in TEXTS + [(c[0], c[1]) for c in CUSTOM] + [(o[0], o[2]) for o in NEW_OPTS] + [PLAN_OPT] if not t.startswith('{!}') and not font_ok(t)]
+    bad = [t for k, t in TEXTS + [(c[0], c[1]) for c in CUSTOM] + [('', SPARE_NAME)] + [(o[0], o[2]) for o in NEW_OPTS] + [PLAN_OPT] if not t.startswith('{!}') and not font_ok(t)]
     if bad:
         raise PortError(f'글꼴에 없는 문자: {bad}')
     os.makedirs(out, exist_ok=True)
