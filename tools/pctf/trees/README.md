@@ -19,7 +19,7 @@ py -I -X utf8 tools/pctf/tree_cfg.py dump build/pctf_tree/pctfshared3.json      
 py -I -X utf8 tools/pctf/tree_cfg.py install tools/pctf/trees/pctf_tree.json      # WSE 폴더에 쓰기(막히면 build/pctf_tree/install에 준비)
 py -I -X utf8 tools/pctf/tree_cfg.py install tools/pctf/trees/orders/*.json      # 명세 여러 개를 한 번에(목록 파일에 함께 넣음)
 py -I -X utf8 tools/pctf/tree_cfg.py extract <공용 파일> <명세.json>              # 게임에서 만든 파일 → 명세
-py -I -X utf8 tools/pctf/test_tree_cfg.py
+py -I -X utf8 tools/pctf/test_tree_cfg.py <모듈 폴더>
 py -I -X utf8 tools/pctf/tree_audit.py tools/pctf/trees/phoenix12.json --intent C10   # 장비 대비 스킬·숙련·요구치 점검(읽기 전용)
 ```
 

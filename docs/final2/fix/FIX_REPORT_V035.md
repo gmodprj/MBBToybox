@@ -6,7 +6,7 @@ Dec 12, 2026 · @claude
 
 | 항목 | 값 |
 | --- | --- |
-| 모델·추론 단계 | Claude Opus 5.5(`claude-opus-5-5`), 추론 단계 8(세션에 주어진 값) |
+| 모델·추론 단계 | Claude Opus 5.5(`claude-opus-5-5`), 추론 단계 High |
 | 브랜치 | `claude/final2-v035-55b839`(별도 작업 폴더) |
 | 분기 커밋 | `3606f60` |
 | 코드 커밋 | `8f6d390` |

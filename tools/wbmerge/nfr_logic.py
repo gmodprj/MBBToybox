@@ -188,7 +188,7 @@ def points():
                          'call_script nfr_rank :l0', 'assign :l8 reg0', *fget(':l9', ':l0', NF.SHOWN),
                          *iff('!eq :l8 :l9', *fput(':l0', NF.SHOWN, ':l8'),
                               *iff('gt :l9 0', *fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7',
-                                   *rank_name(':l8', S_RANK, 'rkto'), 'assign reg2 :l5', 
+                                   *rank_name(':l8', S_RANK, 'rkto'), 'assign reg2 :l5',
                                    *[x for k in range(NF.N) for x in iff(f'eq :l0 {k}', f'str_store_string {BOX_K + k} qstr_nfr_rank_new', f'dialog_box qstr_nfr_box{k} qstr_nfr_title')])))]
     # 퀘스트 끝 <퀘스트> <완료율, -1 = 실패>: 의뢰한 사람이 국가의 영주면. 완료율 75% 미만은 점수 없음(원본은 이때 관계를 깎는다)
     B['nfr_quest'] = ['store_script_param :l0 1', 'store_script_param :l1 2',
