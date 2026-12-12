@@ -309,23 +309,32 @@ def tables(o):
     tab['HORSE'] = hz
     # 방패·기병창: 불사조·그리폰 이름이 든 무기만 그 기사단(문화권) 것으로
     swap = {}
+    missing, fallback = [], []      # 후보를 못 찾은 방패, 기본 것으로 바꾼 기병창
     for it in ('itm_phoenix_heater_shield', 'itm_phoenix_battle_shield', 'itm_heater_shield_16'):
         rep = pick_like(it, own, cult, 7, body)
         if rep:
             swap[it] = rep
+        else:
+            missing.append(it)
     nohorse = lambda it: not (P.TA_DET(it) & P.NOHORSE)  # noqa: E731
     lance = pick_like('itm_long_phoenix_knight_lance', own, cult, 4, lambda it: stats(it)[3] / 100, lambda it: nohorse(it) and '기병창' in M.name(I[it]))
+    if lance is None:
+        fallback.append('itm_long_phoenix_knight_lance')
     swap['itm_long_phoenix_knight_lance'] = lance or 'itm_long_cavalry_lance'
     tab['WEAPONS'] = {role: {g: [swap.get(w, w) for w in ws] for g, ws in t.items()} for role, t in P.WEAPONS.items()}
+    used = {w for t in tab['WEAPONS'].values() for ws in t.values() for w in ws}
+    lost = [it for it in missing if it in used]
+    if lost:                        # 그대로 두면 불사조 방패가 다른 기사단 명세에 남는다
+        raise SystemExit(f"{o['slug']}: 방패 후보 없음 {lost}")
     tab['T7_WEAPONS'] = P.T7_WEAPONS
     tab['T7_HORSE'] = P.T7_HORSE
     armor = sorted({it for sh in tab['HEAD'].values() for it in sh.values()} | {it for sh in tab['BODY'].values() for it in sh.values()})
-    return tab, own, cult, armor, swap
+    return tab, own, cult, armor, swap, missing, fallback
 
 
 def make(o):
     SHORT.clear()
-    tab, own, cult, armor, swap = tables(o)
+    tab, own, cult, armor, swap, missing, fallback = tables(o)
     tnames, gnames = names_for(o)
     trees = P.build(tab=tab, names=tnames)
     gun = P.build_gunners(tab=tab, names=gnames[1], tree_name=gnames[0])
@@ -342,7 +351,8 @@ def make(o):
                        about=f"{o['name']}(13트리 96병종). tools/pctf/trees/build_orders.py가 불사조 군단(build_phoenix12.py)을 틀로 생성한다(직접 고치지 말 것). 키 설명은 README.md")
     spec['order_armor_items'] = own_cult
     rep = {'own': sum(1 for i in armor if i in own), 'culture': sum(1 for i in armor if i in cult), 'swap': swap,
-           'horses': {g: tab['HORSE'][g] for g in (2, 3, 4, 5)}, 'short': list(SHORT)}
+           'horses': {g: tab['HORSE'][g] for g in (2, 3, 4, 5)}, 'short': list(SHORT),
+           'missing': missing, 'fallback': fallback}
     return spec, rep
 
 
@@ -362,7 +372,8 @@ def main():
             json.dump(spec, fh, ensure_ascii=False, indent=1)
             fh.write('\n')
         n = sum(len(t['nodes']) for t in spec['trees'])
-        print(f"{o['slot']:>2} {o['name']}: 트리 {len(spec['trees'])} 병종 {n}, 머리·몸통 기사단 {rep['own']}·문화권 {rep['culture']}, 바꾼 무기 {len(rep['swap'])}")
+        print(f"{o['slot']:>2} {o['name']}: 트리 {len(spec['trees'])} 병종 {n}, 머리·몸통 기사단 {rep['own']}·문화권 {rep['culture']}, 바꾼 무기 {len(rep['swap'])}"
+              + (', 기본 기병창으로 바꿈' if rep['fallback'] else ''))
         kind = {1: '말', 12: '머리', 13: '몸통'}
         for typ, shape, g, it, v, target in rep['short']:
             print(f"     모자람: {kind[typ]} {shape or ''} g{g} {it} {v} (기준 {target})")

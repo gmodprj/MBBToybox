@@ -23,6 +23,8 @@ py -I -X utf8 tools/pctf/test_tree_cfg.py
 py -I -X utf8 tools/pctf/tree_audit.py tools/pctf/trees/phoenix12.json --intent C10   # 장비 대비 스킬·숙련·요구치 점검(읽기 전용)
 ```
 
+모듈 폴더는 환경 변수 `PCTF_MODULE_DIR` 또는 `tree_cfg.py`의 `--module <폴더>`로 바꾼다(기본은 설치된 게임). 생성기(`build_phoenix12.py`·`build_orders.py`)와 `tree_audit.py`는 환경 변수를 따른다.
+
 `compile`·`install`은 장비 요구치(힘·승마·강궁·방패·강투)와 말 위 사용 불가 무기를 경고로 알린다(게임은 그대로 받으므로 실패로 세지 않음). 분류 코드는 `tree_audit.py` 머리말.
 
 WSE 폴더(문서 폴더)는 Windows 랜섬웨어 방지가 Python·PowerShell 쓰기를 막는다(2026-11-27). 그때 `install`은 `build/pctf_tree/install`에 공용 파일과 목록 파일(기존 목록 + 이 자리들)을 준비하고, 사용자가 탐색기로 그 파일들을 WSE 폴더에 복사한다.

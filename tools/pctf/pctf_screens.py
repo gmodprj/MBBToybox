@@ -323,12 +323,14 @@ def build_workshop(o, c, prsnt):
         op('troop_set_slot', D, WS_LV_BUF, L(1)), op('troop_set_slot', D, WS_LV_POOL, L(5)),
         op('else_try'), op('eq', L(0), L(53)),
         op('store_character_level', L(8), L(6)), op('assign', L(9), L(8)),
+        op('assign', L(55), 0),                     # 1이면 이 병종에 넣은 숫자가 있다. 없으면 목표 칸을 바꾸지 않는다
         op('troop_get_slot', L(7), D, WS_LV_POOL),
-        op('try_begin'), op('eq', L(7), L(5)), op('troop_get_slot', L(9), D, WS_LV_BUF), op('try_end'),
+        op('try_begin'), op('eq', L(7), L(5)), op('troop_get_slot', L(9), D, WS_LV_BUF), op('assign', L(55), 1), op('try_end'),
         op('troop_set_slot', D, WS_LV_POOL, 0),
         op('try_begin'), op('gt', L(8), L(9)), op('assign', reg(1), L(8)), op('display_message', q['ws_lv_low']),
         op('else_try'),
-        op('store_add', L(7), L(2), LV_BASE), op('troop_set_slot', D, L(7), L(9)),
+        op('store_add', L(7), L(2), LV_BASE),
+        op('try_begin'), op('eq', L(55), 1), op('troop_set_slot', D, L(7), L(9)), op('try_end'),
         op('call_script', sid['pctf_lv_apply'], L(2)),
         op('store_character_level', reg(1), L(6)), op('str_store_troop_name', 1, L(6)), op('display_message', q['ws_lv_done']),
         op('try_end'),
@@ -461,7 +463,13 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('call_script', sid['pctf_validate']), op('display_message', q['s01_checked']), open_main,
         op('else_try'), op('eq', L(0), L(10 + S01_CAMP)), op('call_script', sid['pctf_up_names']),
         op('try_begin'), op('troop_get_slot', L(1), D, X_OFF), op('eq', L(1), 0),
-        op('troop_get_slot', L(1), D, X_FILE), op('call_script', sid['pctf_x_export'], L(1)), op('try_end'),
+        op('troop_get_slot', L(1), D, X_FILE), op('call_script', sid['pctf_x_export'], L(1)),
+        op('assign', L(55), reg(0)), op('call_script', sid['pctf_x_name'], L(1)),      # s3 = 파일 이름(reg0이 바뀌므로 결과를 먼저 옮긴다)
+        op('try_begin'), op('eq', L(55), 1), op('display_message', q['x_saved']),
+        op('else_try'), op('display_message', q['x_not_saved']), op('try_end'),
+        op('try_end'),
+        # 화면을 닫고 나가므로 상태 줄 보관을 비운다: 남으면 다음에 병종 공방을 열 때 옛 문구가 왼쪽 위에 뜬다
+        op('str_store_string', 15, q['blank']), op('troop_set_name', c.get('status_holder', 0), 15),
         op('presentation_set_duration', 0), op('jump_to_menu', camp_menu),
         op('try_end'),
     ]
@@ -1918,7 +1926,7 @@ def build_settings(o, c, settings_id, main_id):
 
     confirms = ((SET_M_RESET, 'set_confirm', 'set_reset_ok'), (SET_M_LOAD, 'x_confirm', 'x_load_ok'),
                 (SET_M_SYNC, 'x_sync_confirm', 'x_sync_ok'), (SET_M_SAVE, 'x_save_confirm', 'x_save_ok'),
-                (SET_M_DEL, 'x_del_confirm', 'x_del_ok'))
+                (SET_M_DEL, 'x_del_confirm', 'x_del_ok'), (SET_M_NEW, 'x_save_confirm', 'x_save_ok'))
     load = [
         op('set_fixed_point_multiplier', 1000),
         *[op('troop_set_slot', D, SET_OV + i, -1) for i in range(SET_KEYS)],
@@ -2033,6 +2041,10 @@ def build_settings(o, c, settings_id, main_id):
         op('else_try'), op('eq', L(1), SET_M_SAVE), op('call_script', sid['pctf_x_export'], L(5)),
         op('try_begin'), op('eq', reg(0), 1), op('display_message', q['x_saved']),
         op('else_try'), op('display_message', q['x_not_saved']), op('try_end'),
+        op('else_try'), op('eq', L(1), SET_M_NEW), op('call_script', sid['pctf_x_export'], L(5)),      # 새 이름이 목록의 이름과 같아 확인을 거친 저장
+        op('try_begin'), op('eq', reg(0), 1), op('display_message', q['x_saved']),
+        op('str_store_string', 1, q['blank']), op('troop_set_name', c.get('x_name_buf', 0), 1),
+        op('else_try'), op('display_message', q['x_not_saved']), op('try_end'),
         op('else_try'), op('eq', L(1), SET_M_DEL), op('call_script', sid['pctf_x_delete'], L(5)),
         op('try_begin'), op('eq', reg(0), 1), op('display_message', q['x_deleted_sync']),
         op('else_try'), op('display_message', q['x_deleted']), op('try_end'),
@@ -2052,11 +2064,13 @@ def build_settings(o, c, settings_id, main_id):
         op('troop_set_slot', D, X_SEL, L(6)), refresh,
         op('else_try'), *ov(K_SET_X_NAME),     # 입력 중인 이름은 보관만(다시 그리면 입력이 끊긴다)
         op('str_store_string', 1, 0), op('troop_set_name', c.get('x_name_buf', 0), 1),
-        op('else_try'), *ov(K_SET_X_NEW), op('call_script', sid['pctf_x_new']), op('assign', L(6), reg(0)),
+        op('else_try'), *ov(K_SET_X_NEW), op('call_script', sid['pctf_x_new']), op('assign', L(6), reg(0)), op('assign', L(55), reg(1)),
         op('try_begin'), op('ge', L(6), 0),
         op('store_add', L(7), L(6), 1), op('troop_set_slot', D, X_SEL, L(7)),
         op('call_script', sid['pctf_x_name'], L(6)), op('display_message', q['x_saved']),
         op('str_store_string', 1, q['blank']), op('troop_set_name', c.get('x_name_buf', 0), 1), refresh,
+        op('else_try'), op('eq', L(6), -4),    # 같은 이름이 있다: 그 파일을 고르고 덮어쓰기 확인창으로(넣은 이름은 칸에 남는다)
+        op('store_add', L(7), L(55), 1), op('troop_set_slot', D, X_SEL, L(7)), op('troop_set_slot', D, UI_SET_MODE, SET_M_NEW), refresh,
         op('else_try'), op('eq', L(6), -1), op('assign', reg(1), X_FILES), op('display_message', q['x_full']),
         op('else_try'), op('eq', L(6), -2), op('display_message', q['x_noname']),
         op('else_try'), op('display_message', q['x_not_saved']),

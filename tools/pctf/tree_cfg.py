@@ -10,7 +10,10 @@
   check <공용 파일.json> [<명세.json>] 공용 파일 검사(명세를 주면 장비 정책도)
   dump <공용 파일.json>            공용 파일을 트리·병종 표로 풀어 쓴다
   install <명세.json> [...]        compile 후 WSE 폴더에 pctfshared<자리>.json과 목록(pctfindex.json) 이름을 쓴다(명세 여러 개면 한꺼번에)
+  install [--wse <폴더>] <명세> …   WSE 폴더를 바꿔 준다(기본은 이 PC의 문서 폴더). 별표(*)·물음표(?)가 든 명세 이름은 도구가 푼다
+  --module <폴더>                  (모든 명령) 읽을 모듈 폴더. 없으면 환경 변수 PCTF_MODULE_DIR, 그것도 없으면 설치된 게임
 """
+import glob
 import json
 import os
 import re
@@ -25,7 +28,7 @@ from proto_patch import load_opcodes  # noqa: E402
 from wbfmt import load_names, read_lines  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
-MODULE = r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete'
+MODULE = os.environ.get('PCTF_MODULE_DIR') or r'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete'
 WSE_DIR = os.path.expandvars(r'%USERPROFILE%\OneDrive\문서\Mount&Blade Warband WSE2\WSE\Prophesy of Pendor Complete')
 OUT_DIR = os.path.join(ROOT, 'build', 'pctf_tree')
 
@@ -41,7 +44,8 @@ IMOD_NAMES.update({ko: i for i, (_, ko, *_) in enumerate(IM.IMODS) if ko and ko 
 
 # ---------------------------------------------------------------- 모듈 정보
 class Module:
-    def __init__(self, d=MODULE):
+    def __init__(self, d=None):
+        d = d or MODULE         # 부를 때 읽는다: 시험이 MODULE을 바꾸면 그 뒤의 Module()이 따라온다
         self.dir = d
         names = load_names(d)
         self.items = names['itm']
@@ -168,6 +172,23 @@ def compile_spec(spec, m):
     errs = []
     rules = spec.get('tier_rules', {})
     trees = spec['trees']
+
+    def not_int(v):
+        return isinstance(v, bool) or not isinstance(v, int)
+
+    def tname(t):
+        return trees[t].get('name') or f'#{t + 1}'
+
+    def cost(v, tag=''):
+        """모집 비용: 0 = 기본, -1 = 무료(게임이 쓰는 값과 같다)"""
+        if not_int(v):
+            errs.append(f'{tag}recruit_cost 값 {v}은 정수가 아님')
+            return 0
+        if v < -1:
+            errs.append(f'{tag}recruit_cost {v}는 범위 밖(0 이상, 무료는 -1)')
+            return 0
+        return v
+
     if not C.MIN_TREES <= len(trees) <= C.MAX_TREES:
         raise SystemExit(f'트리 수는 {C.MIN_TREES}~{C.MAX_TREES}')
     slots = {}
@@ -183,16 +204,27 @@ def compile_spec(spec, m):
         b = C.PROFILE_BASE + p * C.PROFILE_STRIDE
         slots[b + C.F_TREE] = p // C.NODES + 1
         slots[b + C.F_NODE] = p % C.NODES + 1
-    slots[C.SET_COST] = int(spec.get('recruit_cost', 0))
+    slots[C.SET_COST] = cost(spec.get('recruit_cost', 0))
     names = {}
     stats = {}      # Pool -> {행: 값}. 명세에 없는 행은 쓰지 않는다(게임이 그 세이브의 현재 값을 유지, 스킬 기본값은 엔진이 정함)
     used, plan = set(), []
+    tree_keys = []  # 트리마다 {병종 키: Pool 번호}. 명세에는 쓰지 않는다(입력을 바꾸지 않게)
     nxt = 0
     for t, tr in enumerate(trees):
+        if not isinstance(tr.get('name'), str):
+            errs.append(f'트리 #{t + 1}: name 없음')
+        nodes = tr.get('nodes')
+        if not isinstance(nodes, list):
+            errs.append(f'트리 {tname(t)}: nodes 없음')
+            nodes = []
+        for j, nd in enumerate(nodes):
+            if nd.get('key') is None:
+                errs.append(f'트리 {tname(t)}의 {j + 1}번째 병종: key 없음')
+        nodes = [nd for nd in nodes if nd.get('key') is not None]
         keys = {}
-        for nd in tr['nodes']:
+        for nd in nodes:
             if nd['key'] in keys:
-                errs.append(f"트리 {tr['name']}: 키 중복 {nd['key']}")
+                errs.append(f"트리 {tname(t)}: 키 중복 {nd['key']}")
             p = nd.get('pool')
             if p is None:
                 while nxt in used:
@@ -203,22 +235,30 @@ def compile_spec(spec, m):
             used.add(p)
             keys[nd['key']] = p
             plan.append((t, nd, p))
-        roots = [nd['key'] for nd in tr['nodes'] if not any(nd['key'] in x.get('up', []) for x in tr['nodes'])]
+        tree_keys.append(keys)
+        roots = [nd['key'] for nd in nodes if not any(nd['key'] in x.get('up', []) for x in nodes)]
         root = tr.get('root') or (roots[0] if roots else None)
         if root not in keys:
-            errs.append(f"트리 {tr['name']}: Root 없음")
+            errs.append(f'트리 {tname(t)}: Root 없음')
             continue
         slots[C.G_TREE_BASE + t] = keys[root] + 1
-        tr['_keys'] = keys
         slots[C.R_BASE + t * C.R_STRIDE] = 1 if tr.get('recruit', True) else 0
-        slots[C.R_BASE + t * C.R_STRIDE + 1] = int(tr.get('recruit_cost', 0))
+        slots[C.R_BASE + t * C.R_STRIDE + 1] = cost(tr.get('recruit_cost', 0), f'트리 {tname(t)}: ')
     if spec.get('active_tree') is not None:
         a = spec['active_tree']
-        a = a if isinstance(a, int) else next(i + 1 for i, x in enumerate(trees) if x['name'] == a)
-        slots[C.ACTIVE_TREE] = a
+        if not_int(a):      # 트리 이름. true는 1번 트리로 읽지 않는다
+            hit = [] if isinstance(a, bool) else [i + 1 for i, x in enumerate(trees) if x.get('name') == a]
+            if hit:
+                slots[C.ACTIVE_TREE] = hit[0]
+            else:
+                errs.append(f'active_tree: 트리 {a} 없음')
+        elif not 1 <= a <= len(trees):
+            errs.append(f'active_tree: {a}는 범위(1~{len(trees)}) 밖')
+        else:
+            slots[C.ACTIVE_TREE] = a
     parents = {}
     for t, nd, p in plan:
-        keys = trees[t]['_keys']
+        keys = tree_keys[t]
         g = C.G_NODE_BASE + p * C.G_NODE_STRIDE
         slots[g + C.N_OWNER] = t + 1
         ups = nd.get('up', [])
@@ -234,12 +274,19 @@ def compile_spec(spec, m):
         if nd.get('name'):
             slots[pb + C.F_EDITED] = 1
             names[p] = nd['name']
-        slots[pb + C.F_TYPE] = TYPE_OF[nd.get('type', '신병')]
+        ty = nd.get('type', '신병')
+        if ty in C.TYPE_NAMES:
+            slots[pb + C.F_TYPE] = TYPE_OF[ty]
+        else:
+            errs.append(f"{nd['key']}: 모르는 type {ty}(쓸 수 있는 값: {', '.join(C.TYPE_NAMES)})")
         eq = nd.get('equip')
         if eq:
             slots[pb + C.F_EQUIP_SET] = 1
             for sk, v in eq.items():
-                s = SLOT_KEYS[sk.replace(' ', '')]
+                s = SLOT_KEYS.get(sk.replace(' ', ''))
+                if s is None:
+                    errs.append(f"{nd['key']}: 모르는 장비 칸 {sk}")
+                    continue
                 it, im = (v, None) if isinstance(v, str) else (v['item'], v.get('imod'))
                 if '@' in it:
                     it, im = it.split('@', 1)
@@ -254,19 +301,31 @@ def compile_spec(spec, m):
                     errs.append(f"{nd['key']}: {it}는 접두사 {IM.IMODS[im][0]}를 허용하지 않음")
                 slots[pb + C.F_EQUIP + s] = (i + 1) + im * C.IMOD_MUL
         for k, v in nd.get('stats', {}).items():
-            stats.setdefault(p, {})[STAT_OF[k]] = int(v)
+            if k not in STAT_OF:
+                errs.append(f"{nd['key']}: 모르는 능력치 {k}")
+                continue
+            lo, hi = C.STAT_ALL[STAT_OF[k]][4:6]        # 게임 편집 화면이 받는 범위
+            if not_int(v):
+                errs.append(f"{nd['key']}: {k} 값 {v}은 정수가 아님")
+            elif not lo <= v <= hi:
+                errs.append(f"{nd['key']}: {k} {v}은 범위({lo}~{hi}) 밖")
+            else:
+                stats.setdefault(p, {})[STAT_OF[k]] = v
         for key, base, lim in (('upgrade_cost', C.UW_BASE + p * C.UW_STRIDE + C.UW_COST, C.UW_MAX_COST),
                                ('wage', C.UW_BASE + p * C.UW_STRIDE + C.UW_WAGE, C.UW_MAX_WAGE),
                                ('level', C.LV_BASE + p, C.LV_MAX), ('upgrade_xp', C.UXP_BASE + p, C.UXP_MAX)):
             if nd.get(key) is not None:
-                if not 0 <= int(nd[key]) <= lim:
+                if not_int(nd[key]):
+                    errs.append(f"{nd['key']}: {key} 값 {nd[key]}은 정수가 아님")
+                    continue
+                if not 0 <= nd[key] <= lim:
                     errs.append(f"{nd['key']}: {key} {nd[key]}는 범위(0~{lim}) 밖")
                     continue
-                slots[base] = int(nd[key])
+                slots[base] = nd[key]
         if nd.get('class') is not None:
             c = nd['class']
             c = CLASS_OF[c] if c in CLASS_OF else c     # 이름(보병·궁수·기병·궁기병) 또는 병과 번호 0~8(게임에서 고른 5번째 이후 부대)
-            if not isinstance(c, int) or not 0 <= c <= 8:
+            if not_int(c) or not 0 <= c <= 8:
                 errs.append(f"{nd['key']}: class {nd['class']}는 병과 이름이나 0~8이어야 함")
             else:
                 slots[C.CLS_BASE + p] = c + 1
@@ -285,7 +344,7 @@ def compile_spec(spec, m):
     for p in range(C.POOL):
         d[f'n{p}'] = names.get(p, f'PCTF Name {p:03d}')
     for t in range(C.MAX_TREES):
-        d[f't{t}'] = trees[t]['name'] if t < len(trees) else f'트리 {t + 1}'
+        d[f't{t}'] = tname(t) if t < len(trees) else f'트리 {t + 1}'
     for k in range(C.PRESETS):
         d[f'pt{k}'] = f'프리셋 {k + 1}'
         for i in range(C.PRESET_NODES):
@@ -304,7 +363,7 @@ def ival(d, k):
 
 
 def check_shared(d, m, warns=None):
-    """게임이 손상으로 세는 것은 errs, 게임이 손상으로 세지 않는 것(닿지 않는 노드·Root 없음)은 warns."""
+    """게임이 손상으로 세는 것은 errs, 게임이 손상으로 세지 않는 것(닿지 않는 노드·Root 없음·범위 밖 능력치)은 warns."""
     errs = []
     warns = [] if warns is None else warns
     for k, want in (('magic', C.MAGIC), ('version', C.VERSION), ('pool', C.POOL)):
@@ -340,6 +399,12 @@ def check_shared(d, m, warns=None):
     for t in range(C.MAX_TREES):
         for e in g_check(d, t):
             (warns if e.startswith('경고:') else errs).append(f'트리 {t + 1}: {e}')
+    rows = len(C.STAT_ROWS)
+    for k, v in d.items():      # 능력치 줄: a<Pool x 줄 수 + 줄>, 화기 숙련 f<Pool>. 게임은 값을 그대로 넣는다
+        if re.fullmatch(r'[af][0-9]+', k):
+            lo, hi = (C.STAT_ROWS[int(k[1:]) % rows] if k[0] == 'a' else C.STAT_EXTRA[0])[4:6]
+            if not isinstance(v, int) or not lo <= v <= hi:
+                warns.append(f'{k}: 값 {v}는 범위({lo}~{hi}) 밖')
     return errs
 
 
@@ -399,16 +464,23 @@ def g_check(d, t):
 
 
 # ---------------------------------------------------------------- 장비 정책(명세의 tier_rules)
-def check_requirements(spec, m):
-    """병종이 든 장비의 요구치(힘·승마·강궁·방패·강투)와 말 위 사용 불가 무기를 경고로 돌려준다(tree_audit C1~C6, 2026-12-07)."""
+def check_requirements(spec, m, d=None, plan=None):
+    """병종이 든 장비의 요구치(힘·승마·강궁·방패·강투)와 말 위 사용 불가 무기를 경고로 돌려준다(tree_audit C1~C6, 2026-12-07).
+
+    명세의 접두사 표기(@최고·@티어·한국어)는 감사 도구가 가산을 모르므로, tree_audit처럼 컴파일해 추출한 병종(영문 접두사)을 본다.
+    d, plan은 compile_spec의 결과(없으면 여기서 컴파일한다)."""
     import tree_audit as TA     # tree_audit가 이 모듈을 읽으므로 여기서 읽는다
+    if d is None or plan is None:
+        d, plan = compile_spec(spec, m)
+    by_pool = {p: nd for _, nd, p in plan}
     det = TA.item_detail(m)
     out = []
-    for tr in spec['trees']:
-        for nd in tr['nodes']:
-            if nd.get('equip') and nd.get('stats'):
-                _, iss = TA.audit_node(nd, m, det)
-                out += [f"{nd['key']}({nd.get('name', '')}): {c} {msg}" for c, msg in iss
+    for tr in extract(d, m)['trees']:
+        for nd2 in tr['nodes']:
+            src = by_pool[nd2['pool']]
+            if src.get('equip') and src.get('stats'):
+                _, iss = TA.audit_node(nd2, m, det)
+                out += [f"{src['key']}({src.get('name', '')}): {c} {msg}" for c, msg in iss
                         if c in ('C1', 'C2', 'C3', 'C4', 'C5', 'C6')]
     return out
 
@@ -545,7 +617,9 @@ def dump(d, m):
 
 
 def write_shared(d, path):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    dn = os.path.dirname(path)
+    if dn:
+        os.makedirs(dn, exist_ok=True)
     body = ',\r\n'.join(f'\t{json.dumps(k, ensure_ascii=False)} : {json.dumps(str(v), ensure_ascii=False)}' for k, v in sorted(d.items()))
     with open(path, 'w', encoding='utf-8', newline='') as f:
         f.write('{\r\n' + body + '\r\n}\r\n')
@@ -567,11 +641,20 @@ def catalog(m):
     return '\n'.join(L)
 
 
-def main(argv):
+def main(argv, m=None):
+    argv, mod, wse = list(argv), None, WSE_DIR
+    if '--module' in argv:
+        k = argv.index('--module')
+        mod = argv[k + 1]
+        del argv[k:k + 2]
+    if '--wse' in argv:
+        k = argv.index('--wse')
+        wse = argv[k + 1]
+        del argv[k:k + 2]
     if len(argv) < 2:
         raise SystemExit(__doc__)
     cmd, args = argv[1], argv[2:]
-    m = Module()
+    m = m or Module(mod)
     if cmd == 'catalog':
         text = catalog(m)
         if '--out' in args:
@@ -584,47 +667,79 @@ def main(argv):
     if cmd in ('compile', 'install'):
         # compile <명세> [출력], install <명세> [명세 ...](여러 개면 목록 파일에 한꺼번에 넣는다, 2026-12-10 기사단 군단 18개)
         specs = args[:1] if cmd == 'compile' else args
+        if cmd == 'install':
+            found = []
+            for a in specs:     # PowerShell은 별표를 풀지 않고 그대로 준다
+                hits = sorted(glob.glob(a)) if '*' in a or '?' in a else [a]
+                if not hits:
+                    raise SystemExit(f'{a}: 맞는 파일 없음')
+                found += hits
+            specs = found
+            if not os.path.isdir(wse):      # 아무것도 쓰기 전에 멈춘다(빠진 목록이 준비 폴더로 복사되지 않게)
+                raise SystemExit(f'WSE 폴더가 없다: {wse}. --wse <폴더>로 준다')
         built = []
         for sp in specs:
             spec = json.load(open(sp, encoding='utf-8'))
             d, plan = compile_spec(spec, m)
             slot = int(spec['file']['slot'])
-            if cmd == 'install' and not 1 <= slot < C.X_FILES:
-                raise SystemExit(f'{sp}: 설치 자리는 1~{C.X_FILES - 1}(자리 0은 기본 공용 파일)')
+            if not (0 if cmd == 'compile' else 1) <= slot < C.X_FILES:
+                raise SystemExit(f'{sp}: 자리는 0~{C.X_FILES - 1}' if cmd == 'compile'
+                                 else f'{sp}: 설치 자리는 1~{C.X_FILES - 1}(자리 0은 기본 공용 파일)')
             if slot in [b[0] for b in built]:
                 raise SystemExit(f'{sp}: 자리 {slot}이 겹친다')
             fname = 'pctfshared.json' if slot == 0 else f'pctfshared{slot}.json'
             out = args[1] if len(args) > 1 and cmd == 'compile' else os.path.join(OUT_DIR, fname)
-            write_shared(d, out)
             warns = []
-            errs = check_shared(load_shared(out), m, warns) + warns     # 만든 파일은 경고도 허용하지 않는다
-            pol = check_policy(spec, load_shared(out), m, plan)
-            print(f'작성: {out} (키 {len(d)}개, 병종 {len(plan)}개)')
+            chk = {k: (int(v) if isinstance(v, int) else v) for k, v in d.items()}
+            errs = check_shared(chk, m, warns) + warns     # 만든 파일은 경고도 허용하지 않는다
+            pol = check_policy(spec, chk, m, plan)
             print('검사(게임 규칙):', '통과' if not errs else '\n  ' + '\n  '.join(errs))
             print('검사(장비 정책):', '통과' if not pol else '\n  ' + '\n  '.join(pol))
-            req = check_requirements(spec, m)
+            req = check_requirements(spec, m, d, plan)
             if req:
                 print('경고(장비 요구치, 게임은 그대로 받음):\n  ' + '\n  '.join(req))
             if errs or pol:
                 raise SystemExit(1)
+            write_shared(d, out)        # 검사를 통과한 명세만 파일이 된다
+            print(f'작성: {out} (키 {len(d)}개, 병종 {len(plan)}개)')
             built.append((slot, fname, d, spec['file']['name']))
         if cmd == 'install':
-            ix_path = os.path.join(WSE_DIR, 'pctfindex.json')
-            ix = json.load(open(ix_path, encoding='utf-8')) if os.path.exists(ix_path) else {}
+            ix_path = os.path.join(wse, 'pctfindex.json')
+            if os.path.exists(ix_path):
+                ix = json.load(open(ix_path, encoding='utf-8'))
+            else:
+                ix = {}
+                print(f'경고: 목록 파일이 없어 새로 만든다({ix_path})')
             for slot, fname, d, name in built:
+                old = ix.get(f'f{slot}')
+                if old is None and os.path.exists(os.path.join(wse, fname)):
+                    print(f'경고: 자리 {slot}에 목록에 없는 파일이 있다(덮어씀)')
+                elif old is not None and old != name:
+                    print(f"경고: 자리 {slot}의 목록 이름 '{old}' -> '{name}'")
                 ix[f'f{slot}'] = name
             stage = os.path.join(OUT_DIR, 'install')
+            mine = [b[1] for b in built]
+            stale = sorted(os.path.basename(p) for p in glob.glob(os.path.join(glob.escape(stage), 'pctfshared*.json'))
+                           if os.path.basename(p) not in mine)
+            for fname in stale:         # 전에 준비한 다른 자리 파일: 폴더를 통째로 복사해도 그 자리를 덮지 않게
+                os.remove(os.path.join(stage, fname))
+            if stale:
+                print('지운 준비 파일:', ', '.join(stale))
             for slot, fname, d, name in built:
                 write_shared(d, os.path.join(stage, fname))
             write_shared(ix, os.path.join(stage, 'pctfindex.json'))     # 기존 목록 + 이 자리들
+            print('준비한 파일:', ', '.join(mine + ['pctfindex.json']))
+            done = 0
             try:
                 for slot, fname, d, name in built:
-                    write_shared(d, os.path.join(WSE_DIR, fname))
+                    write_shared(d, os.path.join(wse, fname))
+                    done += 1
                 write_shared(ix, ix_path)
-                print('설치:', WSE_DIR, '/ 목록 이름:', ', '.join(b[3] for b in built))
+                print('설치:', wse, '/ 목록 이름:', ', '.join(b[3] for b in built))
             except OSError as e:     # 문서 폴더 쓰기가 막힌 환경(2026-11-27 실측): 준비한 파일을 사용자가 복사
-                print('WSE 폴더 쓰기 실패:', e)
-                print('준비한 파일:', stage, f'(공용 파일 {len(built)}개와 pctfindex.json을 WSE 폴더에 복사)')
+                print(f'WSE 폴더 쓰기 실패: {e} (공용 파일 {done} / {len(built)}개를 썼다. 목록은 쓰지 않았다)')
+                print('준비 폴더:', stage, f'(공용 파일 {len(built)}개와 pctfindex.json을 WSE 폴더에 복사)')
+                raise SystemExit(1)
         return
     if cmd == 'check':
         d = load_shared(args[0])
@@ -633,11 +748,14 @@ def main(argv):
         print('검사(게임 규칙):', '통과' if not errs else '\n  ' + '\n  '.join(errs))
         if warns:
             print('경고(게임은 손상으로 세지 않음):\n  ' + '\n  '.join(warns))
+        pol = []
         if len(args) > 1:
             spec = json.load(open(args[1], encoding='utf-8'))
             _, plan = compile_spec(spec, m)
             pol = check_policy(spec, d, m, plan)
             print('검사(장비 정책):', '통과' if not pol else '\n  ' + '\n  '.join(pol))
+        if errs or pol:
+            raise SystemExit(1)
         return
     if cmd == 'dump':
         print(dump(load_shared(args[0]), m))

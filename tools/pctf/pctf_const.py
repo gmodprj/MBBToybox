@@ -78,8 +78,10 @@ UW_MAX_COST, UW_MAX_WAGE = 100000, 10000
 # 병종 레벨(2026-11-25). 엔진에 레벨 지정·감소 연산이 없어 add_xp_to_troop으로 올리기만 한다(게임 내 실측: 올린 레벨은 세이브에 남음).
 # Pool 병종은 빌드 때 레벨 1로 두고, 목표 레벨(0은 지정 없음)을 Pool마다 1칸에 둬 세이브를 불러올 때도 그 레벨까지 올린다.
 LV_BASE = UW_BASE + POOL * UW_STRIDE
-LV_MAX = 63
+# 목표 레벨 상한은 62다: 63은 엔진이 1979로 만든다(2026-12-11 게임 실측).
+LV_MAX = 62
 # 엔진 경험치 표: 레벨 L이 되는 누적 경험치(mb_warband_wse2_x64.exe 안의 int 표, 2026-12-08 읽음. 63은 20.5억이라 다음이 넘친다).
+# 63은 엔진이 1979로 만든다(2026-12-11 게임 실측) -> 표도 62까지만 둔다.
 XP_AT_LEVEL = dict(enumerate((
     0, 600, 1360, 2296, 3426, 4768, 6345, 8179, 10297, 13010, 16161, 19806, 24007, 28832, 34362, 40682, 47892, 56103, 65441,
     77233, 90809, 106425, 124371, 144981, 168636, 195769, 226879, 262533, 303381, 350164, 412091, 484440, 568947, 667638,
@@ -230,7 +232,7 @@ K_P_SLOT, K_P_SAVE, K_P_LOAD, K_P_DELETE, K_P_BACK, K_P_OK, K_P_CANCEL = 8, 11, 
 SET_OV, SET_KEYS = 9450, 18
 K_SET_X_TOGGLE, K_SET_X_SAVE, K_SET_X_LOAD = 11, 12, 13     # 자동 동기화 켜기/끄기, 선택 파일에 저장, 선택 파일 불러오기
 K_SET_X_DEL, K_SET_X_LIST, K_SET_X_NAME, K_SET_X_NEW = 14, 15, 16, 17   # 선택 파일 삭제, 파일 목록, 새 이름 입력, 새 이름으로 저장
-SET_M_RESET, SET_M_LOAD, SET_M_SYNC, SET_M_SAVE, SET_M_DEL = 1, 2, 3, 4, 5   # 설정 화면 확인창
+SET_M_RESET, SET_M_LOAD, SET_M_SYNC, SET_M_SAVE, SET_M_DEL, SET_M_NEW = 1, 2, 3, 4, 5, 6   # 설정 화면 확인창(NEW: 새 이름이 목록의 이름과 같음)
 K_SET_TREE_DOWN, K_SET_TREE_UP, K_SET_DOWN100, K_SET_UP100 = 7, 8, 9, 10
 K_SET_TOGGLE, K_SET_DOWN, K_SET_UP, K_SET_RESET, K_SET_BACK, K_SET_OK, K_SET_CANCEL = range(7)
 V_OV = 14340                            # 미리보기 겹침 ID(설정 버튼 구역과 분리)
@@ -468,7 +470,7 @@ QSTR = {
     'e_title_dirty': '{!}트리 편집기: {s5} * 적용 안 됨',
     'e_root_ok': '{!}시작 병종: {s1}   미연결 {reg2}개',
     'e_root_none': '{!}시작 병종 없음(초안)   미연결 {reg2}개',
-    'e_list': '{!}트리 노드',
+    'e_list': '{!}병종 공방: 데이터 오류가 있어 공용 파일에 저장하지 않았습니다',     # 옛 이름 그대로 다시 씀(번호 유지): 게임 저장 때 자동 동기화가 쓰지 못한 알림
     'e_list_add': '{!}추가할 병종',
     'e_list_connect': '{!}승급 대상 선택',
     'e_list_disconnect': '{!}끊을 대상 선택',

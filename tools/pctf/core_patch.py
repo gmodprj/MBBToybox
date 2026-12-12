@@ -34,6 +34,33 @@ def excluded_ranges(item_names):
     return [tuple(x) for x in out]
 
 
+def window_ops(o, data, sid, main_party, win_no, win_mode):
+    """창 열림 콜백(wse_window_opened)에 넣는 연산.
+
+    이 콜백의 트리거 결과는 '창 대신 열 화면 번호'다. 안에서 병력을 바꾸면 엔진이 game_get_upgrade_xp 등을 불러
+    그 결과가 남을 수 있으므로(실측: 승급 경험치 1 -> 1번 화면인 깃발 선택이 열림) 끝에 -1로 정해 원래 창을 연다."""
+    return [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party),
+            (o['call_script'], sid['pctf_up_hide'], main_party),
+            (o['call_script'], sid['pctf_leaf_off'], main_party),     # 부대 창에서 다른 창으로 바로 넘어가면 지도 프레임이 없다: 쌍둥이와 병과를 먼저 되돌린다
+            (o['troop_set_slot'], data, LEAF_VIEW, 0), (o['troop_set_slot'], data, LEAF_BUSY, 0),
+            (o['try_begin'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, PWM_VIEW),
+            (o['call_script'], sid['pctf_leaf_on'], main_party), (o['troop_set_slot'], data, LEAF_VIEW, LEAF_ON_VIEW),
+            *[x for m in PWM_EXCHANGE for x in (
+                (o['else_try'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, m),
+                (o['call_script'], sid['pctf_leaf_on'], main_party),
+                (o['troop_set_slot'], data, LEAF_VIEW, LEAF_ON_EXCHANGE))],
+            (o['try_end'],),
+            (o['set_trigger_result'], -1)]
+
+
+def saved_ops(o, data, sid, q):
+    """게임 저장 콜백(wse_game_saved)에 넣는 연산: 자동 동기화가 켜져 있으면 공용 파일에 쓴다. 쓰지 못했을 때만 알린다."""
+    return [(o['try_begin'],), (o['troop_get_slot'], local(0), data, X_OFF), (o['eq'], local(0), 0),
+            (o['troop_get_slot'], local(0), data, X_FILE),
+            (o['call_script'], sid['pctf_x_export'], local(0)),
+            (o['eq'], tagged('reg', 0), 0), (o['display_message'], q['e_list']), (o['try_end'],)]
+
+
 def patch(d):
     names = load_names(d)
     if any('pctf' in n for k in ('trp', 'script', 'menu', 'prsnt', 'qstr') for n in names[k]):
@@ -264,28 +291,13 @@ def patch(d):
     if win[1:5] != wp[0] or win[5:9] != wp[1]:
         raise SystemExit('wse_window_opened 인수 배치가 예상과 다르다(창 번호 l0, 창 인수1 l1).')
     win_no, win_mode = local(0), local(1)
-    # 이 콜백의 트리거 결과는 '창 대신 열 화면 번호'다. 안에서 병력을 바꾸면 엔진이 game_get_upgrade_xp 등을 불러
-    # 그 결과가 남을 수 있으므로(실측: 승급 경험치 1 -> 1번 화면인 깃발 선택이 열림) 끝에 -1로 정해 원래 창을 연다.
-    win_ops = [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party),
-               (o['call_script'], sid['pctf_up_hide'], main_party),
-               (o['call_script'], sid['pctf_leaf_off'], main_party),     # 부대 창에서 다른 창으로 바로 넘어가면 지도 프레임이 없다: 쌍둥이와 병과를 먼저 되돌린다
-               (o['troop_set_slot'], ctx['data'], LEAF_VIEW, 0), (o['troop_set_slot'], ctx['data'], LEAF_BUSY, 0),
-               (o['try_begin'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, PWM_VIEW),
-               (o['call_script'], sid['pctf_leaf_on'], main_party), (o['troop_set_slot'], ctx['data'], LEAF_VIEW, LEAF_ON_VIEW),
-               *[x for m in PWM_EXCHANGE for x in (
-                   (o['else_try'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, m),
-                   (o['call_script'], sid['pctf_leaf_on'], main_party),
-                   (o['troop_set_slot'], ctx['data'], LEAF_VIEW, LEAF_ON_EXCHANGE))],
-               (o['try_end'],),
-               (o['set_trigger_result'], -1)]
+    win_ops = window_ops(o, ctx['data'], sid, main_party, win_no, win_mode)
     S[i_win + 1] = ' ' + ' '.join([str(3 + len(win_ops))] + win[1:] + block(win_ops).split()[1:]) + ' '
     # 게임 저장 콜백(PoP 원본은 빈 스크립트): 자동 동기화가 켜져 있으면 공용 파일에 쓴다.
     i_saved = next(k for k, x in enumerate(S) if x.startswith('wse_game_saved '))
     if S[i_saved + 1].split() != ['0']:
         raise SystemExit('wse_game_saved가 비어 있지 않다. 기존 내용과 병합이 필요하다.')
-    on_saved = [(o['try_begin'],), (o['troop_get_slot'], local(0), ctx['data'], X_OFF), (o['eq'], local(0), 0),
-                (o['troop_get_slot'], local(0), ctx['data'], X_FILE),
-                (o['call_script'], sid['pctf_x_export'], local(0)), (o['try_end'],)]
+    on_saved = saved_ops(o, ctx['data'], sid, q)
     S[i_saved + 1] = ' ' + block(on_saved) + ' '
     S = S[:-1]
     for name in SCRIPTS:

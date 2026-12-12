@@ -85,6 +85,7 @@ class VM:
         self.gmod, self.added = {}, []     # 칸 접두사, troop_add_item 기록(병종, 아이템, 접두사)
         self.upg = {}
         self.trigger, self.opened, self.closed, self.menu = 0, [], False, None
+        self.result = None                              # 콜백이 정한 트리거 결과(set_trigger_result)
         self.next_ov, self.px, self.py, self.pos, self.sizes = 0, 0, 0, {}, {}; self.made = {}
         self.kinds, self.details, self.colors = {}, [], {}     # 겹침 종류(장비 편집기), 정보창 기록, 색
         self.trigger2, self.items, self.vals, self.boxes = 0, {}, {}, {}
@@ -273,6 +274,8 @@ class VM:
             elif n in ('troop_set_type', 'str_store_troop_face_keys', 'troop_set_face_keys', 'set_show_messages',
                        'troop_sort_inventory'):
                 pass
+            elif n == 'set_trigger_result':
+                self.result = v(0)
             elif n == 'display_message':
                 self.msgs.append(self.qname.get(a[0], a[0]))
             elif n == 'party_add_members':
@@ -547,6 +550,7 @@ def main():
     equip_copy_tests()
     shared_tests()
     multi_file_tests()
+    callback_tests()
     audit_tests()
     layout_tests()
     print('공용 파일·Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
@@ -2141,10 +2145,17 @@ def multi_file_tests():
     assert 'pctfshared1' in FILES and FILES['pctfshared1']['i%d' % C.S_TREES] == 10
     assert FILES['pctfshared']['i%d' % C.S_TREES] == 9
     assert listing() == ['기사단 설정', '궁수 실험'] and vm.vals[vm.slot(C.SET_OV + C.K_SET_X_LIST)] == 1
-    # 같은 이름으로 다시 저장하면 그 자리에 덮어쓴다(자리는 늘지 않음).
+    # 같은 이름으로 다시 저장하면 쓰지 않고 덮어쓰기 확인창을 띄운다(최종 검수 2차 PCTF2-C03). 저장을 눌러야 덮는다(자리는 늘지 않음).
     vm.run('pctf_t_count', -1)                                      # 트리 9개
     save_new('궁수 실험')
-    assert FILES['pctfshared1']['i%d' % C.S_TREES] == 9 and len(listing()) == 2
+    assert vm.slot(C.UI_SET_MODE) == C.SET_M_NEW and 'x_save_confirm' in texts() and vm.strs[3] == '궁수 실험', '같은 이름은 확인창'
+    assert FILES['pctfshared1']['i%d' % C.S_TREES] == 10, '확인 전에는 파일이 그대로'
+    key(C.K_SET_CANCEL)
+    assert vm.slot(C.UI_SET_MODE) == 0 and FILES['pctfshared1']['i%d' % C.S_TREES] == 10 and vm.names[3995] == '궁수 실험', '취소: 파일 그대로, 이름은 칸에 남는다'
+    save_new('궁수 실험')
+    vm.msgs = []
+    key(C.K_SET_OK)
+    assert FILES['pctfshared1']['i%d' % C.S_TREES] == 9 and 'x_saved' in vm.msgs and not vm.names[3995] and len(listing()) == 2
 
     # 목록에서 고르기 -> 선택 파일 불러오기(확인창, 파일 이름 표시)
     key(C.K_SET_X_LIST, 0)
@@ -2236,7 +2247,71 @@ def multi_file_tests():
     b = VM(none)
     b.run('pctf_x_legacy')
     assert 'pctfindex' not in none or none['pctfindex'] == {}, '예전 파일이 없으면 올리지 않는다'
+    # 파일은 있는데 목록에 없는 자리(최종 검수 2차 PCTF2-C02): 기본 이름으로 목록에 올리고, 새 이름 저장은 그 자리를 건너뛴다
+    un = {}
+    u = VM(un)
+    u.run('pctf_initialize')
+    u.run('pctf_x_export', 1)                       # 자리 1 파일(pctfshared1)과 목록
+    del un['pctfindex']                             # 목록에 없는 파일로 만든다
+    un['pctfshared1']['marker'] = 1
+    u.run('pctf_x_legacy')
+    assert un.get('pctfindex') == {'f1': 'x_dname'}, ('목록에 없는 자리의 파일을 기본 이름으로 올린다', un.get('pctfindex'))
+    un.pop('pctfindex', None)                       # 설정을 연 뒤에 목록이 없어진 경우: 저장 직전에 다시 본다
+    got = []
+    for nm in ('새 하나', '새 둘'):
+        u.names[3995] = nm
+        u.run('pctf_x_new')
+        got.append(u.regs.get(0))
+    assert got == [0, 2] and un['pctfshared1'].get('marker') == 1 and 'pctfshared2' in un, ('목록에 없는 파일을 덮지 않는다', got, sorted(un))
+    assert un['pctfindex'] == {'f0': '새 하나', 'f1': 'x_dname', 'f2': '새 둘'}, un['pctfindex']
     C.check_slot_ranges()
+
+
+def callback_tests():
+    """원본 콜백에 넣는 연산(core_patch.window_ops·saved_ops)과 메인 화면 복귀 버튼의 자동 동기화 쓰기."""
+    files = {}
+    vm = VM(files)
+    vm.run('pctf_initialize')
+    for k in range(C.POOL):
+        vm.names[POOL + k], vm.names[(POOL + k, 'pl')] = f'n{k}', f'n{k}s'
+    D, local = tagged('trp', DATA), C.local
+    pre = [(vm.o['store_script_param'], local(0), 1), (vm.o['store_script_param'], local(1), 2)]     # 원본 콜백의 앞머리(창 번호, 모드)
+    ops = pre + C.window_ops(vm.o, D, vm.sid, tagged('party', 0), local(0), local(1))
+    cases = [(C.WINDOW_PARTY, C.PWM_VIEW, C.LEAF_ON_VIEW)] + [(C.WINDOW_PARTY, m, C.LEAF_ON_EXCHANGE) for m in C.PWM_EXCHANGE]
+    cases += [(C.WINDOW_PARTY, m, 0) for m in (2, 3, 4, 5)] + [(3, 0, 0), (3, 1, 0)]
+    for no, mode, want in cases:
+        vm.result, vm.slots[C.LEAF_VIEW] = None, 99
+        vm.block(ops, 0, len(ops), {}, [no, mode])
+        assert vm.slot(C.LEAF_VIEW) == want and vm.result == -1, ('부대 창 콜백', no, mode, vm.slot(C.LEAF_VIEW), vm.result)
+    saved = C.saved_ops(vm.o, D, vm.sid, vm.q)
+    for off, dirty, wrote in ((1, 0, []), (0, 0, ['pctfindex', 'pctfshared']), (0, 1, [])):
+        files.clear(); vm.msgs = []
+        vm.slots[C.X_OFF], vm.slots[C.UI_E_DIRTY] = off, dirty
+        vm.block(saved, 0, len(saved), {}, [])
+        assert sorted(files) == wrote, ('게임 저장 콜백이 쓴 파일', off, dirty, sorted(files))
+        assert vm.msgs == (['e_list'] if (off, dirty) == (0, 1) else []), ('게임 저장: 쓰지 못했을 때만 알린다', off, dirty, vm.msgs)
+    WS, MAIN, TREES, CAMP = 0, 1, 2, 77
+    files2 = {}
+    vm = VM(files2)
+    ctx = dict(data=D, pool=POOL, q=vm.q, sid=vm.sid, status_holder=tagged('trp', 3993))
+    _, main_event, _, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', CAMP))
+    _, sevent = C.with_status(vm.o, ctx, [], main_event)      # 실제 빌드처럼 상태 줄로 감싼 이벤트
+    vm.run('pctf_initialize')
+    for k in range(C.TREES + 11):
+        vm.slots[C.UI_SCREEN_OV + k] = 100 + k
+    for off, dirty, wrote in ((1, 0, []), (0, 0, ['pctfindex', 'pctfshared']), (0, 1, [])):
+        files2.clear()
+        vm.msgs, vm.opened, vm.closed, vm.menu = [], [], False, None
+        vm.names[3993] = 'stale'
+        vm.slots[C.X_OFF], vm.slots[C.UI_E_DIRTY] = off, dirty
+        vm.trigger = 100 + C.S01_CAMP
+        vm.block(sevent, 0, len(sevent), {}, [])
+        assert sorted(files2) == wrote and vm.closed and vm.menu == CAMP and not vm.names[3993], \
+            ('메인 복귀 버튼', off, dirty, sorted(files2), vm.names.get(3993))
+        assert vm.msgs == {(1, 0): [], (0, 0): ['x_saved'], (0, 1): ['x_not_saved']}[off, dirty], ('메인 복귀 버튼의 알림', off, dirty, vm.msgs)
+    # 문구 레코드는 늘리지 않고 안 쓰던 것의 값만 바꿔 쓴다(번호 유지)
+    assert len(C.QSTR) == 549 and list(C.QSTR)[-1] == 'x_nosel', ('문구 레코드 수와 끝이 그대로', len(C.QSTR))
+    assert C.QSTR['e_list'] == '{!}병종 공방: 데이터 오류가 있어 공용 파일에 저장하지 않았습니다', C.QSTR['e_list']
 
 
 def build_tests():
@@ -2500,6 +2575,15 @@ def link_tests():
     vm.run('pctf_leaf_on', 0)
     assert [st[:3] for st in vm.stacks] == [[7, 1, 0], [LEAF + 20, 9, 2], [POOL + 0, 5, 0]], vm.stacks
     assert vm.stacks[1][4] == 900, '합쳐진 스택의 경험치 유지'
+    # 합쳐지는 스택의 승급 가능 수·경험치(최종 검수 2차 PCTF2-C01). 뒤 단정이 앞 스택에 기대므로 떠 두었다가 되돌린다
+    keep_st = ([list(s) for s in vm.stacks], {k: [list(s) for s in v] for k, v in vm.parties.items()}, vm.slot(C.LEAF_VIEW))
+    vm.stacks = [[LEAF + 20, 6, 0, 1, 900], [POOL + 20, 4, 0, 3, 400]]
+    vm.run('pctf_leaf_on', 0)
+    assert vm.stacks == [[LEAF + 20, 10, 0, 4, 1300]], ('켜기: 합쳐지는 스택의 승급 가능 수·경험치', vm.stacks)
+    vm.stacks = [[LEAF + 20, 1, 0, 1, 0], [POOL + 20, 1, 0, 2, 0]]      # 게임에서 생기지 않는 입력: 상한을 빼먹으면 3이 된다
+    vm.run('pctf_leaf_on', 0)
+    assert vm.stacks == [[LEAF + 20, 2, 0, 2, 0]], ('승급 가능 수는 크기를 넘지 않음', vm.stacks)
+    vm.stacks, vm.parties, vm.slots[C.LEAF_VIEW] = keep_st
     # 교환 창(2026-12-05 FIX_NOTE_9): 쌍둥이·연결 병종이 상대 부대로 넘어가도 되돌릴 때 모든 부대를 훑어 원래 병종으로
     vm.stacks = [[7, 1, 0, 0, 0], [LEAF + 20, 4, 0, 0, 30]]
     vm.parties = {5: [[LEAF + 20, 3, 1, 0, 50], [7, 2, 0, 0, 0], [LEAF + C.POOL + 1, 2, 0, 1, 0]], 6: [[UPF + 0, 2, 0, 0, 0]]}
@@ -2515,6 +2599,12 @@ def link_tests():
     assert [st[:3] for st in vm.parties[5]] == [[POOL + 20, 3, 1], [7, 2, 0], [POOL + 1, 2, 0]], vm.parties[5]
     assert vm.parties[5][0][4] == 50 and vm.parties[5][2][3] == 1, '상대 부대 스택의 경험치·승급 가능 수 유지'
     assert [st[:2] for st in vm.parties[6]] == [[POOL + 1, 2]], '상대 부대의 연결 병종도 실제 병종으로'
+    keep_st = ([list(s) for s in vm.stacks], {k: [list(s) for s in v] for k, v in vm.parties.items()}, vm.slot(C.LEAF_VIEW))
+    vm.parties = {5: [[POOL + 20, 2, 0, 1, 70], [LEAF + 20, 3, 1, 2, 50]]}
+    vm.slots[C.LEAF_VIEW] = C.LEAF_ON_EXCHANGE
+    vm.run('pctf_leaf_off', 0)
+    assert vm.parties[5] == [[POOL + 20, 5, 1, 3, 120]], ('끄기: 상대 부대에서 합쳐지는 스택', vm.parties[5])
+    vm.stacks, vm.parties, vm.slots[C.LEAF_VIEW] = keep_st
     vm.parties = {}
     vm.slots[C.CLS_BASE + 20] = vm.slots[C.CLS_BASE + 0] = 0
     # 승급 비용: 병종별 값이 있으면 그 값
@@ -2548,6 +2638,7 @@ def link_tests():
     # 레벨: 입력은 보관만, 올리기 버튼으로 목표까지 경험치, 낮추기는 거부, 로드 때 재적용
     lv_box, lv_up = vm.slot(C.WS_OV + C.WK_LV), vm.slot(C.WS_OV + C.WK_LV_UP)
     assert vm.boxes[lv_box] == (1, C.LV_MAX + 1) and vm.vals[lv_box] == 7
+    assert C.LV_MAX == 62 and vm.boxes[lv_box] == (1, 63), ('목표 레벨 상한은 62(63은 엔진이 1979로 만든다)', C.LV_MAX, vm.boxes[lv_box])
     vm.msgs = []
     vm.trigger, vm.trigger2 = lv_box, 12
     vm.block(event, 0, len(event), {}, [])
@@ -2606,6 +2697,31 @@ def link_tests():
     vm.trigger = lv_up
     vm.block(event, 0, len(event), {}, [])
     assert vm.levels[POOL] == 62
+    # 목표 레벨 상한(최종 검수 2차 V078·PCTF2-N01·C05·T04): 63은 엔진이 1979로 만든다(2026-12-11 게임 실측)
+    keep = (dict(vm.levels), dict(vm.xp), dict(vm.slots), list(vm.msgs))
+    for tgt in (63, 100):                                    # 옛 세이브·공용 파일의 목표 칸: 값은 두고 적용만 62에서 멈춘다
+        vm.levels[POOL], vm.xp[POOL], vm.xp_calls = 62, wb[61], 0
+        vm.slots[C.LV_BASE] = tgt
+        vm.run('pctf_lv_apply', 0)
+        assert vm.xp_calls == 0 and vm.levels[POOL] == 62 and vm.slot(C.LV_BASE) == tgt, ('목표가 62를 넘으면 경험치를 넣지 않음', tgt, vm.xp_calls, vm.levels[POOL])
+    for pl, ll, lx, want_calls in ((1979, 62, wb[61], 0), (63, 62, wb[61], 0), (62, 62, wb[61], 0), (1979, 1, 0, None)):
+        vm.levels[POOL] = pl
+        vm.levels[LEAF], vm.xp[LEAF], vm.xp_calls = ll, lx, 0
+        vm.run('pctf_leaf_sync', 0, LEAF)
+        assert vm.levels[LEAF] == 62 and (want_calls is None or vm.xp_calls == want_calls) and vm.xp_calls < C.LV_LOOP_MAX, ('쌍둥이 레벨은 62까지', pl, ll, vm.levels[LEAF], vm.xp_calls)
+    vm.levels[POOL], vm.xp[POOL], vm.xp_calls = 62, wb[61], 0
+    vm.slots[C.LV_BASE], vm.slots[C.WS_LV_POOL] = 54, 0      # 입력 보관 없음
+    vm.msgs = []
+    vm.opened, vm.trigger = [], lv_up
+    vm.block(event, 0, len(event), {}, [])
+    assert vm.slot(C.LV_BASE) == 54 and vm.levels[POOL] == 62 and vm.xp_calls == 0 and 'ws_lv_low' not in vm.msgs, ('입력 없이 올리기는 목표 칸을 바꾸지 않음', vm.slot(C.LV_BASE), vm.msgs)
+    for lv, xp, tgt in ((62, wb[61], 54), (40, wb[39], 0)):
+        vm.levels[POOL], vm.xp[POOL], vm.xp_calls = lv, xp, 0
+        vm.slots[C.LV_BASE] = tgt
+        vm.run('pctf_lv_apply', 0)
+        assert vm.levels[POOL] == lv and vm.xp_calls == 0 and vm.slot(C.LV_BASE) == tgt, ('목표보다 높은 레벨과 목표 0은 그대로', lv, tgt, vm.levels[POOL], vm.xp_calls)
+    vm.levels, vm.xp, vm.slots, vm.msgs = keep
+    vm.opened = []
     vm.xp_at = lambda lv: 500 * lv * (lv - 1)
     print('  실제 경험치 표 레벨 1 -> 62: 경험치 호출', calls)
     assert (C.LV_BASE, C.LV_BASE + C.POOL) in C.SHARED_RANGES
@@ -2622,6 +2738,17 @@ def link_tests():
     assert (C.UXP_BASE, C.UXP_BASE + C.POOL) in C.SHARED_RANGES
     vm.run('pctf_reset')
     assert vm.slot(C.UXP_BASE) == 0 and vm.slot(C.LV_BASE) == 0 and vm.slot(W(0, C.UW_COST)) == 0
+    # 합쳐지는 스택 바꾸기의 나머지 방향(최종 검수 2차 PCTF2-T02): 앞 단정의 상태에 기대지 않게 새 해석기로
+    t = VM()
+    t.run('pctf_initialize')
+    t.stacks = [[7, 1, 0, 0, 0], [POOL + 20, 2, 0, 1, 70], [LEAF + 20, 3, 1, 2, 50]]
+    t.slots[C.LEAF_VIEW] = C.LEAF_ON_VIEW
+    t.run('pctf_leaf_off', 0)
+    assert t.stacks == [[7, 1, 0, 0, 0], [POOL + 20, 5, 1, 3, 120]], ('끄기: 본대에서 합쳐지는 스택', t.stacks)
+    t.stacks = [[7, 1, 0, 0, 0], [LEAF + 20, 6, 0, 1, 900], [POOL + 20, 4, 0, 3, 0]]
+    t.slots[C.LEAF_VIEW] = 0
+    t.run('pctf_leaf_on', 0)
+    assert t.stacks == [[7, 1, 0, 0, 0], [LEAF + 20, 10, 0, 4, 900]], ('켜기: 경험치 0인 스택이 합쳐짐', t.stacks)
 
 
 def equipment_tests():
@@ -3320,12 +3447,12 @@ def layout_tests(report=False):
         load, event = C.build_presets(vm.o, machine()[1], PRESET, MAIN)
         for m in (0, 1, 2):
             see('080', vm, load, event, C.UI_P_MODE, m, C.P_OV + C.K_P_CANCEL)
-        vm, ctx = machine({})                           # 081 설정 확인 5종
+        vm, ctx = machine({})                           # 081 설정 확인 6종
         load, event = C.build_settings(vm.o, ctx, SETTINGS, MAIN)
-        for m in (0, C.SET_M_RESET, C.SET_M_LOAD, C.SET_M_SYNC, C.SET_M_SAVE, C.SET_M_DEL):
+        for m in (0, C.SET_M_RESET, C.SET_M_LOAD, C.SET_M_SYNC, C.SET_M_SAVE, C.SET_M_DEL, C.SET_M_NEW):
             see('081', vm, load, event, C.UI_SET_MODE, m, C.SET_OV + C.K_SET_CANCEL)
         assert not bad, (f'띠 수가 다른 상태 {len(bad)}개(화면, 상태, 띠 수)', bad)
-        assert len([1 for (_, m), n in got.items() if n == 0]) == 18, got      # 확인·입력 상태 18가지
+        assert len([1 for (_, m), n in got.items() if n == 0]) == 19, got      # 확인·입력 상태 19가지
 
     def t_always_band():
         """확인·입력 상태가 없는 화면은 띠가 늘 하나다(066·070·075·076·079·082)."""
