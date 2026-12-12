@@ -98,7 +98,7 @@ Dec 12, 2026 · @claude
 | --- | --- |
 | `docs/FEATURES.md:35`, `HANDOFF.md:39` | 24단계 설명이 아직 옛 문구 `모드 기능을 연다. (보석 꺼내기, 기부, 병영)`를 적고 있다. 손댈 수 있는 범위(83·90행 근처) 밖이라 두었다 |
 | `docs/nfr/NFR_01_DESIGN.md` 5절, `tools/wbmerge/README.md`의 23단계 줄 | 전투 점수의 알림을 지도로 미룬다는 것과 `nfr_tell`·`HOLD`가 없다 |
-| `docs/rtc/RTC_02_IMPLEMENTATION.md:82` | 이름표를 18줄, 틀을 `Custom1`~`20`으로 적고 있다. 지금은 이름표 20줄, 틀 19칸이다 |
+| `docs/rtc/RTC_02_IMPLEMENTATION.md:82` | 이름 줄을 `ui_custom_key_1`~`19`로 적고 있다(틀 19칸은 맞음). 지금은 `20`까지 20줄이다 |
 | `nfr_tell`의 작은 동작 차이 | 점수 0에서 져서 실제 변화가 0이면 `HOLD`도 0이라 알린 지위를 맞추지 않는다. 다음에 점수가 처음 움직일 때 알림 창 없이 맞춘다. 보이는 차이는 없다 |
 
 ## 6. 하지 않은 것
