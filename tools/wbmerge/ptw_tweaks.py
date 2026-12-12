@@ -397,10 +397,10 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
             cats.append(s['cat'])
     texts += [(f'ptw_cat_{j}', '{!}' + c) for j, c in enumerate(cats)]
     texts += [(f'ptw_{s["key"]}', '{!}' + label(s)) for s in sets]
-    info = [f'스킬 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 스킬 레벨에 따라 60 + 40 x 레벨',
-            f'스킬 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
+    info = [f'기술 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 기술 레벨에 따라 60 + 40 x 레벨',
+            f'기술 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
             '한 번에 투입하는 병사 수는 게임 옵션의 전투 규모에서 바꿉니다 (WSE2에서 9100까지)',      # 수정 지시서 7 DSN-61: 게임의 한국어 옵션 이름(ui_battle_size), 괄호 앞은 띄운다
-            '스킬 최대 레벨과 필요 속성은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
+            '기술 최대 레벨과 필요 속성은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
     texts += [('ptw_info_head', '{!}최대값 (빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
     bad = [t for _, t in texts if not font_ok(t)]
     if bad:

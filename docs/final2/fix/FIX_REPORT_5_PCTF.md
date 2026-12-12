@@ -78,7 +78,51 @@ Dec 12, 2026 · @claude
 
 - 전체 빌드, 전체 시험 묶음, 설치, 게임 확인은 지시대로 하지 않았다(검수 세션 몫).
 
+## 8. 이어지는 항목 W8 (PCTF 묶음)
+
+지시서 5의 5절 `W8` 가운데 PCTF 묶음을 고쳤다(시작 커밋 `0281e79`, 끝 커밋은 이 절이 든 커밋). 우리 문구의 `스킬`이 게임 이름(`ui_skills`)과 같은 `기술`이 된다. 6절에 적은 탭 이름도 여기서 고쳐졌다. 고침 1 / `NEEDS_CONTEXT` 0.
+
+| 고친 파일 | 자리 |
+| --- | --- |
+| `tools/pctf/pctf_const.py` | `STAT_TABS`의 이름 둘: `전투 기술`, `기동 기술` |
+| `tools/wbmerge/tweaks.json` | `skill_points_add`의 이름: `레벨당 기술 포인트 가감`(키·순서·값은 그대로) |
+| `tools/wbmerge/ptw_tweaks.py` | `info` 세 줄의 `스킬` 넷 → `기술` |
+| `tools/pctf/test_core.py` | `t_skill_names`에 탭 네 이름과 `스킬`이 남지 않았다는 단정 |
+| `tools/wbmerge/test_ptw_tweaks.py` | `PTW-C08` 단정을 새 이름으로 고치고, `스킬`이 남지 않았다는 단정과 새 이름의 단정을 더함 |
+| `docs/FEATURES.md` | 능력치 편집의 탭 이름, 성장 묶음의 설정 이름(2줄) |
+| `docs/pendor-tweaks-design.md` | 설정 이름(성장 표, `PTW-C10`)과 15-1절의 항목 이름 둘(4줄) |
+
+두 문서에서 화면 이름이 아니라 설명으로 쓴 `스킬`(조사 표, 슬롯 표, `FEATURES.md`의 빌드 값 줄, 공학·약탈 스킬 등)은 그대로 두었다.
+
+### 생성 결과의 차이
+
+두 단계를 각각 다시 조립해 견줬다. 다른 파일은 두 단계 모두 `quick_strings.txt` 하나다. 문자열의 수와 차례, 글자 수가 같아 번호와 폭이 변하지 않는다.
+
+| 단계 | 견준 것 | 다른 줄 |
+| --- | --- | --- |
+| 09(병종 공방) | W2까지 고친 결과 ↔ `build\final2\fix5\pctf\w8_09_pctf` | 2줄: `qstr_pctf_stab2`·`stab3` |
+| 11(Pendor Tweaks, 입력 `fx2\base10b`) | `fx2\11_tweaks` ↔ `build\final2\fix5\pctf\w8_11_tweaks` | 4줄: `qstr_ptw_skill_points_add`, `qstr_ptw_info_0`·`info_1`·`info_3` |
+
+### 시험
+
+`runall.sh`의 세 줄과 같은 인자로 돌렸다. 기록은 `build\final2\fix5\pctf\w8_*.log`다.
+
+| 시험 | 고치기 전(새 단정만) | 고친 뒤 |
+| --- | --- | --- |
+| `test_core.py` | 배치 시험 1건 실패(`능력치 탭 이름`) | 종료 코드 0. `--layout` 통과 30, 실패 0 |
+| `test_tree_cfg.py build\final2\fx2\module` | 해당 없음 | 종료 코드 0. 통과 216, 실패 0 |
+| `test_ptw_tweaks.py build\final2\fx2\base10b` | 실패 3(`PTW-C08` 1, `W8` 2) | 종료 코드 0. 실패 0 |
+
+### 게임에서 볼 것
+
+- 능력치 편집의 탭이 `속성·숙련·전투 기술·기동 기술`이다.
+- Pendor Tweaks 설정의 성장 묶음에 `레벨당 기술 포인트 가감`, 맨 아래 안내에 `기술 최대 레벨 15`와 `기술 1레벨당 필요 속성 3`이 보인다.
+
+### 새로 본 것
+
+`fx2\module`의 `quick_strings.txt`에서 `스킬`이 든 줄은 8개다. 6개가 이 묶음, 2개(`qstr_oso_tr_npc`, `qstr_oso_cl_training_npc`)가 OSO 묶음의 것이라 더 남는 우리 문구는 없다. 번역 파일의 아이템 설명 12줄은 지시대로 그대로 두었다. 전체 빌드·전체 시험 묶음·설치·게임 확인은 하지 않았다.
+
 ## 출처
 
-- 지시: `docs/final2/fix/FIX_ORDER_5.md` 2·4절, `docs/final2/fix/FIX_COMMON.md`
+- 지시: `docs/final2/fix/FIX_ORDER_5.md` 2·4·5절, `docs/final2/fix/FIX_COMMON.md`
 - 관찰: `docs/final2/work/G6_OBS.md`의 `W2`

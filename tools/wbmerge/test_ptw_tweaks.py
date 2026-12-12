@@ -334,8 +334,13 @@ def audit(cat, keys, tmp, o1, No, So, Mo, Po):
     with open(os.path.join(o1, 'quick_strings.txt'), 'rb') as fh:
         Q = {x.split(' ', 1)[0]: x.split(' ', 1)[1] for x in fh.read().decode('utf-8', 'replace').split('\n') if x.startswith('qstr_ptw_')}
     check('미연결' not in Q['qstr_ptw_note'], 'PTW-C08: 안내에 (미연결) 설명')
-    check('위_두_값' not in Q['qstr_ptw_info_3'] and '스킬' in Q['qstr_ptw_info_3'], f"PTW-C08: 맨 아래 안내가 무엇을 가리키는지 어긋남 {Q['qstr_ptw_info_3'][:30]}")
+    check('위_두_값' not in Q['qstr_ptw_info_3'] and '기술_최대_레벨과_필요_속성은' in Q['qstr_ptw_info_3'], f"PTW-C08: 맨 아래 안내가 무엇을 가리키는지 어긋남 {Q['qstr_ptw_info_3'][:30]}")
     check(not any('음수' in v for v in Q.values()), 'PTW-C08: 음수 입력 안내가 들어감')
+    # 2차 지시서 5 W8: 게임 이름(languages/ko/ui.csv의 ui_skills)은 '기술'
+    left = {k: v.strip() for k, v in Q.items() if '스킬' in v}
+    check(not left, f"W8: 화면 문구에 '스킬'이 남음 {left}")
+    check('레벨당_기술_포인트_가감' in Q['qstr_ptw_skill_points_add'] and '기술_최대_레벨' in Q['qstr_ptw_info_0'] and '무기_숙련_기술_레벨' in Q['qstr_ptw_info_0']
+          and '기술_1레벨당_필요_속성' in Q['qstr_ptw_info_1'], f"W8: 기술 이름 {Q['qstr_ptw_skill_points_add'].strip()} / {Q['qstr_ptw_info_0'].strip()} / {Q['qstr_ptw_info_1'].strip()}")
 
     # PTW-C09: 기본값이 0이 아닌 val·add 설정의 범위에 0이 있으면 거부
     with open(pt.DEF_CATALOG, encoding='utf-8') as fh:

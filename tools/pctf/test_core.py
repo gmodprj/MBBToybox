@@ -3512,6 +3512,10 @@ def layout_tests(report=False):
             assert len(names) == len(C.STAT_TABS[tab][1]) and all(b[1] < minus for _, b in names), ('이름표와 - 버튼', names, minus)
             seen += [t for t, _ in names]
         assert seen == [f'{n} (0~{C.SKILL_MAX})' for n in shown], ('능력치 줄의 기술 이름', seen)
+        tabs = [vm.labels[named(bx, f'stab{t}')[0]][2] for t in range(len(C.STAT_TABS))]      # 지시서 5 W8: 게임 이름은 '기술'
+        assert tabs == ['속성', '숙련', '전투 기술', '기동 기술'], ('능력치 탭 이름', tabs)
+        left = {k: v for k, v in C.QSTR.items() if '스킬' in v}
+        assert not left, ("'스킬'이 남은 문구", left)
         text = C.QSTR['v_skill'].replace('{!}', '')
         assert re.findall(r'([가-힣][가-힣 ]*) \{reg(\d)\}', text) == [(n, str(j + 1)) for j, n in enumerate(shown)], ('미리보기의 기술 이름', text)
         old = re.compile('강철 피부|강타|강투|강궁|운동|승마(?!술)')

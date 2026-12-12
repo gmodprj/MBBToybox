@@ -15,7 +15,7 @@
   {"key": "troop_xp_pct", "cat": "성장", "name": "병사 경험치 %(전투 포함 전체)", "kind": "pct", "default": 100, "min": 1, "max": 40000, "apply": "매시간", "stage": "P2", "hooks": [{"type": "tick"}]},
   {"key": "prof_pct", "cat": "성장", "name": "무기 숙련도 증가 %(플레이어, 동료)", "kind": "pct", "default": 100, "min": 1, "max": 40000, "apply": "매시간", "stage": "P2", "hooks": [{"type": "tick", "carry": true}]},
   {"key": "attr_points_add", "cat": "성장", "name": "레벨당 속성 포인트 가감", "kind": "add", "default": 0, "min": -1, "max": 100, "apply": "레벨업 뒤 1시간", "stage": "P2", "hooks": [{"type": "tick"}]},
-  {"key": "skill_points_add", "cat": "성장", "name": "레벨당 스킬 포인트 가감", "kind": "add", "default": 0, "min": -1, "max": 100, "apply": "레벨업 뒤 1시간", "stage": "P2", "hooks": [{"type": "tick"}]},
+  {"key": "skill_points_add", "cat": "성장", "name": "레벨당 기술 포인트 가감", "kind": "add", "default": 0, "min": -1, "max": 100, "apply": "레벨업 뒤 1시간", "stage": "P2", "hooks": [{"type": "tick"}]},
   {"key": "weapon_points_add", "cat": "성장", "name": "레벨당 무기 포인트 가감", "kind": "add", "default": 0, "min": -15, "max": 1500, "apply": "레벨업 뒤 1시간", "stage": "P2", "hooks": [{"type": "tick"}]},
   {"key": "renown_pct", "cat": "평판", "name": "명성 획득 %", "kind": "pct", "default": 100, "min": 1, "max": 40000, "apply": "값 변경", "stage": "P2", "hooks": [{"type": "param", "script": "change_troop_renown", "param": 2, "positive_only": true, "when": ["eq :l0 trp_player"]}]},
   {"key": "honor_pct", "cat": "평판", "name": "명예 획득 %", "kind": "pct", "default": 100, "min": 1, "max": 40000, "apply": "값 변경", "stage": "P2", "hooks": [{"type": "param", "script": "change_player_honor", "param": 1, "positive_only": true, "carry": true}]},
