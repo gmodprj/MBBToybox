@@ -245,7 +245,7 @@ def match_ops(excl):
     ops += [slot_get(':l1', 'cat'), 'item_get_type :l2 :l0', 'assign :l3 0', slot_get(':l4', 'lock'),
             'try_begin', f'eq :l4 {LOCK_HORSE}', 'eq :l2 1', 'assign :l3 1',
             'try_begin', slot_get(':l6', 'cap'), 'gt :l6 0', 'store_item_value :l7 :l0', 'gt :l7 :l6', 'assign :l3 0', 'end_try',
-            # 식량: 무역품 중 음식 표식(값 0 보급 마차 등은 빌드 때 excluded_ranges로 모든 목록에서 빠짐)
+            # 식량: 무역품 중 음식 표식(값 0 아이템은 빌드 때 빠진다. 고정 값 아이템(보급 마차)은 남는다)
             ELSE, f'eq :l4 {LOCK_FOOD}', 'eq :l2 11', f'item_has_property :l0 {ITP_FOOD}', 'assign :l3 1',
             ELSE, f'!is_between :l4 1 {LOCK_ARMS}',
             'try_begin', 'eq :l1 0', 'assign :l3 1']
@@ -286,7 +286,10 @@ def build(src, out):
         if name not in N[kind]:
             raise PortError(f'입력에 {name}이 없다')
     # 보급 마차는 값 0이어도 판다(2026-12-05 사용자 보고: 보급창고에서 사라짐. 11-28 값 0 제외의 회귀). 값은 원본 작전실 관리인 가격(SPECIAL_PRICE)
-    special = {N['itm'].index(k): v for k, v in SPECIAL_PRICE.items() if k in N['itm']}
+    miss = [k for k in SPECIAL_PRICE if k not in N['itm']]
+    if miss:
+        raise PortError(f'고정 값 아이템이 입력에 없다: {miss}')
+    special = {N['itm'].index(k): v for k, v in SPECIAL_PRICE.items()}
     n_items = len(N['itm']); excl = excluded_ranges(N['itm'], no_mesh_items(out) | (zero_value_items(out) - set(special)))
     # 게임 정보창(show_item_details)의 구매가는 엔진이 '아이템 값 x 계수'로 계산해 값 0이면 0으로 보인다(2026-12-05 게임 내 확인).
     # 고정 값 아이템은 item_kinds1.txt의 값을 그 값으로 쓰고 정보창 계수를 100으로 둔다. 상인 판매 표식이 없고 판매 계수는 100 미만이라 되팔기 이득은 없다

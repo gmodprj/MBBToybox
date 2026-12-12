@@ -529,12 +529,13 @@ Nov 24, 2026 · @claude
 
 | 키 | 화면 이름 | 범위 | 방식 |
 | --- | --- | --- | --- |
-| `battle_xp_pct` | 전투 경험치 %(플레이어 부대 전체, 대상별 경험치 %와 곱함) | 1~40000, 기본 100 | 시간 추적(`ptw_tick`)이 매시간 플레이어 부대의 경험치 증가분에 대상별 배율(플레이어·동료·병사 경험치 %)을 곱할 때, 지난 추적 뒤 전투가 있었으면 이 배율을 더 곱한다. 전투가 있었음은 `ptw_battle_flag`: 전투 끝의 `count_mission_casualties_from_agents`(사상자 집계 시작 `party_clear p_player_casualties` 앞)와 승리 경험치 분배 `party_give_xp_and_gold`(`calculate_main_party_shares` 앞)에서 1로 두고, 추적이 읽은 뒤 0으로 둔다 |
+| `battle_xp_pct` | 전투 경험치 %(플레이어 부대 전체, 대상별 경험치 %와 곱함) | 1~40000, 기본 100 | 시간 추적(`ptw_tick`)이 매시간 플레이어 부대의 경험치 증가분에 대상별 배율(플레이어·동료·병사 경험치 %)을 곱할 때, 지난 추적 뒤 전투가 있었으면 이 배율을 더 곱한다. 전투가 있었음은 `ptw_battle_flag`: 전투 끝의 `count_mission_casualties_from_agents`(사상자 집계 시작 `party_clear p_player_casualties` 앞)와 승리 경험치 분배 `party_give_xp_and_gold`(`calculate_main_party_shares` 앞), 도적 소굴 전투 뒤 다시 열린 `menu_bandit_lair`(소굴 칸 8이 0이 아닐 때, 글을 고르는 `party_stack_get_troop_id :l2 g_encountered_party 0` 앞. 소굴 전투는 앞의 두 스크립트를 부르지 않는다)에서 1로 두고, 추적이 읽은 뒤 0으로 둔다 |
 | `train_xp_pct` | 전투 외 경험치 %(훈련 등, …) | 1~40000, 기본 100 | 위 추적에서 전투가 없었던 시간의 증가분(훈련 스킬, 훈련장, 책 등)에 곱한다 |
 | `food_use_pct` | 식량 소모 %(1 미만은 쌓아서 반영) | 1~1000, 기본 100 | 원본 식량 소모 단순 트리거(간격 168, `call_script consume_food :l12` 앞, 먹을 양 `:l1`을 `:l7`로 옮기기 전)에서 먹을 양에 배율을 곱하고 100으로 나눈 나머지는 `ptw_acc_food_use_pct`에 쌓아 다음에 넘긴다(배율 50이면 두 번에 한 번 먹는 꼴) |
 
 - 두 경험치 설정은 함께 고르거나 함께 뺀다(`ptw_tweaks.SRC_KEYS`, 하나만 고르면 빌드가 멈춘다). 시간 추적 설정(15-2절)이 있어야 한다.
-- 둘 다 100이면 계산은 전과 같다. 곱한 결과는 1 이상으로 묶는다(대상별 배율이 0이면 곱하지 않음).
+- 둘 다 100이면 계산은 전과 같다. 곱한 결과는 1 이상 40000 이하로 묶는다(대상별 배율이 0이면 곱하지 않음).
+- 30,000을 넘는 영웅(플레이어·동료) 보정분은 30,000 이하로 나눠 넣는다(`add_xp_to_troop`은 한 번에 30,000까지만 더한다. `ptw_tweaks.XP_ADD_MAX`).
 - 한계: 전투 경험치는 '지난 한 시간 안에 전투가 있었는가'로 가른다. 전투가 있었던 시간의 훈련 경험치에도 전투 배율이 걸리고, 전투 뒤 첫 추적 전 다른 증가분도 전투 쪽으로 간다.
 - 새 변수(세이브 호환): `ptw_battle_flag`, `ptw_acc_food_use_pct`, `ptw_ui_food_use_pct`, `ptw_food_use_pct`, `ptw_ui_train_xp_pct`, `ptw_train_xp_pct`, `ptw_ui_battle_xp_pct`, `ptw_battle_xp_pct`가 1672~1679번(채움 칸 `ptw_pad_45`~`52`이던 자리). 다른 변수의 번호와 총수는 그대로다. 옛 세이브에서는 0으로 읽히고, 불러올 때 `ptw_validate`가 0을 기본값 100으로 바로잡는다.
 - 시험: `test_ptw_tweaks.py`가 배치, 두 설정 짝, 시간 추적의 전투·전투 외 갈래와 곱, 식량 누적을 해석기로 본다.

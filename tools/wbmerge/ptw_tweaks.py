@@ -64,6 +64,9 @@ HEAD_COLOR = 0x600000                          # 소제목 글자: 어두운 적
 BOX_MIN, BOX_MAX = -999, 9999    # 숫자 상자가 잘리지 않고 보여 주는 값(네 자리). 이 밖의 값이 들어갈 수 있는 설정은 글자 상자
 TEXT_BOX_W, TEXT_BOX_H = 100, 1000    # 글자 상자 너비, 높이 배율(게임에서 모양을 확인한 OSO 수치 입력 oso_ui.py num과 같은 값. 수정 지시서 5 PTW-N01)
 MUL_LIMIT = 2000000000                # 배율을 곱한 값의 한계(32비트 정수 범위 안. 수정 지시서 5 PTW-C07)
+XP_ADD_MAX = 30000                    # add_xp_to_troop이 한 번에 더하는 최댓값(games/mount-blade-warband.md). 넘는 만큼은 버려지므로 나눠 넣는다
+XP_LOOP = MUL_LIMIT // 100 // XP_ADD_MAX + 1      # 나눠 넣는 횟수의 한계(667). _scale이 보정분을 MUL_LIMIT / 100 이하로 묶는다
+MIX_MAX = 40000                       # 대상별 배율 x 출처 배율의 최댓값(%). 설정 하나의 최댓값과 같다. 이보다 크면 _scale이 증가분을 잘라 배율이 뜻을 잃는다
 
 
 def wide(s):
@@ -160,8 +163,8 @@ POINTS = (('troop_get_attribute_points', 'troop_set_attribute_points', 'attr_poi
 
 
 def _mix(v):
-    """대상별 경험치 배율 v에 출처 배율(:l17)을 곱한다(둘 다 0보다 클 때만, 결과는 1 이상). 둘 다 100이면 그대로."""
-    return ['try_begin', f'gt {v} 0', 'gt :l17 0', f'val_mul {v} :l17', f'val_div {v} 100', f'val_max {v} 1', 'end_try']
+    """대상별 경험치 배율 v에 출처 배율(:l17)을 곱한다(둘 다 0보다 클 때만, 결과는 1 이상 MIX_MAX 이하). 둘 다 100이면 그대로."""
+    return ['try_begin', f'gt {v} 0', 'gt :l17 0', f'val_mul {v} :l17', f'val_div {v} 100', f'val_max {v} 1', f'val_min {v} {MIX_MAX}', 'end_try']
 
 
 def tick_ops(prof_acc=None, src=False):
@@ -169,7 +172,7 @@ def tick_ops(prof_acc=None, src=False):
     src = 출처 배율(SRC_KEYS)을 골랐는가."""
     mix = _mix if src else (lambda v: [])
     return (
-        # 2026-12-07 출처 배율(사용자 결정 '전투·훈련 분리'): 지난 추적 뒤 전투가 있었으면(ptw_battle_flag, 전투 끝 사상자 집계·승리 경험치 분배 때 1)
+        # 2026-12-07 출처 배율(사용자 결정 '전투·훈련 분리'): 지난 추적 뒤 전투가 있었으면(ptw_battle_flag, 전투 끝 사상자 집계·승리 경험치 분배·도적 소굴 전투 뒤 메뉴에서 1)
         # 이번 증가분은 전투 경험치 %, 아니면 전투 외 경험치 %. :l17 = 출처 배율, :l18 = 병사 배율에 곱한 값. 대상별 배율(:l6)에도 곱한다
         (['assign :l17 ptw_train_xp_pct', 'try_begin', 'eq ptw_battle_flag 1', 'assign :l17 ptw_battle_xp_pct', 'end_try', 'assign ptw_battle_flag 0'] if src else [])
         + ['assign :l18 ptw_troop_xp_pct', *mix(':l18'),
@@ -182,7 +185,10 @@ def tick_ops(prof_acc=None, src=False):
          f'troop_get_slot :l4 :l2 {SLOT_XP}',
          'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
         + _scale(':l5', ':l6', ':l7')
-        + ['add_xp_to_troop :l7 :l2', 'troop_get_xp :l3 :l2', 'end_try',
+        # 30,000을 넘는 보정분은 나눠 넣는다(:l19 = 횟수, :l20 = 이번 조각). 30,000 이하와 음수는 한 번에
+        + ['try_begin', f'gt :l7 {XP_ADD_MAX}', f'try_for_range :l19 0 {XP_LOOP}', 'gt :l7 0', 'assign :l20 :l7', f'val_min :l20 {XP_ADD_MAX}',
+           'add_xp_to_troop :l20 :l2', 'val_sub :l7 :l20', 'end_try', 'else_try_begin', 'add_xp_to_troop :l7 :l2', 'end_try',
+           'troop_get_xp :l3 :l2', 'end_try',
            'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
            # 레벨당 포인트: 오른 레벨 수 x 가감
            # :l15 = 이번 추적에서 레벨이 오른 것을 감지했는가(아래 숙련도 판정에 쓴다)

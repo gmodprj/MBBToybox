@@ -10,7 +10,8 @@
 새 메뉴 2개는 목록 끝에만 더한다(메뉴 번호가 바뀌지 않음). 원래 메뉴에는 하위 메뉴로 가는 선택지 둘을 앞에 둔다.
 하위 메뉴의 머리 연산(보석 주머니 수 맞추기, 배경)은 원래 메뉴의 것을 그대로 쓴다.
 이름·깃발 쪽(원본·PoP 선택지)이 하나라도 없거나 둘 이상이면 멈춘다(앞 단계가 바뀐 것을 알아채게).
-모드 기능 쪽은 빌드 스위치로 뺀 모드가 있을 수 있어 있는 것만 옮긴다(둘 이상이면 멈춘다)."""
+모드 기능 쪽은 빌드 스위치로 뺀 모드가 있을 수 있어 있는 것만 옮긴다(둘 이상이면 멈춘다).
+하나도 없으면 여는 줄(mno_camp_mods_open)을 넣지 않는다. 그때도 menu_camp_mods는 돌아가기 한 줄짜리로 만든다(더하는 메뉴 수를 늘 둘로)."""
 import argparse
 import os
 import shutil
@@ -94,8 +95,6 @@ def build(src, out):
     if any(ids.count(oid) > 1 for oid in MODS_OPTS):
         raise PortError(f'{CAMP}에 모드 선택지가 둘 이상 있다')
     mods_here = [oid for oid in MODS_OPTS if oid in ids]
-    if not mods_here:
-        raise PortError(f'{CAMP}에 모드 선택지가 하나도 없다')
     if any(oid.startswith('mno_camp_names_') or oid.startswith('mno_camp_mods_') for oid in ids):
         raise PortError('새 선택지 이름이 이미 있다')
     by = {o[0]: o for o in opts}
@@ -108,7 +107,7 @@ def build(src, out):
     mods = [moved(oid, MODS_MENU) for oid in mods_here]
     keep = [o for o in opts if o[0] not in NAMES_OPTS + mods_here]
     k0 = [o[0] for o in keep].index(FIRST_KEEP)
-    entry = [(oid, [], txt(TEXTS[t]), asm([f'jump_to_menu {to}'], oid), '.') for oid, t, to in NEW_OPTS]
+    entry = [(oid, [], txt(TEXTS[t]), asm([f'jump_to_menu {to}'], oid), '.') for oid, t, to in NEW_OPTS if to != MODS_MENU or mods_here]
     keep = keep[:k0] + entry + keep[k0:]
     back = lambda menu: (f'{menu.replace("menu_", "mno_")}_back', [], txt(TEXTS['back']), [jump_camp], '.')  # noqa: E731
 

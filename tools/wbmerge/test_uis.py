@@ -312,6 +312,30 @@ def main():
         r = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.join(HERE, 'validate.py'), out], capture_output=True, text=True, encoding='utf-8')
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-300:])
 
+        print('2b. 고정 값 아이템의 멈춤')      # 원본이 바뀌어 보급 마차에 값이 생기거나 이름이 없어지면 12단계가 멈춘다(MISC-T04·MISC-C05)
+        KIND = 'item_kinds1.txt'; bt_ = Ns['itm'].index('itm_baggage_train')
+
+        def stops(tag, why, edit, run):
+            """입력 사본의 item_kinds1.txt에서 보급 마차 줄을 edit(토큰 목록)으로 고친 뒤 run(사본 폴더)이 why를 담은 PortError로 멈추는가."""
+            d = os.path.join(tmp, f'stop_{tag}'); shutil.copytree(src, d); p = os.path.join(d, KIND); L = read_lines(p)
+            k = [i for i, x in enumerate(L) if x.split()[:1] == ['itm_baggage_train']]
+            parts = re.split(r'(\s+)', L[k[0]]); w = [i for i, x in enumerate(parts) if x and not x.isspace()]
+            edit(parts, w); L[k[0]] = ''.join(parts); write_lines(p, L)
+            try:
+                run(d); got = None
+            except PortError as e:
+                got = str(e)
+            check(len(k) == 1 and got is not None and why in got, f'고정 값 아이템 ({tag}): 사유 {got}(기대 "{why}")')
+
+        def put(col, text):
+            def edit(parts, w):
+                parts[w[col(parts, w)]] = text
+            return edit
+        value = lambda parts, w: 6 + 2 * int(parts[w[3]])      # noqa: E731
+        stops('가', '값이 0이 아니다', put(value, '7'), lambda d: U.special_values(d, {bt_: 500}))
+        stops('나', '찾지 못함', lambda parts, w: None, lambda d: U.special_values(d, {len(Ns['itm']) + 5: 500}))
+        stops('다', '고정 값 아이템이 입력에 없다', put(lambda parts, w: 0, 'itm_baggage_train_x'), lambda d: U.build(d, d + '_out'))
+
         print('3. 해석기')
         items = items_of(out); nm = U.no_mesh_items(out); zv = U.zero_value_items(src); BT = No['itm'].index('itm_baggage_train'); excl = U.excluded_ranges(No['itm'], nm | (zv - {BT}))
         items_src = items_of(src)

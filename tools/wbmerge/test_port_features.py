@@ -254,13 +254,22 @@ def design_tests(cat, selected):
         # ---- 099 봉신 칭호 설정(DSN-25): 화면 구조는 vassal_checks, 여기서는 문구(번역 줄)와 다른 레코드 불변
         vassal_checks('선택 목록', P[ps.VASSAL_PRSNT], PB[ps.VASSAL_PRSNT], NO)
         check(log.get('vassal_title', {}).get('prsnt') == ps.VASSAL_PRSNT and sorted(log['ko_terms']['fixed']) == sorted(k for rows_ in ps.VASSAL_KO.values() for k in rows_), f"099 로그 {log.get('ko_terms')}")
+        check(sorted(log['ko_encounter']['fixed']) == ['menu_join_battle', 'menu_simple_encounter'], f"전투 진입 문구 로그 {log.get('ko_encounter')}")
         check([r[0] for r in pf.presentation_table(out)][:len(PB)] == [r[0] for r in pf.presentation_table(dst)] and NO['qstr'][:len(NB['qstr'])] == NB['qstr'], '099 화면·문자열 레코드의 수와 순서가 그대로')
-        for f, rows_ in ps.VASSAL_KO.items():
+        ko_rows = {}      # 문구 고침 표 둘을 파일별로 합친다(game_menus.csv에는 두 표의 키가 함께 있다)
+        for table in (ps.VASSAL_KO, pf.ENCOUNTER_KO):
+            for f, rows_ in table.items():
+                ko_rows.setdefault(f, {}).update(rows_)
+        for f, rows_ in ko_rows.items():
             got = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(out, 'languages', 'en', f), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
             old = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(dst, 'languages', 'en', f), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
             check(all(got.get(k) == v[1] and ps.font_ok(v[1]) for k, v in rows_.items()), f'099 번역 줄 {f}: {[(k, got.get(k)) for k in rows_ if got.get(k) != rows_[k][1]]}')
             other = [k for k in old if k not in rows_ and got.get(k) != old[k]]
             check(not other and all(old.get(k) == v[0] for k, v in rows_.items()), f'099 {f}: 표에 없는 줄이 바뀜 {other[:3]}')
+            if f == 'game_menus.csv':      # 전투 진입 문구의 자리: reg10 = 아군, reg11 = 적군, s2 = 돕는 쪽, s1 = 맞서는 쪽
+                enc, join = got.get('menu_simple_encounter', ''), got.get('menu_join_battle', '')
+                check('아군 {reg10}명이 적군 {reg11}명' in enc, f'전투 진입 문구의 아군·적군 수 자리 {enc}')
+                check(0 <= join.find('{s2}') < join.find('{s1}'), f'합류 문구의 돕는 쪽·맞서는 쪽 자리 {join}')
         got = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(out, 'languages', 'en', 'quick_strings.csv'), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
         check(got.get('qstr_Close') == '닫기' and NO['qstr'].count('qstr_Close') == 1, f"099 DSN-62 닫기 버튼의 문구는 원본 레코드 qstr_Close(번역 닫기) {got.get('qstr_Close')}")
         words = [v[1] for rows_ in ps.VASSAL_KO.values() for v in rows_.values()]
@@ -273,6 +282,15 @@ def design_tests(cat, selected):
             pf.port(pf.DEF_SRC, bad_in, os.path.join(tmp, 'bad_out'), selected, cat, layout=pf.load_layout(pf.DEF_LAYOUT)); check(False, '099: 번역 줄이 달라도 중단하지 않음')
         except pi.PortError as e:
             check('번역 줄이 예상과 다르다' in str(e), f'099: 중단 사유 {str(e)[:120]}')
+        # 전투 진입 문구가 제3의 문구면 멈추고, 사유는 그 문구의 표를 가리킨다(MISC-X01)
+        bad_in = os.path.join(tmp, 'bad2'); shutil.copytree(dst, bad_in); p_ = os.path.join(bad_in, 'languages', 'en', 'game_menus.csv')
+        raw = open(p_, 'rb').read(); a_, b_ = pf.ENCOUNTER_KO['game_menus.csv']['menu_simple_encounter'][0].encode('utf-8'), '{s2} 싸울 수 있는 병사는 {reg10}명입니다.^'.encode('utf-8')
+        check(raw.count(b'menu_simple_encounter|' + a_) == 1, '전투 진입 문구: 만든 입력에 지금 문구가 없다')
+        open(p_, 'wb').write(raw.replace(b'menu_simple_encounter|' + a_, b'menu_simple_encounter|' + b_))
+        try:
+            pf.port(pf.DEF_SRC, bad_in, os.path.join(tmp, 'bad2_out'), selected, cat, layout=pf.load_layout(pf.DEF_LAYOUT)); check(False, '전투 진입 문구가 달라도 중단하지 않음')
+        except pi.PortError as e:
+            check('번역 줄이 예상과 다르다' in str(e) and 'port_features.ENCOUNTER_KO' in str(e), f'전투 진입 문구: 중단 사유 {str(e)[:200]}')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

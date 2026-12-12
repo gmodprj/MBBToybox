@@ -3,7 +3,9 @@
 1. 20단계 뒤 모듈에 돌리면 menu_camp_action에서 이름·깃발·복장 7개와 모드 선택지가 빠지고 하위 메뉴로 가는 선택지 둘이 생긴다.
    새 메뉴 2개는 목록 끝에 붙고 다른 메뉴 줄은 그대로다(메뉴 번호가 바뀌지 않음).
 2. 옮긴 선택지는 조건·글이 그대로이고, 결과의 '행동 메뉴로 돌아가기'만 그 하위 메뉴로 바뀐다. 하위 메뉴마다 돌아가기 선택지가 있다.
-3. 이미 적용된 입력, 이름·깃발 선택지가 빠진 입력은 멈춘다. 모드 선택지가 일부 빠진 입력(빌드 스위치)은 있는 것만 옮긴다.
+3. 이미 적용된 입력, 이름·깃발 선택지가 빠지거나 둘인 입력, 모드 선택지가 둘인 입력, 새 선택지 이름이 이미 있는 입력, 머리 줄 구조가 다른 입력은 멈춘다.
+   모드 선택지가 일부 빠진 입력(빌드 스위치)은 있는 것만 옮기고, 하나도 없으면 하위 메뉴를 여는 줄 없이 끝난다.
+4. 결과에 '행동 메뉴로 돌아가기'가 있는 만든 입력에서 그 이동이 옮긴 하위 메뉴로 바뀐다(지금 입력의 옮긴 선택지에는 그 이동이 없다).
 
 실행: py -I -X utf8 tools/wbmerge/test_camp_menu.py [<20단계 뒤 모듈 폴더>] (기본 build/fin32/module)
 """
@@ -53,6 +55,17 @@ def menus(d):
 
 def jumps(ops):
     return [a[0] - MENU_TAG for opc, a in ops if opc == JUMP]
+
+
+def camp_opts(d, edit, extra=0):
+    """만든 입력: menu_camp_action의 선택지 목록을 edit(목록)의 결과로 바꿔 쓴다. 머리 줄 끝의 선택지 수는 실제 수 + extra."""
+    p = os.path.join(d, 'menus.txt'); L = read_lines(p)
+    k = [i for i, x in enumerate(L) if x.split()[:1] == [CM.CAMP]][0]
+    opts = edit(CM.parse_opts(L[k + 1]))
+    L[k] = ' '.join(L[k].split()[:-1] + [str(len(opts) + extra)])
+    L[k + 1] = ' ' + ' '.join(CM.opt_line(o) for o in opts) + ' '
+    write_lines(p, L)
+    return d
 
 
 def refuses(d):
@@ -135,11 +148,42 @@ try:
     r = CM.build(d, d + '_out')
     check(r['mods'] == [o for o in CM.MODS_OPTS if o != 'mno_dpl_camp'], f'일부 모드: {r["mods"]}')
     check('mno_dpl_campx' in r['kept'], '이름이 다른 선택지는 행동 메뉴에 남아야 한다')
+    # 만든 입력의 멈춤 사례(CMP-T02). 선택지를 하나 더 붙일 때는 머리 줄의 수도 맞춘다(맞추지 않으면 머리 줄 구조 검사가 먼저 걸린다)
+    d = camp_opts(copy(os.path.join(tmp, 'nomods')), lambda o: [x for x in o if x[0] not in CM.MODS_OPTS])
+    try:
+        r = CM.build(d, d + '_out')
+    except PortError as e:
+        check(False, f'(가) 모드 선택지 0개에서 멈춤: {e}')
+    else:
+        mo, LM = menus(d + '_out'); got = [o[0] for o in mo[CM.CAMP][1]]
+        check(r['mods'] == [], f'(가) 모드 선택지 0개: {r["mods"]}')
+        check('mno_camp_mods_open' not in got and 'mno_camp_names_open' in got, f'(가) 행동 메뉴: {got}')
+        check([o[0] for o in mo[CM.MODS_MENU][1]] == ['mno_camp_mods_back'], '(가) 모드 기능 메뉴의 선택지는 돌아가기뿐')
+        check(int(LM[1]) == nm + 2 == sum(x.startswith('menu_') for x in LM), f'(가) 메뉴 수 {LM[1]} != {nm + 2}')
+    twice = lambda oid, new=None: lambda o: o + [(new or oid, *next(x for x in o if x[0] == oid)[1:])]      # noqa: E731  선택지 하나를 끝에 한 번 더
+    for tag, edit, extra, why in (('(나) 같은 모드 선택지 둘', twice('mno_action_uis'), 0, '모드 선택지가 둘 이상'),
+                                  ('(다) 같은 이름 선택지 둘', twice('mno_action_modify_banner'), 0, 'mno_action_modify_banner가 2개'),
+                                  ('(라) 새 선택지 이름이 이미 있음', twice('mno_action_modify_banner', 'mno_camp_mods_x'), 0, '새 선택지 이름이 이미 있다'),
+                                  ('(마) 머리 줄의 선택지 수가 다름', lambda o: o, 1, '머리 줄 구조')):
+        got = refuses(camp_opts(copy(os.path.join(tmp, f'stop{len(os.listdir(tmp))}')), edit, extra))
+        check(got is not None and why in got, f'{tag}: 사유 {got}(기대 "{why}")')
     try:
         CM.build(SRC, SRC)
         check(False, '출력이 입력과 같아도 멈추지 않았다')
     except PortError:
         pass
+    print('4. 돌아가는 곳 바꾸기(만든 입력)')
+    mod_o = 'mno_pf_sort_party' if 'mno_pf_sort_party' in old_ids else mods_here[0]
+    name_o = 'mno_action_rename_party'
+    d = camp_opts(copy(os.path.join(tmp, 'jump')),
+                  lambda o: [(*x[:3], list(x[3]) + [[JUMP, [MENU_TAG | cidx]]], x[4]) if x[0] in (mod_o, name_o) else x for x in o])
+    src_o = {o[0]: o for o in menus(d)[0][CM.CAMP][1]}
+    check(all(jumps(src_o[o][3])[-1:] == [cidx] for o in (mod_o, name_o)), '만든 입력에 행동 메뉴로 돌아가는 연산이 없다')
+    CM.build(d, d + '_out'); dst = menus(d + '_out')[0]
+    for oid, menu, idx, what in ((mod_o, CM.MODS_MENU, mi, '모드 쪽'), (name_o, CM.NAMES_MENU, ni, '이름 쪽')):
+        a, b = src_o[oid][3], {o[0]: o for o in dst[menu][1]}[oid][3]
+        check(jumps(b)[-1:] == [idx] and jumps(b[-1:]) == [idx] and [list(x) for x in b[:-1]] == [list(x) for x in a[:-1]],
+              f'돌아가는 곳 바꾸기 {what}({oid}): 마지막 이동 {jumps(b)[-1:]}(기대 {idx}) 또는 나머지 연산이 다름')
 finally:
     shutil.rmtree(tmp, ignore_errors=True)
 

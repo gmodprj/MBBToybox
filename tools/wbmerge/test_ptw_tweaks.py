@@ -421,7 +421,7 @@ def audit5(cat, keys, tmp, No, So, blocks):
             elif n == 'troop_get_xp':
                 put(a[0], T[val(a[1])]['xp'])
             elif n == 'add_xp_to_troop':
-                T[val(a[1])]['xp'] += val(a[0]); rec.append(('xp', val(a[1]), val(a[0])))
+                T[val(a[1])]['xp'] += min(val(a[0]), 30000); rec.append(('xp', val(a[1]), val(a[0])))      # 엔진은 한 번에 30,000까지만 더한다(MISC-C01)
             elif n == 'troop_get_slot':
                 put(a[0], T[val(a[1])]['slots'].get(val(a[2]), 0))
             elif n == 'troop_set_slot':
@@ -450,8 +450,19 @@ def audit5(cat, keys, tmp, No, So, blocks):
 
     def fresh(**kw):
         V = {x: 0 for x in No['var']}
-        V.update(ptw_player_xp_pct=100, ptw_hero_xp_pct=100, ptw_troop_xp_pct=100, ptw_prof_pct=100); V.update(kw)
+        V.update(ptw_player_xp_pct=100, ptw_hero_xp_pct=100, ptw_troop_xp_pct=100, ptw_prof_pct=100)
+        if 'ptw_battle_flag' in No['var']:
+            V.update(ptw_battle_xp_pct=100, ptw_train_xp_pct=100)      # 게임의 기본값(ptw_validate가 0을 100으로 바꾼다)
+        V.update(kw)
         return V
+
+    def lair(v8):
+        """도적 소굴 칸 8이 v8일 때의 party_slot_eq 대역(mini의 world). 그 밖의 연산은 모른다."""
+        def world(n, a, val, put):
+            if n == 'party_slot_eq' and val(a[1]) == 8:
+                return v8 == val(a[2])
+            return strict(n, a, val, put)
+        return world
 
     # PTW-C05(숙련도): 한 시간에 1씩 10번 오르면 150%는 더 준 양의 합이 5, 50%는 -5, 100%는 없음
     for pct, want in ((150, 5), (50, -5), (100, 0)):
@@ -464,9 +475,16 @@ def audit5(cat, keys, tmp, No, So, blocks):
 
     # PTW-C07(ptw_tick): 40000%에서 경험치 100000이 올라도 더 주는 양이 양수이고 2,000,000,000을 넘지 않는다
     V = fresh(ptw_player_xp_pct=40000); T = {0: troop(True)}; tick(V, [0], T); T[0]['xp'] += 100000; rec = tick(V, [0], T)
-    check(len(rec) == 1 and rec[0][0] == 'xp' and 0 < rec[0][2] <= LIM, f'PTW-C07: 플레이어 경험치 40000%에 100000: {rec}')
+    check({r_[0] for r_ in rec} == {'xp'} and 0 < sum(r_[2] for r_ in rec) <= LIM and all(0 < r_[2] <= 30000 for r_ in rec),
+          f'PTW-C07: 플레이어 경험치 40000%에 100000: {len(rec)}번, 합 {sum(r_[2] for r_ in rec)}, {rec[:2]}')
     V = fresh(ptw_hero_xp_pct=200, ptw_troop_xp_pct=50); T = {5: troop(True), 7: troop(False)}; tick(V, [5, 7], T); T[5]['xp'] += 100; T[7]['sxp'] += 100
     check(tick(V, [5, 7], T) == [('xp', 5, 100), ('sxp', 7, -50)], 'PTW-C07: 보통 값의 경험치 보정이 달라짐')
+    if 'ptw_battle_flag' in No['var']:      # 설정을 건드리지 않은 게임은 100·100으로 돈다: 출처 배율이 없던 때(0·0)와 같아야 한다
+        got = []
+        for pct, flag in ((0, 0), (100, 0), (100, 1)):
+            V = fresh(ptw_hero_xp_pct=200, ptw_troop_xp_pct=50, ptw_battle_xp_pct=pct, ptw_train_xp_pct=pct); T = {5: troop(True), 7: troop(False)}; tick(V, [5, 7], T)
+            T[5]['xp'] += 100; T[7]['sxp'] += 100; V['ptw_battle_flag'] = flag; got.append(tick(V, [5, 7], T))
+        check(got[0] == got[1] == got[2] == [('xp', 5, 100), ('sxp', 7, -50)], f'MISC-T02: 출처 배율 100·100은 0·0과 같다: {got}')
     # 2026-12-07 출처 배율: 전투 표식이 없으면 전투 외 %, 있으면 전투 %를 대상별 배율에 곱하고 표식을 지운다
     if 'ptw_battle_flag' in No['var']:
         V = fresh(ptw_hero_xp_pct=200, ptw_train_xp_pct=50, ptw_battle_xp_pct=300); T = {5: troop(True), 7: troop(False)}; tick(V, [5, 7], T)
@@ -476,6 +494,29 @@ def audit5(cat, keys, tmp, No, So, blocks):
         r_ = tick(V, [5, 7], T); check(r_ == [('xp', 5, 500), ('sxp', 7, 200)] and V['ptw_battle_flag'] == 0, f'출처 배율: 전투 300%: {r_}, 표식 {V["ptw_battle_flag"]}')
         V = fresh(ptw_train_xp_pct=1, ptw_battle_xp_pct=1, ptw_player_xp_pct=50); T = {0: troop(True)}; tick(V, [0], T); T[0]['xp'] += 1000
         r_ = tick(V, [0], T); check(r_ == [('xp', 0, -990)], f'출처 배율: 1% x 50%는 1%로: {r_}')
+        # MISC-C01: 30,000을 넘는 영웅 보정분은 나눠 넣는다(한 번에 넣으면 엔진이 넘는 만큼 버린다). 30,000까지와 음수는 한 번에
+        V = fresh(ptw_battle_xp_pct=300); T = {0: troop(True), 5: troop(True)}; tick(V, [0, 5], T); T[0]['xp'] += 20000; T[5]['xp'] += 20000; V['ptw_battle_flag'] = 1
+        r_ = tick(V, [0, 5], T); check(r_ == [('xp', 0, 30000), ('xp', 0, 10000), ('xp', 5, 30000), ('xp', 5, 10000)] and T[0]['xp'] == T[5]['xp'] == 1000 + 20000 + 40000,
+                                       f'MISC-C01: 전투 300%에 증가 20,000: {r_}, 경험치 {T[0]["xp"]}(기대 61000)')
+        for pct, up, want in ((300, 15000, 30000), (1, 50000, -49500)):
+            V = fresh(ptw_battle_xp_pct=pct); T = {0: troop(True)}; tick(V, [0], T); T[0]['xp'] += up; V['ptw_battle_flag'] = 1
+            r_ = tick(V, [0], T); check(r_ == [('xp', 0, want)], f'MISC-C01: 전투 {pct}%에 증가 {up}은 한 번에: {r_}')
+        # MISC-C03: 두 배율의 곱은 40000%까지
+        V = fresh(ptw_battle_xp_pct=40000, ptw_player_xp_pct=40000); T = {0: troop(True)}; tick(V, [0], T); T[0]['xp'] += 1000; V['ptw_battle_flag'] = 1
+        r_ = tick(V, [0], T); check(sum(x[2] for x in r_) == 399000 and len(r_) == 14 and T[0]['xp'] == 1000 + 1000 + 399000,
+                                    f'MISC-C03: 40000 x 40000에 증가 1,000: {len(r_)}번, 합 {sum(x[2] for x in r_)}(기대 399000)')
+        # MISC-T03: 전투가 끝남(훅이 세운 표식) → 다음 추적이 전투 배율
+        bx = {r['target']: blk for r, blk in of('battle_xp_pct')}; LAIR = 'menu:menu_bandit_lair'
+        SCR = ('script:count_mission_casualties_from_agents', 'script:party_give_xp_and_gold')
+        check(sorted(bx) == [LAIR, *SCR], f'MISC-T03: battle_xp_pct 표식 블록 셋: {sorted(bx)}')
+        for t, world, pct, want in [(t, strict, p_, w_) for t in SCR for p_, w_ in ((300, 1), (0, 0))] + [(LAIR, lair(v8), p_, w_) for v8, p_, w_ in ((0, 300, 0), (1, 300, 1), (2, 300, 1), (2, 0, 0))]:
+            if t in bx:
+                V = fresh(ptw_battle_xp_pct=pct); mini(bx[t], V, No['var'], world)
+                check(V['ptw_battle_flag'] == want, f'MISC-T03: {t} 배율 {pct}: 표식 {V["ptw_battle_flag"]}(기대 {want})')
+        for v8, want in ((2, [('xp', 5, 500), ('sxp', 7, 200)]), (0, [('sxp', 7, -50)])) if LAIR in bx else ():
+            V = fresh(ptw_hero_xp_pct=200, ptw_train_xp_pct=50, ptw_battle_xp_pct=300); T = {5: troop(True), 7: troop(False)}; tick(V, [5, 7], T)
+            T[5]['xp'] += 100; T[7]['sxp'] += 100; mini(bx[LAIR], V, No['var'], lair(v8))
+            r_ = tick(V, [5, 7], T); check(r_ == want and V['ptw_battle_flag'] == 0, f'MISC-T03: 소굴 칸 8이 {v8}인 뒤의 추적: {r_}(기대 {want}), 표식 {V["ptw_battle_flag"]}')
 
     # ---- PTW-C10: 레벨당 포인트의 음수 가감에서 빼지 못한 몫을 빚으로 적고 나중에 받은 포인트에서 뺀다
     for name, key in (('attr', 'attr_points_add'), ('skill', 'skill_points_add'), ('wp', 'weapon_points_add')):
@@ -673,6 +714,8 @@ def design(cat, keys, o1, No, Po):
     first = {c: next(o['y'] for o, s in zip(labels, [s for c2 in cats for s in sets if s['cat'] == c2]) if s['cat'] == c) for c in cats}      # 화면은 묶음 순서로 그린다
     check(all(o['y'] - pt.HEAD_DY - pt.ROW_H == first[Q[o['args'][0]]] for o in heads[:-1]), '소제목은 그 묶음 첫 항목의 바로 윗줄')
     check(all(o['x'] == pt.LABEL_X and o['size'] == (850, 850) for o in labels) and all(o['x'] == pt.BOX_X for o in boxes) and len(boxes) == len(labels) == len(sets), '항목 라벨·입력 상자 열')
+    left = min((pt.LABEL_X - ps.TEXT_REAL * ps.text_w(pt.label(s), 850), s['key']) for s in sets)      # 라벨은 오른쪽 끝이 LABEL_X에 맞는 글이라 이름이 길면 왼쪽으로 나간다
+    check(left[0] >= 20, f'항목 라벨 왼쪽 끝이 영역 안: 가장 긴 라벨 {left[1]}의 왼쪽 끝 {left[0]:.1f}(20 이상이어야 한다)')
     check(all(o['x'] >= 20 and o['x'] + 0.82 * ps.text_w(Q[o['args'][0]], 800) <= aw for o in infos) and all(o['x'] + 0.82 * ps.text_w(Q[o['args'][0]], 1000) <= aw for o in heads),
           f'안내 줄이 영역 너비 안 {[(o["x"], round(0.82 * ps.text_w(Q[o["args"][0]], 800))) for o in infos]}')
     # (사)(아) 문구
@@ -782,7 +825,10 @@ def main():
         hooked_simple = {int(r['target'][7:]) for r in log['results'] if r['target'].startswith('simple:')}
         check([x[0] for x in St0] == [x[0] for x in St1], '단순 트리거 간격·수가 바뀜')
         cur.update({f'simple:{k}': St1[k][1] for k in hooked_simple})
+        after_bx = {}      # 전투 표식 블록(MISC-T03): 대상 -> 블록 바로 뒤의 기준 연산
         for r in reversed(log['results']):
+            if r['key'] == 'battle_xp_pct' and r['type'] != 'guard':
+                after_bx[r['target']] = ph.sym(cur[r['target']][r['at'] + r['n']], No, K)
             ops = cur[r['target']]; blk = ops[r['at']:r['at'] + r['n']]; cur[r['target']] = ops[:r['at']] + ops[r['at'] + r['n']:]
             sb_ = [ph.sym(o, No, K) for o in blk]
             if r['type'] == 'guard':     # 감싸는 훅(수정 지시서 5 PTW-C06): 설정 변수를 지역 변수에 담아 0으로 / 되돌리기
@@ -792,6 +838,10 @@ def main():
             else:
                 check(sb_[0] == 'try_begin' and sb_[-1] == 'end_try' and any(f'ptw_{r["key"]}' in x for x in sb_), f'{r["script"]} 보정 블록 모양({r["key"]})')
             blocks.append((r, blk))
+        if 'battle_xp_pct' in keys:
+            check(after_bx == {'script:count_mission_casualties_from_agents': 'party_clear p_player_casualties',
+                               'script:party_give_xp_and_gold': 'call_script calculate_main_party_shares',
+                               'menu:menu_bandit_lair': 'party_stack_get_troop_id :l2 g_encountered_party 0'}, f'MISC-T03: 표식 블록의 기준 연산: {after_bx}')
         for n in hooked_scripts:
             a = [list(o) for o in Ss[n][2]]
             if n in pt.HOOK_SCRIPTS:

@@ -762,8 +762,8 @@ def port(src, dst, out, keys, catalog, base=DEF_BASE, layout=None):
                **(pf_settings.add(out, skeys, catalog) if skeys else dict(settings=None)))
     if pf_settings.VASSAL_FEATURE in keys:      # 최종 검수 DSN-25: 이 기능이 여는 봉신 칭호 설정 화면(PoP 원본)을 공통 틀로, 문구는 번역 줄 고침으로
         res['vassal_title'] = pf_settings.restyle_vassal_title(out)
-        res['ko_terms'] = fix_ko_terms(dst, out, pf_settings.VASSAL_KO)
-    res['ko_encounter'] = fix_ko_terms(dst, out, ENCOUNTER_KO)
+        res['ko_terms'] = fix_ko_terms(dst, out, pf_settings.VASSAL_KO, 'pf_settings.VASSAL_KO')
+    res['ko_encounter'] = fix_ko_terms(dst, out, ENCOUNTER_KO, 'port_features.ENCOUNTER_KO')
     return res
 
 
@@ -836,8 +836,8 @@ def port_translations(src, dst, out, added, ko=None):
     return res
 
 
-def fix_ko_terms(dst, out, table):
-    """이미 있는 번역 줄의 문구 고침(최종 검수 DSN-25). table = {csv: {키: (지금 문구, 바꿀 문구)}}.
+def fix_ko_terms(dst, out, table, name):
+    """이미 있는 번역 줄의 문구 고침(최종 검수 DSN-25). table = {csv: {키: (지금 문구, 바꿀 문구)}}, name = 표의 이름(멈출 때 봐야 할 곳).
     정해 둔 키의 줄만 바꿔 out/languages/en에 쓴다(입력 폴더와 설치된 번역 파일은 그대로. KO_FIX와 같은 원칙).
     줄이 없거나 지금 문구가 표와 다르면 중단한다(다시 쓴 화면이 이 문구에 기대므로). 입력에 languages 폴더가 없으면 건너뛴다."""
     if not os.path.isdir(os.path.join(dst, 'languages', 'en')):
@@ -856,12 +856,12 @@ def fix_ko_terms(dst, out, table):
                 continue
             cr = v.endswith(b'\r'); cur = v.rstrip(b'\r').decode('utf-8', 'replace'); old, new = rows[key]
             if cur not in (old, new):
-                raise pi.PortError(f'{f} {key}: 번역 줄이 예상과 다르다({cur!r}). pf_settings.VASSAL_KO 확인')
+                raise pi.PortError(f'{f} {key}: 번역 줄이 예상과 다르다({cur!r}). {name} 확인')
             lines[i] = k + b'|' + fix_glyphs(new, f'{f} {key}').encode('utf-8') + (b'\r' if cr else b''); seen.add(key)
             if cur == old:
                 res['fixed'].append(key)
         if seen != set(rows):
-            raise pi.PortError(f'{f}: 번역 줄이 없다 {sorted(set(rows) - seen)}')
+            raise pi.PortError(f'{name} {f}: 번역 줄이 없다 {sorted(set(rows) - seen)}')
         os.makedirs(os.path.join(out, 'languages', 'en'), exist_ok=True)
         with open(po, 'wb') as fh:
             fh.write(b'\n'.join(lines))
@@ -914,6 +914,9 @@ def main():
               '슬롯 재배정', len(log['slot_map']), '계산 슬롯', len(log['slot_dynamic']), '병종 비교 차단', len(log['npc_gated']))
         if not log.get('qstr_shift'):
             print('  주의: 출발 모듈의 빠른 문자열 이름표가 pandol 서명(QSTR_SIG)과 달라 번호 밀림 보정을 하지 않음')
+        for k in ('ko_terms', 'ko_encounter'):
+            if 'skipped' in log.get(k, {}):
+                print(f'  문구 고침 건너뜀({k}): {log[k]["skipped"]}')
     print('  로그', lp)
 
 
