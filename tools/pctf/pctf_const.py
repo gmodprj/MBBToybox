@@ -171,7 +171,8 @@ STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, �
 # 정하므로 늘리지 않고 뒤에 덧붙인다. 프리셋 값은 PSF_BASE, 공용 파일은 키 f<Pool>
 STAT_EXTRA = ((1, 6, '화기', 10, 0, PROF_MAX),)
 STAT_ALL = STAT_ROWS + STAT_EXTRA
-STAT_SHOWN = {'힘': '근력', '지능': '지력', '폴암': '장병기', '석궁': '쇠뇌', '투척': '투척 무기'}     # 화면에 보이는 이름(게임 번역). 명세의 키는 STAT_ROWS의 이름 그대로
+STAT_SHOWN = {'힘': '근력', '지능': '지력', '폴암': '장병기', '석궁': '쇠뇌', '투척': '투척 무기',
+              '강철 피부': '강인함', '강타': '타격술', '강투': '투척술', '강궁': '궁술', '운동': '육상', '승마': '승마술'}     # 화면에 보이는 이름(게임 번역). 명세의 키는 STAT_ROWS의 이름 그대로
 STAT_TABS = (('속성', (0, 1, 2, 3)), ('숙련', (4, 5, 6, 7, 8, 9, 19)), ('전투 스킬', tuple(range(10, 17))), ('기동 스킬', (17, 18)))
 K_S_TAB, K_S_APPLY, K_S_REVERT, K_S_BACK, K_S_LEAVE_SAVE, K_S_LEAVE_DISCARD, K_S_STAY = 14, 18, 19, 20, 21, 22, 23
 # S30~S32 모집
@@ -464,7 +465,7 @@ QSTR = {
     'v_head': '{!}유형 {s2}, 레벨 {reg1}',
     'v_attr': '{!}근력 {reg1}  민첩 {reg2}  지력 {reg3}  매력 {reg4}',
     'v_prof': '{!}한손 무기 {reg1}  양손 무기 {reg2}  장병기 {reg3}^활 {reg4}  쇠뇌 {reg5}  투척 무기 {reg6}  화기 {reg7}',
-    'v_skill': '{!}강철 피부 {reg1}  강타 {reg2}  강투 {reg3}^강궁 {reg4}  무기 숙련 {reg5}  방패 {reg6}^운동 {reg7}  승마 {reg8}  기마 궁술 {reg9}',
+    'v_skill': '{!}강인함 {reg1}  타격술 {reg2}  투척술 {reg3}^궁술 {reg4}  무기 숙련 {reg5}  방패 {reg6}^육상 {reg7}  승마술 {reg8}  기마 궁술 {reg9}',
     'v_item': '{!}{s3}: {s4}',
     **{f'slotname{j}': '{!}' + n for j, n in enumerate(SLOT_NAMES)},
     'h_title': '{!}병종 공방 도움말',

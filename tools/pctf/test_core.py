@@ -3493,6 +3493,36 @@ def layout_tests(report=False):
         wide = max(glyph_w(ln, 18, 8, 9) for ln in text.split('^')) * 0.92 + 68
         assert wide <= right == 482, ('미리보기 숙련 줄의 오른쪽 끝', wide, right)
 
+    # ---- 기술 이름(지시서 5 W2): 게임 번역(languages/ko/skills.csv)의 이름으로 보이고, 능력치 화면의 '-' 버튼과 미리보기의 왼쪽 카드를 넘지 않는다.
+    #      명세의 키(STAT_ROWS의 이름)는 예전 그대로다(군단 파일·tree_cfg.py·trees/가 쓴다)
+    def t_skill_names():
+        keys = ['강철 피부', '강타', '강투', '강궁', '무기 숙련', '방패', '운동', '승마', '기마 궁술']
+        shown = ['강인함', '타격술', '투척술', '궁술', '무기 숙련', '방패', '육상', '승마술', '기마 궁술']
+        assert [r[2] for r in C.STAT_ROWS if r[0] == 2] == keys, '명세의 키는 그대로'
+        vm, ctx = machine()
+        vm.run('pctf_s_open', 7)
+        load, event = C.build_stats(vm.o, ctx, STATS, WS)
+        shot(vm, load, PLANE)
+        seen = []
+        for tab in (2, 3):
+            fire(vm, event, vm.slot(C.S_OV + C.K_S_TAB + tab))
+            bx = shot(vm, load, PLANE)
+            names = [(vm.labels[ov][2], b) for ov, k, n, b in bx if k == 'text' and re.fullmatch(r'stat\d+', n or '')]
+            minus = min(b[0] for _, _, n, b in bx if n == 's_minus')
+            assert len(names) == len(C.STAT_TABS[tab][1]) and all(b[1] < minus for _, b in names), ('이름표와 - 버튼', names, minus)
+            seen += [t for t, _ in names]
+        assert seen == [f'{n} (0~{C.SKILL_MAX})' for n in shown], ('능력치 줄의 기술 이름', seen)
+        text = C.QSTR['v_skill'].replace('{!}', '')
+        assert re.findall(r'([가-힣][가-힣 ]*) \{reg(\d)\}', text) == [(n, str(j + 1)) for j, n in enumerate(shown)], ('미리보기의 기술 이름', text)
+        old = re.compile('강철 피부|강타|강투|강궁|운동|승마(?!술)')
+        left = {k: v for k, v in C.QSTR.items() if old.search(v)}
+        assert not left, ('옛 기술 이름이 남은 문구', left)
+        bx = shot(vm, C.build_preview(vm.o, ctx, PREVIEW, WS)[0], PLANE)
+        right = min(b[1] for _, k, _, b in bx if k == 'plate' and b[3] - b[2] > 300)
+        x0 = named(bx, 'v_skill')[1][0]
+        wide = max(glyph_w(ln, 18, 8, 9) for ln in re.sub(r'\{reg\d\}', str(C.SKILL_MAX), text).split('^')) * 0.9 + x0
+        assert wide <= right == 482, ('미리보기 기술 줄의 오른쪽 끝', wide, right)
+
     # ---- 2절: 용어와 버튼 이름(DSN-40, DSN-21d)
     def t_words():
         Q = {k: v.replace('{!}', '') for k, v in C.QSTR.items()}
@@ -3729,7 +3759,7 @@ def layout_tests(report=False):
               ('DSN-12 프리셋 버튼', t_preset_buttons), ('DSN-36 슬롯 문구', t_preset_slots), ('DSN-36 병종 목록 버튼', t_list_buttons),
               ('DSN-36 병종 편집 버튼', t_workshop_buttons), ('DSN-36 순번', t_workshop_count), ('DSN-36 도움말', t_help),
               ('구역: 표에 없던 화면', t_other_zone), ('PCTF2-U01 병종 편집 숫자 칸', t_workshop_numbers), ('O30 상태 줄 자리', t_status_line),
-              ('R2-WC24 숙련 이름의 폭', t_prof_names),
+              ('R2-WC24 숙련 이름의 폭', t_prof_names), ('W2 기술 이름과 폭', t_skill_names),
               ('DSN-42 확인·입력 상태의 하단 바 띠', t_confirm_band), ('DSN-42 그 밖의 화면은 띠 하나', t_always_band),
               ('DSN-42 확인 상태의 선·아이콘·버튼', t_confirm_frame), ('DSN-55 병종 편집 아이콘', t_troop_icon),
               ('DSN-56 병종 편집 버튼 이름', t_troop_label), ('DSN-57 장비 편집 적용·취소 순서', t_equip_order)]
