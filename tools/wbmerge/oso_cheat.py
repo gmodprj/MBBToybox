@@ -26,7 +26,8 @@ LIMIT = 100000                  # 한도 해제 때 주둔 한도
 GIFT = 1000000                  # 자금·예산 버튼 한 번
 SLOT0 = 40                      # trp_oso_store_1 화면 슬롯 40~: 체크박스 40~46, 자금 47, 완료 48, (OMCS) 예산 49
 BUDGET_SLOT = SLOT0 + 9
-SET_SLOT = 33                   # 설정 화면의 '치트' 버튼
+SET_SLOT = 33                   # 설정 화면의 '치트' 버튼(치트 사용을 켰을 때만)
+USE_SLOT = 36                   # 설정 화면의 '치트 사용' 칸
 BTN_Y, BTN_W = 228, 256         # 아래 버튼 줄(알림 구역 y 85~190 밖): 자금·관계와 퀘스트(OSO_21)·예산, 각 왼쪽 아이콘(h 30 = 너비 21, 간격 7)
 BTN_X, GQ_W = (210, 514, 818), 290      # 버튼 가운데 x, 가운데 버튼 폭(DSN-12: 문구가 길어 넓힌다. 옆 버튼은 아이콘 자리를 내려고 바깥으로 8씩)
 ROWS = [('oso', 'oso_ch_build', '즉시 건설', '시설 공사를 시작하면 바로 완공'),
@@ -46,6 +47,11 @@ PRESET_ROW = ('oso', 'oso_ch_preset', '프리셋 제한 없음', '모든 병종�
 PRESET_SLOT = 51
 CKS_SLOT = 52                   # OSO_24 '개인 기사단'(oso_ckstat.CH_BTN)
 VARS_FILE = VARS_CH + ['oso_ch_preset']        # 설정 파일에 넣는 치트
+# 치트 사용(2차 최종 검수 OSO2-U03, 사용자 결정 U8): 세이브별 변수 oso_cheat(0 = 꺼짐). 켜야 설정 화면에 '치트' 버튼이 나온다(중립 국가와 같은 방식).
+# 기사단 요새 설정 화면과 군사 지휘 설정 화면(omcs_ui)이 같은 값을 본다. 끄면 켜 둔 치트도 모두 끈다
+USE_ACTS = ['assign oso_cheat :l1', 'val_clamp oso_cheat 0 2', 'try_begin', 'eq oso_cheat 0', *[f'assign {v} 0' for v in VARS_FILE], 'end_try']
+# 불러오기·게임 시작 끝: 치트를 켠 채 저장한 옛 세이브는 칸이 켜진 채로 연다(쓰던 치트가 버튼 없이 숨어서 돌지 않게)
+OLD_SAVE = ['try_begin', 'eq oso_cheat 0', *[f'or:eq {v} 1' for v in VARS_FILE[:-1]], f'eq {VARS_FILE[-1]} 1', 'assign oso_cheat 1', 'end_try']
 TEXTS_CH23 = [('ch_r_preset', '%s: %s' % PRESET_ROW[2:])]
 OMCS_TEXTS = [('ch_budget', '군사 예산 +100만'), ('ch_budgeted', '군사 예산 {reg1} 디나르를 더했습니다.')]
 TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_CH + TEXTS_CH23})
@@ -131,6 +137,7 @@ def presentation(mesh, text, place, keep):
     import oso_gmq as GQ
     back = f'start_presentation {SETTINGS}'
     ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
+          'try_begin', '!eq oso_cheat 1', 'presentation_set_duration 0', 'end_try',      # 치트 사용이 꺼져 있으면 닫는다(17단계가 이 블록 끝에 덧붙이므로 본문을 감싸지 않는다)
           *reset(list(range(SLOT0, SLOT0 + 10)) + [GQ.OPEN_SLOT, PRESET_SLOT, CKS_SLOT]),
           *frame(mesh, place, TITLE_ICON['ch_title'], foot=True),
           *text('ch_title', 500, 690, TF_CENTER | TF_OUTLINE)]
@@ -165,10 +172,15 @@ def presentation(mesh, text, place, keep):
 
 
 def settings_button(mesh, place, gbutton, text=None):
-    """설정 화면(prsnt_oso_settings)의 '치트' 버튼: 불러오기 끝, 이벤트 분기."""
+    """설정 화면(prsnt_oso_settings)의 '치트 사용' 칸과 '치트' 버튼(켰을 때만): 불러오기 끝, 이벤트 분기."""
     desc = [*text('ch_open_desc', 632, 215), *size(860), *color(MUTED)] if text is not None else []
-    ld = [*icon(mesh, place, 'cheat', 357, 209, 36), *gbutton('ch_open', 500, 206, SET_SLOT, 220, 42), *desc]
-    ev = [f'troop_get_slot :l5 {STORE} {UI_SLOT + SET_SLOT}', 'try_begin', 'eq :l0 :l5', f'start_presentation {PRSNT}', 'end_try']
+    use = [f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(104, 219), f'troop_set_slot {STORE} {UI_SLOT + USE_SLOT} reg20',
+           'overlay_set_val reg20 oso_cheat', *(text('set_cheat', 140, 215) if text is not None else [])]
+    # 이 화면은 칸을 비우지 않는다: 버튼을 그리지 않을 때 칸을 -1로 두지 않으면 지난번 번호를 받은 다른 버튼(설정 파일)이 치트 화면을 연다
+    ld = [*use, 'try_begin', 'eq oso_cheat 1', *icon(mesh, place, 'cheat', 357, 209, 36), *gbutton('ch_open', 500, 206, SET_SLOT, 220, 42), *desc,
+          ELSE, f'troop_set_slot {STORE} {UI_SLOT + SET_SLOT} -1', 'end_try']
+    ev = [f'troop_get_slot :l5 {STORE} {UI_SLOT + USE_SLOT}', 'try_begin', 'eq :l0 :l5', *USE_ACTS, f'start_presentation {SETTINGS}', 'end_try',
+          f'troop_get_slot :l5 {STORE} {UI_SLOT + SET_SLOT}', 'try_begin', 'eq oso_cheat 1', 'eq :l0 :l5', f'start_presentation {PRSNT}', 'end_try']
     return ld, ev
 
 

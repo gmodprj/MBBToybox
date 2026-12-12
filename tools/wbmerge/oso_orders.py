@@ -238,6 +238,13 @@ def categories(out, N, kinds):
             cats.append((name, *tmm(get(name, 1), name)))
     if len(cats) < 10:
         raise PortError(f'장비 갈래가 {len(cats)}개뿐이다')
+    # 원본 가격대 사이의 값 1짜리 틈을 닫는다(OSO2-C05: 값 624 투구 넷이 어느 갈래에도 들지 않았다). 아래 갈래의 최고가만 위 갈래의 최저가로 올린다.
+    # 목록의 차례(갈래 번호)는 그대로 둔다
+    for t in {c[1] for c in cats}:
+        row = sorted((k for k in range(len(cats)) if cats[k][1] == t), key=lambda k: cats[k][3])
+        for a, b in zip(row, row[1:]):
+            if cats[a][2] < cats[b][3]:
+                cats[a] = (*cats[a][:2], cats[b][3], cats[a][3])
     return split_cats(cats, shop_items(out))
 
 

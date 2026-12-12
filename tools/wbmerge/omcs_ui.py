@@ -94,7 +94,7 @@ def presentations(P, mesh, sk):
 
     def keep(s):
         return [f'troop_set_slot {O.STORE} {s} reg20']
-    reset, _, _, gbutton, panel, on, ptext = O.ui_kit(mesh, text, place, keep)
+    reset, _, tbutton, gbutton, panel, on, ptext = O.ui_kit(mesh, text, place, keep)
     ok_s, cancel_s = O.CONFIRM_SLOTS
     red = O.color(O.RED)
     danger = O.color(0xA01818)
@@ -142,7 +142,7 @@ def presentations(P, mesh, sk):
     me = f'start_presentation {SETTINGS}'
     back = f'start_presentation {O.SETTINGS}'
     small = O.size(850)
-    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([s + k for k in range(5)] + [ok_s, cancel_s]),
+    ld = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000', *reset([s + k for k in range(6)] + [ok_s, cancel_s]),
           *O.frame(mesh, place, 'settings', foot=True),
           *text('omcs_set_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
           'try_begin', f'eq oso_confirm {CF_CLEAN}', 'call_script omcs_summary', f'troop_get_slot reg2 {C.S3} {C.SUM + 1}', sm(0), *panel(ptext('omcs_cf_clean')),
@@ -151,12 +151,17 @@ def presentations(P, mesh, sk):
           *O.icon(mesh, place, 'settings', 357, 344, 36), *O.icon(mesh, place, 'clear', 357, 244, 36, O.RED),      # DSN-33: 위험 버튼(군사 지휘 정리)의 아이콘은 붉은색
           f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(160, 574), *keep(s),
           'store_sub :l0 1 omcs_off', 'val_clamp :l0 0 2', 'overlay_set_val reg20 :l0',
-          *text('omcs_set_on', 200, 568), *text('omcs_set_note', 160, 514), *small, *O.color(O.MUTED), *text('omcs_clean_note', 160, 474), *small, *O.color(O.MUTED),
+          *text('omcs_set_on', 200, 568),
+          # 치트 사용(OSO2-U03): 기사단 요새 설정 화면과 같은 값. 켜면 같은 치트 화면을 여는 버튼
+          f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(524, 574), *keep(s + 4), 'overlay_set_val reg20 oso_cheat', *text('set_cheat', 560, 568),
+          'try_begin', 'eq oso_cheat 1', *tbutton('ch_open', 700, 568, s + 5, 96), 'end_try',
+          *text('omcs_set_note', 160, 514), *small, *O.color(O.MUTED), *text('omcs_clean_note', 160, 474), *small, *O.color(O.MUTED),
           *gbutton('omcs_set_cfg', 500, 340, s + 1, 220, 44), *gbutton('omcs_set_clean', 500, 240, s + 2, 220, 44), *danger, *gbutton('set_done', 500, 24, s + 3, 180, 42), 'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, back, 'end_try', 'end_try']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'try_begin', 'eq oso_confirm 0',
           *on(s, ['store_sub omcs_off 1 :l1', 'val_clamp omcs_off 0 2']), *on(s + 1, [f'troop_set_slot {O.STORE} {O.CFG_PAGE_SLOT} 0', f'start_presentation {CONFIG}']),
           *on(s + 2, [f'assign oso_confirm {CF_CLEAN}', me]), *on(s + 3, [back]),
+          *on(s + 4, [*O.CH.USE_ACTS, me]), *on(s + 5, [f'start_presentation {O.CH.PRSNT}']),
           ELSE, *on(ok_s, ['assign oso_confirm 0', 'call_script omcs_cleanup', 'assign reg1 reg0', 'try_begin', 'eq reg1 0', 'display_message qstr_omcs_clean_done 4474111',
                            ELSE, 'display_message qstr_omcs_clean_left 16732240', 'end_try', me]), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     out[SETTINGS] = (ld, rn, ev)

@@ -76,7 +76,8 @@ def build(src, out, cfg, layout=None):
             + CH.VARS_CH      # OSO_20 치트(세이브별, 0 = 꺼짐). OSO_23 oso_ch_preset은 이 목록 끝
             + [f'oso_c_{k}' for k in late23] + ['oso_ch_preset']      # OSO_23 (oso_ch_preset = 치트 프리셋 제한 없음)
             + [f'oso_c_{k}' for k in late25]      # OSO_24 개인 기사단 강화 설정
-            + [f'oso_c_{k}' for k in late26])      # A151 가져오기 횟수
+            + [f'oso_c_{k}' for k in late26]      # A151 가져오기 횟수
+            + ['oso_cheat'])      # 2차 최종 검수 OSO2-U03: 치트 사용 칸(세이브별, 0 = 꺼짐. 설정 파일에 넣지 않는다)
     if NEW_SCRIPTS[-len(CKS.SCRIPTS):] != CKS.SCRIPTS or NEW_PRSNT[-1] != CKS.PRSNT:
         raise PortError('oso_const의 새 스크립트·화면 목록 끝이 oso_ckstat와 다르다')
     sk = [x.split()[0] for x in read_lines(os.path.join(src, 'skills.txt')) if x.startswith('skl_')]
@@ -90,7 +91,7 @@ def build(src, out, cfg, layout=None):
     N = load_names(out)
     cats = OD.categories(out, N, dict(KINDS))          # OSO_19 장비 갈래(문구는 빠른 문자열을 쓰기 전에)
     texts += OD.cat_texts(OD.cat_labels(src, cats))
-    texts += CH.TEXTS_CH + SE.TEXTS_SETS + GQ.TEXTS_GQ + PK.TEXTS_PK + PS.TEXTS_PS + CH.TEXTS_CH23 + SE.TEXTS_SETS23 + CKS.TEXTS_CK       # OSO_24 개인 기사단 강화, OSO_20 치트, 설정 파일, OSO_21 관계·퀘스트, OSO_22 거점 고르기, OSO_23 프리셋
+    texts += CH.TEXTS_CH + SE.TEXTS_SETS + GQ.TEXTS_GQ + PK.TEXTS_PK + PS.TEXTS_PS + CH.TEXTS_CH23 + SE.TEXTS_SETS23 + CKS.TEXTS_CK + TEXTS_F2       # OSO_24 개인 기사단 강화, OSO_20 치트, 설정 파일, OSO_21 관계·퀘스트, OSO_22 거점 고르기, OSO_23 프리셋
     if any(x in N['script'] for x in NEW_SCRIPTS) or any(x in N['trp'] for x in STORES) or any(v.startswith('oso_') for v in N['var']):
         raise PortError('이미 OSO가 적용된 입력이다')
     need = [('menu', MENU), ('script', 'game_start'), ('script', 'wse_savegame_loaded'), ('script', 'get_knighthood_order_info'),
@@ -196,7 +197,7 @@ def build(src, out, cfg, layout=None):
         t = sb[h[0] + 1].split(); ops, end = parse_block(t, 0)
         if end != len(t):
             raise PortError(f'{name}: 연산 줄 구조가 예상과 다르다')
-        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init', 'call_script oso_op_restore', 'call_script oso_ck_bonus', f'troop_set_slot {STORE} {RET_SLOT} 0',
+        sb[h[0] + 1] = ' ' + ' '.join(block_tokens(ops + asm(['call_script oso_cfg_load', 'call_script oso_init', 'call_script oso_op_restore', 'call_script oso_ck_bonus', *CH.OLD_SAVE, f'troop_set_slot {STORE} {RET_SLOT} 0',
                                                                 *OD.DEFAULT_NAME_OPS], name))) + ' '     # 개인 기사단 기본 세력 이름(2026-12-05)
     bodies = script_bodies(cfg, lim)
     bodies.update(p3_scripts(cfg))
@@ -579,12 +580,20 @@ def upgrade_menu_hook(mb, N, kinds, asm):
     mb[i[0]] = ' '.join(t[:4] + block_tokens(ops) + [t[-1]])
 
 
+def screen_ops(ops):
+    """화면을 바꾸거나 다른 메뉴로 뛰는 연산의 이름(jump_to_menu, start_presentation, change_screen_*)."""
+    from pf_hooks import opname
+    return [n for n in (opname(c) for c, _ in ops) if n in ('jump_to_menu', 'start_presentation') or n.startswith('change_screen_')]
+
+
 def camp_menu_hook(mb, asm):
     """야영 메뉴(menu_camp) 머리 끝: 요새 밖에서 연 치트 장비 고르기에서 돌아오면(RET_SLOT = RET_CKSTAT_CAMP) 능력치 수정 화면을 다시 연다(2026-12-10)."""
     i = [j for j, x in enumerate(mb) if x.split()[:1] == [CKS.CAMP_MENU]]
     if len(i) != 1:
         raise PortError(f'{CKS.CAMP_MENU} 위치 {len(i)}개')
     t = mb[i[0]].split(); head, j = parse_block(t, 4)
+    if screen_ops(head):      # 앞에서 화면이 바뀌면 복귀 훅과 부딪친다(OSO2-X02). 끝 모듈에서는 test_oso_late.py가 같은 것을 본다
+        raise PortError(f'{CKS.CAMP_MENU} 머리에 화면을 바꾸는 연산이 있다: {screen_ops(head)}')
     head = head + asm([f'troop_get_slot :l8 {STORE} {RET_SLOT}', 'try_begin', f'eq :l8 {CKS.RET_CKSTAT_CAMP}', f'troop_set_slot {STORE} {RET_SLOT} 0',
                        f'start_presentation {CKS.PRSNT}', 'end_try'], 'camp head')
     mb[i[0]] = ' '.join(t[:4] + block_tokens(head) + t[j:])

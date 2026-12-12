@@ -3476,7 +3476,7 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop', 'oso_ck_back', 'menu_camp'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS) + len(O.CH.TEXTS_CH23) + len(O.SE.TEXTS_SETS23) + len(O.CKS.TEXTS_CK)      # OSO_18~OSO_24 문구는 그 뒤
+    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS) + len(O.CH.TEXTS_CH23) + len(O.SE.TEXTS_SETS23) + len(O.CKS.TEXTS_CK) + len(O.TEXTS_F2)      # OSO_18~OSO_24, 2차 최종 검수 문구는 그 뒤
     check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-31 - tl:-23 - tl] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
     n_ = len(O.OD.SCRIPTS) + 1 + len(O.SE.SCRIPTS) + len(O.GQ.SCRIPTS) + len(O.PK.SCRIPTS) + len(O.PS.SCRIPTS) + len(O.CKS.SCRIPTS)      # OSO_20 oso_ch_gift, 설정 파일, OSO_21·OSO_22·OSO_23이 맨 끝
     check(O.NEW_SCRIPTS[-11 - n_:-7 - n_] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'] and O.NEW_SCRIPTS[-7 - n_:-n_] == ['oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import']
@@ -3757,6 +3757,8 @@ def vm_p9_tests(out, cfg):
     for w in ('31일: trp_phoenix_knight 모집, 400 디나르', '32일: trp_phoenix_knight 군대 해산, 3명', '33일: trp_phoenix_knight 명령 변경', '34일: 지휘관과 군대 유지비 400 디나르 정산',
               '35일: trp_phoenix_knight 계급 변경, 400 디나르', '36일: trp_phoenix_knight 영주 신분 변경', '37일: trp_phoenix_knight 충성도 3', '38일: trp_phoenix_knight 퇴역', '39일: 군사 예산 배정 400 디나르', '40일: 군사 예산 회수 400 디나르'):
         check(w in tx, f'OMCS 기록 {w}')
+    vm.day = 52; vm.run('oso_log', O.LOG_KINDS['ck_stat'], pk, 3, 400); vm.tslots[(T[O.STORE], O.REP_PAGE)] = 0; tx = load()      # OSO2-T07
+    check('52일: trp_phoenix_knight 능력치 수정 3곳, 400 디나르' in tx, f'능력치 수정 기록 {tx[:6]}')
     check(sorted(O.LOG_KINDS.values()) == list(range(1, 53)), '기록 종류 번호')      # 52 = OSO_24 능력치 수정
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
@@ -3802,6 +3804,13 @@ def error_tests(src, cfg):
         from wbfmt import write_lines
         write_lines(os.path.join(alt, 'menus.txt'), ML)
         refuses('요새 메뉴 선택지 수 변화', lambda: O.build(alt, os.path.join(tmp, 'o6'), cfg))
+        # 야영 메뉴 머리에 화면을 바꾸는 연산이 있는 입력(OSO2-X02)
+        shutil.copyfile(os.path.join(src, 'menus.txt'), os.path.join(alt, 'menus.txt')); ML = read_lines(os.path.join(alt, 'menus.txt'))
+        k = next(i for i, x in enumerate(ML) if x.startswith('menu_camp ')); t = ML[k].split(); head, j = parse_block(t, 4)
+        from port_items import block_tokens
+        for kind, arg in (('jump_to_menu', [0]), ('start_presentation', [0]), ('change_screen_return', [])):
+            ML2 = list(ML); ML2[k] = ' '.join(t[:4] + block_tokens([(OPC[kind], arg)] + head) + t[j:]); write_lines(os.path.join(alt, 'menus.txt'), ML2)
+            refuses(f'야영 메뉴 머리에 화면 전환({kind})', lambda: O.build(alt, os.path.join(tmp, 'o7_' + kind), cfg))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

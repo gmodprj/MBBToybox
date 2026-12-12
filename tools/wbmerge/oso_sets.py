@@ -64,8 +64,8 @@ def scripts(P):
           'dict_get_int :l2 :l1 qstr_oso_sf_magic 0', 'try_begin', f'eq :l2 {MAGIC}']
     for k, _d, lo, hi, *_ in P:
         rd += [f'dict_get_int oso_c_{k} :l1 qstr_oso_ck_{k} oso_c_{k}', f'val_clamp oso_c_{k} {lo} {hi + 1}']
-    for v in CH.VARS_FILE:
-        rd += [f'dict_get_int {v} :l1 qstr_oso_sk_{v} {v}', f'val_clamp {v} 0 2']
+    # 치트는 치트 사용을 켠 세이브에서만 읽는다(OSO2-U03)
+    rd += ['try_begin', 'eq oso_cheat 1', *[x for v in CH.VARS_FILE for x in (f'dict_get_int {v} :l1 qstr_oso_sk_{v} {v}', f'val_clamp {v} 0 2')], 'end_try']
     rd += ['call_script oso_set_ext_r :l1', 'call_script oso_cfg_save', 'assign :l9 1', 'end_try', 'dict_free :l1', 'assign reg0 :l9']
     B['oso_set_read'] = rd
     B['oso_set_ext_w'] = ['store_script_param_1 :l0']      # 17단계(OMCS)가 omcs_c_* 쓰기로 바꾼다

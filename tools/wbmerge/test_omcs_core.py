@@ -272,6 +272,12 @@ def ui_tests(out):
         w.new(2); vm.s('omcs_off', off); t = load(U.SETTINGS); s = U.SET_UI; check(vm.overlays[ov(s)][2] == 1 - off, '체크박스'); check({'군사 지휘 정리', '수치 설정', '완료'} <= set(t), '설정 버튼')
         vm.ops(S[U.SETTINGS][2], ov(s), off); check(vm.g('omcs_off') == 1 - off, '체크박스 이벤트')
     w.new(2); load(U.SETTINGS); vm.ops(S[U.SETTINGS][2], ov(s + 3)); check(vm.opened == [O.SETTINGS], '완료')
+    # 치트 사용 칸(OSO2-U03): 기사단 요새 설정 화면과 같은 값을 본다
+    w.new(2); t = load(U.SETTINGS); check('치트 사용' in t and '치트' not in t and not TO.overlaps(vm) and vm.overlays[ov(s + 4)][2] == 0, f'치트 사용 칸만 {TO.overlaps(vm)}')
+    vm.ops(S[U.SETTINGS][2], ov(s + 4), 1); check(vm.g('oso_cheat') == 1 and vm.opened == [U.SETTINGS], '칸을 켜면 다시 엶')
+    t = load(U.SETTINGS); check(t.count('치트') == 1 and not TO.overlaps(vm) and vm.overlays[ov(s + 4)][2] == 1, f'치트 버튼 {TO.overlaps(vm)}')
+    vm.opened = []; vm.ops(S[U.SETTINGS][2], ov(s + 5)); check(vm.opened == ['prsnt_oso_cheat'], f'군사 지휘 설정 → 치트 {vm.opened}')
+    [vm.s(v, 1) for v in O.CH.VARS_FILE]; vm.ops(S[U.SETTINGS][2], ov(s + 4), 0); check(vm.g('oso_cheat') == 0 and not any(vm.g(v) for v in O.CH.VARS_FILE), '끄면 치트가 모두 꺼짐')
     load(U.SETTINGS); vm.ops(S[U.SETTINGS][2], ov(s + 1)); check(vm.opened == [U.CONFIG], '수치 설정')
     load(U.SETTINGS); vm.ops(S[U.SETTINGS][2], ov(s + 2)); check(vm.g('oso_confirm') == U.CF_CLEAN, '정리 확인 요청'); t = load(U.SETTINGS); check(any('지휘관 2명과 군대 2개' in x for x in t) and '완료' not in t, f'확인 패널 {t}')
     vm.ops(S[U.SETTINGS][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and w.c(0, 0) == C.CS_ARMY, '취소')

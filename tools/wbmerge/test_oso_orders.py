@@ -326,6 +326,9 @@ def wardrobe_tests(out):
         whole = pick(t, hi0, lo0); parts = [x for c in g for x in pick(t, c[2], c[3])]
         check(sorted(parts) == sorted(whole) and [c[4] for c in g] == list(range(1, len(g) + 1)) and all(c[5] == len(g) for c in g)
               and all(g[k][3] == g[k + 1][2] for k in range(len(g) - 1)), f'{name}: 조각이 원본 갈래를 빠짐·겹침 없이 나누지 않음')
+    # 거르기를 통과한 장비는 모두 한 조각에 든다(OSO2-C05·T05: 원본 가격대 사이의 값 1짜리 틈에 값 624 투구 넷이 빠졌다)
+    types = {c[1] for c in cats}; miss = [(n, t, v, k) for i, n, t, v in items if t in types and OD.shop_ok((i, n, t, v)) for k in [sum(1 for c in cats if c[1] == t and c[3] <= v < c[2])] if k != 1]
+    check(not miss, f'어느 조각에도 없거나 겹치는 장비 {miss[:6]}')
     for t, want in ((17, 9), (16, 6), (18, 2)):      # 머스킷·권총·탄환(고유 포함 전부)
         got = sum(len(pick(t, c[2], c[3])) for c in cats if c[1] == t)
         check(got == want, f'갈래 {t} 후보 {got}개(기대 {want})')

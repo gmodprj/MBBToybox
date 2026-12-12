@@ -82,7 +82,7 @@ def screen_tests(out):
     def load(ops):
         vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.next_ov = 0; vm.ops(ops[0])
         return [o[1] for o in vm.overlays.values() if o[1]]
-    world(vm); vm.s('oso_ch_free', 1); tx = load(S)
+    world(vm); vm.s('oso_cheat', 1); vm.s('oso_ch_free', 1); vm.closed = False; tx = load(S); check(not vm.closed, '치트 사용을 켰으면 열려 있음')
     for w in ('치트', '기사단 요새', '군사 지휘', '기사단 자금 +100만', '완료'):
         check(w in tx, f'문구 없음: {w}')
     check(sum(1 for o in vm.overlays.values() if o[0] == 'create_check_box_overlay') == len(CH.ROWS) + 1, '체크박스 수')
@@ -97,8 +97,28 @@ def screen_tests(out):
     vm.ops(S[2], ov(CH.PRESET_SLOT), 1); check(vm.g('oso_ch_preset') == 1, '프리셋 제한 없음 켬'); vm.ops(S[2], ov(CH.PRESET_SLOT), 0); check(vm.g('oso_ch_preset') == 0, '프리셋 제한 없음 끔')
     f0 = vm.g('oso_funds'); vm.ops(S[2], ov(CH.SLOT0 + 7)); check(vm.g('oso_funds') == min(O.FUNDS_CAP, f0 + CH.GIFT), '자금 버튼')
     vm.opened = []; vm.ops(S[2], ov(CH.SLOT0 + 8)); check(vm.opened == [O.SETTINGS], f'완료 → 설정 {vm.opened}')
-    ST = PR[O.SETTINGS]; world(vm); tx = load(ST); check('치트' in tx and not TO.overlaps(vm), f'설정 화면 치트 버튼 {TO.overlaps(vm)}')
+    ST = PR[O.SETTINGS]; world(vm); vm.s('oso_cheat', 1); tx = load(ST); check(tx.count('치트') == 1 and not TO.overlaps(vm), f'설정 화면 치트 버튼 {TO.overlaps(vm)}')
     vm.opened = []; vm.ops(ST[2], ov(CH.SET_SLOT)); check(vm.opened == [CH.PRSNT], f'설정 → 치트 {vm.opened}')
+    use_tests(out, vm, PR, load, ov)
+
+
+def use_tests(out, vm, PR, load, ov):
+    """치트 사용 칸(OSO2-U03, 사용자 결정 U8): 칸을 켜야 설정 화면에 치트 버튼이 나오고, 끄면 켜 둔 치트가 모두 꺼진다."""
+    print('[4b] 치트 사용 칸')
+    ST, S = PR[O.SETTINGS], PR[CH.PRSNT]; btn = lambda: sum(1 for o in vm.overlays.values() if o[0] == 'create_game_button_overlay' and o[1] == '치트')  # noqa: E731
+    world(vm); tx = load(ST); check(btn() == 0 and '치트 사용' in tx and not TO.overlaps(vm) and vm.overlays[ov(CH.USE_SLOT)][2] == 0, f'새 세계: 칸만 {btn()} {TO.overlaps(vm)}')
+    vm.opened = []; vm.ops(ST[2], ov(CH.USE_SLOT), 1); check(vm.g('oso_cheat') == 1 and vm.opened == [O.SETTINGS], '칸을 켜면 화면을 다시 엶')
+    load(ST); old = ov(CH.SET_SLOT); check(btn() == 1 and not TO.overlaps(vm) and vm.overlays[ov(CH.USE_SLOT)][2] == 1, f'켜면 버튼 하나 {btn()} {TO.overlaps(vm)}')
+    [vm.s(v, 1) for v in CH.VARS_FILE]; vm.ops(ST[2], ov(CH.USE_SLOT), 0)
+    check(vm.g('oso_cheat') == 0 and len(CH.VARS_FILE) == 8 and not any(vm.g(v) for v in CH.VARS_FILE), f'끄면 치트 8개가 모두 꺼짐 {[v for v in CH.VARS_FILE if vm.g(v)]}')
+    load(ST); check(btn() == 0 and ov(CH.SET_SLOT) == -1, f'끄면 버튼이 없고 칸도 비움 {ov(CH.SET_SLOT)} (앞 번호 {old})')
+    vm.opened = []; vm.ops(ST[2], ov(O.SE.SET_SLOT)); check(vm.opened == [O.SE.PRSNT], f'껐다 켠 뒤 설정 파일 버튼 {vm.opened}')
+    hook = [ops for f, w, ops in pa.walk(out) if (f, w) == ('scripts', 'wse_savegame_loaded')][0]
+    k = next(j for j, (c, a) in enumerate(hook) if c & 0xFFFFFFF == 1 and vm.N['script'][a[0] & 0xFFFFFF] == 'oso_cfg_load')
+    for v in CH.VARS_FILE + [None]:
+        world(vm); [vm.s(v, 1)] if v else None; vm.ops(hook[k:]); check(vm.g('oso_cheat') == (1 if v else 0) and (not v or vm.g(v) == 1), f'옛 세이브: {v or "치트 없음"} → 치트 사용 {vm.g("oso_cheat")}')
+    for on_ in (0, 1):
+        world(vm); vm.s('oso_cheat', on_); vm.closed = False; load(S); check(vm.closed == (not on_), f'치트 화면(치트 사용 {on_}) 닫힘 {vm.closed}')
 
 
 def end_hook_tests(B0, args):

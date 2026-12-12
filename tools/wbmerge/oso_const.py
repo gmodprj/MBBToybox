@@ -535,6 +535,11 @@ TEXTS_END = [('op_susp', '유지비 부족: 새로 편성하거나 자동 출동
              ('rp_41', '{reg1}일: {s1} 군대 편성 {reg2}명, {reg3} 디나르'), ('rp_42', '{reg1}일: {s1} 군대 보충 {reg2}명, {reg3} 디나르'),
              ('rp_43', '{reg1}일: {s1} 군대 유지비 부족, {reg3} 디나르'), ('rp_44', '{reg1}일: {s1} 포로에서 풀려남')]      # P25
 TEXT_OF = dict(TEXTS + TEXTS_END)
+# 2차 최종 검수에서 더한 문구. 16단계 문구 목록의 맨 끝에 붙는다(oso_patch). 새 문구는 이 목록 끝에만 더한다
+TEXTS_F2 = [('set_cheat', '치트 사용'),
+            ('ei_pv_bld_cko', '시설: {reg1}개의 등급이 오릅니다(개인 기사단 지부는 건설 조건 미달로 그대로).'),
+            ('ei_m_in_cko', '파일 {reg1}에서 가져왔습니다(지부는 건설 조건 미달로 그대로).')]
+TEXT_OF.update(dict(TEXTS_F2))
 
 
 def load_json(path):

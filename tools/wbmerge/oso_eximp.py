@@ -16,7 +16,7 @@ S2 = STORES[1]
 EI_FILES = 3
 EI_FILE, EI_MASK, EI_MSG = 100, 101, 102
 EI_R = 110
-R = dict(err=0, bld=1, cancel=2, items=3, iover=4, same=5, mapped=6, refund=7, rgold=8, gover=9, funds=10, budget=11, fover=12, allow=13, has=14, bad=15, knight=16)
+R = dict(err=0, bld=1, cancel=2, items=3, iover=4, same=5, mapped=6, refund=7, rgold=8, gover=9, funds=10, budget=11, fover=12, allow=13, has=14, bad=15, knight=16, ckoreq=17)      # ckoreq 1 = 개인 기사단 지부가 건설 조건(명예·보석) 미달이라 그대로(OSO2-T06, 사용자 결정 U9)
 EI_H, H_STRIDE = 130, 10
 H = dict(state=0, day=1, knight=2, items=3, men=4, f1=5, f2=6, mask=7)
 EI_LV = 170
@@ -253,10 +253,13 @@ def ei_scripts(n_itm, n_trp, fac_max, pc):
           # 건물: 높은 쪽(D2). 진행 중인 공사의 목표 등급 이상이 되면 공사 취소(적용 때만, 원래 취소 규칙의 일부 환불)
           *bit(':l13', ':l5', 0), 'try_begin', 'eq :l13 1']
     for f in FACILITIES:
+        up = [f'assign oso_lv_{f} :l14', *radd('bld', 1),
+              'try_begin', f'eq oso_build_fac {idx[f]}', 'ge :l14 oso_build_lv', *rset('cancel', 1), 'try_begin', 'eq :l2 1', 'call_script oso_build_cancel', 'end_try', 'end_try']
+        if f == 'cko':      # 새로 생기는 지부는 건설 화면과 같은 조건(oso_fac_info reg4)을 본다. 보석은 쓰지 않는다(다른 시설의 건설비도 받지 않는다)
+            up = ['assign :l8 1', 'try_begin', f'eq oso_lv_{f} 0', f'call_script oso_fac_info {idx[f]}', 'assign :l8 reg4', 'end_try',
+                  'try_begin', 'eq :l8 1', *up, ELSE, *rset('ckoreq', 1), 'end_try']
         im += [*dget(':l14', ':l3', 'xk_b', idx[f]), f'val_clamp :l14 0 {fac_max[f] + 1}',
-               'try_begin', f'gt :l14 oso_lv_{f}', f'assign oso_lv_{f} :l14', *radd('bld', 1),
-               'try_begin', f'eq oso_build_fac {idx[f]}', 'ge :l14 oso_build_lv', *rset('cancel', 1), 'try_begin', 'eq :l2 1', 'call_script oso_build_cancel', 'end_try', 'end_try',
-               'end_try']
+               'try_begin', f'gt :l14 oso_lv_{f}', *up, 'end_try']
     im += ['end_try',
            # 창고: 지금 창고 쪽의 빈 칸에 차례로(D2 더하기). 한 번 못 찾으면 더 찾지 않는다
            *bit(':l13', ':l5', 1), 'try_begin', 'eq :l13 1', 'call_script oso_storage_pages', f'store_add :l16 {STORE} reg0',
@@ -364,7 +367,7 @@ def ei_presentation(mesh, text, place):
            'try_begin', 'gt oso_ei_done 0', 'eq oso_c_ei_repeat 0', *text('ei_pv_done', 930, 338, TF_RIGHT), *size(860), *color(MUTED), 'end_try',
            rg(':l41', 'knight'), 'try_begin', 'gt :l41 0', '!eq :l41 :l22', 'store_faction_of_troop :l42 :l41', 'str_store_faction_name 1 :l42', *nl('ei_pv_order'), 'end_try',
            rg(':l43', 'allow'),
-           *bit(':l44', ':l43', 0), 'try_begin', 'eq :l44 1', rg('reg1', 'bld'), *nl('ei_pv_bld'), rg(':l45', 'cancel'), *nl('ei_pv_cancel', ['eq :l45 1']), 'end_try',
+           *bit(':l44', ':l43', 0), 'try_begin', 'eq :l44 1', rg('reg1', 'bld'), rg(':l45', 'ckoreq'), 'try_begin', 'eq :l45 1', *nl('ei_pv_bld_cko'), ELSE, *nl('ei_pv_bld'), 'end_try', rg(':l45', 'cancel'), *nl('ei_pv_cancel', ['eq :l45 1']), 'end_try',
            *bit(':l44', ':l43', 1), 'try_begin', 'eq :l44 1', rg('reg1', 'items'), rg('reg2', 'iover'), 'try_begin', 'eq reg1 0', 'gt reg2 0', *nl('ei_pv_noroom'), ELSE, *nl('ei_pv_items'), 'end_try', 'end_try',
            *bit(':l44', ':l43', 2), 'try_begin', 'eq :l44 1', rg('reg1', 'same'), rg('reg2', 'mapped'), rg('reg3', 'gover'), *nl('ei_pv_gar'),
            rg('reg1', 'refund'), rg('reg2', 'rgold'), *nl('ei_pv_refund', ['gt reg1 0']), 'end_try',
@@ -375,7 +378,7 @@ def ei_presentation(mesh, text, place):
            # 상태 줄(DSN-06: 파일 머리줄 가운데, 알림 구역 위)과 아래 버튼
            f'troop_get_slot :l46 {S2} {EI_MSG}', 'assign reg1 :l30',
            'try_begin', 'eq :l46 10', *text('ei_m_out', 500, 592, TF_CENTER), ELSE, 'eq :l46 11', *text('ei_e1', 500, 592, TF_CENTER), *color(RED), ELSE, 'eq :l46 12', *text('ei_m_none', 500, 592, TF_CENTER), *color(RED),
-           ELSE, 'eq :l46 20', *text('ei_m_in', 500, 592, TF_CENTER), ELSE, 'gt :l46 20', *text('ei_m_fail', 500, 592, TF_CENTER), *color(RED),
+           ELSE, 'eq :l46 20', *text('ei_m_in', 500, 592, TF_CENTER), ELSE, 'eq :l46 30', *text('ei_m_in_cko', 500, 592, TF_CENTER), ELSE, 'gt :l46 20', *text('ei_m_fail', 500, 592, TF_CENTER), *color(RED),
            ELSE, *text('ei_m_help', 500, 592, TF_CENTER), *color(MUTED), 'end_try',
            *icon(mesh, place, 'save', 132, 27, 36), *gbutton('ei_out', 260, 24, 20, 190, 42),
            *icon(mesh, place, 'load', 372, 27, 36), *gbutton('ei_in', 500, 24, 21, 190, 42), 'try_begin', '!eq :l32 0', *color(MUTED), 'end_try',
@@ -397,7 +400,9 @@ def ei_presentation(mesh, text, place):
           *on2(22, [f'start_presentation {HQ}']),
           ELSE,
           *on2(ok_s, ['try_begin', 'eq oso_confirm 1', 'call_script oso_ei_export :l30 :l31', 'store_add :l4 reg0 10', f'troop_set_slot {S2} {EI_MSG} :l4',
-                      ELSE, 'call_script oso_ei_import :l30 :l31 1', 'store_add :l4 reg0 20', f'troop_set_slot {S2} {EI_MSG} :l4', 'end_try',
+                      ELSE, 'call_script oso_ei_import :l30 :l31 1', 'store_add :l4 reg0 20',
+                      'try_begin', 'eq :l4 20', f'troop_slot_eq {S2} {EI_R + R["ckoreq"]} 1', 'assign :l4 30', 'end_try',      # 다시 열면 미리보기가 결과 칸을 지우므로 상태 값에 남긴다
+                      f'troop_set_slot {S2} {EI_MSG} :l4', 'end_try',
                       'assign oso_confirm 0', me]),
           *on2(cancel_s, ['assign oso_confirm 0', me]),
           'end_try']
