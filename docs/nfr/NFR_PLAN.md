@@ -112,10 +112,10 @@ Dec 08, 2026 · @claude
 **Produces:**
 - `nfr_can <k>` → reg0: 0 가능, 1 꺼짐, 2 국가 아님, 3 조건 미달(봉신 아님·관계 < 문턱). reg1 = 관계, reg2 = 지위(조건 미달이면 0).
 - `nfr_rank <k>` → reg0 지위 1~7(점수로).
-- `nfr_add <k> <변화> <강제>`(지금은 `nfr_add <k> <변화> <강제> <메뉴 1>`): 강제 0이면 `nfr_can` = 0일 때만. 점수 0 아래로 내리지 않음. 알림 줄 `{s1} 지위 점수 {reg1}`(+는 초록, −는 빨강). 지위가 `SHOWN`과 다르면 `SHOWN` 갱신 + `dialog_box`(`{s100}`에 미리 완성한 문장, DPL 방식) `{나라} 지위가 {지위 이름}(으)로 바뀌었습니다.`
-- `nfr_quest <퀘스트> <성공 1/0>`(지금은 `nfr_quest <퀘스트> <완료율, -1 = 실패>`): 퀘스트 슬롯 6 의뢰 병종이 영주(병종 슬롯 2 = 2)이고 그 세력이 국가면 +q_ok(성공) / −q_fail.
-- `nfr_battle <이김 1/0>`: (`store_current_hours`, `g_enemy_party`)가 `BT_HOUR`·`BT_PARTY`와 같으면 아무 일도 안 함, 아니면 적는다. 적 세력 = `store_faction_of_party g_enemy_party`, 사상자 = `party_get_num_companions p_total_enemy_casualties`. 세력 k마다: 적 세력 = k의 세력 → `nfr_add k −attack 1`(지금은 `nfr_add k −attack 1 1`); 아니면 적 세력과 k가 전쟁(`store_relation` < 0) → 이김 `+min(1 + 사상자/30, win)`, 짐 `−loss`.
-- `nfr_gift_pts <병종> <금액>`(지금은 `nfr_gift <세력> <금액> <메뉴 1>`): 그 병종 세력이 국가면 `+min(금액/1000, gift)`.
+- `nfr_add <k> <변화> <강제>`: 강제 0이면 `nfr_can` = 0일 때만. 점수 0 아래로 내리지 않음. 알림 줄 `{s1} 지위 점수 {reg1}`(+는 초록, −는 빨강). 지위가 `SHOWN`과 다르면 `SHOWN` 갱신 + `dialog_box`(`{s100}`에 미리 완성한 문장, DPL 방식) `{나라} 지위가 {지위 이름}(으)로 바뀌었습니다.`
+- `nfr_quest <퀘스트> <성공 1/0>`: 퀘스트 슬롯 6 의뢰 병종이 영주(병종 슬롯 2 = 2)이고 그 세력이 국가면 +q_ok(성공) / −q_fail.
+- `nfr_battle <이김 1/0>`: (`store_current_hours`, `g_enemy_party`)가 `BT_HOUR`·`BT_PARTY`와 같으면 아무 일도 안 함, 아니면 적는다. 적 세력 = `store_faction_of_party g_enemy_party`, 사상자 = `party_get_num_companions p_total_enemy_casualties`. 세력 k마다: 적 세력 = k의 세력 → `nfr_add k −attack 1`; 아니면 적 세력과 k가 전쟁(`store_relation` < 0) → 이김 `+min(1 + 사상자/30, win)`, 짐 `−loss`.
+- `nfr_gift_pts <병종> <금액>`: 그 병종 세력이 국가면 `+min(금액/1000, gift)`.
 - 갈고리: `finish_quest` 머리(매개변수 읽은 뒤)에 `call_script nfr_quest :l0 1`, `fail_quest` 머리에 `call_script nfr_quest :l0 0`. `menu_total_victory` 머리 연산 맨 앞에 `call_script nfr_battle 1`, `menu_total_defeat`에 `nfr_battle 0`(OMCS `omcs_growth.MENUS` 방식). `dpl_gift` 끝에 성공(그 스크립트가 남기는 성공 표시, `dpl_treaty.py`에서 확인)일 때 `nfr_gift_pts`, `dpl_donate` 끝도 같게(거점 세력 기준, 기부 금액).
 
 - [ ] **Step 1: 실패하는 시험** — `points(vm)`: 국가 + 관계 20 → +10 반영, 관계 19 → 변화 없음, 봉신이면 관계 0에서도 반영; 점수 3에서 −5 → 0; 지위 경계 29→1, 30→2, 299→6, 300→7; 지위 바뀔 때 알림 창 1회, 같은 지위면 0회. `points_fallen`: 국가 아님 → +10 무시, −30은 적용. `quest(vm)`: 국가 영주 의뢰 성공 +10, 실패 −5, 국가 아닌 영주 의뢰는 0. `battle_once`: 같은 시각·같은 적으로 두 번 → 한 번만. `battle(vm)`: 적이 k의 적, 사상자 90 → +4, 사상자 600 → +10(최대), 짐 → −2, 적이 k 자신 → −30(조건 미달이어도). `gift(vm)`: 3천 → +3, 2만 → +10.

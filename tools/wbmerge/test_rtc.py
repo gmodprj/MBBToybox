@@ -1916,6 +1916,7 @@ def run_vm(mod, out):
           and [o['pos'] for o in by('create_image_button_overlay')] == [(270, 264), (270, 204)] and len(foot) == 1 and foot[0].get('overlay_set_alpha') == 0
           and said('확인', (500, 272)) and said('취소', (500, 212)) and said(dict(R.TEXTS)['ask'], (500, 430)),
           '확인 상태: 체크 상자·숫자 칸·게임 버튼을 만들지 않고 하단 띠를 숨긴다')
+    ask = dict(R.TEXTS)['ask'].split('^'); check(len(ask) == 2 and all(x.endswith('.') for x in ask), f'확인 창 글의 줄마다 마침표로 끝난다 {ask}')
     press('rtc_ui_done')
     check(cfg() == was and vm.g['rtc_fl'] & 8 == 0 and vm.started == [R.SET], '취소 → 값 그대로, 평소 상태')
     reload(); press('rtc_ui_reset'); reload(); press('rtc_ui_reset')
