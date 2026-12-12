@@ -214,7 +214,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 | 대상 | 내용 |
 | --- | --- |
-| PCTF 승급 버튼 | 부대 화면의 승급 버튼 수를 갈래 수에 맞추는 것은 내 부대 보기 창과 교환 계열 창(모드 1·6·7)에서 된다(2026-12-05 `39c29cd`). 게임에서는 요새 주둔군 교환만 봤고, OMCS 군대 병력 넘기기와 순찰대 인원 선택의 교환 화면은 보지 않았다. 기록은 `docs/final/11_fix/FIX_NOTE_9.md` |
+| PCTF 승급 버튼 | 부대 화면의 승급 버튼 수를 갈래 수에 맞추는 것은 내 부대 보기 창과 교환 계열 창(모드 1·6·7)에서 된다(2026-12-05 `1c5c26d`). 게임에서는 요새 주둔군 교환만 봤고, OMCS 군대 병력 넘기기와 순찰대 인원 선택의 교환 화면은 보지 않았다. 기록은 `docs/final/11_fix/FIX_NOTE_9.md` |
 | PCTF 병종 이름 | 이름 입력칸에 글자 수 상한이 없다. 빈칸 없는 한글 12자부터 목록 버튼(폭 254)의 안쪽 폭을 넘는다 |
 | 봉신 칭호 설정 | 원본 문구 레코드의 한국어 번역 줄을 바꿔 쓴다. 번역 파일이 없는 언어에서는 제목 자리에 원본 영어 문장이 나온다. 바꾸지 않고 나가는 `닫기` 버튼은 원본 문구 레코드 `qstr_Close`를 쓴다 |
 | PCTF 확인·입력 상태 | 병종 공방의 확인(초기화·삭제 등)과 이름 입력은 따로 뜨는 패널이 아니라 같은 화면의 상태다. 그 상태에서는 하단 바의 띠와 버튼을 그리지 않고 화면 가운데에 물음과 버튼만 둔다. OSO·OMCS의 확인 패널(양피지 판)과 모양이 다르다 |
@@ -229,7 +229,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 | 항목 | 내용 |
 | --- | --- |
-| 자동 시험 | 컴파일된 txt를 해석기로 돌리는 논리 시험. 전체 묶음 `tools/wbmerge/runall.sh` 54건(2026-12-06 기준 56건: 전장 지휘·개인 기사단 강화 더함)과 묶음 밖 시험(`test_port_features`, `test_build_tools`). 결과는 `docs/final/COMPLETION.md` |
+| 자동 시험 | 컴파일된 txt를 해석기로 돌리는 논리 시험. 전체 묶음 `tools/wbmerge/runall.sh`(건수는 그 파일의 `EXPECT`)와 묶음 밖 시험(`test_port_features` 전수 판, 1~8단계 입력이 있어야 도는 4건). 결과는 `docs/final/COMPLETION.md` |
 | 시험이 보지 않는 곳 | DFES 변이 전수 810개 가운데 못 잡는 29개(2026-12-04 `build\fin5\base17`로 측정. 그 뒤 화면 수정 3건(DSN-21c·34·63)이 있었고 전수는 다시 재지 않았다. 동작이 같은 변이와 시험이 보지 않는 곳이 섞여 있다. `docs/dfes/DFES_05_RECHECK.md` 5-1절), 프리셋 순찰대가 출동한 뒤 구할 수 없게 된 병종의 보충(`oso_ps_opfill`), 치트 `oso_ch_rank`·`oso_ch_state`를 켠 동작 |
 | 게임 확인 | 시험 세이브 `p23`에서 화면을 캡처해 확인한다. 범위와 결과는 `docs/final/COMPLETION.md`와 `docs/final/10_design/4_RESULT.md` |
 | 미확인 | 기능별 남은 미확인 항목은 `docs/final/<단위>/4_RESULT.md`와 `docs/final/COMPLETION.md` |

@@ -32,7 +32,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `imods.py` | 아이템 접두사 43개 표(가격 배율·한국어·위키 능력치)와 상점 콤보 순서·최고 등급 순서. 상점·PCTF 공용 |
 | `chain.py` | 8 오버레이·8b 아이콘·9~23단계를 새 폴더에 다시 만든다(전체 빌드 없이 txt만, 약 2분). `<새 폴더(Windows 절대 경로)> [--compare <모듈 폴더>]`(루트 txt·ini와 `languages`를 견줘 다른 파일·한쪽에만 있는 파일을 찍는다). 단계마다의 출력 폴더와 쌓인 `module`, 다음 단계 시험의 입력 `base10b`·`base11`·`base12`·`base14`·`base15`·`base16`·`base17`·`base18`·`base19`·`base20`·`base21`·`base22`(각각 10b·11·12·14·15·16b·17·18·19·20·21·22단계 뒤의 모듈)을 남긴다. 끝에서 `validate.py`를 한 번 돌린다. 전체 빌드와 다른 점: 단계마다 검증하지 않고 `--update-layout`을 주지 않는다. 배치 파일(`*_layout.json`)은 바꾸지 않고 설치도 하지 않는다. 출력의 `module.ini`는 설치용이 아니다. 배치가 달라 멈추면 그 생성기를 `<체인 출력>\base<앞 단계>`를 입력으로 `--update-layout`과 함께 한 번 돌린다 |
 | `ui_icons.py`, `icons/`, `test_ui_icons.py` | 빌드 8b단계 화면 아이콘. 그림(`icons/sheet*.jpg`)을 아틀라스로 만들어 `meshes.txt` 끝에 붙인다. 묶음은 `ic_ui`(PCTF·OSO·OMCS)와 `ic_od`(OSO_20·OSO_21)이고, DFES 묶음 `ic_dfes`는 18단계 `dfes_patch.py`가 같은 도구로 만든다. 아이콘 이름과 수는 `ui_icons.py`의 `NAMES`·`NAMES_OD`와 `dfes_ui.py`의 `ICONS`가 기준이다. `test_ui_icons.py [module]`은 화면별 아이콘 누락과 안 쓰는 그림을 본다 |
-| `runall.sh` | 전체 시험 묶음. `bash tools/wbmerge/runall.sh <로그 폴더> <chain 폴더>`. 체인 출력의 `09_pctf`·`base10b`·`base11`·`base12`·`base14`~`base22`·`module`을 입력으로 쓰고, 결과는 `<로그 폴더>/summary.txt`에 남는다(2026-12-09 `build\nfr5` 기준 60건. 구성은 파일이 기준). DFES 변이는 표본만 돈다(전수는 `test_dfes.py`의 `FULL=1`). 도는 동안 `tools/`를 고치지 않는다 |
+| `runall.sh` | 전체 시험 묶음. `bash tools/wbmerge/runall.sh <로그 폴더> <chain 폴더>`. 체인 출력의 `09_pctf`·`base10b`·`base11`·`base12`·`base14`~`base22`·`module`을 입력으로 쓰고, 결과는 `<로그 폴더>/summary.txt`에 남는다(건수는 `runall.sh`의 `EXPECT`가 기준이고 돈 건수가 다르면 실패로 끝난다. 구성은 파일이 기준). DFES 변이는 표본만 돈다(전수는 `test_dfes.py`의 `FULL=1`). 도는 동안 `tools/`를 고치지 않는다 |
 | `oso_const.py`·`oso_ui.py`·`oso_scripts.py`·`oso_screens.py` | 16단계 생성기의 나눈 부분: 상수·문구·설정, 화면 공통 도구(OMCS·DFES 화면도 쓴다), 스크립트, 화면. 조립은 `oso_patch.py` |
 | `oso_orders.py`·`test_oso_orders.py`·`od_probe.py` | 16단계 기사단 확장(다른 기사단·귀족 신병·개인 기사단 지부·전투력 강화, `docs/oso/OSO_19_ORDERS.md`), 그 시험(`[15단계 출력]`), 게임 내 임시 선택지 |
 | `oso_eximp.py`·`test_oso_eximp.py` | 16단계 성채 내보내기·가져오기 스크립트·화면(`docs/oso/OSO_18_EXPORT_IMPORT.md`)과 그 시험(`py -I -X utf8 tools/wbmerge/test_oso_eximp.py [15단계 출력]`) |
@@ -51,7 +51,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `dpl_patch.py`, `dpl_data.py`, `dpl_ranges.py`(+`dpl_ranges.json`), `dpl_dfes.py`, `dpl_treaty.py`, `dpl_ui.py`, `dpl_colors.py` | 빌드 20단계 외교(`docs/dpl/`). `<19단계 출력> <출력> [--update-ranges]`. 병종 141(새 영웅 20, 예비 영주 120, 보관 `trp_dpl_store`)을 3243부터, 부대 틀 20, 변수 base 3000까지 채움 칸 `dpl_gap_*` 뒤 `VARS`(늘릴 때는 끝에만), 스크립트 26, 화면 4, 메뉴 1과 선택지(야영·도시·마을·강화 제안), 대화 상태 2와 8줄. DFES가 넓힌 영주 순회·판정에 P 구간을 더하고(사용처는 `dpl_ranges.json`과 대조, 바뀌면 `--update-ranges`로 다시 쓰고 커밋) DFES 스크립트를 확장 자료로 다시 만든다. 원본 훅은 `randomly_start_war_peace_new`·`diplomacy_start_war_between_kingdoms`·`npc_decision_checklist_party_ai` 끝. 나라가 될 수 있는 세력 19개의 색을 `factions.txt`에서 바꾸고 불러올 때(`dpl_load`) 맞춘다(입력의 색이 표의 옛 색이 아니면 멈춤, 시험의 색 거리 계산은 `palette_check.py`). 이미 적용된 입력·19단계 출력이 아닌 입력·Modules 아래 출력은 거부. 시험 `test_dpl.py [19단계 출력]`(묶음은 `base19`, DFES 시나리오 회귀 포함) |
 | `camp_menu.py`, `test_camp_menu.py` | 빌드 21단계 야영 `행동을 취하기` 메뉴 정리(2026-12-07). `<20단계 출력> <출력>`. 선택지가 늘어 화면에서 잘리던 `menu_camp_action`의 이름·깃발·옷 선택지를 `menu_camp_names`로, 모드 기능 선택지(상점·쿠알리스·DFES·외교 등)를 `menu_camp_mods`로 옮기고(두 메뉴는 메뉴 목록 끝에 더함), 행동 메뉴에는 두 하위 메뉴로 가는 선택지와 원래 선택지만 남긴다. 옮긴 선택지는 조건·문구가 같고 돌아가는 곳만 바뀐다. 없는 선택지는 건너뛴다(일부 모드를 뺀 빌드). 이미 적용된 입력·이름 선택지가 없는 입력·바뀐 것이 없는 출력은 거부. 시험 `test_camp_menu.py [20단계 출력]`(묶음은 `base20`) |
 | `sai_patch.py`, `test_sai.py` | 빌드 22단계 병사 AI 개선(2026-12-08, `docs/sai/`). `<21단계 출력> <출력>`. 원거리 무기 고정·공성탑 밀기·사기와 패주(들판)·거리 유지·AI 일제·교대 사격(총·쇠뇌)·공성 궁병·AI 창벽과 방패벽·근접 막기와 발차기 8개. 전투 템플릿 9곳(전장 지휘와 같은 곳) 끝에 트리거 6개, 들판은 사기 트리거, 공성탑·사다리는 공성 궁병 트리거를 더하고 거리 유지 트리거는 뺀다(사다리를 막아서, `agent_triggers`). 변수 base 3100까지 채움 칸 `sai_gap_*` 뒤 `VARS`(늘릴 때는 끝에만), 스크립트 10, 화면 1(`prsnt_sai_settings`, 모드 옵션 위 줄 (290,680) 버튼), 문구 18. 에이전트 슬롯 1300~1311·팀 슬롯 100~248은 전투 동안만 쓰고 입력이 이미 쓰면 멈춘다. 원본 훅: pandol 보병 사격 AI 트리거 조건 끝(①·④·⑤가 모두 꺼졌을 때만), pandol AI 무기 교체 트리거(①이 켜져 있으면 원거리 무기 병사 건너뜀), 공성탑 배정 트리거 조건(켬 = `cf_sai_belfry`, 끔 = 원본). 새 스크립트가 기대는 원본 스크립트 4개는 지문(`EXPECT`)이 다르면 멈춘다. 이미 적용된 입력·21단계 출력이 아닌 입력·Modules 아래 출력은 거부. 시험 `test_sai.py [21단계 출력]`(묶음은 `base21`) |
-| `nfr_patch.py`, `nfr_data.py`, `nfr_logic.py`, `nfr_ui.py`, `test_nfr.py` | 빌드 23단계 중립 국가 지위·모집(2026-12-09, `docs/nfr/`). `<22단계 출력> <출력>`. 보관 병종 `trp_nfr_store`(목록 끝), 부대 틀 52(13세력 x 상위·최상위·특수·가신 정예, 머리는 DFES 증원 틀 `pt_dfes_<키>_a`), 변수 base 3200까지 채움 칸 `nfr_gap_*` 뒤 `VARS`(늘릴 때는 끝에만), 스크립트 18, 화면 4(현황 `prsnt_nfr`·모집·설정·시험과 치트), 빠른 문자열, 메뉴 1(`menu_nfr_open`, 대화 뒤 모집 화면을 여는 곳)과 선택지 3(야영 모드 기능 `mno_dfes_camp` 다음, 도시 `mno_town_leave` 앞, 성 바깥 `mno_castle_leave` 앞), 대화 상태 1과 2줄(영주 대화). 원본 훅: `cf_reinforce_party`의 틀 붙이기 바로 앞(국가 영웅 50/35/15, 가신 10%), `dfes_mend` 끝(이단자 야전 부대), `finish_quest`·`fail_quest` 머리(퀘스트 점수), `dpl_gift`·`dpl_donate`(선물·기부 점수), `menu_total_victory`·`menu_total_defeat` 머리(전투 점수). 등급표(`nfr_data.TIERS`)의 병종이 없거나 영웅이면, DFES 증원 틀이 없으면, 이미 적용된 입력·22단계 출력이 아닌 입력·Modules 아래 출력이면 멈춘다. 보관 병종 슬롯 구역 겹침은 `nfr_data`가 불러올 때 검사한다. 시험 `test_nfr.py [22단계 출력]`(묶음은 `base22`) |
+| `nfr_patch.py`, `nfr_data.py`, `nfr_logic.py`, `nfr_ui.py`, `test_nfr.py` | 빌드 23단계 중립 국가 지위·모집(2026-12-09, `docs/nfr/`). `<22단계 출력> <출력>`. 보관 병종 `trp_nfr_store`(목록 끝), 부대 틀 78(13세력 x 6: 영웅 상위 3묶음·최상위·특수, 가신 정예. 머리는 DFES 증원 틀 `pt_dfes_<키>_a`), 변수 base 3200까지 채움 칸 `nfr_gap_*` 뒤 `VARS`(늘릴 때는 끝에만), 스크립트 18, 화면 4(현황 `prsnt_nfr`·모집·설정·시험과 치트), 빠른 문자열, 메뉴 1(`menu_nfr_open`, 대화 뒤 모집 화면을 여는 곳)과 선택지 3(야영 모드 기능 `mno_dfes_camp` 다음, 도시 `mno_town_leave` 앞, 성 바깥 `mno_castle_leave` 앞), 대화 상태 1과 2줄(영주 대화). 원본 훅: `cf_reinforce_party`의 틀 붙이기 바로 앞(국가 영웅 50/35/15, 가신 10%), `dfes_mend` 끝(이단자 야전 부대), `finish_quest`·`fail_quest` 머리(퀘스트 점수), `dpl_gift`·`dpl_donate`(선물·기부 점수), `menu_total_victory`·`menu_total_defeat` 머리(전투 점수). 등급표(`nfr_data.TIERS`)의 병종이 없거나 영웅이면, DFES 증원 틀이 없으면, 이미 적용된 입력·22단계 출력이 아닌 입력·Modules 아래 출력이면 멈춘다. 보관 병종 슬롯 구역 겹침은 `nfr_data`가 불러올 때 검사한다. 시험 `test_nfr.py [22단계 출력]`(묶음은 `base22`) |
 | `oso_build_probe.py` | 시설 단계별 건설 시험용 임시 선택지 5개. `<17단계 출력> <새 폴더> [osoconfig.json]`. 정식 빌드에 넣지 않는다 |
 | `oso_probe.py` | OSO 게임 내 시험용 임시 선택지(요새 메뉴 맨 위). `<OSO 모듈 txt 폴더> <출력(새 폴더)> [키,키,…]`, menus·quick_strings만 쓴다. 설치본에 잠시 덮고 끝나면 정식 생성 결과로 되돌린다. 키 목록은 파일 머리말 |
 | `qualis_stack.py` | 빌드 15단계 쿠알리스 보석 주머니(`docs/qualis-stack-design.md`). `<입력 모듈> <출력> [--layout qualis_layout.json] [--update-layout] [--log]`. 아이템 `itm_qualis_pouch`(목록 끝), 변수 7개(`qualis_layout.json` base 1900 뒤), 스크립트 10개(`qgp_*`), 화면 `prsnt_qgp_take_out`, 원본 플레이어 대상 보석 연산 치환(대화의 변수 아이템은 감쌈), 매시간 트리거 #2·메뉴 머리 17곳·`loot_player_items` 훅, `languages\en·ko\item_kinds.csv` 2줄. 허용 밖 보석 연산이 남으면 멈춤. 이미 적용된 입력은 거부. 14단계 FIX-4 표식 뒤에 변수를 붙이려고 15단계. 시험 `test_qualis_stack.py`(항등·validate·해석기 실행·중단 조건) |
@@ -59,7 +59,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `test_uis.py` | 항등, 기존 줄 불변, `validate.py` 오류 0, s70 미사용, 생성 스크립트·화면 트리거를 해석기로 실행(112개 조합, 가격·구매, 칸·수량·구매·정보창·쪽·검색 이벤트), 중단 조건 |
 | `test_port_features.py` | `--quick`이면 기능별·전체 이식(2·3번)을 건너뛴다(빌드 선택 목록 이식과 감사·디자인 시험은 돈다. 묶음은 이 판을 돌린다). 항등, 기존 레코드 불변, `validate.py` 오류·경고 0, 추가 레코드가 pandol 원본과 기호 단위 동일(슬롯 재배정·접두어·차단 병종 반영), 막힌 기능과 까닭 출력 |
 | `postfix.py` | 빌드 4b단계 병합 뒤 고정 수정(원본 서브모드 문제 보정. 목록은 파일 머리말). `<모듈 또는 txt 폴더>`를 제자리에서 고치고, 이미 적용된 수정은 건너뛴다 |
-| `latefix.py`, `var_baseline.txt`, `test_latefix.py` | 빌드 14단계 고정 수정: FIX-3(참수 머리 소품), FIX-4(`var_baseline.txt` 기준 전역 변수 배치 이전). `<모듈 폴더>`를 제자리에서 고친다. 15~19단계는 그 뒤에 붙는다. 시험 `test_latefix.py [12단계 출력]`. `var_baseline.txt`는 FIX-4를 넣을 때(2026-11-28)의 직전 설치본 전역 변수 **이름 목록**이다(값·연산 없음, 바탕 모드의 변수 이름 포함). 14단계가 이 목록과 최종 목록을 이름으로 맞춰 옛 세이브의 값을 옮기는 연산을 만들므로 빌드 입력이고, 없으면 14단계가 멈추며 내용이 달라지면 기존 세이브의 값 이전이 달라진다. 그래서 git 추적에 남긴다(2026-12-11 사용자 결정) |
+| `latefix.py`, `var_baseline.txt`, `test_latefix.py` | 빌드 14단계 고정 수정: FIX-3(참수 머리 소품), FIX-4(`var_baseline.txt` 기준 전역 변수 배치 이전). `<모듈 폴더>`를 제자리에서 고친다. 15단계부터 끝 단계까지(변수를 더하는 단계)는 그 뒤에 붙는다. 시험 `test_latefix.py [12단계 출력]`. `var_baseline.txt`는 FIX-4를 넣을 때(2026-11-28)의 직전 설치본 전역 변수 **이름 목록**이다(값·연산 없음, 바탕 모드의 변수 이름 포함). 14단계가 이 목록과 최종 목록을 이름으로 맞춰 옛 세이브의 값을 옮기는 연산을 만들므로 빌드 입력이고, 없으면 14단계가 멈추며 내용이 달라지면 기존 세이브의 값 이전이 달라진다. 그래서 git 추적에 남긴다(2026-12-11 사용자 결정) |
 | `port_skin_hair.py` | 빌드 10b단계: pandol 스킨의 머리 모양 가운데 빠진 것을 대상 스킨 목록 끝에 더하고 메시·재질·텍스처를 새 BRF로 옮긴다. `<입력 모듈> <출력 폴더> [--src <pandol>] [--skins …]` |
 | `test_build_tools.py` | 빌드 도구 시험: `tools/build_complete.ps1`의 스위치 열둘과 19~23단계 조건, 생성기 출력에서 옮기는 복사 목록, `tools/port.ps1`의 `-SrcDir`, 체인(`chain.py`의 단계 순서·범위·입력 폴더·비교), 묶음(`runall.sh`), 설치 스크립트 둘(임시 가짜 폴더로), 시험 기본 입력(인자 없이 돌리면 사용법으로 끝남). 전체 빌드는 돌리지 않는다. 전체 묶음에 들어 있다 |
 | `decompile.py` | 모듈 txt를 기호 글로 푼다(진단용). `<모듈 폴더> <출력 폴더>` |
@@ -78,7 +78,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 
 ## 테스트 (2026-11-20 결과)
 
-아래 표는 병합 도구 시험(`test_identity.py`·`test_semantic.py`·`validate.py`)의 2026-11-20 결과다. 그 뒤에 생긴 생성기 단계(9~19단계)의 시험은 위 표의 `runall.sh` 하나로 돌리고, 결과는 `<로그 폴더>\summary.txt`에 남는다(2026-12-05 `build\fin23` 기준 55건, 실패 0건).
+아래 표는 병합 도구 시험(`test_identity.py`·`test_semantic.py`·`validate.py`)의 2026-11-20 결과다. 그 뒤에 생긴 생성기 단계(9~19단계)의 시험은 위 표의 `runall.sh` 하나로 돌리고, 결과는 `<로그 폴더>\summary.txt`에 남는다.
 
 | 테스트 | 결과 |
 | --- | --- |
@@ -88,9 +88,50 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `test_semantic.py` Immersive+Enhanced | 스크립트 U만 15·I만 31·무변경 691, 대화 U만 21·I만 112·무변경 3984 전부 일치 |
 | `validate.py` 병합 결과 | 오류 0, 경고 0, 무태그 ID 검사 fac 2·trp 10·itm 1 |
 
+### 묶음 밖 시험
+
+`runall.sh`가 돌리지 않는 시험이다. 입력이 체인 출력이 아니라서 손으로 준비한다.
+
+| 시험 | 인자 | 준비 |
+| --- | --- | --- |
+| `test_identity.py` | `<작업 폴더> <build\I>` | 전체 빌드 2단계의 `build\I`. 원본은 게임 워크숍 폴더에서 읽는다 |
+| `test_semantic.py` | `<원본(워크숍 폴더)> <build\I> <build\U> <build\txt>` | 전체 빌드의 5단계가 같은 인자로 부른다 |
+| `test_port_items.py` | `<pandol> <pre8> <p1> <목록 csv>` | 아래 절차 1·3 |
+| `test_port_resources.py` | `<pandol> <pre8> <p1> <p2>` | 아래 절차 1~4 |
+| `test_port_features.py` 전수 판 | `<9단계 출력(체인 출력의 09_pctf)>` | `--quick` 없이 돌린다. 약 5분 30초 |
+
+`test_port_items.py`·`test_port_resources.py`는 옛 산출물 `build\m1_port`·`build\m2_res`로는 돌지 않는다(그때의 대상 모듈이 남아 있지 않다). 8단계 앞 모듈을 새로 조립하고 이식 도구를 다시 돌린 결과로 본다. 전제는 전체 빌드의 1~4b단계 산출물(`build\txt`·`build\I`·`build\U`·`build\src\popot\Optimized Textures`), 게임의 `Modules\pandol`, 목록 `build\pandol_audit\m0_scope.csv`다.
+
+1. 8단계 앞 모듈 `pre8`을 게임 꼴 폴더 `<작업>\fg` 아래에 조립한다(이미 있는 폴더면 멈춘다): `py -I -X utf8 tools\wbmerge\assets.py build\txt <작업>\fg\Modules\pre8 build\I build\U "build\src\popot\Optimized Textures" <로그 json>`
+2. 리소스 도구와 그 시험은 대상 모듈의 두 단계 위에서 `CommonRes`와 `Textures`를 읽는다. `<작업>\fg\CommonRes`와 `<작업>\fg\Textures`를 게임 폴더의 같은 이름 폴더로 잇는다(`mklink /J`, 읽기만). 끝나면 `cmd /c rmdir`로 연결만 푼다. 재귀 삭제하면 게임 폴더의 원본이 지워질 수 있다.
+3. 아이템: `port_items.py --src <pandol> --dst <pre8> --list <csv> --out <p1> --unlock-npc-skills`를 돌린 뒤 `test_port_items.py <pandol> <pre8> <p1> <csv>`
+4. 리소스: `port_resources.py --src <pandol> --dst <pre8> --port <p1> --out <p2>`를 돌린 뒤 `test_port_resources.py <pandol> <pre8> <p1> <p2>`
+
+`<p1>`·`<p2>`는 `Modules` 폴더 밖에 둔다(두 도구가 `Modules` 아래로는 출력하지 않는다). 2026-12-11에 이 절차로 네 명령이 모두 종료 코드 0이었다.
+
+## 전체 빌드의 스위치
+
+`tools/build_complete.ps1`의 스위치 열둘과 그때 건너뛰는 단계. 뒤 단계가 앞 단계의 결과를 쓰므로 함께 빠지는 단계가 있다.
+
+| 스위치 | 건너뛰는 단계 |
+| --- | --- |
+| `-NoPctf` | 9 |
+| `-NoUis` | 12 |
+| `-NoQualisStack` | 15 |
+| `-NoOso` | 16(16b 포함)·17·18·19·20·22·23 |
+| `-NoOmcs` | 17·18·19·20·22·23 |
+| `-NoDfes` | 18·19·20·22·23 |
+| `-NoRtc` | 19·20·22·23 |
+| `-NoDpl` | 20·22·23 |
+| `-NoSai` | 22·23 |
+| `-NoNfr` | 23 |
+| `-NoOverlay`, `-NoTweaks` | 지원하지 않는다. 시작할 때 오류로 멈춘다(아래 알려진 한계) |
+
+21단계(야영 메뉴 정리)는 스위치 없이 늘 돌고, 빠진 모드의 선택지는 건너뛴다. `-NoPctf`·`-NoUis`·`-NoQualisStack`만 준 빌드가 끝까지 가는지는 2차 검수에서 확인하지 않았다.
+
 ## 알려진 한계
 
-- `tools/build_complete.ps1`의 `-NoOverlay`·`-NoTweaks` 빌드는 지원하지 않는다(최종 검수 BLD-C02). 14단계 `latefix.py` FIX-4의 기준선(`var_baseline.txt`)이 8단계 오버레이와 11단계 Pendor Tweaks가 든 빌드다. 2026-12-04(수정 지시서 5)부터 이 스위치를 주면 아무것도 만들기 전에 오류로 멈춘다(`test_build_tools.py`). 그 밖의 스위치(`-NoPctf`·`-NoUis`·`-NoQualisStack`·`-NoOso`·`-NoOmcs`·`-NoDfes`)는 그대로 있다.
+- `tools/build_complete.ps1`의 `-NoOverlay`·`-NoTweaks` 빌드는 지원하지 않는다(최종 검수 BLD-C02). 14단계 `latefix.py` FIX-4의 기준선(`var_baseline.txt`)이 8단계 오버레이와 11단계 Pendor Tweaks가 든 빌드다. 2026-12-04(수정 지시서 5)부터 이 스위치를 주면 아무것도 만들기 전에 오류로 멈춘다(`test_build_tools.py`). 그 밖의 스위치(`-NoPctf`·`-NoUis`·`-NoQualisStack`·`-NoOso`·`-NoOmcs`·`-NoDfes`·`-NoRtc`·`-NoDpl`·`-NoSai`·`-NoNfr`)는 그대로 있다.
 - `tools/build_complete.ps1`은 공용 중간 폴더(`build\src`·`I`·`U`·`txt`와 `build\*_build`)를 `-Dst`와 무관하게 지우고 다시 쓴다. `build\txt`는 체인(`chain.py`)의 입력이다. 두 벌을 겹쳐 돌리지 않는다.
 - `tools/port.ps1`(1~8단계 가운데 트윅 이식)은 `-SrcDir`를 꼭 적어야 한다. 기본값은 없다(최종 검수 BLD-C09).
 - `port_resources.build`는 `module.ini`의 줄 끝이 `\r\n`이라고 가정한다(최종 검수 PF-C14의 남은 것). 줄 끝이 `\n`뿐인 `module.ini`를 입력으로 주는 경우는 다루지 않는다. 10b단계 `port_skin_hair.py`는 수정 지시서 5에서 줄 끝에 기대지 않게 고쳤다.

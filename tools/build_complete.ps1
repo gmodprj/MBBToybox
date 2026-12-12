@@ -23,7 +23,7 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 22단계에서 병사 AI 개선(SAI, tools\wbmerge\sai_patch.py, docs\sai\)을 붙인다. -NoSai는 22단계를 건너뛴다(19·20단계를 건너뛰면 22단계도 건너뛴다).
 23단계에서 중립 국가 지위·모집(NFR, tools\wbmerge\nfr_patch.py, docs\nfr\)을 붙인다. -NoNfr은 23단계를 건너뛴다(앞 단계 16~22 가운데 하나를 건너뛰면 23단계도 건너뛴다).
   (FIX-4 표식 변수 pf_var_layout_v2는 14단계 시점의 변수 목록 끝(1774번으로 고정)이어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다.
-   15~19단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
+   15단계부터 끝 단계까지(변수를 더하는 단계)가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
 param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes, [switch]$NoRtc, [switch]$NoDpl, [switch]$NoSai, [switch]$NoNfr)
@@ -314,7 +314,7 @@ if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc -or $NoDpl -or $NoS
 if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc -or $NoDpl -or $NoSai -or $NoNfr) {
   Step '23. 중립 국가 지위·모집(NFR): 건너뜀'
 } else {
-  # 2026-12-09 변수 base 3200(세이브 호환). 보관 병종 1·부대 틀 52·화면 4·메뉴 1·대화 2는 목록 끝에, 원본 스크립트 6곳·메뉴 머리 2곳·선택지 3곳에 갈고리
+  # 2026-12-09 변수 base 3200(세이브 호환). 보관 병종 1·부대 틀 78·화면 4·메뉴 1·대화 2는 목록 끝에, 원본 스크립트 6곳·메뉴 머리 2곳·선택지 3곳에 갈고리
   Step '23. 중립 국가 지위·모집 (tools\wbmerge\nfr_patch.py)'
   Invoke-TxtPatch '중립 국가 모집' "$toolDir\nfr_patch.py" 'nfr_build'
 }
