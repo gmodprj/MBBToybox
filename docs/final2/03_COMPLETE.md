@@ -182,7 +182,7 @@ Dec 12, 2026 · @claude
 
 ## 12. 다음 제안
 
-다음에 게임을 켤 때 8절의 앞 두 갈래(W1~W8·Y1 화면, 낮 들판 전투의 병사 AI)를 먼저 보는 것을 권한다. 그 밖의 후보는 PCTF 미지원 기능 검토안(`docs/pctf-unsupported-features-plan.md`), 전장 지휘 다음 범위(`docs/rtc/README.md`), 정리 후보 삭제(인계 7절), DFES 활동 영주 판정 2곳, `main` 릴리스다.
+다음에 게임을 켤 때 8절의 앞 두 갈래(W1~W8·Y1 화면, 낮 들판 전투의 병사 AI)를 먼저 보는 것을 권한다. 그 밖의 후보는 PCTF 미지원 기능 검토안(`docs/pctf-unsupported-features-plan.md`), 전장 지휘 다음 범위(`docs/rtc/README.md`), 정리 후보 삭제(인계 7절), DFES 활동 영주 판정 2곳이다. `main` 릴리스는 2026-12-12 사용자 지시로 gmodprj/MBBToybox#41에서 했다.
 
 ## 13. 점검 결과
 
