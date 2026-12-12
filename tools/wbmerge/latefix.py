@@ -22,8 +22,19 @@ FIX-4 전역 변수 배치 이전 (2026-11-28)
         이 연산을 wse_savegame_loaded 맨 앞에 넣고, 맨 끝 변수 pf_var_layout_v2가 0인 세이브(이전 배치)에서만 한 번 실행한 뒤 1로 둔다.
         ('맨 끝'은 14단계 시점의 변수 목록 끝이다. 표식은 1774번으로 고정되고, 15단계부터 끝 단계까지(변수를 더하는 단계)가 그 뒤에 변수를 붙이므로 최종 목록에서는 끝이 아니다.)
         새 게임은 game_start 끝에서 1로 둔다. 다음에 배치가 또 바뀌면 기준선을 그때의 설치본 목록으로 바꾸고 표식 이름의 판 번호를 올린다.
+
+FIX-5 번역 csv 고침 (2026-12-12, 2차 최종 검수 지시서 7 묶음 A)
+  번역 원본은 8단계 오버레이의 languages\\en\\*.csv이고 git에 없다. 13단계가 languages\\ko로 복사한 뒤이므로 두 폴더에 같은 규칙을 쓴다.
+  X3 전투 결과의 처치 목록에서 본대 줄의 줄바꿈과 괄호를 아군·적군 줄과 같은 꼴로 맞춘다.
+  X5 값이 큰따옴표로 시작하면 엔진이 첫 따옴표를 먹는다. 첫 따옴표 쌍을 작은따옴표로 바꾼다(uimain.csv의 엔진 설정 값은 그대로).
+  X7 <TAB>·<F> 같은 키 이름을 엔진이 꾸밈 표시로 먹어 빈칸이 된다. 꺾쇠를 뗀다.
+  X9 같은 인물의 이름 실라 유자스를 실라 우자스(원문 Uzas)로 맞춘다.
+
+FIX-6 strings.txt의 공세 알림 (2026-12-12, 같은 지시서 X1)
+  {!} 문자열은 번역 파일을 타지 않아 전황 알림에 영어가 나온다. strings.txt의 값을 한국어로 바꾼다.
 """
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -156,11 +167,127 @@ def fix_var_layout(d, results):
     results.append(f'FIX-4 적용: 변수 {len(moves)}개 이동, {len(clear)}칸 비움, 표식 {MARKER}(#{m})')
 
 
+LANGS = ('en', 'ko')
+QUOTED = ('troops.csv', 'quick_strings.csv', 'game_menus.csv', 'game_strings.csv', 'dialogs.csv')      # 값이 큰따옴표로 시작하는 줄을 고치는 파일
+RESULT_KEY = 'qstr_{s0}^{s1}:_{re_player'
+RESULT_OLD, RESULT_NEW = '{s0}{s1}{reg3}(본대): {s2}(^)', '{s0}^{s1}(본대): {reg3} ({s2})'
+SYLA_OLD, SYLA_NEW = '실라 유자스', '실라 우자스'
+OFFENSIVE = 'str_s5_begins_offensive'
+OFFENSIVE_OLD, OFFENSIVE_NEW = '{!}{s5}_begins_offensive', '{!}{s5}의_공세가_시작되었습니다.'
+
+
+def _unquote(where, v):
+    """X5: 큰따옴표로 시작하는 값. 안쪽에 ""가 있고 "로 끝나면 바깥 따옴표를 떼고, 아니면 첫 쌍을 작은따옴표로 바꾼다."""
+    if '""' in v and v.endswith('"'):
+        return v[1:-1].replace('""', '"')
+    j = v.find('"', 1)
+    if j < 0:
+        raise SystemExit(f'FIX-5: {where}의 첫 큰따옴표에 짝이 없다')
+    return "'" + v[1:j] + "'" + v[j + 1:]
+
+
+def _keyname(where, v):
+    """X7: 꺾쇠로 묶은 키 이름."""
+    v = v.replace('<TAB> 을 ', 'Tab 키를 ').replace('<TAB> 키', 'Tab 키').replace('<TAB>', 'Tab 키')
+    v = re.sub('<([A-Z])>', r'\1', v)
+    if re.search('<[A-Za-z]+>', v):
+        raise SystemExit(f'FIX-5: {where}에 꺾쇠로 묶은 키 이름이 남는다')
+    return v
+
+
+def _plan_translations(d):
+    """고칠 csv의 ({경로: 새 바이트}, [알림]). 쓰지 않는다. 고칠 자리도 고친 자리도 없으면 멈춘다."""
+    writes, notes = {}, []
+    for lang in LANGS:
+        folder = os.path.join(d, 'languages', lang)
+        files = sorted(f for f in os.listdir(folder) if f.endswith('.csv')) if os.path.isdir(folder) else []
+        miss = [f for f in QUOTED if f not in files]
+        if miss:
+            raise SystemExit(f'FIX-5: {folder}에 번역 파일이 없다 {miss}')
+        num = dict(X3=0, X5=0, X7=0, X9=0); done = dict(X3=0, X7=0, X9=0)
+        for f in files:
+            with open(os.path.join(folder, f), 'rb') as h:
+                raw = h.read()
+            rows = raw.decode('utf-8').split('\n')      # BOM은 첫 줄에 붙은 채로 둔다
+            single = quoted = 0
+            for i, row in enumerate(rows):
+                key, bar, v = row.partition('|')
+                if not bar:
+                    continue
+                where, old = f'{lang}/{f} {key}', v
+                if f == 'quick_strings.csv' and key == RESULT_KEY:
+                    if v == RESULT_OLD:
+                        v = RESULT_NEW; num['X3'] += 1
+                    elif v == RESULT_NEW:
+                        done['X3'] += 1
+                    else:
+                        raise SystemExit(f'FIX-5: {where}의 값이 예상과 다르다')
+                if f in QUOTED:
+                    if v.startswith('"'):
+                        v = _unquote(where, v); quoted += 1
+                    single += v.startswith("'")
+                if f == 'game_strings.csv':
+                    done['X7'] += 'Tab 키' in v
+                    if re.search('<[A-Za-z]+>', v):
+                        v = _keyname(where, v); num['X7'] += 1
+                done['X9'] += SYLA_NEW in v
+                if SYLA_OLD in v:
+                    v = v.replace(SYLA_OLD, SYLA_NEW); num['X9'] += 1
+                if v != old:
+                    rows[i] = key + bar + v
+            if f in QUOTED and not quoted and not single:
+                raise SystemExit(f'FIX-5: {lang}/{f}에서 따옴표로 시작하는 값을 찾지 못했다(X5)')
+            num['X5'] += quoted
+            new = '\n'.join(rows).encode('utf-8')
+            if new != raw:
+                writes[os.path.join(folder, f)] = new
+        lost = [x for x in done if not num[x] and not done[x]]
+        if lost:
+            raise SystemExit(f'FIX-5: {lang}에서 고칠 자리도 고친 자리도 찾지 못했다 {lost}')
+        notes.append(f'FIX-5 적용: languages\\{lang} ' + ', '.join(f'{k} {n}줄' for k, n in num.items()) if any(num.values())
+                     else f'FIX-5 이미 적용됨: languages\\{lang}')
+    return writes, notes
+
+
+def _plan_strings(d):
+    """strings.txt의 ({경로: 새 바이트}, [알림]). 쓰지 않는다."""
+    p = os.path.join(d, 'strings.txt')
+    with open(p, 'rb') as h:
+        rows = h.read().split(b'\r\n')
+    old, new = (f'{OFFENSIVE} {x}'.encode('utf-8') for x in (OFFENSIVE_OLD, OFFENSIVE_NEW))
+    at = [i for i, x in enumerate(rows) if x.startswith(f'{OFFENSIVE} '.encode('utf-8'))]
+    if len(at) != 1 or rows[at[0]] not in (old, new):
+        raise SystemExit(f'FIX-6: strings.txt에서 {OFFENSIVE}의 예상한 줄을 찾지 못했다({len(at)}줄)')
+    if rows[at[0]] == new:
+        return {}, ['FIX-6 이미 적용됨']
+    rows[at[0]] = new
+    return {p: b'\r\n'.join(rows)}, [f'FIX-6 적용: {OFFENSIVE}를 한국어로']
+
+
+def _write(plan, results):
+    for p, data in plan[0].items():
+        with open(p, 'wb') as h:
+            h.write(data)
+    results += plan[1]
+
+
+def fix_translations(d, results):
+    plan = _plan_translations(d)
+    _plan_strings(d)            # strings.txt 쪽이 멈출 입력이면 csv도 쓰지 않는다(계산이 모두 끝난 뒤에 쓴다)
+    _write(plan, results)
+
+
+def fix_strings(d, results):
+    _write(_plan_strings(d), results)
+
+
 def main(d):
     results = []
     fix_head_prop(d, results)
     fix_decap_script(d, results)
     fix_var_layout(d, results)
+    fix_translations(d, results)
+    fix_strings(d, results)
     for r in results:
         print(' ', r)
 
