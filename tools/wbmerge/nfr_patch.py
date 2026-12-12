@@ -35,6 +35,7 @@ NAMES = LG.NAMES
 # 원본 스크립트 갈고리: 기호 연산 줄(anchor) 바로 앞에 넣는 것, 끝에 붙이는 것
 BEFORE = {'cf_reinforce_party': (['try_begin', 'gt :l8 0', 'party_add_template :l0 :l8'], ['call_script nfr_pick :l0 :l3 :l8', 'assign :l8 reg0'])}
 TAIL = {'dfes_mend': ['call_script nfr_field :l0'],
+        'dfes_tick': ['call_script nfr_tell'],      # 지도에서 한 시간마다: 전투 뒤 미뤄 둔 지위 알림(X4)
         'dpl_gift': ['assign :l20 reg0', 'try_begin', 'eq :l20 1', 'store_faction_of_troop :l21 :l0', 'call_script nfr_gift :l21 :l1 0', 'end_try', 'assign reg0 :l20'],
         'dpl_donate': ['store_troop_gold :l21 trp_player', 'store_sub :l22 :l20 :l21', 'try_begin', 'ge :l22 2000', 'store_faction_of_party :l23 :l0', 'call_script nfr_gift :l23 :l22 1', 'end_try']}
 # 머리(매개변수를 읽은 연산들 바로 뒤)에 넣는 것: (있어야 하는 앞 연산, 넣을 줄)
