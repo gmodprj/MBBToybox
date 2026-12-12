@@ -381,7 +381,7 @@ QSTR = {
     's01_trees': '{!}트리 관리',
     's01_workshop': '{!}병종 편집',
     's01_validate': '{!}전체 검증',
-    's01_camp': '{!}야영 메뉴로',
+    's01_camp': '{!}뒤로',
     's01_checked': '{!}검증 완료: 오류 {reg0}개',
     's10_title': '{!}트리 관리',
     **{f's10_row{j}': f'{{!}}트리 {j + 1}' for j in range(TREES)},

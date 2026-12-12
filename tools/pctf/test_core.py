@@ -1573,10 +1573,10 @@ def s10_graph_tests():
 
 
 def screen_tests():
-    WS, MAIN, TREES, CAMP = 0, 1, 2, 77
+    WS, MAIN, TREES, BACK_MENU = 0, 1, 2, 77
     vm = VM()
     ctx = dict(data=tagged('trp', DATA), pool=POOL, q=vm.q, sid=vm.sid)
-    _, main_event, _, tree_event = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', CAMP))
+    _, main_event, _, tree_event = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', BACK_MENU))
     vm.run('pctf_initialize')
     for k in range(C.TREES + 11):
         vm.slots[C.UI_SCREEN_OV + k] = 100 + k
@@ -1597,7 +1597,7 @@ def screen_tests():
     assert click(main_event, C.S01_WORKSHOP) == [WS]
     before = dict(vm.slots)
     assert click(main_event, C.S01_VALIDATE) == [MAIN] and vm.slots == before
-    assert click(main_event, C.S01_CAMP) == [] and vm.closed and vm.menu == CAMP
+    assert click(main_event, C.S01_CAMP) == [] and vm.closed and vm.menu == BACK_MENU
 
     # 데이터 오류면 하위 화면을 열지 않는다
     vm.slots[C.S_STATE] = C.STATE_INVALID
@@ -2307,11 +2307,11 @@ def callback_tests():
         vm.block(saved, 0, len(saved), {}, [])
         assert sorted(files) == wrote, ('게임 저장 콜백이 쓴 파일', off, dirty, sorted(files))
         assert vm.msgs == (['e_list'] if (off, dirty) == (0, 1) else []), ('게임 저장: 쓰지 못했을 때만 알린다', off, dirty, vm.msgs)
-    WS, MAIN, TREES, CAMP = 0, 1, 2, 77
+    WS, MAIN, TREES, BACK_MENU = 0, 1, 2, 77
     files2 = {}
     vm = VM(files2)
     ctx = dict(data=D, pool=POOL, q=vm.q, sid=vm.sid, status_holder=tagged('trp', 3993))
-    _, main_event, _, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', CAMP))
+    _, main_event, _, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', BACK_MENU))
     _, sevent = C.with_status(vm.o, ctx, [], main_event)      # 실제 빌드처럼 상태 줄로 감싼 이벤트
     vm.run('pctf_initialize')
     for k in range(C.TREES + 11):
@@ -2323,7 +2323,7 @@ def callback_tests():
         vm.slots[C.X_OFF], vm.slots[C.UI_E_DIRTY] = off, dirty
         vm.trigger = 100 + C.S01_CAMP
         vm.block(sevent, 0, len(sevent), {}, [])
-        assert sorted(files2) == wrote and vm.closed and vm.menu == CAMP and not vm.names[3993], \
+        assert sorted(files2) == wrote and vm.closed and vm.menu == BACK_MENU and not vm.names[3993], \
             ('메인 복귀 버튼', off, dirty, sorted(files2), vm.names.get(3993))
         assert vm.msgs == {(1, 0): [], (0, 0): ['x_saved'], (0, 1): ['x_not_saved']}[off, dirty], ('메인 복귀 버튼의 알림', off, dirty, vm.msgs)
     # 문구 레코드는 늘리지 않고 안 쓰던 것의 값만 바꿔 쓴다(번호 유지)
@@ -3474,7 +3474,7 @@ def layout_tests(report=False):
         Q = {k: v.replace('{!}', '') for k, v in C.QSTR.items()}
         assert not old_words(list(C.QSTR.values())), old_words(list(C.QSTR.values()))
         want = dict(ws_title='병종 편집', s01_workshop='병종 편집', s10_open='병종 편집', ws_close='뒤로', s_back='뒤로', e_back='뒤로', ws_reserve='완료',
-                    s01_camp='야영 메뉴로', set_title='병종 공방 설정', set_reset='병종 공방 전체 초기화', h_title='병종 공방 도움말',
+                    s01_camp='뒤로', set_title='병종 공방 설정', set_reset='병종 공방 전체 초기화', h_title='병종 공방 도움말',
                     e_check='검증', c_recheck='다시 검증', t_prev='이전', t_next='다음', x_prev='이전', x_next='다음', e_prev='이전', e_next='다음',
                     u_minus='-1', u_plus='+1', search_hint='이름 검색', x_clear='검색 지우기', ws_clear='검색 지우기')
         assert {k: Q[k] for k in want} == want, {k: Q[k] for k in want if Q[k] != want[k]}
@@ -3542,7 +3542,7 @@ def layout_tests(report=False):
         main_load, _, trees_load, _ = C.build_core_screens(vm.o, ctx, MAIN, TREES, WS, tagged('menu', 77))
         bx = shot(vm, main_load, PLANE)
         margins(vm, bx, ('s01_camp',)); apart([b for _, k, _, b in bx if k == 'button'])
-        assert vm.labels[named(bx, 's01_camp')[0]][2] == '야영 메뉴로'
+        assert vm.labels[named(bx, 's01_camp')[0]][2] == '뒤로'
         bx = shot(vm, trees_load, PLANE)
         margins(vm, bx, ('s10_open', 's10_edit')); apart([b for _, k, _, b in bx if k in ('button', 'icon')])
         vm, bx = settings(2)

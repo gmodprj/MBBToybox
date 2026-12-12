@@ -7,6 +7,8 @@
 - '이름, 깃발, 복장'(menu_camp_names): 민간 복장, 부대·왕국 이름, 봉신 칭호, 기사단 이름, 폐허 캠프 이름, 깃발
 - '모드 기능'(menu_camp_mods): 병종 공방, 전체 아이템 상점, 외교, 중립 세력 국가화, 기사단 군사 지휘, 소지품 정렬, 세력 관계 보기, 부대 정렬, 보석 꺼내기
 옮긴 선택지는 조건·결과를 그대로 두고, 결과의 'jump_to_menu menu_camp_action'만 옮긴 하위 메뉴로 바꾼다(끝나면 그 하위 메뉴로 돌아옴).
+옮긴 선택지가 여는 메뉴(FOLLOW: 민간 복장 안내, 봉신 칭호, 병종 공방)의 복귀도 같은 하위 메뉴로 바꾼다(2차 최종 검수 V057).
+그 메뉴가 입력에 없으면 건너뛰고, 있는데 바꿀 이동이 없으면 멈춘다.
 새 메뉴 2개는 목록 끝에만 더한다(메뉴 번호가 바뀌지 않음). 원래 메뉴에는 하위 메뉴로 가는 선택지 둘을 앞에 둔다.
 하위 메뉴의 머리 연산(보석 주머니 수 맞추기, 배경)은 원래 메뉴의 것을 그대로 쓴다.
 이름·깃발 쪽(원본·PoP 선택지)이 하나라도 없거나 둘 이상이면 멈춘다(앞 단계가 바뀐 것을 알아채게).
@@ -30,6 +32,8 @@ NAMES_OPTS = ['mno_camp_civilian_outfit', 'mno_action_rename_party', 'mno_action
               'mno_action_rename_order', 'mno_action_rename_old_ruins', 'mno_action_modify_banner']
 MODS_OPTS = ['mno_action_pctf', 'mno_action_uis', 'mno_dpl_camp', 'mno_dfes_camp', 'mno_omcs_camp',
              'mno_pf_sort_inventory', 'mno_pf_faction_relations', 'mno_pf_sort_party', 'mno_qgp_take_out']
+# 옮긴 선택지가 여는 메뉴 가운데 행동 메뉴로 돌아가던 것: 하위 메뉴 -> 메뉴들. 다른 데서는 들어오지 않는다
+FOLLOW = {NAMES_MENU: ['menu_civilian_info', 'menu_lord_new_title_module'], MODS_MENU: ['menu_pctf_main']}
 FIRST_KEEP = 'mno_camp_recruit_prisoners'          # 하위 메뉴로 가는 선택지는 남는 선택지 가운데 이것 앞에(맨 앞)
 TEXTS = dict(
     names_title='이름, 깃발, 복장을 바꿉니다.',
@@ -113,6 +117,18 @@ def build(src, out):
 
     L[i] = ' '.join(head[:he] + [str(len(keep))])
     L[i + 1] = ' ' + ' '.join(opt_line(o) for o in keep) + ' '
+    follow = []
+    for sub, menus in FOLLOW.items():
+        jt = asm([f'jump_to_menu {sub}'], 'jump')[0]
+        for m in menus:
+            if m not in N['menu']:
+                continue
+            k = next(k for k, x in enumerate(L) if x.split()[:1] == [m])
+            lst = parse_opts(L[k + 1]); n = sum(op == jump_camp for o in lst for op in o[3])
+            if not n:
+                raise PortError(f'{m}에 {CAMP}로 가는 이동이 없다')
+            L[k + 1] = ' ' + ' '.join(opt_line((*o[:3], [jt if op == jump_camp else op for op in o[3]], o[4])) for o in lst) + ' '
+            follow.append((m, n))
     body, tail = [], 0
     while L and not L[-1].strip():
         L.pop(); tail += 1
@@ -123,7 +139,7 @@ def build(src, out):
     L[1] = L[1].replace(L[1].strip(), str(len(N['menu']) + 2))
     os.makedirs(out, exist_ok=True)
     write_lines(os.path.join(out, 'menus.txt'), L + body + [''] * max(tail, 1))
-    return dict(kept=[o[0] for o in keep], names=[o[0] for o in names], mods=[o[0] for o in mods])
+    return dict(kept=[o[0] for o in keep], names=[o[0] for o in names], mods=[o[0] for o in mods], follow=follow)
 
 
 def main():
@@ -135,7 +151,7 @@ def main():
         log = build(a.src, a.out)
     except PortError as e:
         raise SystemExit(f'메뉴 정리 실패: {e}')
-    print(f'  행동 메뉴 {len(log["kept"])}개, 이름·깃발 {len(log["names"])}개, 모드 기능 {len(log["mods"])}개')
+    print(f'  행동 메뉴 {len(log["kept"])}개, 이름·깃발 {len(log["names"])}개, 모드 기능 {len(log["mods"])}개, 복귀를 바꾼 메뉴 {len(log["follow"])}개')
 
 
 if __name__ == '__main__':

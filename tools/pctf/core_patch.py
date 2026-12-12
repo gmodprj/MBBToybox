@@ -320,8 +320,8 @@ def patch(d):
     # 플래그 2(수동 종료): 같은 컨트롤 조합의 custom_battle_designer·admin_panel과 동일. 0이면 클릭에 닫혔다.
     P = P[:-1] + [f'prsnt_pctf_workshop 2 {mesh} 3', '-60.000000  ' + block(ws_load) + ' ',
                   '-62.000000  ' + block(ws_event) + ' ', '-61.000000  ' + block(esc_run(o, ctx, ws_event, ESC_SLOTS['workshop'])) + ' ', '']
-    camp_action = tagged('menu', names['menu'].index('menu_camp_action'))
-    main_load, main_event, trees_load, trees_event = build_core_screens(o, ctx, pbase + 1, pbase + 2, pbase, camp_action,
+    back_menu = tagged('menu', len(names['menu']))       # 메인 화면의 '뒤로': 화면을 연 menu_pctf_main(아래에서 이 번호에 붙인다)
+    main_load, main_event, trees_load, trees_event = build_core_screens(o, ctx, pbase + 1, pbase + 2, pbase, back_menu,
                                                                         pbase + 3, pbase + 4, pbase + 6, pbase + 7,
                                                                         pbase + 8, pbase + 9, pbase + 10)
     help_load, help_event = build_help(o, ctx, pbase + 8, pbase + 1)
