@@ -160,7 +160,7 @@ K_S_NUM = 24
 ATTR_MAX, PROF_MAX, SKILL_MAX = 999, 999, 15
 STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, 최소, 최대)
     (0, 0, '힘', 1, 3, ATTR_MAX), (0, 1, '민첩', 1, 3, ATTR_MAX), (0, 2, '지능', 1, 3, ATTR_MAX),
-    (0, 3, '카리스마', 1, 3, ATTR_MAX),
+    (0, 3, '매력', 1, 3, ATTR_MAX),
     (1, 0, '한손 무기', 10, 0, PROF_MAX), (1, 1, '양손 무기', 10, 0, PROF_MAX), (1, 2, '폴암', 10, 0, PROF_MAX),
     (1, 3, '활', 10, 0, PROF_MAX), (1, 4, '석궁', 10, 0, PROF_MAX), (1, 5, '투척', 10, 0, PROF_MAX),
     (2, 36, '강철 피부', 1, 0, SKILL_MAX), (2, 35, '강타', 1, 0, SKILL_MAX), (2, 34, '강투', 1, 0, SKILL_MAX),
@@ -171,6 +171,7 @@ STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, �
 # 정하므로 늘리지 않고 뒤에 덧붙인다. 프리셋 값은 PSF_BASE, 공용 파일은 키 f<Pool>
 STAT_EXTRA = ((1, 6, '화기', 10, 0, PROF_MAX),)
 STAT_ALL = STAT_ROWS + STAT_EXTRA
+STAT_SHOWN = {'힘': '근력', '지능': '지력', '폴암': '장병기', '석궁': '쇠뇌', '투척': '투척 무기'}     # 화면에 보이는 이름(게임 번역). 명세의 키는 STAT_ROWS의 이름 그대로
 STAT_TABS = (('속성', (0, 1, 2, 3)), ('숙련', (4, 5, 6, 7, 8, 9, 19)), ('전투 스킬', tuple(range(10, 17))), ('기동 스킬', (17, 18)))
 K_S_TAB, K_S_APPLY, K_S_REVERT, K_S_BACK, K_S_LEAVE_SAVE, K_S_LEAVE_DISCARD, K_S_STAY = 14, 18, 19, 20, 21, 22, 23
 # S30~S32 모집
@@ -212,9 +213,9 @@ WS_POOL, WS_TAB, WS_FTREE, WS_FTYPE, WS_FPROF, WS_PAGE = range(14000, 14006)   #
 WS_EDIT_POOL, WS_TYPE_BUF, WS_NAME_SET, WS_DIALOG = range(14006, 14010)   # 적용 전 입력(대상 Pool+1, 유형+1, 이름 입력 여부), 확인창
 WS_OV = 14010                           # 공방 추가 겹침 ID
 WK_FTREE, WK_FTYPE, WK_FPROF, WK_SEARCH, WK_FIND, WK_CLEAR, WK_PREV, WK_NEXT, WK_OK, WK_CANCEL, WK_REVERT = range(11)
-WK_UCOST, WK_WAGE = 11, 12          # 승급 비용·주급 숫자 상자(바로 저장)
+WK_UCOST, WK_WAGE = 11, 12          # 승급 비용·주급 글자 상자(바로 저장)
 WK_LV, WK_LV_UP = 13, 14            # 레벨 숫자 상자(입력 보관), 레벨 올리기
-WK_UXP = 15                         # 승급 경험치 숫자 상자(바로 저장)
+WK_UXP = 15                         # 승급 경험치 글자 상자(바로 저장)
 WS_KEYS = 16
 WS_MAP, WS_ROWS = 14030, 30             # 걸러진 Pool 번호 목록, 목록 한 쪽 크기
 WS_TABS = ('전체', '트리 소속', '미소속')
@@ -236,6 +237,7 @@ SET_M_RESET, SET_M_LOAD, SET_M_SYNC, SET_M_SAVE, SET_M_DEL, SET_M_NEW = 1, 2, 3,
 K_SET_TREE_DOWN, K_SET_TREE_UP, K_SET_DOWN100, K_SET_UP100 = 7, 8, 9, 10
 K_SET_TOGGLE, K_SET_DOWN, K_SET_UP, K_SET_RESET, K_SET_BACK, K_SET_OK, K_SET_CANCEL = range(7)
 V_OV = 14340                            # 미리보기 겹침 ID(설정 버튼 구역과 분리)
+UI_STATUS_OV = 14341                    # 왼쪽 위 상태 줄 글자의 겹침 번호(with_status가 그릴 때마다 다시 적는다)
 UI_WS_PREVIEW_OV = 4448
 PRESETS, PRESET_NODES = 3, 40
 PN_STRIDE = 4 + 1 + 1 + EQUIP_SLOTS + len(STAT_ROWS)    # 자식 4, 유형, 장비 표시, 착용 칸, 능력치
@@ -307,7 +309,7 @@ QSTR = {
     **{f't_filter{j}': '{!}보기: ' + n.replace('·', '/') for j, n in enumerate(T_FILTERS)},
     't_none': '{!}조건에 맞는 트리가 없습니다',
     'ws_tree': '{!}트리 {reg1}',
-    'ws_reserve': '{!}예비 병종',
+    'ws_reserve': '{!}완료',     # 옛 이름 그대로 다시 씀(번호 유지): 설정 화면의 복귀 버튼
     'ws_apply': '{!}이름/유형 적용',
     'ws_revert': '{!}입력 되돌리기',
     'ws_dirty': '{!}* 적용하지 않은 변경이 있습니다(이름/유형)',
@@ -321,7 +323,7 @@ QSTR = {
     'ws_name_lbl': '{!}이름',
     'ws_type_lbl': '{!}유형',
     'ws_lv_up': '{!}레벨 올리기',
-    'ws_lv_hint': '{!}지금 {reg1}',
+    'ws_lv_hint': '{!}{reg1}',     # 옛 이름 그대로 다시 씀(번호 유지): 글자 상자에 써넣는 숫자
     'ws_uxp': '{!}승급 경험치',
     'ws_uxp_hint': '{!}처음 값 {reg1} / 0 = 게임 기본',
     'ws_lv_low': '{!}레벨은 낮출 수 없습니다(지금 {reg1}). 엔진에 레벨을 내리는 연산이 없습니다',
@@ -459,8 +461,8 @@ QSTR = {
     'ws_preview': '{!}미리보기',
     'v_title': '{!}미리보기: {s1}',
     'v_head': '{!}유형 {s2}, 레벨 {reg1}',
-    'v_attr': '{!}힘 {reg1}  민첩 {reg2}  지능 {reg3}  카리스마 {reg4}',
-    'v_prof': '{!}한손 {reg1}  양손 {reg2}  폴암 {reg3}^활 {reg4}  석궁 {reg5}  투척 {reg6}  화기 {reg7}',
+    'v_attr': '{!}근력 {reg1}  민첩 {reg2}  지력 {reg3}  매력 {reg4}',
+    'v_prof': '{!}한손 무기 {reg1}  양손 무기 {reg2}  장병기 {reg3}^활 {reg4}  쇠뇌 {reg5}  투척 무기 {reg6}  화기 {reg7}',
     'v_skill': '{!}강철 피부 {reg1}  강타 {reg2}  강투 {reg3}^강궁 {reg4}  무기 숙련 {reg5}  방패 {reg6}^운동 {reg7}  승마 {reg8}  기마 궁술 {reg9}',
     'v_item': '{!}{s3}: {s4}',
     **{f'slotname{j}': '{!}' + n for j, n in enumerate(SLOT_NAMES)},
@@ -537,7 +539,7 @@ QSTR = {
     's01_recruit': '{!}모집',
     's01_check': '{!}검증 센터',
     'ws_stats': '{!}능력치 편집',
-    **{f'stat{j}': f'{{!}}{r[2]} ({r[4]}~{r[5]})' for j, r in enumerate(STAT_ALL)},
+    **{f'stat{j}': f'{{!}}{STAT_SHOWN.get(r[2], r[2])} ({r[4]}~{r[5]})' for j, r in enumerate(STAT_ALL)},
     **{f'stab{j}': '{!}' + t[0] for j, t in enumerate(STAT_TABS)},
     's_title': '{!}능력치 편집: {s1}',
     's_title_dirty': '{!}능력치 편집: {s1} * 적용 안 됨',
@@ -662,7 +664,7 @@ def check_slot_ranges():
               ('c_ov', C_OV, C_OV + C_KEYS), ('r_base', R_BASE, R_BASE + MAX_TREES * R_STRIDE),
               ('eq_snap', EQ_SNAP, EQ_SNAP + EQ_SNAP_LEN), ('clone_map', CLONE_MAP, CLONE_MAP + POOL),
               ('settings', SET_COST, UI_SET_MODE + 1), ('p_ov', P_OV, P_OV + P_KEYS), ('set_ov', SET_OV, SET_OV + SET_KEYS),
-              ('v_ov', V_OV, V_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE), ('presets_firearm', PSF_BASE, PSF_BASE + PRESETS * PRESET_NODES),
+              ('v_ov', V_OV, V_OV + 1), ('status_ov', UI_STATUS_OV, UI_STATUS_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE), ('presets_firearm', PSF_BASE, PSF_BASE + PRESETS * PRESET_NODES),
               ('old_r_base', OLD_R_BASE, OLD_R_BASE + TREES * R_STRIDE), ('ws', WS_POOL, WS_DIALOG + 1),
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
               ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_SEL + 1), ('x_map', X_MAP, X_MAP + X_FILES),

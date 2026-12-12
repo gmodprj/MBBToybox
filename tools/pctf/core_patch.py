@@ -73,7 +73,7 @@ def patch(d):
     need = ('item_has_modifier troop_get_inventory_slot_modifier troop_set_inventory_slot_modifier '
             'create_image_button_overlay create_mesh_overlay create_mesh_overlay_with_item_id overlay_set_size '
             'overlay_set_color overlay_set_alpha overlay_get_position show_item_details_with_modifier close_item_details '
-            'troop_slot_eq str_clear key_clicked '
+            'troop_slot_eq str_clear key_clicked str_is_integer str_to_num '
             'assign eq ge gt try_begin try_end else_try try_for_range call_script store_script_param val_add '
             'val_sub val_mul store_add store_sub store_mul store_div store_mod troop_get_slot troop_set_slot '
             'troop_get_upgrade_troop troop_get_inventory_slot troop_set_name troop_set_plural_name '

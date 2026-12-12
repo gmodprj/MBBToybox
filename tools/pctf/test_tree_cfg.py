@@ -376,6 +376,21 @@ expect('불사조 총사대: 모집비 1113·병과 6·레벨별 비용표',
        and all(nd['class'] == 6 and (nd.get('wage'), nd.get('upgrade_cost'), nd.get('upgrade_xp')) == tuple(BO.P.GUN_COST[nd['level']])
                for nd in gun['nodes']))
 
+# V086: 능력치 이름은 게임 번역의 '매력', 명세의 옛 키 '카리스마'도 받는다
+both = []
+for key in ('카리스마', '매력'):
+    s = copy.deepcopy(SPEC)
+    st = s['trees'][0]['nodes'][0].setdefault('stats', {})
+    st.pop('카리스마', None)
+    st[key] = 10
+    try:
+        both.append(T.compile_spec(s, m)[0])
+    except (KeyError, SystemExit):
+        both.append(None)
+expect("능력치 키 '매력'과 '카리스마'가 같은 값", both[0] is not None and both[0] == both[1])
+got = T.extract(both[0], m)['trees'][0]['nodes'][0]['stats']
+expect("추출한 병종의 키는 '매력'", got.get('매력') == 10 and '카리스마' not in got)
+
 
 # tree_cfg.main: 임시 폴더에서만 쓴다(저장소의 build/pctf_tree와 사용자의 WSE 폴더는 건드리지 않는다). 최종 검수 2차 PCTF2-T05
 def cli(*args):

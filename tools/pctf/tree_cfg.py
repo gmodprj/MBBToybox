@@ -36,6 +36,7 @@ SLOT_KEYS = {'무기1': 0, '무기2': 1, '무기3': 2, '무기4': 3, '머리': 4
 TYPE_OF = {n: i for i, n in enumerate(C.TYPE_NAMES)}
 CLASS_OF = {'보병': 0, 'Infantry': 0, '궁수': 1, 'Archers': 1, '기병': 2, 'Cavalry': 2, '궁기병': 3, 'Cav. Archers': 3}
 STAT_OF = {r[2]: g for g, r in enumerate(C.STAT_ALL)}   # 19 이상은 덧붙인 숙련(공용 파일 키 f<Pool>)
+STAT_OF['카리스마'] = STAT_OF['매력']      # 옛 명세의 키도 받는다
 WEAPON_TYPES, ARMOR_SLOT_TYPE = set(C.WEAPON_TYPES), C.ARMOR_SLOT_TYPE
 RANGED_TYPES = {8, 9, 16, 17}   # 활·석궁·권총·총(탄약이 필요한 무기)
 IMOD_NAMES = {k: i for i, (k, *_) in enumerate(IM.IMODS)}
