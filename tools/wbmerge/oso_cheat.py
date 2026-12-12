@@ -123,6 +123,8 @@ def omcs_hooks(B):
     splice(B, 'omcs_rk_check', ['assign :l8 0'], before=[*cheat_on('oso_ch_mfree'), 'assign :l7 0', 'end_try'])
     splice(B, 'omcs_price', ['assign reg0 :l2'], before=[*cheat_on('oso_ch_mfree'), 'assign :l2 0', 'end_try'], end=True)
     splice(B, 'omcs_gear_try', ['call_script omcs_gear_price :l4 :l5', 'assign :l7 reg0'], after=[*cheat_on('oso_ch_mfree'), 'assign :l7 0', 'end_try'])
+    # 계급 장비 일괄 구입: 비용 합(:l8)만 0. omcs_gear_price는 낀 장비와 값을 견주는 데도 쓰므로 건드리지 않는다
+    splice(B, 'omcs_gear_auto', ['call_script omcs_gear_free', 'try_begin', 'eq :l3 0', 'try_begin', 'eq :l9 0'], before=[*cheat_on('oso_ch_mfree'), 'assign :l8 0', 'end_try'])
     for n, m in (('omcs_rank_wage', ['val_div :l1 100', 'assign reg0 :l1']), ('omcs_upkeep', ['end_try', 'assign reg0 :l1'])):      # 계급 주급(omcs_wage가 부름, 모집 화면 표시도 같이 0)
         splice(B, n, m, after=[*cheat_on('oso_ch_mfree'), 'assign reg0 0', 'end_try'], end=True)
     # 상태 고정

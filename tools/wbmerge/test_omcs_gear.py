@@ -250,6 +250,30 @@ def auto_tests(vm):
 SUMS = []
 
 
+def cheat_tests(vm):
+    """지시서 4 G5-11·G5-12: 치트 '비용, 유지비 면제'의 일괄 구입과 알림. 변이 시험은 치트 훅이 없는 본문을 쓰므로 변이의 시험 묶음(parts)에 넣지 않는다."""
+    DONE, PAID = ': 장비를 바꾸었습니다.', ': 장비를 바꾸었습니다. (군사 예산 -%d 디나르)'; note = lambda: [m for m in vm.msgs if '장비를 바꾸었습니다' in m]  # noqa: E731
+    for r in range(5):      # 계급 0은 모집 장비가 계급 장비와 같아 바꿀 것이 없다: 벗긴 채로(빈 칸 채움) 본다
+        got = {}
+        for free in (0, 1):
+            g = new(vm, r); vm.run('omcs_rc_equip', 0, r); vm.inv = {k: x for k, x in vm.inv.items() if r or k[0] != g.t}; vm.s('oso_ch_mfree', free); plan = (g.go('omcs_gear_auto', 0), *(vm.regs[k] for k in (1, 2, 3)))
+            b = 0 if free else plan[1]; vm.s('omcs_budget', b); vm.msgs = []; w = g.go('omcs_gear_auto', 1); got[free] = (plan, w, vm.regs[1], vm.g('omcs_budget'), vm.g('omcs_wk_out'), note(), {k: g.at(k) for k in range(9)}, g.all())
+        (p0, w0, c0, b0, o0, m0, e0, a0), (p1, w1, c1, b1, o1, m1, e1, a1) = got[0], got[1]
+        check(p0[0] == 0 and p0[1] > 0 and (w0, c0, b0, o0) == (0, p0[1], 0, p0[1]), f'G5-11 치트를 끄면 비용이 나간다 {r}: {p0} {(w0, c0, b0, o0)}')
+        check((w1, c1, b1, o1) == (0, 0, 0, 0) and p1 == (0, 0, *p0[2:]), f'G5-11 치트를 켜면 예산 0에서 비용 0 {r}: {p1} {(w1, c1, b1, o1)}')
+        check(e1 == e0 and a1 == a0, f'G5-11 바뀐 장비와 창고는 치트와 무관하게 같다 {r}')
+        check(len(m0) == 1 and m0[0].endswith(PAID % p0[1]), f'G5-12 일괄 구입 알림(치트 끔) {r}: {m0}'); check(len(m1) == 1 and m1[0].endswith(DONE), f'G5-12 일괄 구입 알림(치트 켬) {r}: {m1}')
+    # 치트를 켜도 다른 까닭(효과 정지, 창고, 바꿀 것 없음)은 그대로
+    g = new(vm, 2); vm.run('omcs_rc_equip', 0, 2); vm.s('oso_ch_mfree', 1); vm.s('omcs_budget', 0); inv = g.all(); vm.s('oso_suspended', 1); a = g.go('omcs_gear_auto', 1); vm.s('oso_suspended', 0); vm.inv_free = {t: 0 for t in g.stores}; b = g.go('omcs_gear_auto', 1); vm.inv_free = {}
+    check((a, b) == (16, 15) and g.all() == inv, f'G5-11 치트를 켜도 정지·창고 사유는 그대로 {(a, b)}')
+    # 한 칸 구입
+    it = min((i for i, x in IT.items() if x[0] == 2 and not x[2] & 4096 and x[1] > 0), key=lambda i: (IT[i][1], i))
+    for free, left, tail in ((0, IT[it][1], PAID % IT[it][1]), (1, 0, DONE)):
+        g = new(vm); vm.s('oso_ch_mfree', free); vm.s('omcs_budget', left); g.s(pick=it); vm.msgs = []; w = g.go(); m = note()
+        check(w == 1 and g.at(0)[0] == it and vm.g('omcs_budget') == 0 and vm.g('omcs_wk_out') == (0 if free else IT[it][1]), f'G5-12 한 칸 구입 {free}: {w}'); check(len(m) == 1 and m[0].endswith(tail), f'G5-12 한 칸 구입 알림(치트 {free}): {m}')
+    vm.s('oso_ch_mfree', 0)
+
+
 def ui_tests(out):
     vm = load(out); S = {}; T = vm.trp
     for f, name, ops in pa.walk(out):
@@ -302,6 +326,8 @@ def ui_tests(out):
         show(); check(ov(B + 7) != -1, f'DSN-13 할 수 없을 때도 구입 버튼이 보인다 {nm}'); click(B + 7); check(vm.g('oso_confirm') == 0 and vm.opened == [] and vm.overlays[ov(B + 9)][1] == G.WHY[why], f'DSN-13 할 수 없을 때 구입: 사유만 {nm}')
     vm.s('omcs_remote', 0); g = new(vm, 4); t = show(); check('장비 값 상한 없음' in t, '상한 없음'); click(B + 8); check(vm.opened[-1:] == [K.DETAIL], '뒤로'); vm.key = 1; vm.opened = []; vm.ops(S[G.SCREEN][1]); check(vm.opened == [K.DETAIL], 'Esc'); vm.s('oso_confirm', G.CF_GEAR); vm.opened = []; vm.ops(S[G.SCREEN][1]); vm.key = None; check(vm.opened == [G.SCREEN] and vm.g('oso_confirm') == 0, 'Esc는 패널부터')
     g.w.c(0, 0, 0); show(); check(K.DETAIL in vm.opened, '없는 지휘관')
+    # G5-11: 치트를 켜고 예산이 0이어도 계급 장비 확인 창이 열리고, 예산의 앞뒤 값이 같다
+    g = new(vm, 1); vm.s('omcs_sel', 0); vm.run('omcs_rc_equip', 0, 1); vm.s('oso_ch_mfree', 1); vm.s('omcs_budget', 0); show(); click(B + 1); a = vm.g('oso_confirm'); t = show(); check(a == G.CF_AUTO and any('0 -> 0 ' in x for x in t), f'G5-11 확인 창 {a} {[x for x in t if "->" in x]}'); click(O.CONFIRM_SLOTS[0]); check(vm.g('omcs_budget') == 0 and vm.g('oso_confirm') == 0, 'G5-11 확인 창에서 실행'); vm.s('oso_ch_mfree', 0); vm.s('oso_confirm', 0)
 
 
 def main():
@@ -311,6 +337,7 @@ def main():
     parts = [list_tests, rule_tests, swap_tests, auto_tests]
     for k, (n, f) in enumerate(zip(('후보', '판정·구입', '지급·벗기기', '계급 장비·평가'), parts), 1):
         print(f'[{k}] {n}'); f(load(out))
+    print('[4-1] 치트: 비용, 유지비 면제'); cheat_tests(load(out))
     for r in range(5):
         v = [t for _, x, t in SUMS if x == r]; print(f'  계급 {r}: 장비 값 {min(v)}~{max(v)}, 평균 {sum(v) // len(v)}')
     print('[5] 화면'); ui_tests(out); print('[6] 변이'); quiet[0] = True; full = {**C.scripts(), **M.scripts(TC.SRC, {**N0, 'itm': N0['itm']}), **G.scripts(TC.SRC, N0)}; n0 = len(bad)
