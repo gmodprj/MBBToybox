@@ -164,7 +164,7 @@ KREG = {k: 40 + i for i, (k, *_) in enumerate(CUSTOM)}     # 키 이름을 담�
 K_TOGGLE, K_ROTL, K_ROTR, K_UP, K_DOWN, K_FAST, K_CHARGE, K_STAND = K_F10, K_LEFT, K_RIGHT, K_PGUP, K_PGDN, K_LSHIFT, K_V, K_B
 CUSTOM_MAX = len(CUSTOM)                  # module_controls_template.ini에 적는 칸 수(쓰는 만큼만. 2026-12-11까지는 20칸이었다 = OLD_SLOTS)
 OLD_SLOTS = 20
-SPARE_NAME = '전장 지휘: (쓰지 않음)'      # 20번 칸의 이름표. 엔진이 옛 설치본의 20칸을 사용자 문서 폴더에 저장해 두어, 이름이 없으면 조작 설정 끝에 빈 줄이 남는다(틀에는 이 칸이 없다)
+SPARE_NAME = '전장 지휘: (쓰지 않음)'      # 20번 칸의 이름표. 엔진은 틀이나 저장된 키 파일에 칸이 없어도 조작 설정에 늘 20칸을 그려, 이름이 없으면 끝에 빈 줄이 보인다(2026-12-12 게임 확인. 틀에는 이 칸이 없다)
 # 모듈 폴더의 기본 키 파일 이름. WSE2는 module_controls_template.ini를 기본값으로 읽고 module_controls.ini는 읽지 않는다
 # (2026-12-05 게임 내 확인: module_controls.ini만 두면 조작 설정에 '키가 지정되지 않음', template 이름으로 두면 기본 키가 나옴)
 CONTROLS = 'module_controls_template.ini'
