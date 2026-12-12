@@ -1,4 +1,4 @@
-"""전장 지휘(19단계 rtc_patch.py) 시험. 사용: py -I -X utf8 test_rtc.py [18단계 출력(기본 build\\fin12\\module)]
+"""전장 지휘(19단계 rtc_patch.py) 시험. 사용: py -I -X utf8 test_rtc.py <18단계 출력(체인 출력의 base18)>
 
 1 범위: 바뀐 파일은 다섯 개, 기존 줄은 훅 자리(모드 옵션 불러오기·이벤트, 개수 줄)만 바뀌고 나머지는 그대로, 전투 템플릿 9곳 끝에 트리거 5개
 2 validate.py 오류 0
@@ -28,7 +28,7 @@ import port_features as pf  # noqa: E402
 import rtc_patch as R  # noqa: E402
 
 CRLF, LF = chr(13) + chr(10), chr(10)
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'fin18', 'base18')
+SRC = sys.argv[1] if len(sys.argv) > 1 else None
 FAIL = []
 
 
@@ -1757,6 +1757,8 @@ def refusals(out):
 
 
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_rtc.py <체인 출력의 base18>')
     tmp = tempfile.mkdtemp(prefix='rtc_')
     try:
         out = os.path.join(tmp, 'out')

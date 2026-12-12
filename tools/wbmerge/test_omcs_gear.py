@@ -305,6 +305,8 @@ def ui_tests(out):
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_gear.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_gear_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
     parts = [list_tests, rule_tests, swap_tests, auto_tests]
     for k, (n, f) in enumerate(zip(('후보', '판정·구입', '지급·벗기기', '계급 장비·평가'), parts), 1):

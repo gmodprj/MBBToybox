@@ -252,6 +252,8 @@ def wrap_tests():
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_lord.py <체인 출력의 base16>')
     wrap_tests()
     tmp = tempfile.mkdtemp(prefix='omcs_lord_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
     b0 = os.path.join(tmp, 'b0'); P.build(TC.SRC, b0, dict(base=lay['base'], vars=lay['vars'][:1]), features=False); z = TC.VM(b0); BASE.update({h: z.scripts[h] for h in L.HOOKS})

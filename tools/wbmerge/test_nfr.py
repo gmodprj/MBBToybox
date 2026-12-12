@@ -1,4 +1,4 @@
-"""중립 국가 지위·모집(NFR, 23단계 nfr_patch.py) 시험. 사용: py -I -X utf8 test_nfr.py [22단계 출력(기본 build\\sai5\\module)]
+"""중립 국가 지위·모집(NFR, 23단계 nfr_patch.py) 시험. 사용: py -I -X utf8 test_nfr.py <22단계 출력(체인 출력의 base22)>
 
 1 자료: 등급표(입력에 있음·영웅 아님·네 등급), 지위, 부대 틀 이름.
 2 범위: 바뀐 파일, 기존 줄 그대로, 새 기록이 끝에만, 변수 base.
@@ -12,7 +12,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'sai5', 'module')
+SRC = sys.argv[1] if len(sys.argv) > 1 else None
 sys.argv = sys.argv[:1]
 from wbfmt import read_lines, load_names, parse_block  # noqa: E402
 from port_items import KINDS  # noqa: E402
@@ -965,6 +965,8 @@ def keep(out):
 
 
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_nfr.py <체인 출력의 base22>')
     data(SRC)
     import nfr_patch as P
     tmp = tempfile.mkdtemp(prefix='nfr_')

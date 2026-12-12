@@ -11,9 +11,10 @@
 
 5. 결과 보정 블록을 해석해 pct(저장 0이면 그대로)·add(하한) 계산을 확인한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_ptw_tweaks.py [<11단계 미적용 모듈>] (기본: build/features_build — 전체 빌드를 한 번 돌리면 생긴다)
+실행: py -I -X utf8 tools/wbmerge/test_ptw_tweaks.py <11단계 미적용 모듈(체인 출력의 base10b)>
 """
 import filecmp
+import json
 import os
 import shutil
 import subprocess
@@ -29,7 +30,7 @@ import port_features as pf  # noqa: E402
 from wbfmt import read_lines, parse_block  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'features_build')   # 빌드 10단계 출력(11단계 전)
+SRC = ARGS[0] if ARGS else None   # 빌드 10b단계까지의 모듈(11단계 전)
 fails = []
 
 
@@ -765,7 +766,31 @@ def design(cat, keys, o1, No, Po):
         check(hs['qstr_pf_open']['size'] is None and (hs['qstr_pf_open']['x'], hs['qstr_pf_open']['y']) == (200, 24), 'pandol 기능 버튼은 그대로(크기 없음: 캡처 089에서 글자가 줄지 않았다)')
 
 
+def layout_tests(src, tmp):
+    """2차 BLD-C02: 결과 배치가 배치 파일과 다르면 --update-layout 없이는 실패로 끝난다(체인이 모르고 지나가지 않게). 추적 파일은 읽기만 하고 사본으로 본다.
+    빼는 것은 vars가 아니라 pad_vars의 끝이다: vars에서 빼면 생성기가 빠진 변수를 pad_vars 끝에 넣어 (다)의 사본이 추적 파일과 달라진다."""
+    print('11. 배치 파일과 다른 결과(2차 BLD-C02)')
+    with open(pt.DEF_LAYOUT, encoding='utf-8') as f:
+        real = json.load(f)
+    short = dict(real, pad_vars=real['pad_vars'][:-1]); bp = os.path.join(tmp, 'bld2_layout.json')
+    with open(bp, 'w', encoding='utf-8') as f:
+        json.dump(short, f, ensure_ascii=False)
+
+    def run(name, layout, *extra):
+        r = subprocess.run([sys.executable, '-I', '-X', 'utf8', pt.__file__, src, os.path.join(tmp, name), '--layout', layout, *extra], capture_output=True, text=True, encoding='utf-8')
+        with open(bp, encoding='utf-8') as f:
+            return r.returncode, r.stdout + r.stderr, json.load(f)
+    code, out, _ = run('bld2_a', pt.DEF_LAYOUT)
+    check(code == 0 and '다름' not in out, f'BLD-C02 (가): 지금 배치로 실패하거나 다르다고 나온다 {code} {out[-200:]}')
+    code, out, now = run('bld2_b', bp)
+    check(code != 0 and '중단: 결과가 배치 고정 목록' in out and now == short, f'BLD-C02 (나): 끝 변수가 빠진 배치로도 성공 종료하거나 배치 파일을 바꿈 {code} {out[-200:]}')
+    code, out, now = run('bld2_c', bp, '--update-layout')
+    check(code == 0 and now == real, f'BLD-C02 (다): --update-layout으로 추적 파일과 같은 목록이 되지 않는다 {code} {out[-200:]}')
+
+
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_ptw_tweaks.py <체인 출력의 base10b>')
     cat = pt.load_catalog(pt.DEF_CATALOG); keys = pt.read_select(pt.DEF_SELECT, cat)
     check(keys, '빌드 선택 목록이 비어 있다')
     tmp = tempfile.mkdtemp(prefix='ptw_test_')
@@ -1102,6 +1127,7 @@ def main():
         # 10. 디자인 검수
         print('10. 화면 배치와 문구(최종 검수 DSN-27·19)')
         design(cat, keys, o1, No, Po)
+        layout_tests(SRC, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

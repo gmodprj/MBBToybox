@@ -1322,10 +1322,13 @@ def build(src, out):
     N = load_names(src)
     if 'rtc_cam' in N['var'] or CAM in N['prsnt']:
         raise PortError('이미 전장 지휘가 적용된 입력이다')
-    # 빌드 체인은 설치본의 ini·languages를 입력에 덮으므로, 이 단계가 전에 설치한 것과 똑같은 내용이면 받아서 다시 만든다. 다르면 멈춘다
+    # 체인은 설치본의 module_controls*.ini를 입력에 넣지 않는다(chain.drop_installed). 설치본 폴더를 그대로 입력으로 준 경우에만 여기 걸린다:
+    # 이 단계가 전에 설치한 것과 똑같은 내용이면 받아서 다시 만들고, 다르면 멈춘다
     for f in ('module_controls.ini', CONTROLS):
         q = os.path.join(src, f)
         if os.path.exists(q) and not (f == CONTROLS and open(q, 'rb').read() in [controls_ini(CUSTOM[:n]).replace(LF, CRLF).encode('ascii') for n in (len(CUSTOM), *OLD_KEYS)]):
+            if f == CONTROLS:
+                raise PortError(f'입력에 {f}가 있는데 이 단계가 만드는 판(키 {len(CUSTOM)}개, 옛 {"·".join(str(n) for n in OLD_KEYS)}개)과 다르다. 입력 폴더에서 그 파일을 빼고 다시 돌릴 것')
             raise PortError(f'입력에 {f}가 이미 있다(모드용 게임 키를 다른 데서 쓴다)')
     ui_base = {lang: ui_src(src, lang) for lang in ('en', 'ko')}
     if 'trp_dfes_store' not in N['trp']:
@@ -1597,7 +1600,6 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument('src')
     a.add_argument('out')
-    a.add_argument('--update-layout', action='store_true', help='(build_complete.ps1 호환, 하는 일 없음)')
     o = a.parse_args()
     try:
         r = build(o.src, o.out)

@@ -41,7 +41,7 @@
 
 1. 전체 빌드(1~23단계): PowerShell에서 `pwsh -File tools\build_complete.ps1 -Dst build\<폴더>`. `-Dst`를 빼면 기본값인 게임 모듈 폴더에 경고 없이 만든다. Git Bash에서 돌리면 GNU tar가 잡혀 1단계에서 실패한다. `download\`의 입력 압축과 `build\pandol_overlay`(약 1.16GB, 이 PC에만 있음)가 있어야 한다. 단계 구성과 스위치는 `tools/wbmerge/README.md`. `-NoOverlay`·`-NoTweaks`는 지금 세이브와 함께 쓸 수 없고 시작할 때 오류로 멈춘다.
 2. 8~23단계만 다시 만들기(보통의 작업): `py -I -X utf8 tools\wbmerge\chain.py "<Windows 절대 경로의 새 폴더>" --compare "<설치본>\module"`(약 80초). 8단계는 오버레이를 덮기만 하고 생성기는 8b단계부터 돈다. 입력은 `build\txt`(4b단계 txt), `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`(읽기만)다. 출력은 `<폴더>\module`과 단계 폴더(`09_pctf`, `10_features`, `11_tweaks`, `12_uis`, `base14`~`base18`, `16_oso`, `16b_oso_meshes`, `18_dfes`, `19_rtc`, `base19`, `20_dpl`, `base20`, `21_menu`, `base21`, `22_sai`, `base22`, `23_nfr` 등)이고, 끝에 기준 빌드와 다른 파일을 알린다.
-3. 설치(게임이 꺼져 있을 때, 사용자 확인 뒤): `pwsh -File tools\install_plan.ps1 -Build "<빌드의 절대 경로>"`로 게임 모듈 폴더와 해시가 다른 파일을 나열한다(읽기 전용. 상대 경로를 주면 경로가 어긋나 모든 파일이 새 파일로 나온다) → `pwsh -File tools\install_apply.ps1 -Build "<빌드의 절대 경로>" -Backup "<저장소>\backup\<작업>_<날짜>"`가 그 파일의 지금 판을 백업하고 복사한 뒤 해시를 확인한다 → 설치 계획을 다시 돌려 차이 0 확인. `languages\en`과 `languages\ko`는 같은 내용이라 함께 복사한다.
+3. 설치(게임이 꺼져 있을 때, 사용자 확인 뒤): `pwsh -File tools\install_plan.ps1 -Build "<빌드의 절대 경로>"`로 게임 모듈 폴더와 해시가 다른 파일을 나열한다(읽기 전용) → `pwsh -File tools\install_apply.ps1 -Build "<빌드의 절대 경로>" -Backup "<저장소>\backup\<작업>_<날짜>"`가 그 파일의 지금 판을 백업하고 복사한 뒤 해시를 확인한다 → 설치 계획을 다시 돌려 차이 0 확인. `languages\en`과 `languages\ko`는 같은 내용이라 함께 복사한다.
 4. **체인 출력의 `module.ini`는 설치하지 않는다.** 설치 스크립트는 체인 출력 `module` 폴더의 파일만 견주고 `module.ini`는 건너뛴다. 체인에는 `oso_meshes.py` 단계(16b)가 있어 체인 출력의 `module.ini`에도 `load_mod_resource = oso_ui` 줄이 있지만, `ic_ui`·`ic_od` 줄의 자리가 설치본과 다르다(줄의 집합은 같다. 2026-12-05 `build\fin7`로 대조). `oso_ui.brf`는 `<빌드>\16b_oso_meshes\Resource\oso_ui.brf`에 생기고 게임 폴더의 것, `build\ps2\res`의 것과 해시가 같다. 체인 출력의 `module` 폴더에는 `Resource\`가 없으므로 리소스 파일과 새 리소스 줄은 설치 스크립트가 옮기지 않는다. 새 리소스 줄이 생기면 그 줄만 설치본 `module.ini`에 더하고 파일은 따로 복사한다.
 5. 오버레이(8단계)는 PCTF·pandol 기능 미적용 상태가 기준이다. 9단계 뒤가 바꾸는 파일은 Complete에서 직접 고치지 말고 생성기를 고쳐 다시 빌드한다. 오버레이를 다시 저장하는 절차는 보관 문서 2절 4항.
 
@@ -76,7 +76,7 @@
 
 | 경로 | 내용 |
 | --- | --- |
-| `tools/build_complete.ps1` | 전체 빌드 1~23단계(`-NoRtc`로 19단계, `-NoDpl`로 20단계, `-NoSai`로 22단계, `-NoNfr`로 23단계 빼기). 생성기가 쓴 txt·`languages`·`module.ini`만 복사 |
+| `tools/build_complete.ps1` | 전체 빌드 1~23단계(`-NoRtc`로 19단계, `-NoDpl`로 20단계, `-NoSai`로 22단계, `-NoNfr`로 23단계 빼기). 생성기가 쓴 txt·`languages`·`module.ini`와 루트의 다른 ini(`module_controls_template.ini`)를 복사 |
 | `tools/wbmerge/chain.py`, `runall.sh` | 8b~23단계 재생성, 전체 시험 묶음 |
 | `tools/install_plan.ps1`, `install_apply.ps1` | 빌드와 게임 모듈 폴더를 해시로 견줘 바뀔 파일만 나열(읽기 전용, `module.ini` 제외), 그 파일을 백업한 뒤 복사하고 해시 확인(사용자 확인 뒤에만) |
 | `tools/pctf/` | 9단계 생성기(`core_patch.py`가 조립, `pctf_const.py`·`pctf_ui.py`·`pctf_screens.py`. 화면 공통 틀은 `Kit.frame`·`Kit.bar`), 논리 시험 `test_core.py`, 트리 명세 도구 `tree_cfg.py`와 `trees/`. `phase0_audit.py`는 OSO·OMCS·보석 주머니의 시험과 생성기도 불러 쓰는 공용 읽기 모듈이다(지우지 않는다) |
@@ -232,7 +232,7 @@
 - PoP 원본 화면 `prsnt_set_vassal_title`은 이벤트 트리거가 오버레이를 만든 순서로 가린다. 버튼을 더할 때는 원본 버튼 뒤에 만들고 이벤트 분기도 뒤에 더한다(`pf_settings.restyle_vassal_title`).
 - 원격 게임 확인: 게임은 런처 없이 1절 기준점의 실행 파일 명령으로 바로 띄우고, 뜬 뒤 게임 창(`mb_warband_wse2_x64.exe`)만 조작 허락을 받는다(런처를 거치면 런처와 게임 창을 따로 허락받아야 한다). 요새 `잠시 휴식`은 마우스를 1초 넘게 눌렀다 떼야 끊긴다. 스페이스는 시간을 빨리 돌린다. 다른 앱이 앞에 오면 클릭이 막힌다. 3D 장면은 원격 조작으로 인물 찾기가 어렵다. 게임을 끄면 화면 조작도 끝낸다. 게임 창의 조작 허락 이름은 `mb_warband_wse2_x64.exe`이고 허락 뒤 `Mb_warband_wse2_x64`로 연다. 클릭이 '바탕 화면이 앞'이라며 막히면 창 제목 줄을 한 번 눌러 앞으로 가져온다. 메뉴는 버튼을 누를 때 넘어가므로 마우스를 떼기 전에 다음 화면의 같은 자리에 무엇이 있는지 본다. `게임 불러오기`를 누른 뒤 같은 자리에서 떼자 그 자리의 세이브 칸이 바로 불러와진 일이 있다(2026-12-05). 누른 뒤 빈 곳으로 옮기고 뗀다. 전투 중 화면에 키를 줄 때는 `hold_key`로 0.3초쯤 누른다(게임 키 확인 `game_key_clicked`는 길이 0인 누름을 놓친다). 전투 전 대화의 '계속'은 마우스를 0.3초 눌렀다 뗀다(그냥 클릭은 안 먹었다). 관리자 권한 창(작업 관리자)은 화면 조작 때 숨겨지지 않아 게임 화면 가운데를 가린다. 사용자 창이라 닫지 않고, 가려진 곳은 게임 창을 줄여 확대 캡처로 본 뒤 조작은 다시 최대화해서 한다(줄인 창에서는 클릭 위치가 맞지 않는다). 2026-12-06: 메인 메뉴의 `게임 불러오기`는 뗄 때 눌려서, 누른 채 벗어나면 취소된다. 그냥 클릭하고 불러오기 화면이 뜨면 마우스를 빈 곳으로 옮긴다. 지도에서는 마우스가 화면 가장자리에 있으면 지도가 계속 굴러가고, 도시 위를 누르면 들어간다(Tab으로 나와 `떠난다`). 전투 결과 화면에서는 창 닫기가 듣지 않아, 저장하지 않는 확인용 실행은 프로세스를 끝내고 세이브 해시로 저장되지 않았음을 확인한다. 전투는 내 부대 곁의 적대 부대에 붙으면 시작된다(말레온 근처에서 살레온 군대가 먼저 공격해 왔다).
 - 전투 트리거가 `key_clicked`로 화면을 열면 그 프레임에 그 화면의 매 프레임 트리거(-61)도 돌아 같은 키 눌림을 본다. 같은 키로 닫는 화면은 연 뒤 잠시 그 키를 무시한다(`rtc_patch.ARM_FRAMES`, 3프레임).
-- `chain.py`는 게임 모듈 폴더의 ini·languages를 입력에 덮는다. 그래서 설치본의 파일을 다시 입력으로 받는 생성기는 앞서 설치한 자기 출력을 받아들여야 한다(`rtc_patch`의 `module_controls_template.ini`·`ui.csv` 끝 줄). 같은 이유로 그런 파일을 손으로 바꾸면 다음 빌드가 거부할 수 있다.
+- `chain.py`는 게임 모듈 폴더의 `module.ini`·`languages`를 첫 상태로 받는다(en은 오버레이가 덮고 ko는 13단계가 다시 만든다). `module_controls*.ini`는 받지 않고 19단계가 새로 쓴다. 전체 빌드가 아닌 길로 설치본 폴더를 19단계 입력으로 줄 때만 `rtc_patch`가 앞서 설치한 자기 출력(`module_controls_template.ini`·`ui.csv` 끝 줄)을 받아들인다. 그런 파일을 손으로 바꾸면 그 입력으로는 거부한다.
 - 전장 지휘의 대역 병사는 2026-12-06부터 기본으로 들어간다. 환경 변수 `RTC_DECOY=0`을 둔 셸에서 체인을 돌리면 빠지므로(병종 1개가 줄어 세이브 호환이 달라짐) 평소 빌드에서는 그 변수가 없는지 본다.
 - pandol 이식의 주의(대화 상태 `pf_dlg_<번호>`, 같은 이름 빠른 문자열, 전용 세력 대체, 처음 보는 영웅의 대화, 시험용 임시 메뉴, 새 영웅의 소지품)는 보관 문서 6절의 마지막 여섯 항목과 `tools/wbmerge/README.md`에 있다.
 - 배너로드 이식은 별도 저장소 `E:\Toybox's\MB2B Toybox`에서 한다. `docs/bannerlord/`는 원본 보관이다.

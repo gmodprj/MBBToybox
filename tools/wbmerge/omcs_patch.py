@@ -240,10 +240,11 @@ def add_features(src, out, N, asm, texts):
 
 
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('src'); a.add_argument('out'); a.add_argument('--update-ranges', action='store_true'); a.add_argument('--update-layout', action='store_true')
+    a = argparse.ArgumentParser(); a.add_argument('src'); a.add_argument('out'); a.add_argument('--update-ranges', action='store_true')
+    a.add_argument('--layout', default=DEF_LAYOUT); a.add_argument('--update-layout', action='store_true')
     o = a.parse_args(); lay = None
-    if os.path.exists(DEF_LAYOUT):
-        with open(DEF_LAYOUT, encoding='utf-8') as f:
+    if os.path.exists(o.layout):
+        with open(o.layout, encoding='utf-8') as f:
             lay = json.load(f)
     try:
         r = build(o.src, o.out, lay, o.update_ranges)
@@ -254,10 +255,14 @@ def main():
         act[k] = act.get(k, 0) + 1
     print(f'  OMCS: 지휘관 {N_CMD}명({C0}~), 병종 {r["troops"]}개, 구간 사용처 {len(r["rows"])}건 {act}, 바뀐 레코드 {sum(len(v) for v in r["changed"].values())}개')
     if r['layout'] != lay:
-        if o.update_layout:
-            with open(DEF_LAYOUT, 'w', encoding='utf-8') as f:
+        grown = lay is None or (r['layout']['base'] == lay['base'] and r['layout']['vars'][:len(lay['vars'])] == lay['vars'])
+        if o.update_layout and grown:
+            with open(o.layout, 'w', encoding='utf-8') as f:
                 json.dump(r['layout'], f, ensure_ascii=False, indent=1); f.write('\n')
-        print('  변수 배치 파일', '갱신' if o.update_layout else '과 다름(--update-layout으로 저장)')
+            print('  배치 고정 목록 갱신:', o.layout)
+        else:
+            # 저장하지 않은 채 성공으로 끝나면 새 변수의 순서가 고정 목록에 남지 않는다: 실패 종료(port_features의 PF-C08과 같은 규칙, 2차 BLD-C02)
+            raise SystemExit(f'중단: 결과가 배치 고정 목록({o.layout})과 다름. 새 변수가 끝에 더해진 것이면 이 생성기를 --update-layout으로 한 번 돌려 저장하고 목록을 커밋할 것')
 
 
 if __name__ == '__main__':

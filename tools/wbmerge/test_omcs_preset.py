@@ -207,6 +207,8 @@ def end_hook_tests(B0):
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_preset.py <체인 출력의 base16>')
     import copy
     tmp = tempfile.mkdtemp(prefix='omcs_ps_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8'))
     saved = []; orig = P.CH.omcs_hooks

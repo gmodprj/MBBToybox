@@ -1,4 +1,4 @@
-"""병사 AI 개선(22단계 sai_patch.py) 시험. 사용: py -I -X utf8 test_sai.py [21단계 출력(기본 build\\sai1\\base21)]
+"""병사 AI 개선(22단계 sai_patch.py) 시험. 사용: py -I -X utf8 test_sai.py <21단계 출력(체인 출력의 base21)>
 
 1 범위: 바뀐 파일은 다섯 개(variables·quick_strings·scripts·presentations·mission_templates). 기존 줄은 개수 줄, 모드 옵션 불러오기·이벤트,
   pandol 보병 사격 AI 트리거(조건 끝에 새 화기 AI가 모두 꺼졌을 때만), pandol AI 무기 교체 트리거(원거리 병사 건너뛰기), 공성탑 배정 트리거 조건만 바뀐다.
@@ -25,7 +25,7 @@ import pf_hooks as H  # noqa: E402
 import port_features as pf  # noqa: E402
 import sai_patch as S  # noqa: E402
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'build', 'sai1', 'base21')
+SRC = sys.argv[1] if len(sys.argv) > 1 else None
 sys.argv = sys.argv[:1]          # test_rtc가 가져올 때 인자를 읽지 않게
 import test_rtc as TR  # noqa: E402
 
@@ -703,6 +703,8 @@ def refusals(out):
 
 
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_sai.py <체인 출력의 base21>')
     if not os.path.exists(os.path.join(SRC, 'variables.txt')):
         raise SystemExit(f'입력 없음: {SRC}')
     tmp = tempfile.mkdtemp(prefix='sai_')

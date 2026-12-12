@@ -1,6 +1,6 @@
 """OSO_24 개인 기사단 능력치 강화 시험(oso_ckstat.py). 16단계 생성 결과를 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_ckstat.py [입력 모듈(기본 test_oso_orders.SRC)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_ckstat.py <15단계 출력(체인 출력의 base15)>
 
 1. 설정: B 40개(기사·하사관 x 속성 4·숙련 7·기술 9)와 A 비용 3개, 쪽 4개의 줄 수, 변수 배치 끝, 쪽 제목.
 2. B 소급 반영: 목표 = 단계 x 설정(속성·기술 /10), 더한 양 기록, 다시 불러도 그대로, 설정·단계를 바꾸면 차이만, 기술 15 상한(실제로 바뀐 양만 기록).
@@ -330,6 +330,8 @@ def entry_tests(out):
 
 
 def main():
+    if TT.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_oso_ckstat.py <체인 출력의 base15>')
     src = os.path.abspath(TT.SRC)
     cfg, dflt, P = defaults()
     param_tests(P)

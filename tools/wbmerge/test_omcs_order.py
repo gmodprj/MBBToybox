@@ -277,6 +277,8 @@ def ui_tests(out):
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_order.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_order_'); out, base = os.path.join(tmp, 'out'), os.path.join(tmp, 'base'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); P.build(TC.SRC, base, dict(base=lay['base'], vars=lay['vars'][:1]), features=False)
     N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
 

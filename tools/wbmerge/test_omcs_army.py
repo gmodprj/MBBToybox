@@ -355,6 +355,8 @@ def fast(out, d, k, body):
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_army.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_army_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay)
     N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); UN.extend(u); KNOWN.update(kn); parts = [('편성', compose_tests), ('이동', move_tests), ('군대', life_tests), ('재정', money_tests)]
 

@@ -10,7 +10,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base17')      # 17단계 뒤(체인 출력의 base17)
+SRC = sys.argv[1] if len(sys.argv) > 1 else None      # 17단계 뒤(체인 출력의 base17)
 sys.argv = sys.argv[:1]
 import test_oso as TO  # noqa: E402
 import omcs_vm as XT  # noqa: E402
@@ -1779,6 +1779,8 @@ def mutate(vm, full):
 
 
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_dfes.py <체인 출력의 base17>')
     tmp = tempfile.mkdtemp(prefix='dfes_')
     out = os.path.join(tmp, 'o')
     try:

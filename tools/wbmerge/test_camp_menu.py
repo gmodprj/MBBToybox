@@ -7,7 +7,7 @@
    모드 선택지가 일부 빠진 입력(빌드 스위치)은 있는 것만 옮기고, 하나도 없으면 하위 메뉴를 여는 줄 없이 끝난다.
 4. 결과에 '행동 메뉴로 돌아가기'가 있는 만든 입력에서 그 이동이 옮긴 하위 메뉴로 바뀐다(지금 입력의 옮긴 선택지에는 그 이동이 없다).
 
-실행: py -I -X utf8 tools/wbmerge/test_camp_menu.py [<20단계 뒤 모듈 폴더>] (기본 build/fin32/module)
+실행: py -I -X utf8 tools/wbmerge/test_camp_menu.py <20단계 뒤 모듈 폴더(체인 출력의 base20)>
 """
 import os
 import shutil
@@ -21,7 +21,9 @@ from port_items import PortError  # noqa: E402
 from wbfmt import read_lines, write_lines, load_names  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin32', 'module')
+SRC = ARGS[0] if ARGS else None
+if SRC is None:
+    raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_camp_menu.py <체인 출력의 base20>')
 if not os.path.exists(os.path.join(SRC, 'menus.txt')):
     raise SystemExit(f'입력 없음: {SRC}')
 fails = []

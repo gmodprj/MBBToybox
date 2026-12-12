@@ -1,6 +1,6 @@
 """tree_cfg.py 시험: 예시 명세 컴파일·검사, 장비 정책 위반 검출, 그래프 오류 검출, 추출 → 재컴파일 동일성.
 
-실행: py -I -X utf8 tools/pctf/test_tree_cfg.py   (설치 모듈을 읽는다)
+실행: py -I -X utf8 tools/pctf/test_tree_cfg.py <모듈 폴더(체인 출력의 module)>
 """
 import copy
 import json
@@ -20,7 +20,9 @@ SPEC = {'file': {'slot': 3, 'name': 'x'}, 'tier_order': REAL['tier_order'], 'tie
              'stats': {'힘': 15, '민첩': 12, '한손 무기': 120, '강철 피부': 3, '화기': 150},
              'equip': {'무기1': 'itm_phoenix_sword', '무기2': 'itm_phoenix_heater_shield',
                        '머리': 'itm_phoenix_barbutte_helmet@티어', '몸통': 'itm_phoenix_armor@티어', '발': 'itm_mail_chausses'}}]}]}
-m = T.Module()
+if len(sys.argv) < 2:
+    raise SystemExit('사용: py -I -X utf8 tools/pctf/test_tree_cfg.py <모듈 폴더(체인 출력의 module)>')
+m = T.Module(sys.argv[1])
 fails = []
 
 

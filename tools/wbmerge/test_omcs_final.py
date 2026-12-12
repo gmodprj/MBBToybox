@@ -242,6 +242,8 @@ def mutate():
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_final.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_final_'); mutate(); out = os.path.join(tmp, 'out'); P.build(TC.SRC, out, json.load(open(P.DEF_LAYOUT, encoding='utf-8'))); N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
     ids = M.skill_ids(TC.SRC, [s for s, _, _ in M.SKILLS + M.SKILLS2]); TW.SK.update({k: v & 0xFFFFFF for k, v in ids.items()}) if hasattr(TW, 'SK') else None
 

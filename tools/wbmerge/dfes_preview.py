@@ -1,6 +1,6 @@
 """DFES 화면 배치 미리보기(정식 빌드에 넣지 않음). 해석기로 화면을 열어 PNG로 그린다. 글꼴·버튼 그림은 근사라 최종 확인은 게임에서 한다.
 
-사용: py -I -X utf8 dfes_preview.py <출력 폴더> [17단계 출력]"""
+사용: py -I -X utf8 tools/wbmerge/dfes_preview.py <출력 폴더> <17단계 출력(체인 출력의 base17)>"""
 import os
 import shutil
 import sys
@@ -8,11 +8,10 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-OUT = sys.argv[1]
-SRC = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', '..', 'build', 'rv11', 'module')
-sys.argv = sys.argv[:1]
+_argv = sys.argv; sys.argv = sys.argv[:1]      # test_dfes가 가져올 때 인자를 읽지 않게 잠깐 비운다
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 import test_dfes as T  # noqa: E402
+sys.argv = _argv
 from wbfmt import read_lines, parse_block  # noqa: E402
 
 KX, KY, H = 1.456, 1.019, 764
@@ -70,6 +69,9 @@ def draw(vm, path):
 
 
 def main():
+    if len(sys.argv) < 3:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/dfes_preview.py <출력 폴더> <17단계 출력(체인 출력의 base17)>')
+    OUT, SRC = sys.argv[1:3]
     tmp = tempfile.mkdtemp(prefix='dfes_')
     os.makedirs(OUT, exist_ok=True)
     try:

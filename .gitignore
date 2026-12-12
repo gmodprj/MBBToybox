@@ -3,3 +3,5 @@ download/
 .omc/
 build/
 __pycache__/
+tools/wbmerge/logs/module.ini.merged
+tools/wbmerge/logs/merge_log.json

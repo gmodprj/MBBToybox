@@ -294,6 +294,8 @@ KITS, LEVELFAC = [], []
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_cmd.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_cmd_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay)
     vm = TO.VM(out); KITS.extend(M.kit_tables(TC.SRC, TO.load_names(TC.SRC))[0]); LEVELFAC.extend(vm.fac_of[vm.trp['trp_dragon_knight'] + i] for i in range(19))
     print('[1] 스크립트'); script_tests(out)

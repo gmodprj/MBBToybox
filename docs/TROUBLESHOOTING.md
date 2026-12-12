@@ -64,7 +64,7 @@ Dec 05, 2026 · @claude
 | 목록 줄 버튼이 왼쪽에 쌓인 하얀 톱니로 보이고 눌리지 않는다 | 체인 출력의 `module.ini`를 설치해 `load_mod_resource = oso_ui` 줄이 빠졌다 | 체인 출력의 `module.ini`는 설치하지 않는다. 새 자원 줄만 설치본에 더한다. 설치 스크립트는 `module.ini`와 `Resource\`를 건너뛴다 | games 5절, `OSO_20` 7-1절, 인계 2절 4항 |
 | 새 메시를 쓰는 화면에서 그림이 안 나온다 | txt만 설치하고 BRF를 옮기지 않았다 | `Resource\`의 BRF를 따로 복사한다(`oso_meshes.py`, `ui_icons.py`가 만든다) | games 5절 |
 | 설치하자 다른 작업이 그 사이 설치한 수정이 게임에서 사라졌다(2026-12-08, 병사 AI sai1·sai3가 PCTF fin42의 `scripts.txt` 수정을 지움) | 그 수정이 develop에 들어오기 전 코드로 빌드했고, 설치 기준을 기억한 빌드(fin38)로 알았다 | 빌드 전에 `git fetch`로 develop에 들어온 PR을 합친다. 설치 전에 지금 설치본과 빌드를 파일별로 비교해, 바꿀 파일이 기대한 빌드의 것인지 본다(설치 전 백업이 기억한 빌드와 같은지) | `docs/sai/SAI_06_IMPL_COMPLETE.md` 4절 |
-| 설치 계획이 모든 파일을 새 파일로 나열한다 | `install_plan.ps1`에 상대 경로를 줬다 | 빌드 폴더를 절대 경로로 준다 | 인계 2절 3항 |
+| 설치 계획이 모든 파일을 새 파일로 나열한다 | `install_plan.ps1`에 상대 경로를 줬다 | 빌드 폴더를 절대 경로로 준다(2차 수정부터 상대 경로도 받는다) | 인계 2절 3항 |
 | `install_apply.ps1`이 `module 폴더 없음 …\module\module`로 거부한다, 백업이 `<백업>\module\module`에 생겼다(2026-12-09, NFR nfr5) | `-Build`에 `<빌드>\module`을, `-Backup`에 `<백업>\module`을 줬다. 스크립트가 둘 다 `module`을 스스로 붙인다 | `-Build <빌드 폴더>`, `-Backup backup\<이름>`으로 준다. 결과는 `backup\<이름>\module\*.txt`와 위의 `manifest.json`. 잘못 생긴 백업은 파일을 한 단계 올린다 | `docs/nfr/NFR_03_COMPLETE.md` 2절 |
 | 번역 csv를 복사했는데 게임 글이 그대로다 | 게임은 `languages\ko`를 읽는데 `en`만 복사했다 | `en`과 `ko`의 같은 파일을 함께 복사한다 | 인계 2절 3항 |
 | 파일 하나만 복사했더니 다른 화면이 엉뚱해졌다 | 레코드 하나가 늘면 번호가 밀려 다른 txt도 바뀐다 | 비교가 알리는 파일을 모두 복사하고 설치 계획을 다시 돌려 차이 0을 확인한다 | 보관 L221 |

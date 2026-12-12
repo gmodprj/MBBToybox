@@ -254,7 +254,6 @@ def main():
     a.add_argument('src')
     a.add_argument('out')
     a.add_argument('--update-ranges', action='store_true')
-    a.add_argument('--update-layout', action='store_true', help='(build_complete.ps1 호환, 하는 일 없음)')
     o = a.parse_args()
     try:
         rows, changed = build(o.src, o.out, o.update_ranges)

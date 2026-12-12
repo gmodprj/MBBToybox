@@ -315,6 +315,8 @@ def eq_index(full):
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_growth.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_growth_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn); ids = M.skill_ids(TC.SRC, [s for s, _, _ in M.SKILLS + M.SKILLS2]); SK.update({k: v & 0xFFFFFF for k, v in ids.items()})
 
     def vmof(d):

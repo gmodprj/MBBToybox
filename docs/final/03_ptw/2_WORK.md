@@ -20,7 +20,7 @@ Pendor Tweaks(인게임 수치 조정, 빌드 11단계)의 문서·생성기·�
 | 생성 결과 | `build\ps3\11_tweaks`의 `scripts.txt`·`presentations.txt`·`variables.txt`·`skills.txt`·`menus.txt`·`simple_triggers.txt`·`quick_strings.txt`·`module.ini` | 저장소의 `port_items`·`pf_hooks`를 읽기 전용으로 불러 기호로 풀어 읽음(`ptw_validate`·`ptw_reset`·`ptw_tick` 전부, `ptw_` 변수가 들어간 모든 스크립트·메뉴·단순 트리거·화면 트리거의 앞뒤) |
 | 생성 결과 | `build\ps3\module`(설치본) | 같은 방법으로 11단계 결과와 비교, 병종 슬롯 180~189 상수 사용 전수 검색(txt 전부) |
 
-검수에 쓴 임시 스크립트는 `C:\Users\deepe\AppData\Local\Temp\claude\s\174409171181\scratchpad\u3\` 아래에만 두었다(읽기만 하는 해석 스크립트 5개와 출력 2개). 저장소 안에는 이 문서 하나만 썼다.
+검수에 쓴 임시 스크립트는 `<세션 임시 폴더>\u3\` 아래에만 두었다(읽기만 하는 해석 스크립트 5개와 출력 2개). 저장소 안에는 이 문서 하나만 썼다.
 
 ## 2. 검수 항목과 결과
 

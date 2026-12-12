@@ -3,8 +3,9 @@
 1. 14단계 직전 모듈(12단계 출력 txt)에 돌리면 FIX-3·FIX-4가 적용되고 표식 pf_var_layout_v2가 1774번에 붙는다. 다시 돌려도 결과가 같다.
 2. 앞 단계가 변수를 하나 더 넣은 입력(표식이 1775번으로 밀림)에서는 멈춘다. 이미 표식이 붙은 모듈도 번호가 다르면 멈춘다.
 3. 이전 코드가 값을 옮긴 목적지를 비우지 않는다(수정 지시서 5 LFX-C01): 기준선을 넓혀 목적지가 범위 안에 든 가짜 입력으로 확인한다.
+4. FIX-4가 중간에 멈추면 어느 파일도 바뀌지 않고, 두 파일 중 하나만 바뀐 폴더를 다시 돌리면 까닭을 적고 멈춘다(2차 BLD-C10).
 
-실행: py -I -X utf8 tools/wbmerge/test_latefix.py [<12단계 출력 폴더>] (기본 build/fin7/12_uis)
+실행: py -I -X utf8 tools/wbmerge/test_latefix.py <12단계 뒤 모듈 폴더(체인 출력의 base12)>
 """
 import contextlib
 import io
@@ -20,7 +21,9 @@ import port_items as pi  # noqa: E402
 from wbfmt import parse_block, read_lines, write_lines  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', '12_uis')
+SRC = ARGS[0] if ARGS else None
+if SRC is None:
+    raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_latefix.py <체인 출력의 base12>')
 if not os.path.exists(os.path.join(SRC, 'variables.txt')):
     raise SystemExit(f'입력 없음: {SRC}')
 fails = []
@@ -115,6 +118,30 @@ def main():
             check(mv2 == mv, '넓힌 기준선에서 이동 목록이 달라짐')
             check(not dest & set(cl2), f'넓힌 기준선: 옮긴 목적지를 비운다 {sorted(dest & set(cl2))[:5]}')
             check(set(cl2) == set(cl) | (set(range(nb, top)) - dest), '넓힌 기준선: 목적지 밖의 바뀐 자리는 그대로 비워야 한다')
+
+        print('4. 중간에 멈춘 FIX-4(2차 BLD-C10)')
+        vt, st = (lambda d: os.path.join(d, 'variables.txt')), (lambda d: os.path.join(d, 'scripts.txt'))
+        raw = lambda p: open(p, 'rb').read()  # noqa: E731
+        # (가) 계산이 멈추면 두 파일이 그대로다. FIX-3도 scripts.txt를 고치므로 FIX-3까지 끝낸 상태를 기준으로 본다
+        f = copy(os.path.join(tmp, 'f')); LF.fix_head_prop(f, []); LF.fix_decap_script(f, []); v0, s0 = raw(vt(f)), raw(st(f))
+        orig = LF._script_ops
+
+        def broken(L, name):      # 마지막 계산(game_start)에서 멈춘다: 그 앞에 쓴 파일이 있으면 드러난다
+            if name == 'game_start':
+                raise SystemExit('시험: 계산 중 멈춤')
+            return orig(L, name)
+        LF._script_ops = broken
+        try:
+            err, out = run(f)
+        finally:
+            LF._script_ops = orig
+        check(err is not None and raw(vt(f)) == v0 and raw(st(f)) == s0, f'(가) 계산이 멈췄는데 파일이 바뀜: variables {raw(vt(f)) != v0}, scripts {raw(st(f)) != s0} ({err})')
+        # (나) 표식만 있고 이전 블록이 없는 폴더
+        g = copy(os.path.join(tmp, 'g')); s0 = raw(st(g)); run(g); open(st(g), 'wb').write(s0); err, out = run(g)
+        check(err is not None and '표식은 있는데' in err, f'(나) 표식만 있는 폴더에서 멈추지 않음({err}) {out.strip()[-60:]}')
+        # (다) 이전 블록만 있고 표식이 없는 폴더
+        h = copy(os.path.join(tmp, 'h')); v0 = raw(vt(h)); run(h); open(vt(h), 'wb').write(v0); s1 = raw(st(h)); err, out = run(h)
+        check(err is not None and '이전 블록이 있는데' in err and raw(st(h)) == s1, f'(다) 블록만 있는 폴더에서 멈추지 않거나 scripts.txt를 또 고침({err})')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not fails else f'실패 {len(fails)}건')

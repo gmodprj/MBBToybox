@@ -9,7 +9,7 @@
 4. 설정 화면(F2): 모드 옵션 화면은 버튼 연산만 더해지고, 기능 수만큼 체크박스와 토글 변수가 있다.
    빌드 선택 목록(features_selected.txt)의 기능은 모두 이식 가능해야 한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_port_features.py [<pandol 기능 미적용 모듈>] (기본 build/pctf_build)
+실행: py -I -X utf8 tools/wbmerge/test_port_features.py <pandol 기능 미적용 모듈(체인 출력의 09_pctf)>
 """
 import os
 import shutil
@@ -24,10 +24,12 @@ import port_items as pi  # noqa: E402
 from wbfmt import read_lines, TAG_SHIFT, IDX_MASK  # noqa: E402
 from sigs import param_kinds, UNTAGGED_KINDS  # noqa: E402
 
-# 기본 입력: 빌드 9단계(PCTF) 결과 txt. 10단계 이전 상태라 pandol 기능이 아직 없다. 전체 빌드를 한 번 돌리면 생긴다.
+# 입력: 빌드 9단계(PCTF) 결과 txt(체인 출력의 09_pctf). 10단계 이전 상태라 pandol 기능이 아직 없다.
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-QUICK = '--quick' in sys.argv   # 기능별 전수 시험을 건너뛰고 빌드 선택 목록만 시험
-DST = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'pctf_build')
+QUICK = '--quick' in sys.argv   # 기능별·전체 이식(2·3번)을 건너뛴다. 빌드 선택 목록 이식과 감사·디자인 시험은 돈다(묶음은 이 판을 돌린다)
+DST = ARGS[0] if ARGS else None
+if DST is None:
+    raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_port_features.py <체인 출력의 09_pctf>')
 if not os.path.exists(os.path.join(DST, 'scripts.txt')):
     raise SystemExit(f'입력 없음: {DST} (tools/build_complete.ps1을 -Dst build/<폴더>로 한 번 실행)')
 fails = []

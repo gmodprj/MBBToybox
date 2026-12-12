@@ -1,6 +1,6 @@
 """OSO 생성기(oso_patch.py) 시험 — P1 기반(docs/oso/OSO_PLAN.md P1, OSO_13_IMPLEMENTATION_LOG.md).
 
-실행: py -I -X utf8 tools/wbmerge/test_oso.py [입력 모듈(기본 build\\fin7\\base15 = 15단계 뒤)]
+실행: py -I -X utf8 tools/wbmerge/test_oso.py <15단계 출력(체인 출력의 base15)>
 
 1. 항등: 바뀌는 txt(menus·presentations·quick_strings·scripts·troops·variables) 외에는 바이트 동일.
    원본의 모든 연산 블록이 출력에 그대로 있고, 달라진 블록은 정해진 훅(요새 메뉴 머리, game_start·wse_savegame_loaded 끝,
@@ -33,7 +33,7 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
+SRC = ARGS[0] if ARGS else None   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
 CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt',
            'factions.txt'}     # 개인 기사단 세력 이름(oso_orders.order_names, 2026-12-05)
 REV = {v: k for k, v in OPC.items()}
@@ -3782,7 +3782,30 @@ def error_tests(src, cfg):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def layout_tests(src, tmp):
+    """2차 BLD-C02: 결과 배치가 배치 파일과 다르면 --update-layout 없이는 실패로 끝난다(체인이 모르고 지나가지 않게). 추적 파일은 읽기만 하고 사본으로 본다."""
+    print('[5] 배치 파일과 다른 결과(2차 BLD-C02)')
+    with open(O.DEF_LAYOUT, encoding='utf-8') as f:
+        real = json.load(f)
+    short = dict(real, vars=real['vars'][:-1]); bp = os.path.join(tmp, 'bld2_layout.json')
+    with open(bp, 'w', encoding='utf-8') as f:
+        json.dump(short, f, ensure_ascii=False)
+
+    def run(name, layout, *extra):
+        r = subprocess.run([sys.executable, '-I', '-X', 'utf8', O.__file__, src, os.path.join(tmp, name), '--layout', layout, *extra], capture_output=True, text=True, encoding='utf-8')
+        with open(bp, encoding='utf-8') as f:
+            return r.returncode, r.stdout + r.stderr, json.load(f)
+    code, out, _ = run('bld2_a', O.DEF_LAYOUT)
+    check(code == 0 and '다름' not in out, f'BLD-C02 (가): 지금 배치로 실패하거나 다르다고 나온다 {code} {out[-200:]}')
+    code, out, now = run('bld2_b', bp)
+    check(code != 0 and '중단: 결과가 배치 고정 목록' in out and now == short, f'BLD-C02 (나): 끝 변수가 빠진 배치로도 성공 종료하거나 배치 파일을 바꿈 {code} {out[-200:]}')
+    code, out, now = run('bld2_c', bp, '--update-layout')
+    check(code == 0 and now == real, f'BLD-C02 (다): --update-layout으로 추적 파일과 같은 목록이 되지 않는다 {code} {out[-200:]}')
+
+
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_oso.py <체인 출력의 base15>')
     src = os.path.abspath(SRC)
     with open(O.DEF_CONFIG, encoding='utf-8') as f:
         cfg = json.load(f)
@@ -3814,6 +3837,7 @@ def main():
         vm_p19c_tests(out, cfg)
         vm_probe_tests(out, cfg)
         error_tests(src, cfg)
+        layout_tests(src, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     zone_sweep(check, 'test_oso')

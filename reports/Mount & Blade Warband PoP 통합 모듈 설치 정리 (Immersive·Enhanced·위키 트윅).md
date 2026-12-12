@@ -54,7 +54,7 @@ Prophesy of Pendor 3.9.5에 Immersive Pendor 0.45b(+Al-Aziz)와 Pendor Enhanced 
 | 위키 트윅(비공식 패치 대응) | 1j, 2d(Kailin 말 훈련), 2q, 8d(H 휘파람), 8j, 8k, 15p(민간인 복장), 16l(경호원 — 최종은 Immersive 것), 21b, 21h, 21m | 9g·2t(Enhanced 구조와 상호 배타) |
 | Improved troop trees | 제외(Immersive 병종 선택) | — |
 
-진짜 충돌 8건(I 채택): 포로 수용량 공식, 식량 저장 한도, 공성 궁수 배치, 전리품 포로 처리, 영지 개선 기간, 마상시합 보상 2건, 세력표 한 칸(표기 차이). 상세는 `tools\wbmerge\logs\merge_log.json`.
+진짜 충돌 8건(I 채택): 포로 수용량 공식, 식량 저장 한도, 공성 궁수 배치, 전리품 포로 처리, 영지 개선 기간, 마상시합 보상 2건, 세력표 한 칸(표기 차이). 상세는 `tools\wbmerge\logs\merge_log.json`(2026-12-12부터 git 추적 제외, 로컬에만 있음).
 
 `module.ini`: Immersive 설정 기준 + Enhanced의 `can_crouch = 1`, `use_advanced_formation = 1`, 나무·풀 메시 모듈판. `missile_damage_speed_power = 1.2`(원본 값 유지).
 

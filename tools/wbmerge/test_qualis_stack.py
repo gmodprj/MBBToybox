@@ -1,6 +1,6 @@
 """쿠알리스 보석 주머니 생성기(qualis_stack.py) 시험(docs/qualis-stack-design.md W3).
 
-실행: py -I -X utf8 tools/wbmerge/test_qualis_stack.py [입력 모듈(기본 build\qst_pre15 = 14단계 뒤, 보석 주머니 전 상태)]
+실행: py -I -X utf8 tools/wbmerge/test_qualis_stack.py <입력 모듈(체인 출력의 base14 = 14단계 뒤, 보석 주머니 전 상태)>
 
 1. 항등: 바뀌는 txt 외에는 바이트 동일. 원본의 모든 연산 블록을 출력과 짝지어, 달라진 연산이 허용한 치환
    (보석 연산 → cf_qgp_has·qgp_take·qgp_give, 대화의 변수 아이템 → cf_qgp_has_item·qgp_remove_item)과
@@ -13,6 +13,7 @@
    꺼내기 화면(개수 상자·꺼내기·취소·빈 칸 없음), 새 스크립트가 reg1·reg2를 바꾸지 않음.
 4. 이중 적용·변수 base 초과·배치 순서 불일치·입력 안 출력이면 중단.
 """
+import json
 import os
 import re
 import shutil
@@ -29,9 +30,8 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-# 기본 입력: 14단계 뒤(보석 주머니 전) 상태. 설치본에는 이미 주머니가 들어가 있어 입력으로 쓸 수 없다.
-# build\qst_pre15 = 시험 빌드 build\qst_full의 txt에 설치 전 백업(backup\qgp_install_2026-11-28)의 바뀐 파일 10개를 덮은 것
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'qst_pre15')
+# 입력: 14단계 뒤(보석 주머니 전) 상태(체인 출력의 base14). 설치본에는 이미 주머니가 들어가 있어 입력으로 쓸 수 없다.
+SRC = ARGS[0] if ARGS else None
 CHANGED = {'conversation.txt', 'item_kinds1.txt', 'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt',
            'simple_triggers.txt', 'variables.txt'}
 REV = {v: k for k, v in OPC.items()}
@@ -571,7 +571,30 @@ def error_tests(src, out, tmp):
             pass
 
 
+def layout_file_tests(src, tmp):
+    """2차 BLD-C02: 결과 배치가 배치 파일과 다르면 --update-layout 없이는 실패로 끝난다(체인이 모르고 지나가지 않게). 추적 파일은 읽기만 하고 사본으로 본다."""
+    print('[5] 배치 파일과 다른 결과(2차 BLD-C02)')
+    with open(Q.DEF_LAYOUT, encoding='utf-8') as f:
+        real = json.load(f)
+    short = dict(real, vars=real['vars'][:-1]); bp = os.path.join(tmp, 'bld2_layout.json')
+    with open(bp, 'w', encoding='utf-8') as f:
+        json.dump(short, f, ensure_ascii=False)
+
+    def run(name, layout, *extra):
+        r = subprocess.run([sys.executable, '-I', '-X', 'utf8', Q.__file__, src, os.path.join(tmp, name), '--layout', layout, *extra], capture_output=True, text=True, encoding='utf-8')
+        with open(bp, encoding='utf-8') as f:
+            return r.returncode, r.stdout + r.stderr, json.load(f)
+    code, out, _ = run('bld2_a', Q.DEF_LAYOUT)
+    check(code == 0 and '다름' not in out, f'BLD-C02 (가): 지금 배치로 실패하거나 다르다고 나온다 {code} {out[-200:]}')
+    code, out, now = run('bld2_b', bp)
+    check(code != 0 and '중단: 결과가 배치 고정 목록' in out and now == short, f'BLD-C02 (나): 끝 변수가 빠진 배치로도 성공 종료하거나 배치 파일을 바꿈 {code} {out[-200:]}')
+    code, out, now = run('bld2_c', bp, '--update-layout')
+    check(code == 0 and now == real, f'BLD-C02 (다): --update-layout으로 추적 파일과 같은 목록이 되지 않는다 {code} {out[-200:]}')
+
+
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_qualis_stack.py <체인 출력의 base14>')
     tmp = tempfile.mkdtemp(prefix='qgp_test_')
     try:
         out = os.path.join(tmp, 'out')
@@ -585,6 +608,7 @@ def main():
         dialog_menu_tests(out)
         presentation_tests(out)
         error_tests(SRC, out, tmp)
+        layout_file_tests(SRC, tmp)
         again = os.path.join(tmp, 'again'); Q.build(SRC, again, None)
         same = all(open(os.path.join(out, f), 'rb').read() == open(os.path.join(again, f), 'rb').read() for f in CHANGED)
         check(same, '같은 입력 재실행 결과가 다름')

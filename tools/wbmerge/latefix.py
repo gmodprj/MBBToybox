@@ -89,6 +89,7 @@ def fix_decap_script(d, results):
 
 MARKER = 'pf_var_layout_v2'
 MARKER_INDEX = 1774        # 설치본과 기존 세이브에서 표식이 놓인 전역 변수 번호(최종 검수 LFX-C02). 다르면 빌드를 멈춘다
+# FIX-4를 넣을 때(2026-11-28)의 설치본 전역 변수 이름 목록. 옛 세이브의 값을 옮기는 빌드 입력이라 git 추적에 남긴다(2026-12-11 사용자 결정. 까닭은 README의 latefix.py 행)
 BASELINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'var_baseline.txt')
 VAR_TAG = 2
 
@@ -101,6 +102,15 @@ def _script_ops(L, name):
     return k + 1, ops
 
 
+def _var(i):
+    return (VAR_TAG << 56) | i
+
+
+def _has_block(L, m):
+    """wse_savegame_loaded가 이전 블록(try_begin, eq 표식 0)으로 시작하는가."""
+    return _script_ops(L, 'wse_savegame_loaded')[1][:2] == [[pi.OPC['try_begin'], []], [pi.OPC['eq'], [_var(m), 0]]]
+
+
 def fix_var_layout(d, results):
     pv = os.path.join(d, 'variables.txt')
     V = read_lines(pv); body, tail = pi.split_tail(V)
@@ -111,7 +121,12 @@ def fix_var_layout(d, results):
     if at != MARKER_INDEX:
         raise SystemExit(f'FIX-4: 표식 {MARKER}의 번호가 {at}이다. 기존 세이브와 같은 {MARKER_INDEX}이어야 한다'
                          '(14단계 앞에서 전역 변수 수가 달라졌다)')
+    # 두 파일 중 하나만 바뀐 폴더(앞 실행이 쓰는 도중에 멈춤)를 다시 돌리면 멈춘다(2차 BLD-C10).
+    # 14단계 출력에만 돌린다: 15단계부터는 game_start 끝에 다른 호출이 붙어 아래 확인에 걸린다
+    ps = os.path.join(d, 'scripts.txt'); L = read_lines(ps)
     if MARKER in names:
+        if not _has_block(L, at) or _script_ops(L, 'game_start')[1][-1:] != [[pi.OPC['assign'], [_var(at), 1]]]:
+            raise SystemExit('FIX-4: 표식은 있는데 scripts.txt에 이전 블록이 없다(앞 실행이 중간에 멈췄다). 14단계 앞의 txt로 다시 만들 것')
         results.append('FIX-4 이미 적용됨'); return
     base = [x.strip() for x in read_lines(BASELINE) if x.strip()]
     pos = {n: i for i, n in enumerate(names)}
@@ -127,17 +142,17 @@ def fix_var_layout(d, results):
     dest = {j for _, j in moves}
     clear = [i for i in range(len(base)) if names[i] != base[i] and i not in dest]
     m = len(names)
-    write_lines(pv, body + [MARKER] + [''] * tail)
-    v = lambda i: (VAR_TAG << 56) | i
+    if _has_block(L, MARKER_INDEX):
+        raise SystemExit('FIX-4: scripts.txt에 이전 블록이 있는데 표식이 없다(앞 실행이 중간에 멈췄다). 14단계 앞의 txt로 다시 만들 것')
+    v = _var
     O = pi.OPC
     mig = [[O['try_begin'], []], [O['eq'], [v(m), 0]]]
     mig += [[O['assign'], [v(j), v(i)]] for i, j in sorted(moves, reverse=True)]
     mig += [[O['assign'], [v(i), 0]] for i in clear]      # 옮긴 뒤에 비운다(목적지는 clear에서 빠져 있다)
     mig += [[O['assign'], [v(m), 1]], [O['end_try'], []]]
-    p = os.path.join(d, 'scripts.txt'); L = read_lines(p)
     k, ops = _script_ops(L, 'wse_savegame_loaded'); L[k] = ' ' + ' '.join(block_tokens(mig + ops)) + ' '
     k, ops = _script_ops(L, 'game_start'); L[k] = ' ' + ' '.join(block_tokens(ops + [[O['assign'], [v(m), 1]]])) + ' '
-    write_lines(p, L)
+    write_lines(ps, L); write_lines(pv, body + [MARKER] + [''] * tail)      # 계산이 모두 끝난 뒤에 쓴다(2차 BLD-C10)
     results.append(f'FIX-4 적용: 변수 {len(moves)}개 이동, {len(clear)}칸 비움, 표식 {MARKER}(#{m})')
 
 

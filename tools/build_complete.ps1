@@ -3,6 +3,7 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
+공용 중간 폴더 build\src·I·U·txt와 build\*_build를 -Dst와 무관하게 지우고 다시 쓴다. build\txt는 체인(chain.py) 입력이다. 두 벌을 겹쳐 돌리지 않는다.
 사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes] [-NoRtc] [-NoDpl] [-NoSai] [-NoNfr]
 -NoOverlay와 -NoTweaks는 지금 지원하지 않는다: 주면 빌드를 시작하기 전에 오류로 끝난다(14단계 고정 수정의 기준선이 두 단계가 든 빌드다).
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
@@ -46,6 +47,7 @@ function Invoke-PyTool([string[]]$argList) {
   Need ($LASTEXITCODE -eq 0) "py 실패: $($argList[0])"
 }
 
+Write-Output '공용 중간 폴더 build\src·I·U·txt와 build\*_build를 -Dst와 무관하게 지우고 다시 쓴다. build\txt는 체인(chain.py) 입력이다. 두 벌을 겹쳐 돌리지 않는다.'
 Need (-not (Test-Path $Dst)) "대상 모듈 폴더가 이미 있음: $Dst"
 Need (Test-Path "$wsRoot\module.ini") '워크숍 PoP 원본 없음'
 
@@ -153,6 +155,13 @@ function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [swit
   $ini = Join-Path $out 'module.ini'
   if ((Test-Path -LiteralPath $ini) -and (Get-FileHash -LiteralPath $ini).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Dst 'module.ini')).Hash) {
     Copy-Item -LiteralPath $ini (Join-Path $Dst 'module.ini') -Force; $n++; Write-Output "  $name 반영: module.ini"
+  }
+  # 출력 루트의 다른 ini(19단계의 module_controls_template.ini)도 옮긴다. 체인의 overlay_files와 범위가 같아야 한다(2차 BLD-C01)
+  foreach ($f in Get-ChildItem $out -Filter '*.ini' | Where-Object Name -ne 'module.ini') {
+    $cur = Join-Path $Dst $f.Name
+    if (-not (Test-Path -LiteralPath $cur) -or (Get-FileHash -LiteralPath $cur).Hash -ne (Get-FileHash -LiteralPath $f.FullName).Hash) {
+      Copy-Item -LiteralPath $f.FullName $cur -Force; $n++; Write-Output "  $name 반영: $($f.Name)"
+    }
   }
   $lang = Join-Path $out 'languages'
   if (Test-Path $lang) {

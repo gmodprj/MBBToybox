@@ -1,6 +1,6 @@
 """Universal Item Shop 생성기(uis_patch.py) 시험.
 
-실행: py -I -X utf8 tools/wbmerge/test_uis.py [입력 모듈(기본 build\\tweaks_build = 빌드 11단계 출력)]
+실행: py -I -X utf8 tools/wbmerge/test_uis.py <입력 모듈(체인 출력의 base11 = 11단계 뒤)>
 
 1. 항등: 바꾼 4개 txt 외에는 바이트 동일. 기존 줄 불변, 메뉴는 menu_camp_action 옵션 하나만 다르다. s70 미사용.
 2. validate.py 오류 0.
@@ -30,7 +30,7 @@ from port_items import KINDS, PortError  # noqa: E402
 from wbfmt import read_lines, write_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'tweaks_build')
+SRC = ARGS[0] if ARGS else None
 CHANGED = ('menus.txt', 'scripts.txt', 'presentations.txt', 'quick_strings.txt', 'item_kinds1.txt')
 FACTOR = 130
 fails = []
@@ -274,6 +274,8 @@ class VM:
 
 
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_uis.py <체인 출력의 base11>')
     src = os.path.abspath(SRC)
     print('입력:', src)
     tmp = tempfile.mkdtemp(prefix='uis_test_')

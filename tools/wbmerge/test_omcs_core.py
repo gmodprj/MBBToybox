@@ -11,7 +11,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base16')      # 16단계 뒤(체인 출력의 base16)
+SRC = sys.argv[1] if len(sys.argv) > 1 else None      # 16단계 뒤(체인 출력의 base16)
 sys.argv = sys.argv[:1]
 import json  # noqa: E402
 import test_oso as TO  # noqa: E402
@@ -365,6 +365,8 @@ def identity_tests(base, out):
 
 
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_core.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_core_'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8'))
     base, out = os.path.join(tmp, 'base'), os.path.join(tmp, 'out')
     print('[1] 항등'); P.build(SRC, base, lay and dict(base=lay['base'], vars=lay['vars'][:1]), features=False); P.build(SRC, out, lay); identity_tests(base, out)
