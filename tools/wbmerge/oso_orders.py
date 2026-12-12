@@ -195,7 +195,7 @@ def extract(out, N, kinds, asm):
     pre = asm(['store_script_param_1 :l0', 'assign :l20 0', 'call_script oso_imp_cost :l0',
                f'troop_get_slot :l21 trp_player {PRESTIGE}', f'troop_get_slot :l22 trp_player {PRESTIGE_USED}', 'val_sub :l21 :l22',
                'try_begin', '!gt reg31 9', 'ge oso_funds reg30', 'ge :l21 reg29', 'assign :l23 reg30', 'assign :l24 reg26'], 'oso_imp_do')
-    post = asm([f'call_script oso_log {LOG_KINDS["improve"]} :l0 :l24 :l23', 'str_store_troop_name_plural 1 :l0', 'assign reg1 :l24',
+    post = asm([f'call_script oso_log {LOG_KINDS["improve"]} :l0 :l24 :l23', 'store_faction_of_troop :l25 :l0', 'str_store_faction_name 1 :l25', 'assign reg1 :l24',   # 화면(fname)과 같은 기사단 이름
                 f'display_message qstr_oso_od_imp_done {NOTE_NEWS}', 'assign :l20 1', 'end_try',
                 'try_begin', 'eq :l20 0', f'display_message qstr_oso_od_imp_fail {NOTE_BAD}', 'end_try', 'assign reg0 :l20'], 'oso_imp_do')
     imp = pre + e[1:g] + pay + e[g + 1:] + post

@@ -219,18 +219,24 @@ def vm_tests(out):
     check((T['trp_player_sergeant'], 5) not in vm.inv, '빼기')
 
     print('[4] 전투력 강화')
+    # W4(2026-12-12 게임 확인): 끝난 알림은 확인 창과 같은 기사단(세력) 이름을 말한다. 기사 병종 이름이 아니다
+    done = lambda f, n: ([f'{f}을(를) {n}단계로 강화했습니다.'], [OD.NOTE_NEWS])  # noqa: E731
+    fail = (['강화하지 못했습니다(자금, 명성, 단계가 바뀜).'], [OD.NOTE_BAD])
+    said = lambda: (vm.msgs, vm.msgcol)  # noqa: E731
     world(vm); vm.run('oso_imp_cost', pk); check((vm.regs[26], vm.regs[29], vm.regs[30], vm.regs[31]) == (1, 30, 50000, 0), f'0단계 비용 {[vm.regs[k] for k in (26, 29, 30, 31)]}')
     world(vm); vm.tslots[(pk, OD.IMP_SLOT)] = 2; vm.run('oso_imp_cost', pk); check((vm.regs[29], vm.regs[30]) == (46, 78125), f'2단계 비용 {vm.regs[29]},{vm.regs[30]}')
     world(vm); vm.tslots[(T['trp_player'], 7)] = 100; vm.run('oso_imp_do', pk)
     check(vm.regs[0] == 1 and vm.tslots[(pk, OD.IMP_SLOT)] == 1 and vm.g('oso_funds') == 10 ** 7 - 50000 and vm.tslots[(T['trp_player'], 156)] == 30, '강화 1단계')
+    check(said() == done('fac_phoenix_knights', 1) and vm.strs.get(1) == 'fac_phoenix_knights', f'W4 소속 기사단 강화 알림 {said()}')
     check(any(x[1] == pk for x in vm.raised) and any(x[1] == pk - T['trp_dragon_knight'] + T['trp_dragon_drake'] for x in vm.raised), '기사·하사관 능력치')
     check([s[0] for s in vm.stub].count('change_player_relation_with_faction') == 1 and [s[0] for s in vm.stub].count('change_rank_points_with_order') == 1, f'관계·계급 {vm.stub}')
     check(vm.tslots.get((T[O.STORE], O.LOG_SLOT + 2)) == O.LOG_KINDS['improve'], '강화 기록')
-    world(vm); vm.tslots[(T['trp_player'], 7)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots.get((pk, OD.IMP_SLOT), 0) == 0 and vm.g('oso_funds') == 10 ** 7, '명성 부족')
-    world(vm, funds=100); vm.tslots[(T['trp_player'], 7)] = 999; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.g('oso_funds') == 100, '자금 부족')
-    world(vm); vm.tslots[(T['trp_player'], 7)] = 10 ** 5; vm.tslots[(pk, OD.IMP_SLOT)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots[(pk, OD.IMP_SLOT)] == 10, '최고 단계')
+    world(vm); vm.tslots[(T['trp_player'], 7)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots.get((pk, OD.IMP_SLOT), 0) == 0 and vm.g('oso_funds') == 10 ** 7, '명성 부족'); check(said() == fail, f'W4 명성 부족 알림은 그대로 {said()}')
+    world(vm, funds=100); vm.tslots[(T['trp_player'], 7)] = 999; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.g('oso_funds') == 100, '자금 부족'); check(said() == fail, f'W4 자금 부족 알림은 그대로 {said()}')
+    world(vm); vm.tslots[(T['trp_player'], 7)] = 10 ** 5; vm.tslots[(pk, OD.IMP_SLOT)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots[(pk, OD.IMP_SLOT)] == 10, '최고 단계'); check(said() == fail, f'W4 최고 단계 알림은 그대로 {said()}')
     world(vm, cko=1); vm.tslots[(T['trp_player'], 7)] = 10 ** 5; vm.run('oso_imp_do', T['trp_player_knight'])
     check(vm.tslots[(T['trp_player_knight'], OD.IMP_SLOT)] == 1 and any(s[0] == 'copy_complete_troop' for s in vm.stub), '개인 기사단 강화는 보관 병종에 복사')
+    check(said() == done(OD.ORDER_FAC, 1) and vm.strs.get(1) == OD.ORDER_FAC, f'W4 개인 기사단 강화 알림 {said()}')
     return vm
 
 
