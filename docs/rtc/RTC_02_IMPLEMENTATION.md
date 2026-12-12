@@ -79,7 +79,7 @@ Dec 05, 2026 · @claude
 | 사망 카메라 | 켜 있는 동안 PoP `deathcam_on`을 2로 두어 사망 카메라 트리거를 멈춘다. 끌 때 쓰러져 있으면 `deathcam_on 1`과 지금 카메라 위치를 사망 카메라에 넘기고, 아니면 원래 값과 `mission_cam_set_mode 0`으로 돌린다 |
 | 설정 | 세이브 밖 `문서\Mount&Blade Warband WSE2\WSE\Prophesy of Pendor Complete\rtcconfig.json`, 키 `off`(없거나 0이면 켜짐). WSE2 dict 연산 |
 | 설정 화면 | 야영 → `[펜도르의 예언] 모드 설정` → 왼쪽 위 `전장 지휘` 버튼(140, 680) → `prsnt_rtc_settings`(공통 틀, 체크 상자, 지금 키로 쓴 조작 안내, 빨간 경고, 완료) |
-| 기본 키 파일 | 모듈 폴더의 `module_controls_template.ini`(ASCII, CRLF, `Custom1`~`20`). 조작 설정의 이름은 모듈 `languages\en`·`ko\ui.csv` 끝에 더한 `ui_custom_key_1`~`18` 줄. 앞서 설치한 12키 출력도 입력으로 받아들인다(`OLD_KEYS`) (2차 검수 수정 2026-12-12: 파일은 `Custom1`~`19`(쓰는 칸만), 이름 줄은 `ui_custom_key_1`~`19`. 앞서 설치한 출력으로 받아들이는 것은 20칸이던 파일의 키 19·18·12개 판과, 2026-12-12까지의 이름으로 된 끝 19·18·12줄(`OLD_KEYS`, `OLD_SLOTS`, `OLD_NAMES`)) |
+| 기본 키 파일 | 모듈 폴더의 `module_controls_template.ini`(ASCII, CRLF, `Custom1`~`20`). 조작 설정의 이름은 모듈 `languages\en`·`ko\ui.csv` 끝에 더한 `ui_custom_key_1`~`18` 줄. 앞서 설치한 12키 출력도 입력으로 받아들인다(`OLD_KEYS`) (2차 검수 수정 2026-12-12: 파일은 `Custom1`~`19`(쓰는 칸만), 이름 줄은 `ui_custom_key_1`~`20`(20번은 `전장 지휘: (쓰지 않음)`. 20칸이던 설치본의 키 파일이 사용자 문서 폴더에 남아 이름 없는 줄이 보이던 것을 막는다, 지시서 7 `V012`). 앞서 설치한 출력으로 받아들이는 것은 20칸이던 파일의 키 19·18·12개 판과, 2026-12-12까지의 이름으로 된 끝 19·18·12줄, 20번 줄이 없던 2026-12-12 설치본의 19줄(`OLD_KEYS`, `OLD_SLOTS`, `OLD_NAMES`)) |
 
 ### 3-3. 넥서스 비교 1~4위 (2026-12-06, fin27)
 
