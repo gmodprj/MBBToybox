@@ -65,6 +65,8 @@ Dec 12, 2026 · @claude
 | 도시 병영의 여는 곳 | 고침 | `docs/nfr/`의 네 파일 한 줄씩 | `NFR_01_DESIGN.md`는 현재형 표라 고치고 날짜를 적었다. `README.md`의 Q9, `NFR_02_PROGRESS.md`의 Task 7, `NFR_03_COMPLETE.md`의 게임 확인 줄은 끝에 덧붙였다 |
 | 도시 기부의 여는 곳 | 이미 참 | 없음 | `docs/dpl/README.md`는 DPL 단위가 이미 고쳤다 |
 
+검수 세션이 나중에 더한 것: `tools/pctf/test_tree_cfg.py`가 모듈 폴더 인자를 절대 경로로 바꿔 쓴다(`PCTF2-C17` 검사가 작업 폴더를 옮겨서 상대 경로 입력이 실패하던 것). 본 폴더 루트에서 `build/final2/m1b/module`로 실패 1 → `모두 통과`, 절대 경로도 `모두 통과`.
+
 지시와 다르게 한 것.
 
 - `BLD-D07`의 통과 조건 가운데 `grep -c "약 2분" tools/wbmerge/README.md`가 0이라는 것은 맞지 않는다. 잰 시간이 약 2분이라 그 글이 옳다.
