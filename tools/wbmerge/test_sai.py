@@ -13,6 +13,7 @@
 4 중단 조건: 다시 적용, 21단계 출력이 아님, 원본 스크립트 지문이 다름, 슬롯을 이미 씀(스크립트·화면·메뉴·단순 트리거·지도 트리거·대화), 전장 지휘·원본 변수나
   원본 전투 템플릿이 없음, 변수가 base를 넘음, 글꼴에 없는 문자, 템플릿·대화를 읽지 못함, pandol 훅을 못 걺, Modules 아래 출력"""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -114,7 +115,8 @@ class VM(TR.VM):
             r = self.block(self.scripts[a[0]], 0, len(self.scripts[a[0]]), {}, [v(k) for k in range(1, len(a))])
             self.params = saved
             return r                       # 호출한 스크립트가 실패하면 호출도 실패(엔진과 같게)
-        if n in ('create_text_overlay', 'create_game_button_overlay', 'create_check_box_overlay', 'create_mesh_overlay', 'create_number_box_overlay'):
+        if n in ('create_text_overlay', 'create_game_button_overlay', 'create_check_box_overlay', 'create_mesh_overlay', 'create_number_box_overlay',
+                 'create_image_button_overlay'):
             tx = dict((S.Q[k], t) for k, t in S.TEXTS)
             self.nov += 1; put(0, self.nov); self.ovl[self.nov] = dict(kind=n, text=tx.get(a[1], a[1]))
             return None
@@ -190,6 +192,8 @@ class VM(TR.VM):
             self.orders.append(('order', v(0), v(1), v(2)))
         elif n == 'team_get_movement_order':
             put(0, self.morder.get((v(1), v(2)), 0))
+        elif n == 'overlay_get_val':
+            put(0, self.ovl[v(1)].get('overlay_set_val', 0))
         elif n == 'agent_set_scripted_destination':      # 셋째 인자 1 = 목적지 높이를 지면으로(header_operations 설명)
             super().op(n, a, loc, params)
             if v(2) == 1:
@@ -964,10 +968,19 @@ def screen_vm(mod, out):
     check(cbs == [1, 1, 1, 1, 1, 1, 0, 1] and nums == [6, 8, 60], f'불러오기: 체크(창벽 끔)·수치 표시 {cbs} {nums}')
     boxes = [s for s in tr[-60.0] if s.startswith('create_number_box_overlay')]
     check(boxes == ['create_number_box_overlay sai_ui_n0 2 11', 'create_number_box_overlay sai_ui_n1 4 21', 'create_number_box_overlay sai_ui_n2 0 201'], f'숫자 상자 범위 2~10, 4~20, 0~200 {boxes}')
+    check(all(f'기본 {d}, {lo}~{hi})' in dict(S.TEXTS)[f'n_{k}'] for k, d, lo, hi in S.NUMS), '수치 문구에 기본값과 범위')
     texts = [o['text'] for o in vm.ovl.values() if o['kind'] == 'create_text_overlay']
     check(all(vm.text(S.Q[f'f_{k}']) in texts for k in S.FEATS) and vm.text(S.Q['note']) in texts, '불러오기: 기능 이름 8개와 안내')
+    t = dict(S.TEXTS)['note']
+    check('근접 전환 거리 + 2 m' in t, '안내: 물러나기 거리 규칙이 들어 있음')
+    check(max(len(x) for x in re.split(r'[\^:?{}]', t)) <= 30, '안내: 각 줄이 30자 이하')
+    # 여러 줄 글은 자리 y가 마지막 줄의 아래 끝이고 위로 쌓인다(크기 1000에서 줄 간격 18). 위는 수치 카드(y 306), 아래는 엔진 알림 구역(y 190)
+    n = t.split(':')[-1].rstrip('}').count('^') + 1
+    npos = next(o.get('pos') for o in vm.ovl.values() if o['text'] == vm.text(S.Q['note']))
+    check(npos == (66, 206) and 206 + 6 * 0.85 >= 190 and 206 + (18 * n + 1) * 0.85 <= 306, f'안내: 수치 카드와 알림 구역 사이 {npos} {n}줄')
     btn = sorted(o['pos'] for o in vm.ovl.values() if o['kind'] == 'create_game_button_overlay')
-    check(btn == [(300, 24), (500, 24)], f'버튼: 기본값·완료 {btn}')
+    check(btn == [(160, 24), (840, 24)], f'버튼: 기본값·완료 {btn}')
+    check(any(o['kind'] == 'create_text_overlay' and o['text'] == 'qstr_dpl_esc' and o.get('pos') == (500, 34) for o in vm.ovl.values()), '하단 바: Esc 안내 글 (500, 34)')
     poss = [o['pos'] for o in vm.ovl.values() if 'pos' in o and o['kind'] in ('create_check_box_overlay', 'create_number_box_overlay')]
     check(len(set(poss)) == len(poss) == 11, '체크 상자·숫자 칸 11개, 자리가 겹치지 않음')
     # 카드 제목·아이콘(y 아래 끝)과 첫 줄 사이가 24 이상 떨어져야 한다(첫 줄이 제목 밑에 깔리지 않게).
@@ -985,8 +998,27 @@ def screen_vm(mod, out):
     check(vm.g[S.NV['keep']] == 4, '숫자 12 m → 기본값과의 차 4')
     ev('sai_ui_n2', 100)
     check(vm.g[S.NV['block']] == 0, '숫자 100% → 0(기본)')
-    vm.started.clear(); ev('sai_ui_reset', 0)
-    check(all(vm.g[v] == 0 for v in [*S.OFF.values(), *S.NV.values()]) and vm.started == [S.SET], '기본값: 모두 0, 화면 다시 열기')
+
+    def redraw():
+        vm.ovl = {}; vm.nov = 0; vm.started.clear(); vm.exec(tr[-60.0])
+    kept = lambda: vm.g[S.OFF['wall']] == 1 and vm.g[S.NV['lock']] == 2  # noqa: E731
+    check(vm.ovl[vm.g['sai_ui_reset']].get('overlay_set_color') == 0xAA2200, '기본값 글자는 붉은색')
+    vm.g.update({S.OFF['wall']: 1, S.NV['lock']: 2}); redraw(); ev('sai_ui_reset', 0)
+    check(kept() and vm.g.get('sai_ui_ask') == 1 and vm.started == [S.SET], '기본값을 누르면 값은 그대로이고 확인 상태')
+    redraw(); kd = [o['kind'] for o in vm.ovl.values()]
+    check(not {'create_check_box_overlay', 'create_number_box_overlay', 'create_game_button_overlay'} & set(kd) and kd.count('create_image_button_overlay') == 2
+          and vm.regs.get(40) == 1, '확인 상태: 체크 상자·숫자 상자·게임 버튼을 만들지 않음')
+    ev('sai_ui_done', 0)
+    check(kept() and vm.g.get('sai_ui_ask') == 0 and vm.started == [S.SET], '취소 → 값 그대로, 평소 상태')
+    redraw(); ev('sai_ui_reset', 0); redraw(); ev('sai_ui_reset', 0)
+    check(all(vm.g[v] == 0 for v in [*S.OFF.values(), *S.NV.values()]) and vm.g.get('sai_ui_ask') == 0 and vm.started == [S.SET], '확인 → 모두 0, 평소 상태')
+    vm.g['sai_ui_ask'] = 1; vm.clicked = {1}; vm.started.clear(); vm.exec(tr[-61.0])
+    check(vm.g['sai_ui_ask'] == 0 and vm.started == [S.SET], '확인 상태의 Esc → 평소 상태')
+    for typed, want, why in ((9, 5, 'Esc: 숫자 상자의 값을 저장하고 모드 옵션으로'), (99, 6, 'Esc: 범위 밖 값은 잘라 저장')):
+        vm.clicked = set(); vm.g['sai_ui_ask'] = 0; vm.g[S.NV['lock']] = 0; redraw()
+        vm.ovl[vm.g['sai_ui_n0']]['overlay_set_val'] = typed; vm.clicked = {1}; vm.exec(tr[-61.0])
+        check(vm.g[S.NV['lock']] == want and vm.started == [S.MODOPT], why)
+    vm.clicked = set(); redraw()
     vm.started.clear(); ev('sai_ui_done', 0)
     check(vm.started == [S.MODOPT], '완료 → 모드 옵션')
     # 모드 옵션 화면 버튼
@@ -997,7 +1029,7 @@ def screen_vm(mod, out):
     ld = mo[-60.0]
     k = ld.index(f'create_game_button_overlay sai_ui_open {S.Q["open"]}')
     check(ld[k + 1:k + 4] == [f'position_set_x 1 {S.OPEN_BUTTON[0]}', f'position_set_y 1 {S.OPEN_BUTTON[1]}', 'overlay_set_position sai_ui_open 1'], '모드 옵션: 병사 AI 버튼')
-    check(mo[-62.0][2:6] == ['try_begin', 'eq :l0 sai_ui_open', f'start_presentation {S.SET}', 'end_try'], '모드 옵션: 버튼 분기')
+    check(mo[-62.0][2:7] == ['try_begin', 'eq :l0 sai_ui_open', 'assign sai_ui_ask 0', f'start_presentation {S.SET}', 'end_try'], '모드 옵션: 버튼 분기')
     others = [x.split()[1] for x in ld if x.startswith('create_game_button_overlay')]
     xs = []
     for j, x in enumerate(ld):
@@ -1084,6 +1116,14 @@ def refusals(out):
                 L = read_lines(os.path.join(d, 'variables.txt')); L[L.index(old)] = 'sai_test_none'; write_lines(os.path.join(d, 'variables.txt'), L)
             return fn
         check(refuses(mutated(unname('rtc_dec'), 'nodec'), 'rtc_dec'), '전장 지휘 변수(대역)가 없으면 멈춤')
+
+        def relabel(f, old):
+            def fn(d):
+                p = os.path.join(d, f); L = read_lines(p)
+                k = next(i for i, x in enumerate(L) if x.split()[:1] == [old]); L[k] = L[k].replace(old, old[:5] + 'sai_none', 1); write_lines(p, L)
+            return fn
+        check(refuses(mutated(relabel('quick_strings.txt', 'qstr_dpl_esc'), 'noesc'), '외교 문구 없음: qstr_dpl_esc'), 'Esc 안내 문자열이 없으면 멈춤')
+        check(refuses(mutated(relabel('meshes.txt', 'mesh_oso_popup'), 'nopop'), '확인 창 메시 없음: mesh_oso_popup'), '확인 창 메시가 없으면 멈춤')
 
         real = H.Module.mission_triggers
 

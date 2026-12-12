@@ -40,7 +40,8 @@ VARS = [*OFF.values(), *NV.values(),
         # 전투 시작 때 정하는 실제 값: 근접 전환 거리(cm), 거리 유지 시작 거리(cm), 막기 확률 보정(%), 플레이어 팀(-1 = 없음)
         'sai_lock_cm', 'sai_keep_cm', 'sai_block_pct', 'sai_pteam',
         # 설정 화면 오버레이
-        'sai_ui_open', *[f'sai_ui_cb{i}' for i in range(len(FEATS))], *[f'sai_ui_n{i}' for i in range(len(NUMS))], 'sai_ui_done', 'sai_ui_reset']
+        'sai_ui_open', *[f'sai_ui_cb{i}' for i in range(len(FEATS))], *[f'sai_ui_n{i}' for i in range(len(NUMS))], 'sai_ui_done', 'sai_ui_reset',
+        'sai_ui_ask']            # 설정 화면 상태: 0 평소, 1 `기본값` 확인 창
 SET, MODOPT = 'prsnt_sai_settings', 'prsnt_mod_options'
 OPEN_BUTTON = (290, 680)         # 모드 옵션 위 줄 왼쪽, 전장 지휘(140, 680) 옆. 아래 줄 200·500·800은 pandol 기능·완료·Pendor Tweaks
 ELSE = 'else_try_begin'
@@ -108,14 +109,17 @@ TEXTS = [
     ('f_wall', 'AI 창벽과 방패벽'),
     ('f_melee', '근접 AI 강화 (막기, 발차기)'),
     ('h_num', '수치'),
-    ('n_lock', '근접 무기로 바꾸는 거리 (m, 기본 4)'),
-    ('n_keep', '물러나기 시작하는 거리 (m, 기본 8)'),
-    ('n_block', '근접 막기 확률 보정 (%, 기본 100)'),
-    ('note', '일제 사격, 창벽과 방패벽, 공성 궁병은 AI 팀(동맹과 적)에만 씁니다. 바꾼 설정은 다음 전투부터 적용됩니다.'),
+    ('n_lock', '근접 무기로 바꾸는 거리 (m, 기본 4, 2~10)'),
+    ('n_keep', '물러나기 시작하는 거리 (m, 기본 8, 4~20)'),
+    ('n_block', '근접 막기 확률 보정 (%, 기본 100, 0~200)'),
+    # {reg40?확인 창의 물음:평소 안내}. reg40 = sai_ui_ask
+    ('note', '{reg40?모든 설정을 기본값으로 되돌립니다.^켜기 8개와 수치 3개가 처음 값이 됩니다.:일제 사격, 창벽과 방패벽, 공성 궁병은^AI 팀(동맹과 적)에만 씁니다.^물러나기 거리는 근접 전환 거리 + 2 m^아래로는 쓰이지 않습니다.^바꾼 설정은 다음 전투부터 적용됩니다.}'),
     ('reset', '기본값'),
     ('done', '완료'),
 ]
 Q = {k: f'qstr_sai_{k}' for k, _ in TEXTS}
+DPL_TEXTS = ['qstr_dpl_esc', 'qstr_dpl_ok', 'qstr_dpl_cancel']      # 설정 화면이 빌려 쓰는 20단계 외교의 문구(새 문구를 더하지 않으려고)
+POPUP_MESHES = ['mesh_oso_popup', 'mesh_oso_button', 'mesh_oso_button_down']     # 확인 창이 쓰는 판과 긴 버튼(8b단계)
 NAMES = ['sai_start', 'sai_near_enemy', 'sai_lock_tick', 'sai_keep_tick', 'sai_volley_tick', 'sai_wall_tick', 'sai_melee_tick',
          'sai_morale_tick', 'cf_sai_belfry', 'sai_sarch_tick']
 
@@ -583,7 +587,9 @@ def settings_screen(mesh):
     def text(q, x, y, flags=U.TF_LEFT, sz=None, c=None):
         return [f'create_text_overlay reg20 {Q[q]} {flags}', *place(x, y), *(U.size(sz) if sz else []), *(U.color(c) if c is not None else [])]
     load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 1000',
-            *U.frame(mesh, place, 'force'), *text('title', 500, 690, U.TF_CENTER | U.TF_OUTLINE),
+            *U.frame(mesh, place, 'force', foot=True), *text('title', 500, 690, U.TF_CENTER | U.TF_OUTLINE),
+            'assign reg40 sai_ui_ask',          # 안내 글(note)의 조건 치환이 읽는 값
+            'try_begin', 'eq sai_ui_ask 0',     # 평소 화면. 아래 ELSE부터는 `기본값`의 확인 창
             *U.card(mesh, place, 50, 474, 900, 186), *U.icon(mesh, place, 'force', 74, 626, 26), *text('h_feat', 108, 630, sz=900),
             *U.card(mesh, place, 50, 306, 900, 152), *U.icon(mesh, place, 'settings', 74, 424, 26), *text('h_num', 108, 428, sz=900)]
     for i, k in enumerate(FEATS):
@@ -594,16 +600,35 @@ def settings_screen(mesh):
         y = ROWS_N[i]
         load += [*text(f'n_{k}', X_L - 30, y), f'create_number_box_overlay sai_ui_n{i} {lo} {hi + 1}', *place(X_NUM, y - 4, f'sai_ui_n{i}'),
                  f'store_add :l0 {NV[k]} {d}', f'val_clamp :l0 {lo} {hi + 1}', f'overlay_set_val sai_ui_n{i} :l0']
-    load += [*text('note', 66, 270, sz=850, c=U.MUTED),
-             f'create_game_button_overlay sai_ui_reset {Q["reset"]}', *place(300, 24, 'sai_ui_reset'),
-             f'create_game_button_overlay sai_ui_done {Q["done"]}', *place(500, 24, 'sai_ui_done')]
-    run = [*iff('key_clicked 1', f'start_presentation {MODOPT}')]
-    ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'try_begin']
+    load += [*text('note', 66, 206, sz=850, c=U.MUTED),
+             f'create_game_button_overlay sai_ui_reset {Q["reset"]}', *place(160, 24, 'sai_ui_reset'), *U.color(U.RED, 'sai_ui_reset'),
+             f'create_text_overlay reg20 qstr_dpl_esc {U.TF_CENTER}', *place(500, 34), *U.size(800), *U.color(U.MUTED),      # 외교(20단계)의 'Esc: 닫기'
+             f'create_game_button_overlay sai_ui_done {Q["done"]}', *place(840, 24, 'sai_ui_done')]
+    # 확인 창(외교 화면의 popup과 같은 배치): 하단 바 띠를 숨기고 본문은 만들지 않는다. 확인 버튼 번호는 sai_ui_reset, 취소는 sai_ui_done에 둔다
+    px, py, pw, ph = U.POPUP
+    bw, bh = U.POPUP_BTN
+    load += [ELSE, f'overlay_set_alpha {U.FOOT_L} 0',
+             f'create_mesh_overlay reg20 {mesh["mesh_oso_popup"]}', f'position_set_x 1 {pw * 1000 // 693}', f'position_set_y 1 {ph * 1000 // 436}',
+             'overlay_set_size reg20 1', *place(px, py), *text('note', 500, U.POPUP_TEXT_Y, U.TF_CENTER, sz=900),
+             *U.image_button(mesh, place, 500 - bw // 2, U.POPUP_OK_Y, bw, bh), 'assign sai_ui_reset reg20',
+             f'create_text_overlay reg20 qstr_dpl_ok {U.TF_CENTER}', *place(500, U.POPUP_OK_Y + bh // 2 - 13), *U.size(900),
+             *U.image_button(mesh, place, 500 - bw // 2, U.POPUP_CANCEL_Y, bw, bh), 'assign sai_ui_done reg20',
+             f'create_text_overlay reg20 qstr_dpl_cancel {U.TF_CENTER}', *place(500, U.POPUP_CANCEL_Y + bh // 2 - 13), *U.size(900),
+             'end_try']
+    run = [*iff('key_clicked 1', 'try_begin', 'eq sai_ui_ask 1', 'assign sai_ui_ask 0', f'start_presentation {SET}',
+                # 마지막에 친 칸은 다른 곳을 눌러야 이벤트가 오므로 나가기 전에 숫자 상자 셋을 직접 읽어 저장한다
+                ELSE, *[x for i, (k, d, lo, hi) in enumerate(NUMS)
+                        for x in (f'overlay_get_val :l1 sai_ui_n{i}', f'val_clamp :l1 {lo} {hi + 1}', f'store_sub {NV[k]} :l1 {d}')],
+                f'start_presentation {MODOPT}', 'end_try')]
+    # 확인 상태를 맨 앞에서 잡는다(앞 화면의 체크 상자·숫자 상자 번호가 변수에 남아 있다)
+    ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'try_begin', 'eq sai_ui_ask 1',
+          'try_begin', 'eq :l0 sai_ui_reset', *[f'assign {v} 0' for v in [*OFF.values(), *NV.values()]], 'assign sai_ui_ask 0', f'start_presentation {SET}',
+          ELSE, 'eq :l0 sai_ui_done', 'assign sai_ui_ask 0', f'start_presentation {SET}', 'end_try']
     for i, k in enumerate(FEATS):
-        ev += ([ELSE] if i else []) + [f'eq :l0 sai_ui_cb{i}', f'store_sub {OFF[k]} 1 :l1']
+        ev += [ELSE, f'eq :l0 sai_ui_cb{i}', f'store_sub {OFF[k]} 1 :l1']
     for i, (k, d, lo, hi) in enumerate(NUMS):
         ev += [ELSE, f'eq :l0 sai_ui_n{i}', f'store_sub {NV[k]} :l1 {d}']
-    ev += [ELSE, 'eq :l0 sai_ui_reset', *[f'assign {v} 0' for v in [*OFF.values(), *NV.values()]], f'start_presentation {SET}',
+    ev += [ELSE, 'eq :l0 sai_ui_reset', 'assign sai_ui_ask 1', f'start_presentation {SET}',
            ELSE, 'eq :l0 sai_ui_done', f'start_presentation {MODOPT}', 'end_try']
     return load, run, ev
 
@@ -625,6 +650,13 @@ def build(src, out):
     for v in ('rtc_ag', 'rtc_dec'):
         if v not in N['var']:
             raise PortError(f'전장 지휘 변수 없음: {v}')
+    for q in DPL_TEXTS:
+        if q not in N['qstr']:
+            raise PortError(f'외교 문구 없음: {q}')
+    have = {x.split()[0] for x in read_lines(os.path.join(src, 'meshes.txt')) if x.startswith('mesh_')}
+    for x in POPUP_MESHES:
+        if x not in have:
+            raise PortError(f'확인 창 메시 없음: {x}')
     if len(N['var']) > BASE:
         raise PortError(f'변수 {len(N["var"])}개가 base {BASE}를 넘는다(외교 변수가 늘었으면 BASE를 옮길 것)')
     for v in ('g_option_routing', 'attacker_team', 'attacker_team_2', 'belfry_positioned', 'belfry_num_slots_positioned', 'belfry_num_men_pushing', 'last_belfry_object_pos'):
@@ -761,7 +793,7 @@ def build(src, out):
                 first = asm(['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1'], 'mod options event')
                 if ops[:2] != first:
                     raise PortError(f'{MODOPT} 이벤트 트리거 시작이 예상과 다르다')
-                ops = ops[:2] + asm(iff('eq :l0 sai_ui_open', f'start_presentation {SET}'), 'mod options event') + ops[2:]
+                ops = ops[:2] + asm(iff('eq :l0 sai_ui_open', 'assign sai_ui_ask 0', f'start_presentation {SET}'), 'mod options event') + ops[2:]
             else:
                 continue
             L[k] = f'{t[0]}  ' + ' '.join(block_tokens(ops)) + ' '
