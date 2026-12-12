@@ -1273,11 +1273,137 @@ def hooks(src, out):
     check(B['dfes_found'] == A['dfes_found'][:i] + two + A['dfes_found'][i + 1:], 'DFES 건국: 소식 한 줄만 두 갈래, 나머지 그대로')
     for m, w in (('menu_total_victory', 1), ('menu_total_defeat', 0)):
         a, b = menu_ops(src, m), menu_ops(out, m)
-        check(b == [f'call_script nfr_battle {w}'] + a, f'{m} 머리')
+        check(unmark(b)[0] == [f'call_script nfr_battle {w}'] + a, f'{m} 머리')
     two = {n: sum(o.split()[0] == 'party_stack_get_troop_id' and len(o.split()) == 3 for o in x) for n, x in B.items()}
     check({n: c for n, c in two.items() if c} == {'cf_reinforce_party': 2}, f'둘짜리 묶음 병종 연산은 원본 두 곳뿐 {({n: c for n, c in two.items() if c})}')
     reinforce_run(out)
     quest_ends(out, A, B)
+    quest_menus(src, out)
+
+
+QENDS = {'finish_quest': 3, 'finish_quest_simple': 4, 'end_quest': 2, 'fail_quest': 2, 'abort_quest': 7}      # 퀘스트를 끝내는 스크립트: 점수 갈고리까지의 머리 연산 수
+MARK = [f'troop_set_slot {NF.S} 12 1', f'troop_set_slot {NF.S} 12 0']      # 메뉴에서 끝나는 퀘스트 표시(W6)
+
+
+def qcall(x):
+    """기호 연산 x가 퀘스트를 끝내는 스크립트의 직접 호출인지."""
+    return x.split()[0] == 'call_script' and x.split()[1] in QENDS
+
+
+def unmark(ops):
+    """→ (표시로 감싼 것을 벗긴 연산, 감싼 호출들)."""
+    o_, got, i = [], [], 0
+    while i < len(ops):
+        if ops[i] == MARK[0] and i + 2 < len(ops) and qcall(ops[i + 1]) and ops[i + 2] == MARK[1]:
+            o_.append(ops[i + 1])
+            got.append(ops[i + 1])
+            i += 3
+        else:
+            o_.append(ops[i])
+            i += 1
+    return o_, got
+
+
+def menu_parts(d):
+    """menus.txt의 [(메뉴, 조각 이름, 종류, 기호 연산 또는 낱말, 원래 연산)]. 조각 이름은 메뉴 머리면 '', 선택지면 'mno_…'. 종류: 머리·결과·조건(연산), 글(연산 블록이 아닌 낱말)."""
+    N, L, res = load_names(d), read_lines(os.path.join(d, 'menus.txt')), []
+    words = lambda x: [w for w in x.split(' ') if w]  # noqa: E731
+    S_ = lambda ops: [sym(o, N, KINDS) for o in ops]  # noqa: E731
+    for i in range(2, len(L) - 1):
+        t = words(L[i])
+        if not t or not t[0].startswith('menu_'):
+            continue
+        ops, j = parse_block(t, 4)
+        res += [(t[0], '', '머리', S_(ops), ops), (t[0], '', '글', t[1:4], None)]
+        o, j, n = words(L[i + 1]), 0, int(t[j])
+        for _ in range(n):
+            c, e = parse_block(o, j + 1)
+            q, f = parse_block(o, e + 1)
+            res += [(t[0], o[j], '조건', S_(c), c), (t[0], o[j], '결과', S_(q), q), (t[0], o[j], '글', [o[e], o[f]], None)]
+            j = f + 1
+        check(j == len(o), f'{t[0]} 선택지 수') if j != len(o) else None
+    return res
+
+
+class QVM(VM):
+    """퀘스트를 끝내는 원본 스크립트는 점수 갈고리까지의 머리만 돌린다(나머지는 해석기에 없는 원본 연산이 많다)."""
+    def run(self, name, *args):
+        if name in QENDS:
+            self.block(self.scripts[name], 0, QENDS[name], {}, list(args))
+            return
+        super().run(name, *args)
+
+
+def quest_menus(src, out):
+    """W6(G6): 원본 메뉴가 직접 끝내는 퀘스트의 지위 알림은 어둡게, 스크립트·대화에서 끝나면 밝게."""
+    print('3-5c 메뉴에서 끝나는 퀘스트')
+    P0, P1 = menu_parts(src), menu_parts(out)
+    sites = [(m, o, x) for m, o, kind, ops, _ in P0 if kind in ('머리', '결과') for x in ops if qcall(x)]
+    menus = sorted({m for m, _, _ in sites})
+    check(len(sites) == 20 and menus == sorted(f'menu_{x}' for x in (
+        'camp_vader camp_quests35 total_victory besiegers_camp_with_allies village_infest_bandits_result village_infestation_removed town_tournament collect_taxes_failed '
+        'train_peasants_against_bandits_attack_result train_peasants_against_bandits_success kingdom_army_quest_join_siege_order kingdom_army_follow_failed bandit_lair').split()),
+        f'원본 메뉴의 직접 호출 {len(sites)}자리 {menus}')
+    got = [(m, o, x) for m, o, kind, ops, _ in P1 if kind in ('머리', '결과') for x in unmark(ops)[1]]
+    bare = [(m, o, x) for m, o, kind, ops, _ in P1 if kind != '글' for x in ops if qcall(x)]
+    check(got == sites and bare == sites, f'직접 호출이 모두 표시로 감싸임 {len(got)} {len(bare)}')
+    mine = ('mno_nfr_camp', 'mno_nfr_town', 'mno_nfr_castle', 'mno_nfr_open_back')
+    rest = [(m, o, kind, unmark(x)[0] if kind != '글' else x) for m, o, kind, x, _ in P1 if o not in mine and m != 'menu_nfr_open']
+    rest = [(m, o, kind, x[1:] if kind == '머리' and x[:1] in (['call_script nfr_battle 1'], ['call_script nfr_battle 0']) else x) for m, o, kind, x in rest]
+    diff = [a[:3] for a, b in zip(P0, rest) if a[:4] != b]
+    check(len(P0) == len(rest) and not diff, f'감싼 것을 벗기면 메뉴가 입력과 같음 {len(P0)} {len(rest)} {diff[:3]}')
+    N = load_names(out)
+    marks = [w for _, w, ops in TP.TO.pa.walk(out) for o_ in ops if sym(o_, N, KINDS) in MARK]
+    check(len(marks) == 2 * len(sites) and all(w.startswith('menu_') for w in marks), f'표시는 메뉴에만 {len(marks)} {sorted({w for w in marks if not w.startswith("menu_")})}')
+
+    # 감싼 세 연산을 그대로 돌린다
+    O = TP.TO.O
+    vm = QVM(out)
+    g = W(vm)
+    k = NF.KEY['singal']
+    F, PFI = g.nation(k), vm.N['fac'].index('fac_player_faction')
+    vm.relation[(F, PFI)] = vm.relation[(PFI, F)] = 20
+    vm.s('players_kingdom', 0)
+    lord, St = vm.trp['trp_dfes_singal_1'], vm.trp[NF.S]
+    vm.fac_of[lord] = F
+    vm.tslots[(lord, 2)] = 2
+
+    def end(x, ops):
+        """호출 x(기호)를 담은 원래 연산 ops를 돌린 → (점수 변화, 알림 색들, 끝난 뒤 표시 칸)."""
+        q = vm.N['quest'].index(x.split()[2]) if 'quest' in vm.N else next(o for o in ops if o[0] & 0x3FFFFFFF == 1)[1][1] & IDX_MASK
+        vm.qslots[(q, 6)] = lord
+        vm.qmark = {q: 'ok'} if x.split()[1] == 'end_quest' else {}
+        vm.set_pts(k, 110, shown=4)
+        vm.msgs.clear()
+        vm.msgcol.clear()
+        vm.ops(ops)
+        return vm.pts(k) - 110, list(vm.msgcol), vm.tslots.get((St, 12), 0)
+    near = lambda ops, raw, i: raw[i - (ops[max(0, i - 1)] == MARK[0]):i + 1 + (ops[i + 1:i + 2] == MARK[1:])]      # 호출과 그것을 감싼 표시  # noqa: E731
+    bad, light = [], []
+    for m, o, kind, ops, raw in P1:
+        for i, x in enumerate(ops):
+            if kind not in ('머리', '결과') or not qcall(x):
+                continue
+            n = x.split()
+            up = {'end_quest': 10, 'fail_quest': -5, 'abort_quest': -5}.get(n[1]) or (10 if int(n[3]) >= 75 else 0)
+            want = (up, [] if not up else [O.NOTE_NEWS if up > 0 else O.NOTE_BAD], 0)
+            r = end(x, near(ops, raw, i))
+            if r != want:
+                bad.append((m, o, x, r, want))
+            r = end(x, raw[i:i + 1])
+            if r != (up, [] if not up else [D.COLOR_NEWS if up > 0 else D.COLOR_BAD], 0):
+                light.append((m, o, x, r))
+    check(not bad, f'메뉴에서 끝나는 퀘스트 20자리: 어두운 색, 끝난 뒤 표시 칸 0 {len(bad)} {bad[:2]}')
+    check(not light, f'같은 호출을 표시 없이(스크립트에서, 옛 세이브) 부르면 밝은 색 {len(light)} {light[:2]}')
+    talk = [(w, o_) for _, w, ops in TP.TO.pa.walk(out) if w.startswith('dlga_') for o_ in ops if qcall(sym(o_, N, KINDS)) and re.fullmatch(r'call_script finish_quest(_simple)? qst_\w+ 100', sym(o_, N, KINDS))]
+    got = {str(end(sym(o_, N, KINDS), [o_])) for _, o_ in talk}
+    check(len(talk) > 0 and got == {str((10, [D.COLOR_NEWS], 0))}, f'대화에서 끝나는 퀘스트 {len(talk)}자리: 밝은 색 {got}')
+    vm.tslots[(St, 12)] = 0
+    m, o, kind, ops, raw = next(x for x in P1 if x[0] == 'menu_collect_taxes_failed' and x[2] == '머리')
+    i = next(i for i, x in enumerate(ops) if qcall(x))
+    vm.s('nfr_off', 1)
+    r = end(ops[i], near(ops, raw, i))
+    check(r == (0, [], 0), f'기능을 꺼도 표시 칸은 0으로 돌아옴 {r}')
 
 
 def reinforce_run(out):
@@ -1502,6 +1628,45 @@ def reject(src, tmp):
         check(why.startswith('dfes_found') and f'{n}곳' in why, f'거부: 건국 소식 줄이 {n}개 ({why})')
 
 
+def reject_quest(src, tmp):
+    """W6: 퀘스트를 끝내는 호출이 조건 블록에 있거나 하나도 없으면 멈춘다."""
+    import nfr_patch as P
+    from port_items import PortError
+    N = load_names(src)
+    isq = lambda o: qcall(sym(o, N, KINDS))  # noqa: E731
+    for kind in ('조건 블록 안', '하나도 없음'):
+        s = os.path.join(tmp, 'q' + str(len(kind)))
+        shutil.copytree(src, s)
+        L, call = read_lines(os.path.join(s, 'menus.txt')), None
+        for i in range(2, len(L) - 1):
+            t = L[i].split()
+            if not t or not t[0].startswith('menu_'):
+                continue
+            o, j, new, hit = L[i + 1].split(), 0, [], False
+            while j < len(o):
+                c, e = parse_block(o, j + 1)
+                q, f = parse_block(o, e + 1)
+                one = next((x for x in q if isq(x)), None)
+                if one and kind == '하나도 없음':
+                    q, hit = [x for x in q if not isq(x)], True
+                elif one and call is None:
+                    c, call, hit = c + [one], one, True
+                new += [o[j], *block_tokens(c), o[e], *block_tokens(q), o[f]]
+                j = f + 1
+            if hit:
+                L[i + 1] = ' ' + ' '.join(new) + ' '
+            ops, j = parse_block(t, 4)
+            if kind == '하나도 없음' and any(map(isq, ops)):
+                L[i] = ' '.join(t[:4] + block_tokens([x for x in ops if not isq(x)]) + t[j:]) + ' '
+        write_lines(os.path.join(s, 'menus.txt'), L)
+        try:
+            P.build(s, s + '_out')
+            why = '멈추지 않음'
+        except PortError as e:
+            why = str(e)
+        check('퀘스트를 끝내는 호출' in why, f'거부: 메뉴의 퀘스트 호출이 {kind} ({why})')
+
+
 def keep(out):
     print('3-8 갈고리가 호출자의 레지스터·문자열을 지킴')
     vm = VM(out)
@@ -1570,6 +1735,7 @@ def main():
         entries(SRC, out)
         hooks(SRC, out)
         reject(SRC, tmp)
+        reject_quest(SRC, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     FAIL.extend(TP.bad)      # 해석기 안의 검사(알림 창 문장 고정 등)

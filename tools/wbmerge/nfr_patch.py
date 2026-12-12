@@ -49,6 +49,8 @@ HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'
 FOUND = 'display_log_message qstr_dfes_n_found'
 SWAP = {'dfes_found': (f'{FOUND} {LG.GOOD}', LG.tri([f'is_presentation_active {UI.CHEAT}', f'{FOUND} {LG.NOTE_NEWS}'], [f'{FOUND} {LG.GOOD}']))}
 HOOK_SCRIPTS = sorted({*BEFORE, *TAIL, *HEAD, *SWAP})
+# 원본 메뉴가 직접 부르는, 퀘스트를 끝내는 스크립트: 호출마다 앞뒤로 표시(QMENU)를 켜고 끈다(W6. 다른 스크립트를 거치는 것은 다루지 않는다)
+QUEST_ENDS = ('finish_quest', 'finish_quest_simple', 'end_quest', 'fail_quest', 'abort_quest')
 MENU_HEAD = {'menu_total_victory': ['call_script nfr_battle 1'], 'menu_total_defeat': ['call_script nfr_battle 0']}
 TEXTS = LG.TEXTS + UI.TEXTS + LG.TEXTS2 + UI.TEXTS2       # 새 문구는 TEXTS2 끝에만
 
@@ -194,9 +196,46 @@ def build(src, out):
         return ['try_begin', f'troop_slot_ge {S} {NF.BACK} 1', f'troop_get_slot :l0 {S} {NF.BACK}', f'troop_set_slot {S} {NF.BACK} 0', 'jump_to_menu :l0',
                 'else_try_begin', 'leave_encounter', 'change_screen_return', 'end_try']
 
+    def quest_marks(L):
+        """메뉴 머리와 선택지 결과의 QUEST_ENDS 호출을 표시로 감싼다. 호출이 있는 줄만 고친다."""
+        on, off = [asm([f'troop_set_slot {S} {NF.QMENU} {x}'], 'QMENU') for x in (1, 0)]
+        isq = lambda x: x.split()[0] == 'call_script' and x.split()[1] in QUEST_ENDS  # noqa: E731
+        count = 0
+
+        def wrap(ops):
+            nonlocal count
+            out = []
+            for o, x in zip(ops, symb(ops), strict=True):
+                out += [*on, o, *off] if isq(x) else [o]
+                count += isq(x)
+            return out
+        for i, x in enumerate(L):
+            t = x.split()
+            if not t or not t[0].startswith('menu_'):
+                continue
+            ops, j = parse_block(t, 4)
+            new = wrap(ops)
+            if len(new) != len(ops):
+                L[i] = ' '.join(t[:4] + block_tokens(new) + t[j:])
+            o, k, line, hit = L[i + 1].split(), 0, [], False
+            while k < len(o):      # 선택지: 이름, 조건 블록, 글, 결과 블록, 문 이름
+                c, e = parse_block(o, k + 1)
+                if any(map(isq, symb(c))):
+                    raise PortError(f'{t[0]} {o[k]}: 퀘스트를 끝내는 호출이 조건 블록에 있다')
+                q, f = parse_block(o, e + 1)
+                new = wrap(q)
+                hit |= len(new) != len(q)
+                line += [*o[k:e + 1], *block_tokens(new), o[f]]
+                k = f + 1
+            if hit:
+                L[i + 1] = ' ' + ' '.join(line) + ' '
+        if not count:
+            raise PortError('menus.txt: 퀘스트를 끝내는 호출이 하나도 없다')
+
     def menus(L):
         if int(L[1]) != len(N['menu']):
             raise PortError('menus.txt 개수')
+        quest_marks(L)
         for m, lines in MENU_HEAD.items():
             i = next(k for k, x in enumerate(L) if x.split()[:1] == [m])
             t = L[i].split()

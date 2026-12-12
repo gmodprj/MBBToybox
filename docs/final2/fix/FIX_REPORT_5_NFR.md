@@ -71,3 +71,45 @@ Dec 12, 2026 · @claude
 - 지시: `docs/final2/fix/FIX_ORDER_5.md` 1절·4절, `docs/final2/fix/FIX_COMMON.md`
 - 관찰: `docs/final2/work/G6_OBS.md`(W1·W3·W5)
 - 생성 결과와 기록: `build\final2\fix5\nfr`(저장소에 넣지 않음)
+
+## 7. 이어지는 항목 W6 (2026-12-12)
+
+`FIX_ORDER_5.md` 5절의 `W6`(커밋 `0281e79`)을 고쳤다. `NEEDS_CONTEXT`는 없다. 4절에 적은 '메뉴에서 끝나는 퀘스트'가 이 항목이고, 같은 절의 `NFR_PLAN.md` 줄에는 지금 매개변수 꼴을 덧붙였다. 끝 커밋은 이 절이 든 커밋이다.
+
+| 고친 자리 | 한 일 |
+| --- | --- |
+| `nfr_data.py` | 보관 병종 칸 `QMENU = 12`, `_AREAS`의 첫 구역 `(0, 13)` |
+| `nfr_patch.py`의 `quest_marks`(새 함수, `menus` 맨 앞에서 부름) | 메뉴 머리와 선택지 결과의 직접 호출을 하나하나 칸 12를 1로, 원래 연산, 칸 12를 0으로 감싼다. 조건 블록 안에 있거나 하나도 없으면 `PortError` |
+| `nfr_logic.py`의 `nfr_quest` | 칸 12를 `:l7`로 읽어 `nfr_add`의 넷째로 넘긴다 |
+
+감싼 자리는 메뉴 13개의 20자리다(`fx2\base22` 기준, 조건 블록 안 0자리).
+
+| 메뉴 | 머리 | 선택지 결과 |
+| --- | --- | --- |
+| `menu_camp_vader` | | `end_quest` 1 |
+| `menu_camp_quests35` | | `end_quest` 3 |
+| `menu_total_victory` | `finish_quest_simple` 1 | |
+| `menu_besiegers_camp_with_allies` | | `end_quest` 2 |
+| `menu_village_infest_bandits_result` | | `fail_quest` 2, `end_quest` 2 |
+| `menu_village_infestation_removed` | `finish_quest_simple` 1 | |
+| `menu_town_tournament` | `fail_quest` 1 | |
+| `menu_collect_taxes_failed` | `fail_quest` 1 | |
+| `menu_train_peasants_against_bandits_attack_result` | `fail_quest` 1 | `finish_quest_simple` 1 |
+| `menu_train_peasants_against_bandits_success` | `finish_quest_simple` 1 | |
+| `menu_kingdom_army_quest_join_siege_order` | | `end_quest` 1 |
+| `menu_kingdom_army_follow_failed` | `abort_quest` 1 | |
+| `menu_bandit_lair` | | `fail_quest` 1 |
+
+- **번호**: 새 레코드·전역 변수 없음. 새로 쓰는 것은 보관 병종 `trp_nfr_store`의 칸 12 하나다. 옛 세이브에서 0이고, 0이면 W6 전과 같은 밝은 색이다.
+- **표시가 남을 길**: 다섯 스크립트의 최상위에는 실패할 수 있는 조건 연산이 없어, 호출 뒤의 0 쓰기를 건너뛰는 길을 찾지 못했다(코드로만 확인).
+- **생성 결과**: W6 전(`after`)과 뒤(`after6`)의 차이는 `menus.txt` 14줄과 `scripts.txt` 한 줄(`nfr_quest`)뿐이다. 감싼 것을 벗기면 모든 메뉴의 연산·글이 입력과 같다(시험이 본다).
+
+| 시험 | 결과 |
+| --- | --- |
+| `test_nfr.py build/final2/fx2/base22`, 새 시험·전 생성기 | 실패 5건(감싸임, 표시 수, 메뉴 호출의 색, 멈추지 않음 2) |
+| 같은 명령, 새 시험·새 생성기 | **542건 통과, 실패 0** |
+| `test_menu_group.py build/final2/fix5/nfr/after6` | 통과 |
+
+시험은 원본 스크립트를 점수 갈고리까지의 머리만 돌린다(그 뒤는 해석기에 없는 원본 연산이 많다). 20자리를 모두 돌려 어두운 색과 끝난 뒤 칸 0을, 같은 호출을 표시 없이 부를 때와 대화 40자리에서 밝은 색을 본다. `menu_train_peasants_against_bandits_attack_result`의 완료율 30은 점수가 없어 알림도 없다.
+
+게임에서 볼 것: 중립 국가 영주의 퀘스트가 메뉴에서 끝날 때(마을 도적 소탕 성공, 세금 징수 실패 등) `지위 점수` 줄이 짙은 색으로 읽히는지, 그 뒤 지도·대화의 지위 알림이 다시 밝은 색인지. 새로 본 결함은 없다.

@@ -198,12 +198,12 @@ def points():
                                    *rank_name(':l8', S_RANK, 'rkto'), 'assign reg2 :l5',
                                    *tri(['gt :l6 0', *note('rank_new', GOOD, NOTE_NEWS)], note('rank_new', BAD, NOTE_BAD)),
                                    *[x for k in range(NF.N) for x in iff(f'eq :l0 {k}', f'str_store_string {BOX_K + k} qstr_nfr_rank_new', f'dialog_box qstr_nfr_box{k} qstr_nfr_title')])))]
-    # 퀘스트 끝 <퀘스트> <완료율, -1 = 실패>: 의뢰한 사람이 국가의 영주면. 완료율 75% 미만은 점수 없음(원본은 이때 관계를 깎는다)
+    # 퀘스트 끝 <퀘스트> <완료율, -1 = 실패>: 의뢰한 사람이 국가의 영주면. 메뉴가 끝낸 것이면(QMENU 1) 어두운 색. 완료율 75% 미만은 점수 없음(원본은 이때 관계를 깎는다)
     B['nfr_quest'] = ['store_script_param :l0 1', 'store_script_param :l1 2',
                       *iff('eq nfr_off 0', *SAVE, 'quest_get_slot :l2 :l0 6',
                            *iff('gt :l2 0', 'troop_slot_eq :l2 2 2', 'store_faction_of_troop :l3 :l2', 'call_script dfes_of_fac :l3', 'assign :l4 reg0', 'ge :l4 0',
                                 *tri(['ge :l1 75', *cfg('q_ok', ':l5'), 'assign :l6 :l5', 'val_mul :l5 :l1', 'val_div :l5 100', *iff('gt :l6 0', 'val_max :l5 1')], ['ge :l1 0', 'assign :l5 0'], [*cfg('q_fail', ':l5'), 'val_mul :l5 -1']),
-                                'call_script nfr_add :l4 :l5 0 0'),
+                                f'troop_get_slot :l7 {S} {NF.QMENU}', 'call_script nfr_add :l4 :l5 0 :l7'),
                            *LOAD)]
     # 완료율로 끝낸 퀘스트 <퀘스트> <완료율>(finish_quest·finish_quest_simple 머리). 이어지는 end_quest가 다시 세지 않게 표시를 남긴다
     B['nfr_quest_fin'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_add :l2 :l0 1', f'troop_set_slot {S} {NF.QDONE} :l2', 'call_script nfr_quest :l0 :l1']
