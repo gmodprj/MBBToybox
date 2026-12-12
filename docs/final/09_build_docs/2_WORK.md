@@ -18,7 +18,7 @@ Dec 04, 2026 · @claude
 | 설치 상태(읽기만) | 게임 폴더 `Modules\Prophesy of Pendor Complete`(txt 34개·`languages`·`module.ini`·`Resource`·`Textures`의 해시), `build\ps3`·`build\ps2\res`·`build\txt`, WSE 폴더와 Savegames 폴더(파일 이름·크기·시각, 작은 색인 파일 내용) |
 | git(읽기만) | `git log`·`git branch`·`git ls-files`·`git merge-tree --write-tree`(작업 트리를 바꾸지 않는 계산) |
 
-읽기 전용 분석 스크립트 5개(`paths.py`·`facts.py`·`cfgdiff.py`·`prs.py`·`prs2.py`)는 `C:\Users\deepe\AppData\Local\Temp\claude\s\174409171181\scratchpad\u9\` 아래에만 두었다. 저장소 파일은 이 문서 하나만 썼다.
+읽기 전용 분석 스크립트 5개(`paths.py`·`facts.py`·`cfgdiff.py`·`prs.py`·`prs2.py`)는 `<세션 임시 폴더>\u9\` 아래에만 두었다. 저장소 파일은 이 문서 하나만 썼다.
 
 ## 2. 검수 항목과 결과
 

@@ -65,7 +65,7 @@ Antigravity CLI(`agy`)에 격리 사본 `build\od_review`(소스 6개·규칙 �
 
 결정 A129(사용자 답 2026-12-03): 세이브별 체크박스, 후보 모두. 조사(하위 에이전트)로 수치 설정만으로 되는 것(건설비·유지비·선행 조건·지부 명예·보석·귀족 신병 상한·OMCS 모집비·주급·승급 조건 0 등)은 빼고 새 토글이 필요한 것만 넣었다.
 
-| 진입 | 모드 옵션 → `기사단 요새` → `치트`(설정 화면 아래, 아이콘 `cheat`) → `prsnt_oso_cheat` |
+| 진입 | 모드 옵션 → `기사단 요새` → `치트 사용` 칸을 켜면 나오는 `치트`(설정 화면 아래, 아이콘 `cheat`) → `prsnt_oso_cheat`. 군사 지휘 설정 화면에도 같은 값의 칸과 버튼이 있다. 칸(세이브별 변수 `oso_cheat`)을 끄면 켜 둔 치트도 모두 꺼진다(2026-12-12부터) |
 | --- | --- |
 
 | 변수(번호) | 이름 | 동작 | 끼운 곳 |
@@ -75,7 +75,7 @@ Antigravity CLI(`agy`)에 격리 사본 `build\od_review`(소스 6개·규칙 �
 | `oso_ch_free`(2216) | 비용 무료 | 모집가 0, 하사관 -> 기사 0, 변환 명성·보석 0, 원본 계열 승급 0, 전투력 강화 돈·명성 0, 장비 견적 0 | `oso_recruit_calc`, `oso_squire_plan`, `oso_convert_plan`, `oso_upgrade_cost`·`oso_imp_cost`·`oso_ck_quote`(떼어 온 스크립트 끝) |
 | `oso_ch_limit`(2217) | 한도와 조건 해제 | 주둔 한도 100000(효과 정지 중에도), 자동 승급 학교 3등급 조건 없음, 의무실 등급과 상관없이 부상병 전원 회복 | `oso_barracks_limit`·`oso_garrison_limit`, `oso_auto_promote`, `oso_daily` |
 | `oso_ch_rank`(2218) | 계급 제한 해제 | 군사 본부 등급과 상관없이 지휘관 모집·승급 | `omcs_rc_open`, `omcs_rc_check`, `omcs_rk_check` |
-| `oso_ch_mfree`(2219) | 비용, 유지비 면제 | 지휘관 모집·승급·보충·장비 0, 주급·군대 유지비 0 | `omcs_rc_check`, `omcs_rk_check`, `omcs_price`, `omcs_gear_try`, `omcs_rank_wage`(`omcs_wage`가 부름), `omcs_upkeep` |
+| `oso_ch_mfree`(2219) | 비용, 유지비 면제 | 지휘관 모집·승급·보충·장비 0, 주급·군대 유지비 0 | `omcs_rc_check`, `omcs_rk_check`, `omcs_price`, `omcs_gear_try`, `omcs_gear_auto`(2026-12-12), `omcs_rank_wage`(`omcs_wage`가 부름), `omcs_upkeep` |
 | `oso_ch_state`(2220) | 지휘관 상태 고정 | 부상 즉시 회복(매일 회복 때), 충성도 100 | `omcs_heal`, `omcs_loyal` |
 | 버튼 | 기사단 자금 +100만, 군사 예산 +100만 | 상한 10억까지 | `oso_ch_gift`, `omcs_ch_budget`(OMCS가 치트 화면에 버튼을 넣음) |
 

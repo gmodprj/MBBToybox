@@ -79,9 +79,10 @@ def presentations(mesh, place, text, keep, hq):
     back = ['try_begin', 'eq omcs_cp_back 1', 'presentation_set_duration 0', ELSE, f'start_presentation {ARMIES}', 'end_try']
     arm = C.addr(':l1', i_, C.AB, C.AW); cell = lambda reg, k: C.fget(reg, C.S2, ':l1', k)  # noqa: E731
     am_grid = [(0, 'comp', 'force'), (1, 'fill', 'reinforce'), (2, 'xc', 'join'), (4, 'order', 'order'), (5, 'group', 'group'), (6, 'home', 'home')]
+    lord_off = ['try_begin', 'eq :l14 1', *O.color(O.MUTED), 'end_try']      # 영주의 군대에는 할 수 없는 버튼: 흐리게(누르면 까닭이 나온다)
     ld = [*head, *reset([UM + k for k in range(12)] + [ok_s, cancel_s]), f'val_clamp {i_} 0 {C.N_CMD}', f'call_script omcs_army_ok {i_}', 'assign :l3 reg1', 'try_begin', 'eq reg0 0', *back, 'end_try',
           *O.frame(mesh, place, 'army', foot=True), *text('omcs_am_title', 500, 690, O.TF_CENTER | O.TF_OUTLINE),
-          'try_begin', 'eq oso_confirm 0', f'call_script omcs_army_ok {i_}', 'eq reg0 1', *arm, f'store_add :l2 {C.C0} {i_}', f'call_script omcs_draft_load {i_}', f'call_script omcs_plan {i_} 0 0',
+          'try_begin', 'eq oso_confirm 0', f'call_script omcs_army_ok {i_}', 'eq reg0 1', *arm, *A.cmd_of(i_, ':l15'), *C.fget(':l14', C.S1, ':l15', C.C_LORD), f'store_add :l2 {C.C0} {i_}', f'call_script omcs_draft_load {i_}', f'call_script omcs_plan {i_} 0 0',
           *O.card(mesh, place, 50, 524, 465, 144), *O.card(mesh, place, 50, 404, 465, 110),
           *O.card(mesh, place, 525, 488, 425, 180), *O.card(mesh, place, 525, 404, 425, 74),
           *O.card(mesh, place, 50, 308, 900, 86),
@@ -95,8 +96,8 @@ def presentations(mesh, place, text, keep, hq):
           f'call_script omcs_upkeep {i_}', 'assign reg1 reg0', 'store_div reg2 reg1 7', *text('omcs_am_up', 541, 446),
           *cell(':l12', A.A_PRI), *names(':l12', 1, 'omcs_cp_p', 4), *text('omcs_am_pri', 541, 414),
           *cell(':l12', A.A_SRC), *names(':l12', 1, 'omcs_cp_s', 3), *cell(':l12', A.A_AUTO), *names(':l12', 2, 'omcs_cp_a', 3), *text('omcs_am_set', 66, 358), f'call_script omcs_order_name {i_}', *text('omcs_od_now', 66, 322), f'call_script omcs_names {i_}',
-          *[x for idx, (k, b, _) in enumerate(am_grid) for x in gbutton(f'omcs_mb_{b}', 216 + 300 * (idx % 3), 246 - 50 * (idx // 3), UM + k, 188, 40)],
-          *gbutton('omcs_mb_disband', 175, 24, UM + 7, 170, 42), *O.color(0xA01818),
+          *[x for idx, (k, b, _) in enumerate(am_grid) for x in gbutton(f'omcs_mb_{b}', 216 + 300 * (idx % 3), 246 - 50 * (idx // 3), UM + k, 188, 40) + (lord_off if b in ('fill', 'xc', 'home') else [])],
+          *gbutton('omcs_mb_disband', 175, 24, UM + 7, 170, 42), 'try_begin', 'eq :l14 1', *O.color(O.MUTED), ELSE, *O.color(0xA01818), 'end_try',
           *gbutton('omcs_mb_back', 845, 24, UM + 3, 170, 42),
           'str_clear 1', 'create_text_overlay reg20 1 0', *place(O.NOTE_X, 140), *O.size(880), *keep(UM + 8),
           ELSE, f'eq oso_confirm {CF_DISBAND}', f'call_script omcs_army_ok {i_}', 'party_get_num_companions :l4 reg1', 'val_sub :l4 1', 'assign reg1 :l4', f'store_add :l2 {C.C0} {i_}', 'str_store_troop_name 1 :l2', *panel(ptext('omcs_am_cf')),
@@ -113,7 +114,7 @@ def presentations(mesh, place, text, keep, hq):
            'xc': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *at_home, 'try_begin', '!eq :l6 0', *why, ELSE, 'eq omcs_cp_back 1', *xc_req, 'presentation_set_duration 0', f'jump_to_menu {A.MENU}',
                   ELSE, '!eq omcs_remote 0', *status(st, 'omcs_am_xcaway'), ELSE, 'eq :l8 0', *status(st, 'omcs_am_xcaway'), ELSE, *xc_req, 'presentation_set_duration 0', f'jump_to_menu {O.MENU}', 'end_try'],
            'order': ['start_presentation prsnt_omcs_orders'],
-           'home': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *at_home, 'try_begin', '!eq :l6 0', *why, ELSE, 'eq :l8 1', *status(st, 'omcs_am_athome'), ELSE, f'call_script omcs_cmd_home {i_} {C.CMD_RETURN}', f'display_message qstr_omcs_am_called {A.MG}', me, 'end_try'],
+           'home': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', *at_home, 'try_begin', '!eq :l6 0', *why, ELSE, 'eq :l8 1', *status(st, 'omcs_am_athome'), ELSE, f'call_script omcs_cmd_home {i_} {C.CMD_RETURN}', f'display_message qstr_omcs_am_called {O.NOTE_NEWS}', me, 'end_try'],
            'disband': [f'call_script omcs_cmd_check {i_}', 'assign :l6 reg0', 'try_begin', '!eq :l6 0', *why, ELSE, f'assign oso_confirm {CF_DISBAND}', me, 'end_try'], 'back': back}
     act['group'] = [*C.addr(':l7', i_, C.AB, C.AW), *C.fget(':l8', C.S2, ':l7', C.A_GROUP), 'call_script omcs_gr_on :l8', 'assign :l9 reg0', 'assign omcs_gp_page 0', 'try_begin', 'eq :l9 1', 'assign omcs_gr_sel :l8', 'assign omcs_gr_mem -1', 'assign omcs_gr_back 1', 'assign oso_confirm 0', 'start_presentation prsnt_omcs_group', ELSE, 'start_presentation prsnt_omcs_groups', 'end_try']
     soon = lambda b: [f'str_store_string 0 qstr_oso_omcs_mb_{b}', 'str_store_string 0 qstr_oso_omcs_dt_soon', f'troop_get_slot :l5 {O.STORE} {st}', 'overlay_set_text :l5 0']  # noqa: E731
@@ -182,7 +183,7 @@ def presentations(mesh, place, text, keep, hq):
           *on(UC + 11, apply), *on(UC + 12, ['try_begin', PSO.ON, *PSO.s(PSO.DP, 0), ELSE, 'call_script omcs_draft_ratio', slot(':l3', A.D_RANK), 'call_script omcs_rank_info :l3', 'assign :l3 reg3', *setd(A.D_E, ':l3'), 'end_try', me]),
           *on(UC + 16, [*ready, 'call_script oso_ps_open 2 1 :l31']),
           *on(UC + 17, [*PSO.g(':l3', PSO.DP), f'store_add :l4 :l3 {PSO.PAGE_ROWS - 1}', f'val_div :l4 {PSO.PAGE_ROWS}', 'val_max :l4 1', *PSO.g(':l5', PSO.PG), 'val_add :l5 1', 'val_mod :l5 :l4', *PSO.s(PSO.PG, ':l5'), me]), *on(UC + 13, [me]), *on(UC + 14, leave),
-          ELSE, *on(ok_s, ['assign :l4 oso_confirm', 'assign oso_confirm 0', *ready, 'try_begin', f'eq :l4 {CF_APPLY}', 'call_script omcs_fill :l31 1 omcs_budget', 'try_begin', 'eq reg0 1', 'call_script omcs_draft_save :l31', f'display_message qstr_omcs_cp_done {A.MG}', f'start_presentation {ARMY}', ELSE, f'display_message qstr_omcs_cp_budget {A.RD}', me, 'end_try',
-                           ELSE, 'call_script omcs_army_create :l31', 'try_begin', 'eq reg0 1', 'assign omcs_sel :l31', 'assign omcs_cp_back 0', f'start_presentation {ARMY}', ELSE, f'display_message qstr_omcs_cp_budget {A.RD}', me, 'end_try', 'end_try']), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
+          ELSE, *on(ok_s, ['assign :l4 oso_confirm', 'assign oso_confirm 0', *ready, 'try_begin', f'eq :l4 {CF_APPLY}', 'call_script omcs_fill :l31 1 omcs_budget', 'try_begin', 'eq reg0 1', 'call_script omcs_draft_save :l31', f'display_message qstr_omcs_cp_done {O.NOTE_NEWS}', f'start_presentation {ARMY}', ELSE, f'display_message qstr_omcs_cp_budget {O.NOTE_BAD}', me, 'end_try',
+                           ELSE, 'call_script omcs_army_create :l31', 'try_begin', 'eq reg0 1', 'assign omcs_sel :l31', 'assign omcs_cp_back 0', f'start_presentation {ARMY}', ELSE, f'display_message qstr_omcs_cp_budget {O.NOTE_BAD}', me, 'end_try', 'end_try']), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     out[COMPOSE] = (ld, esc(COMPOSE, leave), ev)
     return out

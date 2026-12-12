@@ -1,5 +1,7 @@
 [
 ["scripts|game_event_simulate_battle|0", "not", "is_between l 5:300 5:319"],
+["scripts|game_event_simulate_battle|0", "test_active", "is_between l 5:3189 5:3241"],
+["scripts|game_event_simulate_battle|0", "test_active", "is_between l 5:3189 5:3241"],
 ["scripts|game_event_battle_end|0", "loop", "try_for_range l 5:505 5:766"],
 ["scripts|game_event_battle_end|0", "loop", "try_for_range l 5:505 5:766"],
 ["scripts|order_best_besieger_party_to_guard_center|0", "loop", "try_for_range l 5:505 5:766"],

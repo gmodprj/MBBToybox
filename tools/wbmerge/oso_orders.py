@@ -25,6 +25,7 @@ PRESTIGE, PRESTIGE_USED = 7, 156
 PRSNT = 'prsnt_oso_orders'
 RET_ORDERS = 4                 # 요새 메뉴가 다시 열 화면(oso_patch의 RET_SLOT 값)
 CF_IMP, CF_BUY, CF_REMOVE = 20, 21, 22
+PREV5_BTN, NEXT5_BTN = 29, 33  # 개인 기사단 탭의 갈래 5칸 건너뛰기(26·27은 한 칸)
 CKS_BTN = 28                   # 개인 기사단 탭의 '능력치 수정'(OSO_24, oso_ckstat.OD_BTN)
 # 개인 기사단 이름 바꾸기(2026-12-05 사용자 요청): 확인 패널 CF_NAME, 하단 버튼 슬롯 NAME_BTN, 입력칸 슬롯 NAME_UI~+2.
 # 고치는 중인 이름은 이름을 쓰지 않는 보관 병종의 복수형 이름 칸에 둔다(글자 레지스터는 화면을 다시 열면 남지 않음. oso_sets·oso_preset과 같은 방식)
@@ -111,7 +112,7 @@ TEXTS_OD = [
     ('od_imp_name', '{s1}'),
     ('od_imp_sel', '선택: {s1} (현재 {reg1}단계)'),
     ('od_imp_ready', '강화 가능: 자금 {reg2} 디나르, 명성 {reg3}'),
-    ('od_ck_equip_sub', '장비 화면에서 맨 왼쪽 병사의 장비를 바꿉니다'),
+    ('od_ck_equip_sub', '맨 왼쪽 병사만 바꿉니다(가운데 칸은 안 씀). 요구치 미달 장비는 놓이지 않습니다.'),
     ('od_cf_remove_warn', '들인 비용과 시간은 돌려받지 못합니다.'),
     ('od_ck_building', '개인 기사단 지부를 건설 중입니다. 완공까지 {reg1}시간 남았습니다.'),
     ('od_ck_none_cost', '건설 비용: {reg1} 디나르, 건설 기간: {reg2}일'),
@@ -194,9 +195,9 @@ def extract(out, N, kinds, asm):
     pre = asm(['store_script_param_1 :l0', 'assign :l20 0', 'call_script oso_imp_cost :l0',
                f'troop_get_slot :l21 trp_player {PRESTIGE}', f'troop_get_slot :l22 trp_player {PRESTIGE_USED}', 'val_sub :l21 :l22',
                'try_begin', '!gt reg31 9', 'ge oso_funds reg30', 'ge :l21 reg29', 'assign :l23 reg30', 'assign :l24 reg26'], 'oso_imp_do')
-    post = asm([f'call_script oso_log {LOG_KINDS["improve"]} :l0 :l24 :l23', 'str_store_troop_name_plural 1 :l0', 'assign reg1 :l24',
-                'display_message qstr_oso_od_imp_done 4474111', 'assign :l20 1', 'end_try',
-                'try_begin', 'eq :l20 0', 'display_message qstr_oso_od_imp_fail 16732240', 'end_try', 'assign reg0 :l20'], 'oso_imp_do')
+    post = asm([f'call_script oso_log {LOG_KINDS["improve"]} :l0 :l24 :l23', 'store_faction_of_troop :l25 :l0', 'str_store_faction_name 1 :l25', 'assign reg1 :l24',   # 화면(fname)과 같은 기사단 이름
+                f'display_message qstr_oso_od_imp_done {NOTE_NEWS}', 'assign :l20 1', 'end_try',
+                'try_begin', 'eq :l20 0', f'display_message qstr_oso_od_imp_fail {NOTE_BAD}', 'end_try', 'assign reg0 :l20'], 'oso_imp_do')
     imp = pre + e[1:g] + pay + e[g + 1:] + post
     # 장비 견적: 보낸 표시를 지운 뒤부터 temp에 넣기까지(s2 문장, reg0 비용, reg1 일수)
     q = get(DLG_QUOTE, 0); s = S(q)
@@ -209,12 +210,12 @@ def extract(out, N, kinds, asm):
         raise PortError(f'원본 장비 주문 결과가 예상과 다르다: {s[:2]} ... {s[-1:]}')
     buy = (asm(['assign :l9 0', 'try_begin', 'ge oso_funds temp'], 'oso_ck_buy') + b[:-1]
            + asm(['val_sub oso_funds :l0', 'val_add oso_wk_out :l0', f'call_script oso_log {LOG_KINDS["ck_order"]} g_pop_upgrade_troop :l1 :l0',
-                  'str_store_troop_name_plural 1 g_pop_upgrade_troop', 'assign reg1 :l1', 'assign reg2 :l0', 'display_message qstr_oso_od_ck_ordered 4474111', 'assign :l9 1',
-                  'end_try', 'try_begin', 'eq :l9 0', 'display_message qstr_oso_od_ck_fail 16732240', 'end_try', 'assign reg0 :l9'], 'oso_ck_buy'))
+                  'str_store_troop_name_plural 1 g_pop_upgrade_troop', 'assign reg1 :l1', 'assign reg2 :l0', *paid_msg(':l0', 'oso_od_ck_ordered', NOTE_NEWS), 'assign :l9 1',
+                  'end_try', 'try_begin', 'eq :l9 0', f'display_message qstr_oso_od_ck_fail {NOTE_BAD}', 'end_try', 'assign reg0 :l9'], 'oso_ck_buy'))
     r = get(DLG_REMOVE, 1); s = S(r)
     if s[0] != 'troop_set_inventory_slot g_pop_upgrade_troop pop_item_slot -1' or any('gold' in x for x in s):
         raise PortError(f'원본 장비 빼기 결과가 예상과 다르다: {s[:1]}')
-    remove = r + asm(['display_message qstr_oso_od_ck_removed 4474111'], 'oso_ck_remove')
+    remove = r + asm([f'display_message qstr_oso_od_ck_removed {NOTE_NEWS}'], 'oso_ck_remove')
     return dict(oso_imp_cost=cost, oso_imp_do=imp, oso_ck_quote=quote, oso_ck_buy=buy, oso_ck_remove=remove)
 
 
@@ -238,6 +239,13 @@ def categories(out, N, kinds):
             cats.append((name, *tmm(get(name, 1), name)))
     if len(cats) < 10:
         raise PortError(f'장비 갈래가 {len(cats)}개뿐이다')
+    # 원본 가격대 사이의 값 1짜리 틈을 닫는다(OSO2-C05: 값 624 투구 넷이 어느 갈래에도 들지 않았다). 아래 갈래의 최고가만 위 갈래의 최저가로 올린다.
+    # 목록의 차례(갈래 번호)는 그대로 둔다
+    for t in {c[1] for c in cats}:
+        row = sorted((k for k in range(len(cats)) if cats[k][1] == t), key=lambda k: cats[k][3])
+        for a, b in zip(row, row[1:]):
+            if cats[a][2] < cats[b][3]:
+                cats[a] = (*cats[a][:2], cats[b][3], cats[a][3])
     return split_cats(cats, shop_items(out))
 
 
@@ -355,7 +363,7 @@ def scripts(cfg, cats):
     # 장비 고르기(기사단 화면): 교체 중이면 안내, 아니면 원본 장비 화면으로(원본 대화의 결과와 같은 준비). 돌아오면 oso_ck_back
     B['oso_ck_open'] = ['assign :l0 trp_player_knight', 'assign :l1 g_pop_upgrade_knight_days',
                         'try_begin', 'eq oso_ck_troop 1', 'assign :l0 trp_player_sergeant', 'assign :l1 g_pop_upgrade_squire_days', 'end_try',
-                        'try_begin', 'gt :l1 0', 'display_message qstr_oso_od_ck_why_busy 16732240',
+                        'try_begin', 'gt :l1 0', f'display_message qstr_oso_od_ck_why_busy {NOTE_BAD}',
                         ELSE, 'call_script oso_validate 0', 'eq reg0 0', 'ge oso_lv_cko 1',
                         'assign g_pop_upgrade_troop :l0', 'call_script oso_ck_setcat oso_ck_cat', 'assign menu_control 0', 'assign oso_ck_eq 1',
                         'store_troop_gold :l2 trp_player', 'store_troop_gold :l3 trp_wardrobe', 'val_sub :l2 :l3', 'troop_add_gold trp_wardrobe :l2',
@@ -363,7 +371,7 @@ def scripts(cfg, cats):
     # 원본 장비 화면에서 돌아옴(menu_upgrade_screen이 플레이어를 되돌린 직후): 바뀐 칸을 찾아 기사단 화면의 확인 패널로
     B['oso_ck_back'] = ['assign oso_ck_eq 0', 'assign menu_control 0', 'assign oso_confirm 0',
                         'call_script find_item_to_upgrade g_pop_upgrade_troop', 'assign pop_item reg0', 'assign pop_item_slot reg1',
-                        'try_begin', 'eq pop_item_slot -1', 'display_message qstr_oso_od_ck_nochange 4474111',
+                        'try_begin', 'eq pop_item_slot -1', f'display_message qstr_oso_od_ck_nochange {NOTE_NEWS}',
                         ELSE, 'eq pop_item -1', f'assign oso_confirm {CF_REMOVE}',
                         ELSE, f'assign oso_confirm {CF_BUY}', 'end_try',
                         'assign oso_od_tab 1', f'troop_set_slot {STORE} {RET_SLOT} {RET_ORDERS}', f'jump_to_menu {MENU}']
@@ -512,8 +520,8 @@ def presentation(cfg, mesh, text, place, ncat):
                                                               'try_begin', 'eq :l41 0', 'assign :l40 0', 'end_try', 'try_begin', f'gt :l41 {NAME_MAX}', 'assign :l40 0', 'end_try')],
                'try_begin', 'eq :l40 1', f'faction_set_name {ORDER_FAC} 1',
                *[x for s, ts in zip((2, 3), ORDER_TROOPS) for t in ts for x in (f'troop_set_name {t} {s}', f'troop_set_plural_name {t} {s}')],
-               'assign players_order_name_set 1', 'display_message qstr_oso_od_nm_done 4474111',
-               ELSE, f'assign :l42 {CF_NAME}', 'display_message qstr_oso_od_nm_bad 16732240', 'end_try']
+               'assign players_order_name_set 1', f'display_message qstr_oso_od_nm_done {NOTE_NEWS}',
+               ELSE, f'assign :l42 {CF_NAME}', f'display_message qstr_oso_od_nm_bad {NOTE_BAD}', 'end_try']
     ld = [*head('od_title'), *[f'troop_set_slot {S3} {k} -1' for k in range(80)] + [f'troop_set_slot {S3} {ok_s} -1', f'troop_set_slot {S3} {cancel_s} -1'],
           'call_script oso_validate 0', 'assign :l30 reg1', 'call_script oso_ord_list :l30', 'assign :l31 reg0', 'val_clamp oso_od_row 0 :l31',
           'val_clamp oso_od_tab 0 2', f'val_clamp oso_ck_cat 0 {ncat}', 'val_clamp oso_ck_troop 0 2',
@@ -590,13 +598,13 @@ def presentation(cfg, mesh, text, place, ncat):
            'assign :l4 trp_player_knight', 'assign :l5 g_pop_upgrade_knight_days', 'assign :l6 g_pop_upgrade_knight_item',
            'try_begin', 'eq oso_ck_troop 1', 'assign :l4 trp_player_sergeant', 'assign :l5 g_pop_upgrade_squire_days', 'assign :l6 g_pop_upgrade_squire_item', 'end_try',
            'str_store_troop_name_plural 1 :l4',
-           'try_begin', 'gt :l5 0', 'str_store_item_name_plural 11 :l6', 'assign reg1 :l5', *text('od_ck_busy', 70, 244), *color(RED),
+           'try_begin', 'gt :l5 0', 'str_store_item_name_plural 11 :l6', 'assign reg1 :l5', *text('od_ck_busy', 70, 244), *color(GREEN),
            *text('od_ck_why_busy', 70, 204), *color(MUTED),
            *icon(mesh, place, 'rename', 222, 27, 36), *gbutton('od_nm_go', 350, 24, NAME_BTN, 190, 42), *gbutton('to_hq', 650, 24, 4, 190, 42),
            ELSE,
            *text('od_ck_idle', 70, 244), *color(GREEN),
            'call_script oso_ck_setcat oso_ck_cat', 'store_add reg1 oso_ck_cat 1', f'assign reg2 {ncat}', *text('od_ck_cat', 70, 202),
-           *tbutton('od_prev', 714, 202, 26, 96), *tbutton('od_nextc', 824, 202, 27, 96),
+           *tbutton('od_prev5', 494, 202, PREV5_BTN, 96), *tbutton('od_prev', 604, 202, 26, 96), *tbutton('od_nextc', 714, 202, 27, 96), *tbutton('od_next5', 824, 202, NEXT5_BTN, 96),
            *icon(mesh, place, 'equip', 102, 27, 36), *gbutton('od_ck_go', 230, 24, 3, 190, 42),
            *icon(mesh, place, 'rename', 372, 27, 36), *gbutton('od_nm_go', 500, 24, NAME_BTN, 190, 42), *gbutton('to_hq', 770, 24, 4, 190, 42),
            'end_try',
@@ -624,7 +632,7 @@ def presentation(cfg, mesh, text, place, ncat):
            'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
     gender = lambda t, g: ['troop_get_type :l3 %s' % t, 'try_begin', '!eq :l3 0' if g == 0 else 'eq :l3 0',  # noqa: E731
-                           'call_script select_cko_gender %s %d' % (t, g), 'display_message qstr_oso_od_ck_g_done 4474111', me, 'end_try']
+                           'call_script select_cko_gender %s %d' % (t, g), f'display_message qstr_oso_od_ck_g_done {NOTE_NEWS}', me, 'end_try']
     ev = ['store_trigger_param_1 :l0',
           'try_begin', 'eq oso_confirm 0',
           *on3(0, ['assign oso_od_tab 0', me]), *on3(1, ['assign oso_od_tab 1', me]),
@@ -637,6 +645,8 @@ def presentation(cfg, mesh, text, place, ncat):
           *on3(24, ['assign oso_ck_troop 0', me]), *on3(25, ['assign oso_ck_troop 1', me]),
           *on3(26, ['val_sub oso_ck_cat 1', 'try_begin', '!ge oso_ck_cat 0', f'assign oso_ck_cat {ncat - 1}', 'end_try', me]),
           *on3(27, ['val_add oso_ck_cat 1', 'try_begin', f'ge oso_ck_cat {ncat}', 'assign oso_ck_cat 0', 'end_try', me]),
+          *on3(PREV5_BTN, ['val_sub oso_ck_cat 5', 'try_begin', '!ge oso_ck_cat 0', f'val_add oso_ck_cat {ncat}', 'end_try', me]),
+          *on3(NEXT5_BTN, ['val_add oso_ck_cat 5', 'try_begin', f'ge oso_ck_cat {ncat}', f'val_sub oso_ck_cat {ncat}', 'end_try', me]),
           *on3(3, ['call_script oso_ck_open']),
           *on3(CKS_BTN, ['call_script oso_cks_open 0']),
           *on3(5, [f'assign oso_fc_sel {cko_ix}', 'assign oso_confirm 0', f'start_presentation {FACILITY}']),

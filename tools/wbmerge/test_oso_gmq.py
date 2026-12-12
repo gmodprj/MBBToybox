@@ -1,6 +1,6 @@
 """OSO_21 기사단 관계와 기사단장 퀘스트 치트 시험(oso_gmq.py). 16단계 생성 결과를 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_gmq.py [15단계 출력(기본 build\\fin7\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_gmq.py <15단계 출력(체인 출력의 base15)>
 
 1. 관계: 세 세력(플레이어·지지자·개인 기사단)에 같은 값, -100~100.
 2. 계급 점수·계급: 0 아래로 내려가지 않음, 계급 0~6, 기사단장(7)은 바꾸지 않음.
@@ -267,6 +267,8 @@ def screen_tests(out):
 
 
 def main():
+    if TT.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_oso_gmq.py <체인 출력의 base15>')
     src = os.path.abspath(TT.SRC)
     with open(O.DEF_CONFIG, encoding='utf-8') as f:
         cfg = json.load(f)

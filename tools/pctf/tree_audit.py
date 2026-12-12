@@ -71,7 +71,7 @@ def audit_node(nd, m, det):
     s = nd['stats']
     gear = []
     for slot in SLOTS:
-        v = nd['equip'].get(slot)
+        v = nd.get('equip', {}).get(slot)
         if not v:
             continue
         iid, _, imod = (v if isinstance(v, str) else v['item']).partition('@')
@@ -152,9 +152,9 @@ def main(argv):
             for c in allc:
                 total[c] = total.get(c, 0) + 1
             codes = [c for c in allc if c not in intent]
-            rows.append((tr['name'], nd['name'], nd.get('level'), codes, [x for x in iss if x[0] not in intent]))
+            rows.append((tr['name'], nd.get('name', nd['key']), nd.get('level'), codes, [x for x in iss if x[0] not in intent]))
             s = nd['stats']
-            lines.append(f"- {nd['name']} Lv{nd.get('level')} " + ' '.join(f'{k}{v}' for k, v in s.items()))
+            lines.append(f"- {nd.get('name', nd['key'])} Lv{nd.get('level')} " + ' '.join(f'{k}{v}' for k, v in s.items()))
             for g in gear:
                 lines.append(f"    {g['slot']} {g['ko']}{'@' + g['imod'] if g['imod'] else ''} {g['type']} 요구{g['diff']}"
                              + (' 양손잡이' if g['two'] else '') + (' 말위불가' if g['nohorse'] else '')

@@ -315,13 +315,15 @@ def ceil(x):
     return int(math.ceil(x - 1e-9))
 
 
-def gear(eq):
-    """[(칸, id, 종류, 요구치, 근접 전환 종류)]"""
+def gear(eq, tier=None, rules=None):
+    """[(칸, id, 종류, 요구치, 근접 전환 종류)]. tier(와 tier_rules)를 주면 게임이 받는 접두사의 요구치 가산까지 더한다."""
     out = []
     for slot, v in eq.items():
-        iid = v.partition('@')[0]
+        iid, _, imod = v.partition('@')
         i = M.index[iid]
         f, diff = DET[i]
+        if tier:
+            diff += TA.IMOD_REQ.get(TC.IM.IMODS[TC.parse_imod(M, imod or None, i, tier, rules)][0], 0)
         alt = TA.TYPES.get(DET[i + 1][0] & 0xff) if f & TA.NEXTMELEE and (f & 0xff) in TA.WEAPON_T else None
         out.append((slot, iid, TA.TYPES.get(f & 0xff), diff, alt))
     return out
@@ -330,7 +332,7 @@ def gear(eq):
 def fit(nd, ranged_role):
     """장비에 맞춰 스킬·숙련·힘을 고친다(계획 P1~P5·P7·P10). 올리기만 하고, 해당 장비가 없는 스킬은 0."""
     s = nd['stats']
-    g = gear(nd['equip'])
+    g = gear(nd['equip'], nd.get('tier'), TIER_RULES)
     ws = [x for x in g if x[0].startswith('무기')]
     types = {x[2] for x in ws}
     horse = next((x for x in g if x[0] == '말'), None)
@@ -455,6 +457,7 @@ def build(tab=None, names=None, gunners=False):
             f = mult(t)
             st = {a: rnd(v * f) for a, v in zip(('힘', '민첩', '지능', '카리스마'), attrs[k])}
             st.update({p: min(999, rnd(v * f)) for p, v in zip(PROF_KO, profs[k])})
+            st['화기'] = 0      # 적지 않으면 게임이 그 세이브의 값(전에 화기 병종으로 쓰던 자리)을 그대로 둔다
             st.update({SKILL_KO[s]: 0 for s in SKILL_KO})
             st.update({SKILL_KO[s]: min(15, rnd(v * f)) for s, v in zip(skeys, skills[k])})
             g = F['g'][k]
@@ -494,15 +497,20 @@ def make_spec(trees, slot, name, rules, about):
             'tier_order': ['기초', '중하위', '중급', '상급', '최상급', '특수', '전설'], 'tier_rules': rules, 'trees': trees}
 
 
-def main():
-    spec = make_spec(build(gunners=True), 4, '불사조 군단 12트리', TIER_RULES,
+def spec():
+    """phoenix12.json의 명세(시험이 파일과 견준다)."""
+    return make_spec(build(gunners=True), 4, '불사조 군단 12트리', TIER_RULES,
                      '불사조 군단 12트리(일반 6·특수 3·영웅 3, 84병종) + 성전 불사조 총사대(12병종, Pool 84~95). tools/pctf/trees/build_phoenix12.py가 설계서에서 생성한다(직접 고치지 말고 생성기를 고칠 것). 키 설명은 README.md')
+
+
+def main():
+    sp = spec()
     out = os.path.join(HERE, 'phoenix12.json')
     with open(out, 'w', encoding='utf-8') as fh:
-        json.dump(spec, fh, ensure_ascii=False, indent=1)
+        json.dump(sp, fh, ensure_ascii=False, indent=1)
         fh.write('\n')
-    print('작성:', out, '트리', len(spec['trees']), '병종', sum(len(t['nodes']) for t in spec['trees']))
-    for t in spec['trees']:
+    print('작성:', out, '트리', len(sp['trees']), '병종', sum(len(t['nodes']) for t in sp['trees']))
+    for t in sp['trees']:
         print(f"  {t['name']}: 모집 {t['recruit_cost']}")
 
 

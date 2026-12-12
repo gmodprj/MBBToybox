@@ -85,6 +85,7 @@ def army_tests(vm):
     # 정지면 모집 없음, 비용 면제 치트면 0
     vm.s('omcs_budget', 10 ** 7); vm.s('oso_suspended', 1); vm.run('omcs_fill_auto', 0, 0); check(vm.regs[0] == 0, '정지 중 모집 없음'); vm.s('oso_suspended', 0)
     vm.s('oso_ch_mfree', 1); b = vm.g('omcs_budget'); vm.run('omcs_fill_auto', 0, 0); check(vm.regs[0] == 3 and vm.g('omcs_budget') == b and vm.members[p][kn] == 5, f'비용 면제 {vm.regs[0]}'); vm.s('oso_ch_mfree', 0)
+    vm.s('omcs_budget', O.FUNDS_CAP); vm.msgs = []; vm.run('omcs_ch_budget'); check(len(vm.msgs) == 1 and vm.msgs[0].startswith('군사 예산이 상한'), f'R2-C14 상한에서 예산 버튼 {vm.msgs}'); vm.s('omcs_budget', 10 ** 7)
     # 교대: 주둔군 건강 병력과 부상병을 바꾼다(인원 불변)
     vm.wounded[(p, dr)] = 3; g.gar(m={dr: (5, 0)}); vm.run('omcs_fill_auto', 0, 0); check(vm.regs[0] == 0 and vm.wounded.get((p, dr), 0) == 0 and vm.wounded.get((g.sh, dr), 0) == 3 and vm.members[p][dr] == 4, '부상병 교대')
     # 요새 밖이면 하지 않는다
@@ -207,6 +208,8 @@ def end_hook_tests(B0):
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_preset.py <체인 출력의 base16>')
     import copy
     tmp = tempfile.mkdtemp(prefix='omcs_ps_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8'))
     saved = []; orig = P.CH.omcs_hooks

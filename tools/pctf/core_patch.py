@@ -34,6 +34,33 @@ def excluded_ranges(item_names):
     return [tuple(x) for x in out]
 
 
+def window_ops(o, data, sid, main_party, win_no, win_mode):
+    """창 열림 콜백(wse_window_opened)에 넣는 연산.
+
+    이 콜백의 트리거 결과는 '창 대신 열 화면 번호'다. 안에서 병력을 바꾸면 엔진이 game_get_upgrade_xp 등을 불러
+    그 결과가 남을 수 있으므로(실측: 승급 경험치 1 -> 1번 화면인 깃발 선택이 열림) 끝에 -1로 정해 원래 창을 연다."""
+    return [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party),
+            (o['call_script'], sid['pctf_up_hide'], main_party),
+            (o['call_script'], sid['pctf_leaf_off'], main_party),     # 부대 창에서 다른 창으로 바로 넘어가면 지도 프레임이 없다: 쌍둥이와 병과를 먼저 되돌린다
+            (o['troop_set_slot'], data, LEAF_VIEW, 0), (o['troop_set_slot'], data, LEAF_BUSY, 0),
+            (o['try_begin'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, PWM_VIEW),
+            (o['call_script'], sid['pctf_leaf_on'], main_party), (o['troop_set_slot'], data, LEAF_VIEW, LEAF_ON_VIEW),
+            *[x for m in PWM_EXCHANGE for x in (
+                (o['else_try'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, m),
+                (o['call_script'], sid['pctf_leaf_on'], main_party),
+                (o['troop_set_slot'], data, LEAF_VIEW, LEAF_ON_EXCHANGE))],
+            (o['try_end'],),
+            (o['set_trigger_result'], -1)]
+
+
+def saved_ops(o, data, sid, q):
+    """게임 저장 콜백(wse_game_saved)에 넣는 연산: 자동 동기화가 켜져 있으면 공용 파일에 쓴다. 쓰지 못했을 때만 알린다."""
+    return [(o['try_begin'],), (o['troop_get_slot'], local(0), data, X_OFF), (o['eq'], local(0), 0),
+            (o['troop_get_slot'], local(0), data, X_FILE),
+            (o['call_script'], sid['pctf_x_export'], local(0)),
+            (o['eq'], tagged('reg', 0), 0), (o['display_message'], q['e_list']), (o['try_end'],)]
+
+
 def patch(d):
     names = load_names(d)
     if any('pctf' in n for k in ('trp', 'script', 'menu', 'prsnt', 'qstr') for n in names[k]):
@@ -46,7 +73,7 @@ def patch(d):
     need = ('item_has_modifier troop_get_inventory_slot_modifier troop_set_inventory_slot_modifier '
             'create_image_button_overlay create_mesh_overlay create_mesh_overlay_with_item_id overlay_set_size '
             'overlay_set_color overlay_set_alpha overlay_get_position show_item_details_with_modifier close_item_details '
-            'troop_slot_eq str_clear key_clicked '
+            'troop_slot_eq str_clear key_clicked str_is_integer str_to_num '
             'assign eq ge gt try_begin try_end else_try try_for_range call_script store_script_param val_add '
             'val_sub val_mul store_add store_sub store_mul store_div store_mod troop_get_slot troop_set_slot '
             'troop_get_upgrade_troop troop_get_inventory_slot troop_set_name troop_set_plural_name '
@@ -264,28 +291,13 @@ def patch(d):
     if win[1:5] != wp[0] or win[5:9] != wp[1]:
         raise SystemExit('wse_window_opened 인수 배치가 예상과 다르다(창 번호 l0, 창 인수1 l1).')
     win_no, win_mode = local(0), local(1)
-    # 이 콜백의 트리거 결과는 '창 대신 열 화면 번호'다. 안에서 병력을 바꾸면 엔진이 game_get_upgrade_xp 등을 불러
-    # 그 결과가 남을 수 있으므로(실측: 승급 경험치 1 -> 1번 화면인 깃발 선택이 열림) 끝에 -1로 정해 원래 창을 연다.
-    win_ops = [(o['call_script'], sid['pctf_up_names']), (o['call_script'], sid['pctf_up_convert'], main_party),
-               (o['call_script'], sid['pctf_up_hide'], main_party),
-               (o['call_script'], sid['pctf_leaf_off'], main_party),     # 부대 창에서 다른 창으로 바로 넘어가면 지도 프레임이 없다: 쌍둥이와 병과를 먼저 되돌린다
-               (o['troop_set_slot'], ctx['data'], LEAF_VIEW, 0), (o['troop_set_slot'], ctx['data'], LEAF_BUSY, 0),
-               (o['try_begin'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, PWM_VIEW),
-               (o['call_script'], sid['pctf_leaf_on'], main_party), (o['troop_set_slot'], ctx['data'], LEAF_VIEW, LEAF_ON_VIEW),
-               *[x for m in PWM_EXCHANGE for x in (
-                   (o['else_try'],), (o['eq'], win_no, WINDOW_PARTY), (o['eq'], win_mode, m),
-                   (o['call_script'], sid['pctf_leaf_on'], main_party),
-                   (o['troop_set_slot'], ctx['data'], LEAF_VIEW, LEAF_ON_EXCHANGE))],
-               (o['try_end'],),
-               (o['set_trigger_result'], -1)]
+    win_ops = window_ops(o, ctx['data'], sid, main_party, win_no, win_mode)
     S[i_win + 1] = ' ' + ' '.join([str(3 + len(win_ops))] + win[1:] + block(win_ops).split()[1:]) + ' '
     # 게임 저장 콜백(PoP 원본은 빈 스크립트): 자동 동기화가 켜져 있으면 공용 파일에 쓴다.
     i_saved = next(k for k, x in enumerate(S) if x.startswith('wse_game_saved '))
     if S[i_saved + 1].split() != ['0']:
         raise SystemExit('wse_game_saved가 비어 있지 않다. 기존 내용과 병합이 필요하다.')
-    on_saved = [(o['try_begin'],), (o['troop_get_slot'], local(0), ctx['data'], X_OFF), (o['eq'], local(0), 0),
-                (o['troop_get_slot'], local(0), ctx['data'], X_FILE),
-                (o['call_script'], sid['pctf_x_export'], local(0)), (o['try_end'],)]
+    on_saved = saved_ops(o, ctx['data'], sid, q)
     S[i_saved + 1] = ' ' + block(on_saved) + ' '
     S = S[:-1]
     for name in SCRIPTS:
@@ -308,8 +320,8 @@ def patch(d):
     # 플래그 2(수동 종료): 같은 컨트롤 조합의 custom_battle_designer·admin_panel과 동일. 0이면 클릭에 닫혔다.
     P = P[:-1] + [f'prsnt_pctf_workshop 2 {mesh} 3', '-60.000000  ' + block(ws_load) + ' ',
                   '-62.000000  ' + block(ws_event) + ' ', '-61.000000  ' + block(esc_run(o, ctx, ws_event, ESC_SLOTS['workshop'])) + ' ', '']
-    camp_action = tagged('menu', names['menu'].index('menu_camp_action'))
-    main_load, main_event, trees_load, trees_event = build_core_screens(o, ctx, pbase + 1, pbase + 2, pbase, camp_action,
+    back_menu = tagged('menu', len(names['menu']))       # 메인 화면의 '뒤로': 화면을 연 menu_pctf_main(아래에서 이 번호에 붙인다)
+    main_load, main_event, trees_load, trees_event = build_core_screens(o, ctx, pbase + 1, pbase + 2, pbase, back_menu,
                                                                         pbase + 3, pbase + 4, pbase + 6, pbase + 7,
                                                                         pbase + 8, pbase + 9, pbase + 10)
     help_load, help_event = build_help(o, ctx, pbase + 8, pbase + 1)
@@ -409,17 +421,17 @@ def patch(d):
         ('enchant', '{!}강화 등급 고르기', [], [(o['jump_to_menu'], tagged('menu', mbase + 3))]),
         ('default', '{!}기본 장비로 되돌리기', [], [(o['call_script'], sid['pctf_selected']),
                                             (o['call_script'], sid['pctf_default_equipment'], reg(0)),
-                                            (o['display_message'], q['eq_default_done'])]),
+                                            (o['display_message'], q['eq_default_done'], NOTE_NEWS)]),
         ('apply', '{!}적용하고 병종 편집으로', [], [(o['call_script'], sid['pctf_eq_end']),
                                           (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
-        ('cancel', '{!}취소하고 병종 편집으로', [], [(o['call_script'], sid['pctf_eq_cancel']), (o['display_message'], q['eq_cancelled']),
+        ('cancel', '{!}취소하고 병종 편집으로', [], [(o['call_script'], sid['pctf_eq_cancel']), (o['display_message'], q['eq_cancelled'], NOTE_NEWS),
                                           (o['jump_to_menu'], menu_new), (o['start_presentation'], tagged('prsnt', pbase))]),
     ]
     eq_line = ' ' + ' '.join(f'mno_pctf_eq_{a} {block(u)} {txt(b)} {block(c)} . ' for a, b, u, c in eq_options)
     eq_title = txt('{!}장비 편집: {s1}^현재 분류 {s2}, {reg1} / {reg2} 쪽, 전체 {reg3}개^강화 등급: {s3}^분류를 고르면 장비 화면이 열립니다')
     M = M[:-1] + [f'menu_pctf_equip 4096 {eq_title} none {block(eq_head)} {len(eq_options)}', eq_line, '']
     confirm_options = [
-        ('ok', '{!}모두 초기화', call('pctf_reset') + [(o['display_message'], q['reset_done']), (o['jump_to_menu'], menu_new)]),
+        ('ok', '{!}모두 초기화', call('pctf_reset') + [(o['display_message'], q['reset_done'], NOTE_NEWS), (o['jump_to_menu'], menu_new)]),
         ('cancel', '{!}취소', [(o['jump_to_menu'], menu_new)]),
     ]
     confirm_line = ' ' + ' '.join(f'mno_pctf_reset_{a} {block([])} {txt(b)} {block(c)} . ' for a, b, c in confirm_options)

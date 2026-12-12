@@ -170,7 +170,9 @@ def scripts():
         'party_get_num_companion_stacks :l5 :l3', 'try_for_range :l6 0 :l5', 'party_stack_get_troop_id :l7 :l3 :l6', 'assign :l8 0',
         'try_begin', 'is_between :l7 trp_dragon_knight trp_player_knight', 'assign :l8 1', ELSE, 'store_sub :l10 :l7 trp_dragon_drake', 'is_between :l10 0 19', 'assign :l8 1', 'end_try',
         'eq :l8 1', 'party_stack_get_size :l9 :l3 :l6', 'val_add :l23 :l9', 'end_try',
-        *addr(':l11', ':l0', AB, AW), *fget(':l12', S2, ':l11', A_STATE), 'try_begin', 'gt :l12 0', 'val_add :l24 1', ELSE, 'val_add :l25 1', 'end_try', 'end_try',
+        *addr(':l11', ':l0', AB, AW), *fget(':l12', S2, ':l11', A_STATE), *fget(':l13', S1, ':l1', C_LORD),
+        # 영주의 군대는 상태 0이어도 스스로 활동하므로 작전 중으로 센다
+        'try_begin', 'gt :l12 0', 'val_add :l24 1', ELSE, 'eq :l13 1', 'val_add :l24 1', ELSE, 'val_add :l25 1', 'end_try', 'end_try',
         *[f'troop_set_slot {S3} {SUM + k} :l{20 + k}' for k in range(6)]]
     # OMCS 정리: 해임 → 해산 → 퇴역. 전투 중인 군대가 있으면 그 지휘관은 남긴다 → reg0 남은 지휘관 수
     B['omcs_cleanup'] = [

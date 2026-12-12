@@ -94,7 +94,6 @@ TIERS = dict(
         ['trp_fallen_revenant', 'trp_demonic_magnus', 'trp_doomguide', 'trp_Heretic_Death'],
     ],
 )
-ROWS = sum(max(len(TIERS[k][t]) for k in KEYS) for t in range(4))     # 참고: 등급별 최대 줄 수의 합
 
 # ---- 지위(Q7, Q12): 지위 r(1~7)의 문턱 = RANKS[r - 1], 여는 가장 높은 등급 = OPEN[r - 1]
 RANKS = [0, 30, 60, 100, 150, 220, 300]
@@ -106,20 +105,24 @@ UNLIMITED_REL = 80
 # ---- 보관 병종 슬롯
 FB, FW = 100, 16                # 세력 k의 칸 = FB + FW * k (13개 x 16 = 100~307)
 PTS, SHOWN, WEEK, CNT0 = 0, 1, 2, 3     # 점수, 마지막으로 알린 지위, 이번 주 시작 시각, 등급별 이번 주 모집 수(CNT0~CNT0+3)
-SEL, FROM, BACK, PEND, CSEL, BT_HOUR, BT_PARTY, NROW = 0, 1, 2, 3, 4, 5, 6, 7      # 고른 세력, 연 곳(0 현황, 1 대화, 2 거점 메뉴), 돌아갈 메뉴, 대화 뒤 열기, 치트 세력, 전투 기록, 모집 줄 수
+SEL, FROM, BACK, PEND, CSEL, BT_HOUR, BT_PARTY, NROW = 0, 1, 2, 3, 4, 5, 6, 7      # 고른 세력, 연 곳(0 현황, 1 대화, 2 거점 메뉴), 돌아갈 메뉴, 대화 뒤 열기, 치트 세력, 전투 기록(게임 시각 x 2 + 승패, 적 부대), 모집 줄 수
 TAB, FRESH = 8, 9               # 모집 화면의 등급 탭, 새로 열림(수량 비움)
+QDONE = 10                      # 방금 완료율로 센 퀘스트 번호 + 1(0 = 없음). 이어지는 end_quest가 두 번 세지 않게
+RPOP = 11                       # 설정 화면의 확인 창(0 평소, 1 기본값 확인 창)
+QMENU = 12                      # 메뉴가 퀘스트를 끝내는 중(1이면 지위 알림을 양피지용 어두운 색으로). nfr_patch가 메뉴의 호출마다 앞에서 1, 뒤에서 0으로 둔다
 UI = 400                        # 화면 요소 400~499
 ROWT, ROWN, ROWG = 500, 560, 620     # 모집 화면 줄 i의 병종, 수량, 등급(줄 최대 60)
 LEFT = 680                      # 모집 계산 중 등급별 남은 수(680~683)
 VIS = 700                       # 모집 화면에 보이는 줄 j의 줄 번호(700~713)
+ROWC = 720                      # 모집 계산 중 줄 i의 한도·자리로 줄인 수(720~779)
 # 칸 구역이 겹치지 않는지(화면을 열 때 UI 구역을 -1로 비우므로 겹치면 점수가 지워진다)
-_AREAS = [(0, 10), (FB, FB + FW * N), (UI, UI + 100), (ROWT, ROWT + 60), (ROWN, ROWN + 60), (ROWG, ROWG + 60), (LEFT, LEFT + 4), (VIS, VIS + 14)]
+_AREAS = [(0, 13), (FB, FB + FW * N), (UI, UI + 100), (ROWT, ROWT + 60), (ROWN, ROWN + 60), (ROWG, ROWG + 60), (LEFT, LEFT + 4), (VIS, VIS + 14), (ROWC, ROWC + 60)]
 assert FW >= CNT0 + 4 and all(a[1] <= b[0] for a, b in zip(sorted(_AREAS), sorted(_AREAS)[1:])), _AREAS
 VROWS = 14                      # 모집 화면에 한 번에 보이는 줄(두 열 x 7). 한 등급이 이보다 많으면 넘는 줄이 안 보인다
 
 # ---- 설정(Q5·Q8·Q3·Q4): (키, 기본, 최소, 최대, 이름표). 변수 nfr_d_<키> = 값 − 기본(0 = 기본, 옛 세이브에서도 기본)
 OPTS = [('rel', 20, 0, 100, '점수 조건 관계 (봉신이 아닐 때)'), ('q_ok', 10, 0, 50, '그 나라 영주 퀘스트 성공'), ('q_fail', 5, 0, 50, '그 퀘스트 실패 (감점)'),
-        ('win', 10, 0, 50, '그 나라의 적에게 이김 (최대)'), ('loss', 2, 0, 50, '그 싸움에서 짐 (감점)'), ('attack', 30, 0, 200, '그 나라와 싸움 (감점)'),
+        ('win', 10, 0, 50, '그 나라와 전쟁 중인 나라에 이김 (최대)'), ('loss', 2, 0, 50, '그 싸움에서 짐 (감점)'), ('attack', 30, 0, 200, '그 나라와 싸움 (감점)'),
         ('gift', 10, 0, 50, '선물과 기부 1천 디나르마다 1 (한 번 최대)'), ('h1', 50, 0, 100, '영웅 보충: 상위 비율 (%)'), ('h2', 35, 0, 100, '영웅 보충: 최상위 비율 (%)'),
         ('vassal', 10, 0, 100, '가신 보충: 정예 확률 (%)')]
 DEF = {k: d for k, d, *_ in OPTS}
@@ -134,19 +137,22 @@ PTS_ALL = [p for row in PT for p in row]
 
 # ---- 영웅·가신(대상 판정)
 HEROES = [h for n in D.NATIONS if not n.get('field') for h, _ in n['heroes']] + list(DD.HERO_TRP)
+# 세력마다 [(영웅 병종, 부대 틀)]: 원본 영웅 다음에 20단계의 새 영웅(dfes_hero_party의 영웅 번호 차례)
+HEROES_OF = [list(n['heroes']) + [(t, p) for (k, _, _), t, p in zip(DD.HEROES, DD.HERO_TRP, DD.HERO_PT) if k == n['key']] for n in D.NATIONS]
 VASSAL_RANGES = [(D.VASSALS[0], D.S), (DD.POOL[0], DD.S)]      # [처음, 끝) 병종 이름
-FIELD_PT = [p for n in D.NATIONS if n.get('field') for _, p in n['heroes']]
+# 야전 세력(이단자)의 영웅 부대 틀: 원본 둘 + 20단계가 더한 새 영웅
+FIELD_PT = [p for n in D.NATIONS if n.get('field') for _, p in n['heroes']] + [p for (k, _, _), p in zip(DD.HEROES, DD.HERO_PT) if D.NATIONS[DD.KEY[k]].get('field')]
 FIELD_KEY = [n['key'] for n in D.NATIONS if n.get('field')]
 
 
 def template_troops(k, kind):
     """부대 틀의 병력 목록(최대 6).
 
-    상위 h1·h1b·h1c: 상위 목록을 ceil(n/6) 묶음으로 엇갈려 나눈 것(묶음이 하나면 셋 다 같다). 셋을 합치면 상위 전부.
+    상위 h1·h1b·h1c: 상위가 6종 이하면 셋 다 상위 전부, 6종을 넘으면 세 묶음으로 엇갈려 나눈 것(서로 겹치지 않는다). 셋을 합치면 상위 전부.
     가신 정예 v: 최상위 앞 3 + 남은 칸만큼 상위 앞에서부터(최상위가 늘 들어간다)."""
     t = TIERS[KEYS[k]]
     if kind in ('h1', 'h1b', 'h1c'):
-        n = -(-len(t[1]) // 6)
+        n = 1 if len(t[1]) <= 6 else 3
         return t[1][('h1', 'h1b', 'h1c').index(kind) % n::n]
     if kind == 'v':
         top = t[2][:3]
@@ -162,9 +168,9 @@ def template_min(lines, pid):
 
 
 def stack_size(kind, n):
-    """(min, max): 영웅 상위·최상위·가신은 합 약 8~15, 특수는 3~6."""
+    """병종마다의 (최소, 최대): 합이 영웅 상위·최상위·가신은 8~15, 특수는 3~6. 나머지는 앞 병종부터 하나씩. 병종마다 1 이상(그래서 4종인 특수 틀은 최소 합 4)."""
     lo, hi = (3, 6) if kind == 'h3' else (8, 15)
-    return max(1, lo // n), max(1, hi // n)
+    return [(max(1, lo // n + (i < lo % n)), hi // n + (i < hi % n)) for i in range(n)]
 
 
 def check(trp_names, lines):

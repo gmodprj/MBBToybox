@@ -78,7 +78,7 @@ TEXTS_GQ = [('gq_open', '기사단 관계와 퀘스트'), ('gq_title', '기사�
             ('gq_list_head_mem', '기사단 목록 (* 소속)')]
 TEXT_OF.update({f'oso_{k}': v for k, v in TEXTS_GQ})
 TITLE_ICON['gq_title'] = 'grandmaster'
-MSG = 4474111
+MSG = NOTE_NEWS      # 이 화면의 스크립트만 쓰는 알림이라 양피지 위 색
 TF_RIGHT = 8
 RANK_PTS = 71                            # 세력 슬롯: 계급 점수
 
@@ -111,7 +111,7 @@ def scripts():
                         'val_max :l2 1', f'faction_set_slot :l1 {SLOT_RANK} :l2', 'str_store_faction_name 1 :l1', f'display_message qstr_oso_gq_m_join {MSG}',
                         'assign reg0 1', 'end_try']
     B['oso_gq_leave'] = [*busy, ELSE, f'troop_set_slot trp_player {SLOT_ORDER} 0', f'display_message qstr_oso_gq_m_leave {MSG}', 'assign reg0 1', 'end_try']
-    note = lambda q: [f'str_store_string 3 {q}', f'add_quest_note_from_sreg {Q} 2 3 0', 'display_message str_quest_log_updated 6737151']  # noqa: E731
+    note = lambda q: [f'str_store_string 3 {q}', f'add_quest_note_from_sreg {Q} 2 3 0', f'display_message str_quest_log_updated {MSG}']  # noqa: E731
     drake = lambda dst, k: [f'store_sub {dst} {k} {K0}', f'val_add {dst} {D0}']  # noqa: E731
     member = ['is_between :l1 trp_dragon_knight trp_player_knight']
     B['oso_gq_step'] = [
@@ -163,7 +163,7 @@ def scripts():
     # 재건: 원본 단순 트리거 #90이 0일에 하는 일
     B['oso_gq_rebuild'] = ['assign reg0 0', 'try_begin', f'quest_slot_eq {Q} 11 6', f'gt {REBUILD_VAR} 0', f'assign {REBUILD_VAR} 0',
                            f'party_set_slot {SH} 10 scn_order_stronghold_exterior', f'party_set_slot {SH} 11 scn_castle_6_interior',
-                           'display_message qstr_Your_Order_Stronghol', 'play_sound snd_bellchant', f'display_message qstr_oso_gq_m_fin {MSG}', 'assign reg0 1', 'end_try']
+                           f'display_message qstr_Your_Order_Stronghol {MSG}', 'play_sound snd_bellchant', f'display_message qstr_oso_gq_m_fin {MSG}', 'assign reg0 1', 'end_try']
     return B
 
 

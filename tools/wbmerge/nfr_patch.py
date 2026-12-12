@@ -29,21 +29,30 @@ CAMP = ('menu_camp_mods', 'mno_dfes_camp', 'mno_omcs_camp')       # (메뉴, 바
 TOWNS = (('menu_town', 'mno_town_leave', 'mno_nfr_town', 'current_town'), ('menu_castle_outside', 'mno_castle_leave', 'mno_nfr_castle', 'g_encountered_party'))
 OPEN_MENU = 'menu_nfr_open'
 STATES = ['nfr_ask']
-ENTRY = dict(camp='중립 국가 지위와 모집', town='{s1} 병영 (지위에 따른 모집)', ask='{s1} 병영에서 병력을 청하러 왔습니다.', answer='좋소. 우리 병영을 쓰시오.',
+ENTRY = dict(camp=dict(UI.TEXTS)['camp'], town='{s1} 병영 (지위에 따른 모집)', ask='{s1} 병영에서 병력을 청하러 왔습니다.', answer='좋소. 우리 병영을 쓰시오.',
              open='병영', back='돌아간다')
 NAMES = LG.NAMES
 # 원본 스크립트 갈고리: 기호 연산 줄(anchor) 바로 앞에 넣는 것, 끝에 붙이는 것
 BEFORE = {'cf_reinforce_party': (['try_begin', 'gt :l8 0', 'party_add_template :l0 :l8'], ['call_script nfr_pick :l0 :l3 :l8', 'assign :l8 reg0'])}
 TAIL = {'dfes_mend': ['call_script nfr_field :l0'],
-        'dpl_gift': ['assign :l20 reg0', 'try_begin', 'eq :l20 1', 'store_faction_of_troop :l21 :l0', 'call_script nfr_gift :l21 :l1', 'end_try', 'assign reg0 :l20'],
-        'dpl_donate': ['store_troop_gold :l21 trp_player', 'store_sub :l22 :l20 :l21', 'try_begin', 'ge :l22 2000', 'store_faction_of_party :l23 :l0', 'call_script nfr_gift :l23 :l22', 'end_try']}
+        'dpl_gift': ['assign :l20 reg0', 'try_begin', 'eq :l20 1', 'store_faction_of_troop :l21 :l0', 'call_script nfr_gift :l21 :l1 0', 'end_try', 'assign reg0 :l20'],
+        'dpl_donate': ['store_troop_gold :l21 trp_player', 'store_sub :l22 :l20 :l21', 'try_begin', 'ge :l22 2000', 'store_faction_of_party :l23 :l0', 'call_script nfr_gift :l23 :l22 1', 'end_try']}
 # 머리(매개변수를 읽은 연산들 바로 뒤)에 넣는 것: (있어야 하는 앞 연산, 넣을 줄)
-HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['call_script nfr_quest :l0 :l1']),
+HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['call_script nfr_quest_fin :l0 :l1']),
+        'finish_quest_simple': (['store_script_param_1 :l0', 'store_script_param_2 :l1', 'val_clamp :l1 0 101'], ['call_script nfr_quest_fin :l0 :l1']),
+        'end_quest': (['store_script_param :l0 1'], ['call_script nfr_quest_end :l0']),
         'fail_quest': (['store_script_param :l0 1'], ['call_script nfr_quest :l0 -1']),
+        # 종류 0(사정으로 끝남)은 원본도 관계를 깎지 않는다. 1 포기·기한 초과, 2 실패
+        'abort_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['try_begin', 'gt :l1 0', '!check_quest_failed :l0', 'call_script nfr_quest :l0 -1', 'end_try']),
         'dpl_donate': (['store_script_param_1 :l0'], ['store_troop_gold :l20 trp_player'])}
-HOOK_SCRIPTS = sorted({*BEFORE, *TAIL, *HEAD})
+# 한 줄을 바꾸는 것: (정확히 한 번 있어야 하는 연산, 대신 넣을 줄). 치트 화면의 즉시 건국이면 건국 소식이 양피지 위에 뜬다(W5). dfes_state.py는 19단계 시험이 원래 꼴을 단정해 그대로 둔다
+FOUND = 'display_log_message qstr_dfes_n_found'
+SWAP = {'dfes_found': (f'{FOUND} {LG.GOOD}', LG.tri([f'is_presentation_active {UI.CHEAT}', f'{FOUND} {LG.NOTE_NEWS}'], [f'{FOUND} {LG.GOOD}']))}
+HOOK_SCRIPTS = sorted({*BEFORE, *TAIL, *HEAD, *SWAP})
+# 원본 메뉴가 직접 부르는, 퀘스트를 끝내는 스크립트: 호출마다 앞뒤로 표시(QMENU)를 켜고 끈다(W6. 다른 스크립트를 거치는 것은 다루지 않는다)
+QUEST_ENDS = ('finish_quest', 'finish_quest_simple', 'end_quest', 'fail_quest', 'abort_quest')
 MENU_HEAD = {'menu_total_victory': ['call_script nfr_battle 1'], 'menu_total_defeat': ['call_script nfr_battle 0']}
-TEXTS = LG.TEXTS + UI.TEXTS
+TEXTS = LG.TEXTS + UI.TEXTS + LG.TEXTS2 + UI.TEXTS2       # 새 문구는 TEXTS2 끝에만
 
 
 def check_input(src, out, N):
@@ -101,8 +110,8 @@ def build(src, out):
             head = L[at[f'pt_dfes_{key}_a']].split()[2:6]
             for kind, pid in zip(NF.PT_KIND, NF.PT[k]):
                 tr = NF.template_troops(k, kind)
-                lo, hi = NF.stack_size(kind, len(tr))
-                st = [f'{ti[t]} {lo} {hi} 0' for t in tr] + ['-1'] * (6 - len(tr))
+                sz = NF.stack_size(kind, len(tr))
+                st = [f'{ti[t]} {lo} {hi} 0' for t, (lo, hi) in zip(tr, sz)] + ['-1'] * (6 - len(tr))
                 add.append(' '.join([pid, txt(f'{{!}}nfr_{key}_{kind}'), *head, *st]) + ' ')
         L[1] = L[1].replace(L[1].strip(), str(len(N['pt']) + len(add)))
         return L + add
@@ -149,6 +158,12 @@ def build(src, out):
             if symb(ops[:len(pre)]) != pre:
                 raise PortError(f'{n}: 머리 연산이 다르다 {symb(ops[:len(pre)])}')
             put(n, ops[:len(pre)] + asm(lines, n) + ops[len(pre):])
+        for n, (old, lines) in SWAP.items():
+            ops = body(n)
+            hit = [i for i, x in enumerate(symb(ops)) if x == old]
+            if len(hit) != 1:
+                raise PortError(f'{n}: 바꿀 줄 {len(hit)}곳(1곳이어야 함)')
+            put(n, ops[:hit[0]] + asm(lines, n) + ops[hit[0] + 1:])
         new = {**LG.scripts(field_min)}
         if sorted(new) != sorted(NAMES):
             raise PortError(f'스크립트 목록 {set(new) ^ set(NAMES)}')
@@ -181,9 +196,46 @@ def build(src, out):
         return ['try_begin', f'troop_slot_ge {S} {NF.BACK} 1', f'troop_get_slot :l0 {S} {NF.BACK}', f'troop_set_slot {S} {NF.BACK} 0', 'jump_to_menu :l0',
                 'else_try_begin', 'leave_encounter', 'change_screen_return', 'end_try']
 
+    def quest_marks(L):
+        """메뉴 머리와 선택지 결과의 QUEST_ENDS 호출을 표시로 감싼다. 호출이 있는 줄만 고친다."""
+        on, off = [asm([f'troop_set_slot {S} {NF.QMENU} {x}'], 'QMENU') for x in (1, 0)]
+        isq = lambda x: x.split()[0] == 'call_script' and x.split()[1] in QUEST_ENDS  # noqa: E731
+        count = 0
+
+        def wrap(ops):
+            nonlocal count
+            out = []
+            for o, x in zip(ops, symb(ops), strict=True):
+                out += [*on, o, *off] if isq(x) else [o]
+                count += isq(x)
+            return out
+        for i, x in enumerate(L):
+            t = x.split()
+            if not t or not t[0].startswith('menu_'):
+                continue
+            ops, j = parse_block(t, 4)
+            new = wrap(ops)
+            if len(new) != len(ops):
+                L[i] = ' '.join(t[:4] + block_tokens(new) + t[j:])
+            o, k, line, hit = L[i + 1].split(), 0, [], False
+            while k < len(o):      # 선택지: 이름, 조건 블록, 글, 결과 블록, 문 이름
+                c, e = parse_block(o, k + 1)
+                if any(map(isq, symb(c))):
+                    raise PortError(f'{t[0]} {o[k]}: 퀘스트를 끝내는 호출이 조건 블록에 있다')
+                q, f = parse_block(o, e + 1)
+                new = wrap(q)
+                hit |= len(new) != len(q)
+                line += [*o[k:e + 1], *block_tokens(new), o[f]]
+                k = f + 1
+            if hit:
+                L[i + 1] = ' ' + ' '.join(line) + ' '
+        if not count:
+            raise PortError('menus.txt: 퀘스트를 끝내는 호출이 하나도 없다')
+
     def menus(L):
         if int(L[1]) != len(N['menu']):
             raise PortError('menus.txt 개수')
+        quest_marks(L)
         for m, lines in MENU_HEAD.items():
             i = next(k for k, x in enumerate(L) if x.split()[:1] == [m])
             t = L[i].split()
@@ -222,12 +274,20 @@ def build(src, out):
         add = [f'dlga_lord_talk:nfr_ask 69631 {sid("lord_talk")}  {blk(cond, "ask")} {txt(ENTRY["ask"])}  {sid("nfr_ask")}  0  NO_VOICEOVER ',
                f'dlga_nfr_ask:close_window 4095 {sid("nfr_ask")}  0 {txt(ENTRY["answer"])}  {sid("close_window")}  {blk(cons, "ask")}  NO_VOICEOVER ']
         L[1] = L[1].replace(L[1].strip(), str(int(L[1]) + len(add)))
-        return L + add
+        # 선택지는 작별 줄 바로 위(그 줄들 아래면 굴려야 보인다), 답 줄은 끝
+        bye = 'dlga_lord_talk:lord_leave_prison'
+        i = next((j for j, x in enumerate(L) if x.startswith(bye + ' ')), None)
+        if i is None:
+            raise PortError(f'conversation.txt에 {bye} 줄이 없다')
+        return L[:i] + [add[0]] + L[i:] + [add[1]]
 
     def pres(L):
         if int(L[1]) != len(N['prsnt']):
             raise PortError('presentations.txt 개수')
         mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
+        lost = [m for m in ('mesh_oso_popup', 'mesh_oso_button', 'mesh_oso_button_down') if m not in mesh]      # 설정 화면의 확인 창
+        if lost:
+            raise PortError(f'확인 창 메시가 없다: {lost}')
         L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(UI.SCREENS)))
         for nm, scr in zip(UI.SCREENS, UI.presentations(mesh), strict=True):
             L = L + ['', f'{nm} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
@@ -247,7 +307,6 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument('src')
     a.add_argument('out')
-    a.add_argument('--update-layout', action='store_true', help='(build_complete.ps1 호환, 하는 일 없음)')
     o = a.parse_args()
     try:
         r = build(o.src, o.out)

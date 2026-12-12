@@ -9,7 +9,7 @@
 4. 설정 화면(F2): 모드 옵션 화면은 버튼 연산만 더해지고, 기능 수만큼 체크박스와 토글 변수가 있다.
    빌드 선택 목록(features_selected.txt)의 기능은 모두 이식 가능해야 한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_port_features.py [<pandol 기능 미적용 모듈>] (기본 build/pctf_build)
+실행: py -I -X utf8 tools/wbmerge/test_port_features.py <pandol 기능 미적용 모듈(체인 출력의 09_pctf)>
 """
 import os
 import shutil
@@ -24,10 +24,12 @@ import port_items as pi  # noqa: E402
 from wbfmt import read_lines, TAG_SHIFT, IDX_MASK  # noqa: E402
 from sigs import param_kinds, UNTAGGED_KINDS  # noqa: E402
 
-# 기본 입력: 빌드 9단계(PCTF) 결과 txt. 10단계 이전 상태라 pandol 기능이 아직 없다. 전체 빌드를 한 번 돌리면 생긴다.
+# 입력: 빌드 9단계(PCTF) 결과 txt(체인 출력의 09_pctf). 10단계 이전 상태라 pandol 기능이 아직 없다.
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-QUICK = '--quick' in sys.argv   # 기능별 전수 시험을 건너뛰고 빌드 선택 목록만 시험
-DST = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'pctf_build')
+QUICK = '--quick' in sys.argv   # 기능별·전체 이식(2·3번)을 건너뛴다. 빌드 선택 목록 이식과 감사·디자인 시험은 돈다(묶음은 이 판을 돌린다)
+DST = ARGS[0] if ARGS else None
+if DST is None:
+    raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_port_features.py <체인 출력의 09_pctf>')
 if not os.path.exists(os.path.join(DST, 'scripts.txt')):
     raise SystemExit(f'입력 없음: {DST} (tools/build_complete.ps1을 -Dst build/<폴더>로 한 번 실행)')
 fails = []
@@ -229,7 +231,10 @@ def design_tests(cat, selected):
         back = {v: k for k, v in pf._PROTECT.items()}      # menu_table은 latin-1로 읽는다. 한글로 되돌려 견준다
         sort_opt = [o[2].translate(back).encode('latin-1').decode('utf-8') for m in pf.menu_table(out) for o in m[5] if o[0] == 'mno_pf_sort_inventory']
         check(sort_opt == ['{!}소지품_정렬'], f'야영 행동 메뉴의 소지품 정렬 선택지 글 {sort_opt}')
-        # ---- 090 pandol 기능 설정(DSN-27 가·나·다)
+        # ---- 090 Pendor 기능 설정(DSN-27 가·나·다)
+        with open(os.path.join(out, 'quick_strings.txt'), encoding='utf-8', errors='replace') as fh:
+            qs = {x.split(' ', 1)[0]: x.split(' ', 1)[1].strip().replace('_', ' ').replace('{!}', '') for x in fh if x.startswith('qstr_pf_')}
+        check((qs['qstr_pf_open'], qs['qstr_pf_title']) == ('Pendor 기능', 'Pendor 기능 설정'), f'두 문구가 Pendor 기능·Pendor 기능 설정: {qs["qstr_pf_open"]}, {qs["qstr_pf_title"]}')      # 2차 U15
         sc = screen(P[ps.PRSNT][3][0][1], NO)
         area = [o for o in sc if o['area']]; ax, ay, aw, ah = ps.AREA
         check(len(area) == 1 and (area[0]['x'], area[0]['y']) + area[0]['area'] == ps.AREA, f'090 스크롤 영역 {[(o["x"], o["y"], o["area"]) for o in area]}')
@@ -248,19 +253,28 @@ def design_tests(cat, selected):
         plates = sorted((o['x'], o['y'], o['size'][0] // 50, o['size'][1] // 50) for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0] == 'mesh_white_plane')
         icon = [(o['args'][0], o['x'], o['y'], o['size']) for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0].startswith('mesh_ic_')]
         check(title == [(500, 690, '16')] and plates == [(36, 14, 928, 60), (50, 678, 900, 2)], f'090 제목 {title}, 틀 {plates}')
-        check(icon == ([('mesh_ic_checklist', 54, 682, (380, 380))] if 'mesh_ic_barracks' in NO['mesh'] else []) and 54 + 27 <= 500 - ps.text_w('pandol 기능 설정') / 2, f'090 제목 왼쪽 아이콘 {icon}')
+        check(icon == ([('mesh_ic_checklist', 54, 682, (380, 380))] if 'mesh_ic_barracks' in NO['mesh'] else []) and 54 + 27 <= 500 - ps.text_w('Pendor 기능 설정') / 2, f'090 제목 왼쪽 아이콘 {icon}')
         done = [o for o in outer if o['op'] == 'create_game_button_overlay']
         check(len(done) == 1 and (done[0]['x'], done[0]['y']) == (500, 24) and not zone_hit((431, 569, 22, 63)) and ay >= ZONE[3], '090 알림 구역 침범 없음')
         # ---- 099 봉신 칭호 설정(DSN-25): 화면 구조는 vassal_checks, 여기서는 문구(번역 줄)와 다른 레코드 불변
         vassal_checks('선택 목록', P[ps.VASSAL_PRSNT], PB[ps.VASSAL_PRSNT], NO)
         check(log.get('vassal_title', {}).get('prsnt') == ps.VASSAL_PRSNT and sorted(log['ko_terms']['fixed']) == sorted(k for rows_ in ps.VASSAL_KO.values() for k in rows_), f"099 로그 {log.get('ko_terms')}")
+        check(sorted(log['ko_encounter']['fixed']) == ['menu_join_battle', 'menu_simple_encounter'], f"전투 진입 문구 로그 {log.get('ko_encounter')}")
         check([r[0] for r in pf.presentation_table(out)][:len(PB)] == [r[0] for r in pf.presentation_table(dst)] and NO['qstr'][:len(NB['qstr'])] == NB['qstr'], '099 화면·문자열 레코드의 수와 순서가 그대로')
-        for f, rows_ in ps.VASSAL_KO.items():
+        ko_rows = {}      # 문구 고침 표 둘을 파일별로 합친다(game_menus.csv에는 두 표의 키가 함께 있다)
+        for table in (ps.VASSAL_KO, pf.ENCOUNTER_KO):
+            for f, rows_ in table.items():
+                ko_rows.setdefault(f, {}).update(rows_)
+        for f, rows_ in ko_rows.items():
             got = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(out, 'languages', 'en', f), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
             old = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(dst, 'languages', 'en', f), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
             check(all(got.get(k) == v[1] and ps.font_ok(v[1]) for k, v in rows_.items()), f'099 번역 줄 {f}: {[(k, got.get(k)) for k in rows_ if got.get(k) != rows_[k][1]]}')
             other = [k for k in old if k not in rows_ and got.get(k) != old[k]]
             check(not other and all(old.get(k) == v[0] for k, v in rows_.items()), f'099 {f}: 표에 없는 줄이 바뀜 {other[:3]}')
+            if f == 'game_menus.csv':      # 전투 진입 문구의 자리: reg10 = 아군, reg11 = 적군, s2 = 돕는 쪽, s1 = 맞서는 쪽
+                enc, join = got.get('menu_simple_encounter', ''), got.get('menu_join_battle', '')
+                check('아군 {reg10}명이 적군 {reg11}명' in enc, f'전투 진입 문구의 아군·적군 수 자리 {enc}')
+                check(0 <= join.find('{s2}') < join.find('{s1}'), f'합류 문구의 돕는 쪽·맞서는 쪽 자리 {join}')
         got = dict(ln.rstrip('\r').split('|', 1) for ln in open(os.path.join(out, 'languages', 'en', 'quick_strings.csv'), encoding='utf-8-sig', newline='').read().split('\n') if '|' in ln)
         check(got.get('qstr_Close') == '닫기' and NO['qstr'].count('qstr_Close') == 1, f"099 DSN-62 닫기 버튼의 문구는 원본 레코드 qstr_Close(번역 닫기) {got.get('qstr_Close')}")
         words = [v[1] for rows_ in ps.VASSAL_KO.values() for v in rows_.values()]
@@ -273,6 +287,15 @@ def design_tests(cat, selected):
             pf.port(pf.DEF_SRC, bad_in, os.path.join(tmp, 'bad_out'), selected, cat, layout=pf.load_layout(pf.DEF_LAYOUT)); check(False, '099: 번역 줄이 달라도 중단하지 않음')
         except pi.PortError as e:
             check('번역 줄이 예상과 다르다' in str(e), f'099: 중단 사유 {str(e)[:120]}')
+        # 전투 진입 문구가 제3의 문구면 멈추고, 사유는 그 문구의 표를 가리킨다(MISC-X01)
+        bad_in = os.path.join(tmp, 'bad2'); shutil.copytree(dst, bad_in); p_ = os.path.join(bad_in, 'languages', 'en', 'game_menus.csv')
+        raw = open(p_, 'rb').read(); a_, b_ = pf.ENCOUNTER_KO['game_menus.csv']['menu_simple_encounter'][0].encode('utf-8'), '{s2} 싸울 수 있는 병사는 {reg10}명입니다.^'.encode('utf-8')
+        check(raw.count(b'menu_simple_encounter|' + a_) == 1, '전투 진입 문구: 만든 입력에 지금 문구가 없다')
+        open(p_, 'wb').write(raw.replace(b'menu_simple_encounter|' + a_, b'menu_simple_encounter|' + b_))
+        try:
+            pf.port(pf.DEF_SRC, bad_in, os.path.join(tmp, 'bad2_out'), selected, cat, layout=pf.load_layout(pf.DEF_LAYOUT)); check(False, '전투 진입 문구가 달라도 중단하지 않음')
+        except pi.PortError as e:
+            check('번역 줄이 예상과 다르다' in str(e) and 'port_features.ENCOUNTER_KO' in str(e), f'전투 진입 문구: 중단 사유 {str(e)[:200]}')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

@@ -6,6 +6,7 @@ import itertools
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 
@@ -16,7 +17,7 @@ import omcs_ranges as R  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK  # noqa: E402
 from port_items import OPC, PortError, op_name  # noqa: E402
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base16')      # 16단계 뒤(체인 출력의 base16)
+SRC = sys.argv[1] if len(sys.argv) > 1 else None      # 16단계 뒤(체인 출력의 base16)
 C0, NC = P.C0, P.N_CMD
 bad = []
 
@@ -206,7 +207,30 @@ def compare(src, out, quiet=False):
     return errs, n_l, n_t, cnt
 
 
+def layout_tests(src, tmp):
+    """2차 BLD-C02: 결과 배치가 배치 파일과 다르면 --update-layout 없이는 실패로 끝난다(체인이 모르고 지나가지 않게). 추적 파일은 읽기만 하고 사본으로 본다."""
+    print('[9] 배치 파일과 다른 결과(2차 BLD-C02)')
+    with open(P.DEF_LAYOUT, encoding='utf-8') as f:
+        real = json.load(f)
+    short = dict(real, vars=real['vars'][:-1]); bp = os.path.join(tmp, 'bld2_layout.json')
+    with open(bp, 'w', encoding='utf-8') as f:
+        json.dump(short, f, ensure_ascii=False)
+
+    def run(name, layout, *extra):
+        r = subprocess.run([sys.executable, '-I', '-X', 'utf8', P.__file__, src, os.path.join(tmp, name), '--layout', layout, *extra], capture_output=True, text=True, encoding='utf-8')
+        with open(bp, encoding='utf-8') as f:
+            return r.returncode, r.stdout + r.stderr, json.load(f)
+    code, out, _ = run('bld2_a', P.DEF_LAYOUT)
+    check(code == 0 and '다름' not in out, f'BLD-C02 (가): 지금 배치로 실패하거나 다르다고 나온다 {code} {out[-200:]}')
+    code, out, now = run('bld2_b', bp)
+    check(code != 0 and '중단: 결과가 배치 고정 목록' in out and now == short, f'BLD-C02 (나): 끝 변수가 빠진 배치로도 성공 종료하거나 배치 파일을 바꿈 {code} {out[-200:]}')
+    code, out, now = run('bld2_c', bp, '--update-layout')
+    check(code == 0 and now == real, f'BLD-C02 (다): --update-layout으로 추적 파일과 같은 목록이 되지 않는다 {code} {out[-200:]}')
+
+
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(); out = os.path.join(tmp, 'o')
     lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')) if os.path.exists(P.DEF_LAYOUT) else None
     print('[1] 생성·항등'); lay = lay and dict(base=lay['base'], vars=lay['vars'][:1]); r = P.build(SRC, out, lay, features=False)
@@ -313,6 +337,7 @@ def main():
     mut('or 표시 빠짐', wrap(each(lambda o: op_name(o[0]) == 'is_between' and o[0] & R.OR, lambda o: [[o[0] & ~R.OR, o[1]]])))
     mut('사슬을 한 절로만', lambda: setattr(R.Ranges, 'chain', lambda self, t, m: orig_chain(self, t, m)[:len(t) + 1]))
     mut('전부 활동 지휘관으로', lambda: setattr(R.Ranges, 'chain', lambda self, t, m: orig_chain(self, t, ['test_active' if x == 'test' else x for x in m])))
+    layout_tests(SRC, tmp)
     shutil.rmtree(tmp, ignore_errors=True)
     print('결과:', '통과' if not bad else f'실패 {len(bad)}건'); sys.exit(bool(bad))
 

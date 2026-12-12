@@ -2,7 +2,8 @@
 
 원본 전투력 강화(10단계, 기사 병종 슬롯 162)는 모든 기사단에 같은 양을 더하므로 시작 능력치가 낮은 개인 기사단은 끝까지 올려도 중하위권이다.
 B 단계별 추가 수치: 수치 설정의 '개인 기사단 강화' 4쪽. 기사·하사관의 속성(n/10)·무기 숙련도(n)·기술(n/10)을 강화 단계마다 더한다.
-  소급 반영: 목표 = 단계 x 설정, 지금까지 더한 양(병종 슬롯 APPLIED~)과의 차이만 더하거나 뺀다(실제로 바뀐 양을 적는다. 기술 15 상한 등).
+  소급 반영: 목표 = 단계 x 설정. 목표가 지난번 목표(병종 슬롯 LAST~)와 다를 때만 그 차이를 더하거나 뺀다. 실제로 바뀐 양은 APPLIED~에 적는다(기술 15 상한 등).
+  상·하한에서 잘린 차이는 다시 넣지 않고, 뺄 때는 더했던 양까지만 뺀다. _save 병종에는 같은 양만 더한다(통째로 복사하면 불러온 직후의 txt 기본 이름이 바꾼 이름을 덮는다).
   반영 시점: 게임 시작·세이브 불러오기, 설정을 바꿀 때(oso_cfg_save), 전투력 강화 뒤(oso_imp_do), 매일(원본 작전실 대화로 강화했을 때).
 A 직접 수정: 기사단 관리 → 개인 기사단 → '능력치 수정' 화면. 올린 만큼 기사단 자금(비용 무료 치트면 무료), 내린 값은 돌려받지 않는다.
 치트: 치트 화면 → '개인 기사단' = 같은 화면을 비용 없이 바로 적용, 장비 고르기(원본 장비 화면, 돌아오면 바로 바꿈. 어디서든. 2026-12-10까지는 요새에서만).
@@ -20,9 +21,10 @@ CK = STORES[3]                 # trp_oso_store_4: 화면 오버레이 0~79·확�
 PEND = 100                     # 100~119: 화면에서 고치는 값
 MODE, READY = 121, 123         # 0 기사단 화면에서(비용), 1 치트에서(무료·즉시) / 1 = 고치는 값을 병종에서 읽어 둠
 APPLIED = 940                  # 기사·하사관 병종 슬롯 940~959: B로 더한 양(port_features.SLOT_RESERVED)
+LAST = 960                     # 같은 병종 슬롯 960~979: 지난번 목표 + 1(0 = 아직 없음: 옛 세이브. 그때는 기록을 지난 목표로 본다)
 IMP_SLOT = 162                 # 원본 강화 단계(개인 기사단은 trp_player_knight)
 RET_CKSTAT = 5                 # 요새 메뉴가 다시 열 화면(oso_patch RET_SLOT 값, 치트 장비 고르기에서 돌아올 때)
-RET_CKSTAT_CAMP = 6            # 같은 것을 야영 메뉴가 다시 연다(요새 밖에서 고른 때, 2026-12-10)
+RET_CKSTAT_CAMP = 6            # 같은 것을 야영 메뉴가 다시 연다(야영 쪽에서 치트 화면을 연 때)
 CAMP_MENU = 'menu_camp'
 CF_APPLY = 30
 LOG_KIND = 52
@@ -40,6 +42,7 @@ COLS = (56, 356, 656)          # 세 열의 왼쪽 끝
 ROW0, PITCH = 532, 34
 SLOT_LABEL, SLOT_WAS = 20, 60  # 줄 이름 20~39, 원래 값 60~79 (숫자 상자 0~19)
 SLOT_COST, SLOT_K, SLOT_S, SLOT_REVERT, SLOT_APPLY, SLOT_BACK, SLOT_EQ, SLOT_PREV, SLOT_NEXT = 40, 41, 42, 43, 44, 45, 46, 47, 48
+SLOT_PREV5, SLOT_NEXT5 = 49, 50      # 갈래 5칸 건너뛰기
 OD_BTN = 28                    # 기사단 화면(trp_oso_store_3 슬롯)의 '능력치 수정'
 CH_BTN = 52                    # 치트 화면(trp_oso_store_1 화면 슬롯)의 '개인 기사단'
 
@@ -93,20 +96,20 @@ TEXTS_CK = [
     ('cks_note', '올린 값만 비용이 듭니다. 내린 값은 돌려받지 못합니다.'),
     ('cks_note2', '단계별 추가 수치는 수치 설정의 개인 기사단 강화 쪽에서 정합니다.'),
     ('cks_revert', '되돌리기'), ('cks_apply', '적용'), ('cks_back', '뒤로'), ('cks_eq', '장비 고르기'),
-    ('cks_eq_note', '장비 화면에서 바꾼 장비는 돌아오면 바로 바뀝니다(치트).'),
+    ('cks_eq_note', '맨 왼쪽 병사의 장비를 바꾸면 돌아올 때 바로 바뀝니다(치트).'),
     ('cks_eq_busy', '진행 중이던 {s1} 장비 교체를 바로 끝냈습니다.'),      # 2026-12-10: 옛 'cks_eq_where'(요새에서만) 자리. 빠른 문자열 번호 유지
     ('cks_eq_done', '{s1} 장비를 바꿨습니다.'),
     ('cks_eq_same', '{s1} 장비가 그대로입니다.'),
-    ('cks_cf', '{s1} 능력치 {reg1}곳을 바꿉니다.^비용 {reg2} 디나르 (기사단 자금 {reg3} -> {reg4})'),
-    ('cks_cf_short', '{s1} 능력치를 바꿀 수 없습니다.^비용 {reg2} 디나르 (기사단 자금 {reg3} 디나르, {reg4} 디나르 부족)'),
+    ('cks_cf', '{s1} 능력치 {reg1}곳을 바꿉니다.'),
+    ('cks_cf_short', '{s1} 능력치를 바꿀 수 없습니다.'),
     ('cks_done', '{s1} 능력치 {reg1}곳을 바꿨습니다. (기사단 자금 -{reg2} 디나르)'),
     ('cks_done_free', '{s1} 능력치 {reg1}곳을 바꿨습니다.'),
     ('cks_none', '바꾼 능력치가 없습니다.'),
     (f'rp_{LOG_KIND}', '{reg1}일: {s1} 능력치 수정 {reg2}곳, {reg3} 디나르'),
-    ('cfg_pg_ck0', '개인 기사단 강화: 기사 속성, 숙련 (강화 단계마다, n/10은 10당 1)'),
-    ('cfg_pg_ck1', '개인 기사단 강화: 기사 기술 (강화 단계마다, n/10은 10당 1)'),
-    ('cfg_pg_ck2', '개인 기사단 강화: 하사관 속성, 숙련 (강화 단계마다, n/10은 10당 1)'),
-    ('cfg_pg_ck3', '개인 기사단 강화: 하사관 기술 (강화 단계마다, n/10은 10당 1)'),
+    ('cfg_pg_ck0', '개인 기사단 강화: 기사 속성, 숙련'),
+    ('cfg_pg_ck1', '개인 기사단 강화: 기사 기술'),
+    ('cfg_pg_ck2', '개인 기사단 강화: 하사관 속성, 숙련'),
+    ('cfg_pg_ck3', '개인 기사단 강화: 하사관 기술'),
 ]
 TEXT_OF.update(dict(TEXTS_CK))
 TITLE_ICON['cks_title'] = 'improve'
@@ -141,15 +144,18 @@ def scripts(sk):
                         ELSE, f'!ge :l1 {NA + NP}', f'store_sub :l6 :l1 {NA}', 'troop_raise_proficiency_linear :l0 :l6 :l5',
                         ELSE, *skill_of(':l1', ':l6', sk), 'troop_raise_skill :l0 :l6 :l5', 'end_try', 'end_try',
                         'call_script oso_cks_get :l0 :l1', 'store_sub reg0 reg0 :l3']
-    # B 소급 반영: 목표(단계 x 설정, 속성·기술은 /10)와 더한 양의 차이만. 바뀐 병종만 _save로 복사
+    # B 소급 반영: 목표(단계 x 설정, 속성·기술은 /10)가 지난번과 다를 때만 그 차이를 병종과 _save에 같은 양으로. 이름은 건드리지 않는다
     bonus = [f'troop_get_slot :l0 trp_player_knight {IMP_SLOT}', 'val_clamp :l0 0 11']
     for t, _tn, trp, save in TROOPS:
-        bonus += ['assign :l9 0']
         for i in range(NST):
             bonus += [f'store_mul :l1 :l0 oso_c_{key(t, i)}', *(['val_div :l1 10'] if kind(i) != 1 else []),
-                      f'troop_get_slot :l2 {trp} {APPLIED + i}', 'store_sub :l3 :l1 :l2',
-                      'try_begin', '!eq :l3 0', f'call_script oso_cks_add {trp} {i} :l3', 'val_add :l2 reg0', f'troop_set_slot {trp} {APPLIED + i} :l2', 'assign :l9 1', 'end_try']
-        bonus += ['try_begin', 'eq :l9 1', f'call_script copy_complete_troop {trp} {save} 0', 'end_try']
+                      f'troop_get_slot :l2 {trp} {APPLIED + i}', f'troop_get_slot :l5 {trp} {LAST + i}',
+                      'try_begin', 'eq :l5 0', 'assign :l5 :l2', ELSE, 'val_sub :l5 1', 'end_try',
+                      'try_begin', '!eq :l1 :l5', 'store_sub :l3 :l1 :l5',
+                      'try_begin', '!ge :l3 0', 'store_sub :l6 0 :l2', 'val_max :l3 :l6', 'end_try',      # 더했던 양보다 많이 빼지 않는다
+                      'try_begin', '!eq :l3 0', f'call_script oso_cks_add {trp} {i} :l3', 'assign :l4 reg0', 'val_add :l2 :l4', f'troop_set_slot {trp} {APPLIED + i} :l2',
+                      'try_begin', '!eq :l4 0', f'call_script oso_cks_add {save} {i} :l4', 'end_try', 'end_try',
+                      'store_add :l5 :l1 1', f'troop_set_slot {trp} {LAST + i} :l5', 'end_try']
     B['oso_ck_bonus'] = bonus
     # 화면의 고친 값 → reg0 비용(올린 것만, 치트·비용 무료면 0), reg1 바꾼 곳 수
     B['oso_cks_cost'] = [*sel_troop(':l0'), 'assign :l1 0', 'assign :l2 0',
@@ -173,7 +179,7 @@ def scripts(sk):
                           'try_begin', 'gt :l1 0', 'val_sub oso_funds :l1', 'val_add oso_wk_out :l1', 'end_try',
                           f'call_script oso_log {LOG_KIND} :l0 :l2 :l1',
                           'str_store_troop_name_plural 1 :l0', 'assign reg1 :l2', 'assign reg2 :l1',      # 비용 0(치트·무료)이면 자금 표기 없이
-                          'try_begin', 'gt :l1 0', 'display_message qstr_oso_cks_done 4474111', ELSE, 'display_message qstr_oso_cks_done_free 4474111', 'end_try',
+                          'try_begin', 'gt :l1 0', f'display_message qstr_oso_cks_done {NOTE_NEWS}', ELSE, f'display_message qstr_oso_cks_done_free {NOTE_NEWS}', 'end_try',
                           f'troop_set_slot {CK} {READY} 0', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
     # 줄 표시 <번호>: 올리면 초록, 내리면 빨강, 그대로면 기본색. 원래 값 글자는 바뀐 줄만
     B['oso_cks_mark'] = ['store_script_param_1 :l0', *sel_troop(':l1'), 'call_script oso_cks_get :l1 :l0', 'assign :l3 reg0',
@@ -197,11 +203,12 @@ def scripts(sk):
     finish = lambda tr, sv, who: ['call_script copy_complete_troop ' + tr + ' ' + sv + ' 0',      # noqa: E731
                                   f'troop_set_inventory_slot {sv} g_pop_upgrade_{who}_slot g_pop_upgrade_{who}_item',
                                   f'call_script copy_complete_troop {sv} {tr} 1', f'assign g_pop_upgrade_{who}_days 0']
+    #   이 알림은 어두운 원본 장비 창 위에 뜨므로 색을 주지 않는다(엔진 기본색, R2-C09)
     B['oso_cks_equip'] = [*sel_troop(':l0'),
                           'try_begin', 'eq oso_ck_troop 1', 'gt g_pop_upgrade_squire_days 0', *finish('trp_player_sergeant', 'trp_player_sergeant_save', 'squire'),
-                          'str_store_troop_name_plural 1 :l0', 'display_message qstr_oso_cks_eq_busy 4474111',
+                          'str_store_troop_name_plural 1 :l0', 'display_message qstr_oso_cks_eq_busy',
                           ELSE, '!eq oso_ck_troop 1', 'gt g_pop_upgrade_knight_days 0', *finish('trp_player_knight', 'trp_player_knight_save', 'knight'),
-                          'str_store_troop_name_plural 1 :l0', 'display_message qstr_oso_cks_eq_busy 4474111', 'end_try',
+                          'str_store_troop_name_plural 1 :l0', 'display_message qstr_oso_cks_eq_busy', 'end_try',
                           'assign g_pop_upgrade_troop :l0', 'call_script oso_ck_setcat oso_ck_cat', 'assign menu_control 0', 'assign oso_ck_eq 2',
                           'store_troop_gold :l3 trp_player', 'store_troop_gold :l4 trp_wardrobe', 'val_sub :l3 :l4', 'troop_add_gold trp_wardrobe :l3',
                           'set_player_troop trp_wardrobe', 'jump_to_menu menu_upgrade_screen', 'presentation_set_duration 0']
@@ -218,10 +225,9 @@ def cheat_back():
             ELSE, 'ge :l2 0', 'troop_get_inventory_slot_modifier :l6 g_pop_upgrade_troop :l1', '!eq :l6 :l3', 'val_add :l4 1', 'end_try',
             *[x for t in ('g_pop_upgrade_troop', ':l0') for x in (f'troop_set_inventory_slot {t} :l1 :l2', 'try_begin', 'ge :l2 0', f'troop_set_inventory_slot_modifier {t} :l1 :l3', 'end_try')], 'end_try',
             'str_store_troop_name_plural 1 g_pop_upgrade_troop',
-            'try_begin', 'gt :l4 0', 'display_message qstr_oso_cks_eq_done 4474111', ELSE, 'display_message qstr_oso_cks_eq_same 4474111', 'end_try',
-            # 요새에 있으면 요새 메뉴가, 밖이면 야영 메뉴가 이 화면을 다시 연다(oso_patch camp_menu_hook)
-            f'store_distance_to_party_from_party :l7 p_main_party {SH}',
-            'try_begin', '!gt :l7 1', f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT}', f'jump_to_menu {MENU}',
+            'try_begin', 'gt :l4 0', f'display_message qstr_oso_cks_eq_done {NOTE_NEWS}', ELSE, f'display_message qstr_oso_cks_eq_same {NOTE_NEWS}', 'end_try',
+            # 설정 화면을 연 길로: 요새 메뉴에서 열었으면 요새 메뉴가, 야영 쪽이면 야영 메뉴가 이 화면을 다시 연다(oso_patch camp_menu_hook, OSO2-C03)
+            'try_begin', f'troop_slot_eq {STORE} {SET_FROM} 1', f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT}', f'jump_to_menu {MENU}',
             ELSE, f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT_CAMP}', f'jump_to_menu {CAMP_MENU}', 'end_try']
 
 
@@ -265,13 +271,13 @@ def presentation(mesh, text, place, ncat):
                f'call_script oso_cks_get :l30 {i}', 'assign reg1 reg0', *text('cks_was', x0 + 236, y), *keepk(SLOT_WAS + i), *size(850), *color(MUTED)]
     ld += ['assign reg1 0', 'assign reg2 0', 'assign reg3 0', *text('cks_cost', 60, 200), *keepk(SLOT_COST), *size(900),
            'try_begin', *cheat,
-           'call_script oso_ck_setcat oso_ck_cat', 'store_add reg1 oso_ck_cat 1', f'assign reg2 {ncat}', *text('od_ck_cat', NOTE_X + 10, 160), *size(900),
-           *tbutton('od_prev', 714, 160, SLOT_PREV, 96), *tbutton('od_nextc', 824, 160, SLOT_NEXT, 96),
-           *text('cks_eq_note', NOTE_X + 10, 124), *size(860), *color(MUTED),
-           *icon(mesh, place, 'equip', 87, 27, 36), *gbutton('cks_eq', 200, 24, SLOT_EQ, 170, 42),
+           'call_script oso_ck_setcat oso_ck_cat', 'store_add reg1 oso_ck_cat 1', f'assign reg2 {ncat}', *text('od_ck_cat', NOTE_X + 10, 168), *size(900),
+           *tbutton('od_prev5', 494, 134, SLOT_PREV5, 96), *tbutton('od_prev', 604, 134, SLOT_PREV, 96), *tbutton('od_nextc', 714, 134, SLOT_NEXT, 96), *tbutton('od_next5', 824, 134, SLOT_NEXT5, 96),
+           *text('cks_eq_note', NOTE_X + 10, 104), *size(860), *color(MUTED), *text('cks_eq_note2', NOTE_X + 10, 80), *size(860), *color(MUTED),
+           *gbutton('cks_eq', 200, 24, SLOT_EQ, 170, 42),
            *gbutton('cks_revert', 400, 24, SLOT_REVERT, 170, 42), *gbutton('cks_apply', 600, 24, SLOT_APPLY, 170, 42), *gbutton('cks_back', 800, 24, SLOT_BACK, 170, 42),
            ELSE,
-           *text('cks_note', NOTE_X + 10, 160), *size(860), *color(MUTED),
+           'try_begin', '!eq oso_ch_free 1', *text('cks_note', NOTE_X + 10, 160), *size(860), *color(MUTED), 'end_try',      # 비용 무료 치트면 비용 안내 없음
            *text('cks_note2', NOTE_X + 10, 128), *size(860), *color(MUTED),
            *icon(mesh, place, 'reset', 138, 27, 36), *gbutton('cks_revert', 260, 24, SLOT_REVERT, 190, 42),
            *icon(mesh, place, 'improve', 378, 27, 36), *gbutton('cks_apply', 500, 24, SLOT_APPLY, 190, 42),
@@ -280,8 +286,8 @@ def presentation(mesh, text, place, ncat):
            # 확인 패널(비용이 들 때만)
            ELSE, f'eq oso_confirm {CF_APPLY}', 'call_script oso_cks_cost', 'assign :l1 reg0', 'str_store_troop_name_plural 1 :l30',
            'assign reg2 :l1', 'assign reg3 oso_funds',
-           'try_begin', 'ge oso_funds :l1', 'store_sub reg4 oso_funds :l1', *panel(ptext('cks_cf')),
-           ELSE, 'store_sub reg4 :l1 oso_funds', *panel([*ptext('cks_cf_short'), *color(RED)], ok=False), 'end_try',
+           'try_begin', 'ge oso_funds :l1', 'store_sub reg4 oso_funds :l1', *panel([*ptext('cks_cf'), *ptext('cks_cf2', 500, 390)]),
+           ELSE, 'store_sub reg4 :l1 oso_funds', *panel([*ptext('cks_cf_short'), *color(RED), *ptext('cks_cf_short2', 500, 390), *color(RED)], ok=False), 'end_try',
            'end_try']
     back = [f'troop_get_slot :l3 {CK} {MODE}', 'try_begin', 'eq :l3 1', f'start_presentation {CHEAT}', ELSE, 'assign oso_od_tab 1', 'assign oso_confirm 0', f'start_presentation {ORDERS}', 'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, *back, 'end_try', 'end_try']
@@ -289,19 +295,22 @@ def presentation(mesh, text, place, ncat):
     def on(slot, acts):
         return [f'troop_get_slot :l2 {CK} {slot}', 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
     apply = ['call_script oso_cks_cost',
-             'try_begin', 'eq reg1 0', 'display_message qstr_oso_cks_none 4474111',
+             'try_begin', 'eq reg1 0', f'display_message qstr_oso_cks_none {NOTE_NEWS}',
              ELSE, 'eq reg0 0', 'call_script oso_cks_apply', me,          # 비용 없음(치트·비용 무료·내리기만): 바로
              ELSE, f'assign oso_confirm {CF_APPLY}', me, 'end_try']
+    # 고친 값이 있으면 병종을 바꾸지 않는다(고치는 값 칸은 두 병종이 함께 쓴다). 색은 양피지 위 거절 알림(NOTE_BAD)
+    block = ['call_script oso_cks_cost', 'try_begin', 'gt reg1 0', f'display_message qstr_oso_cks_sw_block {NOTE_BAD}', ELSE]
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'try_begin', 'eq oso_confirm 0',
           *[x for i in range(NST) for x in on(i, [f'troop_set_slot {CK} {PEND + i} :l1', f'call_script oso_cks_mark {i}', 'call_script oso_cks_show'])],      # 숫자 상자: 화면을 다시 열지 않는다
-          *on(SLOT_K, ['assign oso_ck_troop 0', f'troop_set_slot {CK} {READY} 0', me]),
-          *on(SLOT_S, ['assign oso_ck_troop 1', f'troop_set_slot {CK} {READY} 0', me]),
+          *[x for k, s in enumerate((SLOT_K, SLOT_S)) for x in on(s, [*block, f'assign oso_ck_troop {k}', f'troop_set_slot {CK} {READY} 0', me, 'end_try'])],
           *on(SLOT_REVERT, [f'troop_set_slot {CK} {READY} 0', me]),
           *on(SLOT_APPLY, apply),
           *on(SLOT_BACK, back),
           *on(SLOT_EQ, ['call_script oso_cks_equip']),
           *on(SLOT_PREV, ['val_sub oso_ck_cat 1', 'try_begin', '!ge oso_ck_cat 0', f'assign oso_ck_cat {ncat - 1}', 'end_try', me]),
           *on(SLOT_NEXT, ['val_add oso_ck_cat 1', 'try_begin', f'ge oso_ck_cat {ncat}', 'assign oso_ck_cat 0', 'end_try', me]),
+          *on(SLOT_PREV5, ['val_sub oso_ck_cat 5', 'try_begin', '!ge oso_ck_cat 0', f'val_add oso_ck_cat {ncat}', 'end_try', me]),
+          *on(SLOT_NEXT5, ['val_add oso_ck_cat 5', 'try_begin', f'ge oso_ck_cat {ncat}', f'val_sub oso_ck_cat {ncat}', 'end_try', me]),
           ELSE,
           *on(ok_s, ['try_begin', f'eq oso_confirm {CF_APPLY}', 'call_script oso_cks_apply', 'end_try', 'assign oso_confirm 0', me]),
           *on(cancel_s, ['assign oso_confirm 0', me]),

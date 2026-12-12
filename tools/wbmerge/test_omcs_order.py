@@ -168,11 +168,16 @@ def banner_tests(base, out):
         g = G(vm); e = g.foe(); vm.parties[e].update(pt=vm.N['pt'].index(kind), battle=bat); vm.s('players_kingdom', pk); vm.run('omcs_banner_all'); check(vm.party_fac[e] == (g.w.psf if want is None else want), f'순찰대 세력 {kind} {bat} {pk}: {vm.party_fac[e]}')
     # 중립 세력 관계를 플레이어와 같게(2026-12-05 사용자 요청): 군대 세력(플레이어 왕국, 용병·봉신이면 소속 왕국)과 왕국이 아닌 세력의 관계를 플레이어 관계로
     F = vm.N['fac'].index; NOL, CAS, KN, DF, PF = F('fac_noldor_elves'), F('fac_noldor_castle'), F('fac_player_knights'), F('fac_jatu'), F('fac_player_faction')
+    EDGE = [F(x) for x in ('fac_custom_knights_1', 'fac_custom_knights_7', 'fac_militia', 'fac_noble_refugees', 'fac_kingdoms_end')]; check(vm.N['fac'][-1] == 'fac_noble_refugees', f'관계 맞춤 범위 끝이 마지막 세력 {vm.N["fac"][-1]}')
     for pk in (0, ALLY):
         g = G(vm); vm.s('players_kingdom', pk); tf = g.w.psf if pk == 0 else ALLY
         vm.relation = {(PF, NOL): 30, (NOL, PF): 30, (tf, NOL): -40, (NOL, tf): -40, (PF, CAS): 50, (tf, CAS): -10, (PF, KN): 100, (tf, KN): 0, (PF, DF): 20, (tf, DF): -20}
         vm.fslots[(DF, BN.DFES_ON)] = 1
+        # 건너뛰는 세력과 범위 양 끝(OSO2-T08)
+        for k_, f_ in enumerate(EDGE):
+            vm.relation[(PF, f_)] = 60 + k_; vm.relation[(tf, f_)] = -60 - k_
         vm.run('omcs_banner_all')
+        got = [vm.relation[(tf, f_)] for f_ in EDGE]; check(got == [-60, -61, 62, 63, -64], f'관계 맞춤 {pk}: custom_knights_1·7은 그대로, militia·noble_refugees(양 끝)는 맞춤, kingdoms_end(바로 앞)는 그대로 {got}')
         check(vm.relation[(tf, NOL)] == 30 and vm.relation[(NOL, tf)] == 30, f'관계 맞춤 {pk}: 군대 세력과 놀도르 = 플레이어 관계 30 ({vm.relation[(tf, NOL)]})')
         check(vm.relation[(tf, CAS)] == -10 and vm.relation[(tf, KN)] == 0 and vm.relation[(tf, DF)] == -20, f'관계 맞춤 {pk}: 놀도르 성·기사단 세력·DFES 국가는 그대로')
         check(vm.relation.get((tf, tf), 0) == 0, f'관계 맞춤 {pk}: 자기 자신은 건드리지 않음')
@@ -277,6 +282,8 @@ def ui_tests(out):
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_order.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_order_'); out, base = os.path.join(tmp, 'out'), os.path.join(tmp, 'base'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); P.build(TC.SRC, base, dict(base=lay['base'], vars=lay['vars'][:1]), features=False)
     N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
 

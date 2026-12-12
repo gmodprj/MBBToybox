@@ -142,8 +142,8 @@ def scripts():
         'try_for_range :l20 0 :l2', *PS.pair(PS.PT[2], ':l1', ':l20', ':l9', ':l10', ':l11'), *eg(':l13', RW, ':l20'), *es(RW, ':l20', 0), *es(RH, ':l20', 0),
         'gt :l13 0', *PS.put_pair(E, DP, ':l7', ':l9', ':l13', ':l11'), 'val_add :l7 1', 'val_add :l8 :l13', 'end_try',
         *s(DP, ':l7'), *s(PG, 0), 'try_begin', 'gt :l8 0', *A.ss(A.D_T, ':l8'), 'end_try',
-        'try_begin', 'eq :l6 1', 'assign reg1 :l4', 'assign reg2 :l5', f'display_message qstr_omcs_ps_cut {A.RD}', 'end_try',
-        f'display_message qstr_omcs_ps_set {A.MG}']
+        'try_begin', 'eq :l6 1', 'assign reg1 :l4', 'assign reg2 :l5', f'display_message qstr_omcs_ps_cut {PS.NOTE_BAD}', 'end_try',
+        f'display_message qstr_omcs_ps_set {PS.NOTE_NEWS}']
     return B
 
 

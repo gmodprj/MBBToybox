@@ -14,6 +14,7 @@ INK_WELL_EDGE = (0x5A4630, 0xA0)  # 아래·오른쪽 테두리 선
 WELL_TEXT = 0xD4C4A8              # 어두운 바탕 위 빈 목록 안내 등 보조 글자색
 WELL_PAD = (6, 6, 6, 8)           # 좌, 우, 위, 아래 여백
 RED, MUTED, GREEN = 0xAA2200, 0x4E3D2C, 0x1D6A2E      # 고른 것·경고, 안내, 충족
+NOTE_NEWS, NOTE_BAD, NOTE_ME = 0x1A2F6B, 0x8A1C00, 0x6E3400      # 자체 양피지 화면·게임 메뉴 위에 뜨는 알림: 소식, 거절·모자람, 플레이어 일. 지도·대화·전투·어두운 원본 창 위 알림은 밝은 색 그대로(최종 검수 2차 V035)
 TF_RIGHT = 8
 FOOT = (36, 14, 928, 60)       # 하단 바: 왼쪽 아래 x·y, 너비, 높이. 하단 버튼 줄(y 24)이 이 위에 놓인다
 FOOT_L = ':l89'                # 하단 바 띠의 오버레이 번호를 두는 지역 변수(불러오기 블록 안에서만 쓴다. 화면들이 쓰는 :l0~:l70·:l90·:l91과 겹치지 않는다)
@@ -44,15 +45,15 @@ def card(mesh, place, x, y, w, h):
     return [*plate(mesh, place, x, y, w, h), *rule(mesh, place, x, y, w), *rule(mesh, place, x, y + h - 2, w)]
 
 
-def list_well(mesh, place, k, y_top, n_rows, pitch=ROW_P, x=None, w=None, dy=ROW_DY, pad=WELL_PAD):
+def list_well(mesh, place, k, y_top, n_rows, pitch=ROW_P, x=None, w=None, dy=ROW_DY, pad=WELL_PAD, row_h=ROW_H):
     """목록 줄 버튼 뒤 어두운 홈(안 A). k='s'|'l'(커스텀 폭은 k=None, x=..., w=..., dy=...).
-    y_top은 맨 윗줄 글자의 y(row/row_button과 동일 기준). row_button·빈 안내 글자보다 먼저 둔다."""
+    y_top은 맨 윗줄 글자의 y(row/row_button과 동일 기준), row_h는 줄 그림의 높이. row_button·빈 안내 글자보다 먼저 둔다."""
     rx = ROW_X[k] if x is None else x
     rw = ROW_WIDTHS[k] if w is None else w
     pl, pr, pt, pb = pad
     wx, ww = rx - pl, rw + pl + pr
     wy = y_top + dy - pitch * (n_rows - 1) - pb
-    wh = pitch * (n_rows - 1) + ROW_H + pt + pb
+    wh = pitch * (n_rows - 1) + row_h + pt + pb
     return [
         *plate(mesh, place, wx, wy, ww, wh, INK_WELL),
         *plate(mesh, place, wx, wy + wh - 2, ww, 2, INK_WELL_TOP),

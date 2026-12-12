@@ -64,8 +64,8 @@ def scripts(P):
           'dict_get_int :l2 :l1 qstr_oso_sf_magic 0', 'try_begin', f'eq :l2 {MAGIC}']
     for k, _d, lo, hi, *_ in P:
         rd += [f'dict_get_int oso_c_{k} :l1 qstr_oso_ck_{k} oso_c_{k}', f'val_clamp oso_c_{k} {lo} {hi + 1}']
-    for v in CH.VARS_FILE:
-        rd += [f'dict_get_int {v} :l1 qstr_oso_sk_{v} {v}', f'val_clamp {v} 0 2']
+    # 치트는 치트 사용을 켠 세이브에서만 읽는다(OSO2-U03)
+    rd += ['try_begin', 'eq oso_cheat 1', *[x for v in CH.VARS_FILE for x in (f'dict_get_int {v} :l1 qstr_oso_sk_{v} {v}', f'val_clamp {v} 0 2')], 'end_try']
     rd += ['call_script oso_set_ext_r :l1', 'call_script oso_cfg_save', 'assign :l9 1', 'end_try', 'dict_free :l1', 'assign reg0 :l9']
     B['oso_set_read'] = rd
     B['oso_set_ext_w'] = ['store_script_param_1 :l0']      # 17단계(OMCS)가 omcs_c_* 쓰기로 바꾼다
@@ -142,29 +142,29 @@ def presentation(mesh, text, place, keep):
 
     def on(k, acts):
         return [f'troop_get_slot :l2 {STORE} {UI_SLOT + UI0 + k}', 'try_begin', '!eq :l2 -1', 'eq :l0 :l2', *acts, 'end_try']
-    need = lambda cf: ['try_begin', 'ge :l30 0', f'assign oso_confirm {cf}', ELSE, 'display_message qstr_oso_fs_none 16732240', 'end_try', me]  # noqa: E731
+    need = lambda cf: ['try_begin', 'ge :l30 0', f'assign oso_confirm {cf}', ELSE, f'display_message qstr_oso_fs_none {NOTE_BAD}', 'end_try', me]  # noqa: E731
     ev = ['store_trigger_param_1 :l0', sel,
           f'troop_get_slot :l2 {STORE} {ok_s}', f'troop_get_slot :l3 {STORE} {cancel_s}',
           'try_begin', 'gt oso_confirm 0', '!eq :l2 -1', 'eq :l0 :l2', 'call_script oso_set_name :l30',
           'try_begin', f'eq oso_confirm {CF_LOAD}', 'call_script oso_set_read :l30',
-          'try_begin', 'eq reg0 1', 'display_message qstr_oso_fs_loaded 4474111', ELSE, 'display_message qstr_oso_fs_bad 16732240', 'end_try',
+          'try_begin', 'eq reg0 1', f'display_message qstr_oso_fs_loaded {NOTE_NEWS}', ELSE, f'display_message qstr_oso_fs_bad {NOTE_BAD}', 'end_try',
           # 이름 칸이 비어 있으면 저장하지 않는다(최종 검수 OSX-C06: 자리의 표시 문구가 이름으로 올라가지 않게)
           ELSE, f'eq oso_confirm {CF_SAVE}', f'str_store_troop_name_plural 23 {S3}',
-          'try_begin', 'str_is_empty 23', 'display_message qstr_oso_fs_noname 16732240',
+          'try_begin', 'str_is_empty 23', f'display_message qstr_oso_fs_noname {NOTE_BAD}',
           ELSE, 'call_script oso_set_write :l30', f'str_store_troop_name_plural 23 {S3}', 'call_script oso_set_reg :l30', 'str_store_string_reg 3 23',
-          'store_add reg1 :l30 1', 'display_message qstr_oso_fs_saved 4474111', 'end_try',
-          ELSE, 'call_script oso_set_delete :l30', 'display_message qstr_oso_fs_deleted 4474111', 'end_try',
+          'store_add reg1 :l30 1', f'display_message qstr_oso_fs_saved {NOTE_NEWS}', 'end_try',
+          ELSE, 'call_script oso_set_delete :l30', f'display_message qstr_oso_fs_deleted {NOTE_NEWS}', 'end_try',
           'assign oso_confirm 0', me,
           ELSE, 'gt oso_confirm 0', '!eq :l3 -1', 'eq :l0 :l3', 'assign oso_confirm 0', me, 'end_try',
           *[x for i in range(N_FILES) for x in on(i, [f'troop_set_slot {S3} {SEL_SLOT} {i}', 'call_script oso_set_name %d' % i,
                                                      'try_begin', 'eq reg0 1', f'troop_set_plural_name {S3} 3', 'end_try', me])],
           *on(10, [f'troop_set_plural_name {S3} 0']),
           *on(11, [f'troop_get_slot :l4 {STORE} {UI_SLOT + UI0 + 10}', 'call_script oso_set_new',
-                   'try_begin', 'ge reg0 0', f'troop_set_slot {S3} {SEL_SLOT} reg0', 'store_add reg1 reg0 1', 'str_store_string_reg 3 23', 'display_message qstr_oso_fs_saved 4474111',
-                   ELSE, 'eq reg0 -1', 'display_message qstr_oso_fs_full 16732240', ELSE, 'display_message qstr_oso_fs_noname 16732240', 'end_try', me]),
+                   'try_begin', 'ge reg0 0', f'troop_set_slot {S3} {SEL_SLOT} reg0', 'store_add reg1 reg0 1', 'str_store_string_reg 3 23', f'display_message qstr_oso_fs_saved {NOTE_NEWS}',
+                   ELSE, 'eq reg0 -1', f'display_message qstr_oso_fs_full {NOTE_BAD}', ELSE, f'display_message qstr_oso_fs_noname {NOTE_BAD}', 'end_try', me]),
           *on(12, need(CF_LOAD)),
-          *on(13, ['try_begin', '!ge :l30 0', 'display_message qstr_oso_fs_none 16732240',
-                   ELSE, f'str_store_troop_name_plural 23 {S3}', 'str_is_empty 23', 'display_message qstr_oso_fs_noname 16732240',
+          *on(13, ['try_begin', '!ge :l30 0', f'display_message qstr_oso_fs_none {NOTE_BAD}',
+                   ELSE, f'str_store_troop_name_plural 23 {S3}', 'str_is_empty 23', f'display_message qstr_oso_fs_noname {NOTE_BAD}',
                    ELSE, f'assign oso_confirm {CF_SAVE}', 'end_try', me]),
           *on(14, need(CF_DEL)), *on(15, [back])]
     return ld, run, ev

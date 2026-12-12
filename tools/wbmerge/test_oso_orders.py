@@ -1,6 +1,6 @@
 """OSO_19 기사단 확장 시험(oso_orders.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py [입력 모듈(기본 build\\fin7\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_orders.py <15단계 출력(체인 출력의 base15)>
 
 1. 다른 기사단(A125): 목록(내 도시·성의 지부만, 개인 기사단은 지부 시설이 있을 때), 고르기(reg1~5), 못 고르면 소속으로, 바꾸기 순환,
    모집 계산·실행·변환·하사관이 고른 기사단을 따름.
@@ -25,7 +25,7 @@ import oso_orders as OD  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base15')
+SRC = ARGS[0] if ARGS else None
 fails = []
 STUBS = {'change_player_relation_with_faction', 'change_rank_points_with_order', 'copy_complete_troop', 'select_cko_gender', 'enter_court',
          'find_item_to_upgrade', 'get_item_upgrade_cost_and_time'}
@@ -219,18 +219,24 @@ def vm_tests(out):
     check((T['trp_player_sergeant'], 5) not in vm.inv, '빼기')
 
     print('[4] 전투력 강화')
+    # W4(2026-12-12 게임 확인): 끝난 알림은 확인 창과 같은 기사단(세력) 이름을 말한다. 기사 병종 이름이 아니다
+    done = lambda f, n: ([f'{f}을(를) {n}단계로 강화했습니다.'], [OD.NOTE_NEWS])  # noqa: E731
+    fail = (['강화하지 못했습니다(자금, 명성, 단계가 바뀜).'], [OD.NOTE_BAD])
+    said = lambda: (vm.msgs, vm.msgcol)  # noqa: E731
     world(vm); vm.run('oso_imp_cost', pk); check((vm.regs[26], vm.regs[29], vm.regs[30], vm.regs[31]) == (1, 30, 50000, 0), f'0단계 비용 {[vm.regs[k] for k in (26, 29, 30, 31)]}')
     world(vm); vm.tslots[(pk, OD.IMP_SLOT)] = 2; vm.run('oso_imp_cost', pk); check((vm.regs[29], vm.regs[30]) == (46, 78125), f'2단계 비용 {vm.regs[29]},{vm.regs[30]}')
     world(vm); vm.tslots[(T['trp_player'], 7)] = 100; vm.run('oso_imp_do', pk)
     check(vm.regs[0] == 1 and vm.tslots[(pk, OD.IMP_SLOT)] == 1 and vm.g('oso_funds') == 10 ** 7 - 50000 and vm.tslots[(T['trp_player'], 156)] == 30, '강화 1단계')
+    check(said() == done('fac_phoenix_knights', 1) and vm.strs.get(1) == 'fac_phoenix_knights', f'W4 소속 기사단 강화 알림 {said()}')
     check(any(x[1] == pk for x in vm.raised) and any(x[1] == pk - T['trp_dragon_knight'] + T['trp_dragon_drake'] for x in vm.raised), '기사·하사관 능력치')
     check([s[0] for s in vm.stub].count('change_player_relation_with_faction') == 1 and [s[0] for s in vm.stub].count('change_rank_points_with_order') == 1, f'관계·계급 {vm.stub}')
     check(vm.tslots.get((T[O.STORE], O.LOG_SLOT + 2)) == O.LOG_KINDS['improve'], '강화 기록')
-    world(vm); vm.tslots[(T['trp_player'], 7)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots.get((pk, OD.IMP_SLOT), 0) == 0 and vm.g('oso_funds') == 10 ** 7, '명성 부족')
-    world(vm, funds=100); vm.tslots[(T['trp_player'], 7)] = 999; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.g('oso_funds') == 100, '자금 부족')
-    world(vm); vm.tslots[(T['trp_player'], 7)] = 10 ** 5; vm.tslots[(pk, OD.IMP_SLOT)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots[(pk, OD.IMP_SLOT)] == 10, '최고 단계')
+    world(vm); vm.tslots[(T['trp_player'], 7)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots.get((pk, OD.IMP_SLOT), 0) == 0 and vm.g('oso_funds') == 10 ** 7, '명성 부족'); check(said() == fail, f'W4 명성 부족 알림은 그대로 {said()}')
+    world(vm, funds=100); vm.tslots[(T['trp_player'], 7)] = 999; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.g('oso_funds') == 100, '자금 부족'); check(said() == fail, f'W4 자금 부족 알림은 그대로 {said()}')
+    world(vm); vm.tslots[(T['trp_player'], 7)] = 10 ** 5; vm.tslots[(pk, OD.IMP_SLOT)] = 10; vm.run('oso_imp_do', pk); check(vm.regs[0] == 0 and vm.tslots[(pk, OD.IMP_SLOT)] == 10, '최고 단계'); check(said() == fail, f'W4 최고 단계 알림은 그대로 {said()}')
     world(vm, cko=1); vm.tslots[(T['trp_player'], 7)] = 10 ** 5; vm.run('oso_imp_do', T['trp_player_knight'])
     check(vm.tslots[(T['trp_player_knight'], OD.IMP_SLOT)] == 1 and any(s[0] == 'copy_complete_troop' for s in vm.stub), '개인 기사단 강화는 보관 병종에 복사')
+    check(said() == done(OD.ORDER_FAC, 1) and vm.strs.get(1) == OD.ORDER_FAC, f'W4 개인 기사단 강화 알림 {said()}')
     return vm
 
 
@@ -326,12 +332,29 @@ def wardrobe_tests(out):
         whole = pick(t, hi0, lo0); parts = [x for c in g for x in pick(t, c[2], c[3])]
         check(sorted(parts) == sorted(whole) and [c[4] for c in g] == list(range(1, len(g) + 1)) and all(c[5] == len(g) for c in g)
               and all(g[k][3] == g[k + 1][2] for k in range(len(g) - 1)), f'{name}: 조각이 원본 갈래를 빠짐·겹침 없이 나누지 않음')
+    # 거르기를 통과한 장비는 모두 한 조각에 든다(OSO2-C05·T05: 원본 가격대 사이의 값 1짜리 틈에 값 624 투구 넷이 빠졌다)
+    types = {c[1] for c in cats}; miss = [(n, t, v, k) for i, n, t, v in items if t in types and OD.shop_ok((i, n, t, v)) for k in [sum(1 for c in cats if c[1] == t and c[3] <= v < c[2])] if k != 1]
+    check(not miss, f'어느 조각에도 없거나 겹치는 장비 {miss[:6]}')
     for t, want in ((17, 9), (16, 6), (18, 2)):      # 머스킷·권총·탄환(고유 포함 전부)
         got = sum(len(pick(t, c[2], c[3])) for c in cats if c[1] == t)
         check(got == want, f'갈래 {t} 후보 {got}개(기대 {want})')
     check(len(cats) > 25 and max(c[5] for c in cats) >= 2, f'나뉜 갈래가 없다({len(cats)}개)')
     lab = OD.cat_labels(out, cats)
     check(all((c[5] == 1) != lab[k].endswith(f' {c[4]}/{c[5]}') for k, c in enumerate(cats)), '나눈 갈래 이름에 조각 번호가 없다')
+
+
+def cat_tests(vm, S, ov, load, what, prev5, next5):
+    """OSO2-T04·U19-나: 장비 갈래를 모두 돌며 겹침·알림 구역을 보고, 5칸 건너뛰기(끝을 넘으면 돌아 이어짐)와 버튼 넷의 차례·여백을 본다."""
+    for n in range(200):      # 갈래 수
+        vm.s('oso_ck_cat', n); tx = load(); t = [x for x in tx if x.startswith('갈래: ')]
+        if vm.g('oso_ck_cat') != n:
+            break
+        check(not TO.overlaps(vm) and not TO.zone_hits(vm), f'OSO2-T04 {what} 갈래 {n} {t}: {TO.overlaps(vm)[:3]} {TO.zone_hits(vm)[:2]}')
+    check(n > 25, f'{what}: 갈래 수 {n}')
+    for at, k, to in ((n - 2, next5, 3), (2, prev5, n - 3), (10, next5, 15), (10, prev5, 5)):
+        vm.s('oso_ck_cat', at); load(); b = ov(k); vm.ops(S[2], b) if b != -1 else None; check(vm.g('oso_ck_cat') == to, f'U19-나 {what} {at} -> {vm.g("oso_ck_cat")}(기대 {to})')
+    vm.s('oso_ck_cat', 0); load(); b = sorted((b for b in TO.game_buttons(vm) if b[0] in ('이전 5', '이전', '다음', '다음 5')), key=lambda b: b[1])
+    check([x[0] for x in b] == ['이전 5', '이전', '다음', '다음 5'] and all(TO.btn_slack(x[0], x[2] - x[1], 36) >= 10 for x in b), f'U19-나 {what} 버튼 {b}')
 
 
 def screen_tests(out):
@@ -366,9 +389,13 @@ def screen_tests(out):
     check(not TO.overlaps(vm), f'개인 기사단 탭 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 880 for t in tx), '폭')
     vm.ops(S[2], ov(27)); tx = load(); check(vm.g('oso_ck_cat') == 1 and [t for t in tx if t.startswith('갈래:')] != c0, f'다음 갈래 {c0}')      # 말이 둘로 나뉘면 다음도 '말 2/2'
     vm.ops(S[2], ov(26)); vm.ops(S[2], ov(26)); check(vm.g('oso_ck_cat') > 1, '앞에서 이전은 끝으로')
+    cat_tests(vm, S, ov, load, 'oso_orders', OD.PREV5_BTN, OD.NEXT5_BTN)
+    ln = [vm.ovpos[k] for k, o in vm.overlays.items() if o[1] and o[1].endswith('요구치 미달 장비는 놓이지 않습니다.')]; low = [o[1] for k, o in vm.overlays.items() if o[0] == 'create_text_overlay' and o[1] and 300 <= vm.ovpos.get(k, (0, 0))[1] <= 352 and o[1] != '장비 개선']
+    check([p[1] for p in ln] == [354] and not low, f'R2-WC20 장비 안내 한 줄 {ln}, 구분선 구역의 글자 {low}')
     vm.ops(S[2], ov(21)); check(('select_cko_gender', T['trp_player_knight'], 2) in vm.stub, '성별 기준')
     vm.ttype[T['trp_player_knight']] = 2; tx = load(); check('기사: 여성, 하사관: 남성' in tx, '여성(원본 종류 값 2) 표시'); vm.ttype = {}
     vm.s('g_pop_upgrade_knight_days', 2); tx = load(); check(any('교체 중, 2일 남음' in t for t in tx) and '장비 고르기' not in tx, '교체 중 표시')
+    check([vm.ovcol.get(k) for k, o in vm.overlays.items() if o[1] and '교체 중, ' in o[1]] == [O.GREEN], 'R2-WC14 교체 중 줄은 초록')
     check('이름 바꾸기' in tx and TO.foot_sym(vm)[0], f'교체 중 하단 버튼(이름 바꾸기·본부로) {TO.foot_sym(vm)[1]}')
     name_tests(vm, T, S, ov, load, CH)
     world(vm, chapters=CH, cko=0); vm.s('oso_od_tab', 1); tx = load(); check('개인 기사단 지부가 없습니다. 시설 화면에서 건설하십시오.' in tx, '지부 없음')
@@ -407,6 +434,8 @@ def screen_tests(out):
 
 
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_oso_orders.py <체인 출력의 base15>')
     src = os.path.abspath(SRC)
     with open(O.DEF_CONFIG, encoding='utf-8') as f:
         cfg = json.load(f)
