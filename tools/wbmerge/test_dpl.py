@@ -1385,7 +1385,7 @@ def notes(vm, d):
     of = lambda w: {q[9:]: c for q, c in C_.get(w, [])}  # noqa: E731
     ME = 0xFFEE66
     got = of('prsnt_dpl_terms')
-    check(got == dict(t_nogold=O.NOTE_BAD, t_yes=ME, t_no=D.COLOR_BAD), f'알림 색: 강화 조건 돈 부족(화면이 남음)만 어둡게 {got}')
+    check(got == dict(t_nogold=O.NOTE_BAD, t_yes=O.NOTE_NEWS, t_no=O.NOTE_BAD), f'알림 색: 강화 조건의 세 알림 모두 어둡게 {got}')
     got = {**of('dpl_send'), **of('dpl_order')}
     check(got == {k: O.NOTE_NEWS for k in ('n_sent', 'n_ord0', 'n_ord1', 'n_ord2', 'n_ord3')}, f'알림 색: 사절 출발·전령 {got}')
     got = of('dpl_donate')

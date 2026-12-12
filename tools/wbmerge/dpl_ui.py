@@ -261,9 +261,9 @@ def terms_screen(mesh):
             f'troop_get_slot :l15 {S} {DD.TERMS_FROM}', 'store_troop_gold :l16 trp_player', 'str_store_faction_name_link 1 :l11',
             *tri(['gt :l12 :l16', f'display_message qstr_dpl_t_nogold {O.NOTE_BAD}'],
                  ['eq :l15 1', 'call_script dpl_accept :l11 5 :l12 :l13 :l14 1',
-                  *tri(['eq reg1 1', 'call_script dpl_deal :l11 5 :l12 :l13 :l14', 'str_store_faction_name_link 1 :l11', 'display_log_message qstr_dpl_t_yes 16772710', f'troop_set_slot {S} {DONE} 1'],
+                  *tri(['eq reg1 1', 'call_script dpl_deal :l11 5 :l12 :l13 :l14', 'str_store_faction_name_link 1 :l11', f'display_log_message qstr_dpl_t_yes {O.NOTE_NEWS}', f'troop_set_slot {S} {DONE} 1'],
                        # 거절: dpl_accept가 s1을 덮었을 수 있어 다시 담는다. 이 제안에서는 조건을 다시 낼 수 없게 적어 둔다(dpl_patch의 mno_dpl_peace_terms)
-                       ['str_store_faction_name_link 1 :l11', 'display_log_message qstr_dpl_t_no 16737877',
+                       ['str_store_faction_name_link 1 :l11', f'display_log_message qstr_dpl_t_no {O.NOTE_BAD}',
                         f'troop_set_slot {S} {DD.TRIED_FAC} :l11', 'store_current_day :l17', f'troop_set_slot {S} {DD.TRIED_DAY} :l17']), 'presentation_set_duration 0'],
                  ['call_script dpl_send :l11 5 :l12 :l13 :l14', f'start_presentation {MAIN}'])]
     ev = ['store_trigger_param_1 :l0', f'troop_get_slot :l1 {S} {DD.TERMS_FAC}',
