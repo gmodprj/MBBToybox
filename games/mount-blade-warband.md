@@ -2,7 +2,7 @@
 
 > 사실만 적는다. 규칙은 `CLAUDE.md`에 둔다.
 
-마지막 갱신: 2026-12-05
+마지막 갱신: 2026-12-12
 
 ## 1. 기본
 
@@ -185,7 +185,7 @@
 - (2026-12-03, OSO_21) 기사단장 퀘스트 `qst_order_grandmaster`는 게임 전체에 하나다(슬롯 11 단계 0~6, 6 맡긴 기사, 12 시작 거점, 1 요새 근처). 시작은 소속 기사단 지부(거점 슬롯 289)가 있는 도시·성에서 `성으로 간다`/영주 회관을 누를 때(세력 슬롯 72 = 6, 71 >= 300, 단계 0) 습격 미션이 열리고, 이기든 지든 퀘스트가 시작된다(새 게임에서 확인). 소속(`trp_player` 슬롯 162)도 하나뿐이라 여러 기사단의 기사단장 퀘스트를 동시에 진행할 수 없다. 요새 주인은 4 -> 5 점령 때의 소속, 기사단장(계급 7)은 5 -> 6의 맡긴 기사단이다. 기사단 관계는 세 세력(`fac_player_faction`·`_supporters_faction`·`fac_player_knights`)에 같은 값이고, 계급 점수 획득 배율 (관계+100)%, 0 미만이면 소속 기사단 기사와 대화할 때 제명된다. 새 게임 시작 옵션 `모든 기사단 지부 건립`을 고르면 용 기사단 지부 3곳(레이븐스턴 포함), 그리폰·광휘의 십자가 관계 20으로 시작했다. 지도에서 마우스 휠·키보드 확대가 원격 조작으로는 먹지 않았다.
 - (2026-12-03, OSO_21) 파티 창 목록 줄 `party_member_button`은 재질 `ui_new`(텍스처 `interface.dds` 1024x1024, UV 약 0.017~0.446 x 0.954~0.996)이고, 그림에 아래·오른쪽 5픽셀 반투명 그림자(알파 153 -> 17)와 둥근 끝 검은 테가 들어 있어 밝은 바탕 위에서는 잘려 보인다. 뒤에 어두운 판(흑갈색 85%)을 깔면 원본처럼 보인다(게임 확인). 화면 판 메시를 숨겼다(크기 0·투명도 0) 다른 단계에서 되살리는 방식은 게임에서 보이지 않았다.
 - (2026-12-03, OSO_22) `try_begin` 블록 안의 조건 연산이 실패하면 그 블록만 빠져나오고, 바깥 `try_for_range`의 남은 연산은 계속 돈다(반복을 건너뛰지 않음). 목록 필터는 통과 표시 변수를 두고 반복 수준에서 그 값을 확인해야 한다. 거점 영주 슬롯(파티 슬롯 7)의 빈 값은 -1이고, `trp_player`가 병종 0이라 0은 플레이어 소유다.
-- (2026-12-05, WSE2 SDK 헤더) `wse_window_opened`의 인수는 창 번호, 창 인수 1, 창 인수 2다. 부대 창(창 번호 8)의 창 인수 1은 모드: 0 `pwm_view`(내 부대 보기), 1 `pwm_exchange_members`, 2 `pwm_trade_prisoners`, 3 `pwm_buy_mercenaries`, 4 `pwm_battle_result`, 5 `pwm_battle_view`, 6 `pwm_exchange_leader`, 7 `pwm_give_members`(`WSE2 SDK\header_common_addon.py`). 창 인수 2의 뜻은 SDK에 없고, 창 닫힘 콜백도 없다. PCTF의 승급 버튼 정리는 처음에 모드 0에서만 켜져 교환 화면에서는 승급 대상이 하나여도 버튼이 두 개였고, 같은 날 교환 계열 모드(1·6·7)까지 넓혔다(`39c29cd`, `docs/final/11_fix/FIX_NOTE_9.md` 7절).
+- (2026-12-05, WSE2 SDK 헤더) `wse_window_opened`의 인수는 창 번호, 창 인수 1, 창 인수 2다. 부대 창(창 번호 8)의 창 인수 1은 모드: 0 `pwm_view`(내 부대 보기), 1 `pwm_exchange_members`, 2 `pwm_trade_prisoners`, 3 `pwm_buy_mercenaries`, 4 `pwm_battle_result`, 5 `pwm_battle_view`, 6 `pwm_exchange_leader`, 7 `pwm_give_members`(`WSE2 SDK\header_common_addon.py`). 창 인수 2의 뜻은 SDK에 없고, 창 닫힘 콜백도 없다. PCTF의 승급 버튼 정리는 처음에 모드 0에서만 켜져 교환 화면에서는 승급 대상이 하나여도 버튼이 두 개였고, 같은 날 교환 계열 모드(1·6·7)까지 넓혔다(`1c5c26d`, `docs/final/11_fix/FIX_NOTE_9.md` 7절).
 - (2026-12-05, RTC 게임 확인) 입력을 받는 화면(플래그 0)이 떠 있어도 플레이어 몸은 이동 키(WASD 등)로 움직인다. 읽기 전용 HUD 화면(플래그 1, PoP의 처치 수·병력 막대·작은 지도)을 다른 트리거가 다시 열면 떠 있던 입력 화면이 닫힌다. PoP 작은 지도 트리거는 매 프레임 돈다(`lead_charge`, `castle_attack_walls_belfry`, `castle_attack_walls_ladder`, `bandit_lair`). 전투 화면 가운데의 `내리기`, 아군 이름 표시는 원본 것이다.
 - (2026-12-05, RTC 게임 확인) `omit_key_once`는 숫자 키의 원본 반응(대형 '주목')은 막지만 원본 명령 키 F1~F8·=·-와 G(무기 버리기)·Q(임무 창)는 막지 못한다. 화면 run에서도, 매 프레임 미션 트리거에서도 같다. 키를 다시 배정하는 연산도 없다.
 - (2026-12-05, RTC 게임 확인) WSE2 모드용 게임 키 `gk_custom_1`~`20`(75~94)은 `설정 > 조작 설정` 목록 아래에 보인다. 기본 키는 모듈 폴더의 `module_controls_template.ini`(ASCII, CRLF, `CustomN[0]=키 번호`)에서 읽고 `module_controls.ini`는 읽지 않는다. 이름은 모듈 `languages\<언어>\ui.csv`의 `ui_custom_key_N`(1부터)이다. 읽기는 `game_key_is_down`·`game_key_clicked`(73), 배정된 키는 `game_key_get_key`(3100), 키 이름은 `game_key_get_mapped_key_name`(65). `game_key_clicked`는 원격 조작의 길이 0인 누름을 놓친다(0.3초쯤 누르면 잡힘, 원시 `key_clicked`는 잡음).
