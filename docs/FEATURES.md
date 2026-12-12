@@ -1,8 +1,8 @@
 # MBB Toybox 기능 정의
 
-Dec 05, 2026 · @claude
+Dec 12, 2026 · @claude
 
-Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장소가 더한 기능 전체를 모드별로 정의한 문서다. 기준점은 Warband 1.174(Steam) + WSE2 x64 + Prophesy of Pendor 3.9.5, 기준일 2026-12-05, 기준 빌드 `build\fin7`(2026-12-05 최종 검수 빌드). 모드 9개, 모드가 더한 화면 72개, 전체 시험 54건이 대상이다. 2026-12-05에 10번째 모드 전장 지휘(빌드 19단계, 화면 2개, 시험 1건)를 더했고 15절에 적었다(절 번호를 밀지 않으려고 끝에 둠). 같은 날 뒤의 수정(OMCS 관계 맞추기, 장비 개선 상점 범위, 전장 지휘 몸 숨기기·조작 설정 키 등)은 `build\fin23` 기준이다. 2026-12-06의 개인 기사단 강화(OSO_24, 화면 1개, 시험 1건)와 전장 지휘 대역 전용 병종은 `build\fin26` 기준이며 전체 시험은 56건이다. 같은 날 전장 지휘의 가운데 클릭 대형 고르기·화면 표식·일제 사격·카메라 속도는 `build\fin27`, 배치 단계와 배치 거리 설정은 `build\fin30` 기준이다. 11번째 모드 외교(빌드 20단계, 화면 4개, 시험 1건)는 `build\fin31` 기준이고 16절에 적었다. 12번째 모드 병사 AI(빌드 22단계, 화면 1개, 시험 1건)는 `build\sai4` 기준이고 17절에 적었다. 13번째 모드 중립 국가 지위와 모집(빌드 23단계, 화면 4개, 시험 1건)은 `build\nfr5` 기준이고 18절에 적었다.
+Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장소가 더한 기능 전체를 모드별로 정의한 문서다. 기준점은 Warband 1.174(Steam) + WSE2 x64 + Prophesy of Pendor 3.9.5, 기준일 2026-12-05, 기준 빌드 `build\fin7`(2026-12-05 최종 검수 빌드). 모드 9개, 모드가 더한 화면 72개, 전체 시험 54건이 대상이다. 2026-12-05에 10번째 모드 전장 지휘(빌드 19단계, 화면 2개, 시험 1건)를 더했고 15절에 적었다(절 번호를 밀지 않으려고 끝에 둠). 같은 날 뒤의 수정(OMCS 관계 맞추기, 장비 개선 상점 범위, 전장 지휘 몸 숨기기·조작 설정 키 등)은 `build\fin23` 기준이다. 2026-12-06의 개인 기사단 강화(OSO_24, 화면 1개, 시험 1건)와 전장 지휘 대역 전용 병종은 `build\fin26` 기준이며 전체 시험은 56건이다. 같은 날 전장 지휘의 가운데 클릭 대형 고르기·화면 표식·일제 사격·카메라 속도는 `build\fin27`, 배치 단계와 배치 거리 설정은 `build\fin30` 기준이다. 11번째 모드 외교(빌드 20단계, 화면 4개, 시험 1건)는 `build\fin31` 기준이고 16절에 적었다. 12번째 모드 병사 AI(빌드 22단계, 화면 1개, 시험 1건)는 `build\sai4` 기준이고 17절에 적었다. 13번째 모드 중립 국가 지위와 모집(빌드 23단계, 화면 4개, 시험 1건)은 `build\nfr5` 기준이고 18절에 적었다. 2026-12-12 2차 최종 검수에서 고친 동작과 화면은 `build\final2\fx4` 기준이며 전체 시험은 64건이다(`docs/final2/03_COMPLETE.md`).
 
 ## 1. 기준 정보
 
@@ -231,10 +231,10 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 
 | 항목 | 내용 |
 | --- | --- |
-| 자동 시험 | 컴파일된 txt를 해석기로 돌리는 논리 시험. 전체 묶음 `tools/wbmerge/runall.sh`(건수는 그 파일의 `EXPECT`)와 묶음 밖 시험(`test_port_features` 전수 판, 1~8단계 입력이 있어야 도는 4건). 결과는 `docs/final/COMPLETION.md` |
+| 자동 시험 | 컴파일된 txt를 해석기로 돌리는 논리 시험. 전체 묶음 `tools/wbmerge/runall.sh`(건수는 그 파일의 `EXPECT`)와 묶음 밖 시험(`test_port_features` 전수 판, 1~8단계 입력이 있어야 도는 4건). 결과는 `docs/final/COMPLETION.md`, 2026-12-12 판은 `docs/final2/03_COMPLETE.md` 7절 |
 | 시험이 보지 않는 곳 | DFES 변이 전수 810개 가운데 못 잡는 29개(2026-12-04 `build\fin5\base17`로 측정. 그 뒤 화면 수정 3건(DSN-21c·34·63)이 있었고 전수는 다시 재지 않았다. 동작이 같은 변이와 시험이 보지 않는 곳이 섞여 있다. `docs/dfes/DFES_05_RECHECK.md` 5-1절), 프리셋 순찰대가 출동한 뒤 구할 수 없게 된 병종의 보충(`oso_ps_opfill`), 치트 `oso_ch_rank`·`oso_ch_state`를 켠 동작 |
-| 게임 확인 | 시험 세이브 `p23`에서 화면을 캡처해 확인한다. 범위와 결과는 `docs/final/COMPLETION.md`와 `docs/final/10_design/4_RESULT.md` |
-| 미확인 | 기능별 남은 미확인 항목은 `docs/final/<단위>/4_RESULT.md`와 `docs/final/COMPLETION.md` |
+| 게임 확인 | 시험 세이브에서 화면을 캡처해 확인한다. 범위와 결과는 `docs/final/COMPLETION.md`와 `docs/final/10_design/4_RESULT.md`, 2차 검수는 `docs/final2/work/G6_STATUS.md`(본 것과 안 본 것) |
+| 미확인 | 기능별 남은 미확인 항목은 `docs/final2/work/G6_STATUS.md`와 `docs/TROUBLESHOOTING.md`의 "풀리지 않은 것" |
 
 ## 15. 전장 지휘 (RTC)
 
