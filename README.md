@@ -25,6 +25,7 @@ Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pen
 | 21 | 야영 행동 메뉴 정리(모드로 세지 않음) | 선택지가 늘어 잘리던 야영 `행동을 취하기` 메뉴를 하위 메뉴 둘로 나눔 |
 | 22 | 병사 AI(SAI) | 원거리 무기 고정, 공성탑 밀기, 사기, 거리 유지, AI 일제 사격, 공성 궁병, AI 창벽과 방패벽, 근접 AI(양쪽 편, 기본 켜짐) |
 | 23 | 중립 국가 지위와 모집(NFR) | DFES로 국가가 된 중립 세력의 상위~특수 병종 보충, 플레이어 지위 점수 7단계와 주간 한도 모집 |
+| 24 | 메뉴 묶기(모드로 세지 않음) | 도시 메뉴의 자체 줄 셋과 야영 모드 기능 메뉴의 보기 기능 셋을 하위 메뉴로 묶음 |
 
 기능별 정의와 확인 상태는 [docs/FEATURES.md](docs/FEATURES.md)에 있다.
 
@@ -33,7 +34,7 @@ Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pen
 | 문서 | 내용 |
 | --- | --- |
 | [HANDOFF.md](HANDOFF.md) | 인계 문서: 현재 상태, 다시 만들기와 설치, 시험, 세이브·백업·복구, 결정 기록, 남은 일, 주의, 문서 지도 |
-| [docs/FEATURES.md](docs/FEATURES.md) | 자체 모드 13개의 기능 정의, 알려진 제한, 확인 상태(8b 화면 아이콘과 21단계 야영 메뉴 정리는 모드로 세지 않는다) |
+| [docs/FEATURES.md](docs/FEATURES.md) | 자체 모드 13개의 기능 정의, 알려진 제한, 확인 상태(8b 화면 아이콘, 21단계 야영 메뉴 정리, 24단계 메뉴 묶기는 모드로 세지 않는다) |
 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 겪은 문제의 증상·원인·조치와 풀리지 않은 것 |
 | [CLAUDE.md](CLAUDE.md) | 작업 규칙(금지 사항, 절차, 산출물 규칙, git 브랜치) |
 | [games/mount-blade-warband.md](games/mount-blade-warband.md) | 게임별 사실(빌드, 경로, 모드 방식, 알려진 문제) |
@@ -47,9 +48,9 @@ Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pen
 | `docs/final/`, `docs/review/` | 2026-12-04~05 최종 검수, 2026-12 전체 재검수 |
 | `docs/archive/`, `docs/bannerlord/` | 2026-12-03까지의 인계 기록, 배너로드 이식 원본 보관 |
 | `reports/`, `research_notes/` | 조사·설치 정리 문서와 조사 메모 |
-| `tools/build_complete.ps1` | 전체 빌드(1~19단계) |
+| `tools/build_complete.ps1` | 전체 빌드(1~24단계) |
 | `tools/install_plan.ps1`, `tools/install_apply.ps1` | 설치: 빌드와 게임 모듈 폴더를 해시로 견줘 바뀔 파일 나열(읽기 전용), 백업 뒤 복사와 해시 확인 |
-| `tools/wbmerge/` | txt 병합 도구와 10~19단계 생성기·시험. 구성은 [tools/wbmerge/README.md](tools/wbmerge/README.md) |
+| `tools/wbmerge/` | txt 병합 도구와 10~24단계 생성기·시험. 구성은 [tools/wbmerge/README.md](tools/wbmerge/README.md) |
 | `tools/pctf/` | 9단계 PCTF 생성기·시험, 트리 명세 도구([tools/pctf/trees/README.md](tools/pctf/trees/README.md)) |
 | `tools/l10n/` | 번역 키 추출·분류, 게임 본체 UI 한국어 문구 |
 | `build/`, `download/`, `backup/` | 빌드 산출물, 입력 압축, 백업(모두 git 제외) |
@@ -64,7 +65,7 @@ Mount & Blade: Warband의 Prophesy of Pendor(PoP) 통합 모듈 `Prophesy of Pen
 pwsh -File tools\build_complete.ps1 -Dst build\<새 폴더>
 ```
 
-8~19단계만 다시 만들기(입력은 `build\txt`와 `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`는 읽기만 한다. `build_complete.ps1`은 `-Dst`를 빼면 게임 모듈 폴더에 바로 만드니 꼭 준다):
+8·8b~24단계만 다시 만들기(입력은 `build\txt`와 `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`는 읽기만 한다. `build_complete.ps1`은 `-Dst`를 빼면 게임 모듈 폴더에 바로 만드니 꼭 준다):
 
 ```powershell
 py -I -X utf8 tools\wbmerge\chain.py "<절대 경로의 새 폴더>" --compare "<비교할 모듈 txt 폴더>"

@@ -1,4 +1,4 @@
-"""8b~24단계만 다시 만든다(전체 빌드 없이 txt만, 약 1분). 리팩토링·화면 수정의 바이트 비교용.
+"""8(오버레이 덮기)·8b~24단계만 다시 만든다(전체 빌드 없이 txt만, 약 2분). 리팩토링·화면 수정의 바이트 비교용.
 
 사용: py -I -X utf8 tools/wbmerge/chain.py <새 출력 폴더> [--compare <모듈 폴더>]
 입력: build/txt(4b단계 txt), build/pandol_overlay(8단계 오버레이), 설치된 모듈의 module.ini·languages·Data·Resource·Textures(읽기만).
