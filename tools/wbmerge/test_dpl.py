@@ -1390,7 +1390,7 @@ def notes(vm, d):
     check(got == {k: O.NOTE_NEWS for k in ('n_sent', 'n_ord0', 'n_ord1', 'n_ord2', 'n_ord3')}, f'알림 색: 사절 출발·전령 {got}')
     got = of('dpl_donate')
     check(got == dict(n_donate_wait=O.NOTE_BAD, n_nogold2=O.NOTE_BAD, n_donate=O.NOTE_NEWS), f'알림 색: 기부 {got}')
-    for w in ('dpl_treaty', 'dpl_envoy', 'dpl_join', 'dpl_daily', 'dpl_appoint', 'dpl_hero_check', 'dpl_deal', 'menu_dpl_offer.mno_dpl_offer_ok'):
+    for w in ('dpl_treaty', 'dpl_envoy', 'dpl_join', 'dpl_daily', 'dpl_appoint', 'dpl_hero_check', 'dpl_deal', 'dpl_appear_new', 'menu_dpl_offer.mno_dpl_offer_ok'):
         got = {c for _, c in C_.get(w, [])}
         check(got and got <= {D.COLOR_NEWS, D.COLOR_BAD, ME}, f'알림 색: 지도 알림은 그대로 {w} {got}')
     got = sorted((q[9:], c) for q, c in C_['dpl_gift'])

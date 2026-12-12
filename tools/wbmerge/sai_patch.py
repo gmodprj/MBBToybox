@@ -118,7 +118,7 @@ TEXTS = [
     ('done', '완료'),
 ]
 Q = {k: f'qstr_sai_{k}' for k, _ in TEXTS}
-DPL_TEXTS = ['qstr_dpl_esc', 'qstr_dpl_ok', 'qstr_dpl_cancel']      # 설정 화면이 빌려 쓰는 20단계 외교의 문구(새 문구를 더하지 않으려고)
+DPL_TEXTS = ['qstr_dpl_r_esc', 'qstr_dpl_ok', 'qstr_dpl_cancel']      # 설정 화면이 빌려 쓰는 20단계 외교의 문구(새 문구를 더하지 않으려고)
 POPUP_MESHES = ['mesh_oso_popup', 'mesh_oso_button', 'mesh_oso_button_down']     # 확인 창이 쓰는 판과 긴 버튼(8b단계)
 NAMES = ['sai_start', 'sai_near_enemy', 'sai_lock_tick', 'sai_keep_tick', 'sai_volley_tick', 'sai_wall_tick', 'sai_melee_tick',
          'sai_morale_tick', 'cf_sai_belfry', 'sai_sarch_tick']
@@ -602,7 +602,7 @@ def settings_screen(mesh):
                  f'store_add :l0 {NV[k]} {d}', f'val_clamp :l0 {lo} {hi + 1}', f'overlay_set_val sai_ui_n{i} :l0']
     load += [*text('note', 66, 206, sz=850, c=U.MUTED),
              f'create_game_button_overlay sai_ui_reset {Q["reset"]}', *place(160, 24, 'sai_ui_reset'), *U.color(U.RED, 'sai_ui_reset'),
-             f'create_text_overlay reg20 qstr_dpl_esc {U.TF_CENTER}', *place(500, 34), *U.size(800), *U.color(U.MUTED),      # 외교(20단계)의 'Esc: 닫기'
+             f'create_text_overlay reg20 qstr_dpl_r_esc {U.TF_CENTER}', *place(500, 34), *U.size(800), *U.color(U.MUTED),      # 외교(20단계)의 'Esc: 완료'
              f'create_game_button_overlay sai_ui_done {Q["done"]}', *place(840, 24, 'sai_ui_done')]
     # 확인 창(외교 화면의 popup과 같은 배치): 하단 바 띠를 숨기고 본문은 만들지 않는다. 확인 버튼 번호는 sai_ui_reset, 취소는 sai_ui_done에 둔다
     px, py, pw, ph = U.POPUP

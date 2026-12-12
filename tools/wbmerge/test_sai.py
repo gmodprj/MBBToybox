@@ -980,7 +980,7 @@ def screen_vm(mod, out):
     check(npos == (66, 206) and 206 + 6 * 0.85 >= 190 and 206 + (18 * n + 1) * 0.85 <= 306, f'안내: 수치 카드와 알림 구역 사이 {npos} {n}줄')
     btn = sorted(o['pos'] for o in vm.ovl.values() if o['kind'] == 'create_game_button_overlay')
     check(btn == [(160, 24), (840, 24)], f'버튼: 기본값·완료 {btn}')
-    check(any(o['kind'] == 'create_text_overlay' and o['text'] == 'qstr_dpl_esc' and o.get('pos') == (500, 34) for o in vm.ovl.values()), '하단 바: Esc 안내 글 (500, 34)')
+    check(any(o['kind'] == 'create_text_overlay' and o['text'] == 'qstr_dpl_r_esc' and o.get('pos') == (500, 34) for o in vm.ovl.values()), '하단 바: Esc 안내 글(버튼 이름과 같은 완료) (500, 34)')
     poss = [o['pos'] for o in vm.ovl.values() if 'pos' in o and o['kind'] in ('create_check_box_overlay', 'create_number_box_overlay')]
     check(len(set(poss)) == len(poss) == 11, '체크 상자·숫자 칸 11개, 자리가 겹치지 않음')
     # 카드 제목·아이콘(y 아래 끝)과 첫 줄 사이가 24 이상 떨어져야 한다(첫 줄이 제목 밑에 깔리지 않게).
@@ -1122,7 +1122,7 @@ def refusals(out):
                 p = os.path.join(d, f); L = read_lines(p)
                 k = next(i for i, x in enumerate(L) if x.split()[:1] == [old]); L[k] = L[k].replace(old, old[:5] + 'sai_none', 1); write_lines(p, L)
             return fn
-        check(refuses(mutated(relabel('quick_strings.txt', 'qstr_dpl_esc'), 'noesc'), '외교 문구 없음: qstr_dpl_esc'), 'Esc 안내 문자열이 없으면 멈춤')
+        check(refuses(mutated(relabel('quick_strings.txt', 'qstr_dpl_r_esc'), 'noesc'), '외교 문구 없음: qstr_dpl_r_esc'), 'Esc 안내 문자열이 없으면 멈춤')
         check(refuses(mutated(relabel('meshes.txt', 'mesh_oso_popup'), 'nopop'), '확인 창 메시 없음: mesh_oso_popup'), '확인 창 메시가 없으면 멈춤')
 
         real = H.Module.mission_triggers

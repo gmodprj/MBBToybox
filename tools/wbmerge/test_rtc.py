@@ -1906,7 +1906,7 @@ def run_vm(mod, out):
     said = lambda s, pos: any(o['kind'] == 'create_text_overlay' and o.get('text') == s and o.get('pos') == pos for o in vm.ovl.values())  # noqa: E731
     vm.reset(); vm.files = {Q['cfg']: dict(was)}; vm.exec(st[-60.0]); r = vm.ovl[vm.g['rtc_ui_reset']]
     check(r['kind'] == 'create_game_button_overlay' and r['pos'] == (160, 24) and r.get('overlay_set_color') == 0xAA2200 and vm.ovl[vm.g['rtc_ui_done']]['pos'] == (840, 24)
-          and said('Esc: 닫기', (500, 34)), '하단 바: 붉은 기본값 왼쪽, Esc 안내, 완료 오른쪽')
+          and said('Esc: 완료', (500, 34)), '하단 바: 붉은 기본값 왼쪽, Esc 안내, 완료 오른쪽')
     press('rtc_ui_reset')
     check(cfg() == was and vm.g['rtc_fl'] & 8 and vm.started == [R.SET], '기본값을 누르면 값은 그대로이고 확인 상태')
     reload()
