@@ -664,7 +664,7 @@ def screen(ops, N):
 
 
 def design(cat, keys, o1, No, Po):
-    """최종 검수 DSN-27(091 Pendor Tweaks 설정, 089의 Pendor Tweaks 버튼)·DSN-19(기본값으로 붉은 글자)."""
+    """최종 검수 DSN-27(091 Pendor Tweaks 설정, 089의 Pendor Tweaks 버튼)·DSN-19(기본값 붉은 글자)."""
     import pf_settings as ps
     N = dict(No); N['mesh'] = pf.mesh_names(o1)
     with open(os.path.join(o1, 'quick_strings.txt'), 'rb') as fh:
@@ -733,7 +733,7 @@ def design(cat, keys, o1, No, Po):
     check(lab.get('food_limit_pct') == '영지 식량 저장 한도 % (원본 도시 10000, 마을 350, 기본 100, 1~40000, 다음 계산)', f"기본값과 다른 원본 값은 한 괄호 안에 {lab.get('food_limit_pct')}")
     check('1 미만은 쌓아서 반영' in lab.get('prosperity_pct', ''), f"번영도 설정의 괄호 글은 남는다 {lab.get('prosperity_pct')}")
     check(all(pt.label(dict(cat[k], hooks=[])).endswith(', 미연결)') and pt.label(dict(cat[k], hooks=[])).count('(') == 1 for k in keys[:3]), '연결되지 않은 설정의 표시도 같은 괄호 안')
-    # (라) 제목과 틀, (자) 기본값으로 붉은 글자
+    # (라) 제목과 틀, (자) 기본값 붉은 글자
     outer = [o for o in sc if not o['inside']]
     title = [o for o in outer if o['args'][:1] == ['qstr_ptw_title']]; icon = [o for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0].startswith('mesh_ic_')]
     plates = sorted((o['x'], o['y'], o['size'][0] // 50, o['size'][1] // 50) for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0] == 'mesh_white_plane')
@@ -745,10 +745,11 @@ def design(cat, keys, o1, No, Po):
         check(not icon, '아이콘 메시가 없는 입력에서는 아이콘을 그리지 않는다')
     check(plates == [(36, 14, 928, 60), (50, 678, 900, 2)], f'틀(하단 바, 제목 아래 선) {plates}')
     rst = [o for o in outer if o['args'][:1] == ['qstr_ptw_reset']]; done = [o for o in outer if o['args'][:1] == ['str_done']]
-    check(len(rst) == 1 and rst[0]['color'] == 0xAA2200 and done and done[0]['color'] is None, f'기본값으로 버튼의 글자색 {[o["color"] for o in rst]}')
+    check(len(rst) == 1 and rst[0]['color'] == 0xAA2200 and done and done[0]['color'] is None, f'기본값 버튼의 글자색 {[o["color"] for o in rst]}')
+    check(Q['qstr_ptw_reset'] == '기본값', f'기본값 버튼의 이름: {Q["qstr_ptw_reset"]}')      # 2차 V097: 한 쪽짜리 다른 설정 화면과 같은 이름
     # 알림 구역(x 20~360, y 85~190): 영역은 위, 하단 버튼(크기 없는 게임 버튼 138 x 41, [y - 2, y + 39])은 아래
     check(all(o['y'] + 39 <= 85 for o in rst + done) and ay >= 190, '알림 구역 침범 없음')
-    # (차) 089: Pendor Tweaks 버튼은 글자가 줄지 않는 폭, pandol 기능·완료와 같은 높이, 서로 겹치지 않는다
+    # (차) 089: Pendor Tweaks 버튼은 글자가 줄지 않는 폭, Pendor 기능·완료와 같은 높이, 서로 겹치지 않는다
     hook = next(x for x in Po[pt.HOOK_PRSNT][1:] if float(x.split()[0]) == -60.0)
     hs = {o['args'][0]: o for o in screen(parse_block(hook.split(), 1)[0], N) if o['op'] == 'create_game_button_overlay'}
     b = hs['qstr_ptw_open']; bw, bh = b['size'] or (0, 0)
@@ -763,7 +764,7 @@ def design(cat, keys, o1, No, Po):
     check(len(others) >= 1 and all(v[2:] == spans['ptw'][2:] for v in others), f'같은 줄 버튼과 높이·세로 자리가 같다(글자 크기는 버튼 높이를 따른다) {spans}')
     check(spans['ptw'][1] <= 960 and all(v[1] <= spans['ptw'][0] or v[0] >= spans['ptw'][1] for v in others), f'버튼이 서로 겹치지 않는다 {spans}')
     if 'qstr_pf_open' in hs:
-        check(hs['qstr_pf_open']['size'] is None and (hs['qstr_pf_open']['x'], hs['qstr_pf_open']['y']) == (200, 24), 'pandol 기능 버튼은 그대로(크기 없음: 캡처 089에서 글자가 줄지 않았다)')
+        check(hs['qstr_pf_open']['size'] is None and (hs['qstr_pf_open']['x'], hs['qstr_pf_open']['y']) == (200, 24), 'Pendor 기능 버튼은 그대로(크기 없음: 캡처 089에서 글자가 줄지 않았다)')
 
 
 def layout_tests(src, tmp):

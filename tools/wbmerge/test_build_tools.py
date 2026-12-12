@@ -39,7 +39,7 @@ def pwsh(*args, env=None, cwd=None):
 
 
 def switch_fails(text):
-    """전체 빌드 스크립트 글에서 새 스위치 넷과 19~23단계 조건(앞 단계를 빼면 뒤 단계도 빠짐, 21단계는 늘 돎)이 어긋난 곳의 목록."""
+    """전체 빌드 스크립트 글에서 새 스위치 넷과 19~23단계 조건(앞 단계를 빼면 뒤 단계도 빠짐, 21·24단계는 늘 돎)이 어긋난 곳의 목록."""
     L = text.splitlines(); out = []; par = next((x for x in L if x.startswith('param(')), '')
     out += [f'스위치 -{s}가 매개변수에 없다' for s in ('NoRtc', 'NoDpl', 'NoSai', 'NoNfr') if f'[switch]${s}' not in par]
     need = ['NoOverlay', 'NoOso', 'NoOmcs', 'NoDfes', 'NoRtc']
@@ -50,9 +50,10 @@ def switch_fails(text):
         got = re.findall(r'\$(No\w+)', cond[1]) if cond else None
         if got is None or set(got) != set(need):
             out.append(f'{n}단계를 건너뛰는 조건 {got}, 기대 {need}')
-    at = [i for i, x in enumerate(L) if x.lstrip().startswith("Step '21.")]
-    if not (len(at) == 1 and L[at[0]].startswith('Step') and '건너뜀' not in L[at[0]] and L[at[0] + 1] == "Invoke-TxtPatch '메뉴 정리' \"$toolDir\\camp_menu.py\" 'menu_build'"):
-        out.append('21단계가 조건 없이 한 번 도는 꼴이 아니다')
+    for n, call in ((21, "Invoke-TxtPatch '메뉴 정리' \"$toolDir\\camp_menu.py\" 'menu_build'"), (24, "Invoke-TxtPatch '메뉴 묶기' \"$toolDir\\menu_group.py\" 'group_build'")):
+        at = [i for i, x in enumerate(L) if x.lstrip().startswith(f"Step '{n}.")]
+        if not (len(at) == 1 and L[at[0]].startswith('Step') and '건너뜀' not in L[at[0]] and L[at[0] + 1] == call):
+            out.append(f'{n}단계가 조건 없이 한 번 도는 꼴이 아니다')
     return out
 
 

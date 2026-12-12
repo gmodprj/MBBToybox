@@ -15,7 +15,7 @@
   입력 변수 수가 base를 넘으면 기존 세이브의 ptw_ 값이 밀리므로 중단한다.
 - 값의 뜻: 저장 0은 '설정 안 함'으로 보고 ptw_validate가 기본값으로 바꾼다. 그 뒤 범위(min~max)로 자른다.
   ptw_validate는 game_start(새 게임)와 wse_savegame_loaded(로드마다) 끝에서 부른다.
-- 화면 prsnt_ptw_settings: 묶음 제목 + 설정마다 '이름(기본·범위·적용 시점)' + 숫자 상자. 아래에 '기본값으로'·'완료'.
+- 화면 prsnt_ptw_settings: 묶음 제목 + 설정마다 '이름(기본·범위·적용 시점)' + 숫자 상자. 아래에 '기본값'·'완료'.
   숫자 상자는 네 자리까지만 보이므로 범위가 -999~9999를 벗어나는 설정은 글자 상자로 만든다(최종 검수 PTW-C01, OSO 수치 입력과 같은 방식).
   진입은 모드 옵션 화면(prsnt_mod_options) 아래쪽 버튼. 캠프 메뉴는 바꾸지 않는다.
 - 기존 레코드는 game_start·wse_savegame_loaded(끝에 호출 1개), prsnt_mod_options(버튼 연산),
@@ -49,7 +49,7 @@ COMMON_VARS = ('ptw_cfg_version', 'ptw_ui_open', 'ptw_ui_done', 'ptw_ui_reset')
 TAG = dict(reg=1, var=2, str=3, local=17, mesh=20, prsnt=21, qstr=22, script=13)
 TF_CENTER, TF_LEFT, TF_RIGHT, TF_SCROLL = 16, 0, 8, 8192
 ROW_H, HEAD_H = 34, 34           # 줄 간격은 하나로(최종 검수 DSN-27: 스크롤 영역 높이 = 줄 간격의 정수 배. 수정 지시서 7 추가 작업 DSN-60부터는 정수 배 - 14, 아래 AREA)
-# 모드 옵션(089)의 버튼: 'pandol 기능'(200, 24)·'완료'(500, 24)는 크기를 정하지 않은 게임 버튼(138 x 41, y 22~63).
+# 모드 옵션(089)의 버튼: 'Pendor 기능'(200, 24)·'완료'(500, 24)는 크기를 정하지 않은 게임 버튼(138 x 41, y 22~63).
 # 'Pendor Tweaks'는 그 폭에서 글자가 줄어들므로(캡처 089) 높이는 같게 두고 폭만 넓힌다: [675, 925] x [22, 63]
 # 수정 지시서 7 DSN-59: 폭 216에서는 P와 s가 버튼 안쪽 테두리에 닿아 250으로 넓혔다(글 좌우 여백 13.0 -> 26.3. 완료 버튼 431~569, 화면 오른쪽 끝과 겹치지 않는다)
 BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H = 800, 22, 250, 41
@@ -390,7 +390,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     # ---- 빠른 문자열
     texts = [('ptw_title', '{!}Pendor Tweaks 설정'),
              ('ptw_note', '{!}기본값은 원본 게임과 같은 동작입니다.'),
-             ('ptw_open', '{!}Pendor Tweaks'), ('ptw_reset', '{!}기본값으로')]
+             ('ptw_open', '{!}Pendor Tweaks'), ('ptw_reset', '{!}기본값')]
     cats = []
     for s in sets:
         if s['cat'] not in cats:
@@ -667,7 +667,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     done, rst = var('ptw_ui_done'), var('ptw_ui_reset')
     load += [op('set_container_overlay', -1),
              op('create_game_button_overlay', rst, q['ptw_reset']), op('position_set_x', 1, 250), op('position_set_y', 1, 24),
-             op('overlay_set_position', rst, 1), op('overlay_set_color', rst, RED),      # 기본값으로: 위험 버튼은 붉은 글자(DSN-19)
+             op('overlay_set_position', rst, 1), op('overlay_set_color', rst, RED),      # 기본값: 위험 버튼은 붉은 글자(DSN-19)
              op('create_game_button_overlay', done, tg('str', Sx['str_done'])), op('position_set_x', 1, 750), op('position_set_y', 1, 24),
              op('overlay_set_position', done, 1)]
     back = op('start_presentation', tg('prsnt', P.index(HOOK_PRSNT)))

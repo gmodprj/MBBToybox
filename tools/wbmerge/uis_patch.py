@@ -13,7 +13,7 @@
 - 구매: 개당 가격 = 아이템 값 x game_get_item_buy_price_factor / 100(거래 화면과 같은 가격 규칙, 거래 스킬·Pendor Tweaks
   구매 배율 포함). 계산하는 동안만 $g_encountered_party를 p_temp_party로 바꿔 직전 마을의 무역품 시세가 섞이지 않게 한다.
   잔액(uis_balance)·인벤토리 빈칸을 검사한 뒤 uis_pay로 내고, 성공하면 troop_add_item(플레이어, 아이템, 접두사)를 수량만큼 반복한다.
-- 진입: 캠프 → 행동 → '전체 아이템 상점'(menu_camp_action에 옵션 하나, 'mno_action_retire' 앞). 닫으면 행동 메뉴로.
+- 진입: 야영 → 행동을 취하기 → 모드 기능을 연다. → '전체 아이템 상점'(여기서는 menu_camp_action의 'mno_action_retire' 앞에 옵션 하나를 넣고 21단계가 모드 기능 메뉴로 옮긴다). 닫으면 모드 기능 메뉴로.
   진입 인자(슬롯 lock·disc, 기본 0 = 위와 같음): 다른 생성기(OSO 마구간·보급창고)가 분류를 말·식량으로 고정하고 할인율을 준다.
   캠프 진입은 두 값을 0으로 되돌린다.
 - 새 전역 변수·단순 트리거·메뉴는 만들지 않는다. 화면 상태는 trp_find_item_cheat의 슬롯 200~386에 둔다
@@ -52,6 +52,8 @@ ITP_FOOD = 0x80000
 # 값 0이지만 파는 아이템과 그 고정 값(거래 계수 없이, 진입 할인만): 보급 마차 = 원본 작전실 관리인 가격(dlga_pop2_war_room_menu:steward_menu2, 500 디나르).
 # 보급 마차는 음식 표식이 있어 보급창고(식량 고정)에도 나온다
 SPECIAL_PRICE = {'itm_baggage_train': 500}
+# 값 1이어도 파는 아이템: 돌은 원본의 투척 무기다. 나머지 값 1 아이템은 내부·퀘스트 아이템과 목록 끝 표식이라 뺀다(2026-12 2차 U19-다)
+KEEP_VALUE1 = ('itm_stones',)
 OV = dict(cat=210, uniq=211, box=212, find=213, clear=214, close=215, prev=220, next=221, buy=222, qtybox=223,
           sum=224, after=225, free=226, bigicon=227, imodbox=338)
 OVC, MSH, ITM = 230, 230 + PER, 230 + 2 * PER     # 칸 버튼·아이콘 오버레이, 칸 아이템(각 PER개)
@@ -162,6 +164,18 @@ def zero_value_items(d):
     return out
 
 
+def one_value_items(d):
+    """값이 1인 아이템 번호. 내부·퀘스트 아이템과 목록 끝 표식이라 상점 목록에서 뺀다(돌 = KEEP_VALUE1만 남김)."""
+    out, i = set(), 0
+    for ln in read_lines(os.path.join(d, 'item_kinds1.txt')):
+        t = ln.split()
+        if t and t[0].startswith('itm_'):
+            if int(t[6 + 2 * int(t[3])]) == 1:
+                out.add(i)
+            i += 1
+    return out
+
+
 def special_values(d, special):
     """고정 값 아이템(SPECIAL_PRICE, 원래 값 0)의 item_kinds1.txt 값을 고정 값으로 바꾼다. 줄의 다른 부분과 공백은 그대로 둔다."""
     p = os.path.join(d, 'item_kinds1.txt'); L = read_lines(p); i = 0; done = set()
@@ -181,7 +195,7 @@ def special_values(d, special):
 
 
 def excluded_ranges(item_names, no_mesh=()):
-    """목록에서 뺄 아이템 구간 [시작, 끝): 0번(itm_no_item), 튜토리얼·연습용(PCTF와 같은 기준), no_mesh로 받은 번호(모델 없는 아이템·값 0 아이템)."""
+    """목록에서 뺄 아이템 구간 [시작, 끝): 0번(itm_no_item), 튜토리얼·연습용(PCTF와 같은 기준), no_mesh로 받은 번호(모델 없는 아이템·값 0 아이템·값 1 아이템(돌 제외))."""
     out = []
     for i, name in enumerate(item_names):
         if i == 0 or 'tutorial' in name or 'practice' in name or i in no_mesh:
@@ -290,7 +304,11 @@ def build(src, out):
     if miss:
         raise PortError(f'고정 값 아이템이 입력에 없다: {miss}')
     special = {N['itm'].index(k): v for k, v in SPECIAL_PRICE.items()}
-    n_items = len(N['itm']); excl = excluded_ranges(N['itm'], no_mesh_items(out) | (zero_value_items(out) - set(special)))
+    miss = [k for k in KEEP_VALUE1 if k not in N['itm']]
+    if miss:
+        raise PortError(f'값 1 예외 아이템이 입력에 없다: {miss}')
+    keep = {N['itm'].index(k) for k in KEEP_VALUE1}
+    n_items = len(N['itm']); excl = excluded_ranges(N['itm'], no_mesh_items(out) | (zero_value_items(out) - set(special)) | (one_value_items(out) - keep))
     # 게임 정보창(show_item_details)의 구매가는 엔진이 '아이템 값 x 계수'로 계산해 값 0이면 0으로 보인다(2026-12-05 게임 내 확인).
     # 고정 값 아이템은 item_kinds1.txt의 값을 그 값으로 쓰고 정보창 계수를 100으로 둔다. 상인 판매 표식이 없고 판매 계수는 100 미만이라 되팔기 이득은 없다
     special_values(out, special)
@@ -536,12 +554,13 @@ def build(src, out):
           'try_begin', ov('cat'), 'eq :l0 :l2', 'assign :l3 :l1',
           'try_begin', s('troop_slot_eq', T, SLOT['lock'], LOCK_ARMS),
           *[x for k, j in enumerate(ARMS_CATS) for x in ('try_begin', f'eq :l1 {k}', f'assign :l3 {j}', 'end_try')], 'end_try',
-          slot_set('cat', ':l3'), slot_set('page', 0), slot_set('res', 0), *reload_,
-          ELSE, ov('uniq'), 'eq :l0 :l2', slot_set('uniq', ':l1'), slot_set('page', 0), slot_set('res', 0), *reload_,
+          # 분류·범위·검색을 바꾸면 고른 것(sel)도 비운다(2차 R2-WC18). 쪽 넘김은 그대로 둔다
+          slot_set('cat', ':l3'), slot_set('page', 0), slot_set('sel', 0), slot_set('res', 0), *reload_,
+          ELSE, ov('uniq'), 'eq :l0 :l2', slot_set('uniq', ':l1'), slot_set('page', 0), slot_set('sel', 0), slot_set('res', 0), *reload_,
           ELSE, ov('box'), 'eq :l0 :l2', f'str_store_string {QREG} 0', slot_set('hasq', 1),
           'try_begin', 'str_is_empty 0', slot_set('hasq', 0), 'end_try',
-          ELSE, ov('find'), 'eq :l0 :l2', slot_set('page', 0), slot_set('res', 0), *reload_,
-          ELSE, ov('clear'), 'eq :l0 :l2', f'str_clear {QREG}', slot_set('hasq', 0), slot_set('page', 0), slot_set('res', 0), *reload_,
+          ELSE, ov('find'), 'eq :l0 :l2', slot_set('page', 0), slot_set('sel', 0), slot_set('res', 0), *reload_,
+          ELSE, ov('clear'), 'eq :l0 :l2', f'str_clear {QREG}', slot_set('hasq', 0), slot_set('page', 0), slot_set('sel', 0), slot_set('res', 0), *reload_,
           ELSE, ov('prev'), 'eq :l0 :l2', slot_get(':l3', 'page'), 'val_sub :l3 1', 'val_max :l3 0', slot_set('page', ':l3'), *reload_,
           ELSE, ov('next'), 'eq :l0 :l2', slot_get(':l3', 'page'), 'val_add :l3 1', slot_set('page', ':l3'), *reload_,
           ELSE, ov('qtybox'), 'eq :l0 :l2', 'assign :l3 :l1', 'val_max :l3 1', f'val_min :l3 {QTY_MAX}',

@@ -494,7 +494,7 @@ def build(src, out, cfg, layout=None):
         pb += ['', f'{name} 0 {mesh["mesh_load_window"]} 3', trig('-60.000000', ld, f'{name} load'),
                trig('-61.000000', rn, f'{name} run'), trig('-62.000000', ev, f'{name} event')]
     pb, _ = split_tail(pb)
-    # 모드 옵션 화면에 버튼(Pendor Tweaks·pandol 기능과 같은 방식: 불러오기 끝에 버튼, 이벤트 앞에 분기)
+    # 모드 옵션 화면에 버튼(Pendor Tweaks·Pendor 기능과 같은 방식: 불러오기 끝에 버튼, 이벤트 앞에 분기)
     h = [k2 for k2, x in enumerate(pb) if x.split()[:1] == [HOOK_PRSNT]]
     if len(h) != 1:
         raise PortError(f'{HOOK_PRSNT} 위치 {len(h)}개')
