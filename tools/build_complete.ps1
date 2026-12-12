@@ -12,7 +12,7 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 11단계에서 tools\wbmerge\tweaks_selected.txt에 적은 Pendor Tweaks 설정 틀을 붙인다. 목록을 비우거나 -NoTweaks로 11단계를 빼는 빌드는 지금 지원하지 않는다
   (14단계 FIX-4의 기준선 var_baseline.txt에 ptw_ 변수 80개가 들어 있어 멈추고, 변수 번호가 당겨져 기존 세이브와 맞지 않는다. docs\pendor-tweaks-design.md 6절).
 12단계에서 Universal Item Shop(야영 → 행동 → 모드 기능 → 전체 아이템 상점, docs\uis-design.md)을 붙인다. -NoUis는 12단계를 건너뛴다.
-14단계에서 모든 단계 뒤 고정 수정(tools\wbmerge\latefix.py: FIX-3 참수 머리 소품 물리 제거, FIX-4 전역 변수 배치 이전)을 한다.
+14단계에서 모든 단계 뒤 고정 수정(tools\wbmerge\latefix.py: FIX-3 참수 머리 소품 물리 제거, FIX-4 전역 변수 배치 이전, FIX-5 번역 csv 고침, FIX-6 공세 알림 문구)을 한다.
 15단계에서 쿠알리스 보석 주머니(tools\wbmerge\qualis_stack.py, docs\qualis-stack-design.md)를 붙인다. -NoQualisStack은 15단계를 건너뛴다.
 16단계에서 기사단 요새 통합 운영(OSO, tools\wbmerge\oso_patch.py, docs\oso\)을 붙인다. -NoOso는 16단계를 건너뛴다.
 17단계에서 기사단 군사 지휘(OMCS, tools\wbmerge\omcs_patch.py, docs\omcs\)를 붙인다. -NoOmcs는 17단계를 건너뛴다.
