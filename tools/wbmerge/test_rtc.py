@@ -38,6 +38,37 @@ def check(ok, msg):
         FAIL.append(msg)
 
 
+def width(s, size=1000):
+    """글자 폭 어림(test_dfes.py의 width와 같은 식): 한글 18, 빈칸 8, 나머지 9."""
+    return sum(18 if '가' <= c <= '힣' else 8 if c == ' ' else 9 for c in s) * size // 1000
+
+
+# 기본 키의 이름(2026-12-11 게임의 조작 설정 화면에서 읽음, R.CUSTOM 차례). 글 폭을 셀 때 {s40}~에 넣는다
+KEY_NAMES = ['F10', 'W', 'S', 'A', 'D', 'Left Arrow', 'Right Arrow', 'Page Up', 'Page Down', 'Left Shift', 'V', 'B', 'Up Arrow', 'Down Arrow', 'Home', 'N', 'M', ',', 'Enter']
+# 어림 폭에 곱하는 화면별 비. 게임 측정 둘: 2026-12-07 넷째 힌트 줄(기본 키, 글자 800) 폭 760 / 어림 824,
+# 2026-12-11 설정 화면 대역 경고 줄(글자 900) x 90~845 = 755 / 어림 942(글이 RTC_DECOY에 따라 달라 상수로 둔다)
+HINT_K, SET_K = 760 / 824, 755 / 942
+
+
+def shown(t, long=None):
+    """글 t에 키 이름을 넣은 것. long = 이름이 긴 키(Right Arrow)로 바꿔 볼 키 차례."""
+    t = re.sub(r'[{]s(\d+)[}]', lambda m: 'Right Arrow' if int(m.group(1)) - 40 == long else KEY_NAMES[int(m.group(1)) - 40], t)
+    return t.replace('{reg2}', '1000')
+
+
+def spans(t, size, k):
+    """(기본 키일 때의 폭, 글에 든 키를 하나씩 Right Arrow로 바꿨을 때의 가장 큰 폭)."""
+    w = lambda s: round(width(s, size) * k)  # noqa: E731
+    return w(shown(t)), max([w(shown(t, int(n) - 40)) for n in re.findall(r'[{]s(\d+)[}]', t)] or [w(shown(t))])
+
+
+# 2026-12-12까지 설치한 조작 설정 이름 19개(생성기에서 가져오지 않는 고정 표: 옛 설치본을 입력으로 줄 때 쓴다)
+OLD19 = ['전장 지휘: 켜기와 끄기', '전장 지휘: 앞으로', '전장 지휘: 뒤로', '전장 지휘: 왼쪽으로', '전장 지휘: 오른쪽으로', '전장 지휘: 왼쪽으로 돌기',
+         '전장 지휘: 오른쪽으로 돌기', '전장 지휘: 높이 올리기', '전장 지휘: 높이 내리기', '전장 지휘: 빠르게', '전장 지휘: 돌격', '전장 지휘: 그 자리에 정지',
+         '전장 지휘: 이동 속도 올리기', '전장 지휘: 이동 속도 내리기', '전장 지휘: 처음 이동 속도', '전장 지휘: 수동 일제 사격 켜고 끄기', '전장 지휘: 일제 사격 발사',
+         '전장 지휘: 자동 일제 사격 켜고 끄기', '전장 지휘: 배치 끝내고 전투 시작']
+
+
 # ------------------------------------------------------------------ 가짜 엔진
 class Pos:
     def __init__(self):
@@ -112,6 +143,8 @@ class VM:
         self.fall_late = False; self.fall_wait = False
         # 2026-12-12: 엔진 알림 켜짐(set_show_messages), 알림이 켜진 채 낸 팀 명령
         self.show = 1; self.loud = []
+        # 2026-12-12: 엔진의 대상 이름 상자(show_object_details_overlay)
+        self.details = 1
 
     def settle(self):
         """프레임이 넘어갈 때: 미뤄 둔 쓰러짐을 적용한다."""
@@ -452,12 +485,13 @@ class VM:
             self.ovl[v(0)]['display'] = v(1)
         # 글·화면
         elif n == 'display_message':
-            self.msgs.append(a[0])
+            self.msgs.append(a[0]); self.mregs = dict(self.regs)      # 글은 알리는 순간의 숫자로 만들어진다(표식이 뒤에 reg1·reg2를 쓴다)
         elif n == 'str_store_string':
             self.s[v(0)] = self.fmt(a[1])
         elif n == 'str_store_class_name':
             self.s[v(0)] = self.class_names[v(1)]
-        elif n in ('create_text_overlay', 'create_game_button_overlay', 'create_check_box_overlay', 'create_mesh_overlay', 'create_number_box_overlay'):
+        elif n in ('create_text_overlay', 'create_game_button_overlay', 'create_check_box_overlay', 'create_mesh_overlay', 'create_number_box_overlay',
+                   'create_image_button_overlay'):
             self.nov += 1; put(0, self.nov); self.ovl[self.nov] = dict(kind=n, text=self.fmt(a[1]) if a[1] in dict((R.Q[k], 1) for k, _ in R.TEXTS) else a[1],
                                                            flags=int(a[2]) if n == 'create_text_overlay' and len(a) > 2 and a[2].lstrip('-').isdigit() else 0)
         elif n == 'overlay_set_text':
@@ -478,6 +512,8 @@ class VM:
             self.started.append(a[0])
         elif n == 'set_show_messages':
             self.show = v(0)
+        elif n == 'show_object_details_overlay':
+            self.details = v(0)
         elif n == 'set_trigger_result':
             self.tresult = v(0)
         elif n in ('jump_to_menu', 'change_screen_mission'):
@@ -775,12 +811,12 @@ def new_tests(mod, out, cam, run, trig):
     vm.g['rtc_mkf'] = R.MK_EVERY; frames(vm, run, 1)
     ol = {k: vm.ovl[vm.g[f'rtc_ol{k}']] for k in range(9)}; om = {k: vm.ovl[vm.g[f'rtc_om{k}']] for k in range(9)}
     near = lambda a, b: a is not None and abs(a[0] - b[0]) <= 1 and abs(a[1] - b[1]) <= 1  # noqa: E731
-    check(ol[2].get('text') == '3 C2 1' and ol[2].get('display') == 1 and near(ol[2].get('pos'), scr(vm.body[20].o, R.LABEL_Z / 100)),
-          f'이름표: 대형 2 "번호 이름 인원" 평균 위치 위 ({ol[2].get("text")}, {ol[2].get("pos")})')
+    check(ol[2].get('text') == '3 C2 (1)' and ol[2].get('display') == 1 and near(ol[2].get('pos'), scr(vm.body[20].o, R.LABEL_Z / 100)),
+          f'이름표: 대형 2 "번호 이름 (인원)" 평균 위치 위 ({ol[2].get("text")}, {ol[2].get("pos")})')
     check(ol[2].get('overlay_set_color') == R.SEL_INK and ol[4].get('overlay_set_color') == R.SEL_INK and ol[5].get('overlay_set_color') == R.HINT_INK,
           '고른 대형 이름표는 초록, 나머지는 흰색')
     check(ol[0].get('display') == 0 and ol[7].get('display') == 0, '숨긴 몸·대역·적·말은 세지 않는다(대형 0·7 이름표 없음)')
-    check(ol[5].get('text') == '6 C5 1' and ol[5].get('display') == 0, '카메라 뒤 대형 5: 세지만 숨긴다')
+    check(ol[5].get('text') == '6 C5 (1)' and ol[5].get('display') == 0, '카메라 뒤 대형 5: 세지만 숨긴다')
     check(ol[6].get('display') == 0, '엔진 알림 구역(왼쪽 아래)에 오는 이름표는 숨긴다')
     gz = vm.ground(2.0, 20.0) + R.ORDER_Z / 100
     check(om[2].get('text') == '[3]' and om[2].get('display') == 1 and near(om[2].get('pos'), scr((2.0, 20.0, gz))) and om[4].get('display') == 0,
@@ -795,9 +831,9 @@ def new_tests(mod, out, cam, run, trig):
     frames(vm, run, R.MK_EVERY)
     check(near(ol[2].get('pos'), scr((-1.0, 15.0, 0.0), R.LABEL_Z / 100)), f'{R.MK_EVERY} 프레임 안에 새 평균 위치')
     put(26, (-2.0, 17.0, 0.0), div=2); frames(vm, run, R.MK_EVERY)
-    check(ol[2].get('text') == '3 C2 2' and near(ol[2].get('pos'), scr((-1.5, 16.0, 0.0), R.LABEL_Z / 100)), f'둘이면 인원 2, 평균 위치 ({ol[2].get("text")})')
+    check(ol[2].get('text') == '3 C2 (2)' and near(ol[2].get('pos'), scr((-1.5, 16.0, 0.0), R.LABEL_Z / 100)), f'둘이면 인원 2, 평균 위치 ({ol[2].get("text")})')
     vm.g['rtc_vm2'] = 1; vm.g['rtc_vm4'] = 2; frames(vm, run, R.MK_EVERY)
-    check(ol[2].get('text') == '3 C2 2 (수동 사격)' and ol[4].get('text') == '5 C4 1 (자동 사격)', '이름표에 일제 사격 방식')
+    check(ol[2].get('text') == '3 C2 (2) (수동 사격)' and ol[4].get('text') == '5 C4 (1) (자동 사격)', '이름표에 일제 사격 방식')
     vm.g['rtc_vm2'] = vm.g['rtc_vm4'] = 0
     vm.files = {Q['cfg']: {Q['k_nomark']: 1}}; vm.exec(trig[0][1]); vm.g['rtc_cam'] = 0; vm.exec(cam[-60.0]); frames(vm, run, R.MK_EVERY + 1)
     check(vm.g['rtc_mark'] == 0 and all(vm.ovl[vm.g[f'rtc_{p}{k}']].get('display') == 0 for k in range(9) for p in ('ol', 'om')), '표식을 끄면 아무것도 보이지 않는다')
@@ -865,6 +901,28 @@ def new_tests(mod, out, cam, run, trig):
     v.g['rtc_cam'] = 1; lclick(v, run)
     check(len(v.orders) >= 3 and v.loud == [], f'일제 사격 키·자동 일제 사격·클릭 이동은 엔진 알림 없이 명령한다 (명령 {len(v.orders)}, 알림이 켜진 채 {len(v.loud)})')
     check(v.show == 1, f'알림 끄기는 스크립트가 끝나면 풀려 있다 ({v.show})')
+    # 2026-12-12: 이름표끼리 겹치면 위로 비키고, [번호]가 제 이름표와 겹치면 숨긴다
+    v = fresh(mod, trig, cam); c = v.cam; f = c.axis(1); t = -c.o[2] / f[2]; p = [c.o[k] + f[k] * t for k in range(3)]      # 화면 가운데에 비치는 지면 점
+    ol, om = (lambda k, pre=pre: v.ovl[v.g[f'rtc_{pre}{k}']] for pre in ('ol', 'om'))
+    def soldier(i, xy, div):
+        q = Pos(); q.o = [xy[0], xy[1], 0.0]; v.body[i] = q; v.teams[i] = 1; v.div[i] = div
+    def draw():
+        v.g['rtc_mkf'] = R.MK_EVERY; v.run_script('rtc_marks', 1)
+    for i, k in ((30, 5), (31, 6), (32, 7)):
+        soldier(i, p, k)
+    draw(); up = [ol(k)['pos'][1] - ol(5)['pos'][1] for k in (5, 6, 7)]
+    check(all(ol(k)['display'] == 1 for k in (5, 6, 7)) and len({ol(k)['pos'][0] for k in (5, 6, 7)}) == 1 and up == [0, 22, 44], f'이름표끼리 겹치면 위로 비킨다 {up}')
+    soldier(31, (p[0] + 10.0, p[1]), 6); draw(); up = [ol(k)['pos'][1] - ol(5)['pos'][1] for k in (6, 7)]
+    check(up == [0, 22], f'떨어진 이름표는 그대로 {up}')
+    v.morder[(1, 5)] = R.ORD_HOLD; v.opos[(1, 5)] = tuple(p); v.ground = lambda x, y: (R.LABEL_Z - R.ORDER_Z) / 100; draw(); hid = om(5)['display']
+    v.ground = lambda x, y: 0.0; v.opos[(1, 5)] = (p[0] + 10.0, p[1], 0.0); draw()
+    check((hid, om(5)['display']) == (0, 1), f'제 이름표와 겹치는 명령 표식은 숨기고 떨어지면 보인다 ({hid}, {om(5)["display"]})')
+    v.morder.clear(); v.body.pop(32); got = {}
+    for k in range(3000):
+        d = 50.0 + 0.05 * k; y = round(screen(v.cam, [0.0, d, R.LABEL_Z / 100])[1] * 1000)
+        if y in (R.MK_Y1 - 23, R.MK_Y1 - 22) and y not in got:
+            soldier(30, (0.0, d), 5); soldier(31, (0.0, d), 6); draw(); got[y] = (ol(6)['display'], ol(6)['pos'][1])
+    check(got.get(R.MK_Y1 - 23) == (1, R.MK_Y1 - 1) and got.get(R.MK_Y1 - 22, (1,))[0] == 0, f'올린 자리가 표식 구역 위 끝이면 숨긴다 {got}')
 
 
 
@@ -1081,12 +1139,33 @@ def dec07_tests(mod, out, cam, run, trig, st):
     h3 = [o for o in vm2.ovl.values() if o['kind'] == 'create_text_overlay' and o.get('pos', (0, 0))[1] == R.H3_Y]
     check(len(h3) == 1 and h3[0]['pos'][0] == R.H_MINI_X and h3[0]['overlay_set_size'] == (R.H_MINI_SZ, R.H_MINI_SZ) and vm2.ovl[vm2.g['rtc_dtx']]['pos'] == (R.H_MINI_X, R.DEP_TXT_Y),
           f'작은 지도가 있으면 위 두 줄 가운데 x {R.H_MINI_X}, 넷째 힌트 글자 {R.H_MINI_SZ}')
+    pl = lambda m: [o for o in m.ovl.values() if o['kind'] == 'create_mesh_overlay' and o.get('overlay_set_alpha') == 0x80 and o.get('overlay_set_color') == 0]  # noqa: E731
+    got = sorted((o['pos'], o['overlay_set_size']) for o in pl(vm2))
+    check(got == [((65, 683), (690 * 50, 27 * 50)), ((65, 710), (690 * 50, 28 * 50))] and 65 + 690 <= 770, f'작은 지도가 있으면 위 바탕판 둘이 지도 왼쪽 {got}')
     # 2026-12-07 게임 확인: 글자 800에서 줄 너비가 약 760(1000 기준)이었다. 크기에 비례한다고 보고 왼쪽 끝이 화면 안, 오른쪽 끝이 작은 지도(약 770) 앞인지 본다
     half = 760 * R.H_MINI_SZ / 800 / 2
     check(R.H_MINI_X - half > 20 and R.H_MINI_X + half < 760, f'작은 지도가 있을 때 넷째 힌트 줄 x {R.H_MINI_X - half:.0f}~{R.H_MINI_X + half:.0f}')
     vm4 = VM(mod); vm4.files = {}; vm4.g.update(rtc_cam=1, rtc_dep=2, rtc_mini=0, rtc_dr=5000); vm4.exec(cam[-60.0])
     h3 = [o for o in vm4.ovl.values() if o['kind'] == 'create_text_overlay' and o.get('pos', (0, 0))[1] == R.H3_Y]
     check(len(h3) == 1 and h3[0]['pos'][0] == 500 and h3[0]['overlay_set_size'] == (800, 800), '작은 지도가 없으면 넷째 힌트 줄은 가운데 500, 글자 800')
+    # 힌트 줄과 설정 글이 화면·카드 밖으로 나가지 않는다(어림 폭 x 화면별 비, 기본 키와 긴 이름의 키 하나)
+    T = dict(R.TEXTS)
+    out_ = []
+
+    def fits(name, w, lo, hi, left=None, mid=None):
+        a, b = (left, left + w) if left is not None else (mid - w / 2, mid + w / 2)
+        if not (a >= lo and b <= hi):
+            out_.append(f'{name} {a:.0f}~{b:.0f}')
+    for q in ('h1', 'h2', 'h2d', 'h3'):
+        for w in spans(T[q], 800, HINT_K):
+            fits(q, w, 20, 980, mid=500)
+    fits('h3(작은 지도)', spans(T['h3'], R.H_MINI_SZ, HINT_K)[0], 77, 743, mid=R.H_MINI_X)      # 긴 키 이름이면 지도에 닿는다(게임 확인 RTC-G34)
+    w = spans(T['dep_txt'], 850, HINT_K)[0]; fits('dep_txt', w, 20, 980, mid=500); fits('dep_txt(작은 지도)', w, 77, 743, mid=R.H_MINI_X)
+    for q, sz, hi in [(f'k{i}', 900, 950) for i in range(1, 11)] + [('warn', 900, 950), ('on_note', 850, 950), ('on3', 1000, R.CB2_X - 1)]:
+        for w in spans(T[q], sz, SET_K):
+            fits(q, w, 90, hi, left=90)
+    ask = max(round(width(x, 900) * SET_K) for x in T['ask'].split('^'))
+    check(out_ == [] and ask <= 640, f'힌트 줄과 설정 글의 폭: 벗어난 줄 {out_}, 확인 창 물음 {ask}')
     # 작은 지도 스크립트: PoP 작은 지도 불러오기의 지도 부분(시험 쪽 독립 추출) + 매 프레임 두 스크립트
     L = pf.raw_lines(os.path.join(SRC, 'presentations.txt')); i = next(k for k, x in enumerate(L) if x.split()[:1] == [R.MINI])
     ld = next(ln.split() for ln in L[i + 1:i + 1 + int(L[i].split()[3])] if ln.startswith('-60.'))
@@ -1103,6 +1182,9 @@ def dec07_tests(mod, out, cam, run, trig, st):
     k10 = [o for o in vm3.ovl.values() if o.get('text') == dict(R.TEXTS)['k10']]
     warn = [o for o in vm3.ovl.values() if o.get('text') == dict(R.TEXTS)['warn']]
     check(len(k10) == 1 and len(warn) == 1 and warn[0]['pos'][1] >= 190 and warn[0]['pos'][1] > 180, f'설정 화면: 대형 명령 안내 줄, 경고는 y {warn[0]["pos"][1] if warn else None}(엔진 알림 구역 위)')
+    got = sorted((o['pos'], o['overlay_set_size'][0]) for o in pl(vm4))
+    check(got == [((60, 683), 880 * 50), ((60, 710), 880 * 50)], f'작은 지도가 없으면 위 바탕판 둘이 가운데 {got}')
+    got = len(pl(fresh(mod, trig, cam))); check(got == 1, f'배치가 아니면 위 바탕판은 하나 ({got})')
     # 2026-12-12: 자유 카메라 밖의 원본 '제자리 정지'도 고른 붙잡은 줄을 푼다(스스로 낸 정지는 rtc_ofrm으로 가린다)
     def stand(ofrm):
         v = fresh(mod, trig); v.g.update(rtc_on=1, rtc_cam=0, rtc_dep=0, rtc_ofrm=ofrm, rtc_bh=0b10, rtc_cx1=1000, rtc_cy1=2000); v.listen = {1}
@@ -1234,8 +1316,8 @@ def dep_tests(mod, out, cam, run, trig):
           '배치한 대형마다 그 줄 가운데에 고수 명령(전투 시작 뒤 그대로 선다), 알림')
     check(vm.g.get('rtc_bh', 0) == 0, '배치 중에는 붙잡음 표시(rtc_bh)를 두지 않는다(전투 시작 때 둔다)')
     vm.orders = []; vm.msgs = []; vm.ray = ((50.6, 0.25, 30.0), (0.0, 0.0, -1.0)); lclick(vm, run)
-    check(vm.orders == [] and vm.msgs == [Q['dep_far']] and vm.regs.get(1) == 50 and got == [[round(c, 2) for c in vm.body[i].o[:2]] for i in order],
-          f'배치 기준에서 {R.DEP_R // 100} m 밖은 옮기지 않고 알림(클릭한 곳 거리 {vm.regs.get(1)} m)')
+    check(vm.orders == [] and vm.msgs == [Q['dep_far']] and vm.mregs.get(1) == 50 and got == [[round(c, 2) for c in vm.body[i].o[:2]] for i in order],
+          f'배치 기준에서 {R.DEP_R // 100} m 밖은 옮기지 않고 알림(클릭한 곳 거리 {vm.mregs.get(1)} m)')
     vm.ray = ((50.4, 0.25, 30.0), (0.0, 0.0, -1.0)); vm.listen = {0}; vm.msgs = []; lclick(vm, run)
     g0 = [30, 31, 32] + ([vm.g['rtc_dec']] if R.DECOY else [])          # 대역은 보병(장비 없음·걸어서)으로 대형 0의 한 명
     lay0 = layout([g0], 50.4, 0.25, 30.0)
@@ -1246,13 +1328,14 @@ def dep_tests(mod, out, cam, run, trig):
         for i in vm.body:
             if i != 51:          # 말은 붙잡지 않는다
                 vm.scripted[i] = ((0, 0, 0), 'no_attack', 1)
-        vm.ovl[vm.g['rtc_ui_go']]['display'] = 1; vm.ovl[vm.g['rtc_dtx']]['display'] = 1
+        vm.ovl[vm.g['rtc_ui_go']]['display'] = 1; vm.ovl[vm.g['rtc_dtx']]['display'] = 1; vm.ovl[vm.g['rtc_dtx'] - 1]['display'] = 1
         vm.orders = []; vm.g.update({f'rtc_vm{k}': 0 for k in range(9)}); vm.g['rtc_vm2'] = 1
         how()
         fire_ok = all(('order', t, R.GRC_ALL, R.ORD_FIRE) in vm.orders for t in range(4)) and vm.orders[-1] == ('order', 1, 2, R.ORD_HOLD_FIRE) \
             and sum(o[2] != R.GRC_ALL for o in vm.orders) == 1
         return vm.g['rtc_dep'] == 3 and vm.scripted == {} and {30, 33, 40, 41, 60} <= set(vm.rethink) and vm.msgs[-1:] == [Q['dep_go']] \
-            and vm.ovl[vm.g['rtc_ui_go']]['display'] == 0 and vm.ovl[vm.g['rtc_dtx']]['display'] == 0 and fire_ok
+            and vm.ovl[vm.g['rtc_ui_go']]['display'] == 0 and vm.ovl[vm.g['rtc_dtx']]['display'] == 0 and fire_ok \
+            and vm.ovl[vm.g['rtc_dtx'] - 1]['kind'] == 'create_mesh_overlay' and vm.ovl[vm.g['rtc_dtx'] - 1]['display'] == 0      # 배치 안내 줄 바탕판도 숨는다
     def key():
         vm.clicked = {R.K_ENTER}; frames(vm, run, 1)
     def click():
@@ -1262,7 +1345,7 @@ def dep_tests(mod, out, cam, run, trig):
     def outside():
         vm.g['rtc_cam'] = 0; vm.g['rtc_on'] = 1; vm.clicked = {R.K_ENTER}; fire(vm, dep); vm.clicked = set()
     for nm, how in (('Enter(전투 시작 키)', key), ('버튼 왼쪽 클릭', click), ('버튼 이벤트', ev), ('자유 카메라 밖에서 Enter', outside)):
-        check(begin(how), f'전투 시작({nm}): 양쪽 모두 풀고 다시 생각하게, 모든 팀 자유 사격(일제 사격 켠 대형 2는 다시 사격 중지), 알림, 안내·버튼 숨김')
+        check(begin(how), f'전투 시작({nm}): 양쪽 모두 풀고 다시 생각하게, 모든 팀 자유 사격(일제 사격 켠 대형 2는 다시 사격 중지), 알림, 안내·바탕판·버튼 숨김')
     # 2026-12-07: 배치 중 줄 세운 플레이어 팀 대형(3, 2)은 풀지 않고 줄 자리를 공격하는 지정 목적지로 바꿔 붙잡는다. 적·줄 세우지 않은 대형은 푼다
     scene(); vm.g.update(rtc_dep=2, rtc_cam=1, rtc_bh=0, infantry_formation_type=1, archer_formation_type=1, cavalry_formation_type=4)
     vm.g.update({f'rtc_pk{k}': 0 for k in range(9)}); vm.g.update(rtc_pk3=1, rtc_pk2=1); vm.prsnt = {R.CAM}
@@ -1503,13 +1586,16 @@ def scope(out):
     # 조작 설정의 전장 지휘 키: module_controls.ini(기본 키)와 ui.csv 이름표(1부터, ui_custom_key_N = gk_custom_N)
     raw = open(os.path.join(out, 'module_controls_template.ini'), 'rb').read()
     want = []
-    for i in range(20):      # WSE2 SDK 틀처럼 Custom1~20 모두, 쓰지 않는 칸과 보조 키는 -1
+    for i in range(len(R.CUSTOM)):      # 쓰는 칸만(이름 없는 줄이 조작 설정에 나오지 않게). 보조 키는 -1
         n = f'Custom{i + 1}'; c = R.CUSTOM[i] if i < len(R.CUSTOM) else (0, 0, -1, -1)
         want.append((n, [f'{n}[0]={c[2]}', f'{n}[0][0]=-1', f'{n}[0][1]=-1', f'{n}[1]={c[3]}', f'{n}[1][0]=-1', f'{n}[1][1]=-1']))
     exp = CRLF.join(x for _, L in sorted(want) for x in L) + CRLF
     check(raw == exp.encode('ascii') and b'Custom1[0]=68' + CRLF.encode() in raw and b'Custom10[1]=54' + CRLF.encode() in raw,
           f'module_controls_template.ini: 전장 지휘 키 {len(R.CUSTOM)}개 기본값(F10, W S A D, 화살표, PgUp/PgDn, Shift, V, B), CRLF')
-    check(len(R.CUSTOM) <= R.CUSTOM_MAX and all(R.GK[c[0]] == R.GK_BASE + i for i, c in enumerate(R.CUSTOM)) and R.GK_BASE == 75, f'게임 키 gk_custom_1~{len(R.CUSTOM)} = 75~{74 + len(R.CUSTOM)}')
+    check(len(R.CUSTOM) == R.CUSTOM_MAX and all(R.GK[c[0]] == R.GK_BASE + i for i, c in enumerate(R.CUSTOM)) and R.GK_BASE == 75, f'게임 키 gk_custom_1~{len(R.CUSTOM)} = 75~{74 + len(R.CUSTOM)}')
+    check(b'Custom20' not in raw and R.CUSTOM_MAX == len(R.CUSTOM) == 19, f'조작 설정 칸은 쓰는 만큼만 ({R.CUSTOM_MAX}칸)')
+    wide = max(width(c[1]) for c in R.CUSTOM)
+    check(wide <= width('전장 지휘: 이동 속도 올리기') and not any('켜고 끄기' in c[1] for c in R.CUSTOM), f'조작 설정 이름은 줄어들지 않던 가장 긴 이름보다 넓지 않다 ({wide})')
     for lang in ('en', 'ko'):
         a = open(os.path.join(SRC, 'languages', lang, 'ui.csv'), 'rb').read(); b = open(os.path.join(out, 'languages', lang, 'ui.csv'), 'rb').read()
         nl = CRLF.encode() if CRLF.encode() in a else LF.encode()
@@ -1532,7 +1618,7 @@ def scope(out):
     _, ev1 = prsnt_ops(mod1, out, R.MODOPT)
     add_ld = ev1[-60.0][len(ev0[-60.0]):]
     check(ev1[-60.0][:len(ev0[-60.0])] == ev0[-60.0] and add_ld[0].startswith('create_game_button_overlay rtc_ui_open'), '모드 옵션 불러오기: 끝에 버튼만')
-    check(ev1[-62.0][:2] + ev1[-62.0][6:] == ev0[-62.0] and ev1[-62.0][2:6] == ['try_begin', 'eq :l0 rtc_ui_open', f'start_presentation {R.SET}', 'end_try'],
+    check(ev1[-62.0][:2] + ev1[-62.0][8:] == ev0[-62.0] and ev1[-62.0][2:8] == ['try_begin', 'eq :l0 rtc_ui_open', 'val_or rtc_fl 8', 'val_sub rtc_fl 8', f'start_presentation {R.SET}', 'end_try'],
           '모드 옵션 이벤트: 앞에 분기만')
     check(ev1[-61.0] == ev0[-61.0], '모드 옵션 매 프레임 그대로')
     menu_tests(mod0, mod1, out)
@@ -1605,6 +1691,7 @@ def run_vm(mod, out):
     h1, h2 = keyed(dict(R.TEXTS)['h1']), keyed(dict(R.TEXTS)['h2'])
     check(h1 in texts and h2 in texts and '<toggle>' in h2 and '<rotl>' in h1 and all('{' not in (x or '') for x in texts),
           f'힌트 두 줄: 조작 설정에 배정된 키 이름으로 ({h2[:40]}…)')
+    check('돌기' in dict(R.TEXTS)['h1'] and '회전' not in dict(R.TEXTS)['h1'], '첫 힌트 줄은 돌기라 쓴다')
     marks = {vm.g[f'rtc_{p}{k}'] for k in range(9) for p in ('ol', 'om')}
     hints = [o for i, o in vm.ovl.items() if o['kind'] == 'create_text_overlay' and i not in marks]
     inks = [o.get('overlay_set_color') for o in hints]
@@ -1809,10 +1896,40 @@ def run_vm(mod, out):
     vm.tp = (vm.g['rtc_ui_cb'], 0); vm.exec(st[-62.0]); check(vm.files[Q['cfg']] == dict(zip(K, (1, 1, 150))), '전장 지휘를 끄면 off 1(표식·배치 거리는 그대로)')
     vm.tp = (vm.g['rtc_ui_done'], 0); vm.exec(st[-62.0]); check(vm.started == [R.MODOPT], '완료: 모드 옵션으로')
     vm.started = []; vm.clicked = {1}; vm.exec(st[-61.0]); check(vm.started == [R.MODOPT], 'Esc: 모드 옵션으로')
+    # 2026-12-12 하단 바: 기본값(붉은 글자)과 확인 창(rtc_fl 비트 8). 해석기는 화면을 다시 열어도 지난 오버레이를 지우지 않으므로 비우고 연다
+    def reload():
+        vm.ovl = {}; vm.nov = 0; vm.started = []; vm.exec(st[-60.0])
+
+    def press(v_):
+        vm.started = []; vm.tp = (vm.g[v_], 0); vm.exec(st[-62.0])
+    was = dict(zip(K, (1, 1, 300))); cfg = lambda: vm.files[Q['cfg']]  # noqa: E731
+    said = lambda s, pos: any(o['kind'] == 'create_text_overlay' and o.get('text') == s and o.get('pos') == pos for o in vm.ovl.values())  # noqa: E731
+    vm.reset(); vm.files = {Q['cfg']: dict(was)}; vm.exec(st[-60.0]); r = vm.ovl[vm.g['rtc_ui_reset']]
+    check(r['kind'] == 'create_game_button_overlay' and r['pos'] == (160, 24) and r.get('overlay_set_color') == 0xAA2200 and vm.ovl[vm.g['rtc_ui_done']]['pos'] == (840, 24)
+          and said('Esc: 닫기', (500, 34)), '하단 바: 붉은 기본값 왼쪽, Esc 안내, 완료 오른쪽')
+    press('rtc_ui_reset')
+    check(cfg() == was and vm.g['rtc_fl'] & 8 and vm.started == [R.SET], '기본값을 누르면 값은 그대로이고 확인 상태')
+    reload()
+    by = lambda *kinds: [o for o in vm.ovl.values() if o['kind'] in kinds]  # noqa: E731
+    foot = [o for o in by('create_mesh_overlay') if o.get('pos') == R.U.FOOT[:2]]
+    check(by('create_check_box_overlay', 'create_number_box_overlay', 'create_game_button_overlay') == []
+          and [o['pos'] for o in by('create_image_button_overlay')] == [(270, 264), (270, 204)] and len(foot) == 1 and foot[0].get('overlay_set_alpha') == 0
+          and said('확인', (500, 272)) and said('취소', (500, 212)) and said(dict(R.TEXTS)['ask'], (500, 430)),
+          '확인 상태: 체크 상자·숫자 칸·게임 버튼을 만들지 않고 하단 띠를 숨긴다')
+    press('rtc_ui_done')
+    check(cfg() == was and vm.g['rtc_fl'] & 8 == 0 and vm.started == [R.SET], '취소 → 값 그대로, 평소 상태')
+    reload(); press('rtc_ui_reset'); reload(); press('rtc_ui_reset')
+    check(cfg() == dict(zip(K, (0, 0, D))) and vm.g['rtc_fl'] & 8 == 0 and vm.started[-1:] == [R.SET], '확인 → 세 설정이 기본값, 평소 상태')
+    vm.g['rtc_fl'] = 9; vm.started = []; vm.clicked = {1}; vm.exec(st[-61.0])
+    check(vm.g['rtc_fl'] == 1 and vm.started == [R.SET], '확인 상태의 Esc → 평소 상태')
+    TX = dict(R.TEXTS)
+    check(TX['on3'].endswith(f'기본 {R.DEP_R // 100}, {R.DEP_M_LO}~{R.DEP_M_HI})') and TX['on_note'].startswith('전장 지휘 사용을 끄면') and '{s%d}' % R.KREG['go'] in TX['k7'],
+          '설정 화면 글: 배치 거리 범위, 끄기의 주어, 전투 시작 키')
     # 모드 옵션 버튼
     _, mo = prsnt_ops(mod, out, R.MODOPT)
-    vm.reset(); vm.g['rtc_ui_open'] = 55; vm.tp = (55, 0)
-    loc = {0: 55}; vm.block(mo[-62.0][2:6], 0, 4, loc, []); check(vm.started == [R.SET], '모드 옵션의 전장 지휘 버튼: 설정 화면')
+    vm.reset(); vm.g['rtc_ui_open'] = 55; vm.tp = (55, 0); vm.g['rtc_fl'] = 9
+    loc = {0: 55}; vm.block(mo[-62.0][2:8], 0, 6, loc, []); check(vm.started == [R.SET], '모드 옵션의 전장 지휘 버튼: 설정 화면')
+    check(vm.started == [R.SET] and vm.g['rtc_fl'] == 1, '모드 옵션에서 열면 평소 상태(확인 창 깃발만 지운다)')
     hit = [s for s in mo[-60.0] if s.startswith('position_set_')][-2:]
     check(hit == [f'position_set_x 1 {R.OPEN_BUTTON[0]}', f'position_set_y 1 {R.OPEN_BUTTON[1]}'], f'버튼 위치 {R.OPEN_BUTTON}')
     per_template(mod, cam)
@@ -1820,6 +1937,11 @@ def run_vm(mod, out):
     v2 = VM(mod); v2.scripts.update(x_fail=['eq 1 0'], x_call=['assign reg5 1', 'call_script x_fail', 'assign reg5 2'])
     v2.exec(v2.scripts['x_call']); check(v2.regs.get(5) == 1, f'call_script 실패 전파 ({v2.regs.get(5)})')
     v2.g['rtc_bh'] = 5; v2.exec(['val_or rtc_bh 2']); check(v2.g['rtc_bh'] == 7, f'val_or ({v2.g["rtc_bh"]})')
+    # 2026-12-12: 자유 카메라 동안 엔진의 대상 이름 상자를 끈다
+    v = fresh(mod, trig); v.details = 0; v.exec(trig[0][1]); got = [v.details]
+    v.exec(cam[-60.0]); got.append(v.details); v.exec(v.scripts['rtc_cam_off']); got.append(v.details)
+    v.g['rtc_cam'] = 0; v.exec(cam[-60.0]); got.append(v.details); v.alive = False; v.fallen = True; v.exec(v.scripts['rtc_cam_off']); got.append(v.details)
+    check(got == [1, 0, 1, 0, 1], f'켜면 대상 이름 상자를 끄고 끄면 되돌린다 {got}')
 
 
 def hud_vm(mod):
@@ -1859,18 +1981,21 @@ def refusals(out):
         same = all(open(os.path.join(out, f), 'rb').read() == open(os.path.join(tmp, 'o_inst', f), 'rb').read()
                    for f in ('module_controls_template.ini', 'languages/en/ui.csv', 'languages/ko/ui.csv', 'presentations.txt', 'mission_templates.txt'))
         check(same, '설치본의 이름표 줄·template 파일이 입력에 있어도 똑같이 다시 만든다(빌드 체인은 설치본 languages·ini를 읽음)')
-        # 이전 판(2026-12-05 키 12개, 2026-12-06 fin27 키 18개)이 설치한 template 파일·이름표 줄이 입력에 있어도 같은 결과(키는 끝에만 더함)
-        for nk in (12, 18):
+        # 이전 판(2026-12-05 키 12개, 2026-12-06 fin27 키 18개, 2026-12-12까지 키 19개. 모두 20칸·옛 이름)이 설치한 template 파일·이름표 줄이 입력에 있어도 같은 결과(키는 끝에만 더함)
+        for nk in (12, 18, 19):
             old = R.CUSTOM[:nk]
-            open(os.path.join(inst, 'module_controls_template.ini'), 'wb').write(R.controls_ini(old).replace(LF, CRLF).encode('ascii'))
+            open(os.path.join(inst, 'module_controls_template.ini'), 'wb').write(R.controls_ini(old, R.OLD_SLOTS).replace(LF, CRLF).encode('ascii'))
             for lang in ('en', 'ko'):
                 a = open(os.path.join(SRC, 'languages', lang, 'ui.csv'), 'rb').read(); nl = CRLF.encode() if CRLF.encode() in a else LF.encode()
                 a = a if a.endswith(nl) else a + nl
-                open(os.path.join(inst, 'languages', lang, 'ui.csv'), 'wb').write(a + b''.join(x.encode('utf-8') + nl for x in R.ui_lines(old)))
-            R.build(inst, os.path.join(tmp, f'o_old{nk}'))
-            same = all(open(os.path.join(out, f), 'rb').read() == open(os.path.join(tmp, f'o_old{nk}', f), 'rb').read()
-                       for f in ('module_controls_template.ini', 'languages/en/ui.csv', 'languages/ko/ui.csv'))
-            check(same and R.OLD_KEYS == (12, 18), f'이전 판(키 {nk}개)의 설치 파일이 입력에 있어도 키 {len(R.CUSTOM)}개로 똑같이 다시 만든다')
+                open(os.path.join(inst, 'languages', lang, 'ui.csv'), 'wb').write(a + b''.join(f'ui_custom_key_{i + 1}|{x}'.encode('utf-8') + nl for i, x in enumerate(OLD19[:nk])))
+            try:
+                R.build(inst, os.path.join(tmp, f'o_old{nk}'))
+                same = all(open(os.path.join(out, f), 'rb').read() == open(os.path.join(tmp, f'o_old{nk}', f), 'rb').read()
+                           for f in ('module_controls_template.ini', 'languages/en/ui.csv', 'languages/ko/ui.csv'))
+            except PortError as e:
+                same = False; print(f'       {e}')
+            check(same and R.OLD_KEYS == (12, 18) and R.OLD_NAMES == OLD19, f'이전 판(키 {nk}개)의 설치 파일이 입력에 있어도 키 {len(R.CUSTOM)}개로 똑같이 다시 만든다')
         q = os.path.join(inst, 'module_controls_template.ini'); open(q, 'ab').write(b'x')
         try:
             R.build(inst, os.path.join(tmp, 'o_inst2')); check(False, '내용이 다른 template 파일이면 멈춤')
