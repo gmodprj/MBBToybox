@@ -76,3 +76,56 @@ Dec 12, 2026 · @claude
 - 지시서: `docs/final2/fix/FIX_ORDER_5.md` 3절, 공통 규칙 `docs/final2/fix/FIX_COMMON.md`
 - 관찰: `docs/final2/work/G6_OBS.md`(16:41 줄, `W4`)
 - 조립·견줌 도구와 기록(git 제외): `build\final2\fix5\oso\`
+
+## 7. 이어진 항목: W7·W8(OSO 묶음)
+
+`FIX_ORDER_5.md` 5절(커밋 `0281e79`). 4절과 5절에 적은 보고서 화면의 이름이 `W7`로 고쳐졌다. `NEEDS_CONTEXT`는 없다.
+
+| ID | 상태 | 고친 파일 | 내용 |
+| --- | --- | --- | --- |
+| `W7` | 고침 | `tools/wbmerge/oso_screens.py`(`p9_presentation`) | 이름을 넣는 갈래에 `improve`(48)를 따로 두어 병종의 세력 이름을 넣음. 병종이 0 이하면 빈 이름. 기록에 남는 값은 그대로라 옛 기록도 새 이름으로 보임 |
+| `W8` | 고침 | `tools/wbmerge/oso_const.py` | `tr_npc`의 `훈련 스킬` → `훈련 기술`, `npc_pct` 이름표의 `담당자 훈련 스킬 1당` → `담당자 훈련 기술 1당` |
+| `W7`·`W8` | 시험 더함 | `tools/wbmerge/test_oso.py`(3-P9, 3-P16) | 아래 |
+
+지역 변수는 `:l13`을 썼다. 고치기 전 보고서 화면이 쓰는 번호는 0~12, 20~23, 89다.
+
+### 7-1. 생성 결과의 차이
+
+`W4`까지 고친 조립(`post`)과 견주었다(`build\final2\fix5\oso\post2`). 다른 파일은 둘이다.
+
+- `presentations.txt`: `prsnt_oso_report` 한 줄. 14줄마다 연산 다섯이 늘어 6,454개 → 6,524개.
+- `quick_strings.txt`: 위 두 문구. 문자열의 수·순서·글자 수는 같다.
+
+### 7-2. 시험(입력 `fx2\base15`)
+
+- 고치기 전 생성기 + 새 단정: `test_oso.py` 실패 5(`W7` 2, `W8` 3).
+- 고친 뒤: `test_oso.py`와 `test_oso_sets`·`cheat`·`gmq`·`pick`·`orders`·`eximp`·`preset`·`ckstat` 아홉 모두 통과(실패 0).
+- `test_oso_late.py`(입력 `fx2\module`)도 통과한다. 이 시험은 이미 만든 모듈을 읽으므로 이번 고침을 보지는 않는다.
+
+단정:
+
+- `W7`: 소속 기사단과 개인 기사단의 강화 줄이 세력 이름. 병종이 0과 −1인 강화 줄은 빈 이름. 장비 주문, 능력치 수정, 모집 줄은 병종 이름 그대로.
+- `W8`: 훈련 화면의 담당자 줄, 수치 설정 이름표, `qstr_oso_` 문구 전체에 `스킬`이 없음.
+
+### 7-3. 기록 종류가 보이는 이름(`LOG_KINDS` 52종)
+
+`improve` 말고 기사단 전체의 일인데 병종 이름으로 보이는 종류는 **없다**. 기록하는 자리와 문구 `rp_<번호>`를 모두 읽었다.
+
+| 종류 | 줄의 이름 | 판정 |
+| --- | --- | --- |
+| `improve` 48 | 기사단(세력) 이름 | `W7`로 고침 |
+| `recruit` 1, `convert` 4, `convert_gem` 5, `line` 6, `garrison_return` 7, `auto_promote` 13, `dismiss` 24, `auto_recruit` 27 | 병종 이름 | 그 병종 몇 명의 일. 맞음 |
+| `ck_order` 49, `ck_stat` 52 | 병종 이름 | 개인 기사단의 기사나 하사관 하나의 장비·능력치. 맞음 |
+| `build_start` 8, `build_done` 9, `build_cancel` 10 | 시설 이름 | 맞음 |
+| `cmd_recruit` 31, `cmd_disband` 32, `cmd_order` 33, `cmd_rank` 35, `cmd_lord` 36, `cmd_loyal` 37, `cmd_retire` 38, `army_new` 41, `army_fill` 42, `army_unpaid` 43, `cmd_escape` 44 | 지휘관(병종) 이름 | 지휘관 한 사람의 일. 맞음 |
+| `deposit` 2, `withdraw` 3, `settle` 11, `suspend` 12, `patrol_return` 14, `patrol_disband` 15, `op_form` 16, `op_return` 17, `op_disband` 18, `op_lost` 19, `op_upkeep` 20, `op_unpaid` 21, `op_roster` 22, `op_wait` 23, `op_shelter` 25, `op_refuge` 26, `shop` 28, `sell` 29, `op_xend` 30, `cmd_settle` 34, `bg_in` 39, `bg_out` 40, `ei_out` 45, `ei_in` 46, `noble` 47, `op_preset` 50, `op_recruit` 51 | 이름 없음 | 해당 없음 |
+
+### 7-4. 하지 않은 것
+
+- `docs/oso/OSO_07_TRAINING.md`는 고치지 않았다. `스킬`이 있는 줄은 64행(`훈련 스킬 x 설정값`) 하나인데, 화면 문구를 옮긴 줄이 아니라 `oso_trainer`의 셈을 풀어 쓴 설명이다. 지시서는 화면 문구를 그대로 옮긴 줄만 맞추라고 했다.
+- `tools/wbmerge/`의 주석에 남은 `스킬`(`oso_patch.py`·`oso_scripts.py`·`oso_probe.py`)은 화면에 나오지 않아 그대로 두었다.
+
+### 7-5. 게임에서 볼 것
+
+- 본부 → 보고서: 전투력 강화 줄이 알림과 같은 기사단 이름인지(옛 기록 포함).
+- 훈련 화면의 담당자 줄과 수치 설정의 훈련장 쪽 이름표가 `훈련 기술`인지.

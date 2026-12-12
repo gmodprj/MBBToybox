@@ -514,6 +514,7 @@ def p9_presentation(cfg, mesh, text, place, keep):
                f'val_add :l6 {LOG_SLOT + 1}', f'troop_get_slot :l7 {STORE} :l6', *[x for d in (8, 9, 10, 11) for x in ('val_add :l6 1', f'troop_get_slot :l{d} {STORE} :l6')],
                'str_clear 1', 'try_begin', 'is_between :l8 8 11',
                *[x for i, f in enumerate(FACILITIES, 1) for x in ('try_begin', f'eq :l9 {i}', f'str_store_string 1 qstr_oso_fn_{f}', 'end_try')],
+               ELSE, f'eq :l8 {LOG_KINDS["improve"]}', 'gt :l9 0', 'store_faction_of_troop :l13 :l9', 'str_store_faction_name 1 :l13',      # W7: 강화는 기사단 이름(알림·확인 창과 같게)
                ELSE, 'gt :l9 0', 'str_store_troop_name 1 :l9', 'end_try',
                'assign reg1 :l7', 'assign reg2 :l10', 'assign reg3 :l11',
                *[x for k in LOG_KINDS.values() for x in ('try_begin', f'eq :l8 {k}', *text(f'rp_{k}', 72, 582 - 29 * r), 'end_try')], 'end_try']

@@ -2653,7 +2653,9 @@ def vm_p16_tests(out, cfg):
     for _ in range(4):
         load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 12)); seen.append(vm.g('oso_tr_npc')); check(vm.opened[-1:] == [O.TRAINING], '다시 그림')
     check(seen == [h1, h3, 0, h1], f'동료만 차례로, 끝은 없음 {seen}')
-    tx = load(O.TRAINING); check(f'훈련 담당자: {N["trp"][h1]} (훈련 스킬 6, 경험치 +30%)' in tx, f'화면 담당자 {tx}')
+    tx = load(O.TRAINING); check(f'훈련 담당자: {N["trp"][h1]} (훈련 기술 6, 경험치 +30%)' in tx, f'화면 담당자 {tx}')
+    qs = oso_strings(out); check(qs.get('cl_training_npc') == '담당자 훈련 기술 1당 경험치 +%', f'W8 수치 설정 이름 {qs.get("cl_training_npc")}')
+    check(not [k for k, t in qs.items() if '스킬' in t], f'W8 게임 이름은 기술: {[k for k, t in qs.items() if "스킬" in t]}')
     vm.members[mp] = {pl: 1, h3: 1}; tx = load(O.TRAINING); check(f'훈련 담당자: {N["trp"][h1]} (부대에 없어 효과 없음)' in tx, '화면: 부대에 없음')
     vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 12)); check(vm.g('oso_tr_npc') == h3, '떠난 담당자 다음은 처음부터')
 
@@ -3813,6 +3815,14 @@ def vm_p9_tests(out, cfg):
         check(w in tx, f'OMCS 기록 {w}')
     vm.day = 52; vm.run('oso_log', O.LOG_KINDS['ck_stat'], pk, 3, 400); vm.tslots[(T[O.STORE], O.REP_PAGE)] = 0; tx = load()      # OSO2-T07
     check('52일: trp_phoenix_knight 능력치 수정 3곳, 400 디나르' in tx, f'능력치 수정 기록 {tx[:6]}')
+    # W7(2026-12-12 게임 확인): 강화는 기사단의 일이라 알림·확인 창처럼 세력 이름. 병종이 없으면(0 이하) 빈 이름이고 앞 줄의 이름이 남지 않는다. 기사·하사관 하나의 일(장비 주문, 능력치 수정)은 병종 이름 그대로
+    ck = T['trp_player_knight']
+    for d, kind, a in ((53, 'improve', pk), (54, 'improve', ck), (55, 'ck_order', ck), (56, 'improve', 0), (57, 'improve', -1), (58, 'recruit', pk)):
+        vm.day = d; vm.run('oso_log', O.LOG_KINDS[kind], a, 2, 400)
+    tx = load()
+    for w in ('53일: fac_phoenix_knights 전투력 강화 2단계, 400 디나르', '54일: fac_player_knights 전투력 강화 2단계, 400 디나르', '55일: trp_player_knight 장비 주문 (2일 뒤 교체), 400 디나르',
+              '56일:  전투력 강화 2단계, 400 디나르', '57일:  전투력 강화 2단계, 400 디나르', '58일: trp_phoenix_knight 2명 모집, 400 디나르', '52일: trp_phoenix_knight 능력치 수정 3곳, 400 디나르'):
+        check(w in tx, f'W7 보고서 줄 {w}: {tx[:10]}')
     check(sorted(O.LOG_KINDS.values()) == list(range(1, 53)), '기록 종류 번호')      # 52 = OSO_24 능력치 수정
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
