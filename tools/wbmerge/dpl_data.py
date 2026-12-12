@@ -45,7 +45,9 @@ BONUS = {ALLY: (15, 40), DEFENSE: (10, 30), TRADE: (5, 20), TRUCE: (3, 10)}     
 ENV_FAC, ENV_KIND, ENV_DUE, ENV_GOLD, ENV_WANT, ENV_GIVE = 0, 1, 2, 3, 4, 5
 OFFER_FAC, OFFER_KIND = 10, 11          # AI가 플레이어 나라에 낸 제안(질문 메뉴)
 OFFER_DAY = 12                          # 그 제안을 낸 날(3일 지나도 남아 있으면 dpl_daily가 지운다). 옛 세이브는 0
+OFFER_STEP = 13                         # 제안 메뉴의 단계: 0 받을지 묻기, 1 맺을지 확인하기
 SEL, POP, TERMS_FAC, TERMS_GOLD, TERMS_WANT, TERMS_GIVE, TERMS_FROM = 20, 21, 22, 23, 24, 25, 26       # 화면 상태
+PAGE, LPAGE, RPOP = 33, 34, 35           # 외교 화면 나라 목록의 쪽, 전령 화면 영주 목록의 쪽(0부터), 규칙 화면의 확인 창
 TRIED_FAC, TRIED_DAY = 36, 37           # 상대의 강화 제안에 낸 조건이 거절된 세력과 날(그날 그 제안에서는 조건 줄을 숨긴다). 옛 세이브는 0
 NAME_AT = 100                           # 예비 영주 j의 (세력 k * 100 + 이름 순번 + 1), 0 = 예비
 POOL_DAY = 250                          # 세력 k의 다음 보충일(250 + k)

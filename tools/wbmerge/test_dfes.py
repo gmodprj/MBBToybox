@@ -1556,7 +1556,7 @@ def screen(vm, d):
     check(vm.closed, '닫기')
     vm.s('dfes_on', 0)
     t = show(MAIN)
-    check('사용 정지' in t and '다음 영웅 출현: 꺼짐' in t, '현황: 꺼짐')
+    check('사용 정지' in t and '다음 영웅 출현: 끔' in t, '현황: 꺼짐')
     # 상세: 13개 세력 x 다섯 상태
     for k, n in enumerate(D.NATIONS):
         for st in range(5):

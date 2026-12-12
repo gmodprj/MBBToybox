@@ -102,11 +102,11 @@ def scripts():
                                       'call_script dpl_nopeace :l1 :l3', 'eq reg0 0', *tslot(':l3', ':l5'), 'faction_get_slot :l6 :l1 :l5', *tier, 'gt :l9 0',
                                       'call_script npc_decision_checklist_peace_or_war :l1 :l3 -1', 'ge reg0 1', *offer,
                                       *tri(['ge :l10 0', 'faction_slot_eq fac_player_supporters_faction 11 trp_player', f'!troop_slot_ge {S} {DD.OFFER_FAC} 1',
-                                            f'troop_set_slot {S} {DD.OFFER_FAC} :l10', f'troop_set_slot {S} {DD.OFFER_KIND} :l9',
+                                            f'troop_set_slot {S} {DD.OFFER_FAC} :l10', f'troop_set_slot {S} {DD.OFFER_KIND} :l9', f'troop_set_slot {S} {DD.OFFER_STEP} 0',
                                             'store_current_day :l11', f'troop_set_slot {S} {DD.OFFER_DAY} :l11', 'call_script add_notification_menu menu_dpl_offer :l10 :l9'],
                                            ['eq :l10 -1', 'call_script dpl_treaty :l1 :l3 :l9'])))
     # 알림 메뉴가 뜨지 못한 제안은 3일 뒤 지운다(야영 대기 중이면 원본이 대기열에 넣지 않는다). 남으면 다음 제안이 막힌다
-    stale = iff(f'troop_slot_ge {S} {DD.OFFER_FAC} 1', 'store_current_day :l11', f'troop_get_slot :l12 {S} {DD.OFFER_DAY}', 'val_sub :l11 :l12', 'ge :l11 3', f'troop_set_slot {S} {DD.OFFER_FAC} 0')
+    stale = iff(f'troop_slot_ge {S} {DD.OFFER_FAC} 1', 'store_current_day :l11', f'troop_get_slot :l12 {S} {DD.OFFER_DAY}', 'val_sub :l11 :l12', 'ge :l11 3', f'troop_set_slot {S} {DD.OFFER_FAC} 0', f'troop_set_slot {S} {DD.OFFER_STEP} 0')
     B['dpl_daily'] = ['store_script_param_1 :l0', *iff('eq :l0 1', 'ge dpl_ver 1', *expire, 'call_script dpl_rules', *stale, *iff('eq dpl_on 1', *ai))]
     # ---- 플레이어 나라 → reg0 1: 플레이어가 국왕인 나라가 있다
     B['dpl_ruler'] = ['assign reg0 0', *iff('faction_slot_eq fac_player_supporters_faction 21 0', 'faction_slot_eq fac_player_supporters_faction 11 trp_player', 'assign reg0 1')]
@@ -155,17 +155,17 @@ def scripts():
                            *[f'troop_get_slot :l{2 + i} {S} {s}' for i, s in enumerate((DD.ENV_FAC, DD.ENV_KIND, DD.ENV_GOLD, DD.ENV_WANT, DD.ENV_GIVE))], f'troop_set_slot {S} {DD.ENV_FAC} 0',
                            # 왕이 아니게 됐거나 상대 나라가 사라졌으면 제안은 없던 일이 된다(돈과 영지는 그대로)
                            'call_script dpl_ruler', *tri(['or:eq reg0 0', '!faction_slot_eq :l2 21 0', *lost], answer))]
-    # ---- 선물 <대상 병종(군주·영주·귀부인)> <디나르> → reg0 1 줬다, 0 대기 중이거나 돈이 모자람, 3 관계가 상한(원 관계 = 병종 슬롯 22, 또는 보이는 관계 100)이라 보내지 않음. 7일에 한 번
+    # ---- 선물 <대상 병종(군주·영주·귀부인)> <디나르> → reg0 1 줬다, 0 대기 중, 2 돈이 모자람, 3 관계가 상한(원 관계 = 병종 슬롯 22, 또는 보이는 관계 100)이라 보내지 않음. 7일에 한 번
     B['dpl_gift'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign reg0 0', 'store_current_day :l2', f'store_add :l3 :l0 {DD.GIFT_AT}', f'troop_get_slot :l4 {S} :l3',
                      'store_troop_gold :l5 trp_player',
-                     *tri(['gt :l4 :l2', news('n_gift_wait', D.COLOR_BAD)], ['!ge :l5 :l1', news('n_nogold2', D.COLOR_BAD)],
+                     *tri(['gt :l4 :l2', news('n_gift_wait', D.COLOR_BAD)], ['!ge :l5 :l1', news('n_nogold2', D.COLOR_BAD), 'assign reg0 2'],
                           ['call_script troop_get_player_relation :l0', 'troop_get_slot :l9 :l0 22', 'or:ge :l9 100', 'ge reg0 100', 'str_store_troop_name_link 1 :l0', news('n_gift_full', D.COLOR_BAD), 'assign reg0 3'],
                           ['troop_remove_gold trp_player :l1', 'store_add :l6 :l2 7', f'troop_set_slot {S} :l3 :l6', 'store_div :l7 :l1 1000', 'val_max :l7 1', *iff('ge :l1 5000', 'val_add :l7 1'),
                            'call_script troop_get_player_relation :l0', 'assign :l8 reg0', 'call_script change_player_relation_with_troop :l0 :l7',
                            'call_script troop_get_player_relation :l0', 'store_sub reg1 reg0 :l8', 'str_store_troop_name_link 1 :l0', news('n_gift'), 'assign reg0 1'])]
     # ---- 주민 기부 <거점>: 2천 디나르, 번영 +3, 관계 +2, 7일에 한 번
     B['dpl_donate'] = ['store_script_param_1 :l0', 'store_current_day :l2', f'store_add :l3 :l0 {DD.GIFT_AT * 2}', f'troop_get_slot :l4 {S} :l3', 'store_troop_gold :l5 trp_player',
-                       *tri(['gt :l4 :l2', news('n_gift_wait', D.COLOR_BAD)], ['!ge :l5 2000', news('n_nogold2', D.COLOR_BAD)],
+                       *tri(['gt :l4 :l2', news('n_donate_wait', D.COLOR_BAD)], ['!ge :l5 2000', news('n_nogold2', D.COLOR_BAD)],
                             ['troop_remove_gold trp_player 2000', 'store_add :l6 :l2 7', f'troop_set_slot {S} :l3 :l6', 'call_script change_center_prosperity :l0 3',
                              'call_script change_player_relation_with_center :l0 2', 'str_store_party_name_link 1 :l0', news('n_donate')])]
     # ---- 영주 전령 <영주> <명령>: 72시간 동안 영주 AI 결정을 덮는다
@@ -194,7 +194,7 @@ def scripts():
 
 NAMES = ['dpl_treaty', 'dpl_join', 'dpl_rules', 'dpl_daily', 'dpl_ruler', 'dpl_accept', 'dpl_deal', 'dpl_send', 'dpl_envoy', 'dpl_gift', 'dpl_donate', 'dpl_order', 'dpl_order_ai', 'dpl_status']
 TEXTS = [('title', '외교'), ('k1', '불가침 조약'), ('k2', '무역 협정'), ('k3', '방위 조약'), ('k4', '동맹'), ('k5', '강화'),
-         ('n_treaty', '{s1}와(과) {s2}이(가) {s3}을(를) 맺었습니다.'), ('n_treaty_me', '{s1}와(과) {s2}이(가) {s3}을(를) 맺었습니다.'),
+         ('n_treaty', '{s1}와(과) {s2}이(가) {s3}을 맺었습니다.'), ('n_treaty_me', '{s1}와(과) {s2}이(가) {s3}을 맺었습니다.'),
          ('n_join', '{s1}이(가) {s2}와(과)의 조약에 따라 {s3}에 선전포고했습니다.'),
          ('x_ally', '{s1}와(과) {s2}의 동맹 기한이 끝나 방위 조약으로 낮아집니다.'), ('x_def', '{s1}와(과) {s2}의 방위 조약 기한이 끝나 무역 협정으로 낮아집니다.'),
          ('x_trade', '{s1}와(과) {s2}의 무역 협정 기한이 끝나 불가침 조약으로 낮아집니다.'),

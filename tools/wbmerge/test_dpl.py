@@ -14,6 +14,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
 SRC = sys.argv[1] if len(sys.argv) > 1 else None      # 19단계 뒤(체인 출력의 base19)
 sys.argv = sys.argv[:1]
+import test_oso as TO  # noqa: E402
 import test_dfes as TD  # noqa: E402
 import dfes_data as D  # noqa: E402
 import dpl_data as DD  # noqa: E402
@@ -23,6 +24,7 @@ import dpl_dfes as DF  # noqa: E402
 import dpl_ui as U  # noqa: E402
 import dpl_colors as DC  # noqa: E402
 import palette_check as PC  # noqa: E402
+import oso_ui as O  # noqa: E402
 import omcs_core  # noqa: E402
 import omcs_growth  # noqa: E402
 import oso_const  # noqa: E402
@@ -68,7 +70,7 @@ class VM(TD.VM):
             raw = self.qtext[a[0] & IDX_MASK] if a[0] >> TAG_SHIFT == 22 else ''
             # 창은 나중에 그려진다: 문장은 s100에 미리 완성돼 있고, 링크 표식(해석기에서 faction15 꼴)이 없어야 한다
             check(raw == '{s100}' and not re.search(r'\b(faction|troop|party)\d', self.dialogs[-1]), f'알림 창 문장 고정·링크 없음 {raw!r} {self.dialogs[-1]!r}')
-        elif n == 'troop_equip_items':
+        elif n in ('troop_equip_items', 'position_set_z', 'set_game_menu_tableau_mesh'):
             pass
         elif n == 'faction_set_color':
             self.fcolor[self.ix(v(0))] = v(1)
@@ -537,8 +539,10 @@ def ai(vm):
     g.rules(on=1)
     g.only(K2)
     g.player_king()
-    day()
     S0 = vm.trp[DD.S]
+    vm.tslots[(S0, DD.OFFER_STEP)] = 1
+    day()
+    check(vm.tslots[(S0, DD.OFFER_STEP)] == 0, '제안을 낼 때 첫 단계')
     check(vm.tslots.get((S0, DD.OFFER_FAC)) == K2 and vm.tslots.get((S0, DD.OFFER_KIND)) == 1 and vm.got('add_notification_menu') == [(vm.N['menu'].index('menu_dpl_offer'), K2, 1)]
           and vm.fslots.get((g.PSF, g.ts(K2)), 0) == 0, '플레이어 나라에 제안')
     day()
@@ -549,8 +553,9 @@ def ai(vm):
     day()
     check(vm.tslots[(S0, DD.OFFER_FAC)] == K2, '제안 칸: 이틀째는 그대로')
     vm.day += 1
+    vm.tslots[(S0, DD.OFFER_STEP)] = 1
     day()
-    check(vm.tslots[(S0, DD.OFFER_FAC)] == 0, f'제안 칸: 3일 뒤 비움 {vm.tslots[(S0, DD.OFFER_FAC)]}')
+    check(vm.tslots[(S0, DD.OFFER_FAC)] == 0 and vm.tslots[(S0, DD.OFFER_STEP)] == 0, f'제안 칸: 3일 뒤 비움 {vm.tslots[(S0, DD.OFFER_FAC)]} {vm.tslots[(S0, DD.OFFER_STEP)]}')
     vm.s('dpl_on', 1)
     day()
     check(len(vm.got('add_notification_menu')) == 1 and vm.tslots[(S0, DD.OFFER_FAC)] == K2, f'제안 칸: 비운 뒤 다시 제안 {vm.got("add_notification_menu")}')
@@ -686,6 +691,12 @@ def envoy(vm):
     check(vm.fslots.get((g.PSF, g.ts(K2)), 0) == 0 and vm.relation[(g.PSF, K2)] == -20 and vm.msgs[-1:] == [say(vm, 'n_void', s1=f'faction{K2}', s2=k1)] and len(vm.dialogs) == 1, f'사절: 전쟁이 나면 없던 일 {vm.msgs}')
 
 
+def menu_head(d, m):
+    """메뉴 m의 (글, 머리 블록)."""
+    t = next(x for x in read_lines(os.path.join(d, 'menus.txt')) if x.split()[:1] == [m]).split()
+    return t[2], parse_block(t, 4)[0]
+
+
 def talk_lines(d):
     """conversation.txt의 {줄 이름: (줄 번호, 조건 블록)}: 선물 줄과 작별 줄."""
     out = {}
@@ -714,7 +725,7 @@ def gifts(vm, d):
     vm.day += 7
     vm.gold = 500
     vm.run('dpl_gift', t, 1000)
-    check(vm.regs[0] == 0 and vm.gold == 500, '선물 돈 모자람')
+    check(vm.regs[0] == 2 and vm.gold == 500, f'선물 돈 모자람 {vm.regs[0]}')
     # 관계가 상한이면 돈·대기·관계(배율의 나머지)를 건드리지 않고 알린다
     def give(shown, base, mul):
         W(vm)
@@ -749,6 +760,7 @@ def gifts(vm, d):
     vm.run('dpl_donate', g.t0)
     check(vm.gold == 1000 and vm.got('change_center_prosperity') == [(g.t0, 3)] and vm.got('change_player_relation_with_center') == [(g.t0, 2)], '기부')
     vm.run('dpl_donate', g.t0)
+    check(vm.msgs[-1:] == [say(vm, 'n_donate_wait')], f'기부 대기 알림 {vm.msgs[-1:]}')
     vm.run('dpl_donate', g.t0 + 1)
     check(vm.gold == 1000 and len(vm.got('change_center_prosperity')) == 1, '기부 대기, 돈 모자람')
 
@@ -1051,8 +1063,24 @@ def screen(vm, d):
         vm.ovpos.clear()
         vm.ovsize.clear()
         vm.ovflag.clear()
+        vm.ovcol.clear()
+        vm.ovmesh.clear()
+        vm.ovrow.clear()
         vm.ops(P_[nm][0])
         return [o[1] for o in vm.overlays.values() if o[1]]
+
+    def esc(nm):
+        vm.opened, vm.closed, vm.key = [], False, 1
+        vm.ops(P_[nm][1])
+        vm.key = None
+        return vm.opened
+
+    def wells():
+        return [tuple(round(x) for x in b[1:]) for b in TO.mesh_boxes(vm) if b[0].startswith('목록 바탕')]
+
+    def lines(at, n):
+        """줄 요소 at~at+n-1 가운데 그려진 수."""
+        return sum(slot(at + i) != -1 for i in range(n))
 
     def press(nm, i, v=0):
         vm.opened = []
@@ -1080,6 +1108,7 @@ def screen(vm, d):
     n_rows = sum(r != -1 for r in rows)
     check(n_rows == 1 + 5 + 6 and all(slot(i) != -1 for i in (11, 12, 13, 14, 21, 22, 23, 30, 31, 32)), f'외교 화면 줄 {n_rows}')
     layout(vm, '외교')
+    check(wells() == [(52, 498, 201, 629)], f'외교 목록 바탕 {wells()}')
     for i in range(n_rows):
         show(MAIN)
         f = vm.tslots[(S0, U.ROWF + i)]
@@ -1087,8 +1116,13 @@ def screen(vm, d):
     vm.tslots[(S0, DD.SEL)] = K2
     show(MAIN)
     check(press(MAIN, 12) == [MAIN] and vm.tslots[(S0, DD.ENV_FAC)] == K2 and vm.tslots[(S0, DD.ENV_KIND)] == 2, '조약 버튼 → 사절')
-    t = show(MAIN)
-    check(slot(11) == -1 and slot(21) == -1, '사절이 나가 있으면 버튼 없음')
+    show(MAIN)
+    check(slot(11) == -1 and slot(21) != -1, '사절 중: 선전포고는 보임')
+    vm.tslots[(S0, DD.SEL)] = K1
+    show(MAIN)
+    check(slot(11) == -1 and slot(21) != -1, '사절 중: 다른 나라에도 선전포고는 보임')
+    layout(vm, '외교(사절 중)')
+    vm.tslots[(S0, DD.SEL)] = K2
     vm.tslots[(S0, DD.ENV_FAC)] = 0
     g.treaty(g.PSF, K2, 30)
     show(MAIN)
@@ -1097,16 +1131,36 @@ def screen(vm, d):
     check(press(MAIN, 21) == [MAIN] and vm.tslots[(S0, DD.POP)] == 1, '선전포고 확인 창')
     t = [x for x in show(MAIN) if '명분 없이' in x]
     check(len(t) == 1 and all(TD.width(x, 900) <= 680 for x in t[0].split('^')), f'선전포고 확인 글 {t} {[TD.width(x, 900) for q in t for x in q.split("^")]}')
+    other = [i for i in (11, 12, 13, 14, 21, 22, 23, 30, 31, 32, *range(U.ROWUI, U.ROWUI + 20)) if slot(i) != -1]
+    check(not other and slot(40) != -1 and slot(41) != -1, f'확인 창: 본문 없음 {other}')
+    layout(vm, '외교 확인 창')
+    check(sum(a == 0 for a in vm.ovalpha.values()) == 1, f'확인 창: 하단 띠를 숨김 {vm.ovalpha}')
+    check(press(MAIN, 41) == [MAIN] and vm.tslots[(S0, DD.POP)] == 0 and not vm.wars(), '확인 창: 취소')
+    vm.tslots[(S0, DD.POP)] = 1
+    check(esc(MAIN) == [MAIN] and not vm.closed and vm.tslots[(S0, DD.POP)] == 0, '확인 창: Esc')
+    for nm, at, key, v in (('이미 전쟁 중이면', vm.relation, (g.PSF, K2), -20), ('국왕이 아니면', vm.fslots, (g.PSF, 11), -1)):
+        old = at.get(key, 0)
+        vm.tslots[(S0, DD.POP)] = 1
+        show(MAIN)
+        at[key] = v
+        check(press(MAIN, 40) == [MAIN] and not vm.wars() and vm.tslots[(S0, DD.POP)] == 0, f'확인: {nm} 선전포고 없음 {vm.wars()}')
+        at[key] = old
+        vm.asked.clear()
+    vm.tslots[(S0, DD.POP)] = 1
+    show(MAIN)
     check(press(MAIN, 40) == [MAIN] and vm.wars() == [(g.PSF, K2)] and vm.tslots[(S0, DD.POP)] == 0, '선전포고')
     g.rel(g.PSF, K2, -10)
     show(MAIN)
-    check(slot(20) != -1 and slot(11) == -1, '전쟁 중엔 강화 버튼')
+    check(slot(20) != -1 and slot(11) == -1 and slot(21) == -1, '전쟁 중엔 강화 버튼')
+    c = TO.text_color(vm, say(vm, 'st5'))
+    check(c and set(c) == {0x9A4800}, f'전쟁 글자색은 고른 줄과 다르다 {c}')
     check(press(MAIN, 20) == [TERMS] and vm.tslots[(S0, DD.TERMS_FAC)] == K2 and vm.tslots[(S0, DD.TERMS_FROM)] == 0, '강화 조건으로')
     vm.gold = 50000
     vm.party_fac[g.t0] = K2
     vm.party_fac[g.c0] = g.PSF
-    show(TERMS)
+    t = show(TERMS)
     layout(vm, '강화 조건')
+    check(f'강화 조건: {vm.N["fac"][K2]}' in t and 'Esc: 취소' in t and 'Esc: 닫기' not in t, f'강화 조건: 제목과 Esc 안내 {[x for x in t if "강화 조건" in x or "Esc" in x]}')
     check(press(TERMS, 3) == [TERMS] and press(TERMS, 4) == [TERMS] and vm.tslots[(S0, DD.TERMS_GOLD)] == 6000, '공물 버튼')
     for el, n, want in ((4, 11, 50000), (1, 21, -50000)):
         for _ in range(n):
@@ -1181,24 +1235,55 @@ def screen(vm, d):
     vm.parties[3001] = dict(pt=0, slots={}, pris={})
     vm.pos[3001] = 0
     show(MAIN)
-    check(press(MAIN, 30) == [LORDS], '전령 화면으로')
-    show(LORDS)
+    vm.tslots[(S0, DD.LPAGE)] = 1
+    check(press(MAIN, 30) == [LORDS] and vm.tslots[(S0, DD.LPAGE)] == 0, '전령 화면으로, 새로 열면 1쪽')
+    t = show(LORDS)
     layout(vm, '전령')
+    check(wells() == [(56, 488, 207, 625)], f'전령 목록 바탕 {wells()}')
+    check('Esc: 외교로' in t and 'Esc: 닫기' not in t, f'전령: Esc 안내 {[x for x in t if "Esc" in x]}')
+    check(esc(LORDS) == [MAIN], '전령: Esc는 외교로')
     check(press(LORDS, 0) == [LORDS] and vm.tslots[(S0, U.LSEL)] == t0, '영주 고르기')
     show(LORDS)
+    layout(vm, '전령 고름')
+    at = [vm.ovpos[slot(30 + i)] for i in range(4)]
+    check(at == [(660, 146), (850, 146), (660, 100), (850, 100)], f'전령 명령 버튼 자리 {at}')
     check(press(LORDS, 31) == [LORDS] and vm.parties[3001]['slots'][DD.ORDER_SLOT] == 1, '따르라 명령')
     check(press(LORDS, 41) == [] and vm.closed, '전령 닫기')
+    vm.tslots[(t0, 2)] = 0
+    t = show(LORDS)
+    check(wells() == [] and say(vm, 'l_none') in t, f'전령 목록 바탕: 영주가 없으면 없음 {wells()}')
+    vm.tslots[(t0, 2)] = 2
     # 규칙
     show(MAIN)
+    vm.tslots[(S0, DD.RPOP)] = 1
     check(press(MAIN, 31) == [RULES] and vm.tslots[(S0, U.FROM)] == 0, '규칙 화면으로')
-    show(RULES)
+    check(vm.tslots[(S0, DD.RPOP)] == 0, '규칙: 열 때 확인 창 없음')
+    vm.tslots[(S0, DD.RPOP)] = 0
+    t = show(RULES)
     layout(vm, '규칙')
+    check('완료' in t and 'Esc: 완료' in t and '닫기' not in t and 'Esc: 닫기' not in t, f'규칙: 완료와 Esc 안내 {[x for x in t if "Esc" in x or x in ("완료", "닫기")]}')
+    c = TO.text_color(vm, '기본값')
+    check(c == [O.RED], f'기본값 글자색 {c}')
     press(RULES, 0, 0)
     press(RULES, 10, 7)
     check(vm.g('dpl_on') == 0 and vm.g('dpl_pool_days') == 7, '규칙 바꾸기')
     press(RULES, 10, 99)
     check(vm.g('dpl_pool_days') == DD.POOL_DAYS[2], '보충 간격 상한')
-    check(press(RULES, 20) == [RULES] and vm.g('dpl_on') == 1 and vm.g('dpl_pool_days') == DD.POOL_DAYS[0], '기본값')
+    press(RULES, 10, 7)
+    got = press(RULES, 20), vm.g('dpl_on'), vm.g('dpl_pool_days'), vm.tslots[(S0, DD.RPOP)]
+    check(got == ([RULES], 0, 7, 1), f'기본값: 확인 창을 거침 {got}')
+    show(RULES)
+    other = [i for i in (0, 10, 20, 21) if slot(i) != -1]
+    check(not other and slot(40) != -1 and slot(41) != -1, f'기본값: 확인 창만 보임 {other}')
+    layout(vm, '규칙 확인 창')
+    if slot(40) != -1:
+        check(press(RULES, 41) == [RULES] and (vm.g('dpl_on'), vm.g('dpl_pool_days'), vm.tslots[(S0, DD.RPOP)]) == (0, 7, 0), '기본값: 취소')
+        vm.tslots[(S0, DD.RPOP)] = 1
+        check(esc(RULES) == [RULES] and not vm.closed and vm.tslots[(S0, DD.RPOP)] == 0 and vm.g('dpl_on') == 0, f'기본값: Esc는 창만 닫음 {vm.opened}')
+        vm.tslots[(S0, DD.RPOP)] = 1
+        show(RULES)
+        check(press(RULES, 40) == [RULES] and (vm.g('dpl_on'), vm.g('dpl_pool_days'), vm.tslots[(S0, DD.RPOP)]) == (1, DD.POOL_DAYS[0], 0), '기본값: 확인')
+    show(RULES)
     check(press(RULES, 21) == [MAIN], '규칙 닫기 → 외교')
     vm.tslots[(S0, U.FROM)] = 1
     check(press(RULES, 21) == ['prsnt_dfes'], '규칙 닫기 → DFES 현황')
@@ -1206,9 +1291,12 @@ def screen(vm, d):
     vm.tslots[(S0, U.FROM)] = 0
     show('prsnt_dfes')
     ov, vm.opened = vm.tslots[(vm.trp[D.S], 55)], []
+    vm.tslots[(S0, DD.RPOP)] = 1
     check(vm.overlays[ov][1] == say(vm, 'b_rules'), f'현황의 외교 규칙 버튼: 글 {vm.overlays[ov]}')
     vm.ops(P_['prsnt_dfes'][2], ov, 0)
     check(vm.opened == [RULES] and vm.tslots[(S0, U.FROM)] == 1, f'현황의 외교 규칙 버튼 {vm.opened} {vm.tslots[(S0, U.FROM)]}')
+    check(vm.tslots[(S0, DD.RPOP)] == 0, '현황에서 규칙을 열 때 확인 창 없음')
+    vm.tslots[(S0, DD.RPOP)] = 0
     show(RULES)
     check(press(RULES, 21) == ['prsnt_dfes'], '현황의 외교 규칙 버튼: 닫으면 현황')
     show(RULES)
@@ -1221,13 +1309,136 @@ def screen(vm, d):
     t = show(MAIN)
     check(all(slot(i) == -1 for i in (11, 12, 13, 14, 20, 21, 30)) and slot(31) != -1, f'국왕 아님: 버튼 없음 {[slot(i) for i in (11, 12, 13, 14, 20, 21, 30, 31)]}')
     layout(vm, '외교(국왕 아님)')
+    # 문구: 받침이 정해진 낱말 뒤의 조사는 하나만
+    for k in ('n_treaty', 'n_treaty_me'):
+        s = vm.qtext[vm.N['qstr'].index(f'qstr_dpl_{k}')]
+        check('{s3}을 맺었습니다' in s and '을(를)' not in s, f'조약 이름 뒤 조사 {k} {s}')
+    # 나라 19개: 쪽 나눔
+    g = W(vm)
+    g.player_king()
+    F = [g.nation(k) for k in range(D.N)]
+    nations = [g.PSF, *g.K, *sorted(F)]
+    vm.tslots[(S0, DD.SEL)], vm.tslots[(S0, DD.POP)], vm.tslots[(S0, DD.PAGE)] = g.K[0], 0, 0
+    t = show(MAIN)
+    got = lines(U.ROWUI, 20), slot(42) != -1, slot(43) != -1, '1 / 2쪽' in t
+    check(got == (16, False, True, True), f'외교 19줄: 1쪽 16줄 {got}')
+    layout(vm, '외교 1쪽')
+    if slot(43) != -1:
+        check(press(MAIN, 43) == [MAIN] and vm.tslots[(S0, DD.PAGE)] == 1, '외교: 다음 쪽')
+        t = show(MAIN)
+        got = lines(U.ROWUI, 20), slot(42) != -1, slot(43) != -1, '2 / 2쪽' in t
+        check(got == (3, True, False, True), f'외교 19줄: 2쪽 3줄 {got}')
+        layout(vm, '외교 2쪽')
+        check(press(MAIN, U.ROWUI) == [MAIN] and vm.tslots[(S0, DD.SEL)] == nations[16], f'외교 2쪽: 줄을 고르면 그 나라 {vm.tslots[(S0, DD.SEL)]} {nations[16]}')
+        show(MAIN)
+        check(press(MAIN, 42) == [MAIN] and vm.tslots[(S0, DD.PAGE)] == 0, '외교: 이전 쪽')
+        vm.tslots[(S0, DD.PAGE)] = 1
+        for f in F[6:]:
+            vm.fslots[(f, D.FAC_ON)] = 0
+        show(MAIN)
+        got = vm.tslots[(S0, DD.PAGE)], lines(U.ROWUI, 20), slot(42), slot(43)
+        check(got == (0, 12, -1, -1), f'외교: 나라가 줄면 1쪽 {got}')
+    vm.tslots[(S0, DD.PAGE)], vm.opened = 1, []
+    vm.ops(next(o for o in menu_opts(d, P.CAMP_MENU) if o[0] == U.CAMP_OPT)[3])
+    check(vm.tslots[(S0, DD.PAGE)] == 0 and vm.opened == [MAIN], f'외교: 야영에서 열면 1쪽 {vm.tslots[(S0, DD.PAGE)]} {vm.opened}')
+    # 영주 30명: 쪽 나눔
+    g = W(vm)
+    g.player_king()
+    L30 = [t for t in range(1, DD.P1) if (t, 2) not in vm.tslots][:30]
+    for i, t in enumerate(L30):
+        vm.fac_of[t], vm.tslots[(t, 2)], vm.tslots[(t, 10)] = g.PSF, 2, 4000 + i
+        vm.parties[4000 + i], vm.pos[4000 + i] = dict(pt=0, slots={}, pris={}), 0
+    vm.tslots[(S0, U.LSEL)], vm.tslots[(S0, DD.LPAGE)] = -1, 0
+    t = show(LORDS)
+    got = lines(0, 30), slot(42) != -1, slot(43) != -1, '1 / 2쪽' in t
+    check(got == (22, False, True, True), f'전령 30명: 1쪽 22줄 {got}')
+    layout(vm, '전령 1쪽')
+    check(wells() == [(56, 488, 207, 625), (506, 938, 207, 625)], f'전령 목록 바탕: 두 열 {wells()}')
+    if slot(43) != -1:
+        check(press(LORDS, 43) == [LORDS] and vm.tslots[(S0, DD.LPAGE)] == 1, '전령: 다음 쪽')
+        show(LORDS)
+        got = lines(0, 30), slot(42) != -1, slot(43) != -1
+        check(got == (8, True, False), f'전령 30명: 2쪽 8줄 {got}')
+        layout(vm, '전령 2쪽')
+        check(press(LORDS, 0) == [LORDS] and vm.tslots[(S0, U.LSEL)] == L30[22], f'전령 2쪽: 고르기 {vm.tslots[(S0, U.LSEL)]} {L30[22]}')
+        show(LORDS)
+        layout(vm, '전령 2쪽 고름')
+        press(LORDS, 31)
+        check(vm.parties[4022]['slots'].get(DD.ORDER_SLOT) == DD.ORD_FOLLOW, f'전령 2쪽: 명령 {vm.parties[4022]["slots"]}')
+        show(LORDS)
+        check(press(LORDS, 42) == [LORDS] and vm.tslots[(S0, DD.LPAGE)] == 0, '전령: 이전 쪽')
+    donate_lines(vm, d)
     offer(vm, d)
+    TO.zone_sweep(check, 'test_dpl')
+
+
+def donate_lines(vm, d):
+    """도시·마을 메뉴의 기부 줄이 나오는 때."""
+    g = W(vm)
+    opts = {m: {o[0]: o[1] for o in menu_opts(d, m)} for m in ('menu_town', 'menu_village')}
+    town, vill = opts['menu_town']['mno_dpl_donate_town'], opts['menu_village']['mno_dpl_donate_village']
+
+    def see(cond, p, slots):
+        vm.parties.setdefault(p, dict(pt=-1, slots={}, pris={}))['slots'] = dict(slots)
+        vm.party_fac[p] = g.K[0]
+        vm.s('current_town', p)
+        return vm.cond(cond)
+    for nm, sl, want in (('약탈됨', {35: 2}, False), ('약탈 중', {35: 1}, False), ('도적 점거', {35: 0, 39: 1}, False), ('평소', {35: 0, 39: 0}, True)):
+        got = see(vill, g.v0, sl)
+        check(got is want, f'마을 기부 줄: {nm} {got}')
+    food = opts['menu_village']['mno_village_buy_food']
+    check([(o[0], list(o[1])) for o in vill[:2]] == [(o[0], list(o[1])) for o in food[:2]], '마을 기부 줄: 원본과 같은 머리')
+    for nm, p, sl, want in (('성에서는 숨김', g.c0, {0: 2}, False), ('도시', g.t0, {0: 3}, True)):
+        got = see(town, p, sl)
+        check(got is want, f'도시 기부 줄: {nm} {got}')
+    used = lambda ops: {o[1][1] for o in ops if o[0] & IDX_MASK & 0x3FFFFFFF in (OPC['party_slot_eq'], OPC['party_slot_ge'], OPC['party_get_slot'])}  # noqa: E731
+    check(not used(town) & {35, 39}, f'도시 기부 줄에는 마을 조건 없음 {used(town)}')
+    check(0 not in used(vill), f'마을 기부 줄에는 도시 조건 없음 {used(vill)}')
 
 
 def offer(vm, d):
     """사절의 조약 제안 메뉴(menu_dpl_offer): 받아들이는 순간의 상태를 다시 본다."""
     S0 = vm.trp[DD.S]
-    yes = next(o for o in menu_opts(d, 'menu_dpl_offer') if o[0] == 'mno_dpl_offer_yes')[3]
+    opts = {o[0].removeprefix('mno_dpl_offer_'): (o[1], o[3]) for o in menu_opts(d, 'menu_dpl_offer')}
+    head = menu_head(d, 'menu_dpl_offer')[1]
+    STEP = (S0, DD.OFFER_STEP)
+
+    def offered(kind=3):
+        g = W(vm)
+        g.rules()
+        g.player_king()
+        K2 = g.K[1]
+        g.rel(g.PSF, K2, 10)
+        vm.s('g_notification_menu_var1', K2)
+        vm.s('g_notification_menu_var2', kind)
+        vm.tslots[(S0, DD.OFFER_FAC)], vm.tslots[STEP] = K2, 0
+        return lambda: (vm.fslots.get((g.PSF, g.ts(K2)), 0), vm.tslots[(S0, DD.OFFER_FAC)], vm.tslots[STEP]), K2
+    for kind, key in ((1, None), (2, None), (3, 'q_join3'), (4, 'q_join4')):
+        _, K2 = offered(kind)
+        for step, top in ((0, '조약 제안을 받았습니다^^'), (1, '조약을 맺습니다^^')):
+            vm.tslots[STEP] = step
+            vm.ops(head)
+            s = vm.strs.get(5, '')
+            check(vm.regs.get(1) == kind * 20 and vm.strs.get(3, '') == (say(vm, key) if key else '') and s.startswith(top) and f' {kind * 20}일 동안' in s and f'faction{K2}' in s
+                  and s.count(vm.strs[3]) >= 1 and '{' not in s, f'제안 메뉴: 기한과 참전 글 {kind} {step} {vm.regs.get(1)} {s}')
+    if len(opts) < 4:
+        st, _ = offered()
+        vm.ops(opts['yes'][1])
+        check(False, f'제안 메뉴: 받아들인다는 확인 단계로 {st()} {vm.jumped[-1:]}')
+        return
+    for step, want in ((0, ['yes', 'no']), (1, ['ok', 'back'])):
+        offered()
+        vm.tslots[STEP] = step
+        got = [k for k, (c, _) in opts.items() if vm.cond(c)]
+        check(got == want, f'제안 메뉴: 단계마다 보이는 줄 {step} {got}')
+    for k, step, jump, want, nm in (('yes', 0, ['menu_dpl_offer'], (0, 'K2', 1), '받아들인다는 확인 단계로'), ('ok', 1, ['change_screen_return'], (60, 0, 0), '조약을 맺는다'),
+                                    ('back', 1, ['menu_dpl_offer'], (0, 'K2', 0), '다시 생각한다'), ('no', 0, ['change_screen_return'], (0, 0, 0), '거절')):
+        st, K2 = offered()
+        vm.tslots[STEP] = step
+        vm.jumped = []
+        vm.ops(opts[k][1])
+        check(st() == tuple(K2 if x == 'K2' else x for x in want) and vm.jumped == jump, f'제안 메뉴: {nm} {st()} {vm.jumped}')
+    yes = opts['ok'][1]
     k1 = vm.qtext[vm.N['qstr'].index('qstr_dpl_k1')]
     for rel, have, want, key, nm in ((-20, 0, 0, 'n_void', '전쟁 중이면 없던 일'), (10, 50, 50, 'n_keep', '높은 조약이 있으면 없던 일'), (10, 0, 20, None, '평소에는 조약')):
         g = W(vm)
@@ -1303,15 +1514,21 @@ def files(src, out):
     for (k, _, _), p, t in zip(DD.HEROES, DD.HERO_PT, DD.HERO_TRP):
         check(rows[p][4] == str(N1['fac'].index(NAT[DD.KEY[k]]['fac'])) and rows[p][6] == str(N1['trp'].index(t)), f'{p} 틀 세력·선두')
     C0, C1 = (read_lines(os.path.join(d, 'conversation.txt')) for d in (src, out))
-    check(len(C1) == len(C0) + 8 and sum(x.startswith('dlga_') and 'dpl_gift' in x for x in C1) == 8, '대화 8줄')
+    check(len(C1) == len(C0) + 10 and sum(x.startswith('dlga_') and 'dpl_gift' in x for x in C1) == 10, f'대화 10줄 {len(C1) - len(C0)}')
     Q = talk_lines(out)
     for w, bye in (('lord', 'dlga_lord_talk:lord_leave_prison'), ('lady', 'dlga_lady_talk:lady_leave')):
         check(all(Q[f'dlga_{w}_talk:dpl_gift_{w}_{n}'][0] < Q[bye][0] for n in (1000, 3000)), f'선물 줄은 작별 줄 위 {w}')
         ok, no = (Q[f'dlga_dpl_gift_{w}:{w}_pretalk.{i}'] for i in (1, 0))
         check(len(ok[1]) == 1 and no[1] == [] and ok[0] < no[0], f'선물 답 줄: 기본 줄 {w} {len(no[1])}')
+        poor = Q.get(f'dlga_dpl_gift_{w}:{w}_pretalk.2')
+        check(poor is not None and ok[0] < poor[0] < no[0] and len(poor[1]) == 1 and dict(U.TEXTS2)['g_poor'].replace(' ', '_') in C1[poor[0]].translate(TO._RESTORE).encode('latin-1').decode('utf-8'), f'선물 답 줄: 돈 부족 {w} {poor}')
     M = read_lines(os.path.join(out, 'menus.txt'))
-    for k in (U.CAMP_OPT, 'mno_dpl_peace_terms', 'mno_dpl_donate_town', 'mno_dpl_donate_village', 'menu_dpl_offer'):
+    for k in (U.CAMP_OPT, 'mno_dpl_peace_terms', 'mno_dpl_donate_town', 'mno_dpl_donate_village', 'menu_dpl_offer', 'mno_dpl_offer_ok', 'mno_dpl_offer_back'):
         check(sum(k in x.split() for x in M) == 1, f'메뉴 {k}')
+    text, head = menu_head(out, 'menu_dpl_offer')
+    check(text == '{s5}' and sum(o[0] == OPC['set_game_menu_tableau_mesh'] for o in head) == 1, f'제안 메뉴: 글과 깃발 {text[:30]}')
+    ids = [o[0] for o in menu_opts(out, 'menu_dpl_offer')]
+    check(ids == [f'mno_dpl_offer_{k}' for k in ('yes', 'no', 'ok', 'back')], f'제안 메뉴: 선택지 넷 {ids}')
 
 
 def slots(tmp):

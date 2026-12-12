@@ -194,10 +194,12 @@ def build(src, out, update=False):
         L[i + 1] = (s[:p] + line + s[p:])[1:-1]
 
     def menus(L):
-        insert_opt(L, CAMP_MENU, CAMP_BEFORE, opt(DU.CAMP_OPT, T['camp'], [f'troop_set_slot {S} {DD.POP} 0', f'start_presentation {DU.MAIN}']))
+        insert_opt(L, CAMP_MENU, CAMP_BEFORE, opt(DU.CAMP_OPT, T['camp'], [f'troop_set_slot {S} {DD.POP} 0', f'troop_set_slot {S} {DD.PAGE} 0', f'start_presentation {DU.MAIN}']))
         donate = ['store_faction_of_party :l0 current_town', 'store_relation :l1 :l0 fac_player_faction', 'ge :l1 0']
-        insert_opt(L, 'menu_town', 'mno_town_leave', opt('mno_dpl_donate_town', T['town_gift'], ['call_script dpl_donate current_town'], donate))
-        insert_opt(L, 'menu_village', 'mno_village_leave', opt('mno_dpl_donate_village', T['town_gift'], ['call_script dpl_donate current_town'], donate))
+        # 도시 메뉴는 성과 함께 쓴다(파티 슬롯 0: 3 도시). 마을은 평소일 때만: 원본 '농민에게서 보급품을 산다'와 같은 조건(슬롯 35 약탈, 39 도적)
+        insert_opt(L, 'menu_town', 'mno_town_leave', opt('mno_dpl_donate_town', T['town_gift'], ['call_script dpl_donate current_town'], ['party_slot_eq current_town 0 3', *donate]))
+        insert_opt(L, 'menu_village', 'mno_village_leave', opt('mno_dpl_donate_village', T['town_gift'], ['call_script dpl_donate current_town'],
+                                                              ['party_slot_eq current_town 35 0', '!party_slot_ge current_town 39 1', *donate]))
         # 강화 제안 메뉴: 조건을 내건다. 조건 화면에서 매듭지으면 수락·거절을 숨기고 메뉴를 닫는다
         i = find(L, lambda x: x.split()[:1] == ['menu_question_peace_offer'], '메뉴 menu_question_peace_offer')
         t = L[i].split()
@@ -212,16 +214,25 @@ def build(src, out, update=False):
         insert_opt(L, 'menu_question_peace_offer', 'mno_peace_offer_reject', opt('mno_dpl_peace_terms', T['q_terms'], terms, fresh))
         # 사절의 조약 제안(알림 메뉴)
         kinds = DT.kind_name('g_notification_menu_var2', 2)
+        step = lambda n: f'troop_set_slot {S} {DD.OFFER_STEP} {n}'  # noqa: E731
+        at_ = lambda n: [f'troop_slot_eq {S} {DD.OFFER_STEP} {n}']  # noqa: E731
         clear = [f'troop_set_slot {S} {DD.OFFER_FAC} 0', 'change_screen_return']
         # 맺지 못했으면(reg0 0 전쟁 중, 2 더 높은 조약) 알린다. 메뉴 머리가 담은 s1·s2는 누를 때까지 덮일 수 있어 다시 담는다
         note = tri(*[[f'eq reg0 {r}', 'str_store_faction_name_link 1 g_notification_menu_var1', *kinds, DT.news(q, D.COLOR_BAD)] for r, q in ((0, 'n_void'), (2, 'n_keep'))])
-        head = f'menu_dpl_offer 4096 {txt(T["q_offer"])} none {blk(["str_store_faction_name_link 1 g_notification_menu_var1", *kinds], "offer")}'
-        body = ' ' + opt('mno_dpl_offer_yes', T['q_yes'], ['call_script dpl_treaty fac_player_supporters_faction g_notification_menu_var1 g_notification_menu_var2', *note, *clear]) + \
-            ' ' + opt('mno_dpl_offer_no', T['q_no'], clear)
+        # 한 메뉴를 두 단계로 쓴다(OFFER_STEP): 받을지 → 같은 내용을 다시 보이고 맺을지. 깃발은 원본 강화 제안 메뉴와 같은 자리
+        top = ['str_store_faction_name_link 1 g_notification_menu_var1', *kinds, 'store_mul reg1 g_notification_menu_var2 20', 'str_clear 3',
+               *[x for n in (3, 4) for x in iff(f'eq g_notification_menu_var2 {n}', f'str_store_string 3 qstr_dpl_q_join{n}')],
+               *tri([*at_(1), 'str_store_string 5 qstr_dpl_q_sure'], ['str_store_string 5 qstr_dpl_q_offer']),
+               'set_fixed_point_multiplier 100', 'position_set_x 0 65', 'position_set_y 0 30', 'position_set_z 0 170',
+               'set_game_menu_tableau_mesh tab_faction_note_mesh_banner g_notification_menu_var1 0']
+        head = f'menu_dpl_offer 4096 {{s5}} none {blk(top, "offer")}'
+        body = ' ' + ' '.join([opt('mno_dpl_offer_yes', T['q_yes'], [step(1), 'jump_to_menu menu_dpl_offer'], at_(0)), opt('mno_dpl_offer_no', T['q_no'], [step(0), *clear], at_(0)),
+                               opt('mno_dpl_offer_ok', T['q_ok'], [step(0), 'call_script dpl_treaty fac_player_supporters_faction g_notification_menu_var1 g_notification_menu_var2', *note, *clear], at_(1)),
+                               opt('mno_dpl_offer_back', T['q_back'], [step(0), 'jump_to_menu menu_dpl_offer'], at_(1))])
         if int(L[1]) != len(N['menu']):
             raise PortError('menus.txt 개수')
         L[1] = L[1].replace(L[1].strip(), str(len(N['menu']) + 1))
-        return L + [head + ' 2', body]
+        return L + [head + ' 4', body]
 
     def states(L):
         return L + STATES
@@ -239,12 +250,12 @@ def build(src, out, update=False):
             for amt, q in ((1000, 'g_lord1'), (3000, 'g_lord3')):
                 ops = [f'call_script dpl_gift g_talk_troop {amt}', f'troop_set_slot {S} {DU.GIFT_OK} reg0']
                 pick.append(f'dlga_{frm}:dpl_gift_{who}_{amt} 69631 {sid(frm)}  {can} {txt(T[q])}  {sid("dpl_gift_" + who)}  {blk(ops, "gift")}  NO_VOICEOVER ')
-            # 선택지는 작별 줄 바로 위, 답 줄은 끝에. 둘째 답은 조건이 없어 받지 않은 모든 까닭에 나온다
+            # 선택지는 작별 줄 바로 위, 답 줄은 끝에. 마지막 답은 조건이 없어 받지 않은 모든 까닭에 나온다
             at = [i for i, x in enumerate(L) if x.split()[:1] == [bye]]
             if len(at) != 1:
                 raise PortError(f'대화 줄 {bye}가 하나가 아니다({len(at)})')
             L = L[:at[0]] + pick + L[at[0]:]
-            for ok, q, cond in ((1, 'g_ok', blk([f'troop_slot_eq {S} {DU.GIFT_OK} 1'], 'gift')), (0, 'g_no', '0')):
+            for ok, q, cond in ((1, 'g_ok', blk([f'troop_slot_eq {S} {DU.GIFT_OK} 1'], 'gift')), (2, 'g_poor', blk([f'troop_slot_eq {S} {DU.GIFT_OK} 2'], 'gift')), (0, 'g_no', '0')):
                 add.append(f'dlga_dpl_gift_{who}:{back}.{ok} 4095 {sid("dpl_gift_" + who)}  {cond} {txt(T[q])}  {sid(back)}  0  NO_VOICEOVER ')
         L[1] = L[1].replace(L[1].strip(), str(n + len(add) + 4))
         return L + add
@@ -257,7 +268,7 @@ def build(src, out, update=False):
         i = find(L, lambda x: x.split()[:1] == ['prsnt_dfes'], '화면 prsnt_dfes')
         btn = ['create_game_button_overlay reg20 qstr_dpl_b_rules', 'position_set_x 1 150', 'position_set_y 1 42', 'overlay_set_size reg20 1',
                'position_set_x 1 330', 'position_set_y 1 22', 'overlay_set_position reg20 1', f'troop_set_slot {D.S} 55 reg20']
-        hit = ['try_begin', f'troop_get_slot :l2 {D.S} 55', '!eq :l2 -1', 'eq :l0 :l2', f'troop_set_slot {S} {DU.FROM} 1', f'start_presentation {DU.RULES}', 'end_try']
+        hit = ['try_begin', f'troop_get_slot :l2 {D.S} 55', '!eq :l2 -1', 'eq :l0 :l2', f'troop_set_slot {S} {DU.FROM} 1', f'troop_set_slot {S} {DD.RPOP} 0', f'start_presentation {DU.RULES}', 'end_try']
         for k, extra in ((i + 1, btn), (i + 3, hit)):
             t = L[k].split()
             ops, j = parse_block(t, 1)

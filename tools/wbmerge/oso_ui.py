@@ -44,15 +44,15 @@ def card(mesh, place, x, y, w, h):
     return [*plate(mesh, place, x, y, w, h), *rule(mesh, place, x, y, w), *rule(mesh, place, x, y + h - 2, w)]
 
 
-def list_well(mesh, place, k, y_top, n_rows, pitch=ROW_P, x=None, w=None, dy=ROW_DY, pad=WELL_PAD):
+def list_well(mesh, place, k, y_top, n_rows, pitch=ROW_P, x=None, w=None, dy=ROW_DY, pad=WELL_PAD, row_h=ROW_H):
     """목록 줄 버튼 뒤 어두운 홈(안 A). k='s'|'l'(커스텀 폭은 k=None, x=..., w=..., dy=...).
-    y_top은 맨 윗줄 글자의 y(row/row_button과 동일 기준). row_button·빈 안내 글자보다 먼저 둔다."""
+    y_top은 맨 윗줄 글자의 y(row/row_button과 동일 기준), row_h는 줄 그림의 높이. row_button·빈 안내 글자보다 먼저 둔다."""
     rx = ROW_X[k] if x is None else x
     rw = ROW_WIDTHS[k] if w is None else w
     pl, pr, pt, pb = pad
     wx, ww = rx - pl, rw + pl + pr
     wy = y_top + dy - pitch * (n_rows - 1) - pb
-    wh = pitch * (n_rows - 1) + ROW_H + pt + pb
+    wh = pitch * (n_rows - 1) + row_h + pt + pb
     return [
         *plate(mesh, place, wx, wy, ww, wh, INK_WELL),
         *plate(mesh, place, wx, wy + wh - 2, ww, 2, INK_WELL_TOP),
