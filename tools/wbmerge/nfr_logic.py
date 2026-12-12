@@ -1,7 +1,8 @@
 """NFR 스크립트 본문(기호 줄, pf_hooks.assemble). 지역 변수 :l90~:l92는 칸 주소용으로 남긴다."""
 import nfr_data as NF
 import dfes_data as D
-from dfes_dsl import iff, tri, loop, ELSE
+import dpl_data as DD
+from dfes_dsl import iff, tri, loop, realm
 
 S = NF.S
 FIRST_PT = NF.PT[0][0]            # 부대 틀 번호 = FIRST_PT + KW * k + 종류(NF.PT_KIND 번호)
@@ -28,8 +29,8 @@ def fput(k, f, v):
 
 
 # 무료(조건 없이) 모집은 NFR 설정의 치트(nfr_cheat)가 켜졌을 때만(Q9·Q16, 2026-12-09 사용자 수정: 게임 치트 모드와 무관).
-# 치트가 꺼져 있으면 무료 표시도 끈다
-SYNC_FREE = ['try_begin', '!eq nfr_cheat 1', 'assign nfr_free 0', 'end_try']
+# 치트나 이 기능이 꺼져 있으면 무료 표시도 끈다
+SYNC_FREE = ['try_begin', '!eq nfr_cheat 1', 'assign nfr_free 0', 'else_try_begin', '!eq nfr_off 0', 'assign nfr_free 0', 'end_try']
 
 
 def scripts(field_min):
@@ -55,6 +56,7 @@ def scripts(field_min):
     # 세력 번호 k: 이단자 국가의 야전 영웅 부대(영주 부대가 아님)가 원래 틀 최소 인원 아래면 하루 한 번 영웅 보충 틀
     B['nfr_field'] = ['store_script_param_1 :l0',
                       *iff('eq nfr_off 0', f'eq :l0 {HERETIC}', f'call_script dfes_of_fac {D.NATIONS[HERETIC]["fac"]}', 'eq reg0 :l0',
+                           f'store_mul :l91 :l0 {D.W}', f'val_add :l91 {D.BASE + D.HEAL}', f'troop_get_slot :l5 {D.S} :l91', 'gt :l5 0',
                            'try_for_parties :l1', 'party_get_template_id :l2 :l1', 'assign :l4 -1',
                            *[x for p, m in zip(NF.FIELD_PT, field_min, strict=True) for x in iff(f'eq :l2 {p}', f'assign :l4 {m}')], 'ge :l4 0',
                            'party_is_active :l1', 'party_get_num_companions :l3 :l1', '!ge :l3 :l4',
@@ -70,24 +72,33 @@ def cheat():
     B = {}
     # 세력 번호 k → reg0 지도에 있는 영웅 부대(-1)
     B['nfr_hero_party'] = ['store_script_param_1 :l0', 'assign :l1 -1',
-                           *[x for k, n in enumerate(D.NATIONS) for x in iff(f'eq :l0 {k}', *[y for i in range(len(n['heroes'])) for y in iff(
+                           *[x for k in range(NF.N) for x in iff(f'eq :l0 {k}', *[y for i in range(len(NF.HEROES_OF[k])) for y in iff(
                                '!ge :l1 0', f'call_script dfes_hero_party {k} {i}', 'gt reg0 0', 'party_is_active reg0', 'assign :l1 reg0')])],
                            'assign reg0 :l1']
     # 영웅 부대를 플레이어 곁으로 <k>. 지도에 없으면 중립일 때 첫 영웅의 부대를 DFES 출현과 같은 방식(틀 슬롯 7)으로 곁에 낸다(포로인 영웅은 내지 않음)
+    # (dfes_raid의 출현 조건: 세력이 중립이고, 영구 이탈·쇠퇴·멸망이 아님. 야전 세력은 처치 기록을 넘긴 영웅을 내지 않음)
+    def may(k, n):
+        t, p = n['heroes'][0]
+        if n.get('field'):
+            return [f'troop_get_slot :l5 {D.S} {D.BASE + D.W * k + DD.KILL}', f'store_num_parties_destroyed_by_player :l6 {p}', '!gt :l6 :l5',
+                    f'store_num_parties_of_template :l6 {p}', '!gt :l6 0']
+        return [f'call_script unique_hero_can_spawn {t} {p}', 'eq reg34 1']
     spawn = [x for k, n in enumerate(D.NATIONS) for x in iff(
-        f'eq :l0 {k}', f'!troop_slot_ge {n["heroes"][0][0]} 8 1', f'call_script dfes_cell {n["heroes"][0][0]}', '!ge reg0 0',
+        f'eq :l0 {k}', f'troop_slot_eq {D.S} {D.BASE + D.W * k + D.STATE} {D.NEUTRAL}', f'!troop_slot_ge {n["heroes"][0][0]} 8 1', f'call_script dfes_cell {n["heroes"][0][0]}', '!ge reg0 0', *may(k, n),
         'set_spawn_radius 3', f'spawn_around_party p_main_party {n["heroes"][0][1]}', 'assign :l1 reg0', f'party_template_set_slot {n["heroes"][0][1]} 7 :l1')]
     B['nfr_cheat_move'] = ['store_script_param_1 :l0', 'call_script nfr_hero_party :l0', 'assign :l1 reg0', *fac_of(':l2', ':l0'),
                            *tri(['gt :l1 0', 'party_relocate_near_party :l1 p_main_party 3', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_moved {GOOD}'],
                                 ['call_script dfes_of_fac :l2', '!eq reg0 :l0', *spawn, 'gt :l1 0', 'str_store_party_name 1 :l1', f'display_message qstr_nfr_c_spawned {GOOD}'],
                                 [f'display_message qstr_nfr_c_nohero {BAD}'])]
-    # 즉시 건국 <k>: 플레이어에게 가장 가까운, 그 세력 것이 아닌 도시·성을 영웅 부대가 DFES 함락 경로로 차지한다
+    # 즉시 건국 <k>: 플레이어에게 가장 가까운, 그 세력과 플레이어 쪽(플레이어 세력, 속한 왕국) 것이 아닌 도시·성을 영웅 부대가 DFES 함락 경로로 차지한다
     B['nfr_cheat_found'] = ['store_script_param_1 :l0', *fac_of(':l1', ':l0'), 'call_script nfr_hero_party :l0', 'assign :l2 reg0', 'call_script dfes_of_fac :l1',
-                            *tri(['eq reg0 :l0', f'display_message qstr_nfr_c_already {BAD}'], ['!gt :l2 0', f'display_message qstr_nfr_c_nohero {BAD}'],
+                            *tri(['eq reg0 :l0', f'display_message qstr_nfr_c_already {BAD}'], ['!gt :l2 0', f'display_message qstr_nfr_c_f_nohero {BAD}'],
                                  ['assign :l3 -1', 'assign :l4 999999',
-                                  *loop(':l5', 'p_town_1', 'p_village_1', 'store_faction_of_party :l6 :l5', '!eq :l6 :l1', 'store_distance_to_party_from_party :l7 p_main_party :l5',
+                                  *loop(':l5', 'p_town_1', 'p_village_1', 'store_faction_of_party :l6 :l5', '!eq :l6 :l1', '!eq :l6 fac_player_supporters_faction', '!eq :l6 players_kingdom',
+                                        'store_distance_to_party_from_party :l7 p_main_party :l5',
                                         '!ge :l7 :l4', 'assign :l4 :l7', 'assign :l3 :l5'),
-                                  'ge :l3 0', 'call_script dfes_capture :l2 :l3', 'call_script dfes_of_fac :l1',
+                                  '!ge :l3 0', f'display_message qstr_nfr_c_f_nocenter {BAD}'],
+                                 ['call_script dfes_capture :l2 :l3', 'call_script dfes_of_fac :l1',
                                   *tri(['eq reg0 :l0', 'call_script give_center_to_faction :l3 :l1', 'str_store_party_name 1 :l3', f'display_message qstr_nfr_c_founded {GOOD}'],
                                        [f'display_message qstr_nfr_c_fail {BAD}'])])]
     # 지위 점수 <k> <값> <1 더하기, 0 정하기>: 알림 없이 바꾸고 알린 지위도 맞춘다
@@ -114,29 +125,35 @@ def recruit():
                      'assign reg0 :l9']
     # 1명 값 <병종> → reg0(무료 모드 0)
     B['nfr_cost'] = ['store_script_param_1 :l0', *SYNC_FREE, *tri(['eq nfr_free 1', 'assign :l1 0'], ['call_script game_get_join_cost :l0', 'assign :l1 reg0']), 'assign reg0 :l1']
-    # 모집 <k>: 화면 줄(ROWT 병종, ROWN 수, ROWG 등급, NROW 줄 수)을 한도·자리로 줄이고, 돈이 되면 더한다. reg0 = 모집한 수
+    # 모집 <k>: 화면 줄(ROWT 병종, ROWN 수, ROWG 등급, NROW 줄 수)을 한도·자리로 줄인 수(ROWC)로, 돈이 되면 더한다. reg0 = 모집한 수
+    # 한 명도 모집하지 못하면 까닭 한 줄만 내고 수량 칸·돈·주간 수는 그대로다. 돈과 주간 수는 실제로 들어온 수(party_add_members의 reg0)로 뺀다
     rows = lambda *body: loop(':l1', 0, ':l2', *body)  # noqa: E731
     B['nfr_buy'] = ['store_script_param_1 :l0', f'troop_get_slot :l2 {S} {NF.NROW}', *[x for t in range(4) for x in ('call_script nfr_left :l0 ' + str(t), f'troop_set_slot {S} {NF.LEFT + t} reg0')],
-                    'party_get_free_companions_capacity :l3 p_main_party', 'val_max :l3 0', 'assign :l4 0', 'assign :l5 0', 'assign :l6 0',
-                    *rows(f'store_add :l10 :l1 {NF.ROWN}', f'troop_get_slot :l11 {S} :l10', 'gt :l11 0', 'assign :l12 :l11',
+                    'party_get_free_companions_capacity :l3 p_main_party', 'val_max :l3 0', 'assign :l17 :l3', 'assign :l18 0', 'assign :l4 0', 'assign :l5 0', 'assign :l6 0',
+                    # 고르지 않은 줄에 지난 값이 남지 않게 ROWC를 먼저 비운다
+                    *rows(f'store_add :l22 :l1 {NF.ROWC}', f'troop_set_slot {S} :l22 0', f'store_add :l10 :l1 {NF.ROWN}', f'troop_get_slot :l11 {S} :l10', 'gt :l11 0', 'assign :l18 1', 'assign :l12 :l11',
                           f'store_add :l13 :l1 {NF.ROWG}', f'troop_get_slot :l13 {S} :l13', f'val_add :l13 {NF.LEFT}', f'troop_get_slot :l14 {S} :l13',
                           *iff('ge :l14 0', 'val_min :l11 :l14', 'val_sub :l14 :l11', f'troop_set_slot {S} :l13 :l14'),
-                          'val_min :l11 :l3', 'val_sub :l3 :l11', *iff('!eq :l11 :l12', 'assign :l6 1'), f'troop_set_slot {S} :l10 :l11',
+                          'val_min :l11 :l3', 'val_sub :l3 :l11', *iff('!eq :l11 :l12', 'assign :l6 1'), f'troop_set_slot {S} :l22 :l11',
                           f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15', 'call_script nfr_cost :l15', 'store_mul :l16 reg0 :l11', 'val_add :l4 :l16', 'val_add :l5 :l11'),
-                    *iff('eq :l6 1', f'display_message qstr_nfr_cut {BAD}'),
                     'store_troop_gold :l7 trp_player', 'assign :l9 0',
-                    *tri(['eq :l5 0', f'display_message qstr_nfr_none {BAD}'],
+                    *tri(['eq :l5 0', 'eq :l18 0', f'display_message qstr_nfr_none {BAD}'],
+                         ['eq :l5 0', *tri(['eq :l17 0', f'display_message qstr_nfr_none_room {BAD}'], [f'display_message qstr_nfr_none_week {BAD}'])],
                          ['gt :l4 :l7', 'assign reg1 :l4', f'display_message qstr_nfr_nogold {BAD}'],
-                         [*rows(f'store_add :l10 :l1 {NF.ROWN}', f'troop_get_slot :l11 {S} :l10', 'gt :l11 0', f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15',
-                                'party_add_members p_main_party :l15 :l11', f'troop_set_slot {S} :l10 0',
+                         ['assign :l20 0', 'assign :l21 0',      # 실제 든 돈, 실제 들어온 수
+                          *rows(f'store_add :l22 :l1 {NF.ROWC}', f'troop_get_slot :l11 {S} :l22', 'gt :l11 0', f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15',
+                                'party_add_members p_main_party :l15 :l11', 'assign :l19 reg0', 'call_script nfr_cost :l15', 'store_mul :l16 reg0 :l19', 'val_add :l20 :l16', 'val_add :l21 :l19',
+                                *iff('!eq :l19 :l11', 'assign :l6 1'),
                                 *iff('eq nfr_free 0', f'store_add :l13 :l1 {NF.ROWG}', f'troop_get_slot :l13 {S} :l13', *fslot(':l0', NF.CNT0), 'val_add :l90 :l13',
-                                     f'troop_get_slot :l14 {S} :l90', 'val_add :l14 :l11', f'troop_set_slot {S} :l90 :l14')),
-                          *iff('gt :l4 0', 'troop_remove_gold trp_player :l4'), 'assign reg1 :l5', 'assign reg2 :l4', f'display_message qstr_nfr_bought {GOOD}', 'assign :l9 :l5']),
+                                     f'troop_get_slot :l14 {S} :l90', 'val_add :l14 :l19', f'troop_set_slot {S} :l90 :l14')),
+                          *tri(['gt :l21 0', *rows(f'store_add :l10 :l1 {NF.ROWN}', f'troop_set_slot {S} :l10 0'), *iff('eq :l6 1', f'display_message qstr_nfr_cut {BAD}'),
+                                *iff('gt :l20 0', 'troop_remove_gold trp_player :l20'), 'assign reg1 :l21', 'assign reg2 :l20', f'display_message qstr_nfr_bought {GOOD}', 'assign :l9 :l21'],
+                               [f'display_message qstr_nfr_none_room {BAD}'])]),
                     'assign reg0 :l9']
     return B
 
 
-BOX = 100
+BOX_K = 103                         # 나라 k의 지위 알림 창 문장 = 문자열 103 + k(엔진은 창을 그릴 때 문장을 채우므로 나라마다 칸을 나눈다). 100은 외교 창
 S_FAC, S_RANK = 101, 102            # 알림 문구의 세력·지위 이름. 원본 메뉴가 퀘스트 갈고리 앞뒤로 쓰는 문자열 1·2를 건드리지 않는다
 # 갈고리(nfr_quest·nfr_gift·nfr_battle)는 원본 스크립트 한가운데서 불린다: 호출자의 reg0~2를 담아 두었다 되돌린다
 SAVE = [f'assign :l8{i} reg{i}' for i in range(3)]
@@ -170,22 +187,28 @@ def points():
                          'call_script nfr_rank :l0', 'assign :l8 reg0', *fget(':l9', ':l0', NF.SHOWN),
                          *iff('!eq :l8 :l9', *fput(':l0', NF.SHOWN, ':l8'),
                               *iff('gt :l9 0', *fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7',
-                                   *rank_name(':l8', S_RANK), 'assign reg2 :l5', f'str_store_string {BOX} qstr_nfr_rank_new', 'dialog_box qstr_nfr_box qstr_nfr_title')))]
+                                   *rank_name(':l8', S_RANK), 'assign reg2 :l5', 
+                                   *[x for k in range(NF.N) for x in iff(f'eq :l0 {k}', f'str_store_string {BOX_K + k} qstr_nfr_rank_new', f'dialog_box qstr_nfr_box{k} qstr_nfr_title')])))]
     # 퀘스트 끝 <퀘스트> <완료율, -1 = 실패>: 의뢰한 사람이 국가의 영주면. 완료율 75% 미만은 점수 없음(원본은 이때 관계를 깎는다)
     B['nfr_quest'] = ['store_script_param :l0 1', 'store_script_param :l1 2',
                       *iff('eq nfr_off 0', *SAVE, 'quest_get_slot :l2 :l0 6',
                            *iff('gt :l2 0', 'troop_slot_eq :l2 2 2', 'store_faction_of_troop :l3 :l2', 'call_script dfes_of_fac :l3', 'assign :l4 reg0', 'ge :l4 0',
-                                *tri(['ge :l1 75', *cfg('q_ok', ':l5'), 'val_mul :l5 :l1', 'val_div :l5 100', 'val_max :l5 1'], ['ge :l1 0', 'assign :l5 0'], [*cfg('q_fail', ':l5'), 'val_mul :l5 -1']),
+                                *tri(['ge :l1 75', *cfg('q_ok', ':l5'), 'assign :l6 :l5', 'val_mul :l5 :l1', 'val_div :l5 100', *iff('gt :l6 0', 'val_max :l5 1')], ['ge :l1 0', 'assign :l5 0'], [*cfg('q_fail', ':l5'), 'val_mul :l5 -1']),
                                 'call_script nfr_add :l4 :l5 0'),
                            *LOAD)]
-    # 전투 끝 <이김 1/0>: 같은 전투(시각·적 부대)는 한 번만
-    B['nfr_battle'] = ['store_script_param_1 :l0', 'store_current_hours :l1', f'troop_get_slot :l2 {S} {NF.BT_HOUR}', f'troop_get_slot :l3 {S} {NF.BT_PARTY}', 'assign :l4 1',
+    # 완료율로 끝낸 퀘스트 <퀘스트> <완료율>(finish_quest·finish_quest_simple 머리). 이어지는 end_quest가 다시 세지 않게 표시를 남긴다
+    B['nfr_quest_fin'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_add :l2 :l0 1', f'troop_set_slot {S} {NF.QDONE} :l2', 'call_script nfr_quest :l0 :l1']
+    # 퀘스트가 끝남 <퀘스트>(end_quest 머리): 완료율 없이 성공 표시로 끝났으면 100%로 센다(실패·포기는 이미 세었고, 표시 없음은 점수 없음)
+    B['nfr_quest_end'] = ['store_script_param :l0 1', f'troop_get_slot :l1 {S} {NF.QDONE}', f'troop_set_slot {S} {NF.QDONE} 0', 'store_add :l2 :l0 1',
+                          *iff('!eq :l1 :l2', 'check_quest_succeeded :l0', '!check_quest_failed :l0', 'call_script nfr_quest :l0 100')]
+    # 전투 끝 <이김 1/0>: 같은 결과(시각·승패·적 부대)는 한 번만. 적은 전쟁 중인 왕국이나 국가의 부대만(산적·국가 아닌 세력은 없음)
+    B['nfr_battle'] = ['store_script_param_1 :l0', 'store_current_hours :l1', 'val_mul :l1 2', 'val_add :l1 :l0', f'troop_get_slot :l2 {S} {NF.BT_HOUR}', f'troop_get_slot :l3 {S} {NF.BT_PARTY}', 'assign :l4 1',
                        *iff('eq :l1 :l2', 'eq :l3 g_enemy_party', 'assign :l4 0'),
                        *iff('eq :l4 1', 'eq nfr_off 0', 'ge g_enemy_party 0', *SAVE, f'troop_set_slot {S} {NF.BT_HOUR} :l1', f'troop_set_slot {S} {NF.BT_PARTY} g_enemy_party',
-                            'store_faction_of_party :l5 g_enemy_party', 'party_get_num_companions :l6 p_total_enemy_casualties',
+                            'store_faction_of_party :l5 g_enemy_party', *realm(':l5', ':l12'), 'party_get_num_companions :l6 p_total_enemy_casualties',
                             *loop(':l7', 0, NF.N, *fac_of(':l8', ':l7'), 'call_script dfes_of_fac :l8', 'eq reg0 :l7',
                                   *tri(['eq :l5 :l8', *cfg('attack', ':l9'), 'val_mul :l9 -1', 'call_script nfr_add :l7 :l9 1'],
-                                       ['store_relation :l10 :l5 :l8', '!ge :l10 0',
+                                       ['eq :l12 1', 'store_relation :l10 :l5 :l8', '!ge :l10 0',
                                         *tri(['eq :l0 1', 'store_div :l9 :l6 30', 'val_add :l9 1', *cfg('win', ':l11'), 'val_min :l9 :l11'], [*cfg('loss', ':l9'), 'val_mul :l9 -1']),
                                         'call_script nfr_add :l7 :l9 0'])),
                             *LOAD)]
@@ -208,5 +231,9 @@ TEXTS = [('pts_up', '{s101} 지위 점수 +{reg1} (합계 {reg2})'), ('pts_down'
          *[(f'rk{i + 1}', nm) for i, nm in enumerate(NF.RANK_NAMES)], ('rk0', '없음'),
          ('cut', '부대 자리나 이번 주 한도가 모자라 일부만 모집합니다.'), ('none', '모집할 병력을 고르십시오.'),
          ('nogold', '돈이 모자랍니다. ({reg1} 디나르 필요)'), ('bought', '{reg1}명을 모집했습니다. ({reg2} 디나르)')]
+# 나중에 더한 문구. 빠른 문자열 번호가 밀리지 않게 화면 문구(nfr_ui.TEXTS) 뒤에 붙이고 새 문구는 끝에만 더한다
+TEXTS2 = [*[(f'box{k}', f'{{s{BOX_K + k}}}') for k in range(NF.N)],
+          ('none_room', '부대에 남은 자리가 없어 모집하지 못했습니다.'), ('none_week', '이번 주 한도가 남지 않아 모집하지 못했습니다.')]
 NAMES = ['nfr_kind', 'nfr_hero_pt', 'nfr_pick', 'nfr_field', 'nfr_rank', 'nfr_can', 'nfr_add', 'nfr_quest', 'nfr_battle', 'nfr_gift',
-         'nfr_week', 'nfr_left', 'nfr_cost', 'nfr_buy', 'nfr_hero_party', 'nfr_cheat_move', 'nfr_cheat_found', 'nfr_cheat_pts']
+         'nfr_week', 'nfr_left', 'nfr_cost', 'nfr_buy', 'nfr_hero_party', 'nfr_cheat_move', 'nfr_cheat_found', 'nfr_cheat_pts',
+         'nfr_quest_fin', 'nfr_quest_end']      # 새 스크립트는 끝에만

@@ -29,7 +29,7 @@ CAMP = ('menu_camp_mods', 'mno_dfes_camp', 'mno_omcs_camp')       # (메뉴, 바
 TOWNS = (('menu_town', 'mno_town_leave', 'mno_nfr_town', 'current_town'), ('menu_castle_outside', 'mno_castle_leave', 'mno_nfr_castle', 'g_encountered_party'))
 OPEN_MENU = 'menu_nfr_open'
 STATES = ['nfr_ask']
-ENTRY = dict(camp='중립 국가 지위와 모집', town='{s1} 병영 (지위에 따른 모집)', ask='{s1} 병영에서 병력을 청하러 왔습니다.', answer='좋소. 우리 병영을 쓰시오.',
+ENTRY = dict(camp=dict(UI.TEXTS)['camp'], town='{s1} 병영 (지위에 따른 모집)', ask='{s1} 병영에서 병력을 청하러 왔습니다.', answer='좋소. 우리 병영을 쓰시오.',
              open='병영', back='돌아간다')
 NAMES = LG.NAMES
 # 원본 스크립트 갈고리: 기호 연산 줄(anchor) 바로 앞에 넣는 것, 끝에 붙이는 것
@@ -38,12 +38,16 @@ TAIL = {'dfes_mend': ['call_script nfr_field :l0'],
         'dpl_gift': ['assign :l20 reg0', 'try_begin', 'eq :l20 1', 'store_faction_of_troop :l21 :l0', 'call_script nfr_gift :l21 :l1', 'end_try', 'assign reg0 :l20'],
         'dpl_donate': ['store_troop_gold :l21 trp_player', 'store_sub :l22 :l20 :l21', 'try_begin', 'ge :l22 2000', 'store_faction_of_party :l23 :l0', 'call_script nfr_gift :l23 :l22', 'end_try']}
 # 머리(매개변수를 읽은 연산들 바로 뒤)에 넣는 것: (있어야 하는 앞 연산, 넣을 줄)
-HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['call_script nfr_quest :l0 :l1']),
+HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['call_script nfr_quest_fin :l0 :l1']),
+        'finish_quest_simple': (['store_script_param_1 :l0', 'store_script_param_2 :l1', 'val_clamp :l1 0 101'], ['call_script nfr_quest_fin :l0 :l1']),
+        'end_quest': (['store_script_param :l0 1'], ['call_script nfr_quest_end :l0']),
         'fail_quest': (['store_script_param :l0 1'], ['call_script nfr_quest :l0 -1']),
+        # 종류 0(사정으로 끝남)은 원본도 관계를 깎지 않는다. 1 포기·기한 초과, 2 실패
+        'abort_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['try_begin', 'gt :l1 0', '!check_quest_failed :l0', 'call_script nfr_quest :l0 -1', 'end_try']),
         'dpl_donate': (['store_script_param_1 :l0'], ['store_troop_gold :l20 trp_player'])}
 HOOK_SCRIPTS = sorted({*BEFORE, *TAIL, *HEAD})
 MENU_HEAD = {'menu_total_victory': ['call_script nfr_battle 1'], 'menu_total_defeat': ['call_script nfr_battle 0']}
-TEXTS = LG.TEXTS + UI.TEXTS
+TEXTS = LG.TEXTS + UI.TEXTS + LG.TEXTS2 + UI.TEXTS2       # 새 문구는 TEXTS2 끝에만
 
 
 def check_input(src, out, N):
@@ -101,8 +105,8 @@ def build(src, out):
             head = L[at[f'pt_dfes_{key}_a']].split()[2:6]
             for kind, pid in zip(NF.PT_KIND, NF.PT[k]):
                 tr = NF.template_troops(k, kind)
-                lo, hi = NF.stack_size(kind, len(tr))
-                st = [f'{ti[t]} {lo} {hi} 0' for t in tr] + ['-1'] * (6 - len(tr))
+                sz = NF.stack_size(kind, len(tr))
+                st = [f'{ti[t]} {lo} {hi} 0' for t, (lo, hi) in zip(tr, sz)] + ['-1'] * (6 - len(tr))
                 add.append(' '.join([pid, txt(f'{{!}}nfr_{key}_{kind}'), *head, *st]) + ' ')
         L[1] = L[1].replace(L[1].strip(), str(len(N['pt']) + len(add)))
         return L + add

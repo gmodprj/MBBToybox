@@ -121,6 +121,7 @@ class VM:
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True; self.stackxp = {}   # 엔진이 부상자부터 지운다고 보는 엄한 모형
         self.shslots = {}      # 세계(parties)에 넣지 않은 요새 파티의 슬롯(최종 검수 OSX-C12: 지부 공사에 쓴 보석 수)
+        self.add_cap = {}      # 부대 → party_add_members가 한 번에 받는 최대 수(없으면 제한 없음. 병종 묶음이 찬 부대)
         self.defaults()
 
     def defaults(self):
@@ -470,8 +471,8 @@ class VM:
             elif n == 'party_get_free_companions_capacity':
                 self.put(a[0], self.free.get(self.ix(v(1)), 0), loc)
             elif n == 'party_add_members':
-                pt = self.ix(v(0)); m = self.members.setdefault(pt, {}); m[self.ix(v(1))] = m.get(self.ix(v(1)), 0) + v(2)
-                self.companions[pt] = self.companions.get(pt, 0) + v(2); self.free[pt] = self.free.get(pt, 0) - v(2)
+                pt = self.ix(v(0)); m = self.members.setdefault(pt, {}); k = min(v(2), self.add_cap.get(pt, v(2))); m[self.ix(v(1))] = m.get(self.ix(v(1)), 0) + k
+                self.companions[pt] = self.companions.get(pt, 0) + k; self.free[pt] = self.free.get(pt, 0) - k; self.regs[0] = k      # 엔진처럼 실제로 더한 수
             elif n == 'party_remove_members':
                 pt, tr = self.ix(v(0)), self.ix(v(1)); m = self.members.setdefault(pt, {}); k = min(v(2), m.get(tr, 0))
                 w = self.wounded.get((pt, tr), 0); dw = min(w, k) if self.wounded_first else max(0, k - (m.get(tr, 0) - w))
@@ -485,7 +486,7 @@ class VM:
             elif n == 'party_get_num_companion_stacks':
                 self.put(a[0], len(self.members.get(self.ix(v(1)), {})), loc)
             elif n == 'party_stack_get_troop_id':
-                self.put(a[0], list(self.members.get(self.ix(v(1)), {}))[v(2)], loc)
+                self.put(a[0], list(self.members.get(self.ix(v(1)), {}))[v(2) if len(a) > 2 else 0], loc)      # 원본 cf_reinforce_party는 묶음 번호를 생략(0)한다
             elif n == 'party_stack_get_size':
                 self.put(a[0], list(self.members.get(self.ix(v(1)), {}).values())[v(2)], loc)
             elif n == 'party_stack_get_num_wounded':

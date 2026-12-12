@@ -3,7 +3,7 @@
 공통 틀(docs/final/10_design/RULES.md): 왼쪽 위 아이콘, 제목, 하단 바, 실행 버튼 맨 아래 줄(y 22), 왼쪽 아래 알림 구역(x 20~360, y 85~190) 비움."""
 import oso_patch as O
 import nfr_data as NF
-from nfr_logic import fget, fput, fac_of, rank_name, S
+from nfr_logic import cfg, fget, fput, fac_of, rank_name, S
 from dfes_dsl import tri, iff, loop
 
 STATUS, RECRUIT, SETTINGS, CHEAT = 'prsnt_nfr', 'prsnt_nfr_recruit', 'prsnt_nfr_settings', 'prsnt_nfr_cheat'
@@ -32,7 +32,7 @@ TEXTS = [
     ('b_buy', '모집 ({reg1} 디나르)'),
     # 설정
     ('set_title', '중립 국가 지위와 모집 설정'), ('set_on', '켜기 (국가 영웅과 가신 보충, 지위 점수, 모집)'), ('set_cheat', '치트 사용 (현황 화면에 치트 버튼)'), *[(f'opt_{k}', lb) for k, _, _, _, lb in NF.OPTS],
-    ('opt_rng', '기본 {reg1}, {reg2}~{reg3}'), ('b_reset', '기본값'), ('set_note', '영웅 보충의 특수 비율은 100에서 상위와 최상위 비율을 뺀 나머지입니다.'),
+    ('opt_rng', '기본 {reg1}, {reg2}~{reg3}'), ('b_reset', '기본값'), ('set_note', '영웅 보충의 특수 비율은 100에서 상위와 최상위 비율을 뺀 나머지입니다. 상위와 최상위의 합은 100을 넘지 못합니다.'),
     # 치트
     ('ch_title', '시험과 치트'), ('ch_head', '{s1}: {s2}, 지위 점수 {reg1}, 관계 {reg2}'),
     ('c_move', '영웅 부대 부르기'), ('c_found', '즉시 건국 (가까운 거점)'), ('c_rel_up', '관계 +10'), ('c_rel_dn', '관계 -10'), ('c_rel80', '관계 80으로'),
@@ -41,6 +41,10 @@ TEXTS = [
     ('ch_note', '설정에서 치트를 켰을 때만 보입니다. 바꾼 값은 세이브에 남습니다.'),
     ('c_moved', '{s1}을(를) 당신 곁으로 옮겼습니다.'), ('c_nohero', '이 나라의 영웅 부대를 부를 수 없습니다. (영웅이 포로이거나 부대 없이 머묾)'), ('c_spawned', '{s1}을(를) 당신 곁에 냈습니다.'), ('c_already', '이미 국가입니다.'),
     ('c_founded', '{s1}을(를) 차지해 나라를 세웠습니다.'), ('c_fail', '건국하지 못했습니다. (DFES가 꺼져 있거나 세력이 남아 있지 않음)'),
+]
+# 나중에 더한 문구(nfr_logic.TEXTS2 다음에 붙는다). 새 문구는 끝에만
+TEXTS2 = [
+    ('c_f_nohero', '이 나라의 영웅 부대가 지도에 없습니다. 먼저 영웅 부대 부르기를 누르십시오.'), ('c_f_nocenter', '차지할 수 있는 도시나 성이 없습니다.'),
 ]
 
 
@@ -97,7 +101,7 @@ def status(mesh):
                 *tri(['or:eq :l2 0', 'eq nfr_free 1', *lefts(':l0'), *text('v_left', 580, ':l4', 800)], [*text('v_dash', 580, ':l4', 800, c=O.MUTED)]),
                 *iff('eq nfr_free 1', 'store_sub :l7 :l4 6', 'create_game_button_overlay reg20 qstr_nfr_b_rec', 'position_set_x 1 90', 'position_set_y 1 28', 'overlay_set_size reg20 1',
                      *K['place'](895, ':l7'), *keep(':l0'))),
-          *tri(['eq nfr_free 1', *text('st_free', O.NOTE_X, 160, 800, c=O.RED)], [*cfg_reg('rel', 'reg1'), *text('st_note', O.NOTE_X, 150, 800, c=O.MUTED)]),
+          *tri(['eq nfr_free 1', *text('st_free', O.NOTE_X, 160, 800, c=O.RED)], [*cfg('rel', 'reg1'), *text('st_note', O.NOTE_X, 150, 800, c=O.MUTED)]),
           *btn('b_set', 140, 22, 20, 150, 42), *iff('eq nfr_cheat 1', *btn('b_cheat', 310, 22, 21, 150, 42)), *K['foot'](22)]
     rn = iff('key_clicked 1', 'presentation_set_duration 0')
     m = K['match']
@@ -106,10 +110,6 @@ def status(mesh):
                ['assign :l4 -1', *loop(':l3', 0, NF.N, f'store_add :l2 :l3 {UI}', f'troop_get_slot :l2 {S} :l2', *iff('!eq :l2 -1', 'eq :l0 :l2', 'assign :l4 :l3')),
                 *iff('ge :l4 0', *open_recruit(':l4', 0))])]
     return ld, rn, ev
-
-
-def cfg_reg(key, r):
-    return [f'store_add {r} nfr_d_{key} {NF.DEF[key]}']
 
 
 def open_recruit(k, frm):
@@ -166,7 +166,7 @@ def recruit(mesh):
                       f'store_add :l13 :l70 {VIS}', f'troop_set_slot {S} :l13 :l1'),
                  'val_add :l70 1'),
            *tri(['eq :l68 1', *tri(['eq nfr_free 0', '!eq :l63 0', *tri(['eq :l63 1', *text('rc_c1', 500, 256, 850, O.TF_CENTER, O.RED)], ['eq :l63 2', *text('rc_c2', 500, 256, 850, O.TF_CENTER, O.RED)],
-                                                                         [*cfg_reg('rel', 'reg1'), *text('rc_c3', 500, 256, 850, O.TF_CENTER, O.RED)])],
+                                                                         [*cfg('rel', 'reg1'), *text('rc_c3', 500, 256, 850, O.TF_CENTER, O.RED)])],
                                      [*[x for t in range(4) for x in iff(f'eq :l66 {t}', f'assign reg1 {NEED[t]}')], *text('rc_locked', 500, 256, 850, O.TF_CENTER, O.RED)])],
                 ['eq :l67 0', *text('rc_full', 500, 256, 850, O.TF_CENTER, O.RED)]),
            # 합계
@@ -186,7 +186,9 @@ def recruit(mesh):
 def settings(mesh):
     K = kit(mesh)
     text, btn, keep, place = K['text'], K['btn'], K['keep'], K['place']
-    ld = [*K['head']('set_title', 'settings'), *O.card(mesh, place, 50, 200, 900, 466),
+    # 최상위 비율은 100 - 상위 비율까지(합이 넘으면 특수가 나오지 않는다). :l4 = 맞추기 전 최상위, :l3 = 맞춘 최상위
+    norm = [*cfg('h1', ':l2'), *cfg('h2', ':l3'), 'assign :l4 :l3', 'store_sub :l5 100 :l2', 'val_min :l3 :l5', f'store_sub nfr_d_h2 :l3 {NF.DEF["h2"]}']
+    ld = [*K['head']('set_title', 'settings'), *norm, *O.card(mesh, place, 50, 200, 900, 466),
           f'create_check_box_overlay reg20 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(90, 621), *keep(0), 'store_sub :l1 1 nfr_off', 'overlay_set_val reg20 :l1',
           *text('set_on', 124, 620, 900),
           # 치트 켜기(2026-12-09 사용자 수정): 게임 치트 모드와 무관한 NFR 자체 스위치, 켜면 현황 화면에 치트 버튼
@@ -200,9 +202,10 @@ def settings(mesh):
     rn = iff('key_clicked 1', f'start_presentation {STATUS}')
     m = K['match']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
-          *tri(m(0, 'val_clamp :l1 0 2', 'store_sub nfr_off 1 :l1'),
+          *tri(m(0, 'val_clamp :l1 0 2', 'store_sub nfr_off 1 :l1', *iff('eq :l1 0', 'assign nfr_free 0')),
                m(18, 'val_clamp :l1 0 2', 'assign nfr_cheat :l1', *iff('eq :l1 0', 'assign nfr_free 0')),
-               *[m(i, f'val_clamp :l1 {lo} {hi + 1}', f'store_sub nfr_d_{k} :l1 {d}') for i, (k, d, lo, hi, _) in enumerate(NF.OPTS, 1)],
+               *[m(i, f'val_clamp :l1 {lo} {hi + 1}', f'store_sub nfr_d_{k} :l1 {d}',
+                   *([*norm, *iff('!eq :l3 :l4', f'start_presentation {SETTINGS}')] if k in ('h1', 'h2') else [])) for i, (k, d, lo, hi, _) in enumerate(NF.OPTS, 1)],
                m(20, 'assign nfr_off 0', 'assign nfr_cheat 0', 'assign nfr_free 0', *[f'assign nfr_d_{k} 0' for k, *_ in NF.OPTS], f'start_presentation {SETTINGS}'),
                m(21, f'start_presentation {STATUS}'))]
     return ld, rn, ev
