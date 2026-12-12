@@ -9,7 +9,7 @@ P1(기반) 범위:
 - 사용 조건 검사 oso_validate <모드>: reg0 = 0(사용 가능) 또는 사유(1 꺼짐, 2 기사단장 아님, 3 일반 기사단 아님(CKO 포함),
   4 요새 세력 불일치, 5 기사단장 계급 아님, 6 재건 중). 사유 0·6이면 reg1 기사, reg2 하사관, reg3 세력.
   모드 1이면 reg4·reg5 = 변환 원본 병종. 2026-12-10(A150)부터 둘 다 그 기사단의 귀족 한 종(oso_orders의 oso_nb_troop. 원본 작전실 표는 쓰지 않음).
-- 요새 메뉴(menu_stronghold): '떠나기'(mno_town_leave) 앞에 선택지 2개.
+- 요새 메뉴(menu_stronghold): '떠나기'(mno_town_leave) 앞에 선택지 3개(본부, 주둔군, 설정).
   '기사단 본부'(사유 0) → prsnt_oso_hq, '주둔군 관리 (현재/한도)'(사유 0·6) → 엔진 교환 화면(성 주둔군과 같은 확장 표식).
   머리 끝: 재건 중이면 설명 문구 끝에 남은 일수.
 - 화면: prsnt_oso_hq(요약 + 대분류 5개와 기능 버튼 13개 + 요새 메뉴로), prsnt_oso_settings(켜기 체크박스, 모드 옵션에서 진입).
@@ -248,7 +248,7 @@ def build(src, out, cfg, layout=None):
         oso_lines=asm(lines_ops + cko_lines_ops(out, N, amod.kinds, tinfo), 'oso_lines'))
     extracted.update(OD.extract(out, N, amod.kinds, asm))
     CH.extracted_hooks(extracted, asm)
-    extracted['oso_imp_do'] = extracted['oso_imp_do'] + asm(['call_script oso_ck_bonus'], 'oso_imp_do')      # OSO_24: 강화 단계가 바뀌면 B 반영
+    extracted['oso_imp_do'] = extracted['oso_imp_do'] + asm(['call_script oso_ck_bonus', 'assign reg0 :l20'], 'oso_imp_do')      # OSO_24: 강화 단계가 바뀌면 B 반영(반환값은 그대로)
     # P16(A80): UIS 잔액 조회·지불을 기사단 자금까지
     if has_uis:
         for name, ops in (('uis_balance', ['store_script_param_1 :l0', 'store_troop_gold reg0 trp_player', 'try_begin', 'eq :l0 1', 'assign reg0 oso_funds', 'end_try']),
@@ -288,7 +288,7 @@ def build(src, out, cfg, layout=None):
     tb2.append(f'{OP_TICK_HOURS:.6f}  ' + ' '.join(block_tokens(asm(['call_script oso_op_tick'], 'order patrol trigger'))) + ' ')   # P11
     write_lines(os.path.join(out, 'simple_triggers.txt'), tb2 + [''] * max(tt2, 1))
 
-    # ---- 요새 메뉴: 머리 끝 재건 문구, 떠나기 앞 선택지 2개
+    # ---- 요새 메뉴: 머리 끝 재건 문구, 떠나기 앞 선택지 3개
     ML = read_lines(os.path.join(out, 'menus.txt')); mb, mt = split_tail(ML)
     i = [j for j, x in enumerate(mb) if x.split()[:1] == [MENU]]
     if len(i) != 1:
@@ -300,12 +300,14 @@ def build(src, out, cfg, layout=None):
     # P19(R19) 엔진 화면이나 상점이 닫힌 뒤: 한도 반환 다음에 표시를 읽고 바로 지운다. 이번 차례에 인원 선택이 닫혔거나(reg0) 다른 요청이 있거나 쓸 수 없으면(재건 포함) 열지 않는다
     ret = [f'troop_get_slot :l8 {STORE} {RET_SLOT}', f'troop_set_slot {STORE} {RET_SLOT} 0',
            'try_begin', 'gt :l8 0', *[f'troop_slot_eq {STORE} {s_} 0' for s_ in (EXCHANGE_REQ_SLOT, RS_REQ, HQ_REQ, LOOT_REQ_SLOT)],
-           'call_script oso_validate 0', 'eq reg0 0',
+           # OSO_24: 치트 장비 고르기에서 돌아옴. 치트 화면은 기능을 끈 채로도 열리므로 자격을 보지 않는다(OSO2-C03)
+           'try_begin', f'eq :l8 {CKS.RET_CKSTAT}', f'start_presentation {CKS.PRSNT}',
+           ELSE, 'call_script oso_validate 0', 'eq reg0 0',
            'try_begin', f'eq :l8 {RET_GARRISON}', 'assign oso_confirm 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0', f'start_presentation {GARRISON}',      # DSN-20: 교환 화면에서 돌아오면 정렬 표시를 지운다
            ELSE, f'eq :l8 {RET_STORAGE}', 'assign oso_confirm 0', f'start_presentation {STORAGE}',
            ELSE, f'eq :l8 {RET_HQ}', 'assign oso_confirm 0', f'start_presentation {HQ}',
-           ELSE, f'eq :l8 {OD.RET_ORDERS}', f'start_presentation {OD.PRSNT}',      # OSO_19: 확인 패널을 띄운 채로
-           ELSE, f'eq :l8 {CKS.RET_CKSTAT}', f'start_presentation {CKS.PRSNT}', 'end_try', 'end_try']      # OSO_24: 치트 장비 고르기에서 돌아옴
+           ELSE, f'eq :l8 {OD.RET_ORDERS}', f'start_presentation {OD.PRSNT}', 'end_try',      # OSO_19: 확인 패널을 띄운 채로
+           'end_try', 'end_try']
     head = asm(['call_script oso_op_close'], 'menu head first') + head + asm(['call_script oso_validate 0',
                  'try_begin', 'eq reg0 6', f'assign reg1 {REBUILD_VAR}', 'str_store_string 4 qstr_oso_rebuild', 'end_try',
                  'call_script oso_enforce_limit', *ret,
@@ -317,7 +319,7 @@ def build(src, out, cfg, layout=None):
                  *[x for k, t in enumerate(STORES, 1) for x in ('try_begin', f'troop_slot_eq {STORE} {LOOT_REQ_SLOT} {k}',
                                                               f'troop_set_slot {STORE} {LOOT_REQ_SLOT} 0', f'troop_set_slot {STORE} {RET_SLOT} {RET_STORAGE}', f'change_screen_loot {t}', 'end_try')]],
                 'menu head')
-    mb[i] = ' '.join(t[:4] + block_tokens(head) + [str(n_opt + 2)])
+    mb[i] = ' '.join(t[:4] + block_tokens(head) + [str(n_opt + 3)])
     if mb[i + 1].split().count(ANCHOR) != 1:
         raise PortError(f'{MENU}에 {ANCHOR}가 하나가 아니다')
     blk = lambda lines, w: ' '.join(block_tokens(asm(lines, w)))  # noqa: E731
@@ -328,8 +330,12 @@ def build(src, out, cfg, layout=None):
     # DSN-20: 교환 화면에서 순서를 바꿀 수 있으므로 주둔군 화면의 정렬 표시(GS_SORT_SLOT)를 지운다
     g_cons = blk([f'troop_set_slot {STORE} {RET_SLOT} 0', f'troop_set_slot {STORE} {GS_SORT_SLOT} 0', *pre_exchange, f'troop_set_slot {EXCHANGE_FLAG[0]} {EXCHANGE_FLAG[1]} {EXCHANGE_FLAG[2]}', 'change_screen_exchange_members 1'],
                  'garrison cons')
+    # U14: 기능을 꺼도 자격이 있는 요새면 보인다(그 자리에서 다시 켤 수 있게)
+    s_cond = blk(['call_script oso_validate 2', 'assign :l0 reg0', 'try_begin', 'eq :l0 6', 'assign :l0 0', 'end_try', 'eq :l0 0'], 'settings cond')
+    s_cons = blk([f'troop_set_slot {STORE} {SET_FROM} 1', f'start_presentation {SETTINGS}'], 'settings cons')
     opts = (f'mno_oso_hq {hq_cond} {txt(TEXTS[0][1])} {hq_cons} . '
-            f'mno_oso_garrison {g_cond} {txt(TEXTS[1][1])} {g_cons} . ')
+            f'mno_oso_garrison {g_cond} {txt(TEXTS[1][1])} {g_cons} . '
+            f'mno_oso_settings {s_cond} {txt(dict(TEXTS)["set_title"])} {s_cons} . ')
     s = ' ' + mb[i + 1] + ' '; pos = s.index(f' {ANCHOR} ') + 1
     mb[i + 1] = (s[:pos] + opts + s[pos:])[1:-1]
     upgrade_menu_hook(mb, N, amod.kinds, asm)
@@ -451,14 +457,15 @@ def build(src, out, cfg, layout=None):
     ch_ld, ch_ev = CH.settings_button(mesh, place, gbutton, text)       # OSO_20 치트 버튼
     se_ld, se_ev = SE.settings_button(mesh, place, gbutton, text)       # OSO_20 설정 파일 버튼
     st_load += ch_ld + se_ld
-    back = f'start_presentation {HOOK_PRSNT}'
-    st_run = ['try_begin', 'key_clicked 1', back, 'end_try']
+    # 연 곳으로 돌아간다(U14). 요새 메뉴는 머리와 줄 조건이 다시 돌도록 jump_to_menu로
+    back = ['try_begin', f'troop_slot_eq {STORE} {SET_FROM} 1', f'jump_to_menu {MENU}', 'presentation_set_duration 0', ELSE, f'start_presentation {HOOK_PRSNT}', 'end_try']
+    st_run = ['try_begin', 'key_clicked 1', *back, 'end_try']
     st_ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1',
              f'troop_get_slot :l2 {STORE} {UI_SLOT + 30}', f'troop_get_slot :l3 {STORE} {UI_SLOT + 31}',
              f'troop_get_slot :l4 {STORE} {UI_SLOT + 32}', f'troop_get_slot :l6 {STORE} {UI_SLOT + 35}',
              'try_begin', 'eq :l0 :l2', 'store_sub oso_off 1 :l1', 'val_clamp oso_off 0 2',
              ELSE, 'eq :l0 :l6', 'assign oso_c_ei_repeat :l1', 'val_clamp oso_c_ei_repeat 0 2', 'call_script oso_cfg_save',
-             ELSE, 'eq :l0 :l3', back, ELSE, 'eq :l0 :l4', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} 0', 'assign oso_confirm 0', f'start_presentation {CONFIG}', 'end_try', *ch_ev, *se_ev]
+             ELSE, 'eq :l0 :l3', *back, ELSE, 'eq :l0 :l4', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} 0', 'assign oso_confirm 0', f'start_presentation {CONFIG}', 'end_try', *ch_ev, *se_ev]
     PL = read_lines(os.path.join(out, 'presentations.txt')); pb, pt = split_tail(PL)
     if int(pb[1].strip()) != len(N['prsnt']):
         raise PortError('presentations.txt 개수가 이름표와 다르다')
@@ -502,7 +509,7 @@ def build(src, out, cfg, layout=None):
             first = asm(['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1'], 'mod options event')
             if ops[:2] != first:
                 raise PortError(f'{HOOK_PRSNT} 이벤트 트리거 시작이 예상과 다르다')
-            ops = ops[:2] + asm(['try_begin', 'eq :l0 oso_ui_open', f'start_presentation {SETTINGS}', 'end_try'], 'mod options event') + ops[2:]
+            ops = ops[:2] + asm(['try_begin', 'eq :l0 oso_ui_open', f'troop_set_slot {STORE} {SET_FROM} 0', f'start_presentation {SETTINGS}', 'end_try'], 'mod options event') + ops[2:]
         else:
             continue
         pb[k2] = f'{iv}  ' + ' '.join(block_tokens(ops)) + ' '; nh += 1
@@ -511,7 +518,7 @@ def build(src, out, cfg, layout=None):
     write_lines(os.path.join(out, 'presentations.txt'), pb + [''] * max(pt, 1))
 
     return dict(version=VERSION, vars=dict(base=lay['base'], order=order, pads=len(pads)), troops=STORES, scripts=NEW_SCRIPTS,
-                presentations=NEW_PRSNT, menu=dict(menu=MENU, before=ANCHOR, options=['mno_oso_hq', 'mno_oso_garrison']),
+                presentations=NEW_PRSNT, menu=dict(menu=MENU, before=ANCHOR, options=['mno_oso_hq', 'mno_oso_garrison', 'mno_oso_settings']),
                 barracks_limit=limits, layout=dict(base=lay['base'], vars=order), order_names=order_names)
 
 
@@ -598,7 +605,7 @@ def main():
     except PortError as e:
         print('중단:', e); sys.exit(1)
     print(f'  OSO: 변수 base {log["vars"]["base"]}(채움 {log["vars"]["pads"]}) + {len(log["vars"]["order"])}개, 병종 +{len(log["troops"])}, '
-          f'스크립트 {len(log["scripts"])}개, 화면 {len(log["presentations"])}개, 요새 메뉴 선택지 +2, 병영 한도 {log["barracks_limit"]}')
+          f'스크립트 {len(log["scripts"])}개, 화면 {len(log["presentations"])}개, 요새 메뉴 선택지 +3, 병영 한도 {log["barracks_limit"]}')
     if log['layout'] != lay:
         grown = lay is None or (log['layout']['base'] == lay['base'] and log['layout']['vars'][:len(lay['vars'])] == lay['vars'])
         if o.update_layout and grown:

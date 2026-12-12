@@ -161,6 +161,8 @@ HQ_CAT_SLOT, HQ_CAT_UI = 466, 22
 HQ_REQ = 285
 # P19(R19) 닫은 뒤 돌아갈 화면: 1 주둔군(교환 화면), 2 창고(창고 쪽), 3 본부(상점). 여는 차례에 적고 다음 메뉴 머리가 쓰고 지운다
 RET_SLOT, RET_GARRISON, RET_STORAGE, RET_HQ = 286, 1, 2, 3
+# U14(2차 최종 검수) 설정 화면을 연 곳: 0 야영 쪽(모드 설정), 1 요새 메뉴. 여는 두 곳이 늘 적고, 설정 화면과 치트 장비 고르기(oso_ckstat)의 복귀가 읽는다
+SET_FROM = 287
 DLG_FROM, DLG_ID = 'dlga_order_constable_player_response:order_constable_patrols', 'dlga_order_constable_player_response:oso_open_hq'
 OCC_SLOT, OCC_COMPANION = 2, 5
 TRAINER_SKILL = 'skl_trainer'

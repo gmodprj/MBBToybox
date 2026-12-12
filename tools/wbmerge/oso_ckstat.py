@@ -2,7 +2,8 @@
 
 원본 전투력 강화(10단계, 기사 병종 슬롯 162)는 모든 기사단에 같은 양을 더하므로 시작 능력치가 낮은 개인 기사단은 끝까지 올려도 중하위권이다.
 B 단계별 추가 수치: 수치 설정의 '개인 기사단 강화' 4쪽. 기사·하사관의 속성(n/10)·무기 숙련도(n)·기술(n/10)을 강화 단계마다 더한다.
-  소급 반영: 목표 = 단계 x 설정, 지금까지 더한 양(병종 슬롯 APPLIED~)과의 차이만 더하거나 뺀다(실제로 바뀐 양을 적는다. 기술 15 상한 등).
+  소급 반영: 목표 = 단계 x 설정. 목표가 지난번 목표(병종 슬롯 LAST~)와 다를 때만 그 차이를 더하거나 뺀다. 실제로 바뀐 양은 APPLIED~에 적는다(기술 15 상한 등).
+  상·하한에서 잘린 차이는 다시 넣지 않고, 뺄 때는 더했던 양까지만 뺀다. _save 병종에는 같은 양만 더한다(통째로 복사하면 불러온 직후의 txt 기본 이름이 바꾼 이름을 덮는다).
   반영 시점: 게임 시작·세이브 불러오기, 설정을 바꿀 때(oso_cfg_save), 전투력 강화 뒤(oso_imp_do), 매일(원본 작전실 대화로 강화했을 때).
 A 직접 수정: 기사단 관리 → 개인 기사단 → '능력치 수정' 화면. 올린 만큼 기사단 자금(비용 무료 치트면 무료), 내린 값은 돌려받지 않는다.
 치트: 치트 화면 → '개인 기사단' = 같은 화면을 비용 없이 바로 적용, 장비 고르기(원본 장비 화면, 돌아오면 바로 바꿈. 어디서든. 2026-12-10까지는 요새에서만).
@@ -20,9 +21,10 @@ CK = STORES[3]                 # trp_oso_store_4: 화면 오버레이 0~79·확�
 PEND = 100                     # 100~119: 화면에서 고치는 값
 MODE, READY = 121, 123         # 0 기사단 화면에서(비용), 1 치트에서(무료·즉시) / 1 = 고치는 값을 병종에서 읽어 둠
 APPLIED = 940                  # 기사·하사관 병종 슬롯 940~959: B로 더한 양(port_features.SLOT_RESERVED)
+LAST = 960                     # 같은 병종 슬롯 960~979: 지난번 목표 + 1(0 = 아직 없음: 옛 세이브. 그때는 기록을 지난 목표로 본다)
 IMP_SLOT = 162                 # 원본 강화 단계(개인 기사단은 trp_player_knight)
 RET_CKSTAT = 5                 # 요새 메뉴가 다시 열 화면(oso_patch RET_SLOT 값, 치트 장비 고르기에서 돌아올 때)
-RET_CKSTAT_CAMP = 6            # 같은 것을 야영 메뉴가 다시 연다(요새 밖에서 고른 때, 2026-12-10)
+RET_CKSTAT_CAMP = 6            # 같은 것을 야영 메뉴가 다시 연다(야영 쪽에서 치트 화면을 연 때)
 CAMP_MENU = 'menu_camp'
 CF_APPLY = 30
 LOG_KIND = 52
@@ -141,15 +143,18 @@ def scripts(sk):
                         ELSE, f'!ge :l1 {NA + NP}', f'store_sub :l6 :l1 {NA}', 'troop_raise_proficiency_linear :l0 :l6 :l5',
                         ELSE, *skill_of(':l1', ':l6', sk), 'troop_raise_skill :l0 :l6 :l5', 'end_try', 'end_try',
                         'call_script oso_cks_get :l0 :l1', 'store_sub reg0 reg0 :l3']
-    # B 소급 반영: 목표(단계 x 설정, 속성·기술은 /10)와 더한 양의 차이만. 바뀐 병종만 _save로 복사
+    # B 소급 반영: 목표(단계 x 설정, 속성·기술은 /10)가 지난번과 다를 때만 그 차이를 병종과 _save에 같은 양으로. 이름은 건드리지 않는다
     bonus = [f'troop_get_slot :l0 trp_player_knight {IMP_SLOT}', 'val_clamp :l0 0 11']
     for t, _tn, trp, save in TROOPS:
-        bonus += ['assign :l9 0']
         for i in range(NST):
             bonus += [f'store_mul :l1 :l0 oso_c_{key(t, i)}', *(['val_div :l1 10'] if kind(i) != 1 else []),
-                      f'troop_get_slot :l2 {trp} {APPLIED + i}', 'store_sub :l3 :l1 :l2',
-                      'try_begin', '!eq :l3 0', f'call_script oso_cks_add {trp} {i} :l3', 'val_add :l2 reg0', f'troop_set_slot {trp} {APPLIED + i} :l2', 'assign :l9 1', 'end_try']
-        bonus += ['try_begin', 'eq :l9 1', f'call_script copy_complete_troop {trp} {save} 0', 'end_try']
+                      f'troop_get_slot :l2 {trp} {APPLIED + i}', f'troop_get_slot :l5 {trp} {LAST + i}',
+                      'try_begin', 'eq :l5 0', 'assign :l5 :l2', ELSE, 'val_sub :l5 1', 'end_try',
+                      'try_begin', '!eq :l1 :l5', 'store_sub :l3 :l1 :l5',
+                      'try_begin', '!ge :l3 0', 'store_sub :l6 0 :l2', 'val_max :l3 :l6', 'end_try',      # 더했던 양보다 많이 빼지 않는다
+                      'try_begin', '!eq :l3 0', f'call_script oso_cks_add {trp} {i} :l3', 'assign :l4 reg0', 'val_add :l2 :l4', f'troop_set_slot {trp} {APPLIED + i} :l2',
+                      'try_begin', '!eq :l4 0', f'call_script oso_cks_add {save} {i} :l4', 'end_try', 'end_try',
+                      'store_add :l5 :l1 1', f'troop_set_slot {trp} {LAST + i} :l5', 'end_try']
     B['oso_ck_bonus'] = bonus
     # 화면의 고친 값 → reg0 비용(올린 것만, 치트·비용 무료면 0), reg1 바꾼 곳 수
     B['oso_cks_cost'] = [*sel_troop(':l0'), 'assign :l1 0', 'assign :l2 0',
@@ -219,9 +224,8 @@ def cheat_back():
             *[x for t in ('g_pop_upgrade_troop', ':l0') for x in (f'troop_set_inventory_slot {t} :l1 :l2', 'try_begin', 'ge :l2 0', f'troop_set_inventory_slot_modifier {t} :l1 :l3', 'end_try')], 'end_try',
             'str_store_troop_name_plural 1 g_pop_upgrade_troop',
             'try_begin', 'gt :l4 0', 'display_message qstr_oso_cks_eq_done 4474111', ELSE, 'display_message qstr_oso_cks_eq_same 4474111', 'end_try',
-            # 요새에 있으면 요새 메뉴가, 밖이면 야영 메뉴가 이 화면을 다시 연다(oso_patch camp_menu_hook)
-            f'store_distance_to_party_from_party :l7 p_main_party {SH}',
-            'try_begin', '!gt :l7 1', f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT}', f'jump_to_menu {MENU}',
+            # 설정 화면을 연 길로: 요새 메뉴에서 열었으면 요새 메뉴가, 야영 쪽이면 야영 메뉴가 이 화면을 다시 연다(oso_patch camp_menu_hook, OSO2-C03)
+            'try_begin', f'troop_slot_eq {STORE} {SET_FROM} 1', f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT}', f'jump_to_menu {MENU}',
             ELSE, f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT_CAMP}', f'jump_to_menu {CAMP_MENU}', 'end_try']
 
 

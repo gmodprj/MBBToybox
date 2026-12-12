@@ -623,14 +623,14 @@ def identity_tests(src, out):
                 lp = [j for j, o in enumerate(a2) if nm(o) == 'try_for_range' and o[1][2] & 0xFFFFFFFFFFFFFF == NI.index('itm_strange_rune_dagger')]      # 아이템 상수는 종류 표시(4 << 56)가 붙는다
                 ok = len(lp) == 1 and b2[lp[0]][1][2] == len(NI) and b2[:lp[0]] + b2[lp[0] + 1:] == a2[:lp[0]] + a2[lp[0] + 1:]
             check(ok, f'{k}: 사용 가능 판정·해금 표시·범위 끝만 바뀌어야 한다')
-        elif k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 4개, 나머지는 원본 그대로
-            check(B[k][:2] == A[k][:2] and B[k][6:] == A[k][2:] and len(B[k]) == len(A[k]) + 4, f'{k}: 원본 연산이 그대로 있지 않다')
+        elif k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 5개(돌아갈 곳 표시 포함), 나머지는 원본 그대로
+            check(B[k][:2] == A[k][:2] and B[k][7:] == A[k][2:] and len(B[k]) == len(A[k]) + 5, f'{k}: 원본 연산이 그대로 있지 않다')
         else:
             lead = 1 if k[1] == 'menu_stronghold' else 0          # 요새 메뉴 머리 맨 앞: oso_op_close(P12). 야영 메뉴는 끝에만 붙임
             check(B[k][lead:lead + len(A[k])] == A[k], f'{k}: 원본 연산이 앞에 그대로 있지 않다')
     new = sorted({(f, w) for f, w, _ in B if (f, w, 1) not in A})
     expect = {('scripts', n) for n in O.NEW_SCRIPTS} | {('presentations', p) for p in O.NEW_PRSNT} | \
-             {('conversation', O.DLG_ID)} | {('menus', 'menu_stronghold.mno_oso_hq'), ('menus', 'menu_stronghold.mno_oso_garrison')} | \
+             {('conversation', O.DLG_ID)} | {('menus', 'menu_stronghold.mno_oso_hq'), ('menus', 'menu_stronghold.mno_oso_garrison'), ('menus', 'menu_stronghold.mno_oso_settings')} | \
              {('simple_triggers', f'simple_triggers#{n_simple(src) + k}') for k in (0, 1)}
     check(set(new) == expect, f'새 블록이 예상과 다르다: {sorted(set(new) ^ expect)}')
     CA, CB = (read_lines(os.path.join(x, 'conversation.txt')) for x in (src, out)); CA = [x for x in CA if x.strip()]; CB = [x for x in CB if x.strip()]
@@ -653,11 +653,11 @@ def identity_tests(src, out):
     PA, PB = read_lines(os.path.join(src, 'party_templates.txt')), read_lines(os.path.join(out, 'party_templates.txt'))
     check(NB['pt'] == NA['pt'] + [O.OP_PT] and PB[2:2 + len(NA['pt'])] == PA[2:2 + len(NA['pt'])], '파티 틀이 끝에 하나만 늘지 않았다')
     i = next(k for k, x in enumerate(MA) if x.startswith('menu_stronghold ')); j = next(k for k, x in enumerate(MB) if x.startswith('menu_stronghold '))
-    check(int(MB[j].split()[-1]) == int(MA[i].split()[-1]) + 2, '요새 메뉴 선택지 수가 2개 늘지 않았다')
+    check(int(MB[j].split()[-1]) == int(MA[i].split()[-1]) + 3, '요새 메뉴 선택지 수가 3개 늘지 않았다')
     ids = lambda ln: [t for t in ln.split() if t.startswith('mno_')]  # noqa: E731
     a, b = ids(MA[i + 1]), ids(MB[j + 1])
     check([x for x in b if not x.startswith('mno_oso_')] == a, '기존 선택지 순서가 바뀌었다')
-    check(b[b.index('mno_town_leave') - 2:b.index('mno_town_leave')] == ['mno_oso_hq', 'mno_oso_garrison'], '새 선택지가 떠나기 바로 앞이 아니다')
+    check(b[b.index('mno_town_leave') - 3:b.index('mno_town_leave')] == ['mno_oso_hq', 'mno_oso_garrison', 'mno_oso_settings'], '새 선택지가 떠나기 바로 앞이 아니다')
     return NA, NB
 
 
@@ -799,7 +799,31 @@ def vm_tests(out):
     load, ev = P[O.HOOK_PRSNT][0], P[O.HOOK_PRSNT][2]
     vm.reset(); vm.next_ov = 50; vm.ops(load[-4:])
     check(vm.g('oso_ui_open') == 50 and vm.overlays[50][1] == '기사단 요새', '모드 옵션 버튼')
-    vm.ops(ev[:6], 50); check(vm.opened == [O.SETTINGS], '모드 옵션 버튼 -> 설정 화면')
+    vm.ops(ev[:7], 50); check(vm.opened == [O.SETTINGS], '모드 옵션 버튼 -> 설정 화면')
+    # 3-8. 요새 메뉴의 설정 줄(U14): 돌아갈 곳 표시 SET_FROM(0 야영 쪽, 1 요새 메뉴)
+    sf = (T[O.STORE], O.SET_FROM); so = [ops for f, w, ops in pa.walk(out) if w == 'menu_stronghold.mno_oso_settings']
+    check(O.SET_FROM == 287 and len(so) == 2, f'요새 메뉴 설정 줄 블록 {len(so)}')
+
+    def click(w, text):
+        vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[w][0]); hit = [k for k, o in vm.overlays.items() if o[1] == text]
+        check(len(hit) == 1, f'{w}: {text} 버튼 {hit}'); vm.opened = []; vm.jumped = []; vm.closed = False; vm.ops(P[w][2], hit[0])
+    P[O.CONFIG] = [ops for f, w, ops in pa.walk(out) if f == 'presentations' and w == O.CONFIG]
+    world(vm, dk); vm.ops(so[1]); check(vm.opened[-1:] == [O.SETTINGS] and vm.tslots.get(sf) == 1, f'설정 줄 -> 설정 화면, 표시 1 {vm.opened}')
+    click(O.SETTINGS, '완료'); check(vm.jumped == [O.MENU] and vm.closed and vm.opened == [], f'요새 메뉴에서 열었으면 요새 메뉴로 {vm.jumped} {vm.opened}')
+    vm.keys = set(); click(O.SETTINGS, '수치 설정'); check(vm.opened[-1:] == [O.CONFIG], '설정 -> 수치 설정')
+    click(O.CONFIG, '완료'); check(vm.opened[-1:] == [O.SETTINGS], '수치 설정 -> 설정')
+    click(O.SETTINGS, '완료'); check(vm.jumped == [O.MENU] and vm.closed, '하위 화면을 다녀와도 요새 메뉴로')
+    vm.next_ov = 50; vm.ops(load[-4:]); vm.ops(ev[:7], 50); check(vm.tslots.get(sf) == 0, '모드 옵션 버튼은 표시 0')
+    click(O.SETTINGS, '완료'); check(vm.opened[-1:] == [O.HOOK_PRSNT] and vm.jumped == [], f'야영 쪽에서 열었으면 모드 설정 화면으로 {vm.opened}')
+    # 판정 모드 2(기능을 껐어도 자격만 본다)와 줄 조건
+    ok_, pk_ = dict(knight=dk), trp('trp_player_knight')
+    for name, kw, want in [('자격 있음', ok_, 0), ('재건 중', dict(knight=dk, days=30), 6), ('점령만', dict(knight=dk, slot11=5), 2), ('CKO', dict(knight=pk_), 3), ('세력 불일치', dict(knight=dk, fac=1), 4), ('계급 6', dict(knight=dk, rank=6), 5)]:
+        for off in (0, 1):
+            world(vm, **kw, off=off); vm.run('oso_validate', 2); check(vm.regs[0] == want, f'모드 2 {name}(끔 {off}): 사유 {vm.regs[0]} != {want}')
+            for m_ in (0, 1):
+                world(vm, **kw, off=off); vm.run('oso_validate', m_); check(vm.regs[0] == (1 if off else want), f'모드 {m_} {name}(끔 {off}): 사유 {vm.regs[0]}')
+            world(vm, **kw, off=off); vis = vm.cond(so[0]); check(vis == (want in (0, 6)), f'설정 줄 {name}(끔 {off}): {vis}')
+    world(vm, dk, off=1); check(not vm.cond(hq_c), '끈 세이브: 본부 줄은 숨김')
 
 
 # ---------------------------------------------------------------- 3-P2. 모집·재정

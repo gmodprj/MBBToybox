@@ -38,7 +38,7 @@ def script_bodies(cfg, lim):
     validate = [
         'store_script_param_1 :l0', 'assign :l1 0',
         f'troop_get_slot :l2 trp_player {SLOT_ORDER}', 'store_faction_of_troop :l3 :l2', f'store_faction_of_party :l4 {SH}',
-        'try_begin', '!eq oso_off 0', 'assign :l1 1',
+        'try_begin', '!eq oso_off 0', '!eq :l0 2', 'assign :l1 1',      # 모드 0 판정, 1 변환 원본까지, 2 = 기능을 껐어도 자격만 본다(요새 메뉴의 설정 줄, U14)
         ELSE, f'!quest_slot_eq {GM_QUEST} 11 6', 'assign :l1 2',
         ELSE, '!is_between :l2 trp_dragon_knight trp_player_knight', 'assign :l1 3',
         ELSE, '!eq :l3 :l4', 'assign :l1 4',
