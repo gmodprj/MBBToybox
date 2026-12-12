@@ -89,6 +89,7 @@ class VM(TO.VM):
             self.relation[(x, y)] = self.relation[(y, x)] = v(2)
         elif n in ('display_log_message', 'troop_set_note_available', 'faction_set_note_available', 'str_store_faction_name_link', 'str_store_party_name_link', 'str_store_troop_name_link'):
             if n == 'display_log_message':
+                self.msgcol[len(self.msgs):] = [a[1] if len(a) > 1 else None]      # 알림 색(msgs와 같은 길이)
                 self.msgs.append(self.text(a[0]))
             elif n.startswith('str_store'):
                 self.strs[v(0)] = n[10:-10] + str(ix(v(1)))

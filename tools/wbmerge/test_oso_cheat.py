@@ -162,7 +162,7 @@ def end_hook_tests(B0, args):
     B = copy.deepcopy(B0); CH.oso_hooks(B, *args)
     on = lambda v: ['try_begin', f'eq {v} 1']  # noqa: E731
     st = list(B0['oso_build_start']); k = st.index('assign oso_build_done :l4'); st[k + 1:k + 1] = [*on('oso_ch_build'), 'store_current_hours oso_build_done', 'end_try']
-    m_ = 'display_message qstr_oso_fc_started 4474111'; k = st.index(m_); st[k:k + 1] = ['try_begin', '!eq oso_ch_build 1', m_, 'end_try']      # R2-C01
+    m_ = f'display_message qstr_oso_fc_started {O.NOTE_NEWS}'; k = st.index(m_); st[k:k + 1] = ['try_begin', '!eq oso_ch_build 1', m_, 'end_try']      # R2-C01
     st[-1:-1] = [*on('oso_ch_build'), 'eq :l9 1', 'call_script oso_build_check', 'end_try']
     lim = [*on('oso_ch_limit'), f'assign reg0 {CH.LIMIT}', 'end_try']
     want = {'oso_build_start': st, 'oso_barracks_limit': B0['oso_barracks_limit'] + lim, 'oso_garrison_limit': B0['oso_garrison_limit'] + lim}

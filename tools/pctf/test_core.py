@@ -559,6 +559,7 @@ def main():
     multi_file_tests()
     callback_tests()
     status_now_tests()
+    note_color_tests()
     audit_tests()
     layout_tests()
     print('공용 파일·Core·Workshop·S01·S10·Graph·S11·S33·S22·S30·S50·장비 취소·트리 관리·프리셋·설정 논리 시험 통과')
@@ -2329,6 +2330,29 @@ def callback_tests():
     # 문구 레코드는 늘리지 않고 안 쓰던 것의 값만 바꿔 쓴다(번호 유지)
     assert len(C.QSTR) == 549 and list(C.QSTR)[-1] == 'x_nosel', ('문구 레코드 수와 끝이 그대로', len(C.QSTR))
     assert C.QSTR['e_list'] == '{!}병종 공방: 데이터 오류가 있어 공용 파일에 저장하지 않았습니다', C.QSTR['e_list']
+
+
+def note_color_tests():
+    """알림 글자색(최종 검수 2차 V035): 병종 공방 화면·메뉴에 머무는 알림은 어둡게, 지도에서 뜨는 알림은 색 없이(흰색) 둔다. 메뉴 선택지의 알림은 test_tree_cfg.py가 완성 모듈에서 본다."""
+    dark = (C.NOTE_NEWS, C.NOTE_BAD, C.NOTE_ME)
+    vm = VM({})
+    ctx = dict(data=tagged('trp', DATA), pool=POOL, q=vm.q, sid=vm.sid, main_party=0, player=tagged('trp', 0), status_holder=tagged('trp', 3993), icons={}, mesh_slot=0, mesh_plane=0)
+    o, ids = vm.o, dict(MAIN=1, TREES=2, WS=0)
+    notes = lambda ops: [(vm.qname.get(x[1], x[1]), x[2] if len(x) > 2 else None) for x in ops if x[0] == o['display_message']]  # noqa: E731
+    core = C.build_core_screens(o, ctx, ids['MAIN'], ids['TREES'], ids['WS'], tagged('menu', 77), 3, 4, 6, 7, 8, 9, 10)
+    built = dict(main=core[:2], trees=core[2:], workshop=C.build_workshop(o, ctx, 0), editor=C.build_editor(o, ctx, 3, 2, 0, 7), upgrade=C.build_upgrade(o, ctx, 4, 1), stats=C.build_stats(o, ctx, 5, 0),
+                 recruit=C.build_recruit(o, ctx, 6, 1), presets=C.build_presets(o, ctx, 9, 1), settings=C.build_settings(o, ctx, 10, 1))
+    for name, (load, event) in built.items():
+        n0 = [k for k, _ in notes(load) + notes(event)]
+        load, event = C.with_status(o, ctx, load, event)
+        got = notes(load) + notes(event)
+        assert got and [k for k, _ in got] == n0 and all(c in dark for _, c in got), ('알림 색: 어둡게', name, [x for x in got if x[1] not in dark][:3])
+        assert notes(C.esc_run(o, ctx, event, C.ESC_SLOTS[name])) == notes(event), ('알림 색: Esc도 같은 색', name)
+    assert [k for k, _ in notes(C.with_status(o, ctx, *built['workshop'])[0])] == ['ws_discarded'], '알림 색: 불러오기 블록의 알림'
+    for name, keys, want in (('pctf_report', ['status'], dark), ('pctf_toggle', ['toggled'], dark), ('pctf_initialize', ['x_auto_loaded'], (None,)), ('wse_savegame_loaded', ['not_ready'], (None,))):
+        got = notes(vm.scripts[name])
+        assert [k for k, _ in got] == keys and all(c in want for _, c in got), ('알림 색: ' + ('그대로' if want == (None,) else '어둡게'), name, got)
+    assert notes(C.saved_ops(o, ctx['data'], vm.sid, vm.q)) == [('e_list', None)], '알림 색: 그대로(게임 저장, 지도)'
 
 
 def status_now_tests():

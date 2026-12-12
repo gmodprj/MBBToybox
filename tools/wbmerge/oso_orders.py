@@ -196,8 +196,8 @@ def extract(out, N, kinds, asm):
                f'troop_get_slot :l21 trp_player {PRESTIGE}', f'troop_get_slot :l22 trp_player {PRESTIGE_USED}', 'val_sub :l21 :l22',
                'try_begin', '!gt reg31 9', 'ge oso_funds reg30', 'ge :l21 reg29', 'assign :l23 reg30', 'assign :l24 reg26'], 'oso_imp_do')
     post = asm([f'call_script oso_log {LOG_KINDS["improve"]} :l0 :l24 :l23', 'str_store_troop_name_plural 1 :l0', 'assign reg1 :l24',
-                'display_message qstr_oso_od_imp_done 4474111', 'assign :l20 1', 'end_try',
-                'try_begin', 'eq :l20 0', 'display_message qstr_oso_od_imp_fail 16732240', 'end_try', 'assign reg0 :l20'], 'oso_imp_do')
+                f'display_message qstr_oso_od_imp_done {NOTE_NEWS}', 'assign :l20 1', 'end_try',
+                'try_begin', 'eq :l20 0', f'display_message qstr_oso_od_imp_fail {NOTE_BAD}', 'end_try', 'assign reg0 :l20'], 'oso_imp_do')
     imp = pre + e[1:g] + pay + e[g + 1:] + post
     # 장비 견적: 보낸 표시를 지운 뒤부터 temp에 넣기까지(s2 문장, reg0 비용, reg1 일수)
     q = get(DLG_QUOTE, 0); s = S(q)
@@ -210,12 +210,12 @@ def extract(out, N, kinds, asm):
         raise PortError(f'원본 장비 주문 결과가 예상과 다르다: {s[:2]} ... {s[-1:]}')
     buy = (asm(['assign :l9 0', 'try_begin', 'ge oso_funds temp'], 'oso_ck_buy') + b[:-1]
            + asm(['val_sub oso_funds :l0', 'val_add oso_wk_out :l0', f'call_script oso_log {LOG_KINDS["ck_order"]} g_pop_upgrade_troop :l1 :l0',
-                  'str_store_troop_name_plural 1 g_pop_upgrade_troop', 'assign reg1 :l1', 'assign reg2 :l0', *paid_msg(':l0', 'oso_od_ck_ordered', 4474111), 'assign :l9 1',
-                  'end_try', 'try_begin', 'eq :l9 0', 'display_message qstr_oso_od_ck_fail 16732240', 'end_try', 'assign reg0 :l9'], 'oso_ck_buy'))
+                  'str_store_troop_name_plural 1 g_pop_upgrade_troop', 'assign reg1 :l1', 'assign reg2 :l0', *paid_msg(':l0', 'oso_od_ck_ordered', NOTE_NEWS), 'assign :l9 1',
+                  'end_try', 'try_begin', 'eq :l9 0', f'display_message qstr_oso_od_ck_fail {NOTE_BAD}', 'end_try', 'assign reg0 :l9'], 'oso_ck_buy'))
     r = get(DLG_REMOVE, 1); s = S(r)
     if s[0] != 'troop_set_inventory_slot g_pop_upgrade_troop pop_item_slot -1' or any('gold' in x for x in s):
         raise PortError(f'원본 장비 빼기 결과가 예상과 다르다: {s[:1]}')
-    remove = r + asm(['display_message qstr_oso_od_ck_removed 4474111'], 'oso_ck_remove')
+    remove = r + asm([f'display_message qstr_oso_od_ck_removed {NOTE_NEWS}'], 'oso_ck_remove')
     return dict(oso_imp_cost=cost, oso_imp_do=imp, oso_ck_quote=quote, oso_ck_buy=buy, oso_ck_remove=remove)
 
 
@@ -363,7 +363,7 @@ def scripts(cfg, cats):
     # 장비 고르기(기사단 화면): 교체 중이면 안내, 아니면 원본 장비 화면으로(원본 대화의 결과와 같은 준비). 돌아오면 oso_ck_back
     B['oso_ck_open'] = ['assign :l0 trp_player_knight', 'assign :l1 g_pop_upgrade_knight_days',
                         'try_begin', 'eq oso_ck_troop 1', 'assign :l0 trp_player_sergeant', 'assign :l1 g_pop_upgrade_squire_days', 'end_try',
-                        'try_begin', 'gt :l1 0', 'display_message qstr_oso_od_ck_why_busy 16732240',
+                        'try_begin', 'gt :l1 0', f'display_message qstr_oso_od_ck_why_busy {NOTE_BAD}',
                         ELSE, 'call_script oso_validate 0', 'eq reg0 0', 'ge oso_lv_cko 1',
                         'assign g_pop_upgrade_troop :l0', 'call_script oso_ck_setcat oso_ck_cat', 'assign menu_control 0', 'assign oso_ck_eq 1',
                         'store_troop_gold :l2 trp_player', 'store_troop_gold :l3 trp_wardrobe', 'val_sub :l2 :l3', 'troop_add_gold trp_wardrobe :l2',
@@ -371,7 +371,7 @@ def scripts(cfg, cats):
     # 원본 장비 화면에서 돌아옴(menu_upgrade_screen이 플레이어를 되돌린 직후): 바뀐 칸을 찾아 기사단 화면의 확인 패널로
     B['oso_ck_back'] = ['assign oso_ck_eq 0', 'assign menu_control 0', 'assign oso_confirm 0',
                         'call_script find_item_to_upgrade g_pop_upgrade_troop', 'assign pop_item reg0', 'assign pop_item_slot reg1',
-                        'try_begin', 'eq pop_item_slot -1', 'display_message qstr_oso_od_ck_nochange 4474111',
+                        'try_begin', 'eq pop_item_slot -1', f'display_message qstr_oso_od_ck_nochange {NOTE_NEWS}',
                         ELSE, 'eq pop_item -1', f'assign oso_confirm {CF_REMOVE}',
                         ELSE, f'assign oso_confirm {CF_BUY}', 'end_try',
                         'assign oso_od_tab 1', f'troop_set_slot {STORE} {RET_SLOT} {RET_ORDERS}', f'jump_to_menu {MENU}']
@@ -520,8 +520,8 @@ def presentation(cfg, mesh, text, place, ncat):
                                                               'try_begin', 'eq :l41 0', 'assign :l40 0', 'end_try', 'try_begin', f'gt :l41 {NAME_MAX}', 'assign :l40 0', 'end_try')],
                'try_begin', 'eq :l40 1', f'faction_set_name {ORDER_FAC} 1',
                *[x for s, ts in zip((2, 3), ORDER_TROOPS) for t in ts for x in (f'troop_set_name {t} {s}', f'troop_set_plural_name {t} {s}')],
-               'assign players_order_name_set 1', 'display_message qstr_oso_od_nm_done 4474111',
-               ELSE, f'assign :l42 {CF_NAME}', 'display_message qstr_oso_od_nm_bad 16732240', 'end_try']
+               'assign players_order_name_set 1', f'display_message qstr_oso_od_nm_done {NOTE_NEWS}',
+               ELSE, f'assign :l42 {CF_NAME}', f'display_message qstr_oso_od_nm_bad {NOTE_BAD}', 'end_try']
     ld = [*head('od_title'), *[f'troop_set_slot {S3} {k} -1' for k in range(80)] + [f'troop_set_slot {S3} {ok_s} -1', f'troop_set_slot {S3} {cancel_s} -1'],
           'call_script oso_validate 0', 'assign :l30 reg1', 'call_script oso_ord_list :l30', 'assign :l31 reg0', 'val_clamp oso_od_row 0 :l31',
           'val_clamp oso_od_tab 0 2', f'val_clamp oso_ck_cat 0 {ncat}', 'val_clamp oso_ck_troop 0 2',
@@ -632,7 +632,7 @@ def presentation(cfg, mesh, text, place, ncat):
            'end_try']
     rn = ['try_begin', 'key_clicked 1', 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, f'start_presentation {HQ}', 'end_try', 'end_try']
     gender = lambda t, g: ['troop_get_type :l3 %s' % t, 'try_begin', '!eq :l3 0' if g == 0 else 'eq :l3 0',  # noqa: E731
-                           'call_script select_cko_gender %s %d' % (t, g), 'display_message qstr_oso_od_ck_g_done 4474111', me, 'end_try']
+                           'call_script select_cko_gender %s %d' % (t, g), f'display_message qstr_oso_od_ck_g_done {NOTE_NEWS}', me, 'end_try']
     ev = ['store_trigger_param_1 :l0',
           'try_begin', 'eq oso_confirm 0',
           *on3(0, ['assign oso_od_tab 0', me]), *on3(1, ['assign oso_od_tab 1', me]),

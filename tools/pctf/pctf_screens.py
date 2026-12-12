@@ -122,7 +122,7 @@ def build_workshop(o, c, prsnt):
         op('troop_get_slot', L(40), D, WS_EDIT_POOL), op('store_add', L(41), L(0), 1),
         op('try_begin'), op('gt', L(40), 0), (neq, L(40), L(41)),
         op('troop_set_slot', D, WS_EDIT_POOL, 0), op('troop_set_slot', D, WS_TYPE_BUF, 0), op('troop_set_slot', D, WS_NAME_SET, 0),
-        op('display_message', q['ws_discarded']), op('assign', L(40), 0),
+        op('display_message', q['ws_discarded'], NOTE_NEWS), op('assign', L(40), 0),
         op('try_end'),
         op('assign', L(42), L(5)), op('troop_get_slot', L(43), D, WS_TYPE_BUF),
         op('try_begin'), op('gt', L(43), 0), op('store_sub', L(42), L(43), 1), op('try_end'),

@@ -168,8 +168,8 @@ def presentations(P, mesh, sk):
           *on(s, ['store_sub omcs_off 1 :l1', 'val_clamp omcs_off 0 2']), *on(s + 1, [f'troop_set_slot {O.STORE} {O.CFG_PAGE_SLOT} 0', f'start_presentation {CONFIG}']),
           *on(s + 2, [f'assign oso_confirm {CF_CLEAN}', me]), *on(s + 3, [back]),
           *on(s + 4, [*O.CH.USE_ACTS, me]), *on(s + 5, [f'start_presentation {O.CH.PRSNT}']),
-          ELSE, *on(ok_s, ['assign oso_confirm 0', 'call_script omcs_cleanup', 'assign reg1 reg0', 'try_begin', 'eq reg1 0', 'display_message qstr_omcs_clean_done 4474111',
-                           ELSE, 'display_message qstr_omcs_clean_left 16732240', 'end_try', me]), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
+          ELSE, *on(ok_s, ['assign oso_confirm 0', 'call_script omcs_cleanup', 'assign reg1 reg0', 'try_begin', 'eq reg1 0', f'display_message qstr_omcs_clean_done {O.NOTE_NEWS}',
+                           ELSE, f'display_message qstr_omcs_clean_left {O.NOTE_BAD}', 'end_try', me]), *on(cancel_s, ['assign oso_confirm 0', me]), 'end_try']
     out[SETTINGS] = (ld, rn, ev)
     out[CONFIG] = tuple(conv(x) for x in O.cfg_presentation(P, mesh, text, place, keep, 'settings'))      # 제목 아이콘 = 이 설정 화면의 '수치 설정' 버튼 아이콘(DSN-34)
     out.update(K.presentations(mesh, place, text, keep, sk, HQ))

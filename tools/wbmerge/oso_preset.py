@@ -257,7 +257,7 @@ def scripts(cfg, n_trp):
                             *put_pair(OPS, ':l4', ':l6', ':l7', ':l8', ':l9'), 'val_add :l5 :l8', 'end_try',
                             *opb(':l0', ':l11'), f'store_add :l12 :l11 {F_SIZE}', f'troop_set_slot {OPS} :l12 :l5', f'store_add :l12 :l11 {F_PRESET}', f'troop_set_slot {OPS} :l12 1',
                             'store_add :l13 :l0 1', f'call_script oso_log {LOG_KINDS["op_preset"]} 0 :l13 :l5',
-                            'store_add reg1 :l0 1', 'assign reg2 :l5', 'display_message qstr_oso_ps_applied 4474111',
+                            'store_add reg1 :l0 1', 'assign reg2 :l5', f'display_message qstr_oso_ps_applied {NOTE_NEWS}',
                             f'store_add :l12 :l11 {F_PARTY}', f'troop_get_slot :l14 {OPS} :l12',
                             'try_begin', 'gt :l14 0', 'party_is_active :l14', f'store_distance_to_party_from_party :l15 :l14 {SH}', f'!ge :l15 {OP_ARRIVE}', 'call_script oso_op_near :l0', 'end_try',
                             'end_try']
@@ -359,28 +359,28 @@ def presentations(mesh, text, place):
     run = ['try_begin', 'key_clicked 1', *st, 'try_begin', 'gt oso_confirm 0', 'assign oso_confirm 0', me, ELSE, *back, 'end_try', 'end_try']
     empty_slot = ['assign :l50 -1', f'try_for_range :l51 0 {NP}', 'eq :l50 -1', f'store_mul :l52 :l51 {PW}', 'troop_slot_eq :l35 :l52 0', 'assign :l50 :l51', 'end_try']
     has_sel = ['assign :l53 0', 'try_begin', 'ge :l33 0', f'store_mul :l52 :l33 {PW}', 'troop_get_slot :l54 :l35 :l52', 'gt :l54 0', 'assign :l53 1', 'end_try']
-    need = lambda acts: [*has_sel, 'try_begin', 'eq :l53 1', *acts, ELSE, 'display_message qstr_oso_ps_need_sel 16732240', 'end_try']  # noqa: E731
+    need = lambda acts: [*has_sel, 'try_begin', 'eq :l53 1', *acts, ELSE, f'display_message qstr_oso_ps_need_sel {NOTE_BAD}', 'end_try']  # noqa: E731
     ev = ['store_trigger_param_1 :l0', *st, *troop_of(':l30', ':l35'),
           'try_begin', 'eq oso_confirm 0',
           *[x for r in range(ROWS) for x in on(r, [f'store_mul :l3 :l34 {ROWS}', f'val_add :l3 {r}', *s(SEL, ':l3'), me])],
           *on(20, [*s(PAGE, 0), me]), *on(21, [*s(PAGE, 1), me]),
-          *on(22, ['try_begin', 'ge :l33 0', 'call_script oso_ps_edit :l30 :l33', ELSE, 'display_message qstr_oso_ps_need_sel 16732240', 'end_try']),
-          *on(23, [*empty_slot, 'try_begin', 'ge :l50 0', *s(SEL, ':l50'), 'call_script oso_ps_edit :l30 :l50', ELSE, 'display_message qstr_oso_ps_full 16732240', 'end_try']),
+          *on(22, ['try_begin', 'ge :l33 0', 'call_script oso_ps_edit :l30 :l33', ELSE, f'display_message qstr_oso_ps_need_sel {NOTE_BAD}', 'end_try']),
+          *on(23, [*empty_slot, 'try_begin', 'ge :l50 0', *s(SEL, ':l50'), 'call_script oso_ps_edit :l30 :l50', ELSE, f'display_message qstr_oso_ps_full {NOTE_BAD}', 'end_try']),
           *on(24, back),
           *on(25, need([*empty_slot, 'try_begin', 'ge :l50 0', f'store_mul :l52 :l33 {PW}', f'store_mul :l55 :l50 {PW}',
                         f'try_for_range :l56 0 {PW}', 'store_add :l57 :l52 :l56', 'troop_get_slot :l58 :l35 :l57', 'store_add :l57 :l55 :l56', 'troop_set_slot :l35 :l57 :l58', 'end_try',
                         'call_script oso_ps_name :l30 :l33', f'str_store_string_reg {NS} 1', 'assign :l59 2', 'try_begin', 'eq reg0 1', 'assign :l59 1', 'end_try',
                         'call_script oso_ps_write :l30 :l50 :l59', *s(SEL, ':l50'), f'store_div :l57 :l50 {ROWS}', *s(PAGE, ':l57'),
-                        'store_add reg1 :l50 1', 'display_message qstr_oso_ps_copied 4474111', me,
-                        ELSE, 'display_message qstr_oso_ps_full 16732240', 'end_try'])),
+                        'store_add reg1 :l50 1', f'display_message qstr_oso_ps_copied {NOTE_NEWS}', me,
+                        ELSE, f'display_message qstr_oso_ps_full {NOTE_BAD}', 'end_try'])),
           *on(26, need([f'assign oso_confirm {CF_DEL}', me])),
           *on(27, need(['call_script oso_ps_prep', 'call_script oso_ps_check :l30 :l33',
                         'try_begin', 'eq reg0 1',
                         'try_begin', 'eq :l30 2', 'call_script oso_ps_ext 1 :l32 :l33', 'call_script oso_ps_ext 2', ELSE, 'call_script oso_ps_apply_op :l32 :l33', f'start_presentation {OPATROL}', 'end_try',
-                        ELSE, 'display_message qstr_oso_ps_unusable 16732240', 'end_try'])),
+                        ELSE, f'display_message qstr_oso_ps_unusable {NOTE_BAD}', 'end_try'])),
           ELSE,
           *on(ok_s, ['try_begin', f'eq oso_confirm {CF_DEL}', 'ge :l33 0', f'store_mul :l52 :l33 {PW}', 'troop_set_slot :l35 :l52 0', f'store_add :l52 :l33 {MISS}', 'troop_set_slot :l35 :l52 0',
-                     'call_script oso_ps_write :l30 :l33 2', 'display_message qstr_oso_ps_deleted 4474111', 'end_try', 'assign oso_confirm 0', me]),
+                     'call_script oso_ps_write :l30 :l33 2', f'display_message qstr_oso_ps_deleted {NOTE_NEWS}', 'end_try', 'assign oso_confirm 0', me]),
           *on(cancel_s, ['assign oso_confirm 0', me]),
           'end_try']
     out = {PRESETS: (ld, run, ev)}
@@ -436,7 +436,7 @@ def presentations(mesh, text, place):
            *on(1, [f'troop_set_plural_name {SRCH_T} 0', 'assign :l3 1', 'try_begin', 'str_is_empty 0', 'assign :l3 0', 'end_try', *s(SRCH, ':l3'), *s(CPAGE, 0),
                    'call_script oso_ps_cands', me2]),
            *[x for r in range(ROWS) for x in on(2 + r, [f'store_mul :l3 :l31 {ROWS}', f'val_add :l3 {r + CAND}', f'troop_get_slot :l4 {E} :l3',
-                                                       'call_script oso_ps_add :l4 1', 'try_begin', 'eq reg0 0', 'display_message qstr_oso_ps_e_rows 16732240', 'end_try',
+                                                       'call_script oso_ps_add :l4 1', 'try_begin', 'eq reg0 0', f'display_message qstr_oso_ps_e_rows {NOTE_BAD}', 'end_try',
                                                        *g(':l34', COMP), f'store_sub :l5 :l34 1', f'val_div :l5 {ROWS}', *s(RPAGE, ':l5'), me2])],
            *on(12, ['val_sub :l31 1', *s(CPAGE, ':l31'), me2]), *on(13, ['val_add :l31 1', *s(CPAGE, ':l31'), me2]),
            *[x for r in range(ROWS) for x in on(14 + r, [f'store_mul :l3 :l32 {ROWS}', f'val_add :l3 {r}', 'store_add :l4 :l35 1', 'val_clamp :l1 0 :l4',
@@ -445,14 +445,14 @@ def presentations(mesh, text, place):
            *[x for r in range(ROWS) for x in on(24 + r, [f'store_mul :l3 :l32 {ROWS}', f'val_add :l3 {r}', *shift, me2])],
            *on(34, ['val_sub :l32 1', *s(RPAGE, ':l32'), me2]), *on(35, ['val_add :l32 1', *s(RPAGE, ':l32'), me2]),
            *on(36, ['call_script oso_ps_prep', 'call_script oso_ps_check :l30 -1',
-                    'try_begin', 'eq :l34 0', 'display_message qstr_oso_ps_e_empty 16732240',
-                    ELSE, 'gt reg1 :l35', 'display_message qstr_oso_ps_e_over 16732240',
+                    'try_begin', 'eq :l34 0', f'display_message qstr_oso_ps_e_empty {NOTE_BAD}',
+                    ELSE, 'gt reg1 :l35', f'display_message qstr_oso_ps_e_over {NOTE_BAD}',
                     ELSE, *g(':l3', EIDX), *troop_of(':l30', ':l4'), f'store_mul :l5 :l3 {PW}',
                     f'try_for_range :l6 0 {PW}', f'store_add :l7 :l6 {COMP}', f'troop_get_slot :l8 {E} :l7', 'store_add :l7 :l5 :l6', 'troop_set_slot :l4 :l7 :l8', 'end_try',
                     f'store_add :l7 :l3 {MISS}', 'troop_set_slot :l4 :l7 0',
                     f'str_store_troop_name_plural {NS} {E}', 'assign :l9 1', 'try_begin', f'str_is_empty {NS}', 'assign :l9 2', 'end_try',
                     'call_script oso_ps_write :l30 :l3 :l9', *s(SEL, ':l3'), f'store_div :l7 :l3 {ROWS}', *s(PAGE, ':l7'),
-                    'display_message qstr_oso_ps_saved 4474111', *back2, 'end_try']),
+                    f'display_message qstr_oso_ps_saved {NOTE_NEWS}', *back2, 'end_try']),
            *on(37, back2)]
     out[PEDIT] = (ld2, run2, ev2)
     return out

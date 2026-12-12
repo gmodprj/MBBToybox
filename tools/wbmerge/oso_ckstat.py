@@ -179,7 +179,7 @@ def scripts(sk):
                           'try_begin', 'gt :l1 0', 'val_sub oso_funds :l1', 'val_add oso_wk_out :l1', 'end_try',
                           f'call_script oso_log {LOG_KIND} :l0 :l2 :l1',
                           'str_store_troop_name_plural 1 :l0', 'assign reg1 :l2', 'assign reg2 :l1',      # 비용 0(치트·무료)이면 자금 표기 없이
-                          'try_begin', 'gt :l1 0', 'display_message qstr_oso_cks_done 4474111', ELSE, 'display_message qstr_oso_cks_done_free 4474111', 'end_try',
+                          'try_begin', 'gt :l1 0', f'display_message qstr_oso_cks_done {NOTE_NEWS}', ELSE, f'display_message qstr_oso_cks_done_free {NOTE_NEWS}', 'end_try',
                           f'troop_set_slot {CK} {READY} 0', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
     # 줄 표시 <번호>: 올리면 초록, 내리면 빨강, 그대로면 기본색. 원래 값 글자는 바뀐 줄만
     B['oso_cks_mark'] = ['store_script_param_1 :l0', *sel_troop(':l1'), 'call_script oso_cks_get :l1 :l0', 'assign :l3 reg0',
@@ -225,7 +225,7 @@ def cheat_back():
             ELSE, 'ge :l2 0', 'troop_get_inventory_slot_modifier :l6 g_pop_upgrade_troop :l1', '!eq :l6 :l3', 'val_add :l4 1', 'end_try',
             *[x for t in ('g_pop_upgrade_troop', ':l0') for x in (f'troop_set_inventory_slot {t} :l1 :l2', 'try_begin', 'ge :l2 0', f'troop_set_inventory_slot_modifier {t} :l1 :l3', 'end_try')], 'end_try',
             'str_store_troop_name_plural 1 g_pop_upgrade_troop',
-            'try_begin', 'gt :l4 0', 'display_message qstr_oso_cks_eq_done 4474111', ELSE, 'display_message qstr_oso_cks_eq_same 4474111', 'end_try',
+            'try_begin', 'gt :l4 0', f'display_message qstr_oso_cks_eq_done {NOTE_NEWS}', ELSE, f'display_message qstr_oso_cks_eq_same {NOTE_NEWS}', 'end_try',
             # 설정 화면을 연 길로: 요새 메뉴에서 열었으면 요새 메뉴가, 야영 쪽이면 야영 메뉴가 이 화면을 다시 연다(oso_patch camp_menu_hook, OSO2-C03)
             'try_begin', f'troop_slot_eq {STORE} {SET_FROM} 1', f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT}', f'jump_to_menu {MENU}',
             ELSE, f'troop_set_slot {STORE} {RET_SLOT} {RET_CKSTAT_CAMP}', f'jump_to_menu {CAMP_MENU}', 'end_try']
@@ -295,11 +295,11 @@ def presentation(mesh, text, place, ncat):
     def on(slot, acts):
         return [f'troop_get_slot :l2 {CK} {slot}', 'try_begin', 'eq :l0 :l2', *acts, 'end_try']
     apply = ['call_script oso_cks_cost',
-             'try_begin', 'eq reg1 0', 'display_message qstr_oso_cks_none 4474111',
+             'try_begin', 'eq reg1 0', f'display_message qstr_oso_cks_none {NOTE_NEWS}',
              ELSE, 'eq reg0 0', 'call_script oso_cks_apply', me,          # 비용 없음(치트·비용 무료·내리기만): 바로
              ELSE, f'assign oso_confirm {CF_APPLY}', me, 'end_try']
-    # 고친 값이 있으면 병종을 바꾸지 않는다(고치는 값 칸은 두 병종이 함께 쓴다). 색 0x8A1C00은 양피지 위 거절 알림
-    block = ['call_script oso_cks_cost', 'try_begin', 'gt reg1 0', f'display_message qstr_oso_cks_sw_block {0x8A1C00}', ELSE]
+    # 고친 값이 있으면 병종을 바꾸지 않는다(고치는 값 칸은 두 병종이 함께 쓴다). 색은 양피지 위 거절 알림(NOTE_BAD)
+    block = ['call_script oso_cks_cost', 'try_begin', 'gt reg1 0', f'display_message qstr_oso_cks_sw_block {NOTE_BAD}', ELSE]
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'try_begin', 'eq oso_confirm 0',
           *[x for i in range(NST) for x in on(i, [f'troop_set_slot {CK} {PEND + i} :l1', f'call_script oso_cks_mark {i}', 'call_script oso_cks_show'])],      # 숫자 상자: 화면을 다시 열지 않는다
           *[x for k, s in enumerate((SLOT_K, SLOT_S)) for x in on(s, [*block, f'assign oso_ck_troop {k}', f'troop_set_slot {CK} {READY} 0', me, 'end_try'])],

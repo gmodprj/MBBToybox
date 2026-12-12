@@ -125,7 +125,7 @@ def scripts(src, N):
         'troop_get_inventory_slot :l13 :l1 omcs_gr_slot', 'try_begin', 'gt :l13 0', 'call_script omcs_gear_back :l1 omcs_gr_slot', 'assign :l20 reg0', 'end_try',
         'assign :l21 :l1', 'assign :l23 omcs_gr_slot', 'try_begin', 'eq :l20 0', 'assign :l21 :l11', 'assign :l23 :l12', ELSE, 'assign :l19 1', 'end_try',
         'assign :l5 :l14', 'assign :l6 :l15', 'assign :l7 :l16', 'assign :l8 :l17', *put, 'end_try',
-        'try_begin', 'eq :l19 1', 'str_store_troop_name 1 :l1', 'assign reg1 :l2', 'try_begin', 'eq omcs_gr_src 0', 'call_script omcs_gw_gear :l0', 'str_store_troop_name 1 :l1', 'assign reg1 :l2', 'display_message qstr_omcs_gr_done 4474111', ELSE, 'display_message qstr_omcs_gr_done0 4474111', 'end_try', 'assign omcs_gr_pick -1', 'assign omcs_gr_mod 0', 'end_try', 'end_try', 'assign reg0 :l19']
+        'try_begin', 'eq :l19 1', 'str_store_troop_name 1 :l1', 'assign reg1 :l2', 'try_begin', 'eq omcs_gr_src 0', 'call_script omcs_gw_gear :l0', 'str_store_troop_name 1 :l1', 'assign reg1 :l2', f'display_message qstr_omcs_gr_done {O.NOTE_NEWS}', ELSE, f'display_message qstr_omcs_gr_done0 {O.NOTE_NEWS}', 'end_try', 'assign omcs_gr_pick -1', 'assign omcs_gr_mod 0', 'end_try', 'end_try', 'assign reg0 :l19']
     # 벗기기 <지휘관> → reg0 사유(0 성공)
     B['omcs_gear_off'] = ['store_script_param_1 :l0', f'store_add :l1 {C0} :l0', 'call_script omcs_gear_check :l0', 'assign :l2 reg0', f'val_clamp omcs_gr_slot 0 {N_SLOT}', 'try_begin', 'eq :l2 0', 'troop_get_inventory_slot :l3 :l1 omcs_gr_slot',
                           'try_begin', '!gt :l3 0', 'assign :l2 19', ELSE, 'call_script omcs_gear_back :l1 omcs_gr_slot', 'eq reg0 0', 'assign :l2 15', 'end_try', 'end_try', 'assign reg0 :l2']
@@ -143,7 +143,7 @@ def scripts(src, N):
         'eq :l18 1', f'troop_set_slot {KTRP} :l12 :l15', 'val_add :l8 :l16', 'val_add :l9 1', 'end_try',
         'call_script omcs_gear_free', 'try_begin', 'eq :l3 0', 'try_begin', 'eq :l9 0', 'assign :l3 20', ELSE, '!eq oso_suspended 0', 'assign :l3 16', ELSE, 'gt :l8 omcs_budget', 'assign :l3 14', ELSE, '!ge reg0 :l10', 'assign :l3 15', 'end_try', 'end_try',
         'try_begin', 'eq :l3 0', 'eq :l1 1', f'try_for_range :l11 0 {N_SLOT}', 'store_add :l12 :l11 130', f'troop_get_slot :l15 {KTRP} :l12', 'ge :l15 0', 'store_add :l13 :l11 120', f'troop_get_slot :l14 {KTRP} :l13', 'troop_get_inventory_slot :l17 :l2 :l11', 'try_begin', 'gt :l17 0', 'call_script omcs_gear_back :l2 :l11', 'end_try', 'call_script omcs_gear_put :l2 :l11 :l14 :l15', 'end_try',
-        'val_sub omcs_budget :l8', 'val_add omcs_wk_out :l8', 'call_script omcs_gw_gear :l0', 'str_store_troop_name 1 :l2', 'assign reg1 :l8', 'display_message qstr_omcs_gr_done 4474111', 'end_try', 'assign reg0 :l3', 'assign reg1 :l8', 'assign reg2 :l9', 'assign reg3 :l10']
+        'val_sub omcs_budget :l8', 'val_add omcs_wk_out :l8', 'call_script omcs_gw_gear :l0', 'str_store_troop_name 1 :l2', 'assign reg1 :l8', f'display_message qstr_omcs_gr_done {O.NOTE_NEWS}', 'end_try', 'assign reg0 :l3', 'assign reg1 :l8', 'assign reg2 :l9', 'assign reg3 :l10']
     # 접두사 바꾸기: 고른 아이템에 붙일 수 있는 다음 접두사
     n = len(IMOD)
     B['omcs_gear_next'] = ['assign :l0 omcs_gr_mod', 'assign :l1 0', *[x for k, i in enumerate(IMOD) for x in ('try_begin', f'eq :l0 {i}', f'assign :l1 {k}', 'end_try')], 'assign :l2 0',
@@ -212,7 +212,7 @@ def presentation(mesh, place, text, keep, back):
     tell = lambda reg: why(reg, lambda w: [*msg, f'overlay_set_text :l5 qstr_oso_omcs_grw_{w}', 'overlay_set_color :l5 0'])  # noqa: E731
     fresh = ['assign omcs_gr_page 0', 'assign omcs_gr_pick -1', 'assign omcs_gr_mod 0']
     ev = ['store_trigger_param_1 :l0', 'try_begin', 'eq oso_confirm 0', *[x for k in range(N_SLOT) for x in on(UI + k, ['!eq :l2 -1', f'call_script omcs_gear_sel {i_} {k}', me])],
-          *on(U_BTN, ['!eq :l2 -1', f'call_script omcs_gear_off {i_}', 'assign :l6 reg0', 'try_begin', 'eq :l6 0', 'display_message qstr_oso_omcs_gr_ok 4474111', me, ELSE, *tell(':l6'), 'end_try']),
+          *on(U_BTN, ['!eq :l2 -1', f'call_script omcs_gear_off {i_}', 'assign :l6 reg0', 'try_begin', 'eq :l6 0', f'display_message qstr_oso_omcs_gr_ok {O.NOTE_NEWS}', me, ELSE, *tell(':l6'), 'end_try']),
           *on(U_BTN + 1, ['!eq :l2 -1', f'call_script omcs_gear_auto {i_} 0', 'assign :l6 reg0', 'try_begin', 'eq :l6 0', f'assign oso_confirm {CF_AUTO}', me, ELSE, *tell(':l6'), 'end_try']),
           *on(U_BTN + 2, ['!eq :l2 -1', 'store_sub omcs_gr_src 1 omcs_gr_src', 'val_clamp omcs_gr_src 0 2', *fresh, me]), *on(U_BTN + 3, ['!eq :l2 -1', 'val_add omcs_gr_kind 1', f'val_mod omcs_gr_kind {N_WPN}', *fresh, me]),
           *on(U_BTN + 4, ['!eq :l2 -1', 'val_sub omcs_gr_page 1', me]), *on(U_BTN + 5, ['!eq :l2 -1', 'val_add omcs_gr_page 1', me]), *on(U_BTN + 6, ['!eq :l2 -1', 'call_script omcs_gear_next', me]),
