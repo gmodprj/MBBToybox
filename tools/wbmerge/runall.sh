@@ -3,7 +3,7 @@
 # 체인 출력(chain.py)의 폴더를 입력으로 쓴다: 09_pctf(10단계 시험, --quick 판), base10b(11단계), base11(12단계), base12(14단계), base14(15단계),
 # base15(16단계), base16(17단계), base17(18단계), base18(19단계), base19(20단계), base20(21단계), base21(22단계), base22(23단계), base23(24단계), module(아이콘 검사, 군단 명세 검사). test_core.py는 입력 없이 해석기만, test_build_tools.py는 빌드·묶음·설치 스크립트를 본다.
 # 시험 줄을 더하거나 빼면 EXPECT를 함께 고친다(건수가 다르면 실패로 끝난다. test_build_tools.py도 줄 수와 견준다).
-EXPECT=63
+EXPECT=64
 [ $# -eq 2 ] && [ -n "$1" ] || { echo "사용: bash tools/wbmerge/runall.sh <로그 폴더> <체인 출력 폴더>" >&2; exit 2; }
 cd "$(dirname "$0")/../.." || exit 2
 [ -d "$2/base14" ] && [ -d "$2/module" ] || { echo "체인 출력이 아니다: $2" >&2; exit 2; }
