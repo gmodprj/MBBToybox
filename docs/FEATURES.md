@@ -25,7 +25,7 @@ Mount & Blade Warband 통합 모듈 `Prophesy of Pendor Complete`에 이 저장�
 | 14 | 후기 고정 수정(latefix) | 화면 없음 | 항상 | 없음 | `tools/wbmerge/latefix.py` |
 | 15 | 쿠알리스 보석 주머니(QGP) | 야영 → `행동을 취하기` → `모드 기능을 연다.` → `쿠알리스 보석 꺼내기 (주머니 n개)`, 도시 메뉴에도 같은 항목 | 켜짐 | 없음 | `docs/qualis-stack-design.md` |
 | 16 | 기사단 요새 통합 운영(OSO) | 기사단 요새 메뉴 → `기사단 본부` | 켜짐(모드 설정 → `기사단 요새`에서 끔) | `osoconfig.json`, `ososet0~9.json`·`ososetindex.json`, `osoexport1~3.json`, `osopreset.json` | `docs/oso/` |
-| 17 | 기사단 군사 지휘(OMCS) | 기사단 본부 → `군사 지휘`, 야영 → `행동을 취하기` → `모드 기능을 연다.` → `기사단 군대 지휘` | 켜짐(기사단 요새 설정 → `군사 지휘 설정`에서 끔) | `omcsconfig.json` | `docs/omcs/` |
+| 17 | 기사단 군사 지휘(OMCS) | 기사단 본부 → `군사 지휘`, 야영 → `행동을 취하기` → `모드 기능을 연다.` → `기사단 군사 지휘` | 켜짐(기사단 요새 설정 → `군사 지휘 설정`에서 끔) | `omcsconfig.json` | `docs/omcs/` |
 | 18 | 중립 세력 국가화(DFES) | 야영 → `행동을 취하기` → `모드 기능을 연다.` → `중립 세력 국가화 (현황과 설정)` | 꺼짐 | 없음(세이브에 저장) | `docs/dfes/` |
 | 19 | 전장 지휘(RTC) | 전투 중 F10, 설정은 야영 → `[펜도르의 예언] 모드 설정` → `전장 지휘` | 켜짐 | `rtcconfig.json` | `docs/rtc/` |
 | 20 | 외교(DPL) | 야영 → `행동을 취하기` → `모드 기능을 연다.` → `외교 (조약과 선물, 영주 전령)` | 켜짐(규칙 화면에서 하나씩 끔) | 없음(세이브에 저장) | `docs/dpl/` |

@@ -356,7 +356,7 @@ TEXTS = [
     ('tr_nofee', '훈련비 {reg1} 디나르가 모자라 오늘은 훈련하지 않았습니다.'),
     ('ap_locked', '자동 승급: 기사단 학교 3등급에서 열림 (현재 {reg1}등급)'),
     ('ap_head', '자동 승급 (매일 주둔군의 원본 계열 승급, 기사단 자금, 레벨 낮은 병종부터)'),
-    ('ap_on', '켜짐 (누르면 끔)'), ('ap_off', '꺼짐 (누르면 켬)'),
+    ('ap_on', '켬 (누르면 끔)'), ('ap_off', '끔 (누르면 켬)'),
     ('ap_day', '하루 최대 인원'), ('ap_cap', '하루 비용 상한'), ('ap_maxlv', '승급 결과 최대 레벨 (0 = 제한 없음)'),
     ('ap_excl', '제외 병종: {s1}'), ('ap_excl_none', '없음'), ('ap_excl_next', '바꾸기'),
     ('ap_done', '자동 승급: 주둔군 {reg1}명, 비용 {reg2} 디나르'),
@@ -543,7 +543,10 @@ TEXTS_F2 = [('set_cheat', '치트 사용'),
             ('pm_conv_row_free', '{s1} -> {s2}: 건강 {reg1}명, 비용 없음 (비용 무료 치트)'),
             ('rc_done_free', '{s1} {reg1}명을 모집했습니다.'), ('pm_done_line_free', '{s1} {reg1}명으로 승급했습니다.'),
             ('od_ck_ordered_free', '{s1} 장비를 주문했습니다. {reg1}일 뒤 바뀝니다.'),
-            ('fn_cap', '기사단 자금이 상한(10억 디나르)이라 더할 수 없습니다.')]
+            ('fn_cap', '기사단 자금이 상한(10억 디나르)이라 더할 수 없습니다.'),
+            ('od_prev5', '이전 5'), ('od_next5', '다음 5'), ('cfg_ck_hint', '강화 단계마다 더합니다. n/10은 10당 1입니다.'),
+            ('cks_eq_note2', '요구치에 못 미치는 장비는 놓이지 않습니다.'), ('cks_sw_block', '적용하거나 되돌린 뒤 바꾸십시오.'),
+            ('cks_cf2', '비용 {reg2} 디나르 (기사단 자금 {reg3} -> {reg4})'), ('cks_cf_short2', '비용 {reg2} 디나르 (기사단 자금 {reg3} 디나르, {reg4} 디나르 부족)')]
 TEXT_OF.update(dict(TEXTS_F2))
 
 
@@ -592,7 +595,7 @@ def make_params(cfg):
     put(cv, 'school_renown_pct', 'school_renown', 0, 33, '학교 등급당 변환 명성 할인 (%)', 0)
     put(rc, 'cancel_refund_pct', 'refund', 0, 100, '건설 취소 환불 (%)', 0)
     ap = rc['auto_promote']
-    put(ap, 'default_on', 'ap_on', 0, 1, '자동 승급 기본 켜짐 (0 꺼짐, 1 켬)', 0)
+    put(ap, 'default_on', 'ap_on', 0, 1, '자동 승급 기본값 (0 끔, 1 켬)', 0)
     put(ap, 'per_day', 'ap_day', 0, 1000, '자동 승급 기본 하루 최대 인원', 0)
     put(ap, 'cost_cap', 'ap_cap', 0, 1000000, '자동 승급 기본 하루 비용 상한', 0)
     ar = rc['auto_recruit']               # P15(A78)

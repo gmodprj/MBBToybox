@@ -263,7 +263,7 @@ def screen_tests(out, sid):
     vm.ops(S[2], ov(1), 5); check(vm.ovcol.get(ov(C.SLOT_LABEL + 1)) == O.RED, '내리면 빨강')
     vm.ops(S[2], ov(1), 10); check(vm.ovcol.get(ov(C.SLOT_LABEL + 1)) == 0 and vm.disp.get(ov(C.SLOT_WAS + 1)) == 0, '원래 값이면 기본색')
     vm.ops(S[2], ov(C.SLOT_APPLY)); check(vm.g('oso_confirm') == C.CF_APPLY, '비용이 들면 확인 패널')
-    tx = load(); check(any('능력치 1곳을 바꿉니다' in t and '50000 디나르' in t for t in tx) and not TO.overlaps(vm), f'패널 {tx}')
+    tx = load(); check(any(t.endswith('능력치 1곳을 바꿉니다.') for t in tx) and [vm.ovpos[k][1] for k, o in vm.overlays.items() if o[1] and o[1].startswith('비용 ') and '50000 디나르' in o[1]] == [390] and not TO.overlaps(vm), f'패널(R2-WD30 두 줄을 따로) {tx}')
     vm.ops(S[2], ov(O.CONFIRM_SLOTS[0])); check(stat(vm, 'trp_player_knight', 0, sid) == 15 and vm.g('oso_confirm') == 0 and vm.opened == [C.PRSNT], '패널 확인 → 적용')
     setup(); load(); vm.ops(S[2], ov(0), 30); vm.ops(S[2], ov(C.SLOT_REVERT)); load()
     check(vm.tslots[(CKT, C.PEND)] == 10 and [o[2] for o in vm.overlays.values() if o[0] == 'create_number_box_overlay'][0] == 10, '되돌리기')
@@ -273,16 +273,28 @@ def screen_tests(out, sid):
     check(vm.ovcol.get(ov(C.SLOT_COST)) == O.RED, '자금이 모자라면 비용 줄 빨강')
     vm.ops(S[2], ov(C.SLOT_APPLY)); tx = load()
     check(any('바꿀 수 없습니다' in t for t in tx) and '확인' not in tx and '취소' in tx, f'자금 부족 패널 {tx}')
+    check([vm.ovpos[k][1] for k, o in vm.overlays.items() if o[1] and o[1].startswith('비용 ')] == [390] and not TO.overlaps(vm), f'R2-WD30 자금 부족 패널의 둘째 줄 {tx}')
     vm.ops(S[2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and stat(vm, 'trp_player_knight', 0, sid) == 10, '취소')
     setup(); load(); vm.ops(S[2], ov(C.SLOT_BACK)); check(vm.opened == [O.ORDERS] and vm.g('oso_od_tab') == 1, f'뒤로 → 기사단 화면 {vm.opened}')
     load(); vm.key = 1; vm.opened = []; vm.ops(S[1]); vm.key = None; check(vm.opened == [O.ORDERS], 'Esc → 기사단 화면')
     vm.msgs = []; load(); vm.ops(S[2], ov(C.SLOT_APPLY)); check(vm.msgs == ['바꾼 능력치가 없습니다.'], f'바꾼 것 없음 {vm.msgs}')
+    # R2-WC33: 고친 값이 있으면 병종을 바꾸지 않고 알린다
+    setup(); load(); vm.ops(S[2], ov(0), 15); vm.msgs = []; vm.ops(S[2], ov(C.SLOT_S))
+    check(vm.g('oso_ck_troop') == 0 and vm.msgs[-1:] == ['적용하거나 되돌린 뒤 바꾸십시오.'] and vm.tslots[(CKT, C.PEND)] == 15 and vm.tslots[(CKT, C.READY)] == 1, f'R2-WC33 고친 채 하사관 {vm.g("oso_ck_troop")} {vm.msgs}')
+    vm.ops(S[2], ov(C.SLOT_REVERT)); load(); vm.msgs = []; vm.ops(S[2], ov(C.SLOT_S)); check(vm.g('oso_ck_troop') == 1 and not vm.msgs, 'R2-WC33 되돌린 뒤에는 바뀜')
+    # R2-WD37: 비용 무료 치트면 비용 안내를 빼고 둘째 안내는 그대로
+    for free in (0, 1):
+        setup(); vm.s('oso_ch_free', free); tx = load(); check(any('올린 값만 비용이 듭니다' in t for t in tx) == (not free) and '단계별 추가 수치는 수치 설정의 개인 기사단 강화 쪽에서 정합니다.' in tx, f'R2-WD37 비용 안내(무료 {free})')
+        check(sum(1 for i in TO.icons(vm) if i[2] == 27) == 2, '일반 모드 하단 아이콘 둘')
     print('    치트 모드')
     setup(mode=1); tx = load()
-    for w in ('장비 고르기', '되돌리기', '적용', '뒤로', '장비 화면에서 바꾼 장비는 돌아오면 바로 바뀝니다(치트).'):
+    for w in ('장비 고르기', '되돌리기', '적용', '뒤로', '맨 왼쪽 병사의 장비를 바꾸면 돌아올 때 바로 바뀝니다(치트).', '요구치에 못 미치는 장비는 놓이지 않습니다.'):
         check(w in tx, f'치트 문구 없음: {w}')
     check(any(t.startswith('갈래: ') for t in tx) and any('치트: 비용 없이 바로 적용' in t for t in tx), '갈래·치트 비용 줄')
     check(not TO.overlaps(vm), f'치트 겹침 {TO.overlaps(vm)}'); fs = TO.foot_sym(vm); check(fs[0] and len(fs[1]) == 4, f'치트 하단 {fs[1]}')
+    check(not TO.zone_hits(vm) and [vm.ovpos[k][1] for k, o in vm.overlays.items() if o[1] and o[1].startswith('요구치에')] == [80], f'R2-WC20 둘째 안내 줄 {TO.zone_hits(vm)}')
+    check(not [i for i in TO.icons(vm) if i[2] == 27], f'R2-WC32 치트 하단에는 아이콘 없음 {[i for i in TO.icons(vm) if i[2] == 27]}')
+    TT.cat_tests(vm, S, ov, load, 'oso_ckstat', C.SLOT_PREV5, C.SLOT_NEXT5); setup(mode=1); load()
     f0 = vm.g('oso_funds'); vm.msgs = []; vm.ops(S[2], ov(0), 40); vm.ops(S[2], ov(C.SLOT_APPLY))
     check(vm.g('oso_confirm') == 0 and stat(vm, 'trp_player_knight', 0, sid) == 40 and vm.g('oso_funds') == f0, '치트: 패널 없이 무료로')
     check(vm.msgs and vm.msgs[-1].endswith('능력치 1곳을 바꿨습니다.') and '디나르' not in vm.msgs[-1], f'치트 적용 알림에 자금 표기 없음 {vm.msgs}')
@@ -300,6 +312,7 @@ def screen_tests(out, sid):
     cp = [s for s in vm.stub if s[0] == 'copy_complete_troop']
     check(cp == [('copy_complete_troop', K, KS, 0), ('copy_complete_troop', KS, K, 1)], f'교체 중: 매일 트리거와 같은 복사 {cp}')
     check(vm.msgs and vm.msgs[0].startswith('진행 중이던') and vm.msgs[0].endswith('장비 교체를 바로 끝냈습니다.') and vm.jumped == ['menu_upgrade_screen'], f'교체 중: 알리고 장비 화면으로 {vm.msgs}')
+    check(vm.msgcol[-1] is None, f'R2-C09 어두운 장비 창 위의 알림은 기본색 {vm.msgcol[-1]}')
     vm.s('oso_ck_troop', 1); vm.s('g_pop_upgrade_knight_days', 4); vm.s('g_pop_upgrade_squire_days', 0); vm.stub = []; vm.msgs = []; vm.jumped = []
     load(); vm.ops(S[2], ov(C.SLOT_EQ))
     check(vm.g('g_pop_upgrade_knight_days') == 4 and not [s for s in vm.stub if s[0] == 'copy_complete_troop'] and vm.msgs == [] and vm.g('g_pop_upgrade_troop') == T['trp_player_sergeant'],

@@ -337,6 +337,20 @@ def wardrobe_tests(out):
     check(all((c[5] == 1) != lab[k].endswith(f' {c[4]}/{c[5]}') for k, c in enumerate(cats)), '나눈 갈래 이름에 조각 번호가 없다')
 
 
+def cat_tests(vm, S, ov, load, what, prev5, next5):
+    """OSO2-T04·U19-나: 장비 갈래를 모두 돌며 겹침·알림 구역을 보고, 5칸 건너뛰기(끝을 넘으면 돌아 이어짐)와 버튼 넷의 차례·여백을 본다."""
+    for n in range(200):      # 갈래 수
+        vm.s('oso_ck_cat', n); tx = load(); t = [x for x in tx if x.startswith('갈래: ')]
+        if vm.g('oso_ck_cat') != n:
+            break
+        check(not TO.overlaps(vm) and not TO.zone_hits(vm), f'OSO2-T04 {what} 갈래 {n} {t}: {TO.overlaps(vm)[:3]} {TO.zone_hits(vm)[:2]}')
+    check(n > 25, f'{what}: 갈래 수 {n}')
+    for at, k, to in ((n - 2, next5, 3), (2, prev5, n - 3), (10, next5, 15), (10, prev5, 5)):
+        vm.s('oso_ck_cat', at); load(); b = ov(k); vm.ops(S[2], b) if b != -1 else None; check(vm.g('oso_ck_cat') == to, f'U19-나 {what} {at} -> {vm.g("oso_ck_cat")}(기대 {to})')
+    vm.s('oso_ck_cat', 0); load(); b = sorted((b for b in TO.game_buttons(vm) if b[0] in ('이전 5', '이전', '다음', '다음 5')), key=lambda b: b[1])
+    check([x[0] for x in b] == ['이전 5', '이전', '다음', '다음 5'] and all(TO.btn_slack(x[0], x[2] - x[1], 36) >= 10 for x in b), f'U19-나 {what} 버튼 {b}')
+
+
 def screen_tests(out):
     print('[5] 화면')
     vm = VMX(out); T = vm.trp
@@ -369,9 +383,13 @@ def screen_tests(out):
     check(not TO.overlaps(vm), f'개인 기사단 탭 겹침 {TO.overlaps(vm)}'); check(all(TO.text_width(t) < 880 for t in tx), '폭')
     vm.ops(S[2], ov(27)); tx = load(); check(vm.g('oso_ck_cat') == 1 and [t for t in tx if t.startswith('갈래:')] != c0, f'다음 갈래 {c0}')      # 말이 둘로 나뉘면 다음도 '말 2/2'
     vm.ops(S[2], ov(26)); vm.ops(S[2], ov(26)); check(vm.g('oso_ck_cat') > 1, '앞에서 이전은 끝으로')
+    cat_tests(vm, S, ov, load, 'oso_orders', OD.PREV5_BTN, OD.NEXT5_BTN)
+    ln = [vm.ovpos[k] for k, o in vm.overlays.items() if o[1] and o[1].endswith('요구치 미달 장비는 놓이지 않습니다.')]; low = [o[1] for k, o in vm.overlays.items() if o[0] == 'create_text_overlay' and o[1] and 300 <= vm.ovpos.get(k, (0, 0))[1] <= 352 and o[1] != '장비 개선']
+    check([p[1] for p in ln] == [354] and not low, f'R2-WC20 장비 안내 한 줄 {ln}, 구분선 구역의 글자 {low}')
     vm.ops(S[2], ov(21)); check(('select_cko_gender', T['trp_player_knight'], 2) in vm.stub, '성별 기준')
     vm.ttype[T['trp_player_knight']] = 2; tx = load(); check('기사: 여성, 하사관: 남성' in tx, '여성(원본 종류 값 2) 표시'); vm.ttype = {}
     vm.s('g_pop_upgrade_knight_days', 2); tx = load(); check(any('교체 중, 2일 남음' in t for t in tx) and '장비 고르기' not in tx, '교체 중 표시')
+    check([vm.ovcol.get(k) for k, o in vm.overlays.items() if o[1] and '교체 중, ' in o[1]] == [O.GREEN], 'R2-WC14 교체 중 줄은 초록')
     check('이름 바꾸기' in tx and TO.foot_sym(vm)[0], f'교체 중 하단 버튼(이름 바꾸기·본부로) {TO.foot_sym(vm)[1]}')
     name_tests(vm, T, S, ov, load, CH)
     world(vm, chapters=CH, cko=0); vm.s('oso_od_tab', 1); tx = load(); check('개인 기사단 지부가 없습니다. 시설 화면에서 건설하십시오.' in tx, '지부 없음')

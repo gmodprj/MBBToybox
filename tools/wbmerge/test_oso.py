@@ -117,7 +117,7 @@ class VM:
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None; self.fpm = 1000
         self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovmesh = {}; self.ovflag = {}; self.ovcol = {}; self.ovalpha = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
-        self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
+        self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.msgcol = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True; self.stackxp = {}   # 엔진이 부상자부터 지운다고 보는 엄한 모형
         self.shslots = {}      # 세계(parties)에 넣지 않은 요새 파티의 슬롯(최종 검수 OSX-C12: 지부 공사에 쓴 보석 수)
@@ -497,7 +497,7 @@ class VM:
             elif n == 'set_relation':      # 엔진처럼 양쪽 방향 모두
                 x, y = self.ix(v(0)), self.ix(v(1)); self.relation[(x, y)] = v(2); self.relation[(y, x)] = v(2)
             elif n == 'display_message':
-                self.msgs.append(self.text(a[0])); self.seq.append(('msg', self.msgs[-1]))
+                self.msgs.append(self.text(a[0])); self.msgcol.append(a[1] if len(a) > 1 else None); self.seq.append(('msg', self.msgs[-1]))
             elif n == 'set_trigger_result':
                 self.result = v(0)
             elif n == 'str_store_string':
@@ -1660,7 +1660,7 @@ def vm_p7_tests(out, cfg):
     check('훈련장이 없습니다 (시설에서 건설).' in txts and '자동 승급: 기사단 학교 3등급에서 열림 (현재 0등급)' in txts and ov(trs(4)) == -1, f'훈련 화면(없음) {txts}')
     setup(training=3, school=3); vm.s('oso_suspended', 1); txts = load(O.TRAINING)
     check(f'훈련장 3등급: 매일 대상 병종에 훈련 경험치 {3 * xpl} (승급까지)' in txts and '유지비 부족으로 훈련과 자동 승급이 멈춰 있습니다.' in txts
-          and '꺼짐 (누르면 켬)' in txts and '제외 병종: 없음' in txts, f'훈련 화면(학교 3) {txts}')
+          and '끔 (누르면 켬)' in txts and '제외 병종: 없음' in txts, f'훈련 화면(학교 3) {txts}')
     vm.ops(P[O.TRAINING][2], ov(trs(2))); check(vm.g('oso_train_target') == 2 and vm.opened[-1:] == [O.TRAINING], '훈련 대상 기병')
     load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(trs(4))); check(vm.g('oso_ap_on') == 1, '자동 승급 켬')
     load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(trs(5)), 7); check(vm.g('oso_ap_day') == 7, '하루 최대 인원 입력')
@@ -1877,10 +1877,18 @@ def vm_p10_tests(out, cfg):
     check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == len(pages) - 1, '마지막 쪽에서 멈춤')
     txts = load(); check(ov(cs(21)) == -1, '마지막 쪽에는 다음 쪽 없음')
     vm.ops(P[O.CONFIG][2], ov(cs(20))); check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == len(pages) - 2, '이전 쪽')
+    for pg, k, to in ((5, 25, 0), (2, 25, 0), (16, 26, len(pages) - 1), (3, 26, 8)):      # U19-나: 5쪽씩 건너뛰고 끝에서 멈춘다
+        vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; load(); b = ov(cs(k)); vm.ops(P[O.CONFIG][2], b) if b != -1 else None
+        check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == to, f'U19-나 {pg + 1}쪽에서 {"이전" if k == 25 else "다음"} 5: {vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] + 1}쪽')
+    load(); check([vm.overlays[ov(cs(k))][1] if ov(cs(k)) != -1 else None for k in (25, 20, 21, 26)] == ['이전 5', '이전', '다음', '다음 5'], 'U19-나 쪽 넘기기 버튼 넷')
+    for pg, want in ((0, [False, True]), (len(pages) - 1, [True, False])):
+        vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; load(); check([ov(cs(k)) != -1 for k in (25, 26)] == want, f'U19-나 {pg + 1}쪽의 건너뛰기 버튼')
     load(); vm.ops(P[O.CONFIG][2], ov(cs(24))); check(vm.opened[-1:] == [O.SETTINGS], '완료 → 요새 설정')
     for pg in pages:
         vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; txts = load()
         check(len([t for t in txts if t.startswith('현재 ') and '(기본 ' in t]) == len([x for x in P_ if x[5] == pg]), f'{pg}쪽 줄 수')
+        check(not overlaps(vm), f'OSO2-T04 수치 설정 {pg + 1}쪽 겹침 {overlaps(vm)[:3]}'); hint = any(t.startswith('강화 단계마다 더합니다') for t in txts)
+        check(hint == (pg >= len(pages) - 4) and not (hint and any('10당 1)' in t for t in txts)), f'U19-나 {pg + 1}쪽 강화 설명 줄 {hint}')
         # 최종 검수 수정 지시서 3 DSN-28: 줄 간격 32(위아래 입력칸 사이 4 이상), 14줄 모두 알림 구역 위. 기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 구역 오른쪽
         h = zone_hits(vm); ys = sorted({vm.ovpos[k][1] for k, o in vm.overlays.items() if o[1] and o[1].startswith('현재 ') and '(기본 ' in o[1]}, reverse=True)
         inp = sorted((b for b in boxes(vm) if b[0].startswith(('숫자 상자', '글자 상자'))), key=lambda b: -b[3]); sym, fb = foot_sym(vm); gap = [round(p[3] - q[4]) for p, q in zip(inp, inp[1:])]
@@ -2534,8 +2542,8 @@ def vm_p15_tests(out, cfg):
     vm.run('oso_auto_recruit'); q0 = vm.tslots.get((T[O.OPS], O.OP_BASE), 0); check(vm.companions[sh] == 25 and m[ps] == 22 and q0 and vm.members[q0] == {ps: 10}, f'순찰대가 먼저 {m}')
     # 4. 모집소 화면
     ar(on=0, g={pk: 50, ps: 80, T['trp_mercenary_armcrossbow']: 100, T['trp_mercenary_swordsman']: 100}); tx = load(O.RECRUIT)
-    check('꺼짐 (누르면 켬)' in tx and '주둔군 330명, 목표 400명, 하루 10명, 남겨 둘 자금 10000 디나르' in tx and '지금은 주둔군 임금이 무료입니다. 보충하면 매주 임금이 붙습니다.' in tx, f'모집소 {tx}')
-    vm.ops(P[O.RECRUIT][2], ov(53)); check(vm.g('oso_ar_on') == 1 and vm.opened[-1:] == [O.RECRUIT], '켜기'); tx = load(O.RECRUIT); check('켜짐 (누르면 끔)' in tx, '켜짐 표시')
+    check('끔 (누르면 켬)' in tx and '주둔군 330명, 목표 400명, 하루 10명, 남겨 둘 자금 10000 디나르' in tx and '지금은 주둔군 임금이 무료입니다. 보충하면 매주 임금이 붙습니다.' in tx, f'모집소 {tx}')
+    vm.ops(P[O.RECRUIT][2], ov(53)); check(vm.g('oso_ar_on') == 1 and vm.opened[-1:] == [O.RECRUIT], '켜기'); tx = load(O.RECRUIT); check('켬 (누르면 끔)' in tx, '켜짐 표시')
     for slot, k, x, want in ((54, 'target', 450, 450), (54, 'target', 0, 1), (54, 'target', 10 ** 6, 10000), (55, 'day', 7, 7), (55, 'day', 5000, 1000), (56, 'min', 123456, 123456), (56, 'min', -1, 0)):
         vm.ops(P[O.RECRUIT][2], ov(slot), x); check(vm.g(f'oso_ar_{k}') == want, f'입력 {k} {x}')
     check(vm.overlays[ov(57)][1] == '주둔군 330명, 목표 10000명, 하루 1000명, 남겨 둘 자금 0 디나르', '입력하면 현재 값 줄 갱신')

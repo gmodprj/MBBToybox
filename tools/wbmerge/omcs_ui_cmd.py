@@ -23,7 +23,7 @@ TEXTS = [
     ('rc_go', '모집'), ('rc_back', '목록으로'), ('rc_ready', '모집할 수 있습니다.'), ('rc_cf', '{s1}: {s2}(으)로 모집합니다.^군사 예산 {reg1} -> {reg2} 디나르 (병력은 따로 편성)'), ('rc_cfa', '{s1}: {s2}(으)로 모집하고 군대를 편성합니다.^주둔군에서 {reg3}명, 모집 {reg4}명^군사 예산 {reg1} -> {reg2} 디나르'),
     ('rc_army', '군대: {s1}'), ('rc_a0', '나중에 편성'), ('rc_a1', '함께 편성'), ('rc_acost', '목표 {reg1}명, 주둔군 {reg2}, 모집 {reg3}, 비용 {reg4}'), ('rc_aset', '편성 설정'), ('rc_bad', '모집하지 못했습니다. 다시 확인하십시오.'), ('nm_bad', '쓸 수 없는 이름입니다.'),
     *[(f'rcw_{k}', v) for k, v in RC_WHY.items()], *[(f'rtw_{k}', v) for k, v in RT_WHY.items()],
-    ('dt_title', '지휘관 상세 정보'), ('dt_rank', '계급: {s2}'), ('dt_state', '상태: {s4}'), ('dt_loyal', '충성도: {reg1} ({s1})'), ('dt_lv', '레벨 {reg1}, 복무 {reg2}일'), ('dt_attr', '힘 {reg1}, 민첩 {reg2}, 지능 {reg3}, 매력 {reg4}'), ('dt_prof1', '한손 {reg1}, 양손 {reg2}, 폴암 {reg3}, 활 {reg4}'), ('dt_prof2', '석궁 {reg5}, 투척 {reg6}, 화기 {reg7}'),
+    ('dt_title', '지휘관 상세 정보'), ('dt_rank', '계급: {s2}'), ('dt_state', '상태: {s4}'), ('dt_loyal', '충성도: {reg1} ({s1})'), ('dt_lv', '레벨 {reg1}, 복무 {reg2}일'), ('dt_attr', '근력 {reg1}, 민첩 {reg2}, 지력 {reg3}, 매력 {reg4}'), ('dt_prof1', '한손 무기 {reg1}, 양손 무기 {reg2}, 장병기 {reg3}, 활 {reg4}'), ('dt_prof2', '쇠뇌 {reg5}, 투척 무기 {reg6}, 화기 {reg7}'),
     ('dt_sk', '통솔 {reg1}, 전술 {reg2}, 훈련 {reg3}, 길찾기 {reg4}, 공성 {reg5}'), ('dt_exp', '지휘 경험 {reg1}, 승리 {reg2}회, 공성 {reg3}회'), ('dt_wage', '주급 {reg1} 디나르, 모집 비용 {reg2} 디나르'), ('dt_army', '지휘 군대: 병력 {reg1}명'), ('dt_noarmy', '지휘 군대: 없음'),
     ('dt_prev', '이전'), ('dt_nextc', '다음'), ('dt_page', '{reg1}/{reg2}'), ('dt_soon', '{s0}: 아직 열리지 않은 화면입니다.'), ('dt_cf', '{s1}: 퇴역합니다. 모집 비용은 돌려받지 않습니다.^장비 {reg1}개는 창고로 가고, 자리가 없는 {reg2}개는 사라집니다.'),
     ('dt_where', '포로로 잡힌 곳: {s1}'),

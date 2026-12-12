@@ -477,7 +477,7 @@ def build(src, out, cfg, layout=None):
     fc = p5_presentation(cfg, mesh, text, place, keep)
     trn, sto = p7_presentations(cfg, mesh, text, place, keep)
     ptr = p8_presentation(cfg, mesh, text, place, keep)
-    cfgp = cfg_presentation(P, mesh, text, place, keep)
+    cfgp = cfg_presentation(P, mesh, text, place, keep, skip=5)
     opp = p11_presentation(cfg, mesh, text, place, keep)
     rep = p9_presentation(cfg, mesh, text, place, keep)
     stk = p17_presentation(cfg, mesh, text, place, keep)
