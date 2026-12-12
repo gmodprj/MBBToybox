@@ -174,7 +174,7 @@ def main(src):
         check(plain([o for o in ta if o[0] != 'mno_town_mods_open']) == plain([o for o in tb if o[0] in rest]), '도시 메뉴에 남은 줄의 내용이 바뀌었다')
         check(before[MG.TOWN][0][:-1] == after[MG.TOWN][0][:-1] and int(after[MG.TOWN][0][-1]) == len(ta) == len(tb) - 2, '도시 메뉴 머리 줄(선택지 수만 다름)')
         entry = next(o for o in ta if o[0] == 'mno_town_mods_open')
-        check(plain([entry])[0][2:] == (txt('모드 기능을 연다. (보석 꺼내기, 기부, 병영)'), ((J, (TAG['menu'] | ti,)),), '.'), '도시 묶음 줄의 글·결과')
+        check(plain([entry])[0][2:] == (txt('모드 기능을 연다.'), ((J, (TAG['menu'] | ti,)),), '.'), '도시 묶음 줄의 글·결과')
         print('2. 묶음 줄 조건')
         by = {o[0]: o for o in tb}
         cond_checks(entry, [by[n][1] for n in MG.TOWN_OPTS], '도시')

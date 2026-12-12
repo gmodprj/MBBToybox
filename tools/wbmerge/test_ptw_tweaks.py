@@ -799,6 +799,8 @@ def main():
         raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_ptw_tweaks.py <체인 출력의 base10b>')
     cat = pt.load_catalog(pt.DEF_CATALOG); keys = pt.read_select(pt.DEF_SELECT, cat)
     check(keys, '빌드 선택 목록이 비어 있다')
+    old = [k for k, t in cat.items() if any(x in t['name'] for x in ('통솔', '카리스마'))]
+    check(not old, f'설정 이름이 게임 화면의 이름(지도력, 매력)과 다르다: {old}')
     tmp = tempfile.mkdtemp(prefix='ptw_test_')
     try:
         # 1. 항등
