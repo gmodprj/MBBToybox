@@ -15,7 +15,7 @@
   입력 변수 수가 base를 넘으면 기존 세이브의 ptw_ 값이 밀리므로 중단한다.
 - 값의 뜻: 저장 0은 '설정 안 함'으로 보고 ptw_validate가 기본값으로 바꾼다. 그 뒤 범위(min~max)로 자른다.
   ptw_validate는 game_start(새 게임)와 wse_savegame_loaded(로드마다) 끝에서 부른다.
-- 화면 prsnt_ptw_settings: 묶음 제목 + 설정마다 '이름(기본·범위·적용 시점)' + 숫자 상자. 아래에 '기본값으로'·'완료'.
+- 화면 prsnt_ptw_settings: 묶음 제목 + 설정마다 '이름(기본·범위·적용 시점)' + 숫자 상자. 아래에 '기본값'·'완료'.
   숫자 상자는 네 자리까지만 보이므로 범위가 -999~9999를 벗어나는 설정은 글자 상자로 만든다(최종 검수 PTW-C01, OSO 수치 입력과 같은 방식).
   진입은 모드 옵션 화면(prsnt_mod_options) 아래쪽 버튼. 캠프 메뉴는 바꾸지 않는다.
 - 기존 레코드는 game_start·wse_savegame_loaded(끝에 호출 1개), prsnt_mod_options(버튼 연산),
@@ -49,7 +49,7 @@ COMMON_VARS = ('ptw_cfg_version', 'ptw_ui_open', 'ptw_ui_done', 'ptw_ui_reset')
 TAG = dict(reg=1, var=2, str=3, local=17, mesh=20, prsnt=21, qstr=22, script=13)
 TF_CENTER, TF_LEFT, TF_RIGHT, TF_SCROLL = 16, 0, 8, 8192
 ROW_H, HEAD_H = 34, 34           # 줄 간격은 하나로(최종 검수 DSN-27: 스크롤 영역 높이 = 줄 간격의 정수 배. 수정 지시서 7 추가 작업 DSN-60부터는 정수 배 - 14, 아래 AREA)
-# 모드 옵션(089)의 버튼: 'pandol 기능'(200, 24)·'완료'(500, 24)는 크기를 정하지 않은 게임 버튼(138 x 41, y 22~63).
+# 모드 옵션(089)의 버튼: 'Pendor 기능'(200, 24)·'완료'(500, 24)는 크기를 정하지 않은 게임 버튼(138 x 41, y 22~63).
 # 'Pendor Tweaks'는 그 폭에서 글자가 줄어들므로(캡처 089) 높이는 같게 두고 폭만 넓힌다: [675, 925] x [22, 63]
 # 수정 지시서 7 DSN-59: 폭 216에서는 P와 s가 버튼 안쪽 테두리에 닿아 250으로 넓혔다(글 좌우 여백 13.0 -> 26.3. 완료 버튼 431~569, 화면 오른쪽 끝과 겹치지 않는다)
 BUTTON_X, BUTTON_Y, BUTTON_W, BUTTON_H = 800, 22, 250, 41
@@ -64,6 +64,9 @@ HEAD_COLOR = 0x600000                          # 소제목 글자: 어두운 적
 BOX_MIN, BOX_MAX = -999, 9999    # 숫자 상자가 잘리지 않고 보여 주는 값(네 자리). 이 밖의 값이 들어갈 수 있는 설정은 글자 상자
 TEXT_BOX_W, TEXT_BOX_H = 100, 1000    # 글자 상자 너비, 높이 배율(게임에서 모양을 확인한 OSO 수치 입력 oso_ui.py num과 같은 값. 수정 지시서 5 PTW-N01)
 MUL_LIMIT = 2000000000                # 배율을 곱한 값의 한계(32비트 정수 범위 안. 수정 지시서 5 PTW-C07)
+XP_ADD_MAX = 30000                    # add_xp_to_troop이 한 번에 더하는 최댓값(games/mount-blade-warband.md). 넘는 만큼은 버려지므로 나눠 넣는다
+XP_LOOP = MUL_LIMIT // 100 // XP_ADD_MAX + 1      # 나눠 넣는 횟수의 한계(667). _scale이 보정분을 MUL_LIMIT / 100 이하로 묶는다
+MIX_MAX = 40000                       # 대상별 배율 x 출처 배율의 최댓값(%). 설정 하나의 최댓값과 같다. 이보다 크면 _scale이 증가분을 잘라 배율이 뜻을 잃는다
 
 
 def wide(s):
@@ -160,8 +163,8 @@ POINTS = (('troop_get_attribute_points', 'troop_set_attribute_points', 'attr_poi
 
 
 def _mix(v):
-    """대상별 경험치 배율 v에 출처 배율(:l17)을 곱한다(둘 다 0보다 클 때만, 결과는 1 이상). 둘 다 100이면 그대로."""
-    return ['try_begin', f'gt {v} 0', 'gt :l17 0', f'val_mul {v} :l17', f'val_div {v} 100', f'val_max {v} 1', 'end_try']
+    """대상별 경험치 배율 v에 출처 배율(:l17)을 곱한다(둘 다 0보다 클 때만, 결과는 1 이상 MIX_MAX 이하). 둘 다 100이면 그대로."""
+    return ['try_begin', f'gt {v} 0', 'gt :l17 0', f'val_mul {v} :l17', f'val_div {v} 100', f'val_max {v} 1', f'val_min {v} {MIX_MAX}', 'end_try']
 
 
 def tick_ops(prof_acc=None, src=False):
@@ -169,7 +172,7 @@ def tick_ops(prof_acc=None, src=False):
     src = 출처 배율(SRC_KEYS)을 골랐는가."""
     mix = _mix if src else (lambda v: [])
     return (
-        # 2026-12-07 출처 배율(사용자 결정 '전투·훈련 분리'): 지난 추적 뒤 전투가 있었으면(ptw_battle_flag, 전투 끝 사상자 집계·승리 경험치 분배 때 1)
+        # 2026-12-07 출처 배율(사용자 결정 '전투·훈련 분리'): 지난 추적 뒤 전투가 있었으면(ptw_battle_flag, 전투 끝 사상자 집계·승리 경험치 분배·도적 소굴 전투 뒤 메뉴에서 1)
         # 이번 증가분은 전투 경험치 %, 아니면 전투 외 경험치 %. :l17 = 출처 배율, :l18 = 병사 배율에 곱한 값. 대상별 배율(:l6)에도 곱한다
         (['assign :l17 ptw_train_xp_pct', 'try_begin', 'eq ptw_battle_flag 1', 'assign :l17 ptw_battle_xp_pct', 'end_try', 'assign ptw_battle_flag 0'] if src else [])
         + ['assign :l18 ptw_troop_xp_pct', *mix(':l18'),
@@ -182,7 +185,10 @@ def tick_ops(prof_acc=None, src=False):
          f'troop_get_slot :l4 :l2 {SLOT_XP}',
          'try_begin', 'gt :l4 0', 'val_sub :l4 1', 'store_sub :l5 :l3 :l4', 'gt :l5 0']
         + _scale(':l5', ':l6', ':l7')
-        + ['add_xp_to_troop :l7 :l2', 'troop_get_xp :l3 :l2', 'end_try',
+        # 30,000을 넘는 보정분은 나눠 넣는다(:l19 = 횟수, :l20 = 이번 조각). 30,000 이하와 음수는 한 번에
+        + ['try_begin', f'gt :l7 {XP_ADD_MAX}', f'try_for_range :l19 0 {XP_LOOP}', 'gt :l7 0', 'assign :l20 :l7', f'val_min :l20 {XP_ADD_MAX}',
+           'add_xp_to_troop :l20 :l2', 'val_sub :l7 :l20', 'end_try', 'else_try_begin', 'add_xp_to_troop :l7 :l2', 'end_try',
+           'troop_get_xp :l3 :l2', 'end_try',
            'store_add :l8 :l3 1', f'troop_set_slot :l2 {SLOT_XP} :l8',
            # 레벨당 포인트: 오른 레벨 수 x 가감
            # :l15 = 이번 추적에서 레벨이 오른 것을 감지했는가(아래 숙련도 판정에 쓴다)
@@ -384,17 +390,17 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     # ---- 빠른 문자열
     texts = [('ptw_title', '{!}Pendor Tweaks 설정'),
              ('ptw_note', '{!}기본값은 원본 게임과 같은 동작입니다.'),
-             ('ptw_open', '{!}Pendor Tweaks'), ('ptw_reset', '{!}기본값으로')]
+             ('ptw_open', '{!}Pendor Tweaks'), ('ptw_reset', '{!}기본값')]
     cats = []
     for s in sets:
         if s['cat'] not in cats:
             cats.append(s['cat'])
     texts += [(f'ptw_cat_{j}', '{!}' + c) for j, c in enumerate(cats)]
     texts += [(f'ptw_{s["key"]}', '{!}' + label(s)) for s in sets]
-    info = [f'스킬 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 스킬 레벨에 따라 60 + 40 x 레벨',
-            f'스킬 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
+    info = [f'기술 최대 레벨 {bcfg["skill_max"]} (원본 10, 엔진 저장 한계 15). 무기 숙련도 상한은 무기 숙련 기술 레벨에 따라 60 + 40 x 레벨',
+            f'기술 1레벨당 필요 속성 {bcfg["attribute_required_per_skill_level"]} (원본 3). 속성은 엔진 상한 없음',
             '한 번에 투입하는 병사 수는 게임 옵션의 전투 규모에서 바꿉니다 (WSE2에서 9100까지)',      # 수정 지시서 7 DSN-61: 게임의 한국어 옵션 이름(ui_battle_size), 괄호 앞은 띄운다
-            '스킬 최대 레벨과 필요 속성은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
+            '기술 최대 레벨과 필요 속성은 게임을 불러올 때 읽는 값이라 tweaks.json의 build를 고쳐 다시 빌드해야 바뀝니다']
     texts += [('ptw_info_head', '{!}최대값 (빌드 설정)')] + [(f'ptw_info_{j}', '{!}' + t) for j, t in enumerate(info)]
     bad = [t for _, t in texts if not font_ok(t)]
     if bad:
@@ -661,7 +667,7 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     done, rst = var('ptw_ui_done'), var('ptw_ui_reset')
     load += [op('set_container_overlay', -1),
              op('create_game_button_overlay', rst, q['ptw_reset']), op('position_set_x', 1, 250), op('position_set_y', 1, 24),
-             op('overlay_set_position', rst, 1), op('overlay_set_color', rst, RED),      # 기본값으로: 위험 버튼은 붉은 글자(DSN-19)
+             op('overlay_set_position', rst, 1), op('overlay_set_color', rst, RED),      # 기본값: 위험 버튼은 붉은 글자(DSN-19)
              op('create_game_button_overlay', done, tg('str', Sx['str_done'])), op('position_set_x', 1, 750), op('position_set_y', 1, 24),
              op('overlay_set_position', done, 1)]
     back = op('start_presentation', tg('prsnt', P.index(HOOK_PRSNT)))
@@ -739,7 +745,8 @@ def main():
                     json.dump(log['layout'], f, ensure_ascii=False, indent=1); f.write('\n')
                 print('  배치 고정 목록 갱신:', o.layout)
             else:
-                print('  주의: 배치 고정 목록과 다름(--update-layout으로 저장). 세이브 호환을 위해 목록을 커밋할 것')
+                # 저장하지 않은 채 성공으로 끝나면 새 변수의 순서가 고정 목록에 남지 않는다: 실패 종료(port_features의 PF-C08과 같은 규칙, 2차 BLD-C02)
+                raise SystemExit(f'중단: 결과가 배치 고정 목록({o.layout})과 다름. 새 변수가 끝에 더해진 것이면 이 생성기를 --update-layout으로 한 번 돌려 저장하고 목록을 커밋할 것')
     if o.log:
         with open(o.log, 'w', encoding='utf-8') as f:
             json.dump(log, f, ensure_ascii=False, indent=1)

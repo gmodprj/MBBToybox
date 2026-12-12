@@ -17,21 +17,23 @@ def ws_focus(o, c, pool1, tree1):
 
 
 def with_status(o, c, load, event):
-    """화면 이벤트의 결과 알림을 보관해 다음 그리기에서 왼쪽 위에 한 번 보여 준다(게임 메시지는 그대로 둔다)."""
-    holder, q = c.get('status_holder', 0), c['q']
-    # 이벤트마다 먼저 비운다. 다시 그리지 않는 분기의 알림이 나중 화면에 뒤늦게 뜨지 않게 한다.
-    out = [(o['str_store_string'], 15, q['blank']), (o['troop_set_name'], holder, 15)]
+    """화면 이벤트의 결과 알림을 왼쪽 위 줄에 보여 준다(게임 메시지는 그대로 둔다). 알림이 뜨면 그 자리에서 줄 글자를 바꾸고,
+    보관해 두었다가 다시 그릴 때도 한 번 보인다. 색이 없는 알림에는 양피지 위 색(NOTE_NEWS)을 붙인다(V035). 줄 글자는 늘 만들고(없으면 빈 글) 그 겹침 번호를 UI_STATUS_OV에 적는다."""
+    holder, q, D = c.get('status_holder', 0), c['q'], c['data']
+    if any(a == local(70) for x in event for a in x[1:]):
+        raise SystemExit('상태 줄 지역 변수 70을 화면 이벤트가 쓴다')
+    # 이벤트마다 보관과 화면의 줄을 먼저 비운다. 앞선 알림이 남거나 나중 화면에 뒤늦게 뜨지 않게 한다.
+    out = [(o['str_store_string'], 15, q['blank']), (o['troop_set_name'], holder, 15),
+           (o['troop_get_slot'], local(70), D, UI_STATUS_OV), (o['overlay_set_text'], local(70), q['blank'])]
     for x in event:
-        out.append(x)
+        out.append((*x, NOTE_NEWS) if x[0] == o['display_message'] and len(x) == 2 else x)
         if x[0] == o['display_message']:
-            out += [(o['str_store_string'], 15, x[1]), (o['troop_set_name'], holder, 15)]
+            out += [(o['str_store_string'], 15, x[1]), (o['troop_set_name'], holder, 15), (o['overlay_set_text'], local(70), q['status_line'])]
     show = [(o['str_store_troop_name'], 15, holder),
-            (o['try_begin'],), (NEG | o['str_is_empty'], 15),
-            (o['create_text_overlay'], local(70), q['status_line'], 0),
-            (o['position_set_x'], 1, 92), (o['position_set_y'], 1, 706), (o['overlay_set_position'], local(70), 1),
+            (o['create_text_overlay'], local(70), q['status_line'], 0), (o['troop_set_slot'], D, UI_STATUS_OV, local(70)),
+            (o['position_set_x'], 1, 92), (o['position_set_y'], 1, 724), (o['overlay_set_position'], local(70), 1),
             (o['position_set_x'], 1, 800), (o['position_set_y'], 1, 800), (o['overlay_set_size'], local(70), 1),
-            (o['str_store_string'], 15, q['blank']), (o['troop_set_name'], holder, 15),
-            (o['try_end'],)]
+            (o['str_store_string'], 15, q['blank']), (o['troop_set_name'], holder, 15)]
     k = 1 if load and load[0][0] == o['set_fixed_point_multiplier'] else 0
     return load[:k] + show + load[k:], out
 

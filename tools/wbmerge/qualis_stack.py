@@ -489,12 +489,14 @@ def main():
     print(f'  보석 주머니: 아이템 {log["items"]}개, 변수 base {log["vars"]["base"]}(채움 {log["vars"]["pads"]}) + {len(log["vars"]["order"])}개, '
           f'스크립트 {len(log["scripts"])}개, 치환 {log["replaced"]}, 남은 보석 연산(허용) {sum(log["remaining"].values())}곳')
     if log['layout'] != lay:
-        if o.update_layout:
+        grown = lay is None or (log['layout']['base'] == lay['base'] and log['layout']['vars'][:len(lay['vars'])] == lay['vars'])
+        if o.update_layout and grown:
             with open(o.layout, 'w', encoding='utf-8') as f:
                 json.dump(log['layout'], f, ensure_ascii=False, indent=1); f.write('\n')
             print('  배치 고정 목록 갱신:', o.layout)
         else:
-            print('  주의: 배치 고정 목록과 다름(--update-layout으로 저장). 세이브 호환을 위해 목록을 커밋할 것')
+            # 저장하지 않은 채 성공으로 끝나면 새 변수의 순서가 고정 목록에 남지 않는다: 실패 종료(port_features의 PF-C08과 같은 규칙, 2차 BLD-C02)
+            raise SystemExit(f'중단: 결과가 배치 고정 목록({o.layout})과 다름. 새 변수가 끝에 더해진 것이면 이 생성기를 --update-layout으로 한 번 돌려 저장하고 목록을 커밋할 것')
     if o.log:
         with open(o.log, 'w', encoding='utf-8') as f:
             json.dump(log, f, ensure_ascii=False, indent=1)

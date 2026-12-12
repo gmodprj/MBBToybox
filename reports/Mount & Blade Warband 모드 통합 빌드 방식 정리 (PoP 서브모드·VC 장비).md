@@ -41,7 +41,7 @@ Warband 모듈은 Python Module System이 뽑아낸 평문 "컴파일" 파일 �
 
 이 저장소의 병합 도구는 구조상 **태그 비트(`a >> 56`)가 있는 값만** 심볼로 바꾸고 다시 인코딩합니다. 대상은 `wbfmt.remap_ops`, `merge.sym_arg`/`enc_arg`, `vc_import.fix_ops`이고, 검증 도구 `validate.check_ops`도 태그로만 범위를 검사합니다. 엔진 노트에 따르면 컴파일러는 일부 파라미터를 `& 0xffffffff`로 태그 없이 기록합니다([process_operations.py](https://github.com/vornne/pw_module_system/blob/HEAD/process_operations.py)). 태그만 보는 재매핑 도구에는 이런 값이 그냥 작은 정수로 보이므로 **옛 번호 그대로 남습니다**. 데이터 파일 쪽도 같은 문제를 안고 있습니다. `conversation.txt` 두 번째 필드(화자 병종 + 플래그)는 위키가 병종 오프셋을 따로 반영하라고 명시한 태그 없는 값입니다. `merge.py`는 이 필드(`flags`)를 원문 그대로 둡니다. `party_templates.txt`·`factions.txt`·`parties.txt`는 `merge_positional`이 토큰 단위로 3-way 병합할 뿐 재번호하지 않습니다. `troops.txt`의 인벤토리·세력 번호도 태그 없는 정수로 저장된다고 봅니다(파일 형식에서 나온 추론, 미확인).
 
-통합 모듈(`Prophesy of Pendor Complete`)이 "검증 오류 0"을 받은 데에는 이유가 있습니다. 통합 이름표가 I(Immersive) 순서를 그대로 쓰고 U 전용 항목만 끝에 붙였기 때문에, **I에서 온 레코드는 태그 없는 값도 우연히 맞습니다**. 위험은 U(Enhanced 계열)에서 옮겨 온 레코드에 몰려 있습니다. 병합 로그상 스크립트 18개, 대화 89줄, 메뉴 6개, 미션 템플릿 변경 21건이 여기에 해당합니다(`tools/wbmerge/logs/merge_log.json`). 같은 이름의 대상이 I와 U에서 다른 위치에 있다면 이 레코드들의 태그 없는 값은 틀린 대상을 가리킵니다. 또 `validate.py`가 검사하는 것은 태그 있는 값뿐이므로 "오류 0"은 태그 없는 값에 대해서는 아무것도 보증하지 않습니다.
+통합 모듈(`Prophesy of Pendor Complete`)이 "검증 오류 0"을 받은 데에는 이유가 있습니다. 통합 이름표가 I(Immersive) 순서를 그대로 쓰고 U 전용 항목만 끝에 붙였기 때문에, **I에서 온 레코드는 태그 없는 값도 우연히 맞습니다**. 위험은 U(Enhanced 계열)에서 옮겨 온 레코드에 몰려 있습니다. 병합 로그상 스크립트 18개, 대화 89줄, 메뉴 6개, 미션 템플릿 변경 21건이 여기에 해당합니다(`tools/wbmerge/logs/merge_log.json`(2026-12-12부터 git 추적 제외, 로컬에만 있음)). 같은 이름의 대상이 I와 U에서 다른 위치에 있다면 이 레코드들의 태그 없는 값은 틀린 대상을 가리킵니다. 또 `validate.py`가 검사하는 것은 태그 있는 값뿐이므로 "오류 0"은 태그 없는 값에 대해서는 아무것도 보증하지 않습니다.
 
 보완 방법은 세 가지입니다. 첫째, Module System 1.171의 `header_operations.py`(또는 위키가 안내하는 Dalion 헤더)에서 **연산 코드별 파라미터 타입 표**를 만들어, 태그가 없어도 그 위치의 값을 해당 종류로 디코딩합니다. 둘째, 대화 화자 필드, 파티 템플릿의 병종 목록, 파티의 템플릿·세력, 아이템 세력 목록, 병종 인벤토리에 **필드 스키마**를 정의하고 이름 기반으로 재번호합니다. 셋째, B·B·B를 넣으면 B와 바이트 단위로 같고 I·B·B를 넣으면 I와 같은지 확인하는 **항등 왕복 테스트**를 회귀 테스트로 둡니다. 덧붙여 VC 장비 이식기 `vc_import.py`는 새 아이템을 `itm_items_end` 바로 앞에 끼워 넣습니다. PoP에서는 이 항목이 맨 끝(원본 기준 1572번)이라 기존 아이템 번호는 바뀌지 않습니다. 하지만 `itm_items_end`를 가리키는 태그 없는 참조가 있다면 마찬가지로 놓칩니다.
 
@@ -143,7 +143,7 @@ A등급(모드 페이지, GitHub, 위키, 로컬 파일)
 
 - 로컬: `E:\SteamLibrary\steamapps\workshop\content\48700\875202420\` (PoP 3.9.5 txt 헤더, `module.ini`, `_README_POP` Changelog)
 - 로컬: `E:\SteamLibrary\steamapps\common\MountBlade Warband\` (`mb_warband.exe` PE 헤더, `rgl_log.txt`, `Modules\Native|Viking Conquest|Napoleonic Wars\module.ini`, VC `mbsrc.fx`·`mb.fx`, NW `mb_2a/2b.fxo`)
-- 로컬: `reports\archive\INSTALL_LOG.md`(작성 당시 루트 `INSTALL_LOG.md`), `tools\wbmerge\*.py`, `tools\wbmerge\logs\merge_log.json`
+- 로컬: `reports\archive\INSTALL_LOG.md`(작성 당시 루트 `INSTALL_LOG.md`), `tools\wbmerge\*.py`, `tools\wbmerge\logs\merge_log.json`(2026-12-12부터 git 추적 제외, 로컬에만 있음)
 - [Prophesy of Pendor 3.9.5 – Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=875202420)
 - [The Complete Arsenal of Al-Aziz – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6315)
 - [Immersive Pendor – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6794)

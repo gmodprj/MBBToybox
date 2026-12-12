@@ -39,22 +39,24 @@ NAMES = [[a + b for a in SYL[n['key']][0] for b in SYL[n['key']][1]] for n in D.
 # ---- 조약 값(휴전 칸): 1~20 불가침, 21~40 무역, 41~60 방위, 61~80 동맹
 TRUCE, TRADE, DEFENSE, ALLY = 20, 40, 60, 80
 BONUS = {ALLY: (15, 40), DEFENSE: (10, 30), TRADE: (5, 20), TRUCE: (3, 10)}      # 관계 +a, 최대 b
-NEED = {ALLY: 30, DEFENSE: 20, TRADE: 10, TRUCE: 0}                              # AI가 이 조약을 맺는 최소 관계
 
 # ---- 보관 병종 슬롯
-# 0~9 사절(대상 세력, 조약 종류, 도착 시각, 공물(+받기 -주기), 요구 영지, 양도 영지)
+# 0~9 사절(대상 세력, 조약 종류, 도착 시각, 공물(+주기 -받기), 요구 영지, 양도 영지)
 ENV_FAC, ENV_KIND, ENV_DUE, ENV_GOLD, ENV_WANT, ENV_GIVE = 0, 1, 2, 3, 4, 5
 OFFER_FAC, OFFER_KIND = 10, 11          # AI가 플레이어 나라에 낸 제안(질문 메뉴)
+OFFER_DAY = 12                          # 그 제안을 낸 날(3일 지나도 남아 있으면 dpl_daily가 지운다). 옛 세이브는 0
+OFFER_STEP = 13                         # 제안 메뉴의 단계: 0 받을지 묻기, 1 맺을지 확인하기
 SEL, POP, TERMS_FAC, TERMS_GOLD, TERMS_WANT, TERMS_GIVE, TERMS_FROM = 20, 21, 22, 23, 24, 25, 26       # 화면 상태
-CRUSADE_AT = 30                         # P3: 하루 한 나라씩 선전포고할 다음 순번(세력별 30 + k)
+PAGE, LPAGE, RPOP = 33, 34, 35           # 외교 화면 나라 목록의 쪽, 전령 화면 영주 목록의 쪽(0부터), 규칙 화면의 확인 창
+TRIED_FAC, TRIED_DAY = 36, 37           # 상대의 강화 제안에 낸 조건이 거절된 세력과 날(그날 그 제안에서는 조건 줄을 숨긴다). 옛 세이브는 0
 NAME_AT = 100                           # 예비 영주 j의 (세력 k * 100 + 이름 순번 + 1), 0 = 예비
 POOL_DAY = 250                          # 세력 k의 다음 보충일(250 + k)
 COUNT_AT = 270                          # 세력 k에 임명된 누계(이름 순번)
 HERO_KILL = 290                         # 새 영웅 i의 처치 기준(store_num_parties_destroyed_by_player)
 UI = 400                                # 화면 요소 번호 400~
 GIFT_AT = 10000                         # 병종 t의 다음 선물 가능일(10000 + t), 거점 p는 20000 + p
-# 영주 전령 명령(파티 슬롯 DPL_ORDER = 명령, +1 = 대상, +2 = 끝 시각)
-ORDER_SLOT = 900
+# 영주 전령 명령(영주 파티의 파티 슬롯 903 명령, 904 대상 거점, 905 끝 시각). 900·901은 OMCS(만든 시각·전투 합류 시각), 902는 OSO(지부 공사 보석 수)가 쓴다
+ORDER_SLOT = 903
 ORD_NONE, ORD_FOLLOW, ORD_HOME, ORD_PATROL = 0, 1, 2, 3
 
 VARS = ['dpl_ver', 'dpl_on', 'dpl_p1', 'dpl_p2', 'dpl_p3', 'dpl_p4', 'dpl_pool', 'dpl_pool_days', 'dpl_cnt', 'dpl_pad_1', 'dpl_pad_2', 'dpl_pad_3']

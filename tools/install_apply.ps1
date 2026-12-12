@@ -9,6 +9,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+# 상대 경로를 주어도 절대 경로와 같은 결과가 나오게 먼저 푼다(없으면 여기서 오류, 2차 BLD-C03)
+$Build = (Resolve-Path -LiteralPath $Build).Path; $Game = (Resolve-Path -LiteralPath $Game).Path
+$Backup = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Backup)      # 아직 없는 폴더
 if (Get-Process -Name 'mb_warband*' -ErrorAction SilentlyContinue) { throw '게임이 실행 중이다. 끄고 다시 돌린다.' }
 $src = Join-Path $Build 'module'
 if (-not (Test-Path -LiteralPath $src)) { throw "module 폴더 없음: $src" }
@@ -16,7 +19,7 @@ if (-not (Test-Path -LiteralPath $Game)) { throw "게임 모듈 폴더 없음: $
 if (Test-Path -LiteralPath $Backup) { throw "백업 폴더가 이미 있다(덮어쓰지 않는다): $Backup" }
 
 $plan = foreach ($f in Get-ChildItem -LiteralPath $src -Recurse -File) {
-    $rel = $f.FullName.Substring($src.Length + 1)
+    $rel = [IO.Path]::GetRelativePath($src, $f.FullName)
     if ($rel -ieq 'module.ini') { continue }
     $dst = Join-Path $Game $rel
     $new = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash
@@ -28,6 +31,12 @@ $plan = foreach ($f in Get-ChildItem -LiteralPath $src -Recurse -File) {
     }
 }
 $plan = @($plan | Sort-Object state, file)
+# 게임 쪽에만 있는 파일(루트의 txt·ini와 languages 아래). 알리기만 하고 지우지 않는다(2차 BLD-C04)
+$extra = @(Get-ChildItem -LiteralPath $Game -File | Where-Object { $_.Extension -in '.txt', '.ini' -and $_.Name -ine 'module.ini' })
+$lang = Join-Path $Game 'languages'
+if (Test-Path -LiteralPath $lang) { $extra += @(Get-ChildItem -LiteralPath $lang -Recurse -File) }
+$only = @($extra | Where-Object { -not (Test-Path -LiteralPath (Join-Path $src ([IO.Path]::GetRelativePath($Game, $_.FullName)))) })
+'게임에만 있는 파일 {0}개: install_plan.ps1로 목록을 본다. 지우지 않았다' -f $only.Count
 if ($plan.Count -eq 0) { '바뀔 파일 없음. 아무것도 하지 않았다.'; exit 0 }
 
 # 1. 백업(게임 쪽의 지금 판)

@@ -161,6 +161,8 @@ HQ_CAT_SLOT, HQ_CAT_UI = 466, 22
 HQ_REQ = 285
 # P19(R19) 닫은 뒤 돌아갈 화면: 1 주둔군(교환 화면), 2 창고(창고 쪽), 3 본부(상점). 여는 차례에 적고 다음 메뉴 머리가 쓰고 지운다
 RET_SLOT, RET_GARRISON, RET_STORAGE, RET_HQ = 286, 1, 2, 3
+# U14(2차 최종 검수) 설정 화면을 연 곳: 0 야영 쪽(모드 설정), 1 요새 메뉴. 여는 두 곳이 늘 적고, 설정 화면과 치트 장비 고르기(oso_ckstat)의 복귀가 읽는다
+SET_FROM = 287
 DLG_FROM, DLG_ID = 'dlga_order_constable_player_response:order_constable_patrols', 'dlga_order_constable_player_response:oso_open_hq'
 OCC_SLOT, OCC_COMPANION = 2, 5
 TRAINER_SKILL = 'skl_trainer'
@@ -233,7 +235,7 @@ AMOUNTS = [1000, 10000, 100000, 1000000]
 QTYS = [1, 5, 10, 25, 50]
 DONE_CHECK = ['call_script oso_validate 0', 'try_begin', 'eq reg0 0', 'call_script oso_build_check', 'end_try']      # P20(A96) 본부·시설 화면을 열 때도 완공 확인
 CONFIRM_SLOTS = (90, 91)       # 확인 패널 확인·취소(모집·재정 공용)
-OPEN_BUTTON = (860, 680)       # 모드 옵션 오른쪽 위(A34). 아래 줄은 'pandol 기능'(200, 24)·'완료'(500, 24)·'Pendor Tweaks'(800, 24)
+OPEN_BUTTON = (860, 680)       # 모드 옵션 오른쪽 위(A34). 아래 줄은 'Pendor 기능'(200, 24)·'완료'(500, 24)·'Pendor Tweaks'(800, 24)
 SH = 'p_snake_stronghold'
 GM_QUEST = 'qst_order_grandmaster'
 REBUILD_VAR = 'order_stronghold_upgrade_days'
@@ -243,7 +245,7 @@ ELSE = 'else_try_begin'
 # 요새(p_snake_stronghold) 파티 슬롯: 개인 기사단 지부 공사를 시작할 때 쓴 쿠알리스 보석 수 + 1(최종 검수 OSX-C12).
 # 0 = 적은 적 없음(옛 세이브의 진행 중 공사, 또는 공사 없음). 공사가 끝나거나 취소되면 0으로 되돌린다.
 # 2026-12-04 build\fin1의 모든 단계 txt에서 파티 상수 슬롯 902가 쓰이지 않음을 확인했다(port_features.slot_usage_text).
-# OMCS 군대 파티 슬롯 900·901(omcs_core.BORN_SLOT, omcs_growth.JOIN_SLOT) 다음 번호. 10단계 재배정이 고르지 않게 port_features.SLOT_RESERVED에도 넣었다.
+# OMCS 군대 파티 슬롯 900·901(omcs_core.BORN_SLOT, omcs_growth.JOIN_SLOT) 다음 번호. 10단계 재배정이 고르지 않게 port_features.SLOT_RESERVED에도 넣었다. 외교 전령은 903~905(dpl_data.ORDER_SLOT. 2026-12-06~12-11 빌드는 900~902를 함께 썼다, 2차 최종 검수 X-C01)
 CKO_GEM_SLOT = 902
 
 
@@ -354,7 +356,7 @@ TEXTS = [
     ('tr_nofee', '훈련비 {reg1} 디나르가 모자라 오늘은 훈련하지 않았습니다.'),
     ('ap_locked', '자동 승급: 기사단 학교 3등급에서 열림 (현재 {reg1}등급)'),
     ('ap_head', '자동 승급 (매일 주둔군의 원본 계열 승급, 기사단 자금, 레벨 낮은 병종부터)'),
-    ('ap_on', '켜짐 (누르면 끔)'), ('ap_off', '꺼짐 (누르면 켬)'),
+    ('ap_on', '켬 (누르면 끔)'), ('ap_off', '끔 (누르면 켬)'),
     ('ap_day', '하루 최대 인원'), ('ap_cap', '하루 비용 상한'), ('ap_maxlv', '승급 결과 최대 레벨 (0 = 제한 없음)'),
     ('ap_excl', '제외 병종: {s1}'), ('ap_excl_none', '없음'), ('ap_excl_next', '바꾸기'),
     ('ap_done', '자동 승급: 주둔군 {reg1}명, 비용 {reg2} 디나르'),
@@ -378,7 +380,7 @@ TEXTS = [
     ('op_xnone', '원정을 보낼 적대 세력의 도시나 성이 없습니다.'), ('op_xended', '기사단 순찰대 {reg1}: 원정을 마치고 요새로 돌아옵니다.'), ('op_xwait', '기사단 순찰대 {reg1}: 원정이 끝나 순찰 임무로 바꿨습니다.'),
     # P16
     ('dlg_hq', '기사단 본부를 열어 주게.'), ('rp_28', '{reg1}일: 상점에서 기사단 자금 {reg3} 디나르 사용'),
-    ('tr_npc', '훈련 담당자: {s1} (훈련 스킬 {reg1}, 경험치 +{reg2}%)'), ('tr_npc0', '훈련 담당자: 없음 (부대의 동료를 정하면 훈련 경험치가 늘어남)'),
+    ('tr_npc', '훈련 담당자: {s1} (훈련 기술 {reg1}, 경험치 +{reg2}%)'), ('tr_npc0', '훈련 담당자: 없음 (부대의 동료를 정하면 훈련 경험치가 늘어남)'),
     ('tr_npcx', '훈련 담당자: {s1} (부대에 없어 효과 없음)'),
     # P15
     ('op_stsafe', '{s3} 대피(강한 적)'), ('op_refuge', '기사단 순찰대 {reg1}: 강한 적을 피해 {s1}(으)로 대피합니다.'),
@@ -533,6 +535,24 @@ TEXTS_END = [('op_susp', '유지비 부족: 새로 편성하거나 자동 출동
              ('rp_41', '{reg1}일: {s1} 군대 편성 {reg2}명, {reg3} 디나르'), ('rp_42', '{reg1}일: {s1} 군대 보충 {reg2}명, {reg3} 디나르'),
              ('rp_43', '{reg1}일: {s1} 군대 유지비 부족, {reg3} 디나르'), ('rp_44', '{reg1}일: {s1} 포로에서 풀려남')]      # P25
 TEXT_OF = dict(TEXTS + TEXTS_END)
+# 2차 최종 검수에서 더한 문구. 16단계 문구 목록의 맨 끝에 붙는다(oso_patch). 새 문구는 이 목록 끝에만 더한다
+TEXTS_F2 = [('set_cheat', '치트 사용'),
+            ('ei_pv_bld_cko', '시설: {reg1}개의 등급이 오릅니다(개인 기사단 지부는 건설 조건 미달로 그대로).'),
+            ('ei_m_in_cko', '파일 {reg1}에서 가져왔습니다(지부는 건설 조건 미달로 그대로).'),
+            ('fc_cf_build_now', '{s1} {reg1}등급을 짓습니다.^비용 {reg2} 디나르(기사단 자금에서), 바로 완공(치트)'),
+            ('pm_conv_row_free', '{s1} -> {s2}: 건강 {reg1}명, 비용 없음 (비용 무료 치트)'),
+            ('rc_done_free', '{s1} {reg1}명을 모집했습니다.'), ('pm_done_line_free', '{s1} {reg1}명으로 승급했습니다.'),
+            ('od_ck_ordered_free', '{s1} 장비를 주문했습니다. {reg1}일 뒤 바뀝니다.'),
+            ('fn_cap', '기사단 자금이 상한(10억 디나르)이라 더할 수 없습니다.'),
+            ('od_prev5', '이전 5'), ('od_next5', '다음 5'), ('cfg_ck_hint', '강화 단계마다 더합니다. n/10은 10당 1입니다.'),
+            ('cks_eq_note2', '요구치에 못 미치는 장비는 놓이지 않습니다.'), ('cks_sw_block', '적용하거나 되돌린 뒤 바꾸십시오.'),
+            ('cks_cf2', '비용 {reg2} 디나르 (기사단 자금 {reg3} -> {reg4})'), ('cks_cf_short2', '비용 {reg2} 디나르 (기사단 자금 {reg3} 디나르, {reg4} 디나르 부족)')]
+TEXT_OF.update(dict(TEXTS_F2))
+
+
+def paid_msg(cost, q, col):
+    """낸 돈을 괄호로 적는 알림: 비용(cost)이 0이면 돈 이야기가 없는 문구(<q>_free)로 낸다."""
+    return ['try_begin', f'eq {cost} 0', f'display_message qstr_{q}_free {col}', ELSE, f'display_message qstr_{q} {col}', 'end_try']
 
 
 def load_json(path):
@@ -575,7 +595,7 @@ def make_params(cfg):
     put(cv, 'school_renown_pct', 'school_renown', 0, 33, '학교 등급당 변환 명성 할인 (%)', 0)
     put(rc, 'cancel_refund_pct', 'refund', 0, 100, '건설 취소 환불 (%)', 0)
     ap = rc['auto_promote']
-    put(ap, 'default_on', 'ap_on', 0, 1, '자동 승급 기본 켜짐 (0 꺼짐, 1 켬)', 0)
+    put(ap, 'default_on', 'ap_on', 0, 1, '자동 승급 기본값 (0 끔, 1 켬)', 0)
     put(ap, 'per_day', 'ap_day', 0, 1000, '자동 승급 기본 하루 최대 인원', 0)
     put(ap, 'cost_cap', 'ap_cap', 0, 1000000, '자동 승급 기본 하루 비용 상한', 0)
     ar = rc['auto_recruit']               # P15(A78)
@@ -610,7 +630,7 @@ def make_params(cfg):
                                       ('wage_pct', 'wage', 0, 33, '등급당 지휘관 급여 할인 (%)'),
                                       ('loyalty', 'loyal', 0, 20, '등급당 주간 충성도 증가'),
                                       ('xp_pct', 'xpp', 0, 100, '등급당 지휘관 경험 증가 (%)'),
-                                      ('npc_pct', 'npc', 0, 100, '담당자 훈련 스킬 1당 경험치 +%')):
+                                      ('npc_pct', 'npc', 0, 100, '담당자 훈련 기술 1당 경험치 +%')):
             if k in d:
                 put(d, k, f'{f}_{key}', lo, hi, label, pg if label else -1)
     od = rc['orders']; pg = FACILITIES.index('cko') + 1      # OSO_19: 개인 기사단 지부 쪽에 함께

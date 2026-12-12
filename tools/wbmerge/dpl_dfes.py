@@ -17,6 +17,7 @@ import dfes_scripts as DS
 import dpl_data as DD
 import dpl_colors as DC
 from dfes_dsl import base, get, put, arr, arrput, tri, iff, loop, alive_party, realm, ELSE, P0, P1, PSF  # noqa: F401
+from port_items import PortError
 
 MODS = [D, dfes_dsl, dfes_state, dfes_raid, dfes_hooks, dfes_power, dfes_view]
 S = DD.S
@@ -70,6 +71,14 @@ def replace_one(body, anchor, lines, name):
     return body[:hit[0]] + lines + body[hit[0] + 1:]
 
 
+def found_truce(body):
+    """건국 휴전 칸 30 → 20. DFES(19단계)에서는 30일 휴전이지만 이 단계는 21~40을 무역으로 읽는다."""
+    hit = [i for i, x in enumerate(body) if x.startswith('faction_set_slot ') and x.split()[-1] == '30']
+    if len(hit) != 4:
+        raise PortError(f'dfes_found: 휴전 30을 쓰는 줄이 넷이 아니라 {len(hit)}개')
+    return [x[:-2] + '20' if i in hit else x for i, x in enumerate(body)]
+
+
 def prio(att, tgt, dist):
     return [f'call_script dpl_prio {att} {tgt}', 'try_begin', 'eq reg0 1', f'val_div {dist} 2', 'end_try']
 
@@ -93,7 +102,7 @@ def dfes_bodies(banner0):
     # 점령군 보정: 중립 영웅 구간(H) 판정은 P 구간의 새 영웅을 빼므로 지운다(뒤의 영웅별 분기가 같은 일을 한다)
     B['dfes_keep_men'] = replace_one(B['dfes_keep_men'], 'is_between :l0 trp_hero_burilgi trp_omen_seeker', [], 'dfes_keep_men')
     B['dfes_nopeace'] +=['call_script dpl_nopeace :l0 :l1', *iff('eq reg0 1', 'assign :l2 1'), 'assign reg0 :l2']
-    B['dfes_found'] += ['call_script dpl_found :l0']
+    B['dfes_found'] = found_truce(B['dfes_found']) + ['call_script dpl_found :l0']
     B['dfes_fall'] += ['call_script dpl_release :l0']
     B['dfes_load'] += ['call_script dpl_load']
     B['dfes_tick'] += ['call_script dpl_tick']
@@ -125,12 +134,15 @@ def scripts():
     # <k> → reg0 6시간마다 공격 확률(P3: 이단자·뱀 교단 2배)
     B['dpl_chance'] = ['store_script_param_1 :l0', 'assign :l1 dfes_chance',
                        *iff('eq dpl_p3 1', *[f'or:eq :l0 {k}' for k in DD.CULTS[:-1]], f'eq :l0 {DD.CULTS[-1]}', 'val_mul :l1 2', 'val_min :l1 100'), 'assign reg0 :l1']
-    # <세력> <세력> → reg0 1: 규칙이 강화·조약을 막는다
+    # <세력> <세력> → reg0 1: 규칙이 강화·조약을 막는다(DFES가 꺼져 있으면 0)
     pair = lambda xs, ys: iff(*is_fac(':l0', xs), *is_fac(':l1', ys), 'assign :l2 1')  # noqa: E731
     B['dpl_nopeace'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign :l2 0',
-                        *iff('eq dpl_p2 1', *pair(DD.CRUSADERS, DD.CULTS), *pair(DD.CULTS, DD.CRUSADERS)),
-                        *iff('eq dpl_p3 1', *is_fac(':l0', DD.CULTS), 'assign :l2 1'), *iff('eq dpl_p3 1', *is_fac(':l1', DD.CULTS), 'assign :l2 1'),
-                        *iff('eq dpl_p1 1', *[x for a, b in ((':l0', ':l1'), (':l1', ':l0')) for x in iff(f'eq {a} {fac_of(DD.SINGAL)}', f'eq {b} {DD.DSHAR}', 'assign :l2 0')]),
+                        *iff('eq dfes_on 1',
+                             *iff('eq dpl_p2 1', *pair(DD.CRUSADERS, DD.CULTS), *pair(DD.CULTS, DD.CRUSADERS)),
+                             *iff('eq dpl_p3 1', *is_fac(':l0', DD.CULTS), 'assign :l2 1'), *iff('eq dpl_p3 1', *is_fac(':l1', DD.CULTS), 'assign :l2 1'),
+                             # P4: 원정대와 다른 DFES 세력은 강화하지 않는다(강화하면 다음 날 dpl_rules가 다시 선전포고한다)
+                             *[x for a, b in ((':l0', ':l1'), (':l1', ':l0')) for x in iff('eq dpl_p4 1', *is_fac(a, DD.EXPED), *is_dfes_fac(b), 'assign :l2 1')],
+                             *iff('eq dpl_p1 1', *[x for a, b in ((':l0', ':l1'), (':l1', ':l0')) for x in iff(f'eq {a} {fac_of(DD.SINGAL)}', f'eq {b} {DD.DSHAR}', 'assign :l2 0')])),
                         'assign reg0 :l2']
     # ---- 예비 영주
     # <예비 순번 j> 이름을 다시 쓴다(슬롯 값으로). 이름 = 앞 음절(순번 // 5) + 뒤 음절(순번 % 5). 빠른 문자열은 번호 산술 대신 분기로 고른다
@@ -147,26 +159,27 @@ def scripts():
                         'store_mod :l6 :l6 30', 'store_mul :l7 :l1 100', 'val_add :l7 :l6', 'val_add :l7 1', f'store_add :l8 :l0 {DD.NAME_AT}', f'troop_set_slot {S} :l8 :l7',
                         'call_script dpl_name :l0',
                         # 장비: 그 세력 정예 병종의 것
-                        'assign :l9 -1', *elite, 'troop_clear_inventory :l2', 'troop_get_inventory_capacity :l10 :l9',
+                        # troop_clear_inventory는 가방만 비우므로 착용 칸(0~9)을 먼저 비운다
+                        'assign :l9 -1', *elite, *loop(':l11', 0, 10, 'troop_set_inventory_slot :l2 :l11 -1'), 'troop_clear_inventory :l2', 'troop_get_inventory_capacity :l10 :l9',
                         *loop(':l11', 0, ':l10', 'troop_get_inventory_slot :l12 :l9 :l11', 'ge :l12 0', 'troop_get_inventory_slot_modifier :l13 :l9 :l11', 'troop_add_item :l2 :l12 :l13'),
                         'troop_equip_items :l2', 'troop_set_faction :l2 :l4', 'call_script dfes_appoint :l2 :l1 -1',
-                        # 부대: 가장 큰 거점 근처
+                        # 부대: 그 나라 거점 가운데 번호가 가장 낮은 곳 근처
                         'assign :l14 -1', *loop(':l15', P0, P1, 'eq :l14 -1', 'store_faction_of_party :l16 :l15', 'eq :l16 :l4', 'assign :l14 :l15'),
                         *iff('ge :l14 0', 'call_script create_kingdom_hero_party :l2 :l14', *iff('gt pout_party 0', 'call_script party_set_ai_state pout_party 7 :l14')),
                         'str_store_troop_name_link 1 :l2', 'str_store_faction_name_link 2 :l4', news('n_lord')]
-    # 하루 <k>: 영주 수가 목표보다 적으면 한 명
+    # 하루 <k>: 영주 수가 목표보다 적으면 한 명(DFES가 켜져 있을 때만. 꺼져 있는 동안 다음 보충일도 밀리지 않는다)
     lords_of = ['assign :l20 0', *[x for a, b in dfes_dsl.LORDS + ((DD.HERO_TRP[0], S),) for x in loop(':l21', a, b, 'troop_slot_eq :l21 2 2', 'store_faction_of_troop :l22 :l21', 'eq :l22 :l4', 'val_add :l20 1')]]
     B['dpl_pool_day'] = ['store_script_param_1 :l0', *base(':l0', ':l3'), *get(':l4', ':l3', D.FAC), *get(':l5', ':l3', D.STATE),
-                         *iff('eq dpl_pool 1', f'eq :l5 {D.NATION}', 'store_current_day :l6', f'store_add :l7 :l0 {DD.POOL_DAY}', f'troop_get_slot :l8 {S} :l7', 'ge :l6 :l8',
+                         *iff('eq dpl_pool 1', 'eq dfes_on 1', f'eq :l5 {D.NATION}', 'store_current_day :l6', f'store_add :l7 :l0 {DD.POOL_DAY}', f'troop_get_slot :l8 {S} :l7', 'ge :l6 :l8',
                               'store_add :l9 :l6 dpl_pool_days', f'troop_set_slot {S} :l7 :l9',
                               'call_script dfes_terr :l0', f'store_mul :l10 reg0 {DD.POOL_PER}', f'val_min :l10 {DD.MAX_POOL}', *lords_of, '!ge :l20 :l10',
                               'assign :l11 -1', *loop(':l12', 0, DD.N_POOL, 'eq :l11 -1', f'store_add :l13 :l12 {DD.NAME_AT}', f'troop_slot_eq {S} :l13 0', f'store_add :l14 :l12 {DD.POOL[0]}',
                                                        '!troop_slot_eq :l14 2 2', 'troop_get_slot :l15 :l14 10', 'assign :l16 1', *iff(*alive_party(':l15'), 'assign :l16 0'), 'eq :l16 1', 'assign :l11 :l12'),
                               'ge :l11 0', 'call_script dpl_appoint :l11 :l0')]
-    # <k>: 나라가 무너지면 그 나라 예비 영주를 거둔다
-    B['dpl_release'] = ['store_script_param_1 :l0', 'store_mul :l1 :l0 100', 'val_add :l1 1', 'store_add :l2 :l1 99',
+    # <k>: 나라가 무너지면 지금도 그 나라에 속한 예비 영주를 거둔다(다른 나라로 옮겨 간 사람은 그대로)
+    B['dpl_release'] = ['store_script_param_1 :l0', 'store_mul :l1 :l0 100', 'val_add :l1 1', 'store_add :l2 :l1 99', *base(':l0', ':l7'), *get(':l8', ':l7', D.FAC),
                         *loop(':l3', 0, DD.N_POOL, f'store_add :l4 :l3 {DD.NAME_AT}', f'troop_get_slot :l5 {S} :l4', 'is_between :l5 :l1 :l2', f'store_add :l6 :l3 {DD.POOL[0]}',
-                              'call_script dfes_dismiss :l6 1', f'troop_set_slot {S} :l4 0', 'troop_set_faction :l6 fac_commoners', 'call_script dpl_name :l3')]
+                              'store_faction_of_troop :l9 :l6', 'eq :l9 :l8', 'call_script dfes_dismiss :l6 1', f'troop_set_slot {S} :l4 0', 'troop_set_faction :l6 fac_commoners', 'call_script dpl_name :l3')]
     # ---- 새 영웅(이단자 제외): 플레이어가 부대를 격파하면 영구 이탈
     hero_ck = []
     for i, ((k, _, _), t, p) in enumerate(zip(DD.HEROES, DD.HERO_TRP, DD.HERO_PT)):

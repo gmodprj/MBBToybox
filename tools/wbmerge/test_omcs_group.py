@@ -368,6 +368,8 @@ TAC = LEA = 0
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_group.py <체인 출력의 base16>')
     global TAC, LEA
     tmp = tempfile.mkdtemp(prefix='omcs_group_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn)
     ids = M.skill_ids(TC.SRC, ['skl_tactics', 'skl_leadership']); TAC, LEA = (x & 0xFFFFFF for x in (ids['skl_tactics'], ids['skl_leadership']))

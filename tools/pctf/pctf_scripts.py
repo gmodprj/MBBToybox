@@ -539,14 +539,14 @@ def build_scripts(o, c):
               op('try_begin'), op('eq', L(0), 1), op('str_store_string', 1, q['st_on']),
               op('else_try'), op('str_store_string', 1, q['st_off']), op('try_end'),
               op('troop_get_slot', reg(2), D, S_TREES), op('troop_get_slot', reg(3), D, S_POOL),
-              op('display_message', q['status'])]
+              op('display_message', q['status'], NOTE_NEWS)]
 
     inject = [op('troop_set_slot', D, b0 + F_NODE, 99), op('display_message', q['injected'])]
     toggle = [
         op('troop_get_slot', reg(0), D, S_ENABLED),
         op('store_sub', reg(0), 1, reg(0)),
         op('troop_set_slot', D, S_ENABLED, reg(0)),
-        op('display_message', q['toggled']),
+        op('display_message', q['toggled'], NOTE_NEWS),
     ]
     loaded = [
         op('troop_get_slot', L(9), D, UI_EQ_STATE),     # 장비 화면 도중의 상태가 남아 있으면 복구한다.
@@ -1363,10 +1363,12 @@ def build_shared(o, c):
                 *key('xk_f', L(0)), op('dict_set_str', L(1), X_KEY, X_VAL), op('dict_save_json', L(1), q['xk_index']),
                 op('try_end'),
                 op('dict_free', L(1))]
-    # 새 이름으로 저장. 이름은 x_name_buf에서 읽는다. 같은 이름이 있으면 그 자리에 덮어쓰고, 없으면 빈 자리.
-    # reg0: 자리(0 이상), -1 자리 없음, -2 이름 없음, -3 데이터 오류로 저장 안 함.
-    new = [op('str_store_troop_name', X_NEW, c.get('x_name_buf', 0)),
+    # 새 이름으로 저장. 이름은 x_name_buf에서 읽는다. 같은 이름이 있으면 쓰지 않고 -4와 그 자리(reg1)를 돌려준다.
+    # reg0: 자리(0 이상), -1 자리 없음, -2 이름 없음, -3 데이터 오류로 저장 안 함, -4 같은 이름이 있음.
+    new = [op('call_script', sid['pctf_x_legacy']),            # 설정을 연 뒤에 생긴 파일까지 목록에 올려 그 자리를 빈 자리로 보지 않는다
+           op('str_store_troop_name', X_NEW, c.get('x_name_buf', 0)),
            op('assign', L(5), -2),
+           op('assign', L(4), -1),                             # 같은 이름 자리(reg1로 돌려준다)
            op('try_begin'), (NEG | o['str_is_empty'], X_NEW),
            *index_open(L(1)),
            op('assign', L(2), -1), op('assign', L(3), -1),     # 같은 이름 자리, 첫 빈 자리
@@ -1378,13 +1380,17 @@ def build_shared(o, c):
            op('try_end'),
            op('try_end'),
            op('dict_free', L(1)),
-           op('try_begin'), (NEG | o['ge'], L(2), 0), op('assign', L(2), L(3)), op('try_end'),
+           op('assign', L(4), L(2)),
+           op('try_begin'), op('ge', L(4), 0), op('assign', L(5), -4),
+           op('else_try'), op('assign', L(2), L(3)),
            op('assign', L(5), -1),
            op('ge', L(2), 0),
            op('call_script', sid['pctf_x_export'], L(2)), op('assign', L(5), -3),
            op('eq', reg(0), 1),
            op('call_script', sid['pctf_x_reg'], L(2), 1), op('assign', L(5), L(2)),
            op('try_end'),
+           op('try_end'),
+           op('assign', reg(1), L(4)),                         # 반복 안의 key()가 reg1을 쓰므로 끝에서 정한다
            op('assign', reg(0), L(5))]
     # 파일과 목록 항목을 지운다. 이 세이브의 동기화 대상이면 동기화를 끈다. reg0: 1 동기화를 껐음.
     delete = [op('store_script_param', L(0), 1), op('call_script', sid['pctf_x_fname'], L(0)),
@@ -1396,15 +1402,18 @@ def build_shared(o, c):
               op('troop_get_slot', L(2), D, X_FILE), op('eq', L(2), L(0)),
               op('troop_set_slot', D, X_OFF, 1), op('assign', L(9), 1), op('try_end'),
               op('assign', reg(0), L(9))]
-    # 예전 단일 파일(pctfshared)이 목록에 없으면 올린다(목록 파일이 생기기 전에 만든 파일).
-    legacy = [*index_open(L(1)), *key('xk_f', 0),
+    # 목록에 없는 공용 파일(예전 단일 파일 포함)을 기본 이름으로 올린다. pctf_x_reg가 목록 파일을 다시 쓰므로 목록은 자리마다 새로 연다.
+    legacy = [op('try_for_range', L(0), 0, X_FILES),
+              *index_open(L(1)), *key('xk_f', L(0)),
               op('try_begin'), (NEG | o['dict_has_key'], L(1), X_KEY),
-              op('dict_create', L(2)), op('dict_load_file_json', L(2), q['xk_file']),
+              op('call_script', sid['pctf_x_fname'], L(0)),
+              op('dict_create', L(2)), op('dict_load_file_json', L(2), X_FN),
               op('dict_get_int', L(3), L(2), q['xk_magic'], 0), op('dict_free', L(2)),
               op('eq', L(3), MAGIC),
-              op('call_script', sid['pctf_x_reg'], 0, 0),
+              op('call_script', sid['pctf_x_reg'], L(0), 0),
               op('try_end'),
-              op('dict_free', L(1))]
+              op('dict_free', L(1)),
+              op('try_end')]
     files = dict(pctf_x_fname=fname, pctf_x_name=name, pctf_x_reg=register, pctf_x_new=new,
                  pctf_x_delete=delete, pctf_x_legacy=legacy)
     return export, imp, files
@@ -1491,6 +1500,7 @@ def build_link_scripts(o, c):
     lv_apply = [    # (Pool) 목표 레벨까지 경험치를 넣는다(lv_loop).
         op('store_script_param', L(0), 1), op('store_add', L(1), L(0), c['pool']),
         op('store_add', L(2), L(0), LV_BASE), op('troop_get_slot', L(3), D, L(2)),
+        op('val_min', L(3), LV_MAX),        # 옛 세이브·공용 파일의 63 이상: 목표 칸은 그대로 두고 적용만 자른다(고쳐 쓰면 동기화가 공용 파일까지 바꾼다)
         op('try_begin'), op('gt', L(3), 0),
     ] + lv_loop(L(1), L(3), L(4), L(5), L(6), L(7)) + [
         op('try_end'),
@@ -1531,6 +1541,7 @@ def build_link_scripts(o, c):
         op('troop_set_inventory_slot_modifier', L(2), L(4), L(7)), op('try_end'),
         op('try_end'),
         op('store_character_level', L(8), L(1)),
+        op('val_min', L(8), LV_MAX),        # 원래 병종이 62를 넘었어도(1979) 쌍둥이는 62까지
     ] + lv_loop(L(2), L(8), L(4), L(9), L(10), L(11))
 
     def swap(to_twin):
@@ -1574,6 +1585,19 @@ def build_link_scripts(o, c):
             op('party_add_xp_to_stack', L(0), L(2), L(7)), op('set_show_messages', 1), op('try_end'),
             # 엔진이 경험치를 더하며 다시 센 승급 가능 수 대신 원래 값을 그대로 둔다(2026-11-26 실측: 다시 세면 0이 됨)
             op('party_stack_set_num_upgradeable', L(0), L(2), L(14)),
+            op('else_try'),         # 같은 병종 스택에 합쳐졌으면 그 스택에 더한다. 승급 가능 수는 경험치를 더하기 전에 읽고 크기를 넘기지 않는다
+            op('assign', L(30), -1),
+            op('try_for_range', L(31), 0, L(9)),
+            op('party_stack_get_troop_id', L(32), L(0), L(31)), op('eq', L(32), L(8)),
+            op('assign', L(30), L(31)), op('break_loop'),
+            op('try_end'),
+            op('ge', L(30), 0),
+            op('party_stack_get_num_upgradeable', L(32), L(0), L(30)),
+            op('try_begin'), op('gt', L(7), 0), op('set_show_messages', 0),
+            op('party_add_xp_to_stack', L(0), L(30), L(7)), op('set_show_messages', 1), op('try_end'),
+            op('val_add', L(32), L(14)),
+            op('party_stack_get_size', L(31), L(0), L(30)), op('val_min', L(32), L(31)),
+            op('party_stack_set_num_upgradeable', L(0), L(30), L(32)),
             op('try_end'),
             op('try_end'),
         ]

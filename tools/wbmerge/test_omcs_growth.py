@@ -221,6 +221,10 @@ def rank_tests(vm):
     g = G(vm, rank=4); vm.s('omcs_c_rk_siege0', 1); vm.s('omcs_c_rk_siege1', 1)
     for j in range(5):
         vm.run('omcs_rk_cond', 0, j); check(vm.regs[1] == 0, f'최고 계급의 조건 {j} {vm.regs[1]}')
+    for free in (0, 1):      # R2-C11: 비용이 0이면 알림에 돈 이야기가 없다
+        g = G(vm); g.ready(); vm.s('oso_ch_mfree', free); vm.msgs = []; vm.run('omcs_rk_up', 0, 0); m_ = [m for m in vm.msgs if '승급했습니다' in m]
+        check(len(m_) == 1 and (m_[0].endswith('승급했습니다.') if free else '디나르' in m_[0]), f'R2-C11 승급 알림(면제 {free}) {m_}')
+    vm.s('oso_ch_mfree', 0)
     g = G(vm, rank=4); g.w.c(0, M.C_WIN, 99); check(g.rk() == 4, '최고 계급'); vm.run('omcs_rk_up', 0, 0); check(g.w.c(0, C.C_RANK) == 4, '그대로')
     for nm, fn, why in [('꺼짐', lambda: vm.s('omcs_off', 1), 1), ('야영', lambda: vm.s('omcs_remote', 1), 2), ('포로', lambda: g.w.c(0, C.C_STATE, C.CS_PRISONER), 3), ('부상', lambda: g.w.c(0, C.C_STATE, C.CS_WOUNDED), 3), ('빈 자리', lambda: g.w.c(0, C.C_STATE, 0), 3), ('효과 정지', lambda: vm.s('oso_suspended', 1), 6)]:
         g = G(vm); g.ready(); fn(); check(g.rk() == why, f'승급 거부 {nm}: {vm.regs[0]}'); b = vm.g('omcs_budget'); vm.run('omcs_rk_up', 0, 0); check(vm.regs[0] == why and g.w.c(0, C.C_RANK) == 0 and vm.g('omcs_budget') == b, f'변화 없음 {nm}')
@@ -315,6 +319,8 @@ def eq_index(full):
 
 
 def main():
+    if TC.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_growth.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_growth_'); out = os.path.join(tmp, 'out'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8')); P.build(TC.SRC, out, lay); N0 = TO.load_names(TC.SRC); u, kn = A.units(TC.SRC, N0); TA.UN.extend(u); TA.KNOWN.update(kn); ids = M.skill_ids(TC.SRC, [s for s, _, _ in M.SKILLS + M.SKILLS2]); SK.update({k: v & 0xFFFFFF for k, v in ids.items()})
 
     def vmof(d):

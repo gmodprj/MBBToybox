@@ -78,8 +78,10 @@ UW_MAX_COST, UW_MAX_WAGE = 100000, 10000
 # 병종 레벨(2026-11-25). 엔진에 레벨 지정·감소 연산이 없어 add_xp_to_troop으로 올리기만 한다(게임 내 실측: 올린 레벨은 세이브에 남음).
 # Pool 병종은 빌드 때 레벨 1로 두고, 목표 레벨(0은 지정 없음)을 Pool마다 1칸에 둬 세이브를 불러올 때도 그 레벨까지 올린다.
 LV_BASE = UW_BASE + POOL * UW_STRIDE
-LV_MAX = 63
+# 목표 레벨 상한은 62다: 63은 엔진이 1979로 만든다(2026-12-11 게임 실측).
+LV_MAX = 62
 # 엔진 경험치 표: 레벨 L이 되는 누적 경험치(mb_warband_wse2_x64.exe 안의 int 표, 2026-12-08 읽음. 63은 20.5억이라 다음이 넘친다).
+# 63은 엔진이 1979로 만든다(2026-12-11 게임 실측) -> 표도 62까지만 둔다.
 XP_AT_LEVEL = dict(enumerate((
     0, 600, 1360, 2296, 3426, 4768, 6345, 8179, 10297, 13010, 16161, 19806, 24007, 28832, 34362, 40682, 47892, 56103, 65441,
     77233, 90809, 106425, 124371, 144981, 168636, 195769, 226879, 262533, 303381, 350164, 412091, 484440, 568947, 667638,
@@ -158,7 +160,7 @@ K_S_NUM = 24
 ATTR_MAX, PROF_MAX, SKILL_MAX = 999, 999, 15
 STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, 최소, 최대)
     (0, 0, '힘', 1, 3, ATTR_MAX), (0, 1, '민첩', 1, 3, ATTR_MAX), (0, 2, '지능', 1, 3, ATTR_MAX),
-    (0, 3, '카리스마', 1, 3, ATTR_MAX),
+    (0, 3, '매력', 1, 3, ATTR_MAX),
     (1, 0, '한손 무기', 10, 0, PROF_MAX), (1, 1, '양손 무기', 10, 0, PROF_MAX), (1, 2, '폴암', 10, 0, PROF_MAX),
     (1, 3, '활', 10, 0, PROF_MAX), (1, 4, '석궁', 10, 0, PROF_MAX), (1, 5, '투척', 10, 0, PROF_MAX),
     (2, 36, '강철 피부', 1, 0, SKILL_MAX), (2, 35, '강타', 1, 0, SKILL_MAX), (2, 34, '강투', 1, 0, SKILL_MAX),
@@ -169,7 +171,9 @@ STAT_ROWS = (   # (종류 0 속성/1 숙련/2 스킬, 번호, 이름, 단위, �
 # 정하므로 늘리지 않고 뒤에 덧붙인다. 프리셋 값은 PSF_BASE, 공용 파일은 키 f<Pool>
 STAT_EXTRA = ((1, 6, '화기', 10, 0, PROF_MAX),)
 STAT_ALL = STAT_ROWS + STAT_EXTRA
-STAT_TABS = (('속성', (0, 1, 2, 3)), ('숙련', (4, 5, 6, 7, 8, 9, 19)), ('전투 스킬', tuple(range(10, 17))), ('기동 스킬', (17, 18)))
+STAT_SHOWN = {'힘': '근력', '지능': '지력', '폴암': '장병기', '석궁': '쇠뇌', '투척': '투척 무기',
+              '강철 피부': '강인함', '강타': '타격술', '강투': '투척술', '강궁': '궁술', '운동': '육상', '승마': '승마술'}     # 화면에 보이는 이름(게임 번역). 명세의 키는 STAT_ROWS의 이름 그대로
+STAT_TABS = (('속성', (0, 1, 2, 3)), ('숙련', (4, 5, 6, 7, 8, 9, 19)), ('전투 기술', tuple(range(10, 17))), ('기동 기술', (17, 18)))
 K_S_TAB, K_S_APPLY, K_S_REVERT, K_S_BACK, K_S_LEAVE_SAVE, K_S_LEAVE_DISCARD, K_S_STAY = 14, 18, 19, 20, 21, 22, 23
 # S30~S32 모집
 R_BASE, R_STRIDE, R_DEFAULT_COST = 13800, 2, 50     # 트리별 사용 여부, 1명당 비용 (MAX_TREES분, 다른 구역과 분리)
@@ -210,9 +214,9 @@ WS_POOL, WS_TAB, WS_FTREE, WS_FTYPE, WS_FPROF, WS_PAGE = range(14000, 14006)   #
 WS_EDIT_POOL, WS_TYPE_BUF, WS_NAME_SET, WS_DIALOG = range(14006, 14010)   # 적용 전 입력(대상 Pool+1, 유형+1, 이름 입력 여부), 확인창
 WS_OV = 14010                           # 공방 추가 겹침 ID
 WK_FTREE, WK_FTYPE, WK_FPROF, WK_SEARCH, WK_FIND, WK_CLEAR, WK_PREV, WK_NEXT, WK_OK, WK_CANCEL, WK_REVERT = range(11)
-WK_UCOST, WK_WAGE = 11, 12          # 승급 비용·주급 숫자 상자(바로 저장)
+WK_UCOST, WK_WAGE = 11, 12          # 승급 비용·주급 글자 상자(바로 저장)
 WK_LV, WK_LV_UP = 13, 14            # 레벨 숫자 상자(입력 보관), 레벨 올리기
-WK_UXP = 15                         # 승급 경험치 숫자 상자(바로 저장)
+WK_UXP = 15                         # 승급 경험치 글자 상자(바로 저장)
 WS_KEYS = 16
 WS_MAP, WS_ROWS = 14030, 30             # 걸러진 Pool 번호 목록, 목록 한 쪽 크기
 WS_TABS = ('전체', '트리 소속', '미소속')
@@ -230,10 +234,12 @@ K_P_SLOT, K_P_SAVE, K_P_LOAD, K_P_DELETE, K_P_BACK, K_P_OK, K_P_CANCEL = 8, 11, 
 SET_OV, SET_KEYS = 9450, 18
 K_SET_X_TOGGLE, K_SET_X_SAVE, K_SET_X_LOAD = 11, 12, 13     # 자동 동기화 켜기/끄기, 선택 파일에 저장, 선택 파일 불러오기
 K_SET_X_DEL, K_SET_X_LIST, K_SET_X_NAME, K_SET_X_NEW = 14, 15, 16, 17   # 선택 파일 삭제, 파일 목록, 새 이름 입력, 새 이름으로 저장
-SET_M_RESET, SET_M_LOAD, SET_M_SYNC, SET_M_SAVE, SET_M_DEL = 1, 2, 3, 4, 5   # 설정 화면 확인창
+SET_M_RESET, SET_M_LOAD, SET_M_SYNC, SET_M_SAVE, SET_M_DEL, SET_M_NEW = 1, 2, 3, 4, 5, 6   # 설정 화면 확인창(NEW: 새 이름이 목록의 이름과 같음)
 K_SET_TREE_DOWN, K_SET_TREE_UP, K_SET_DOWN100, K_SET_UP100 = 7, 8, 9, 10
 K_SET_TOGGLE, K_SET_DOWN, K_SET_UP, K_SET_RESET, K_SET_BACK, K_SET_OK, K_SET_CANCEL = range(7)
+NOTE_NEWS, NOTE_BAD, NOTE_ME = 0x1A2F6B, 0x8A1C00, 0x6E3400      # 양피지 화면·메뉴 위 알림 글자색(wbmerge/oso_ui.py와 같은 값, 최종 검수 2차 V035)
 V_OV = 14340                            # 미리보기 겹침 ID(설정 버튼 구역과 분리)
+UI_STATUS_OV = 14341                    # 왼쪽 위 상태 줄 글자의 겹침 번호(with_status가 그릴 때마다 다시 적는다)
 UI_WS_PREVIEW_OV = 4448
 PRESETS, PRESET_NODES = 3, 40
 PN_STRIDE = 4 + 1 + 1 + EQUIP_SLOTS + len(STAT_ROWS)    # 자식 4, 유형, 장비 표시, 착용 칸, 능력치
@@ -275,7 +281,7 @@ QSTR = {
     'not_ready': '{!}병종 공방 데이터에 오류가 있어 열 수 없습니다. 메인의 검증 센터에서 문제 트리를 고치거나, 진입 메뉴의 "데이터 오류: 전체 초기화"를 쓰십시오',
     'status': '{!}병종 공방 상태: {s1}, 데이터 버전 {reg0}, 트리 {reg2}개, 병종 자리 {reg3}개, 데이터 오류 {reg4}개',
     'st_on': '{!}사용 중',
-    'st_off': '{!}꺼짐',
+    'st_off': '{!}끔',
     'sample': '{!}시험 병종 {s1} / 편집 {reg1} / 몸통 {s2} / 발 {s3}',
     'none': '{!}없음',
     'sample_name': '{!}공방 시험병',
@@ -305,7 +311,7 @@ QSTR = {
     **{f't_filter{j}': '{!}보기: ' + n.replace('·', '/') for j, n in enumerate(T_FILTERS)},
     't_none': '{!}조건에 맞는 트리가 없습니다',
     'ws_tree': '{!}트리 {reg1}',
-    'ws_reserve': '{!}예비 병종',
+    'ws_reserve': '{!}완료',     # 옛 이름 그대로 다시 씀(번호 유지): 설정 화면의 복귀 버튼
     'ws_apply': '{!}이름/유형 적용',
     'ws_revert': '{!}입력 되돌리기',
     'ws_dirty': '{!}* 적용하지 않은 변경이 있습니다(이름/유형)',
@@ -319,7 +325,7 @@ QSTR = {
     'ws_name_lbl': '{!}이름',
     'ws_type_lbl': '{!}유형',
     'ws_lv_up': '{!}레벨 올리기',
-    'ws_lv_hint': '{!}지금 {reg1}',
+    'ws_lv_hint': '{!}{reg1}',     # 옛 이름 그대로 다시 씀(번호 유지): 글자 상자에 써넣는 숫자
     'ws_uxp': '{!}승급 경험치',
     'ws_uxp_hint': '{!}처음 값 {reg1} / 0 = 게임 기본',
     'ws_lv_low': '{!}레벨은 낮출 수 없습니다(지금 {reg1}). 엔진에 레벨을 내리는 연산이 없습니다',
@@ -377,7 +383,7 @@ QSTR = {
     's01_trees': '{!}트리 관리',
     's01_workshop': '{!}병종 편집',
     's01_validate': '{!}전체 검증',
-    's01_camp': '{!}야영 메뉴로',
+    's01_camp': '{!}뒤로',
     's01_checked': '{!}검증 완료: 오류 {reg0}개',
     's10_title': '{!}트리 관리',
     **{f's10_row{j}': f'{{!}}트리 {j + 1}' for j in range(TREES)},
@@ -446,8 +452,8 @@ QSTR = {
     'p_err5': '{!}빈 트리는 저장할 수 없습니다',
     'set_title': '{!}병종 공방 설정',
     'set_info': '{!}병종 공방 사용: {s1}^기본 모집 비용: {reg1} 디나르(트리별 비용이 없을 때)^트리 수: {reg2}개(1~20)',
-    'set_on': '{!}켜짐',
-    'set_off': '{!}꺼짐',
+    'set_on': '{!}켬',
+    'set_off': '{!}끔',
     'set_toggle': '{!}사용 켜기/끄기',
     'set_down': '{!}기본 비용 -10',
     'set_up': '{!}기본 비용 +10',
@@ -457,9 +463,9 @@ QSTR = {
     'ws_preview': '{!}미리보기',
     'v_title': '{!}미리보기: {s1}',
     'v_head': '{!}유형 {s2}, 레벨 {reg1}',
-    'v_attr': '{!}힘 {reg1}  민첩 {reg2}  지능 {reg3}  카리스마 {reg4}',
-    'v_prof': '{!}한손 {reg1}  양손 {reg2}  폴암 {reg3}^활 {reg4}  석궁 {reg5}  투척 {reg6}  화기 {reg7}',
-    'v_skill': '{!}강철 피부 {reg1}  강타 {reg2}  강투 {reg3}^강궁 {reg4}  무기 숙련 {reg5}  방패 {reg6}^운동 {reg7}  승마 {reg8}  기마 궁술 {reg9}',
+    'v_attr': '{!}근력 {reg1}  민첩 {reg2}  지력 {reg3}  매력 {reg4}',
+    'v_prof': '{!}한손 무기 {reg1}  양손 무기 {reg2}  장병기 {reg3}^활 {reg4}  쇠뇌 {reg5}  투척 무기 {reg6}  화기 {reg7}',
+    'v_skill': '{!}강인함 {reg1}  타격술 {reg2}  투척술 {reg3}^궁술 {reg4}  무기 숙련 {reg5}  방패 {reg6}^육상 {reg7}  승마술 {reg8}  기마 궁술 {reg9}',
     'v_item': '{!}{s3}: {s4}',
     **{f'slotname{j}': '{!}' + n for j, n in enumerate(SLOT_NAMES)},
     'h_title': '{!}병종 공방 도움말',
@@ -468,7 +474,7 @@ QSTR = {
     'e_title_dirty': '{!}트리 편집기: {s5} * 적용 안 됨',
     'e_root_ok': '{!}시작 병종: {s1}   미연결 {reg2}개',
     'e_root_none': '{!}시작 병종 없음(초안)   미연결 {reg2}개',
-    'e_list': '{!}트리 노드',
+    'e_list': '{!}병종 공방: 데이터 오류가 있어 공용 파일에 저장하지 않았습니다',     # 옛 이름 그대로 다시 씀(번호 유지): 게임 저장 때 자동 동기화가 쓰지 못한 알림
     'e_list_add': '{!}추가할 병종',
     'e_list_connect': '{!}승급 대상 선택',
     'e_list_disconnect': '{!}끊을 대상 선택',
@@ -535,7 +541,7 @@ QSTR = {
     's01_recruit': '{!}모집',
     's01_check': '{!}검증 센터',
     'ws_stats': '{!}능력치 편집',
-    **{f'stat{j}': f'{{!}}{r[2]} ({r[4]}~{r[5]})' for j, r in enumerate(STAT_ALL)},
+    **{f'stat{j}': f'{{!}}{STAT_SHOWN.get(r[2], r[2])} ({r[4]}~{r[5]})' for j, r in enumerate(STAT_ALL)},
     **{f'stab{j}': '{!}' + t[0] for j, t in enumerate(STAT_TABS)},
     's_title': '{!}능력치 편집: {s1}',
     's_title_dirty': '{!}능력치 편집: {s1} * 적용 안 됨',
@@ -548,8 +554,8 @@ QSTR = {
     's_limit': '{!}{reg2}~{reg3} 범위를 벗어날 수 없습니다',
     'r_title': '{!}모집',
     'r_info': '{!}{s5}^시작 병종: {s1}^모집: {s2}^1명당 {reg2} 디나르',
-    'r_on': '{!}켜짐',
-    'r_off': '{!}꺼짐',
+    'r_on': '{!}켬',
+    'r_off': '{!}끔',
     'r_toggle': '{!}켜기/끄기',
     'r_cost': '{!}비용 {reg1} 디나르',
     'r_cost_down': '{!}비용 -10',
@@ -604,8 +610,8 @@ QSTR = {
     'x_dname0': '{!}기본 공용 파일',
     'x_dname': '{!}공용 파일 {reg2}',
     'x_head': '{!}공용 파일(세이브 밖에 저장, 여러 세이브가 함께 씀)',
-    'x_sync_on': '{!}이 세이브의 자동 동기화: 켜짐 - 대상 [{s2}]^불러올 때 이 파일을 적용하고, 저장할 때 이 파일에 기록합니다',
-    'x_sync_off': '{!}이 세이브의 자동 동기화: 꺼짐',
+    'x_sync_on': '{!}이 세이브의 자동 동기화: 켬 - 대상 [{s2}]^불러올 때 이 파일을 적용하고, 저장할 때 이 파일에 기록합니다',
+    'x_sync_off': '{!}이 세이브의 자동 동기화: 끔',
     'x_count': '{!}파일 {reg1} / {reg2}개',
     'x_nofiles': '{!}저장된 공용 파일이 없습니다. 아래에 이름을 넣고 저장하십시오',
     'x_save': '{!}선택 파일에 저장',
@@ -660,7 +666,7 @@ def check_slot_ranges():
               ('c_ov', C_OV, C_OV + C_KEYS), ('r_base', R_BASE, R_BASE + MAX_TREES * R_STRIDE),
               ('eq_snap', EQ_SNAP, EQ_SNAP + EQ_SNAP_LEN), ('clone_map', CLONE_MAP, CLONE_MAP + POOL),
               ('settings', SET_COST, UI_SET_MODE + 1), ('p_ov', P_OV, P_OV + P_KEYS), ('set_ov', SET_OV, SET_OV + SET_KEYS),
-              ('v_ov', V_OV, V_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE), ('presets_firearm', PSF_BASE, PSF_BASE + PRESETS * PRESET_NODES),
+              ('v_ov', V_OV, V_OV + 1), ('status_ov', UI_STATUS_OV, UI_STATUS_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE), ('presets_firearm', PSF_BASE, PSF_BASE + PRESETS * PRESET_NODES),
               ('old_r_base', OLD_R_BASE, OLD_R_BASE + TREES * R_STRIDE), ('ws', WS_POOL, WS_DIALOG + 1),
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
               ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_SEL + 1), ('x_map', X_MAP, X_MAP + X_FILES),

@@ -1,6 +1,6 @@
 """OSO_20 설정 파일 시험(oso_sets.py). 16단계 생성 결과를 test_oso.py 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_sets.py [입력 모듈(기본 build\\fin7\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_sets.py <15단계 출력(체인 출력의 base15)>
 
 1. 쓰기·읽기: 수치 설정·치트를 자리에 쓰고, 값을 바꾼 뒤 읽으면 되돌아옴. 읽으면 공용 자동 파일(osoconfig)도 갱신.
 2. 없는 파일·형식이 다른 파일은 아무것도 바꾸지 않음, 범위 밖 값은 자름, 없는 키는 지금 값.
@@ -54,11 +54,13 @@ def vm_tests(out, P):
     vm = VMS(out); T = vm.trp; S3 = T[SE.S3]
     k0, lo0, hi0 = P[0][0], P[0][2], P[0][3]
     print('[1] 쓰기·읽기')
-    world(vm); vm.files = {}; vm.s(f'oso_c_{k0}', lo0 + 1); vm.s('oso_ch_free', 1); vm.s('oso_ch_preset', 1); vm.run('oso_set_write', 2)
+    world(vm); vm.files = {}; vm.s('oso_cheat', 1); vm.s(f'oso_c_{k0}', lo0 + 1); vm.s('oso_ch_free', 1); vm.s('oso_ch_preset', 1); vm.run('oso_set_write', 2)
     f = vm.files.get('ososet2', {}); check(f.get('magic') == SE.MAGIC and any(x.replace(' ', '_') == k0 and y == lo0 + 1 for x, y in f.items()), f'파일 {list(f)[:4]}')
     check(f.get('osochfree') == 1, f'치트 키 {[k for k in f if "ch" in k]}')
     vm.s(f'oso_c_{k0}', hi0); vm.s('oso_ch_free', 0); vm.s('oso_ch_preset', 0); vm.run('oso_set_read', 2)
     check(vm.regs[0] == 1 and vm.g(f'oso_c_{k0}') == lo0 + 1 and vm.g('oso_ch_free') == 1 and vm.g('oso_ch_preset') == 1, '읽으면 되돌아옴')
+    vm.s('oso_cheat', 0); [vm.s(v, 0) for v in SE.CH.VARS_FILE]; vm.s(f'oso_c_{k0}', hi0); vm.run('oso_set_read', 2)
+    check(vm.regs[0] == 1 and vm.g(f'oso_c_{k0}') == lo0 + 1 and not any(vm.g(v) for v in SE.CH.VARS_FILE), '치트 사용이 꺼진 세이브: 파일의 치트는 켜지지 않고 수치만 읽음'); vm.s('oso_cheat', 1)
     check('osoconfig' in vm.files, '읽으면 공용 자동 파일 갱신')
     print('[2] 없는 파일·범위')
     vm.s(f'oso_c_{k0}', hi0); vm.run('oso_set_read', 5); check(vm.regs[0] == 0 and vm.g(f'oso_c_{k0}') == hi0, '없는 파일은 무변경')
@@ -122,11 +124,13 @@ def screen_tests(out, P):
     vm.ops(S[2], vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[0])]); check(vm.g(k0) == v0 and vm.g('oso_confirm') == 0, '불러오기 실행')
     load(S); vm.ops(S[2], ov(SE.UI0 + 14)); load(S); vm.ops(S[2], vm.tslots[(T[O.STORE], O.CONFIRM_SLOTS[0])]); check('ososet0' not in vm.files, '삭제 실행')
     vm.opened = []; load(S); vm.ops(S[2], ov(SE.UI0 + 15)); check(vm.opened == [O.SETTINGS], '완료 → 설정')
-    ST = PR[O.SETTINGS]; world(vm); tx = load(ST); check('설정 파일' in tx and '치트' in tx and not TO.overlaps(vm), f'설정 화면 {tx} {TO.overlaps(vm)}')
+    ST = PR[O.SETTINGS]; world(vm); tx = load(ST); check('설정 파일' in tx and '치트 사용' in tx and '치트' not in tx and not TO.overlaps(vm), f'설정 화면 {tx} {TO.overlaps(vm)}')
     vm.opened = []; vm.ops(ST[2], ov(SE.SET_SLOT)); check(vm.opened == [SE.PRSNT], f'설정 → 설정 파일 {vm.opened}')
 
 
 def main():
+    if TT.SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_oso_sets.py <체인 출력의 base15>')
     src = os.path.abspath(TT.SRC)
     with open(O.DEF_CONFIG, encoding='utf-8') as f:
         cfg = json.load(f)

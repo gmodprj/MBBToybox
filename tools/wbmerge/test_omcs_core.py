@@ -11,7 +11,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base16')      # 16단계 뒤(체인 출력의 base16)
+SRC = sys.argv[1] if len(sys.argv) > 1 else None      # 16단계 뒤(체인 출력의 base16)
 sys.argv = sys.argv[:1]
 import json  # noqa: E402
 import test_oso as TO  # noqa: E402
@@ -207,6 +207,7 @@ def core_tests(out):
     w.new(1); vm.s('omcs_off', 1); vm.party_fac[w.sh] = w.kf; vm.relation[(w.psf, w.kf)] = vm.relation[(w.pf, w.kf)] = -10; vm.run('omcs_tick'); check(vm.parties[w.a(0, 0)]['obj'] == w.t2, f'적대 요새: 가장 가까운 우호 거점 {vm.parties[w.a(0, 0)]["obj"]}')
     # ---- 요약
     w.new(3); w.c(9, 0, C.CS_WAIT); w.a(1, C.A_STATE, 3); vm.run('omcs_summary'); got = [vm.tslots[(w.s3, C.SUM + k)] for k in range(6)]; check(got == [4, 3, 195, 45, 1, 2], f'요약 {got}')
+    w.new(1); w.c(0, C.C_LORD, 1); vm.run('omcs_summary'); got = [vm.tslots[(w.s3, C.SUM + k)] for k in (4, 5)]; check(got == [1, 0], f'R2-C16 영주 군대의 요약(작전 중, 대기) {got}')
     # ---- 정리
     w.new(3); w.lord(1); vm.parties[w.t1]['slots'][7] = w.c0 + 1; vm.party_fac[w.t1] = w.psf; w.c(8, 0, C.CS_PRISONER); vm.tslots[(w.c0 + 8, 8)] = w.t2; vm.parties[w.t2]['pris'] = {w.c0 + 8: 1}; w.g(0, 0, 1); w.a(0, C.A_GROUP, 0); w.g(0, C.G_LEADER, 0)
     vm.s('omcs_budget', 500); vm.s('oso_funds', 100); p = [w.a(i, 0) for i in range(3)]; vm.run('omcs_cleanup')
@@ -237,7 +238,7 @@ def ui_tests(out):
         elif mode == 1:
             vm.s('players_kingdom', 19); vm.s('player_has_homage', 1)
         t = load(U.HQ); nm = ['독립 왕국', '봉신', '용병', '무소속'][mode]
-        for s in ('군사 지휘 본부', f'국가 상태: {nm}', f'군사 본부 {lv}등급 (모집 계급: {O.CMD_RANKS[lv - 1]}까지)', '지휘관 숙소 0등급', '지휘관 2/60명', '군대 2개', '총 병력 130명', '정예 병력 30명', '작전 중 0개', '대기 중 2개', '군사 예산 1000000000 디나르', '유지비 부족: 새 모집과 승급을 할 수 없습니다'):
+        for s in ('군사 지휘 본부', f'국가 상태: {nm}', f'군사 본부 {lv}등급 (모집 계급: {O.CMD_RANKS[lv - 1]}까지)', '지휘관 숙소 0등급', '지휘관 2/60명', '군대 2개', '총 병력 130명', '정예 병력 30명', f'작전 중 {int(mode == 0)}개', f'대기 중 {2 - int(mode == 0)}개', '군사 예산 1000000000 디나르', '유지비 부족: 새 모집과 승급을 할 수 없습니다'):
             check(s in t, f'본부 문구 {s}')
         for i, (k, name, where) in enumerate(U.BUTTONS):
             want = f'{name}: 아직 열리지 않은 화면입니다.'
@@ -272,6 +273,12 @@ def ui_tests(out):
         w.new(2); vm.s('omcs_off', off); t = load(U.SETTINGS); s = U.SET_UI; check(vm.overlays[ov(s)][2] == 1 - off, '체크박스'); check({'군사 지휘 정리', '수치 설정', '완료'} <= set(t), '설정 버튼')
         vm.ops(S[U.SETTINGS][2], ov(s), off); check(vm.g('omcs_off') == 1 - off, '체크박스 이벤트')
     w.new(2); load(U.SETTINGS); vm.ops(S[U.SETTINGS][2], ov(s + 3)); check(vm.opened == [O.SETTINGS], '완료')
+    # 치트 사용 칸(OSO2-U03): 기사단 요새 설정 화면과 같은 값을 본다
+    w.new(2); t = load(U.SETTINGS); check('치트 사용' in t and '치트' not in t and not TO.overlaps(vm) and vm.overlays[ov(s + 4)][2] == 0, f'치트 사용 칸만 {TO.overlaps(vm)}')
+    vm.ops(S[U.SETTINGS][2], ov(s + 4), 1); check(vm.g('oso_cheat') == 1 and vm.opened == [U.SETTINGS], '칸을 켜면 다시 엶')
+    t = load(U.SETTINGS); check(t.count('치트') == 1 and not TO.overlaps(vm) and vm.overlays[ov(s + 4)][2] == 1, f'치트 버튼 {TO.overlaps(vm)}')
+    vm.opened = []; vm.ops(S[U.SETTINGS][2], ov(s + 5)); check(vm.opened == ['prsnt_oso_cheat'], f'군사 지휘 설정 → 치트 {vm.opened}')
+    [vm.s(v, 1) for v in O.CH.VARS_FILE]; vm.ops(S[U.SETTINGS][2], ov(s + 4), 0); check(vm.g('oso_cheat') == 0 and not any(vm.g(v) for v in O.CH.VARS_FILE), '끄면 치트가 모두 꺼짐')
     load(U.SETTINGS); vm.ops(S[U.SETTINGS][2], ov(s + 1)); check(vm.opened == [U.CONFIG], '수치 설정')
     load(U.SETTINGS); vm.ops(S[U.SETTINGS][2], ov(s + 2)); check(vm.g('oso_confirm') == U.CF_CLEAN, '정리 확인 요청'); t = load(U.SETTINGS); check(any('지휘관 2명과 군대 2개' in x for x in t) and '완료' not in t, f'확인 패널 {t}')
     vm.ops(S[U.SETTINGS][2], ov(O.CONFIRM_SLOTS[1])); check(vm.g('oso_confirm') == 0 and w.c(0, 0) == C.CS_ARMY, '취소')
@@ -365,6 +372,8 @@ def identity_tests(base, out):
 
 
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_omcs_core.py <체인 출력의 base16>')
     tmp = tempfile.mkdtemp(prefix='omcs_core_'); lay = json.load(open(P.DEF_LAYOUT, encoding='utf-8'))
     base, out = os.path.join(tmp, 'base'), os.path.join(tmp, 'out')
     print('[1] 항등'); P.build(SRC, base, lay and dict(base=lay['base'], vars=lay['vars'][:1]), features=False); P.build(SRC, out, lay); identity_tests(base, out)

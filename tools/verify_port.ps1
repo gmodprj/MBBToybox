@@ -1,6 +1,4 @@
-$out = "C:\Users\deepe\AppData\Local\Temp\claude\c4d082b6e5ee521e\dc6d8a75-ebcc-4a7c-84f4-6f3dc78d9b44\scratchpad\port_out"
-$dirU = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Unified"
-$dirA = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Custom"
+param([Parameter(Mandatory)][string]$Out, [Parameter(Mandatory)][string]$DirU, [Parameter(Mandatory)][string]$DirA)
 $enc = [Text.Encoding]::GetEncoding(28591)
 function RL($p) { $enc.GetString([IO.File]::ReadAllBytes($p)) -split "`r`n" }
 

@@ -1,6 +1,6 @@
 """OSO 생성기(oso_patch.py) 시험 — P1 기반(docs/oso/OSO_PLAN.md P1, OSO_13_IMPLEMENTATION_LOG.md).
 
-실행: py -I -X utf8 tools/wbmerge/test_oso.py [입력 모듈(기본 build\\fin7\\base15 = 15단계 뒤)]
+실행: py -I -X utf8 tools/wbmerge/test_oso.py <15단계 출력(체인 출력의 base15)>
 
 1. 항등: 바뀌는 txt(menus·presentations·quick_strings·scripts·troops·variables) 외에는 바이트 동일.
    원본의 모든 연산 블록이 출력에 그대로 있고, 달라진 블록은 정해진 훅(요새 메뉴 머리, game_start·wse_savegame_loaded 끝,
@@ -33,7 +33,7 @@ from port_items import PortError, OPC  # noqa: E402
 from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK, _RESTORE  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base15')   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
+SRC = ARGS[0] if ARGS else None   # P7부터: UIS 진입 인자가 든 1~15단계 출력(체인 출력의 base15)
 CHANGED = {'menus.txt', 'presentations.txt', 'quick_strings.txt', 'scripts.txt', 'troops.txt', 'variables.txt', 'simple_triggers.txt', 'party_templates.txt', 'conversation.txt', 'meshes.txt',
            'factions.txt'}     # 개인 기사단 세력 이름(oso_orders.order_names, 2026-12-05)
 REV = {v: k for k, v in OPC.items()}
@@ -117,10 +117,11 @@ class VM:
         self.tslots, self.fslots, self.qslots, self.party_fac, self.companions, self.templates = {}, {}, {}, {}, {}, {}
         self.day = 0; self.opened = []; self.closed = False; self.duration = None; self.screen = None; self.fpm = 1000
         self.next_ov = 0; self.overlays = {}; self.ovpos = {}; self.ovsize = {}; self.ovrow = {}; self.ovmesh = {}; self.ovflag = {}; self.ovcol = {}; self.ovalpha = {}; self.posreg = {}; self.trigger = (0, 0); self.calls = []; self.inv = {}; self.items = getattr(self, 'items', {})
-        self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.result = None
+        self.reuse = False; self.gold = 0; self.skill = {}; self.members = {}; self.free = {}; self.msgs = []; self.msgcol = []; self.result = None
         self.files = getattr(self, 'files', {}); self.dicts = {}; self.key = None; self.seq = []      # 누른 키, 알림과 화면을 연 차례(P19)
         self.mainp = 0; self.hours = 0; self.dist = []; self.xp = []; self.xp_members = []; self.cls = {}; self.inv_free = {}; self.parties = {}; self.removed = []; self.pos = {}; self.jumped = []; self.wounded = {}; self.gems = 0; self.relation = {}; self.wounded_first = True; self.stackxp = {}   # 엔진이 부상자부터 지운다고 보는 엄한 모형
         self.shslots = {}      # 세계(parties)에 넣지 않은 요새 파티의 슬롯(최종 검수 OSX-C12: 지부 공사에 쓴 보석 수)
+        self.add_cap = {}      # 부대 → party_add_members가 한 번에 받는 최대 수(없으면 제한 없음. 병종 묶음이 찬 부대)
         self.defaults()
 
     def defaults(self):
@@ -470,8 +471,8 @@ class VM:
             elif n == 'party_get_free_companions_capacity':
                 self.put(a[0], self.free.get(self.ix(v(1)), 0), loc)
             elif n == 'party_add_members':
-                pt = self.ix(v(0)); m = self.members.setdefault(pt, {}); m[self.ix(v(1))] = m.get(self.ix(v(1)), 0) + v(2)
-                self.companions[pt] = self.companions.get(pt, 0) + v(2); self.free[pt] = self.free.get(pt, 0) - v(2)
+                pt = self.ix(v(0)); m = self.members.setdefault(pt, {}); k = min(v(2), self.add_cap.get(pt, v(2))); m[self.ix(v(1))] = m.get(self.ix(v(1)), 0) + k
+                self.companions[pt] = self.companions.get(pt, 0) + k; self.free[pt] = self.free.get(pt, 0) - k; self.regs[0] = k      # 엔진처럼 실제로 더한 수
             elif n == 'party_remove_members':
                 pt, tr = self.ix(v(0)), self.ix(v(1)); m = self.members.setdefault(pt, {}); k = min(v(2), m.get(tr, 0))
                 w = self.wounded.get((pt, tr), 0); dw = min(w, k) if self.wounded_first else max(0, k - (m.get(tr, 0) - w))
@@ -485,7 +486,7 @@ class VM:
             elif n == 'party_get_num_companion_stacks':
                 self.put(a[0], len(self.members.get(self.ix(v(1)), {})), loc)
             elif n == 'party_stack_get_troop_id':
-                self.put(a[0], list(self.members.get(self.ix(v(1)), {}))[v(2)], loc)
+                self.put(a[0], list(self.members.get(self.ix(v(1)), {}))[v(2) if len(a) > 2 else 0], loc)      # 원본 cf_reinforce_party는 묶음 번호를 생략(0)한다
             elif n == 'party_stack_get_size':
                 self.put(a[0], list(self.members.get(self.ix(v(1)), {}).values())[v(2)], loc)
             elif n == 'party_stack_get_num_wounded':
@@ -497,7 +498,7 @@ class VM:
             elif n == 'set_relation':      # 엔진처럼 양쪽 방향 모두
                 x, y = self.ix(v(0)), self.ix(v(1)); self.relation[(x, y)] = v(2); self.relation[(y, x)] = v(2)
             elif n == 'display_message':
-                self.msgs.append(self.text(a[0])); self.seq.append(('msg', self.msgs[-1]))
+                self.msgcol[len(self.msgs):] = [a[1] if len(a) > 1 else None]; self.msgs.append(self.text(a[0])); self.seq.append(('msg', self.msgs[-1]))
             elif n == 'set_trigger_result':
                 self.result = v(0)
             elif n == 'str_store_string':
@@ -583,6 +584,51 @@ HOOKS = {('scripts', 'uis_balance', 1), ('scripts', 'uis_pay', 1), ('menus', 'me
          ('menus', 'menu_camp', 1)}      # OSO_24 치트 장비 고르기를 요새 밖에서 닫으면 야영 메뉴가 화면을 다시 엶(2026-12-10)
 
 
+def note_colors(d, pre):
+    """생성 결과의 알림(display_message·display_log_message) 색: {스크립트·화면·메뉴 선택지 이름: [(문구, 색. 없으면 None)]}. pre(하나 또는 여럿)로 시작하는 모드의 것만."""
+    N = load_names(d); out = {}; pre = (pre,) if isinstance(pre, str) else tuple(pre)
+    for _, w, ops in pa.walk(d):
+        for o_, a in ops:
+            if not a or REV.get(o_ & 0x3FFFFFFF) not in ('display_message', 'display_log_message'):
+                continue
+            q = N['qstr'][a[0] & IDX_MASK] if a[0] >> TAG_SHIFT == 22 else str(a[0])
+            if w.replace('prsnt_', '').replace('menu_', '').startswith(pre) or q.startswith(tuple('qstr_' + x for x in pre)):
+                out.setdefault(w, []).append((q, a[1] if len(a) > 1 else None))
+    return out
+
+
+def note_check(check_, d, pre, dark, keep):
+    """V035: 양피지 화면·메뉴 위 알림(dark의 이름)은 어두운 색만, 나머지(keep = {이름: 색들})는 예전 색 그대로. 어느 쪽에도 없는 자리는 실패(새 알림은 판정해서 더한다)."""
+    C_ = note_colors(d, pre); dark = set(dark)
+    check_(set(C_) == dark | set(keep) and not dark & set(keep), f'알림 색: 판정한 자리와 같음. 판정 없음 {sorted(set(C_) - dark - set(keep))}, 없는 이름 {sorted((dark | set(keep)) - set(C_))}')
+    light = [(w, q, c) for w in sorted(dark) for q, c in C_.get(w, []) if c not in (O.NOTE_NEWS, O.NOTE_BAD, O.NOTE_ME)]
+    check_(not light, f'알림 색: 어둡게 {light[:4]} 외 {max(0, len(light) - 4)}건')
+    moved = [(w, sorted({str(c) for _, c in C_.get(w, [])})) for w, want in keep.items() if {c for _, c in C_.get(w, [])} != set(want)]
+    check_(not moved, f'알림 색: 그대로 {moved[:4]}')
+
+
+NB, NR = 4474111, 16732240      # 기사단 요새·군사 지휘의 밝은 파랑·빨강(지도·대화에서도 뜨는 알림)
+NOTE_DARK = [*(f'prsnt_oso_{x}' for x in 'ckstat orderpatrol orders preset_edit presets sets'.split()),
+             *(f'oso_{x}' for x in ('build_cancel build_start ch_gift ck_buy ck_remove cks_apply convert_do deposit dismiss fin_plan gq_join gq_leave gq_pts gq_rank gq_rebuild gq_rel gq_reset gq_step '
+                                    'imp_do line_do op_xset patrol_return pm_plan ps_apply_op recruit_do sort_garrison squire_do stock_put stock_sell withdraw ck_open ck_back op_close enforce_limit').split())]
+NOTE_KEEP = {'oso_cks_equip': [None],      # 어두운 원본 장비 창 위(R2-C09)
+             'oso_build_check': [NB], 'oso_op_clear': [NB], 'oso_op_form': [NB, NR], 'oso_op_home': [NB, NR], 'oso_op_lose': [NR], 'oso_patrol_disband': [NB], 'oso_ps_opfill': [NB],      # 화면과 지도 둘 다
+             'oso_auto_promote': [NB], 'oso_auto_recruit': [NB], 'oso_nb_week': [NB], 'oso_op_tick': [NB, NR], 'oso_settle': [NB, NR], 'oso_train': [NR]}      # 지도
+
+
+def note_tests(out):
+    print('[2-2] 알림 색(V035)')
+    note_check(check, out, ('oso_', 'omcs_'), NOTE_DARK, NOTE_KEEP)
+    C_ = note_colors(out, ('oso_', 'omcs_'))
+    bad_ = [(w, q, c) for w in NOTE_DARK for q, c in C_.get(w, []) if (c == O.NOTE_BAD) != (q[5:] in NOTE_REFUSE)]
+    check(not bad_, f'알림 색: 거절·모자람만 짙은 빨강 {bad_[:5]}')
+
+
+# 예전에 빨강이던 문구(거절·모자람·경고)
+NOTE_REFUSE = {f'oso_{x}' for x in ('rc_fail fn_cap fn_cf_zero pm_cf_zero gs_over stk_cap stk_full stk_none op_zero op_cut op_xnone od_imp_fail od_ck_fail od_ck_why_busy od_nm_bad ps_need_sel ps_full ps_unusable '
+                                    'ps_e_rows ps_e_empty ps_e_over fs_none fs_bad fs_noname fs_full cks_sw_block').split()}
+
+
 def n_simple(d):
     return int(read_lines(os.path.join(d, 'simple_triggers.txt'))[1].strip())
 
@@ -623,14 +669,14 @@ def identity_tests(src, out):
                 lp = [j for j, o in enumerate(a2) if nm(o) == 'try_for_range' and o[1][2] & 0xFFFFFFFFFFFFFF == NI.index('itm_strange_rune_dagger')]      # 아이템 상수는 종류 표시(4 << 56)가 붙는다
                 ok = len(lp) == 1 and b2[lp[0]][1][2] == len(NI) and b2[:lp[0]] + b2[lp[0] + 1:] == a2[:lp[0]] + a2[lp[0] + 1:]
             check(ok, f'{k}: 사용 가능 판정·해금 표시·범위 끝만 바뀌어야 한다')
-        elif k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 4개, 나머지는 원본 그대로
-            check(B[k][:2] == A[k][:2] and B[k][6:] == A[k][2:] and len(B[k]) == len(A[k]) + 4, f'{k}: 원본 연산이 그대로 있지 않다')
+        elif k == ('presentations', 'prsnt_mod_options', 3):     # 이벤트: 매개변수 2개 뒤에 분기 5개(돌아갈 곳 표시 포함), 나머지는 원본 그대로
+            check(B[k][:2] == A[k][:2] and B[k][7:] == A[k][2:] and len(B[k]) == len(A[k]) + 5, f'{k}: 원본 연산이 그대로 있지 않다')
         else:
             lead = 1 if k[1] == 'menu_stronghold' else 0          # 요새 메뉴 머리 맨 앞: oso_op_close(P12). 야영 메뉴는 끝에만 붙임
             check(B[k][lead:lead + len(A[k])] == A[k], f'{k}: 원본 연산이 앞에 그대로 있지 않다')
     new = sorted({(f, w) for f, w, _ in B if (f, w, 1) not in A})
     expect = {('scripts', n) for n in O.NEW_SCRIPTS} | {('presentations', p) for p in O.NEW_PRSNT} | \
-             {('conversation', O.DLG_ID)} | {('menus', 'menu_stronghold.mno_oso_hq'), ('menus', 'menu_stronghold.mno_oso_garrison')} | \
+             {('conversation', O.DLG_ID)} | {('menus', 'menu_stronghold.mno_oso_hq'), ('menus', 'menu_stronghold.mno_oso_garrison'), ('menus', 'menu_stronghold.mno_oso_settings')} | \
              {('simple_triggers', f'simple_triggers#{n_simple(src) + k}') for k in (0, 1)}
     check(set(new) == expect, f'새 블록이 예상과 다르다: {sorted(set(new) ^ expect)}')
     CA, CB = (read_lines(os.path.join(x, 'conversation.txt')) for x in (src, out)); CA = [x for x in CA if x.strip()]; CB = [x for x in CB if x.strip()]
@@ -653,11 +699,11 @@ def identity_tests(src, out):
     PA, PB = read_lines(os.path.join(src, 'party_templates.txt')), read_lines(os.path.join(out, 'party_templates.txt'))
     check(NB['pt'] == NA['pt'] + [O.OP_PT] and PB[2:2 + len(NA['pt'])] == PA[2:2 + len(NA['pt'])], '파티 틀이 끝에 하나만 늘지 않았다')
     i = next(k for k, x in enumerate(MA) if x.startswith('menu_stronghold ')); j = next(k for k, x in enumerate(MB) if x.startswith('menu_stronghold '))
-    check(int(MB[j].split()[-1]) == int(MA[i].split()[-1]) + 2, '요새 메뉴 선택지 수가 2개 늘지 않았다')
+    check(int(MB[j].split()[-1]) == int(MA[i].split()[-1]) + 3, '요새 메뉴 선택지 수가 3개 늘지 않았다')
     ids = lambda ln: [t for t in ln.split() if t.startswith('mno_')]  # noqa: E731
     a, b = ids(MA[i + 1]), ids(MB[j + 1])
     check([x for x in b if not x.startswith('mno_oso_')] == a, '기존 선택지 순서가 바뀌었다')
-    check(b[b.index('mno_town_leave') - 2:b.index('mno_town_leave')] == ['mno_oso_hq', 'mno_oso_garrison'], '새 선택지가 떠나기 바로 앞이 아니다')
+    check(b[b.index('mno_town_leave') - 3:b.index('mno_town_leave')] == ['mno_oso_hq', 'mno_oso_garrison', 'mno_oso_settings'], '새 선택지가 떠나기 바로 앞이 아니다')
     return NA, NB
 
 
@@ -799,7 +845,31 @@ def vm_tests(out):
     load, ev = P[O.HOOK_PRSNT][0], P[O.HOOK_PRSNT][2]
     vm.reset(); vm.next_ov = 50; vm.ops(load[-4:])
     check(vm.g('oso_ui_open') == 50 and vm.overlays[50][1] == '기사단 요새', '모드 옵션 버튼')
-    vm.ops(ev[:6], 50); check(vm.opened == [O.SETTINGS], '모드 옵션 버튼 -> 설정 화면')
+    vm.ops(ev[:7], 50); check(vm.opened == [O.SETTINGS], '모드 옵션 버튼 -> 설정 화면')
+    # 3-8. 요새 메뉴의 설정 줄(U14): 돌아갈 곳 표시 SET_FROM(0 야영 쪽, 1 요새 메뉴)
+    sf = (T[O.STORE], O.SET_FROM); so = [ops for f, w, ops in pa.walk(out) if w == 'menu_stronghold.mno_oso_settings']
+    check(O.SET_FROM == 287 and len(so) == 2, f'요새 메뉴 설정 줄 블록 {len(so)}')
+
+    def click(w, text):
+        vm.overlays.clear(); vm.next_ov = 0; vm.ops(P[w][0]); hit = [k for k, o in vm.overlays.items() if o[1] == text]
+        check(len(hit) == 1, f'{w}: {text} 버튼 {hit}'); vm.opened = []; vm.jumped = []; vm.closed = False; vm.ops(P[w][2], hit[0])
+    P[O.CONFIG] = [ops for f, w, ops in pa.walk(out) if f == 'presentations' and w == O.CONFIG]
+    world(vm, dk); vm.ops(so[1]); check(vm.opened[-1:] == [O.SETTINGS] and vm.tslots.get(sf) == 1, f'설정 줄 -> 설정 화면, 표시 1 {vm.opened}')
+    click(O.SETTINGS, '완료'); check(vm.jumped == [O.MENU] and vm.closed and vm.opened == [], f'요새 메뉴에서 열었으면 요새 메뉴로 {vm.jumped} {vm.opened}')
+    vm.keys = set(); click(O.SETTINGS, '수치 설정'); check(vm.opened[-1:] == [O.CONFIG], '설정 -> 수치 설정')
+    click(O.CONFIG, '완료'); check(vm.opened[-1:] == [O.SETTINGS], '수치 설정 -> 설정')
+    click(O.SETTINGS, '완료'); check(vm.jumped == [O.MENU] and vm.closed, '하위 화면을 다녀와도 요새 메뉴로')
+    vm.next_ov = 50; vm.ops(load[-4:]); vm.ops(ev[:7], 50); check(vm.tslots.get(sf) == 0, '모드 옵션 버튼은 표시 0')
+    click(O.SETTINGS, '완료'); check(vm.opened[-1:] == [O.HOOK_PRSNT] and vm.jumped == [], f'야영 쪽에서 열었으면 모드 설정 화면으로 {vm.opened}')
+    # 판정 모드 2(기능을 껐어도 자격만 본다)와 줄 조건
+    ok_, pk_ = dict(knight=dk), trp('trp_player_knight')
+    for name, kw, want in [('자격 있음', ok_, 0), ('재건 중', dict(knight=dk, days=30), 6), ('점령만', dict(knight=dk, slot11=5), 2), ('CKO', dict(knight=pk_), 3), ('세력 불일치', dict(knight=dk, fac=1), 4), ('계급 6', dict(knight=dk, rank=6), 5)]:
+        for off in (0, 1):
+            world(vm, **kw, off=off); vm.run('oso_validate', 2); check(vm.regs[0] == want, f'모드 2 {name}(끔 {off}): 사유 {vm.regs[0]} != {want}')
+            for m_ in (0, 1):
+                world(vm, **kw, off=off); vm.run('oso_validate', m_); check(vm.regs[0] == (1 if off else want), f'모드 {m_} {name}(끔 {off}): 사유 {vm.regs[0]}')
+            world(vm, **kw, off=off); vis = vm.cond(so[0]); check(vis == (want in (0, 6)), f'설정 줄 {name}(끔 {off}): {vis}')
+    world(vm, dk, off=1); check(not vm.cond(hq_c), '끈 세이브: 본부 줄은 숨김')
 
 
 # ---------------------------------------------------------------- 3-P2. 모집·재정
@@ -1636,7 +1706,7 @@ def vm_p7_tests(out, cfg):
     check('훈련장이 없습니다 (시설에서 건설).' in txts and '자동 승급: 기사단 학교 3등급에서 열림 (현재 0등급)' in txts and ov(trs(4)) == -1, f'훈련 화면(없음) {txts}')
     setup(training=3, school=3); vm.s('oso_suspended', 1); txts = load(O.TRAINING)
     check(f'훈련장 3등급: 매일 대상 병종에 훈련 경험치 {3 * xpl} (승급까지)' in txts and '유지비 부족으로 훈련과 자동 승급이 멈춰 있습니다.' in txts
-          and '꺼짐 (누르면 켬)' in txts and '제외 병종: 없음' in txts, f'훈련 화면(학교 3) {txts}')
+          and '끔 (누르면 켬)' in txts and '제외 병종: 없음' in txts, f'훈련 화면(학교 3) {txts}')
     vm.ops(P[O.TRAINING][2], ov(trs(2))); check(vm.g('oso_train_target') == 2 and vm.opened[-1:] == [O.TRAINING], '훈련 대상 기병')
     load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(trs(4))); check(vm.g('oso_ap_on') == 1, '자동 승급 켬')
     load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(trs(5)), 7); check(vm.g('oso_ap_day') == 7, '하루 최대 인원 입력')
@@ -1853,10 +1923,18 @@ def vm_p10_tests(out, cfg):
     check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == len(pages) - 1, '마지막 쪽에서 멈춤')
     txts = load(); check(ov(cs(21)) == -1, '마지막 쪽에는 다음 쪽 없음')
     vm.ops(P[O.CONFIG][2], ov(cs(20))); check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == len(pages) - 2, '이전 쪽')
+    for pg, k, to in ((5, 25, 0), (2, 25, 0), (16, 26, len(pages) - 1), (3, 26, 8)):      # U19-나: 5쪽씩 건너뛰고 끝에서 멈춘다
+        vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; load(); b = ov(cs(k)); vm.ops(P[O.CONFIG][2], b) if b != -1 else None
+        check(vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] == to, f'U19-나 {pg + 1}쪽에서 {"이전" if k == 25 else "다음"} 5: {vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] + 1}쪽')
+    load(); check([vm.overlays[ov(cs(k))][1] if ov(cs(k)) != -1 else None for k in (25, 20, 21, 26)] == ['이전 5', '이전', '다음', '다음 5'], 'U19-나 쪽 넘기기 버튼 넷')
+    for pg, want in ((0, [False, True]), (len(pages) - 1, [True, False])):
+        vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; load(); check([ov(cs(k)) != -1 for k in (25, 26)] == want, f'U19-나 {pg + 1}쪽의 건너뛰기 버튼')
     load(); vm.ops(P[O.CONFIG][2], ov(cs(24))); check(vm.opened[-1:] == [O.SETTINGS], '완료 → 요새 설정')
     for pg in pages:
         vm.tslots[(T[O.STORE], O.CFG_PAGE_SLOT)] = pg; txts = load()
         check(len([t for t in txts if t.startswith('현재 ') and '(기본 ' in t]) == len([x for x in P_ if x[5] == pg]), f'{pg}쪽 줄 수')
+        check(not overlaps(vm), f'OSO2-T04 수치 설정 {pg + 1}쪽 겹침 {overlaps(vm)[:3]}'); hint = any(t.startswith('강화 단계마다 더합니다') for t in txts)
+        check(hint == (pg >= len(pages) - 4) and not (hint and any('10당 1)' in t for t in txts)), f'U19-나 {pg + 1}쪽 강화 설명 줄 {hint}')
         # 최종 검수 수정 지시서 3 DSN-28: 줄 간격 32(위아래 입력칸 사이 4 이상), 14줄 모두 알림 구역 위. 기본값 두 버튼은 하단 바의 완료 양옆, 안내문은 구역 오른쪽
         h = zone_hits(vm); ys = sorted({vm.ovpos[k][1] for k, o in vm.overlays.items() if o[1] and o[1].startswith('현재 ') and '(기본 ' in o[1]}, reverse=True)
         inp = sorted((b for b in boxes(vm) if b[0].startswith(('숫자 상자', '글자 상자'))), key=lambda b: -b[3]); sym, fb = foot_sym(vm); gap = [round(p[3] - q[4]) for p, q in zip(inp, inp[1:])]
@@ -2510,8 +2588,8 @@ def vm_p15_tests(out, cfg):
     vm.run('oso_auto_recruit'); q0 = vm.tslots.get((T[O.OPS], O.OP_BASE), 0); check(vm.companions[sh] == 25 and m[ps] == 22 and q0 and vm.members[q0] == {ps: 10}, f'순찰대가 먼저 {m}')
     # 4. 모집소 화면
     ar(on=0, g={pk: 50, ps: 80, T['trp_mercenary_armcrossbow']: 100, T['trp_mercenary_swordsman']: 100}); tx = load(O.RECRUIT)
-    check('꺼짐 (누르면 켬)' in tx and '주둔군 330명, 목표 400명, 하루 10명, 남겨 둘 자금 10000 디나르' in tx and '지금은 주둔군 임금이 무료입니다. 보충하면 매주 임금이 붙습니다.' in tx, f'모집소 {tx}')
-    vm.ops(P[O.RECRUIT][2], ov(53)); check(vm.g('oso_ar_on') == 1 and vm.opened[-1:] == [O.RECRUIT], '켜기'); tx = load(O.RECRUIT); check('켜짐 (누르면 끔)' in tx, '켜짐 표시')
+    check('끔 (누르면 켬)' in tx and '주둔군 330명, 목표 400명, 하루 10명, 남겨 둘 자금 10000 디나르' in tx and '지금은 주둔군 임금이 무료입니다. 보충하면 매주 임금이 붙습니다.' in tx, f'모집소 {tx}')
+    vm.ops(P[O.RECRUIT][2], ov(53)); check(vm.g('oso_ar_on') == 1 and vm.opened[-1:] == [O.RECRUIT], '켜기'); tx = load(O.RECRUIT); check('켬 (누르면 끔)' in tx, '켜짐 표시')
     for slot, k, x, want in ((54, 'target', 450, 450), (54, 'target', 0, 1), (54, 'target', 10 ** 6, 10000), (55, 'day', 7, 7), (55, 'day', 5000, 1000), (56, 'min', 123456, 123456), (56, 'min', -1, 0)):
         vm.ops(P[O.RECRUIT][2], ov(slot), x); check(vm.g(f'oso_ar_{k}') == want, f'입력 {k} {x}')
     check(vm.overlays[ov(57)][1] == '주둔군 330명, 목표 10000명, 하루 1000명, 남겨 둘 자금 0 디나르', '입력하면 현재 값 줄 갱신')
@@ -2575,7 +2653,9 @@ def vm_p16_tests(out, cfg):
     for _ in range(4):
         load(O.TRAINING); vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 12)); seen.append(vm.g('oso_tr_npc')); check(vm.opened[-1:] == [O.TRAINING], '다시 그림')
     check(seen == [h1, h3, 0, h1], f'동료만 차례로, 끝은 없음 {seen}')
-    tx = load(O.TRAINING); check(f'훈련 담당자: {N["trp"][h1]} (훈련 스킬 6, 경험치 +30%)' in tx, f'화면 담당자 {tx}')
+    tx = load(O.TRAINING); check(f'훈련 담당자: {N["trp"][h1]} (훈련 기술 6, 경험치 +30%)' in tx, f'화면 담당자 {tx}')
+    qs = oso_strings(out); check(qs.get('cl_training_npc') == '담당자 훈련 기술 1당 경험치 +%', f'W8 수치 설정 이름 {qs.get("cl_training_npc")}')
+    check(not [k for k, t in qs.items() if '스킬' in t], f'W8 게임 이름은 기술: {[k for k, t in qs.items() if "스킬" in t]}')
     vm.members[mp] = {pl: 1, h3: 1}; tx = load(O.TRAINING); check(f'훈련 담당자: {N["trp"][h1]} (부대에 없어 효과 없음)' in tx, '화면: 부대에 없음')
     vm.ops(P[O.TRAINING][2], ov(O.TR_UI + 12)); check(vm.g('oso_tr_npc') == h3, '떠난 담당자 다음은 처음부터')
 
@@ -3452,7 +3532,7 @@ def vm_p19c_tests(out, cfg):
     check(users == {'menu_stronghold', 'menu_stronghold.mno_oso_garrison', 'game_start', 'wse_savegame_loaded', 'oso_op_close', 'oso_open_shop', 'oso_ck_back', 'menu_camp'}, f'R19 슬롯 {RS} 사용처 {users}')
     check(O.HQ_REQ < RS < O.AP_PLAN_SLOT, f'R19 슬롯 {RS}')
 
-    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS) + len(O.CH.TEXTS_CH23) + len(O.SE.TEXTS_SETS23) + len(O.CKS.TEXTS_CK)      # OSO_18~OSO_24 문구는 그 뒤
+    Q = list(oso_strings(out)); tl = len(O.EI.TEXTS_EI) + len(O.OD.TEXTS_OD) + len([k for k in Q if re.fullmatch(r'ck_c\d+', k)]) + len(O.CH.TEXTS_CH) + len(O.SE.TEXTS_SETS) + len(O.GQ.TEXTS_GQ) + len(O.PK.TEXTS_PK) + len(O.PS.TEXTS_PS) + len(O.CH.TEXTS_CH23) + len(O.SE.TEXTS_SETS23) + len(O.CKS.TEXTS_CK) + len(O.TEXTS_F2)      # OSO_18~OSO_24, 2차 최종 검수 문구는 그 뒤
     check((Q[0], Q[391], len(O.TEXTS)) == ('opt_hq', 'qty_50', 392) and Q[-31 - tl:-23 - tl] == ['op_susp', 'ap_cap_now', 'cfg_cf_page', 'cfg_cf_all', 'stk_none', 'op_held', 'set_note2', 'num'], 'P19 새 문구는 목록 끝에만(문구 번호 고정)')
     n_ = len(O.OD.SCRIPTS) + 1 + len(O.SE.SCRIPTS) + len(O.GQ.SCRIPTS) + len(O.PK.SCRIPTS) + len(O.PS.SCRIPTS) + len(O.CKS.SCRIPTS)      # OSO_20 oso_ch_gift, 설정 파일, OSO_21·OSO_22·OSO_23이 맨 끝
     check(O.NEW_SCRIPTS[-11 - n_:-7 - n_] == ['oso_op_lose', 'oso_fin_plan', 'oso_pm_plan', 'oso_open_omcs'] and O.NEW_SCRIPTS[-7 - n_:-n_] == ['oso_ei_ext', 'oso_ei_head', 'oso_ei_omap', 'oso_ei_depth', 'oso_ei_pmatch', 'oso_ei_export', 'oso_ei_import']
@@ -3476,14 +3556,14 @@ def vm_p19c_tests(out, cfg):
     vm.items = {}; vm.inv = {}
 
     # ---- R21 0건이면 패널 없이 알림
-    Z, M_ = '실행할 것이 없습니다.', '옮길 금액이 없습니다.'; CAP = O.FUNDS_CAP
+    Z, M_ = '실행할 것이 없습니다.', '옮길 금액이 없습니다.'; CAP = O.FUNDS_CAP; MC = '기사단 자금이 상한(10억 디나르)이라 더할 수 없습니다.'
     for k in range(10):
         dep = k < 5; amt = [*O.AMOUNTS, None][k % 5]
         for gold, funds in ((0, 0), (25000, 0), (0, 25000), (500, 500), (25000, CAP), (25000, CAP + 5), (25000, CAP - 1), (1, 1), (5, -3)):
             setup(); vm.gold = gold; vm.s('oso_funds', funds); src_ = gold if dep else funds
             n_ = src_ if amt is None else min(amt, src_); n_ = max(0, min(n_, CAP - funds) if dep else n_)
             press(O.FINANCE, 70 + k); w_ = f'R21 재정 {k} 소지금 {gold} 자금 {funds}'
-            check((vm.g('oso_confirm'), vm.msgs, vm.gold, vm.g('oso_funds')) == ((2 if dep else 3) if n_ else 0, [] if n_ else [M_], gold, funds), f'{w_}: {vm.g("oso_confirm")} {vm.msgs}')
+            check((vm.g('oso_confirm'), vm.msgs, vm.gold, vm.g('oso_funds')) == ((2 if dep else 3) if n_ else 0, [] if n_ else [MC if dep and funds >= CAP and gold > 0 else M_], gold, funds), f'{w_}: {vm.g("oso_confirm")} {vm.msgs}')
             tx = load(O.FINANCE); check(('확인' in tx) == bool(n_) and any(t.startswith('이번 주:') for t in tx) == (not n_) and M_ not in tx, f'{w_}: 화면 {tx[-3:]}')
             if n_:
                 check(any(t.startswith(f'기사단 자금에 {n_} 디나르를 입금' if dep else f'기사단 자금에서 {n_} 디나르를 인출') for t in tx), f'{w_}: 패널 {tx[-3:]}')
@@ -3733,6 +3813,16 @@ def vm_p9_tests(out, cfg):
     for w in ('31일: trp_phoenix_knight 모집, 400 디나르', '32일: trp_phoenix_knight 군대 해산, 3명', '33일: trp_phoenix_knight 명령 변경', '34일: 지휘관과 군대 유지비 400 디나르 정산',
               '35일: trp_phoenix_knight 계급 변경, 400 디나르', '36일: trp_phoenix_knight 영주 신분 변경', '37일: trp_phoenix_knight 충성도 3', '38일: trp_phoenix_knight 퇴역', '39일: 군사 예산 배정 400 디나르', '40일: 군사 예산 회수 400 디나르'):
         check(w in tx, f'OMCS 기록 {w}')
+    vm.day = 52; vm.run('oso_log', O.LOG_KINDS['ck_stat'], pk, 3, 400); vm.tslots[(T[O.STORE], O.REP_PAGE)] = 0; tx = load()      # OSO2-T07
+    check('52일: trp_phoenix_knight 능력치 수정 3곳, 400 디나르' in tx, f'능력치 수정 기록 {tx[:6]}')
+    # W7(2026-12-12 게임 확인): 강화는 기사단의 일이라 알림·확인 창처럼 세력 이름. 병종이 없으면(0 이하) 빈 이름이고 앞 줄의 이름이 남지 않는다. 기사·하사관 하나의 일(장비 주문, 능력치 수정)은 병종 이름 그대로
+    ck = T['trp_player_knight']
+    for d, kind, a in ((53, 'improve', pk), (54, 'improve', ck), (55, 'ck_order', ck), (56, 'improve', 0), (57, 'improve', -1), (58, 'recruit', pk)):
+        vm.day = d; vm.run('oso_log', O.LOG_KINDS[kind], a, 2, 400)
+    tx = load()
+    for w in ('53일: fac_phoenix_knights 전투력 강화 2단계, 400 디나르', '54일: fac_player_knights 전투력 강화 2단계, 400 디나르', '55일: trp_player_knight 장비 주문 (2일 뒤 교체), 400 디나르',
+              '56일:  전투력 강화 2단계, 400 디나르', '57일:  전투력 강화 2단계, 400 디나르', '58일: trp_phoenix_knight 2명 모집, 400 디나르', '52일: trp_phoenix_knight 능력치 수정 3곳, 400 디나르'):
+        check(w in tx, f'W7 보고서 줄 {w}: {tx[:10]}')
     check(sorted(O.LOG_KINDS.values()) == list(range(1, 53)), '기록 종류 번호')      # 52 = OSO_24 능력치 수정
     for d in range(100, 140):
         vm.day = d; vm.run('oso_log', 2, 0, 0, d)
@@ -3778,11 +3868,41 @@ def error_tests(src, cfg):
         from wbfmt import write_lines
         write_lines(os.path.join(alt, 'menus.txt'), ML)
         refuses('요새 메뉴 선택지 수 변화', lambda: O.build(alt, os.path.join(tmp, 'o6'), cfg))
+        # 야영 메뉴 머리에 화면을 바꾸는 연산이 있는 입력(OSO2-X02)
+        shutil.copyfile(os.path.join(src, 'menus.txt'), os.path.join(alt, 'menus.txt')); ML = read_lines(os.path.join(alt, 'menus.txt'))
+        k = next(i for i, x in enumerate(ML) if x.startswith('menu_camp ')); t = ML[k].split(); head, j = parse_block(t, 4)
+        from port_items import block_tokens
+        for kind, arg in (('jump_to_menu', [0]), ('start_presentation', [0]), ('change_screen_return', [])):
+            ML2 = list(ML); ML2[k] = ' '.join(t[:4] + block_tokens([(OPC[kind], arg)] + head) + t[j:]); write_lines(os.path.join(alt, 'menus.txt'), ML2)
+            refuses(f'야영 메뉴 머리에 화면 전환({kind})', lambda: O.build(alt, os.path.join(tmp, 'o7_' + kind), cfg))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def layout_tests(src, tmp):
+    """2차 BLD-C02: 결과 배치가 배치 파일과 다르면 --update-layout 없이는 실패로 끝난다(체인이 모르고 지나가지 않게). 추적 파일은 읽기만 하고 사본으로 본다."""
+    print('[5] 배치 파일과 다른 결과(2차 BLD-C02)')
+    with open(O.DEF_LAYOUT, encoding='utf-8') as f:
+        real = json.load(f)
+    short = dict(real, vars=real['vars'][:-1]); bp = os.path.join(tmp, 'bld2_layout.json')
+    with open(bp, 'w', encoding='utf-8') as f:
+        json.dump(short, f, ensure_ascii=False)
+
+    def run(name, layout, *extra):
+        r = subprocess.run([sys.executable, '-I', '-X', 'utf8', O.__file__, src, os.path.join(tmp, name), '--layout', layout, *extra], capture_output=True, text=True, encoding='utf-8')
+        with open(bp, encoding='utf-8') as f:
+            return r.returncode, r.stdout + r.stderr, json.load(f)
+    code, out, _ = run('bld2_a', O.DEF_LAYOUT)
+    check(code == 0 and '다름' not in out, f'BLD-C02 (가): 지금 배치로 실패하거나 다르다고 나온다 {code} {out[-200:]}')
+    code, out, now = run('bld2_b', bp)
+    check(code != 0 and '중단: 결과가 배치 고정 목록' in out and now == short, f'BLD-C02 (나): 끝 변수가 빠진 배치로도 성공 종료하거나 배치 파일을 바꿈 {code} {out[-200:]}')
+    code, out, now = run('bld2_c', bp, '--update-layout')
+    check(code == 0 and now == real, f'BLD-C02 (다): --update-layout으로 추적 파일과 같은 목록이 되지 않는다 {code} {out[-200:]}')
+
+
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_oso.py <체인 출력의 base15>')
     src = os.path.abspath(SRC)
     with open(O.DEF_CONFIG, encoding='utf-8') as f:
         cfg = json.load(f)
@@ -3796,6 +3916,7 @@ def main():
         r = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.join(HERE, 'validate.py'), out], capture_output=True, text=True,
                            encoding='utf-8')
         check('오류 0건' in r.stdout, 'validate.py 오류: ' + r.stdout[-400:])
+        note_tests(out)
         vm_tests(out)
         vm_p2_tests(out, cfg)
         vm_p3_tests(out, cfg)
@@ -3814,6 +3935,7 @@ def main():
         vm_p19c_tests(out, cfg)
         vm_probe_tests(out, cfg)
         error_tests(src, cfg)
+        layout_tests(src, tmp)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     zone_sweep(check, 'test_oso')

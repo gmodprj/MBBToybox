@@ -1,7 +1,7 @@
 """OSO 화면 근사 그림(정식 빌드에 넣지 않음, Antigravity 리뷰용). 16단계를 다시 만들어 해석기로 화면을 열고 dfes_preview.draw로 PNG를 그린다.
 병종·세력 이름은 한국어 csv에서 찾아 넣는다(없으면 id). 글꼴·버튼 그림·아이콘은 근사라 최종 확인은 게임에서 한다.
 
-사용: py -I -X utf8 tools/wbmerge/oso_preview.py <출력 폴더> [15단계 출력(기본 build\\od8\\base15)] [17단계 txt(한국어 이름, 기본 build\\od8\\module)]
+사용: py -I -X utf8 tools/wbmerge/oso_preview.py <출력 폴더> <15단계 출력(체인 출력의 base15)> <한국어 이름을 읽을 모듈(체인 출력의 module)>
 """
 import json
 import os
@@ -12,9 +12,9 @@ import tempfile
 import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = sys.argv[1]
-SRC = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', '..', 'build', 'od8', 'base15')
-KO = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, '..', '..', 'build', 'od8', 'module')
+if len(sys.argv) < 4:
+    raise SystemExit('사용: py -I -X utf8 tools/wbmerge/oso_preview.py <출력 폴더> <15단계 출력(체인 출력의 base15)> <한국어 이름을 읽을 모듈(체인 출력의 module)>')
+OUT, SRC, KO = sys.argv[1:4]
 sys.argv = sys.argv[:1] + [SRC]
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'pctf'))

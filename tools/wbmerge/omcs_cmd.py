@@ -171,7 +171,7 @@ def scripts(src, N):
         *rec(C.C_ORDER, ':l7'), *rec(C.C_RANK, 'omcs_rc_rank'), *rec(C_NAME, 'omcs_rc_name'), *rec(C_SEX, 'omcs_rc_sex'), *rec(C_LOYAL, str(LOYAL0)), 'store_current_day :l3', *rec(C_DAY, ':l3'), *rec(C_FAC, ':l6'), *rec(C_COST, ':l0'),
         'troop_set_faction :l1 :l8', *[f'troop_set_slot :l1 {s} {v}' for s, v in ((2, 0), (8, -1), (10, -1), (31, -1))],
         'call_script omcs_rc_stats omcs_rc_slot omcs_rc_rank', 'call_script omcs_rc_equip omcs_rc_slot omcs_rc_rank', *rec(C.C_STATE, str(C.CS_WAIT)),
-        f'call_script oso_log {O.LOG_KINDS["cmd_recruit"]} :l1 1 :l0', 'call_script omcs_names omcs_rc_slot', 'assign reg1 :l0', 'display_message qstr_omcs_rc_done 4474111', 'assign omcs_sel omcs_rc_slot', 'assign omcs_rc_slot -1', 'assign :l9 1', 'end_try',
+        f'call_script oso_log {O.LOG_KINDS["cmd_recruit"]} :l1 1 :l0', 'call_script omcs_names omcs_rc_slot', 'assign reg1 :l0', *O.paid_msg(':l0', 'omcs_rc_done', O.NOTE_NEWS), 'assign omcs_sel omcs_rc_slot', 'assign omcs_rc_slot -1', 'assign :l9 1', 'end_try',
         'assign reg0 :l9']
     # 이름 바꾸기 <지휘관 번호>, 새 이름 = s0 → reg0 1 성공
     B['omcs_rename'] = ['store_script_param_1 :l0', 'assign :l1 0', 'str_store_trim 1 0', 'try_begin', '!str_is_empty 1', 'str_length :l2 1', f'!gt :l2 {NAME_MAX}', *cmdof(':l0', ':l3', ':l4'),
@@ -193,7 +193,7 @@ def scripts(src, N):
         'call_script omcs_items_back :l0',
         'call_script omcs_order_clear :l0', f'try_for_range :l3 0 {C.CW}', 'store_add :l4 :l2 :l3', f'troop_set_slot {S1} :l4 0', 'end_try',
         *addr(':l5', ':l0', C.AB, C.AW), f'try_for_range :l3 0 {C.AW}', 'store_add :l4 :l5 :l3', f'troop_set_slot {S2} :l4 0', 'end_try', *fset(S2, ':l5', C.A_GROUP, '-1'),
-        'troop_set_slot :l1 2 0', 'troop_set_slot :l1 8 -1', 'troop_set_slot :l1 10 -1', f'call_script oso_log {O.LOG_KINDS["cmd_retire"]} :l1 0 0', 'display_message qstr_omcs_ret_done 4474111', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
+        'troop_set_slot :l1 2 0', 'troop_set_slot :l1 8 -1', 'troop_set_slot :l1 10 -1', f'call_script oso_log {O.LOG_KINDS["cmd_retire"]} :l1 0 0', f'display_message qstr_omcs_ret_done {O.NOTE_NEWS}', 'assign :l9 1', 'end_try', 'assign reg0 :l9']
     # 목록: 거르고 정렬해 store_3 300~에 지휘관 번호. 정렬 값이 큰 것부터, 같으면 번호순
     key = lambda n, ops: ['try_begin', f'eq omcs_ls_sort {n}', *ops, 'end_try']  # noqa: E731
     B['omcs_list'] = [
@@ -202,9 +202,9 @@ def scripts(src, N):
         'assign :l7 1', 'try_begin', 'gt omcs_ls_rank 0', 'store_sub :l8 omcs_ls_rank 1', '!eq :l5 :l8', 'assign :l7 0', 'end_try', 'eq :l7 1',
         'call_script omcs_army_ok :l1', 'assign :l9 reg0', 'assign :l10 0', 'assign :l11 0', *addr(':l12', ':l1', C.AB, C.AW),
         'try_begin', 'eq :l9 1', 'party_get_num_companions :l10 reg1', *fget(':l11', S2, ':l12', C.A_STATE), 'end_try',
-        # 상태 거르기: 1 활동(대기·군대), 2 대기(군대 없음 또는 군대가 대기), 3 작전 중, 4 포로, 5 부상, 6 영주
-        'try_begin', 'eq omcs_ls_state 1', f'!is_between :l4 {C.CS_WAIT} {C.CS_ARMY + 1}', 'assign :l7 0', ELSE, 'eq omcs_ls_state 2', 'assign :l13 0', 'try_begin', f'eq :l4 {C.CS_WAIT}', 'assign :l13 1', ELSE, f'eq :l4 {C.CS_ARMY}', 'eq :l11 0', 'assign :l13 1', 'end_try', 'eq :l13 0', 'assign :l7 0',
-        ELSE, 'eq omcs_ls_state 3', '!gt :l11 0', 'assign :l7 0', ELSE, 'eq omcs_ls_state 4', f'!eq :l4 {C.CS_PRISONER}', 'assign :l7 0', ELSE, 'eq omcs_ls_state 5', f'!eq :l4 {C.CS_WOUNDED}', 'assign :l7 0', ELSE, 'eq omcs_ls_state 6', '!eq :l6 1', 'assign :l7 0', 'end_try',
+        # 상태 거르기: 1 활동(대기·군대), 2 대기(군대 없음 또는 군대가 대기, 영주는 아님), 3 작전 중(영주의 군대 포함), 4 포로, 5 부상, 6 영주
+        'try_begin', 'eq omcs_ls_state 1', f'!is_between :l4 {C.CS_WAIT} {C.CS_ARMY + 1}', 'assign :l7 0', ELSE, 'eq omcs_ls_state 2', 'assign :l13 0', 'try_begin', f'eq :l4 {C.CS_WAIT}', 'assign :l13 1', ELSE, f'eq :l4 {C.CS_ARMY}', 'eq :l11 0', 'assign :l13 1', 'end_try', 'try_begin', 'eq :l6 1', 'assign :l13 0', 'end_try', 'eq :l13 0', 'assign :l7 0',
+        ELSE, 'eq omcs_ls_state 3', 'assign :l13 0', 'try_begin', 'gt :l11 0', 'assign :l13 1', ELSE, 'eq :l6 1', 'eq :l9 1', 'assign :l13 1', 'end_try', 'eq :l13 0', 'assign :l7 0', ELSE, 'eq omcs_ls_state 4', f'!eq :l4 {C.CS_PRISONER}', 'assign :l7 0', ELSE, 'eq omcs_ls_state 5', f'!eq :l4 {C.CS_WOUNDED}', 'assign :l7 0', ELSE, 'eq omcs_ls_state 6', '!eq :l6 1', 'assign :l7 0', 'end_try',
         'eq :l7 1', 'try_begin', 'eq omcs_ls_q 1', 'str_store_troop_name 8 :l2', '!str_contains 8 7 1', 'assign :l7 0', 'end_try', 'eq :l7 1',
         'assign :l14 0', *key(0, ['assign :l14 :l5']), *key(2, fget(':l14', S1, ':l3', C_LOYAL)), *key(3, ['assign :l14 :l10']), *key(4, fget(':l14', S1, ':l3', C_EXP)), *key(5, ['assign :l14 :l6']), *key(6, ['store_sub :l14 0 :l4']),
         f'store_add :l15 {LS_AT} :l0', f'troop_set_slot {S3} :l15 :l1', f'store_add :l15 {LS_KEY} :l0', f'troop_set_slot {S3} :l15 :l14', 'val_add :l0 1', 'end_try',
@@ -222,8 +222,8 @@ def scripts(src, N):
     B['omcs_bg_plan'] = ['store_script_param_1 :l0', 'assign :l1 omcs_amt', 'assign :l2 oso_funds', 'assign :l3 omcs_budget', 'try_begin', 'eq :l0 2', 'assign :l2 omcs_budget', 'assign :l3 oso_funds', 'end_try',
                          'try_begin', '!ge :l1 0', 'assign :l1 :l2', 'end_try', 'val_min :l1 :l2', f'store_sub :l4 {O.FUNDS_CAP} :l3', 'val_min :l1 :l4', 'val_max :l1 0', 'assign reg0 :l1']
     B['omcs_bg_move'] = ['store_script_param_1 :l0', 'call_script omcs_bg_plan :l0', 'assign :l1 reg0', 'call_script omcs_avail', 'try_begin', 'eq reg0 0', 'eq omcs_remote 0', 'gt :l1 0', 'assign reg1 :l1',
-                         'try_begin', 'eq :l0 1', 'val_sub oso_funds :l1', 'val_add omcs_budget :l1', 'val_add omcs_wk_in :l1', f'call_script oso_log {O.LOG_KINDS["bg_in"]} 0 0 :l1', 'display_message qstr_omcs_bg_done1 4474111',
-                         ELSE, 'val_sub omcs_budget :l1', 'val_add oso_funds :l1', 'val_sub omcs_wk_in :l1', f'call_script oso_log {O.LOG_KINDS["bg_out"]} 0 0 :l1', 'display_message qstr_omcs_bg_done2 4474111', 'end_try',
+                         'try_begin', 'eq :l0 1', 'val_sub oso_funds :l1', 'val_add omcs_budget :l1', 'val_add omcs_wk_in :l1', f'call_script oso_log {O.LOG_KINDS["bg_in"]} 0 0 :l1', f'display_message qstr_omcs_bg_done1 {O.NOTE_NEWS}',
+                         ELSE, 'val_sub omcs_budget :l1', 'val_add oso_funds :l1', 'val_sub omcs_wk_in :l1', f'call_script oso_log {O.LOG_KINDS["bg_out"]} 0 0 :l1', f'display_message qstr_omcs_bg_done2 {O.NOTE_NEWS}', 'end_try',
                          ELSE, 'assign :l1 0', 'end_try', 'assign reg0 :l1']
     return B
 

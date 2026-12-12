@@ -1,11 +1,12 @@
 """OSO_18 성채 내보내기·가져오기 시험(oso_eximp.py). 16단계 생성 결과의 연산을 test_oso.py의 해석기로 실행한다.
 
-실행: py -I -X utf8 tools/wbmerge/test_oso_eximp.py [입력 모듈(기본 build\\fin7\\base15)]
+실행: py -I -X utf8 tools/wbmerge/test_oso_eximp.py <15단계 출력(체인 출력의 base15)>
 
 1. 내보내기: 갈래별 키, 영웅 칸 제외, 연결·쌍둥이 PCTF 병종은 원래 Pool 병종으로, PCTF 서명(이름·트리 이름·깊이·유형·환급 단가), 빌드 지문.
 2. 가져오기: 미리보기는 상태를 바꾸지 않고 적용과 같은 숫자, 건물은 높은 쪽(공사 취소), 창고 빈 칸에 차례로·넘침, 주둔군 한도·부상·경험치,
    기사단이 다르면 기사·하사관만 바꿈, PCTF 서명 대응 4단계와 환급, 자금 상한, 갈래마다 한 번, 사유 1~5.
 3. 화면: 문구·겹침·폭, 파일 줄, 갈래 체크, 전체, 내보내기·가져오기 확인 패널, Esc.
+4. 개인 기사단 지부: 새로 생기면 건설 조건(명예·보석)을 본다. 못 옮긴 까닭을 미리보기와 상태 줄에 적는다.
 """
 import json
 import os
@@ -23,7 +24,7 @@ import pctf_const as PC  # noqa: E402
 import phase0_audit as pa  # noqa: E402
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
-SRC = ARGS[0] if ARGS else os.path.join(HERE, '..', '..', 'build', 'fin7', 'base15')
+SRC = ARGS[0] if ARGS else None
 fails = []
 
 
@@ -175,7 +176,7 @@ def vm_tests(out):
         vm.run('oso_ei_import', 1, 15, 1); f_.append((vm.regs[0], vm.g('oso_funds'), len(vm.inv), vm.members[W.sh].get(T['trp_dragon_knight'])))
     check([x[0] for x in f_] == [0, 0, 0] and f_[1][1] == 2 * f_[0][1] and f_[2][1] == 3 * f_[0][1] and [x[2] for x in f_] == [3, 6, 9] and [x[3] for x in f_] == [20, 40, 60], f'제한 없음: 세 번 더함 {f_}')
     check(vm.g('oso_ei_done') == 15, f'제한 없음: 가져온 갈래 표시 {vm.g("oso_ei_done")}')
-    lay_ = O.load_json(O.DEF_LAYOUT)['vars']; check(lay_[-1] == 'oso_c_ei_repeat' and len(lay_) == 270, f'A151 변수 배치 끝 {lay_[-2:]} ({len(lay_)}개)')
+    lay_ = O.load_json(O.DEF_LAYOUT)['vars']; check(lay_[269:] == ['oso_c_ei_repeat', 'oso_cheat'] and len(lay_) == 271, f'A151·치트 사용 변수 배치 끝 {lay_[-2:]} ({len(lay_)}개)')
     vm.s('oso_c_ei_repeat', 0); vm.run('oso_ei_import', 1, 15, 0); check(vm.regs[0] == 5, '제한을 다시 켜면 가져온 갈래는 막힘')
     # 공사 취소
     new('trp_dragon_knight'); vm.s('oso_build_fac', O.FACILITIES.index('barracks') + 1); vm.s('oso_build_lv', 2); vm.s('oso_build_paid', 1000)
@@ -305,7 +306,36 @@ def screen_tests(out, files):
     vm.s('oso_off', 1); load(); check(vm.closed, '쓸 수 없으면 닫힘')
 
 
+def cko_tests(out, files):
+    """가져오기의 개인 기사단 지부(OSO2-T06, 사용자 결정 U9): 새로 생기는 지부는 건설 조건(명예·보석)을 본다."""
+    print('[4] 지부는 건설 조건을 본다')
+    vm = TO.VM(out); W = World(vm); T = vm.trp; P = [ops for f, w, ops in pa.walk(out) if f == 'presentations' and w == O.EIMP]
+    key = f"b{O.FACILITIES.index('cko') + 1}"; mine = dict(files['osoexport1'], **{key: 1})
+    ov = lambda k: vm.tslots[(T[EI.S2], k)]  # noqa: E731
+    put = lambda k, x: vm.tslots.__setitem__((T[EI.S2], k), x)  # noqa: E731
+
+    def new(honor, gems, lv=0):
+        vm.files = {'osoexport1': dict(mine)}; W.make('trp_dragon_knight', levels=dict(barracks=1, cko=lv)); vm.inv.clear(); vm.s('player_honor', honor); vm.gems = gems
+
+    def load():
+        vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.next_ov = 0; vm.ops(P[0])
+        return [o[1] for o in vm.overlays.values() if o[1]]
+    for honor, gems, lv, req in ((0, 0, 0, 1), (29, 1, 0, 1), (30, 0, 0, 1), (30, 1, 0, 0), (0, 0, 1, 0)):
+        w_ = f'명예 {honor} 보석 {gems} 지부 {lv}'
+        new(honor, gems, lv); vm.run('oso_ei_import', 1, 1, 0); plan = res(vm); vm.run('oso_ei_import', 1, 1, 1); r = res(vm)
+        check(vm.regs[0] == 0 and r == plan and r.get('ckoreq', 0) == req, f'{w_}: 미리보기와 적용이 같음 {plan} {r}')
+        check(vm.g('oso_lv_cko') == (0 if req else 1) and vm.g('oso_lv_barracks') == 3 and r['bld'] == 4 + (not req and not lv) and vm.gems == gems, f'{w_}: 지부 {vm.g("oso_lv_cko")} 오른 시설 {r["bld"]} 보석 {vm.gems}')
+        # 화면: 미리보기 줄과 가져온 뒤 상태 줄
+        new(honor, gems, lv); put(EI.EI_FILE, 1); put(EI.EI_MASK, 1); put(EI.EI_MSG, 0); vm.s('oso_confirm', 0)
+        tx = load(); ln = [t for t in tx if t.startswith('시설: ') and '등급이 오릅니다' in t]
+        check(len(ln) == 1 and ('개인 기사단 지부는 건설 조건 미달로 그대로' in ln[0]) == bool(req) and not TO.overlaps(vm) and TO.text_width(ln[0]) < 880, f'{w_}: 미리보기 줄 {ln} {TO.overlaps(vm)}')
+        vm.ops(P[2], ov(21)); load(); vm.ops(P[2], ov(O.CONFIRM_SLOTS[0])); tx = load()
+        check(slot(vm, EI.EI_MSG) == (30 if req else 20) and any('(지부는 건설 조건 미달로 그대로)' in t for t in tx) == bool(req) and not TO.overlaps(vm), f'{w_}: 상태 줄 {slot(vm, EI.EI_MSG)} {TO.overlaps(vm)}')
+
+
 def main():
+    if SRC is None:
+        raise SystemExit('사용: py -I -X utf8 tools/wbmerge/test_oso_eximp.py <체인 출력의 base15>')
     src = os.path.abspath(SRC)
     with open(O.DEF_CONFIG, encoding='utf-8') as f:
         cfg = json.load(f)
@@ -315,6 +345,7 @@ def main():
         O.build(src, out, cfg)
         files = vm_tests(out)
         screen_tests(out, files)
+        cko_tests(out, files)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     TO.zone_sweep(check, 'test_oso_eximp')

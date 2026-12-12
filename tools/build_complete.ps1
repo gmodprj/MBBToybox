@@ -3,6 +3,7 @@
   + Al-Aziz + Immersive Pendor (I, 우선)  ⊕  Pendor Enhanced + A안 위키 트윅 11개 (U)
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
+공용 중간 폴더 build\src·I·U·txt와 build\*_build를 -Dst와 무관하게 지우고 다시 쓴다. build\txt는 체인(chain.py) 입력이다. 두 벌을 겹쳐 돌리지 않는다.
 사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes] [-NoRtc] [-NoDpl] [-NoSai] [-NoNfr]
 -NoOverlay와 -NoTweaks는 지금 지원하지 않는다: 주면 빌드를 시작하기 전에 오류로 끝난다(14단계 고정 수정의 기준선이 두 단계가 든 빌드다).
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
@@ -10,7 +11,7 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 10단계에서 tools\wbmerge\features_selected.txt에 적은 pandol 기능을 이식한다(비어 있으면 그대로).
 11단계에서 tools\wbmerge\tweaks_selected.txt에 적은 Pendor Tweaks 설정 틀을 붙인다. 목록을 비우거나 -NoTweaks로 11단계를 빼는 빌드는 지금 지원하지 않는다
   (14단계 FIX-4의 기준선 var_baseline.txt에 ptw_ 변수 80개가 들어 있어 멈추고, 변수 번호가 당겨져 기존 세이브와 맞지 않는다. docs\pendor-tweaks-design.md 6절).
-12단계에서 Universal Item Shop(캠프 → 행동 → 전체 아이템 상점, docs\uis-design.md)을 붙인다. -NoUis는 12단계를 건너뛴다.
+12단계에서 Universal Item Shop(야영 → 행동 → 모드 기능 → 전체 아이템 상점, docs\uis-design.md)을 붙인다. -NoUis는 12단계를 건너뛴다.
 14단계에서 모든 단계 뒤 고정 수정(tools\wbmerge\latefix.py: FIX-3 참수 머리 소품 물리 제거, FIX-4 전역 변수 배치 이전)을 한다.
 15단계에서 쿠알리스 보석 주머니(tools\wbmerge\qualis_stack.py, docs\qualis-stack-design.md)를 붙인다. -NoQualisStack은 15단계를 건너뛴다.
 16단계에서 기사단 요새 통합 운영(OSO, tools\wbmerge\oso_patch.py, docs\oso\)을 붙인다. -NoOso는 16단계를 건너뛴다.
@@ -21,8 +22,9 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 21단계에서 야영 '행동을 취하기' 메뉴를 하위 메뉴 둘로 정리한다(tools\wbmerge\camp_menu.py). 늘 돈다.
 22단계에서 병사 AI 개선(SAI, tools\wbmerge\sai_patch.py, docs\sai\)을 붙인다. -NoSai는 22단계를 건너뛴다(19·20단계를 건너뛰면 22단계도 건너뛴다).
 23단계에서 중립 국가 지위·모집(NFR, tools\wbmerge\nfr_patch.py, docs\nfr\)을 붙인다. -NoNfr은 23단계를 건너뛴다(앞 단계 16~22 가운데 하나를 건너뛰면 23단계도 건너뛴다).
+24단계에서 도시 메뉴와 야영 모드 기능 메뉴의 자체 줄을 하위 메뉴로 묶는다(tools\wbmerge\menu_group.py). 늘 돈다.
   (FIX-4 표식 변수 pf_var_layout_v2는 14단계 시점의 변수 목록 끝(1774번으로 고정)이어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다.
-   15~19단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
+   15단계부터 끝 단계까지(변수를 더하는 단계)가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
 param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes, [switch]$NoRtc, [switch]$NoDpl, [switch]$NoSai, [switch]$NoNfr)
@@ -46,6 +48,7 @@ function Invoke-PyTool([string[]]$argList) {
   Need ($LASTEXITCODE -eq 0) "py 실패: $($argList[0])"
 }
 
+Write-Output '공용 중간 폴더 build\src·I·U·txt와 build\*_build를 -Dst와 무관하게 지우고 다시 쓴다. build\txt는 체인(chain.py) 입력이다. 두 벌을 겹쳐 돌리지 않는다.'
 Need (-not (Test-Path $Dst)) "대상 모듈 폴더가 이미 있음: $Dst"
 Need (Test-Path "$wsRoot\module.ini") '워크숍 PoP 원본 없음'
 
@@ -153,6 +156,13 @@ function Invoke-TxtPatch([string]$name, [string]$script, [string]$outName, [swit
   $ini = Join-Path $out 'module.ini'
   if ((Test-Path -LiteralPath $ini) -and (Get-FileHash -LiteralPath $ini).Hash -ne (Get-FileHash -LiteralPath (Join-Path $Dst 'module.ini')).Hash) {
     Copy-Item -LiteralPath $ini (Join-Path $Dst 'module.ini') -Force; $n++; Write-Output "  $name 반영: module.ini"
+  }
+  # 출력 루트의 다른 ini(19단계의 module_controls_template.ini)도 옮긴다. 체인의 overlay_files와 범위가 같아야 한다(2차 BLD-C01)
+  foreach ($f in Get-ChildItem $out -Filter '*.ini' | Where-Object Name -ne 'module.ini') {
+    $cur = Join-Path $Dst $f.Name
+    if (-not (Test-Path -LiteralPath $cur) -or (Get-FileHash -LiteralPath $cur).Hash -ne (Get-FileHash -LiteralPath $f.FullName).Hash) {
+      Copy-Item -LiteralPath $f.FullName $cur -Force; $n++; Write-Output "  $name 반영: $($f.Name)"
+    }
   }
   $lang = Join-Path $out 'languages'
   if (Test-Path $lang) {
@@ -305,9 +315,11 @@ if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc -or $NoDpl -or $NoS
 if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc -or $NoDpl -or $NoSai -or $NoNfr) {
   Step '23. 중립 국가 지위·모집(NFR): 건너뜀'
 } else {
-  # 2026-12-09 변수 base 3200(세이브 호환). 보관 병종 1·부대 틀 52·화면 4·메뉴 1·대화 2는 목록 끝에, 원본 스크립트 6곳·메뉴 머리 2곳·선택지 3곳에 갈고리
+  # 2026-12-09 변수 base 3200(세이브 호환). 보관 병종 1·부대 틀 78·화면 4·메뉴 1·대화 2는 목록 끝에, 원본 스크립트 6곳·메뉴 머리 2곳·선택지 3곳에 갈고리
   Step '23. 중립 국가 지위·모집 (tools\wbmerge\nfr_patch.py)'
   Invoke-TxtPatch '중립 국가 모집' "$toolDir\nfr_patch.py" 'nfr_build'
 }
+Step '24. 메뉴 묶기 (tools\wbmerge\menu_group.py)'
+Invoke-TxtPatch '메뉴 묶기' "$toolDir\menu_group.py" 'group_build'
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
