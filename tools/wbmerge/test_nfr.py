@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, HERE)
 SRC = sys.argv[1] if len(sys.argv) > 1 else None
 sys.argv = sys.argv[:1]
-from wbfmt import read_lines, load_names, parse_block, TAG_SHIFT, IDX_MASK  # noqa: E402
+from wbfmt import read_lines, write_lines, load_names, parse_block, block_tokens, TAG_SHIFT, IDX_MASK  # noqa: E402
 from port_items import KINDS  # noqa: E402
 from pf_hooks import sym  # noqa: E402
 from pf_settings import txt  # noqa: E402
@@ -183,7 +183,7 @@ def points(out):
         vm.relation[(F, PFI)] = vm.relation[(PFI, F)] = x
 
     def add(d, force=0):
-        vm.run('nfr_add', k, d, force)
+        vm.run('nfr_add', k, d, force, 0)
         return vm.pts(k)
     rel(20)
     vm.msgs.clear()
@@ -306,11 +306,11 @@ def points(out):
 
     print('3-7 선물·기부')
     vm.set_pts(k, 100, shown=4)
-    vm.run('nfr_gift', F, 3000)
+    vm.run('nfr_gift', F, 3000, 0)
     a1 = vm.pts(k)
-    vm.run('nfr_gift', F, 20000)
+    vm.run('nfr_gift', F, 20000, 0)
     check((a1, vm.pts(k)) == (103, 113), f'선물 3천 +3, 2만 +10 {a1, vm.pts(k)}')
-    vm.run('nfr_gift', F, 999)
+    vm.run('nfr_gift', F, 999, 0)
     check(vm.pts(k) == 113, '1천 미만은 없음')
     t = vm.trp['trp_hero_burilgi']
     vm.gold = 10000
@@ -337,14 +337,14 @@ def boxes(out):
         F = g.nation(k)
         vm.relation[(F, P_)] = vm.relation[(P_, F)] = 20
         vm.set_pts(k, 29, shown=1)
-        vm.run('nfr_add', k, 1, 1)
+        vm.run('nfr_add', k, 1, 1, 0)
     left = [vm.strs.get(103 + k, '') for k in ks]
     check(all(vm.N['fac'][g.F(k)] in s for k, s in zip(ks, left)) and len(set(left)) == 3, f'한 프레임에 세 나라 지위가 바뀌어도 문장이 나라마다 남음 {left}')
     check(vm.boxraw == [f'{{s{103 + k}}}' for k in ks], f'창 문구가 나라마다 제 칸을 가리킴 {vm.boxraw}')
     import nfr_logic as LG
     got = [vm.dialogs[-1]]
     vm.set_pts(ks[0], 149, shown=4)
-    vm.run('nfr_add', ks[0], 1, 1)
+    vm.run('nfr_add', ks[0], 1, 1, 0)
     got.append(vm.dialogs[-1])
     check('지위가 동지로 바뀌었습니다' in got[0] and '지위가 지휘관으로 바뀌었습니다' in got[1] and '(으)로' not in got[0] + got[1], f'지위 이름에 맞는 조사 {got}')
     ro = [dict(LG.TEXTS2).get(f'rkto{i}') for i in range(1, 8)]
@@ -1075,13 +1075,85 @@ def screen(out):
 
 
 def notes(out):
-    """V035: 모집·치트 화면 위 알림은 어둡게, 어디서나 뜨는 지위 점수 알림은 그대로."""
+    """V035: 모집·치트 화면 위 알림은 어둡게, 어디서나 뜨는 지위 점수·지위 알림은 두 색을 다 가진다(가르는 것은 colors()가 본다)."""
     print('3-11-2 알림 색')
     TO = TP.TO
-    TO.note_check(check, out, 'nfr_', ['nfr_buy', 'nfr_cheat_found', 'nfr_cheat_move'], {'nfr_add': [D.COLOR_NEWS, D.COLOR_BAD]})
+    TO.note_check(check, out, 'nfr_', ['nfr_buy', 'nfr_cheat_found', 'nfr_cheat_move'], {'nfr_add': [D.COLOR_NEWS, D.COLOR_BAD, TO.O.NOTE_NEWS, TO.O.NOTE_BAD]})
     news = {'qstr_nfr_bought', 'qstr_nfr_c_moved', 'qstr_nfr_c_spawned', 'qstr_nfr_c_founded'}
     bad_ = [(w, q, c) for w, x in TO.note_colors(out, 'nfr_').items() if w != 'nfr_add' for q, c in x if c != (TO.O.NOTE_NEWS if q in news else TO.O.NOTE_BAD)]
     check(not bad_, f'알림 색: 한 일은 남색, 안 되는 까닭은 짙은 빨강 {bad_[:4]}')
+    got = sorted(TO.note_colors(out, 'nfr_')['nfr_add'])
+    up, down = (D.COLOR_NEWS, TO.O.NOTE_NEWS), (D.COLOR_BAD, TO.O.NOTE_BAD)
+    want = sorted([('qstr_nfr_pts_up', c) for c in up] + [('qstr_nfr_pts_down', c) for c in down] + [('qstr_nfr_rank_new', c) for c in up + down])
+    check(got == want, f'지위 점수·지위 알림: 줄마다 밝은 색·어두운 색 하나씩 {got}')
+    N, calls = load_names(out), {'nfr_add': [], 'nfr_gift': []}
+    for _, w, ops in TO.pa.walk(out):
+        for o_, a in ops:
+            if a and TO.REV.get(o_ & 0x3FFFFFFF) == 'call_script' and N['script'][a[0] & IDX_MASK] in calls:
+                calls[N['script'][a[0] & IDX_MASK]].append((w, len(a) - 1))
+    check(len(calls['nfr_add']) == 4 and {n for _, n in calls['nfr_add']} == {4}, f'nfr_add 호출은 모두 인자 넷 {calls["nfr_add"]}')
+    check(sorted(calls['nfr_gift']) == [('dpl_donate', 3), ('dpl_gift', 3)], f'nfr_gift 호출은 모두 인자 셋 {calls["nfr_gift"]}')
+
+
+def colors(out):
+    """W1·W3(G6): 지위 점수·지위 알림은 양피지 위(메뉴, 외교 화면)에서 어둡게, 지도·대화·전투에서 밝게. 지위가 바뀌면 기록 줄도 하나."""
+    print('3-8-2 지위 알림 색과 기록 줄')
+    O = TP.TO.O
+    UP, DOWN, UPD, DOWND = D.COLOR_NEWS, D.COLOR_BAD, O.NOTE_NEWS, O.NOTE_BAD
+    vm = VM(out)
+    g = W(vm)
+    k = NF.KEY['singal']
+    F = g.nation(k)
+    PFI, K1 = vm.N['fac'].index('fac_player_faction'), vm.N['fac'].index('fac_kingdom_1')
+    vm.relation[(F, PFI)] = vm.relation[(PFI, F)] = 20
+    vm.relation[(K1, F)] = vm.relation[(F, K1)] = -10
+    vm.s('players_kingdom', 0)
+    lord, q, town = vm.trp['trp_dfes_singal_1'], 5, g.t0
+    vm.fac_of[lord] = F
+    vm.tslots[(lord, 2)] = 2
+    vm.qslots[(q, 6)] = lord
+    vm.s('g_enemy_party', g.lord_party(-1, slot0=0, fac=K1))
+    vm.companions[vm.N['p'].index('p_total_enemy_casualties')] = 90
+    vm.party_fac[town] = F
+    screen_ = vm.N['prsnt'].index
+
+    def said(script, *args, at=110, shown=4, on=None):
+        """→ 이 모드의 알림 [(문구, 색)]. on = 떠 있는 화면."""
+        vm.set_pts(k, at, shown=shown)
+        vm.hours += 1
+        vm.day += 8
+        vm.gold = 50000
+        vm.active_prsnt = None if on is None else screen_(on)
+        vm.msgs.clear()
+        vm.msgcol.clear()
+        vm.dialogs.clear()
+        vm.run(script, *args)
+        vm.active_prsnt = None
+        return [(m, c) for m, c in zip(vm.msgs, vm.msgcol, strict=True) if '지위' in m]
+
+    def col(*a, **kw):
+        return [c for _, c in said(*a, **kw)]
+    check([col('nfr_add', k, 5, 0, 1), col('nfr_add', k, -5, 0, 1)] == [[UPD], [DOWND]], '점수 알림: 메뉴면 어두운 색')
+    check([col('nfr_add', k, 5, 0, 0), col('nfr_add', k, -5, 0, 0)] == [[UP], [DOWN]], '점수 알림: 메뉴가 아니면 밝은 색')
+    check([col('nfr_add', k, x, 0, 0, on='prsnt_dpl') for x in (5, -5)] == [[UPD], [DOWND]], '점수 알림: 외교 화면이 떠 있으면 어두운 색')
+    check(col('nfr_add', k, 5, 0, 0, on='prsnt_nfr') == [UP], '점수 알림: 다른 화면은 조건이 아님')
+    r = said('dpl_donate', town)
+    check([c for _, c in r] == [UPD] and '+2 ' in r[0][0], f'기부(마을·도시 메뉴): 어두운 색 {r}')
+    r = [col('nfr_battle', 1), col('nfr_battle', 0)]
+    check(r == [[UPD], [DOWND]], f'승리·패배 메뉴: 어두운 색 {r}')
+    r = [col('dpl_gift', lord, 3000, on='prsnt_dpl'), col('dpl_gift', lord, 3000)]
+    check(r == [[UPD], [UP]], f'선물: 외교 화면에서 어둡게, 대화에서 밝게 {r}')
+    r = [col('nfr_quest', q, 100), col('nfr_quest', q, -1)]
+    check(r == [[UP], [DOWN]], f'퀘스트: 밝은 색 {r}')
+    for d, at, shown, nm, light, dark in ((3, 98, 3, '정예 전사로', UP, UPD), (-3, 101, 4, ' 전사로', DOWN, DOWND)):
+        for menu, c in ((0, light), (1, dark)):
+            r = said('nfr_add', k, d, 0, menu, at=at, shown=shown)
+            check([x for _, x in r] == [c, c] and len(vm.dialogs) == 1 and r[1][0] == vm.dialogs[0] and f'지위가 {nm.strip()} 바뀌었습니다' in r[1][0] and f'지위 점수 {at + d}' in r[1][0],
+                  f'지위가 {"오르면" if d > 0 else "내리면"} 창과 같은 문장이 기록 줄에도 하나({"메뉴" if menu else "지도"}) {r} {vm.dialogs}')
+    r = said('dpl_donate', town, at=98, shown=3)
+    check([c for _, c in r] == [UPD, UPD] and '정예 전사로' in r[-1][0], f'기부로 지위가 오르면 메뉴 위 어두운 기록 줄 {r}')
+    r = [(len(said('nfr_add', k, 5, 0, 0)), len(vm.dialogs)), (len(said('nfr_add', k, 5, 0, 0, at=98, shown=0)), len(vm.dialogs))]
+    check(r == [(1, 0), (1, 0)], f'지위가 그대로거나 처음 맞출 때(알린 지위 0)는 점수 줄만 {r}')
 
 
 def cheat_move(out, scr):
@@ -1165,6 +1237,14 @@ def cheat_found(out):
     vm.s('dfes_on', 0)
     vm.run('nfr_cheat_found', k)
     check(vm.gave == [] and len(vm.msgs) == 1 and '건국하지 못했습니다' in vm.msgs[0], f'즉시 건국: DFES가 꺼져 있으면 건국하지 못함 {vm.msgs}')
+    got = []
+    for on in ('prsnt_nfr_cheat', None, 'prsnt_dpl'):      # W5(G6): 치트 화면 위의 건국 소식만 어둡게
+        vm, g, k = world()
+        vm.active_prsnt = None if on is None else vm.N['prsnt'].index(on)
+        vm.msgcol.clear()
+        vm.run('nfr_cheat_found', k)
+        got.append([c for m, c in zip(vm.msgs, vm.msgcol, strict=True) if '건국을 선포했습니다' in m])
+    check(got == [[TP.TO.O.NOTE_NEWS], [D.COLOR_NEWS], [D.COLOR_NEWS]], f'건국 소식: 치트 화면 위에서만 어두운 색, 한 줄 {got}')
 
 
 def menu_ops(d, m):
@@ -1187,6 +1267,10 @@ def hooks(src, out):
     check(B['finish_quest'][:3] == A['finish_quest'][:2] + ['call_script nfr_quest_fin :l0 :l1'] and B['finish_quest'][3:] == A['finish_quest'][2:], '퀘스트 성공 머리')
     check(B['fail_quest'][:2] == A['fail_quest'][:1] + ['call_script nfr_quest :l0 -1'] and B['fail_quest'][2:] == A['fail_quest'][1:], '퀘스트 실패 머리')
     check(B['dpl_gift'][:len(A['dpl_gift'])] == A['dpl_gift'] and B['dpl_donate'][1] == 'store_troop_gold :l20 trp_player', '외교 선물·기부 갈고리')
+    news = f'display_log_message qstr_dfes_n_found {D.COLOR_NEWS}'
+    i = A['dfes_found'].index(news)
+    two = ['try_begin', 'is_presentation_active prsnt_nfr_cheat', f'display_log_message qstr_dfes_n_found {TP.TO.O.NOTE_NEWS}', 'else_try_begin', news, 'end_try']
+    check(B['dfes_found'] == A['dfes_found'][:i] + two + A['dfes_found'][i + 1:], 'DFES 건국: 소식 한 줄만 두 갈래, 나머지 그대로')
     for m, w in (('menu_total_victory', 1), ('menu_total_defeat', 0)):
         a, b = menu_ops(src, m), menu_ops(out, m)
         check(b == [f'call_script nfr_battle {w}'] + a, f'{m} 머리')
@@ -1398,6 +1482,24 @@ def reject(src, tmp):
             check(False, f'거부: {why}')
         except PortError:
             check(True, f'거부: {why}')
+    # 건국 소식 줄이 정확히 하나가 아니면 멈춘다
+    N = load_names(src)
+    for n in (0, 2):
+        s = os.path.join(tmp, f'news{n}')
+        shutil.copytree(src, s)
+        L = read_lines(os.path.join(s, 'scripts.txt'))
+        i = next(j for j, x in enumerate(L) if x.split() == ['dfes_found', '-1']) + 1
+        ops = parse_block(L[i].split(), 0)[0]
+        hit = [j for j, o in enumerate(ops) if sym(o, N, KINDS) == f'display_log_message qstr_dfes_n_found {D.COLOR_NEWS}']
+        assert len(hit) == 1
+        L[i] = ' ' + ' '.join(block_tokens(ops[:hit[0]] + [ops[hit[0]]] * n + ops[hit[0] + 1:])) + ' '
+        write_lines(os.path.join(s, 'scripts.txt'), L)
+        try:
+            P.build(s, os.path.join(tmp, f'news{n}_out'))
+            why = '멈추지 않음'
+        except PortError as e:
+            why = str(e)
+        check(why.startswith('dfes_found') and f'{n}곳' in why, f'거부: 건국 소식 줄이 {n}개 ({why})')
 
 
 def keep(out):
@@ -1434,16 +1536,17 @@ def keep(out):
         vm.run(script, *args)
         return (vm.regs[0], vm.regs[1], vm.regs[2]), (vm.strs[1], vm.strs[2]), vm.msgs[n:]
     for off in (0, 1):
-        for script, args in (('nfr_quest', (q, -1)), ('nfr_quest', (q, 100)), ('nfr_gift', (F, 3000)), ('nfr_battle', (1,))):
+        for script, args in (('nfr_quest', (q, -1)), ('nfr_quest', (q, 100)), ('nfr_gift', (F, 3000, 0)), ('nfr_battle', (1,))):
             r, s, m = call(off, 100, 4, script, *args)
-            said = m == [] if off else len(m) == 1 and m[0].startswith(name)
-            check(r == regs and s == strs and said, f'{"꺼짐" if off else "켜짐"} {script} {args}: reg0~2·문자열 1·2 그대로, 알림 {"없음" if off else "한 줄"} {r} {s} {m}')
+            want = 0 if off else 2 if args == (q, -1) else 1      # 실패는 100 → 95로 지위도 내려가 지위 줄이 하나 더
+            said = len(m) == want and all(x.startswith(name) for x in m)
+            check(r == regs and s == strs and said, f'{"꺼짐" if off else "켜짐"} {script} {args}: reg0~2·문자열 1·2 그대로, 알림 {want}줄 {r} {s} {m}')
         lp = g.lord_party(lord, slot0=13, fac=F)
         r, s, m = call(off, 100, 4, 'nfr_pick', lp, lord, 7)
         want = 7 if off else vm.N['pt'].index('pt_nfr_singal_v')
         check(r == (want, *regs[1:]) and s == strs and m == [], f'{"꺼짐" if off else "켜짐"} nfr_pick: reg0만 돌려줌 {r} {s}')
     vm.dialogs.clear()
-    r, s, m = call(0, 29, 1, 'nfr_gift', F, 3000)
+    r, s, m = call(0, 29, 1, 'nfr_gift', F, 3000, 0)
     check(len(vm.dialogs) == 1 and name in vm.dialogs[0] and '동지' in vm.dialogs[0] and r == regs and s == strs, f'지위가 바뀌는 선물: 알림 창에 세력·지위 이름, 값은 그대로 {vm.dialogs} {r} {s}')
 
 
@@ -1460,6 +1563,7 @@ def main():
         reinforce(out)
         points(out)
         keep(out)
+        colors(out)
         recruit(out)
         screen(out)
         notes(out)

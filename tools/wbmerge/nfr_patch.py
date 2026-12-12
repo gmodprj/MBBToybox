@@ -35,8 +35,8 @@ NAMES = LG.NAMES
 # 원본 스크립트 갈고리: 기호 연산 줄(anchor) 바로 앞에 넣는 것, 끝에 붙이는 것
 BEFORE = {'cf_reinforce_party': (['try_begin', 'gt :l8 0', 'party_add_template :l0 :l8'], ['call_script nfr_pick :l0 :l3 :l8', 'assign :l8 reg0'])}
 TAIL = {'dfes_mend': ['call_script nfr_field :l0'],
-        'dpl_gift': ['assign :l20 reg0', 'try_begin', 'eq :l20 1', 'store_faction_of_troop :l21 :l0', 'call_script nfr_gift :l21 :l1', 'end_try', 'assign reg0 :l20'],
-        'dpl_donate': ['store_troop_gold :l21 trp_player', 'store_sub :l22 :l20 :l21', 'try_begin', 'ge :l22 2000', 'store_faction_of_party :l23 :l0', 'call_script nfr_gift :l23 :l22', 'end_try']}
+        'dpl_gift': ['assign :l20 reg0', 'try_begin', 'eq :l20 1', 'store_faction_of_troop :l21 :l0', 'call_script nfr_gift :l21 :l1 0', 'end_try', 'assign reg0 :l20'],
+        'dpl_donate': ['store_troop_gold :l21 trp_player', 'store_sub :l22 :l20 :l21', 'try_begin', 'ge :l22 2000', 'store_faction_of_party :l23 :l0', 'call_script nfr_gift :l23 :l22 1', 'end_try']}
 # 머리(매개변수를 읽은 연산들 바로 뒤)에 넣는 것: (있어야 하는 앞 연산, 넣을 줄)
 HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['call_script nfr_quest_fin :l0 :l1']),
         'finish_quest_simple': (['store_script_param_1 :l0', 'store_script_param_2 :l1', 'val_clamp :l1 0 101'], ['call_script nfr_quest_fin :l0 :l1']),
@@ -45,7 +45,10 @@ HEAD = {'finish_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'
         # 종류 0(사정으로 끝남)은 원본도 관계를 깎지 않는다. 1 포기·기한 초과, 2 실패
         'abort_quest': (['store_script_param_1 :l0', 'store_script_param_2 :l1'], ['try_begin', 'gt :l1 0', '!check_quest_failed :l0', 'call_script nfr_quest :l0 -1', 'end_try']),
         'dpl_donate': (['store_script_param_1 :l0'], ['store_troop_gold :l20 trp_player'])}
-HOOK_SCRIPTS = sorted({*BEFORE, *TAIL, *HEAD})
+# 한 줄을 바꾸는 것: (정확히 한 번 있어야 하는 연산, 대신 넣을 줄). 치트 화면의 즉시 건국이면 건국 소식이 양피지 위에 뜬다(W5). dfes_state.py는 19단계 시험이 원래 꼴을 단정해 그대로 둔다
+FOUND = 'display_log_message qstr_dfes_n_found'
+SWAP = {'dfes_found': (f'{FOUND} {LG.GOOD}', LG.tri([f'is_presentation_active {UI.CHEAT}', f'{FOUND} {LG.NOTE_NEWS}'], [f'{FOUND} {LG.GOOD}']))}
+HOOK_SCRIPTS = sorted({*BEFORE, *TAIL, *HEAD, *SWAP})
 MENU_HEAD = {'menu_total_victory': ['call_script nfr_battle 1'], 'menu_total_defeat': ['call_script nfr_battle 0']}
 TEXTS = LG.TEXTS + UI.TEXTS + LG.TEXTS2 + UI.TEXTS2       # 새 문구는 TEXTS2 끝에만
 
@@ -153,6 +156,12 @@ def build(src, out):
             if symb(ops[:len(pre)]) != pre:
                 raise PortError(f'{n}: 머리 연산이 다르다 {symb(ops[:len(pre)])}')
             put(n, ops[:len(pre)] + asm(lines, n) + ops[len(pre):])
+        for n, (old, lines) in SWAP.items():
+            ops = body(n)
+            hit = [i for i, x in enumerate(symb(ops)) if x == old]
+            if len(hit) != 1:
+                raise PortError(f'{n}: 바꿀 줄 {len(hit)}곳(1곳이어야 함)')
+            put(n, ops[:hit[0]] + asm(lines, n) + ops[hit[0] + 1:])
         new = {**LG.scripts(field_min)}
         if sorted(new) != sorted(NAMES):
             raise PortError(f'스크립트 목록 {set(new) ^ set(NAMES)}')

@@ -159,8 +159,13 @@ S_FAC, S_RANK = 101, 102            # 알림 문구의 세력·지위 이름. �
 # 갈고리(nfr_quest·nfr_gift·nfr_battle)는 원본 스크립트 한가운데서 불린다: 호출자의 reg0~2를 담아 두었다 되돌린다
 SAVE = [f'assign :l8{i} reg{i}' for i in range(3)]
 LOAD = [f'assign reg{i} :l8{i}' for i in range(3)]
-GOOD, BAD = D.COLOR_NEWS, D.COLOR_BAD      # 지위 점수 알림(지도·대화·전투에서도 뜬다). 모집·치트 화면의 알림은 NOTE_NEWS·NOTE_BAD(V035)
+GOOD, BAD = D.COLOR_NEWS, D.COLOR_BAD      # 지도·대화·전투에 뜨는 지위 점수·지위 알림. 양피지 위(메뉴, 외교 화면)와 모집·치트 화면의 알림은 NOTE_NEWS·NOTE_BAD(V035, W1)
 PF = 'fac_player_faction'
+
+
+def note(key, light, dark, d=':l10'):
+    """알림 한 줄: d가 1이면(양피지 위) 어두운 색."""
+    return tri([f'eq {d} 1', f'display_message qstr_nfr_{key} {dark}'], [f'display_message qstr_nfr_{key} {light}'])
 
 
 def fac_of(x, k):
@@ -177,46 +182,49 @@ def points():
                     *tri(['!eq nfr_off 0', 'assign :l3 1'], ['call_script dfes_of_fac :l1', '!eq reg0 :l0', 'assign :l3 2'],
                          ['!eq players_kingdom :l1', *cfg('rel', ':l4'), '!ge :l2 :l4', 'assign :l3 3'], ['assign :l3 0', 'call_script nfr_rank :l0', 'assign :l5 reg0']),
                     'assign reg0 :l3', 'assign reg1 :l2', 'assign reg2 :l5']
-    # 점수 더하기 <k> <변화> <강제 1: 조건 없이(나라가 국가이기만 하면)>. 0 아래로 내리지 않는다. 지위가 바뀌면 알림 창
-    # (그 나라에서 처음 점수가 움직일 때는 알린 지위가 비어 있어(0) 알림 없이 맞추기만 한다)
-    B['nfr_add'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', 'call_script nfr_can :l0', 'assign :l3 reg0',
+    # 점수 더하기 <k> <변화> <강제 1: 조건 없이(나라가 국가이기만 하면)> <메뉴 1: 게임 메뉴에서 불림>. 0 아래로 내리지 않는다. 지위가 바뀌면 알림 창과 같은 문장의 기록 줄
+    # (메뉴 선택지 안에서 띄운 창은 보이지 않을 수 있다. 그 나라에서 처음 점수가 움직일 때는 알린 지위가 비어 있어(0) 알림 없이 맞추기만 한다)
+    # 매개변수는 늘 넷을 준다(빠뜨리면 앞 호출의 값이 남는다). :l10 = 양피지 위(메뉴나 외교 화면)
+    B['nfr_add'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', 'store_script_param :l10 4',
+                    *iff('is_presentation_active prsnt_dpl', 'assign :l10 1'), 'call_script nfr_can :l0', 'assign :l3 reg0',
                     *iff('eq nfr_off 0', 'or:eq :l3 0', 'eq :l2 1', '!eq :l3 2', '!eq :l1 0',
                          *fget(':l4', ':l0', NF.PTS), 'store_add :l5 :l4 :l1', 'val_max :l5 0', *fput(':l0', NF.PTS, ':l5'), 'store_sub :l6 :l5 :l4',
                          *fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7', 'assign reg2 :l5',
-                         *tri(['gt :l6 0', 'assign reg1 :l6', f'display_message qstr_nfr_pts_up {GOOD}'],
-                              ['!ge :l6 0', 'store_sub reg1 0 :l6', f'display_message qstr_nfr_pts_down {BAD}']),
+                         *tri(['gt :l6 0', 'assign reg1 :l6', *note('pts_up', GOOD, NOTE_NEWS)],
+                              ['!ge :l6 0', 'store_sub reg1 0 :l6', *note('pts_down', BAD, NOTE_BAD)]),
                          'call_script nfr_rank :l0', 'assign :l8 reg0', *fget(':l9', ':l0', NF.SHOWN),
                          *iff('!eq :l8 :l9', *fput(':l0', NF.SHOWN, ':l8'),
                               *iff('gt :l9 0', *fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7',
                                    *rank_name(':l8', S_RANK, 'rkto'), 'assign reg2 :l5',
+                                   *tri(['gt :l6 0', *note('rank_new', GOOD, NOTE_NEWS)], note('rank_new', BAD, NOTE_BAD)),
                                    *[x for k in range(NF.N) for x in iff(f'eq :l0 {k}', f'str_store_string {BOX_K + k} qstr_nfr_rank_new', f'dialog_box qstr_nfr_box{k} qstr_nfr_title')])))]
     # 퀘스트 끝 <퀘스트> <완료율, -1 = 실패>: 의뢰한 사람이 국가의 영주면. 완료율 75% 미만은 점수 없음(원본은 이때 관계를 깎는다)
     B['nfr_quest'] = ['store_script_param :l0 1', 'store_script_param :l1 2',
                       *iff('eq nfr_off 0', *SAVE, 'quest_get_slot :l2 :l0 6',
                            *iff('gt :l2 0', 'troop_slot_eq :l2 2 2', 'store_faction_of_troop :l3 :l2', 'call_script dfes_of_fac :l3', 'assign :l4 reg0', 'ge :l4 0',
                                 *tri(['ge :l1 75', *cfg('q_ok', ':l5'), 'assign :l6 :l5', 'val_mul :l5 :l1', 'val_div :l5 100', *iff('gt :l6 0', 'val_max :l5 1')], ['ge :l1 0', 'assign :l5 0'], [*cfg('q_fail', ':l5'), 'val_mul :l5 -1']),
-                                'call_script nfr_add :l4 :l5 0'),
+                                'call_script nfr_add :l4 :l5 0 0'),
                            *LOAD)]
     # 완료율로 끝낸 퀘스트 <퀘스트> <완료율>(finish_quest·finish_quest_simple 머리). 이어지는 end_quest가 다시 세지 않게 표시를 남긴다
     B['nfr_quest_fin'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_add :l2 :l0 1', f'troop_set_slot {S} {NF.QDONE} :l2', 'call_script nfr_quest :l0 :l1']
     # 퀘스트가 끝남 <퀘스트>(end_quest 머리): 완료율 없이 성공 표시로 끝났으면 100%로 센다(실패·포기는 이미 세었고, 표시 없음은 점수 없음)
     B['nfr_quest_end'] = ['store_script_param :l0 1', f'troop_get_slot :l1 {S} {NF.QDONE}', f'troop_set_slot {S} {NF.QDONE} 0', 'store_add :l2 :l0 1',
                           *iff('!eq :l1 :l2', 'check_quest_succeeded :l0', '!check_quest_failed :l0', 'call_script nfr_quest :l0 100')]
-    # 전투 끝 <이김 1/0>: 같은 결과(시각·승패·적 부대)는 한 번만. 적은 전쟁 중인 왕국이나 국가의 부대만(산적·국가 아닌 세력은 없음)
+    # 전투 끝 <이김 1/0>(승리·패배 메뉴 머리에서만 불린다): 같은 결과(시각·승패·적 부대)는 한 번만. 적은 전쟁 중인 왕국이나 국가의 부대만(산적·국가 아닌 세력은 없음)
     B['nfr_battle'] = ['store_script_param_1 :l0', 'store_current_hours :l1', 'val_mul :l1 2', 'val_add :l1 :l0', f'troop_get_slot :l2 {S} {NF.BT_HOUR}', f'troop_get_slot :l3 {S} {NF.BT_PARTY}', 'assign :l4 1',
                        *iff('eq :l1 :l2', 'eq :l3 g_enemy_party', 'assign :l4 0'),
                        *iff('eq :l4 1', 'eq nfr_off 0', 'ge g_enemy_party 0', *SAVE, f'troop_set_slot {S} {NF.BT_HOUR} :l1', f'troop_set_slot {S} {NF.BT_PARTY} g_enemy_party',
                             'store_faction_of_party :l5 g_enemy_party', *realm(':l5', ':l12'), 'party_get_num_companions :l6 p_total_enemy_casualties',
                             *loop(':l7', 0, NF.N, *fac_of(':l8', ':l7'), 'call_script dfes_of_fac :l8', 'eq reg0 :l7',
-                                  *tri(['eq :l5 :l8', *cfg('attack', ':l9'), 'val_mul :l9 -1', 'call_script nfr_add :l7 :l9 1'],
+                                  *tri(['eq :l5 :l8', *cfg('attack', ':l9'), 'val_mul :l9 -1', 'call_script nfr_add :l7 :l9 1 1'],
                                        ['eq :l12 1', 'store_relation :l10 :l5 :l8', '!ge :l10 0',
                                         *tri(['eq :l0 1', 'store_div :l9 :l6 30', 'val_add :l9 1', *cfg('win', ':l11'), 'val_min :l9 :l11'], [*cfg('loss', ':l9'), 'val_mul :l9 -1']),
-                                        'call_script nfr_add :l7 :l9 0'])),
+                                        'call_script nfr_add :l7 :l9 0 1'])),
                             *LOAD)]
-    # 선물·기부 <세력> <금액>: 1천 디나르마다 1, 한 번 최대 gift
-    B['nfr_gift'] = ['store_script_param :l0 1', 'store_script_param :l1 2',
+    # 선물·기부 <세력> <금액> <메뉴 1>: 1천 디나르마다 1, 한 번 최대 gift
+    B['nfr_gift'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l5 3',
                      *iff('eq nfr_off 0', *SAVE, 'call_script dfes_of_fac :l0', 'assign :l2 reg0',
-                          *iff('ge :l2 0', 'store_div :l3 :l1 1000', *cfg('gift', ':l4'), 'val_min :l3 :l4', 'gt :l3 0', 'call_script nfr_add :l2 :l3 0'),
+                          *iff('ge :l2 0', 'store_div :l3 :l1 1000', *cfg('gift', ':l4'), 'val_min :l3 :l4', 'gt :l3 0', 'call_script nfr_add :l2 :l3 0 :l5'),
                           *LOAD)]
     return B
 
