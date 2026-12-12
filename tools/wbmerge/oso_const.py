@@ -243,7 +243,7 @@ ELSE = 'else_try_begin'
 # 요새(p_snake_stronghold) 파티 슬롯: 개인 기사단 지부 공사를 시작할 때 쓴 쿠알리스 보석 수 + 1(최종 검수 OSX-C12).
 # 0 = 적은 적 없음(옛 세이브의 진행 중 공사, 또는 공사 없음). 공사가 끝나거나 취소되면 0으로 되돌린다.
 # 2026-12-04 build\fin1의 모든 단계 txt에서 파티 상수 슬롯 902가 쓰이지 않음을 확인했다(port_features.slot_usage_text).
-# OMCS 군대 파티 슬롯 900·901(omcs_core.BORN_SLOT, omcs_growth.JOIN_SLOT) 다음 번호. 10단계 재배정이 고르지 않게 port_features.SLOT_RESERVED에도 넣었다.
+# OMCS 군대 파티 슬롯 900·901(omcs_core.BORN_SLOT, omcs_growth.JOIN_SLOT) 다음 번호. 10단계 재배정이 고르지 않게 port_features.SLOT_RESERVED에도 넣었다. 외교 전령은 903~905(dpl_data.ORDER_SLOT. 2026-12-06~12-11 빌드는 900~902를 함께 썼다, 2차 최종 검수 X-C01)
 CKO_GEM_SLOT = 902
 
 
