@@ -94,6 +94,16 @@ class Conv:
                 self.note(where, 'test', cl[q])
                 i, ch = j + 1, True
                 continue
+            # 활동 영주 판정: DFES가 가신 V만 넣은 절(뒤에 영주 표시 검사가 없는 곳). A or (P and 표시) = (A or P) and (A or 표시)
+            act = [q for q in range(len(cl)) if op_name(cl[q][0]) == 'is_between' and not cl[q][0] & NEG and cl[q][1][1:] == [TRP | V0, TRP | (V0 + N_V)]
+                   and not (q + 1 < len(cl) and op_name(cl[q + 1][0]) == 'is_between' and not cl[q + 1][0] & NEG and cl[q + 1][1] == [cl[q][1][0], TRP | H0, TRP | H1])]
+            if act:
+                t = cl[act[0]]
+                x, any_ = t[1][0], [[o_[0] | OR, o_[1]] for o_ in cl]
+                out += any_ + [op('is_between', x, TRP | P0, TRP | P1)] + any_ + [op('troop_slot_eq', x, 2, 2)]
+                self.note(where, 'test_active', t)
+                i, ch = j + 1, True
+                continue
             # 부정 판정: !is_between x H0 H1이 든 절 다음에 같은 절을 P로
             hit = [t for t in cl if op_name(t[0]) == 'is_between' and t[0] & NEG and t[1][1:] == [TRP | H0, TRP | H1]]
             if hit:

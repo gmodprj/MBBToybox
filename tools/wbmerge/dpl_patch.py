@@ -28,11 +28,26 @@ import dpl_dfes as DX  # noqa: E402
 import dpl_treaty as DT  # noqa: E402
 import dpl_ui as DU  # noqa: E402
 import dpl_colors as DC  # noqa: E402
+from dfes_dsl import tri, iff  # noqa: E402
 
-TEXTS = DT.TEXTS + DX.TEXTS + DU.TEXTS + DX.NAME_TEXTS
+TEXTS = DT.TEXTS + DX.TEXTS + DU.TEXTS + DX.NAME_TEXTS + DU.TEXTS2
 NAMES = DX.NAMES + DT.NAMES
 CAMP_MENU, CAMP_BEFORE = 'menu_camp_action', 'mno_dfes_camp'
 STATES = ['dpl_gift_lord', 'dpl_gift_lady']
+
+
+# 끝에 훅을 붙이는 원본 스크립트: (있어야 하는 첫 연산들, 붙일 줄). 훅이 매개변수 칸 :l0~:l2를 쓰므로 머리가 다르면 멈춘다
+TAIL = {'randomly_start_war_peace_new': (['store_script_param_1 :l0'], ['call_script dpl_daily :l0']),
+        'diplomacy_start_war_between_kingdoms': (['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3'], ['call_script dpl_join :l0 :l1 :l2']),
+        'npc_decision_checklist_party_ai': (['store_script_param :l0 1'], ['call_script dpl_order_ai :l0'])}
+
+
+def find(L, pred, what):
+    """pred가 참인 첫 줄의 번호. 없으면 무엇이 없는지 적어 멈춘다."""
+    i = next((k for k, x in enumerate(L) if pred(x)), None)
+    if i is None:
+        raise PortError(f'입력에 {what}이(가) 없다')
+    return i
 
 
 def build(src, out, update=False):
@@ -141,14 +156,12 @@ def build(src, out, update=False):
     def scripts(L):
         if int(L[1]) != len(N['script']):
             raise PortError('scripts.txt 개수')
-        at = lambda n: next(k for k, x in enumerate(L) if x.split() == [n, '-1']) + 1  # noqa: E731
-
-        def tail(n, lines):
+        at = lambda n: find(L, lambda x: x.split() == [n, '-1'], f'스크립트 {n}') + 1  # noqa: E731
+        for n, (head, lines) in TAIL.items():
             ops, _ = parse_block(L[at(n)].split(), 0)
+            if ops[:len(head)] != asm(head, 'hook'):
+                raise PortError(f'{n}의 첫 연산이 다르다(기대 {head})')
             L[at(n)] = ' ' + ' '.join(block_tokens(ops + asm(lines, 'hook'))) + ' '
-        tail('randomly_start_war_peace_new', ['call_script dpl_daily :l0'])
-        tail('diplomacy_start_war_between_kingdoms', ['call_script dpl_join :l0 :l1 :l2'])
-        tail('npc_decision_checklist_party_ai', ['call_script dpl_order_ai :l0'])
         # DFES 본문 교체(같은 이름, 번호 유지)
         bodies = DX.dfes_bodies(banner0)
         extra = {'dpl_appear_new': bodies.pop('dpl_appear_new')}
@@ -171,7 +184,7 @@ def build(src, out, update=False):
         return f'{oid} {blk(list(cond), oid) if cond else "0"} {txt(text)} {blk(ops, oid)} . '
 
     def insert_opt(L, menu, before, line):
-        i = next(k for k, x in enumerate(L) if x.split()[:1] == [menu])
+        i = find(L, lambda x: x.split()[:1] == [menu], f'메뉴 {menu}')
         n = L[i].split()[-1]
         s = ' ' + L[i + 1] + ' '
         if s.count(f' {before} ') != 1:
@@ -186,19 +199,24 @@ def build(src, out, update=False):
         insert_opt(L, 'menu_town', 'mno_town_leave', opt('mno_dpl_donate_town', T['town_gift'], ['call_script dpl_donate current_town'], donate))
         insert_opt(L, 'menu_village', 'mno_village_leave', opt('mno_dpl_donate_village', T['town_gift'], ['call_script dpl_donate current_town'], donate))
         # 강화 제안 메뉴: 조건을 내건다. 조건 화면에서 매듭지으면 수락·거절을 숨기고 메뉴를 닫는다
-        i = next(k for k, x in enumerate(L) if x.split()[:1] == ['menu_question_peace_offer'])
+        i = find(L, lambda x: x.split()[:1] == ['menu_question_peace_offer'], '메뉴 menu_question_peace_offer')
         t = L[i].split()
         ops, j = parse_block(t, 4)
         pre = asm(['try_begin', f'troop_slot_eq {S} {DU.DONE} 1', f'troop_set_slot {S} {DU.DONE} 0', 'change_screen_return', 'end_try'], 'peace')
         L[i] = ' '.join(t[:4] + block_tokens(pre + ops) + t[j:])
         terms = [f'troop_set_slot {S} {DD.TERMS_FAC} g_notification_menu_var1', f'troop_set_slot {S} {DD.TERMS_GOLD} 0', f'troop_set_slot {S} {DD.TERMS_WANT} -1',
                  f'troop_set_slot {S} {DD.TERMS_GIVE} -1', f'troop_set_slot {S} {DD.TERMS_FROM} 1', f'troop_set_slot {S} {DU.DONE} 0', f'start_presentation {DU.TERMS}']
-        insert_opt(L, 'menu_question_peace_offer', 'mno_peace_offer_reject', opt('mno_dpl_peace_terms', T['q_terms'], terms))
+        # 오늘 이 나라에 낸 조건이 거절됐으면 줄을 숨긴다(원본의 수락·거절은 남는다)
+        fresh = [f'troop_get_slot :l0 {S} {DD.TRIED_FAC}', f'troop_get_slot :l1 {S} {DD.TRIED_DAY}', 'store_current_day :l2', 'assign :l3 1',
+                 *iff('eq :l0 g_notification_menu_var1', 'eq :l1 :l2', 'assign :l3 0'), 'eq :l3 1']
+        insert_opt(L, 'menu_question_peace_offer', 'mno_peace_offer_reject', opt('mno_dpl_peace_terms', T['q_terms'], terms, fresh))
         # 사절의 조약 제안(알림 메뉴)
         kinds = DT.kind_name('g_notification_menu_var2', 2)
         clear = [f'troop_set_slot {S} {DD.OFFER_FAC} 0', 'change_screen_return']
+        # 맺지 못했으면(reg0 0 전쟁 중, 2 더 높은 조약) 알린다. 메뉴 머리가 담은 s1·s2는 누를 때까지 덮일 수 있어 다시 담는다
+        note = tri(*[[f'eq reg0 {r}', 'str_store_faction_name_link 1 g_notification_menu_var1', *kinds, DT.news(q, D.COLOR_BAD)] for r, q in ((0, 'n_void'), (2, 'n_keep'))])
         head = f'menu_dpl_offer 4096 {txt(T["q_offer"])} none {blk(["str_store_faction_name_link 1 g_notification_menu_var1", *kinds], "offer")}'
-        body = ' ' + opt('mno_dpl_offer_yes', T['q_yes'], ['call_script dpl_treaty fac_player_supporters_faction g_notification_menu_var1 g_notification_menu_var2', *clear]) + \
+        body = ' ' + opt('mno_dpl_offer_yes', T['q_yes'], ['call_script dpl_treaty fac_player_supporters_faction g_notification_menu_var1 g_notification_menu_var2', *note, *clear]) + \
             ' ' + opt('mno_dpl_offer_no', T['q_no'], clear)
         if int(L[1]) != len(N['menu']):
             raise PortError('menus.txt 개수')
@@ -210,16 +228,25 @@ def build(src, out, update=False):
 
     def talk(L):
         st = [x for x in read_lines(os.path.join(src, 'dialog_states.txt')) if x.strip()]
-        sid = lambda s: (st + STATES).index(s)  # noqa: E731
-        add = []
-        for who, frm, back in (('lord', 'lord_talk', 'lord_pretalk'), ('lady', 'lady_talk', 'lady_pretalk')):
+        sid = lambda s: find(st + STATES, lambda x: x == s, f'대화 상태 {s}')  # noqa: E731
+        # 선물 줄: 플레이어와 전쟁 중이 아닌 세력, 7일 대기가 끝났고, 관계가 상한(dpl_gift와 같은 판정) 아래일 때만
+        can = blk(['store_faction_of_troop :l0 g_talk_troop', 'store_relation :l1 :l0 fac_player_faction', 'ge :l1 0',
+                   f'store_add :l2 g_talk_troop {DD.GIFT_AT}', f'troop_get_slot :l3 {S} :l2', 'store_current_day :l4', '!gt :l3 :l4',
+                   'call_script troop_get_player_relation g_talk_troop', 'troop_get_slot :l5 g_talk_troop 22', '!ge :l5 100', '!ge reg0 100'], 'gift')
+        add, n = [], int(L[1])
+        for who, frm, back, bye in (('lord', 'lord_talk', 'lord_pretalk', 'dlga_lord_talk:lord_leave_prison'), ('lady', 'lady_talk', 'lady_pretalk', 'dlga_lady_talk:lady_leave')):
+            pick = []
             for amt, q in ((1000, 'g_lord1'), (3000, 'g_lord3')):
                 ops = [f'call_script dpl_gift g_talk_troop {amt}', f'troop_set_slot {S} {DU.GIFT_OK} reg0']
-                add.append(f'dlga_{frm}:dpl_gift_{who}_{amt} 69631 {sid(frm)}  0 {txt(T[q])}  {sid("dpl_gift_" + who)}  {blk(ops, "gift")}  NO_VOICEOVER ')
-            for ok, q in ((1, 'g_ok'), (0, 'g_no')):
-                cond = blk([f'troop_slot_eq {S} {DU.GIFT_OK} {ok}'], 'gift')
+                pick.append(f'dlga_{frm}:dpl_gift_{who}_{amt} 69631 {sid(frm)}  {can} {txt(T[q])}  {sid("dpl_gift_" + who)}  {blk(ops, "gift")}  NO_VOICEOVER ')
+            # 선택지는 작별 줄 바로 위, 답 줄은 끝에. 둘째 답은 조건이 없어 받지 않은 모든 까닭에 나온다
+            at = [i for i, x in enumerate(L) if x.split()[:1] == [bye]]
+            if len(at) != 1:
+                raise PortError(f'대화 줄 {bye}가 하나가 아니다({len(at)})')
+            L = L[:at[0]] + pick + L[at[0]:]
+            for ok, q, cond in ((1, 'g_ok', blk([f'troop_slot_eq {S} {DU.GIFT_OK} 1'], 'gift')), (0, 'g_no', '0')):
                 add.append(f'dlga_dpl_gift_{who}:{back}.{ok} 4095 {sid("dpl_gift_" + who)}  {cond} {txt(T[q])}  {sid(back)}  0  NO_VOICEOVER ')
-        L[1] = L[1].replace(L[1].strip(), str(int(L[1]) + len(add)))
+        L[1] = L[1].replace(L[1].strip(), str(n + len(add) + 4))
         return L + add
 
     def pres(L):
@@ -227,7 +254,7 @@ def build(src, out, update=False):
             raise PortError('presentations.txt 개수')
         mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
         # DFES 현황 화면 하단에 '외교 규칙' 버튼
-        i = next(k for k, x in enumerate(L) if x.split()[:1] == ['prsnt_dfes'])
+        i = find(L, lambda x: x.split()[:1] == ['prsnt_dfes'], '화면 prsnt_dfes')
         btn = ['create_game_button_overlay reg20 qstr_dpl_b_rules', 'position_set_x 1 150', 'position_set_y 1 42', 'overlay_set_size reg20 1',
                'position_set_x 1 330', 'position_set_y 1 22', 'overlay_set_position reg20 1', f'troop_set_slot {D.S} 55 reg20']
         hit = ['try_begin', f'troop_get_slot :l2 {D.S} 55', '!eq :l2 -1', 'eq :l0 :l2', f'troop_set_slot {S} {DU.FROM} 1', f'start_presentation {DU.RULES}', 'end_try']

@@ -31,7 +31,7 @@ TEXTS = [
     ('b_k1', '불가침'), ('b_k2', '무역'), ('b_k3', '방위'), ('b_k4', '동맹'), ('b_peace', '강화 조건'), ('b_war', '선전포고'),
     ('d_gift', '군주에게 선물'), ('b_g1', '1천 디나르'), ('b_g5', '5천 디나르'),
     ('b_lords', '영주 전령'), ('b_rules', '외교 규칙'), ('done', '닫기'), ('esc', 'Esc: 닫기'),
-    ('pop_war', '{s1}에 선전포고합니다.^맺어 둔 조약이 있으면 깨지고 명예를 잃습니다.'), ('ok', '확인'), ('cancel', '취소'),
+    ('pop_war', '{s1}에 선전포고합니다.^명분 없이 선전포고하면 명예를 1 잃고, 맺어 둔 조약을 깨면 5 잃습니다.'), ('ok', '확인'), ('cancel', '취소'),
     # 강화 조건
     ('t_title', '{s1}와(과)의 강화 조건'), ('t_gold', '공물'), ('t_g0', '공물 없음'), ('t_gp', '우리가 {reg1} 디나르를 준다'), ('t_gm', '상대가 {reg1} 디나르를 준다'),
     ('t_want', '요구할 영지'), ('t_give', '넘겨줄 영지'), ('t_none', '없음'),
@@ -55,6 +55,15 @@ TEXTS = [
     ('g_lord1', '작은 선물을 드리고 싶습니다. (1천 디나르)'), ('g_lord3', '귀한 선물을 드리고 싶습니다. (3천 디나르)'),
     ('g_ok', '마음 써 주어 고맙소. 잊지 않겠소.'), ('g_no', '지금은 받지 않겠소.'),
     ('town_gift', '주민에게 기부한다 (2천 디나르, 번영)'),
+]
+# 나중에 더한 문구. 이 단계 문구의 맨 끝(예비 영주 이름 음절 뒤)에 붙여 앞 문구의 번호를 그대로 둔다
+TEXTS2 = [
+    ('n_void', '{s1}과(와) 전쟁이 나서 {s2} 제안은 없던 일이 되었습니다.'),
+    ('n_keep', '{s1}과(와)는 이미 더 높은 조약을 맺고 있어 {s2} 제안은 없던 일이 되었습니다.'),
+    ('n_lost', '사절이 돌아왔지만 {s1}에 낸 제안은 없던 일이 되었습니다. 공물과 영지는 그대로입니다.'),
+    ('n_fief_x', '{s1}의 주인이 바뀌어 영지 이전은 이루어지지 않았습니다.'),
+    ('n_fief_s', '{s1}이(가) 포위당하고 있어 영지 이전은 이루어지지 않았습니다.'),
+    ('n_gift_full', '{s1}과(와)의 관계는 더 오를 수 없어 선물을 보내지 않았습니다.'),
 ]
 
 
@@ -188,6 +197,12 @@ def cycle(slot, fac_):
             *loop(':l7', 'p_town_1', 'p_village_1', 'eq :l6 -1', 'gt :l7 :l5', 'store_faction_of_party :l8 :l7', f'eq :l8 {fac_}', 'assign :l6 :l7'), f'troop_set_slot {S} {slot} :l6']
 
 
+def cycle_prev(slot, fac_):
+    """cycle의 거꾸로(없음 -1 → 마지막 → … → 첫째 → 없음). 오름차순으로 훑어 지금 값보다 작은 마지막 것이 남는다."""
+    return [f'troop_get_slot :l5 {S} {slot}', 'assign :l6 -1',
+            *loop(':l7', 'p_town_1', 'p_village_1', 'or:eq :l5 -1', 'gt :l5 :l7', 'store_faction_of_party :l8 :l7', f'eq :l8 {fac_}', 'assign :l6 :l7'), f'troop_set_slot {S} {slot} :l6']
+
+
 def terms_screen(mesh):
     K = kit(mesh)
     text, btn, place = K['text'], K['btn'], K['place']
@@ -215,12 +230,14 @@ def terms_screen(mesh):
             *tri(['gt :l12 :l16', 'display_message qstr_dpl_t_nogold 16737877'],
                  ['eq :l15 1', 'call_script dpl_accept :l11 5 :l12 :l13 :l14 1',
                   *tri(['eq reg1 1', 'call_script dpl_deal :l11 5 :l12 :l13 :l14', 'str_store_faction_name_link 1 :l11', 'display_log_message qstr_dpl_t_yes 16772710', f'troop_set_slot {S} {DONE} 1'],
-                       ['display_log_message qstr_dpl_t_no 16737877']), 'presentation_set_duration 0'],
+                       # 거절: dpl_accept가 s1을 덮었을 수 있어 다시 담는다. 이 제안에서는 조건을 다시 낼 수 없게 적어 둔다(dpl_patch의 mno_dpl_peace_terms)
+                       ['str_store_faction_name_link 1 :l11', 'display_log_message qstr_dpl_t_no 16737877',
+                        f'troop_set_slot {S} {DD.TRIED_FAC} :l11', 'store_current_day :l17', f'troop_set_slot {S} {DD.TRIED_DAY} :l17']), 'presentation_set_duration 0'],
                  ['call_script dpl_send :l11 5 :l12 :l13 :l14', f'start_presentation {MAIN}'])]
     ev = ['store_trigger_param_1 :l0', f'troop_get_slot :l1 {S} {DD.TERMS_FAC}',
           *tri(m(1, *gold(-5000)), m(2, *gold(-1000)), m(3, *gold(1000)), m(4, *gold(5000)),
-               m(5, *cycle(DD.TERMS_WANT, ':l1'), f'start_presentation {TERMS}'), m(6, *cycle(DD.TERMS_WANT, ':l1'), f'start_presentation {TERMS}'),
-               m(7, *cycle(DD.TERMS_GIVE, 'fac_player_supporters_faction'), f'start_presentation {TERMS}'), m(8, *cycle(DD.TERMS_GIVE, 'fac_player_supporters_faction'), f'start_presentation {TERMS}'),
+               m(5, *cycle_prev(DD.TERMS_WANT, ':l1'), f'start_presentation {TERMS}'), m(6, *cycle(DD.TERMS_WANT, ':l1'), f'start_presentation {TERMS}'),
+               m(7, *cycle_prev(DD.TERMS_GIVE, 'fac_player_supporters_faction'), f'start_presentation {TERMS}'), m(8, *cycle(DD.TERMS_GIVE, 'fac_player_supporters_faction'), f'start_presentation {TERMS}'),
                m(9, *send),
                m(10, *tri([f'troop_slot_eq {S} {DD.TERMS_FROM} 1', 'presentation_set_duration 0'], [f'start_presentation {MAIN}'])))]
     return ld, rn, ev

@@ -53,17 +53,21 @@ def kind_name(kind_var, reg):
 
 def scripts():
     B = {}
-    # ---- 조약 맺기 <a> <b> <종류 1~4>
+    # ---- 조약 맺기 <a> <b> <종류 1~4> → reg0 1 맺음, 0 전쟁 중이라 맺지 않음, 2 같거나 더 높은 조약이 있어 그대로 둠
     bonus = tri(*[[f'eq :l2 {i}', f'assign :l3 {DD.BONUS[i * 20][0]}', f'assign :l4 {DD.BONUS[i * 20][1]}'] for i in range(1, 5)])
     joins = [x for a, b in ((':l0', ':l1'), (':l1', ':l0')) for x in realms(':l10', ':l11', f'!eq :l10 {a}', f'!eq :l10 {b}', f'store_relation :l12 {b} :l10', '!ge :l12 0',
                                                                        f'store_relation :l12 {a} :l10', 'ge :l12 0', *tslot(':l10', ':l13'), f'faction_get_slot :l14 {a} :l13', '!ge :l14 1',
                                                                        f'call_script dpl_nopeace {a} :l10', 'eq reg0 0', *war(a, ':l10'))]
-    B['dpl_treaty'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', *bonus, 'store_relation :l5 :l0 :l1', 'store_add :l6 :l5 :l3', 'val_min :l6 :l4', 'val_max :l6 :l5',
-                       'set_relation :l0 :l1 :l6', 'store_mul :l7 :l2 20', *tslot(':l1', ':l8'), 'faction_set_slot :l0 :l8 :l7', *tslot(':l0', ':l8'), 'faction_set_slot :l1 :l8 :l7',
-                       *iff('eq :l2 4', *joins), 'call_script exchange_prisoners_between_factions :l0 :l1',
-                       'str_store_faction_name_link 1 :l0', 'str_store_faction_name_link 2 :l1', *kind_name(':l2', 3),
-                       *tri(['or:eq :l0 players_kingdom', 'eq :l1 players_kingdom', news('n_treaty_me', 0xFFEE66), *box('n_treaty_me', 'str_store_faction_name 1 :l0', 'str_store_faction_name 2 :l1')], [news('n_treaty')]),
-                       'call_script update_faction_notes :l0', 'call_script update_faction_notes :l1', 'assign g_recalculate_ais 1']
+    made = [*bonus, 'store_relation :l5 :l0 :l1', 'store_add :l6 :l5 :l3', 'val_min :l6 :l4', 'val_max :l6 :l5',
+            'set_relation :l0 :l1 :l6', 'store_mul :l7 :l2 20', *tslot(':l1', ':l8'), 'faction_set_slot :l0 :l8 :l7', *tslot(':l0', ':l8'), 'faction_set_slot :l1 :l8 :l7',
+            *iff('eq :l2 4', *joins), 'call_script exchange_prisoners_between_factions :l0 :l1',
+            'str_store_faction_name_link 1 :l0', 'str_store_faction_name_link 2 :l1', *kind_name(':l2', 3),
+            *tri(['or:eq :l0 players_kingdom', 'eq :l1 players_kingdom', news('n_treaty_me', 0xFFEE66), *box('n_treaty_me', 'str_store_faction_name 1 :l0', 'str_store_faction_name 2 :l1')], [news('n_treaty')]),
+            'call_script update_faction_notes :l0', 'call_script update_faction_notes :l1', 'assign g_recalculate_ais 1']
+    B['dpl_treaty'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3',
+                       *tri(['store_relation :l15 :l0 :l1', '!ge :l15 0', 'assign :l16 0'],
+                            [*tslot(':l1', ':l15'), 'faction_get_slot :l15 :l0 :l15', 'store_mul :l16 :l2 20', 'ge :l15 :l16', 'assign :l16 2'],
+                            [*made, 'assign :l16 1']), 'assign reg0 :l16']
     # ---- 참전 <공격> <방어> <알림>: diplomacy_start_war_between_kingdoms 끝
     B['dpl_join'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3',
                      *iff('eq :l2 1', 'eq dpl_on 1', f'troop_slot_eq {S} {JOIN} 0', f'troop_set_slot {S} {JOIN} 1',
@@ -98,9 +102,12 @@ def scripts():
                                       'call_script dpl_nopeace :l1 :l3', 'eq reg0 0', *tslot(':l3', ':l5'), 'faction_get_slot :l6 :l1 :l5', *tier, 'gt :l9 0',
                                       'call_script npc_decision_checklist_peace_or_war :l1 :l3 -1', 'ge reg0 1', *offer,
                                       *tri(['ge :l10 0', 'faction_slot_eq fac_player_supporters_faction 11 trp_player', f'!troop_slot_ge {S} {DD.OFFER_FAC} 1',
-                                            f'troop_set_slot {S} {DD.OFFER_FAC} :l10', f'troop_set_slot {S} {DD.OFFER_KIND} :l9', 'call_script add_notification_menu menu_dpl_offer :l10 :l9'],
+                                            f'troop_set_slot {S} {DD.OFFER_FAC} :l10', f'troop_set_slot {S} {DD.OFFER_KIND} :l9',
+                                            'store_current_day :l11', f'troop_set_slot {S} {DD.OFFER_DAY} :l11', 'call_script add_notification_menu menu_dpl_offer :l10 :l9'],
                                            ['eq :l10 -1', 'call_script dpl_treaty :l1 :l3 :l9'])))
-    B['dpl_daily'] = ['store_script_param_1 :l0', *iff('eq :l0 1', 'ge dpl_ver 1', *expire, 'call_script dpl_rules', *iff('eq dpl_on 1', *ai))]
+    # 알림 메뉴가 뜨지 못한 제안은 3일 뒤 지운다(야영 대기 중이면 원본이 대기열에 넣지 않는다). 남으면 다음 제안이 막힌다
+    stale = iff(f'troop_slot_ge {S} {DD.OFFER_FAC} 1', 'store_current_day :l11', f'troop_get_slot :l12 {S} {DD.OFFER_DAY}', 'val_sub :l11 :l12', 'ge :l11 3', f'troop_set_slot {S} {DD.OFFER_FAC} 0')
+    B['dpl_daily'] = ['store_script_param_1 :l0', *iff('eq :l0 1', 'ge dpl_ver 1', *expire, 'call_script dpl_rules', *stale, *iff('eq dpl_on 1', *ai))]
     # ---- 플레이어 나라 → reg0 1: 플레이어가 국왕인 나라가 있다
     B['dpl_ruler'] = ['assign reg0 0', *iff('faction_slot_eq fac_player_supporters_faction 21 0', 'faction_slot_eq fac_player_supporters_faction 11 trp_player', 'assign reg0 1')]
     # ---- 상대의 생각 <세력> <종류 1~5> <공물(플레이어가 주면 +)> <요구 영지> <양도 영지> <먼저 청함 1> → reg0 점수(0 이상이면 수락), reg1 1 수락
@@ -119,28 +126,40 @@ def scripts():
                      *tri(['is_between :l1 1 5', f'call_script dpl_treaty {PSF} :l0 :l1'],
                           [f'call_script diplomacy_start_peace_between_kingdoms {PSF} :l0 1',
                            *iff('gt :l2 0', 'troop_remove_gold trp_player :l2'), *iff('!ge :l2 0', 'store_sub :l5 0 :l2', 'troop_add_gold trp_player :l5'),
-                           *iff('ge :l3 0', 'store_faction_of_party :l6 :l3', 'eq :l6 :l0', 'party_get_slot :l7 :l3 54', '!gt :l7 -1', f'call_script give_center_to_faction :l3 {PSF}'),
-                           *iff('ge :l4 0', 'store_faction_of_party :l6 :l4', f'eq :l6 {PSF}', 'call_script give_center_to_faction :l4 :l0')])]
+                           # 요구 영지: 주인이 그대로 상대이고 포위(슬롯 54) 중이 아닐 때만. 양도 영지: 아직 우리 것일 때만. 못 옮기면 알린다
+                           *iff('ge :l3 0', 'store_faction_of_party :l6 :l3', 'party_get_slot :l7 :l3 54',
+                                *tri(['eq :l6 :l0', '!gt :l7 -1', f'call_script give_center_to_faction :l3 {PSF}'],
+                                     ['eq :l6 :l0', 'str_store_party_name_link 1 :l3', news('n_fief_s', D.COLOR_BAD)],
+                                     ['str_store_party_name_link 1 :l3', news('n_fief_x', D.COLOR_BAD)])),
+                           *iff('ge :l4 0', 'store_faction_of_party :l6 :l4',
+                                *tri([f'eq :l6 {PSF}', 'call_script give_center_to_faction :l4 :l0'],
+                                     ['str_store_party_name_link 1 :l4', news('n_fief_x', D.COLOR_BAD)]))])]
     # ---- 사절 보내기 <세력> <종류> <공물> <요구> <양도>: 2~4일 뒤 답
     B['dpl_send'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'store_script_param :l2 3', 'store_script_param :l3 4', 'store_script_param :l4 5',
                      f'troop_set_slot {S} {DD.ENV_FAC} :l0', f'troop_set_slot {S} {DD.ENV_KIND} :l1', 'store_current_hours :l5', 'store_random_in_range :l6 48 97', 'val_add :l5 :l6',
                      f'troop_set_slot {S} {DD.ENV_DUE} :l5', f'troop_set_slot {S} {DD.ENV_GOLD} :l2', f'troop_set_slot {S} {DD.ENV_WANT} :l3', f'troop_set_slot {S} {DD.ENV_GIVE} :l4',
                      'str_store_faction_name_link 1 :l0', news('n_sent')]
-    # ---- 시간: 사절이 돌아왔다
+    # ---- 시간: 사절이 돌아왔다. 조약은 보낸 뒤 전쟁이 났거나 같거나 더 높은 조약이 생겼으면 없던 일로 한다
+    lost = ['str_store_faction_name_link 1 :l2', news('n_lost', D.COLOR_BAD), *box('n_lost', 'str_store_faction_name 1 :l2')]
+    answer = ['str_store_faction_name_link 1 :l2', *kind_name(':l3', 2),
+              'assign :l7 1', *iff('gt :l4 0', 'store_troop_gold :l8 trp_player', '!ge :l8 :l4', 'assign :l7 0'),
+              *tri(['is_between :l3 1 5', f'store_relation :l9 {PSF} :l2', '!ge :l9 0', news('n_void', D.COLOR_BAD), *box('n_void', 'str_store_faction_name 1 :l2')],
+                   ['is_between :l3 1 5', *tslot(':l2', ':l9'), f'faction_get_slot :l9 {PSF} :l9', 'store_mul :l10 :l3 20', 'ge :l9 :l10', news('n_keep', D.COLOR_BAD), *box('n_keep', 'str_store_faction_name 1 :l2')],
+                   ['eq :l7 0', news('n_nogold', D.COLOR_BAD), *box('n_nogold', 'str_store_faction_name 1 :l2')],
+                   # 조약은 dpl_treaty가 대화 상자를 띄운다. s1·s2는 dpl_deal이 덮으니 다시 담는다
+                   ['call_script dpl_accept :l2 :l3 :l4 :l5 :l6 0', 'eq reg1 1', 'call_script dpl_deal :l2 :l3 :l4 :l5 :l6',
+                    'str_store_faction_name_link 1 :l2', *kind_name(':l3', 2), news('n_yes', 0xFFEE66), *iff('eq :l3 5', *box('n_yes', 'str_store_faction_name 1 :l2'))],
+                   # 거절: dpl_accept가 s1·s2를 덮었을 수 있어 다시 담는다
+                   ['str_store_faction_name_link 1 :l2', *kind_name(':l3', 2), news('n_no', D.COLOR_BAD), *box('n_no', 'str_store_faction_name 1 :l2')])]
     B['dpl_envoy'] = [*iff(f'troop_slot_ge {S} {DD.ENV_FAC} 1', 'store_current_hours :l0', f'troop_get_slot :l1 {S} {DD.ENV_DUE}', 'ge :l0 :l1',
                            *[f'troop_get_slot :l{2 + i} {S} {s}' for i, s in enumerate((DD.ENV_FAC, DD.ENV_KIND, DD.ENV_GOLD, DD.ENV_WANT, DD.ENV_GIVE))], f'troop_set_slot {S} {DD.ENV_FAC} 0',
-                           'call_script dpl_ruler', 'eq reg0 1', 'faction_slot_eq :l2 21 0', 'str_store_faction_name_link 1 :l2', *kind_name(':l3', 2),
-                           'assign :l7 1', *iff('gt :l4 0', 'store_troop_gold :l8 trp_player', '!ge :l8 :l4', 'assign :l7 0'),
-                           *tri(['eq :l7 0', news('n_nogold', D.COLOR_BAD), *box('n_nogold', 'str_store_faction_name 1 :l2')],
-                                # 조약은 dpl_treaty가 대화 상자를 띄운다. s1·s2는 dpl_deal이 덮으니 다시 담는다
-                                ['call_script dpl_accept :l2 :l3 :l4 :l5 :l6 0', 'eq reg1 1', 'call_script dpl_deal :l2 :l3 :l4 :l5 :l6',
-                                 'str_store_faction_name_link 1 :l2', *kind_name(':l3', 2), news('n_yes', 0xFFEE66), *iff('eq :l3 5', *box('n_yes', 'str_store_faction_name 1 :l2'))],
-                                # 거절: dpl_accept가 s1·s2를 덮었을 수 있어 다시 담는다
-                                ['str_store_faction_name_link 1 :l2', *kind_name(':l3', 2), news('n_no', D.COLOR_BAD), *box('n_no', 'str_store_faction_name 1 :l2')]))]
-    # ---- 선물 <대상 병종(군주·영주·귀부인)> <디나르> → reg0 1 줬다. 7일에 한 번
+                           # 왕이 아니게 됐거나 상대 나라가 사라졌으면 제안은 없던 일이 된다(돈과 영지는 그대로)
+                           'call_script dpl_ruler', *tri(['or:eq reg0 0', '!faction_slot_eq :l2 21 0', *lost], answer))]
+    # ---- 선물 <대상 병종(군주·영주·귀부인)> <디나르> → reg0 1 줬다, 0 대기 중이거나 돈이 모자람, 3 관계가 상한(원 관계 = 병종 슬롯 22, 또는 보이는 관계 100)이라 보내지 않음. 7일에 한 번
     B['dpl_gift'] = ['store_script_param :l0 1', 'store_script_param :l1 2', 'assign reg0 0', 'store_current_day :l2', f'store_add :l3 :l0 {DD.GIFT_AT}', f'troop_get_slot :l4 {S} :l3',
                      'store_troop_gold :l5 trp_player',
                      *tri(['gt :l4 :l2', news('n_gift_wait', D.COLOR_BAD)], ['!ge :l5 :l1', news('n_nogold2', D.COLOR_BAD)],
+                          ['call_script troop_get_player_relation :l0', 'troop_get_slot :l9 :l0 22', 'or:ge :l9 100', 'ge reg0 100', 'str_store_troop_name_link 1 :l0', news('n_gift_full', D.COLOR_BAD), 'assign reg0 3'],
                           ['troop_remove_gold trp_player :l1', 'store_add :l6 :l2 7', f'troop_set_slot {S} :l3 :l6', 'store_div :l7 :l1 1000', 'val_max :l7 1', *iff('ge :l1 5000', 'val_add :l7 1'),
                            'call_script troop_get_player_relation :l0', 'assign :l8 reg0', 'call_script change_player_relation_with_troop :l0 :l7',
                            'call_script troop_get_player_relation :l0', 'store_sub reg1 reg0 :l8', 'str_store_troop_name_link 1 :l0', news('n_gift'), 'assign reg0 1'])]
