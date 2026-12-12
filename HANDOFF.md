@@ -86,7 +86,7 @@
 | `tools/wbmerge/uis_patch.py`, `imods.py` | 12단계 상점과 접두사 표. 상태 슬롯 200~386 |
 | `tools/wbmerge/latefix.py`, `var_baseline.txt` | 14단계. FIX-4는 기준선 변수 목록으로 기존 세이브 값을 옮긴다(표식 `pf_var_layout_v2`) |
 | `tools/wbmerge/qualis_stack.py`, `qualis_layout.json` | 15단계 |
-| `tools/wbmerge/oso_*.py`, `oso.json`, `oso_layout.json` | 16단계. 변수 2000~2225(226개), 병종 `trp_oso_store_1~10`. 화면 도구 `oso_ui.py`(공통 틀 `frame`) |
+| `tools/wbmerge/oso_*.py`, `oso.json`, `oso_layout.json` | 16단계. 변수 2000~2270(271개), 병종 `trp_oso_store_1~10`. 화면 도구 `oso_ui.py`(공통 틀 `frame`) |
 | `tools/wbmerge/omcs_*.py`, `omcs.json`, `omcs_ranges.json`, `omcs_layout.json` | 17단계. 파일별 역할은 `docs/omcs/OMCS_06_NEXT.md` 3절 |
 | `tools/wbmerge/dfes_*.py` | 18단계 |
 | `tools/wbmerge/rtc_patch.py`, `test_rtc.py` | 19단계 전장 지휘 생성기와 해석기 시험. 변수 base 2800(채움 칸 `rtc_gap_*`), 전투 템플릿 9곳 트리거 끝에 7개와 원본 HUD 블록 감싸기, 원본 `prsnt_battle`의 지도 클릭 연산을 빌드 때 뽑아 씀. 키는 WSE2 게임 키(`CUSTOM`)라 `module_controls_template.ini`와 `ui.csv` 줄도 만든다. 대역 병사(전용 병종 `trp_rtc_decoy`)는 기본으로 넣고 `RTC_DECOY=0`이면 뺀다. 대역이 있으면 원본 사상자 집계(`count_mission_casualties_from_agents`)와 처치 수 스크립트 2개도 고친다 |
