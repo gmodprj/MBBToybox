@@ -163,7 +163,7 @@ def scripts():
                         'assign :l9 -1', *elite, *loop(':l11', 0, 10, 'troop_set_inventory_slot :l2 :l11 -1'), 'troop_clear_inventory :l2', 'troop_get_inventory_capacity :l10 :l9',
                         *loop(':l11', 0, ':l10', 'troop_get_inventory_slot :l12 :l9 :l11', 'ge :l12 0', 'troop_get_inventory_slot_modifier :l13 :l9 :l11', 'troop_add_item :l2 :l12 :l13'),
                         'troop_equip_items :l2', 'troop_set_faction :l2 :l4', 'call_script dfes_appoint :l2 :l1 -1',
-                        # 부대: 가장 큰 거점 근처
+                        # 부대: 그 나라 거점 가운데 번호가 가장 낮은 곳 근처
                         'assign :l14 -1', *loop(':l15', P0, P1, 'eq :l14 -1', 'store_faction_of_party :l16 :l15', 'eq :l16 :l4', 'assign :l14 :l15'),
                         *iff('ge :l14 0', 'call_script create_kingdom_hero_party :l2 :l14', *iff('gt pout_party 0', 'call_script party_set_ai_state pout_party 7 :l14')),
                         'str_store_troop_name_link 1 :l2', 'str_store_faction_name_link 2 :l4', news('n_lord')]
