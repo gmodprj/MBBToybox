@@ -367,7 +367,7 @@ def build_workshop(o, c, prsnt):
     return load, event
 
 
-def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_id=3, upgrade_id=4,
+def build_core_screens(o, c, main_id, trees_id, workshop_id, back_menu, editor_id=3, upgrade_id=4,
                        recruit_id=6, check_id=7, help_id=8, preset_id=9, settings_id=10):
     """S01 메인과 S10 트리 관리(확인창 포함)의 (load, event) 연산을 만든다. 미구현 기능의 버튼은 만들지 않는다."""
     D, q, sid = c['data'], c['q'], c['sid']
@@ -477,7 +477,7 @@ def build_core_screens(o, c, main_id, trees_id, workshop_id, camp_menu, editor_i
         op('try_end'),
         # 화면을 닫고 나가므로 상태 줄 보관을 비운다: 남으면 다음에 병종 공방을 열 때 옛 문구가 왼쪽 위에 뜬다
         op('str_store_string', 15, q['blank']), op('troop_set_name', c.get('status_holder', 0), 15),
-        op('presentation_set_duration', 0), op('jump_to_menu', camp_menu),
+        op('presentation_set_duration', 0), op('jump_to_menu', back_menu),
         op('try_end'),
     ]
 
