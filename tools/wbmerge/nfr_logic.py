@@ -187,7 +187,7 @@ def points():
                          'call_script nfr_rank :l0', 'assign :l8 reg0', *fget(':l9', ':l0', NF.SHOWN),
                          *iff('!eq :l8 :l9', *fput(':l0', NF.SHOWN, ':l8'),
                               *iff('gt :l9 0', *fac_of(':l7', ':l0'), f'str_store_faction_name {S_FAC} :l7',
-                                   *rank_name(':l8', S_RANK), 'assign reg2 :l5', 
+                                   *rank_name(':l8', S_RANK, 'rkto'), 'assign reg2 :l5', 
                                    *[x for k in range(NF.N) for x in iff(f'eq :l0 {k}', f'str_store_string {BOX_K + k} qstr_nfr_rank_new', f'dialog_box qstr_nfr_box{k} qstr_nfr_title')])))]
     # 퀘스트 끝 <퀘스트> <완료율, -1 = 실패>: 의뢰한 사람이 국가의 영주면. 완료율 75% 미만은 점수 없음(원본은 이때 관계를 깎는다)
     B['nfr_quest'] = ['store_script_param :l0 1', 'store_script_param :l1 2',
@@ -220,20 +220,26 @@ def points():
     return B
 
 
-def rank_name(r, s):
-    """s{s} = 지위 r(1~7)의 이름."""
-    return [x for i in range(7) for x in iff(f'eq {r} {i + 1}', f'str_store_string {s} qstr_nfr_rk{i + 1}')]
+def rank_name(r, s, q='rk'):
+    """s{s} = 지위 r(1~7)의 이름(q='rkto'면 조사 '로·으로'를 붙인 이름)."""
+    return [x for i in range(7) for x in iff(f'eq {r} {i + 1}', f'str_store_string {s} qstr_nfr_{q}{i + 1}')]
+
+
+def ro(nm):
+    """이름 + 조사: 끝 글자에 받침이 없거나 ㄹ이면 '로', 아니면 '으로'."""
+    return nm + ('로' if (ord(nm[-1]) - 0xAC00) % 28 in (0, 8) else '으로')
 
 
 # 문구의 {s101}·{s102} = S_FAC·S_RANK
 TEXTS = [('pts_up', '{s101} 지위 점수 +{reg1} (합계 {reg2})'), ('pts_down', '{s101} 지위 점수 -{reg1} (합계 {reg2})'),
-         ('box', '{s100}'), ('title', '중립 국가 지위'), ('rank_new', '{s101}에서 당신의 지위가 {s102}(으)로 바뀌었습니다. (지위 점수 {reg2})'),
+         ('box', '{s100}'), ('title', '중립 국가 지위'), ('rank_new', '{s101}에서 당신의 지위가 {s102} 바뀌었습니다. (지위 점수 {reg2})'),
          *[(f'rk{i + 1}', nm) for i, nm in enumerate(NF.RANK_NAMES)], ('rk0', '없음'),
          ('cut', '부대 자리나 이번 주 한도가 모자라 일부만 모집합니다.'), ('none', '모집할 병력을 고르십시오.'),
          ('nogold', '돈이 모자랍니다. ({reg1} 디나르 필요)'), ('bought', '{reg1}명을 모집했습니다. ({reg2} 디나르)')]
 # 나중에 더한 문구. 빠른 문자열 번호가 밀리지 않게 화면 문구(nfr_ui.TEXTS) 뒤에 붙이고 새 문구는 끝에만 더한다
 TEXTS2 = [*[(f'box{k}', f'{{s{BOX_K + k}}}') for k in range(NF.N)],
-          ('none_room', '부대에 남은 자리가 없어 모집하지 못했습니다.'), ('none_week', '이번 주 한도가 남지 않아 모집하지 못했습니다.')]
+          ('none_room', '부대에 남은 자리가 없어 모집하지 못했습니다.'), ('none_week', '이번 주 한도가 남지 않아 모집하지 못했습니다.'),
+          *[(f'rkto{i + 1}', ro(nm)) for i, nm in enumerate(NF.RANK_NAMES)]]
 NAMES = ['nfr_kind', 'nfr_hero_pt', 'nfr_pick', 'nfr_field', 'nfr_rank', 'nfr_can', 'nfr_add', 'nfr_quest', 'nfr_battle', 'nfr_gift',
          'nfr_week', 'nfr_left', 'nfr_cost', 'nfr_buy', 'nfr_hero_party', 'nfr_cheat_move', 'nfr_cheat_found', 'nfr_cheat_pts',
          'nfr_quest_fin', 'nfr_quest_end']      # 새 스크립트는 끝에만

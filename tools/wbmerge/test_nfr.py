@@ -341,6 +341,14 @@ def boxes(out):
     left = [vm.strs.get(103 + k, '') for k in ks]
     check(all(vm.N['fac'][g.F(k)] in s for k, s in zip(ks, left)) and len(set(left)) == 3, f'한 프레임에 세 나라 지위가 바뀌어도 문장이 나라마다 남음 {left}')
     check(vm.boxraw == [f'{{s{103 + k}}}' for k in ks], f'창 문구가 나라마다 제 칸을 가리킴 {vm.boxraw}')
+    import nfr_logic as LG
+    got = [vm.dialogs[-1]]
+    vm.set_pts(ks[0], 149, shown=4)
+    vm.run('nfr_add', ks[0], 1, 1)
+    got.append(vm.dialogs[-1])
+    check('지위가 동지로 바뀌었습니다' in got[0] and '지위가 지휘관으로 바뀌었습니다' in got[1] and '(으)로' not in got[0] + got[1], f'지위 이름에 맞는 조사 {got}')
+    ro = [dict(LG.TEXTS2).get(f'rkto{i}') for i in range(1, 8)]
+    check(ro == ['협력자로', '동지로', '전사로', '정예 전사로', '지휘관으로', '장군으로', '수호자로'] and '(으)로' not in dict(LG.TEXTS)['rank_new'], f'조사를 붙인 지위 이름 {ro}')
 
 
 def cost(vm, t):
@@ -615,7 +623,10 @@ def entries(src, out):
     st = [x for x in read_lines(os.path.join(out, 'dialog_states.txt')) if x.strip()]
     new = [x for x in B if x.startswith('dlga_') and x not in A]
     a_, b_ = [x for x in A if x.strip()], [x for x in B if x.strip()]
-    check(int(B[1]) == int(A[1]) + 2 and len(new) == 2 and st[-1] == 'nfr_ask' and b_[2:len(a_)] == a_[2:] and b_[len(a_):] == new, f'대화 2줄 끝에, 상태 nfr_ask {len(new)}')
+    i = next((j for j, x in enumerate(b_) if x.startswith('dlga_lord_talk:nfr_ask ')), -1)
+    nxt = b_[i + 1].split()[0] if 0 <= i < len(b_) - 1 else ''
+    check(int(B[1]) == int(A[1]) + 2 and len(new) == 2 and st[-1] == 'nfr_ask' and [x for x in b_[2:] if x not in new] == a_[2:] and b_[-1].startswith('dlga_nfr_ask:close_window ')
+          and nxt == 'dlga_lord_talk:lord_leave_prison', f'대화 2줄(선택지는 작별 줄 바로 위, 답은 끝), 상태 nfr_ask, 나머지 그대로 {len(new)} 다음 줄 {nxt}')
     dl = {}
     for x in new:
         t = x.split()
@@ -705,7 +716,7 @@ def screen(out):
     sl = lambda i: vm.tslots.get((St, i), 0)  # noqa: E731
 
     def show(nm):
-        for d in (vm.overlays, vm.ovpos, vm.ovsize, vm.ovflag):
+        for d in (vm.overlays, vm.ovpos, vm.ovsize, vm.ovflag, vm.ovcol, vm.ovalpha):
             d.clear()
         vm.opened, vm.closed = [], False
         vm.ops(P_[nm][0])
@@ -723,6 +734,16 @@ def screen(out):
 
     def kinds(k):
         return [o for o in vm.overlays.values() if o[0] == k]
+
+    def find(s):
+        """글에 s가 든 요소 → [(글자색, (x, y), 크기)]."""
+        return [(vm.ovcol.get(ov), vm.ovpos[ov], vm.ovsize[ov][0]) for ov, o in vm.overlays.items() if o[1] and s in o[1]]
+
+    def box(i):
+        """버튼 요소 i의 (왼쪽 끝, 오른쪽 끝)."""
+        x, w = vm.ovpos[slot(i)][0], vm.ovsize[slot(i)][0]
+        return x - w // 2, x + w // 2
+    RED, MUTED, GREEN = U.O.RED, U.O.MUTED, U.O.GREEN
     a, m = NF.KEY['advent'], NF.KEY['mett']
     Fa, Fm = g.nation(a), g.nation(m)
     vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
@@ -739,14 +760,23 @@ def screen(out):
     layout(vm, '현황')
     check('모험가단' in t and '메텐하임 변절자' in t and '정예 전사' in t and t.count('국가') >= 2 and '중립' in t, f'현황 줄 {t[:12]}')
     check(all(slot(k) == -1 for k in range(NF.N)) and slot(21) == -1 and slot(20) != -1, '무료·치트가 아니면 줄 모집·치트 버튼 없음')
+    check('닫기' in t and 'Esc: 닫기' in t, '현황: 화면이 닫히므로 닫기')
+    check([c for c, *_ in find('사용 중')] == [GREEN] and '사용 정지' not in t and any('지위 점수가 쌓입니다' in x for x in t), f'현황: 사용 중(초록)과 점수 조건 안내 {find("사용 중")}')
+    vm.s('dfes_on', 0)
+    t = show(STATUS)
+    layout(vm, '현황(DFES 꺼짐)')
+    check([c for c, *_ in find('국가화가 꺼져')] == [MUTED] and not any('지위 점수가 쌓입니다' in x for x in t), '현황: DFES가 꺼져 있으면 켜는 곳 안내')
+    vm.s('dfes_on', 1)
     vm.s('nfr_free', 1)
     vm.s('nfr_cheat', 1)
     t = show(STATUS)
     layout(vm, '현황(무료·치트)')
     check(all(slot(k) != -1 for k in range(NF.N)) and slot(21) != -1 and any('어디서나' in x for x in t), '무료 모드: 줄마다 모집 버튼, 치트 버튼')
+    check([c for c, *_ in find('치트:')] == [MUTED], f'현황: 무료 안내는 흐린 색 {find("치트:")}')
     check(press(STATUS, m) == [RECRUIT] and (sl(NF.SEL), sl(NF.FROM), sl(NF.FRESH)) == (m, 0, 1), '줄 모집 → 모집 화면(그 나라, 현황에서)')
     show(STATUS)
-    check(press(STATUS, 20) == [SETTINGS] and press(STATUS, 21) == [CHEAT], '설정·치트 버튼')
+    vm.tslots[(St, NF.RPOP)] = 1
+    check(press(STATUS, 20) == [SETTINGS] and sl(NF.RPOP) == 0 and press(STATUS, 21) == [CHEAT], '설정(늘 평소 상태로)·치트 버튼')
     press(STATUS, 22)
     check(vm.closed, '현황 닫기')
     vm.s('nfr_cheat', 0)
@@ -758,6 +788,7 @@ def screen(out):
     vm.s('cheat_mode', 0)
     vm.s('nfr_off', 1)
     t = show(STATUS)
+    check([c for c, *_ in find('사용 정지')] == [MUTED] and '사용 중' not in t, '현황: 기능을 끄면 사용 정지(흐린 색)')
     check(t.count('국가') == 2 and t.count('중립') == NF.N - 2, f'기능을 꺼도 상태 글자는 DFES 국가 여부 {t.count("국가")}')
     vm.s('nfr_off', 0)
 
@@ -770,6 +801,24 @@ def screen(out):
     check(sl(NF.TAB) == 0 and sl(NF.FRESH) == 0 and sl(NF.ROWN + 2) == 0, 'recruit_fresh: 새로 열면 첫 탭, 수량 비움')
     check(len(kinds('create_number_box_overlay')) == min(len(gen), U.VROWS) and any('일반 40, 상위 12, 최상위 0, 특수 0' in x for x in t), f'일반 줄 상자, 남은 수 {[x for x in t if "남은 수" in x]}')
     check(sum(t.count(c) for c in U.CLASS_NAMES) == len(gen), f'줄마다 병과 하나 {[t.count(c) for c in U.CLASS_NAMES]}')
+    HD = ('병종', '레벨', '병과', '값(디나르)', '수')
+
+    def heads(n):
+        h = [[p for ov, p in vm.ovpos.items() if vm.overlays[ov][1] == x] for x in HD]
+        row = [p[1] for ov, p in vm.ovpos.items() if vm.overlays[ov][1] == '멜리틴 충격 보병 대장']
+        check([len(x) for x in h] == [n] * 5 and {p[1] for x in h for p in x} == {508} and row and max(row) <= 478, f'목록 열 머리 {n}벌(y 508), 줄은 그 아래 {[len(x) for x in h]} {max(row)}')
+
+    def tabs(cur):
+        k = [vm.overlays.get(slot(i), ('없음',))[0] for i in range(4)]
+        c = [vm.ovcol.get(slot(i)) for i in range(4)]
+        check(k == ['create_game_button_overlay'] * 4 and c == [RED if i == cur else None for i in range(4)], f'탭 넷이 모두 버튼, 고른 탭만 붉은 글자 {k} {c}')
+    heads(1)
+    tabs(0)
+    esc = find('Esc: ')[0]
+    check('뒤로' in t and 'Esc: 뒤로' in t and '닫기' not in t, '현황에서 연 병영: 뒤로')
+    check(box(30) == (460, 760) and esc[1][0] + TP.TD.width('Esc: 뒤로', 800) // 2 < 460, f'모집 버튼 폭 300, Esc 글과 안 겹침 {box(30)} {esc}')
+    s_ = find('모든 탭에 넣은 수량의 합계입니다.')
+    check(len(s_) == 1 and s_[0][0] == MUTED and s_[0][1][1] == 78 and s_[0][1][0] - TP.TD.width('모든 탭에 넣은 수량의 합계입니다.', 800) // 2 >= 493, f'합계가 모든 탭의 수량이라는 안내 {s_}')
     cls0 = dict(vm.cls)
     vm.cls.update({vm.trp[x]: 0 for x in gen})
     vm.cls.update({vm.trp[gen[0]]: 2, vm.trp[gen[1]]: 1, vm.trp[gen[2]]: 5})
@@ -783,35 +832,42 @@ def screen(out):
     layout(vm, '모집 상위')
     up = NF.TIERS['advent'][1]
     check(len(kinds('create_number_box_overlay')) == min(len(up), U.VROWS), f'상위 줄 {len(up)}')
+    heads(2)
+    tabs(1)
     j = sl(NF.VIS)
     check(press(RECRUIT, 10, 3) == [RECRUIT] and sl(NF.ROWN + j) == 3 and vm.trp[up[0]] == sl(NF.ROWT + j), '수량 상자 → 줄 수량')
     t = show(RECRUIT)
     vm.run('nfr_cost', vm.trp[up[0]])
     c = vm.regs[0]
     check(any(f'모집 ({3 * c} 디나르)' == x for x in t) and kinds('create_number_box_overlay')[0][2] == 3, f'합계 버튼과 상자 값 {3 * c}')
+    vm.tslots[(St, NF.TAB)] = 0
+    t = show(RECRUIT)
+    check(f'모집 ({3 * c} 디나르)' in t, '다른 탭으로 바꿔도 합계는 그대로')
+    vm.tslots[(St, NF.TAB)] = 1
+    show(RECRUIT)
     check(press(RECRUIT, 30) == [RECRUIT] and vm.members[g.main].get(vm.trp[up[0]]) == 3 and vm.gold == 100000 - 3 * c, '모집 버튼 → 모집')
     vm.tslots[(St, NF.TAB)] = 2
     t = show(RECRUIT)
     layout(vm, '모집 잠김')
-    check(not kinds('create_number_box_overlay') and any('지위 5 이상에서 열립니다' in x for x in t), '잠긴 등급: 상자 없음, 여는 지위')
+    check(not kinds('create_number_box_overlay') and [c_ for c_, *_ in find('지위 지휘관 이상에서 열립니다.')] == [MUTED], f'잠긴 등급: 상자 없음, 여는 지위 이름(흐린 색) {find("이상에서 열립니다")}')
     vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 5
     vm.tslots[(St, NF.TAB)] = 0
     t = show(RECRUIT)
-    check(not kinds('create_number_box_overlay') and any('관계가 20 이상' in x for x in t), '조건 미달: 상자 없음, 까닭')
+    check(not kinds('create_number_box_overlay') and [c_ for c_, *_ in find('관계가 20 이상')] == [MUTED], '조건 미달: 상자 없음, 까닭(흐린 색)')
     vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
     vm.tslots[(St, fb + NF.CNT0)] = 40
     t = show(RECRUIT)
     layout(vm, '모집 한도 다 씀')
-    check(not kinds('create_number_box_overlay') and '이번 주 이 등급의 한도를 다 썼습니다.' in t, '한도 다 씀: 상자 없음, 까닭')
+    check(not kinds('create_number_box_overlay') and [c_ for c_, *_ in find('이번 주 이 등급의 한도를 다 썼습니다.')] == [MUTED], '한도 다 씀: 상자 없음, 까닭(흐린 색)')
     vm.tslots[(St, fb + NF.CNT0)] = 0
     vm.s('nfr_off', 1)
     t = show(RECRUIT)
-    check(not kinds('create_number_box_overlay') and '이 기능이 꺼져 있습니다. (설정)' in t, '기능을 끄면: 상자 없음, 까닭')
+    check(not kinds('create_number_box_overlay') and [c_ for c_, *_ in find('이 기능이 꺼져 있습니다. (설정)')] == [MUTED], '기능을 끄면: 상자 없음, 까닭(흐린 색)')
     vm.s('nfr_off', 0)
     g.neutral(a)
     vm.fslots[(Fa, D.FAC_ON)] = 0
     t = show(RECRUIT)
-    check(not kinds('create_number_box_overlay') and '이 나라는 지금 국가가 아닙니다.' in t, '국가가 아니면: 상자 없음, 까닭')
+    check(not kinds('create_number_box_overlay') and [c_ for c_, *_ in find('이 나라는 지금 국가가 아닙니다.')] == [MUTED], '국가가 아니면: 상자 없음, 까닭(흐린 색)')
     g.nation(a)
     vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 5
     vm.s('nfr_free', 1)
@@ -819,7 +875,7 @@ def screen(out):
     vm.tslots[(St, NF.TAB)] = 3
     t = show(RECRUIT)
     layout(vm, '모집 무료')
-    check(len(kinds('create_number_box_overlay')) == len(NF.TIERS['advent'][3]) and any('무료' in x for x in t), '무료 모드: 특수도 상자')
+    check(len(kinds('create_number_box_overlay')) == len(NF.TIERS['advent'][3]) and [c_ for c_, *_ in find('치트:')] == [MUTED], f'무료 모드: 특수도 상자, 안내는 흐린 색 {find("치트:")}')
     vm.s('nfr_free', 0)
     vm.s('nfr_cheat', 0)
     vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
@@ -827,7 +883,8 @@ def screen(out):
     show(RECRUIT)
     check(press(RECRUIT, 31) == [STATUS], '현황에서 열었으면 닫기 → 현황')
     vm.tslots[(St, NF.FROM)] = 1
-    show(RECRUIT)
+    t = show(RECRUIT)
+    check('닫기' in t and 'Esc: 닫기' in t and '뒤로' not in t, '대화·메뉴에서 연 병영: 닫기')
     check(press(RECRUIT, 31) == [] and vm.closed, '대화·메뉴에서 열었으면 닫기 → 닫힘')
     vm.key = 1
     vm.opened, vm.closed = [], False
@@ -840,6 +897,7 @@ def screen(out):
     layout(vm, '설정')
     cb = kinds('create_check_box_overlay')
     check(len(kinds('create_number_box_overlay')) == len(NF.OPTS) and [x[2] for x in cb] == [1, 0] and any('치트 사용' in x for x in t), f'설정: 상자 10개, 켜기 체크, 치트 체크(꺼짐) {[x[2] for x in cb]}')
+    check('완료' in t and 'Esc: 완료' in t and '닫기' not in t, '설정: 완료')
     press(SETTINGS, 18, 1)
     c1 = vm.g('nfr_cheat')
     t = show(STATUS)
@@ -863,7 +921,41 @@ def screen(out):
     a1 = vm.g('nfr_d_rel')
     press(SETTINGS, i, 999)
     check((vm.g('nfr_off'), a1, vm.g('nfr_d_rel')) == (0, 10, 80), f'설정 값은 기본과의 차, 범위로 자름 {a1, vm.g("nfr_d_rel")}')
-    check(press(SETTINGS, 20) == [SETTINGS] and (vm.g('nfr_d_rel'), vm.g('nfr_cheat'), vm.g('nfr_free')) == (0, 0, 0), '기본값(치트·무료도 끔)')
+    vm.s('nfr_free', 1)
+    vals = lambda: (vm.g('nfr_d_rel'), vm.g('nfr_cheat'), vm.g('nfr_free'))  # noqa: E731
+
+    def esc():
+        vm.key, vm.opened, vm.closed = 1, [], False
+        vm.ops(P_[SETTINGS][1])
+        vm.key = 0
+        return vm.opened
+    show(SETTINGS)
+    check(vm.ovcol.get(slot(20)) == RED, f'기본값은 붉은 글자 {vm.ovcol.get(slot(20))}')
+    r = press(SETTINGS, 20)
+    check(r == [SETTINGS] and sl(NF.RPOP) == 1 and vals() == (80, 1, 1), f'기본값을 누르면 값은 그대로, 확인 창 상태 {r} {sl(NF.RPOP)} {vals()}')
+    t = show(SETTINGS)
+    layout(vm, '설정 확인 창')
+    n = [len(kinds(f'create_{x}_overlay')) for x in ('check_box', 'number_box', 'game_button', 'image_button')]
+    check(n == [0, 0, 0, 2] and [x for x in t if x in ('설정을 모두 기본값으로 되돌리고 치트 사용을 끕니다.', '확인', '취소')] == ['설정을 모두 기본값으로 되돌리고 치트 사용을 끕니다.', '확인', '취소']
+          and slot(20) == slot(21) == -1 and slot(22) != -1 and slot(23) != -1, f'확인 창: 뒤의 칸·버튼 없이 물음과 확인·취소만 {n} {t}')
+    check(0 in vm.ovalpha.values(), f'확인 창: 하단 바 띠를 숨김 {vm.ovalpha}')
+    r = press(SETTINGS, 23)
+    check(r == [SETTINGS] and sl(NF.RPOP) == 0 and vals() == (80, 1, 1), f'취소: 값 그대로 설정 화면으로 {r} {vals()}')
+    show(SETTINGS)
+    press(SETTINGS, 20)
+    show(SETTINGS)
+    r = esc()
+    check(r == [SETTINGS] and sl(NF.RPOP) == 0 and vals() == (80, 1, 1), f'확인 창의 Esc: 값 그대로 설정 화면으로 {r} {vals()}')
+    show(SETTINGS)
+    check(esc() == [STATUS], '평소 상태의 Esc → 현황')
+
+    def reset():
+        show(SETTINGS)
+        press(SETTINGS, 20)
+        show(SETTINGS)
+        return press(SETTINGS, 22)
+    r = reset()
+    check(r == [SETTINGS] and sl(NF.RPOP) == 0 and vals() == (0, 0, 0) and vm.g('nfr_off') == 0, f'확인: 기본값(치트·무료도 끔) {r} {vals()}')
     ih = {k: i for i, (k, *_) in enumerate(NF.OPTS, 1)}
     for a_, b_ in (('h1', 'h2'), ('h2', 'h1')):
         show(SETTINGS)
@@ -878,14 +970,14 @@ def screen(out):
             vm.run('nfr_hero_pt', a)
             pts.append(pt_name(vm, vm.regs[0]).split('_')[-1][:2])
         check(pts == ['h1', 'h2', 'h2', 'h3'], f'비율대로 고름: 80·20이면 특수 0%, 80·15이면 특수 5% {pts}')
-        press(SETTINGS, 20)
+        reset()
     vm.s('nfr_d_h1', 30)
     vm.s('nfr_d_h2', 45)
     t = show(SETTINGS)
     check(vm.g('nfr_d_h2') == -15 and [x[2] for x in kinds('create_number_box_overlay')][ih['h2'] - 1] == 20 and any('합은 100을 넘지' in x for x in t), f'옛 세이브의 넘는 값은 화면을 열면 맞춤 {vm.g("nfr_d_h2")}')
-    press(SETTINGS, 20)
+    reset()
     show(SETTINGS)
-    check(press(SETTINGS, 21) == [STATUS], '설정 닫기 → 현황')
+    check(press(SETTINGS, 21) == [STATUS], '설정 완료 → 현황')
 
     # 치트
     show(CHEAT)
@@ -899,6 +991,23 @@ def screen(out):
     t = show(CHEAT)
     layout(vm, '치트')
     check(not vm.closed and any(x.startswith('메텐하임 변절자: 국가') for x in t), f'치트 머리 {[x for x in t if ":" in x][:3]}')
+    check('뒤로' in t and 'Esc: 뒤로' in t and '닫기' not in t, '치트: 뒤로')
+    xs = [box(i) for i in range(NF.N)]
+    check(min(x[0] for x in xs) >= 50 and max(x[1] for x in xs) <= 460, f'세력 버튼 13개가 왼쪽 카드(50~460) 안 {min(x[0] for x in xs)} {max(x[1] for x in xs)}')
+    c = [vm.ovcol.get(slot(i)) for i in range(NF.N)]
+    check(c == [RED if i == m else None for i in range(NF.N)], f'고른 세력만 붉은 글자 {c}')
+    c = [vm.ovcol.get(slot(i)) for i in range(20, 30)]
+    check(c == [RED if i in (27, 28) else None for i in range(20, 30)], f'점수 0으로·한도 초기화만 붉은 글자 {c}')
+    vm.set_pts(m, 60)
+    t = show(CHEAT)
+    h_ = find('지위 점수 60')
+    check(len(h_) == 1 and h_[0][2] == 800 and any('국가, 전사, 지위 점수 60' in x for x in t), f'치트 머리에 점수로 계산한 지위 이름 {[x for x in t if "지위 점수" in x]}')
+    layout(vm, '치트(지위 이름)')
+    vm.set_pts(m, 100000)
+    show(CHEAT)
+    layout(vm, '치트(여섯 자리 점수)')
+    vm.set_pts(m, 0)
+    show(CHEAT)
     check(press(CHEAT, a) == [CHEAT] and sl(NF.CSEL) == a, '나라 고르기')
     show(CHEAT)
     vm.set_pts(a, 100, shown=4)
@@ -1230,7 +1339,7 @@ def files(src, out):
     diff = [f for f in same if open(os.path.join(src, f), 'rb').read() != open(os.path.join(out, f), 'rb').read()]
     check(diff == [], f'바꾸지 않는 파일 그대로 {diff}')
     for f in P.CHANGED:
-        if f in ('scripts.txt', 'menus.txt'):
+        if f in ('scripts.txt', 'menus.txt', 'conversation.txt'):      # 갈고리·가운데에 끼운 줄이 있는 파일(다른 단언이 본다)
             continue      # 원본 스크립트 본문·메뉴는 hooks()·entries()가 본다
         a, b = read_lines(os.path.join(src, f)), read_lines(os.path.join(out, f))
         a = [x for x in a if x.strip()]

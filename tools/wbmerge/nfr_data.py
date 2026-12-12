@@ -108,13 +108,14 @@ PTS, SHOWN, WEEK, CNT0 = 0, 1, 2, 3     # 점수, 마지막으로 알린 지위,
 SEL, FROM, BACK, PEND, CSEL, BT_HOUR, BT_PARTY, NROW = 0, 1, 2, 3, 4, 5, 6, 7      # 고른 세력, 연 곳(0 현황, 1 대화, 2 거점 메뉴), 돌아갈 메뉴, 대화 뒤 열기, 치트 세력, 전투 기록(게임 시각 x 2 + 승패, 적 부대), 모집 줄 수
 TAB, FRESH = 8, 9               # 모집 화면의 등급 탭, 새로 열림(수량 비움)
 QDONE = 10                      # 방금 완료율로 센 퀘스트 번호 + 1(0 = 없음). 이어지는 end_quest가 두 번 세지 않게
+RPOP = 11                       # 설정 화면의 확인 창(0 평소, 1 기본값 확인 창)
 UI = 400                        # 화면 요소 400~499
 ROWT, ROWN, ROWG = 500, 560, 620     # 모집 화면 줄 i의 병종, 수량, 등급(줄 최대 60)
 LEFT = 680                      # 모집 계산 중 등급별 남은 수(680~683)
 VIS = 700                       # 모집 화면에 보이는 줄 j의 줄 번호(700~713)
 ROWC = 720                      # 모집 계산 중 줄 i의 한도·자리로 줄인 수(720~779)
 # 칸 구역이 겹치지 않는지(화면을 열 때 UI 구역을 -1로 비우므로 겹치면 점수가 지워진다)
-_AREAS = [(0, 11), (FB, FB + FW * N), (UI, UI + 100), (ROWT, ROWT + 60), (ROWN, ROWN + 60), (ROWG, ROWG + 60), (LEFT, LEFT + 4), (VIS, VIS + 14), (ROWC, ROWC + 60)]
+_AREAS = [(0, 12), (FB, FB + FW * N), (UI, UI + 100), (ROWT, ROWT + 60), (ROWN, ROWN + 60), (ROWG, ROWG + 60), (LEFT, LEFT + 4), (VIS, VIS + 14), (ROWC, ROWC + 60)]
 assert FW >= CNT0 + 4 and all(a[1] <= b[0] for a, b in zip(sorted(_AREAS), sorted(_AREAS)[1:])), _AREAS
 VROWS = 14                      # 모집 화면에 한 번에 보이는 줄(두 열 x 7). 한 등급이 이보다 많으면 넘는 줄이 안 보인다
 

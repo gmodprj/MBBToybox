@@ -226,12 +226,20 @@ def build(src, out):
         add = [f'dlga_lord_talk:nfr_ask 69631 {sid("lord_talk")}  {blk(cond, "ask")} {txt(ENTRY["ask"])}  {sid("nfr_ask")}  0  NO_VOICEOVER ',
                f'dlga_nfr_ask:close_window 4095 {sid("nfr_ask")}  0 {txt(ENTRY["answer"])}  {sid("close_window")}  {blk(cons, "ask")}  NO_VOICEOVER ']
         L[1] = L[1].replace(L[1].strip(), str(int(L[1]) + len(add)))
-        return L + add
+        # 선택지는 작별 줄 바로 위(그 줄들 아래면 굴려야 보인다), 답 줄은 끝
+        bye = 'dlga_lord_talk:lord_leave_prison'
+        i = next((j for j, x in enumerate(L) if x.startswith(bye + ' ')), None)
+        if i is None:
+            raise PortError(f'conversation.txt에 {bye} 줄이 없다')
+        return L[:i] + [add[0]] + L[i:] + [add[1]]
 
     def pres(L):
         if int(L[1]) != len(N['prsnt']):
             raise PortError('presentations.txt 개수')
         mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
+        lost = [m for m in ('mesh_oso_popup', 'mesh_oso_button', 'mesh_oso_button_down') if m not in mesh]      # 설정 화면의 확인 창
+        if lost:
+            raise PortError(f'확인 창 메시가 없다: {lost}')
         L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(UI.SCREENS)))
         for nm, scr in zip(UI.SCREENS, UI.presentations(mesh), strict=True):
             L = L + ['', f'{nm} 0 {mesh["mesh_load_window"]} 3', *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), scr)]]
