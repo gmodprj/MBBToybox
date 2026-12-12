@@ -25,6 +25,7 @@ PRESTIGE, PRESTIGE_USED = 7, 156
 PRSNT = 'prsnt_oso_orders'
 RET_ORDERS = 4                 # 요새 메뉴가 다시 열 화면(oso_patch의 RET_SLOT 값)
 CF_IMP, CF_BUY, CF_REMOVE = 20, 21, 22
+PREV5_BTN, NEXT5_BTN = 29, 33  # 개인 기사단 탭의 갈래 5칸 건너뛰기(26·27은 한 칸)
 CKS_BTN = 28                   # 개인 기사단 탭의 '능력치 수정'(OSO_24, oso_ckstat.OD_BTN)
 # 개인 기사단 이름 바꾸기(2026-12-05 사용자 요청): 확인 패널 CF_NAME, 하단 버튼 슬롯 NAME_BTN, 입력칸 슬롯 NAME_UI~+2.
 # 고치는 중인 이름은 이름을 쓰지 않는 보관 병종의 복수형 이름 칸에 둔다(글자 레지스터는 화면을 다시 열면 남지 않음. oso_sets·oso_preset과 같은 방식)
@@ -111,7 +112,7 @@ TEXTS_OD = [
     ('od_imp_name', '{s1}'),
     ('od_imp_sel', '선택: {s1} (현재 {reg1}단계)'),
     ('od_imp_ready', '강화 가능: 자금 {reg2} 디나르, 명성 {reg3}'),
-    ('od_ck_equip_sub', '장비 화면에서 맨 왼쪽 병사의 장비를 바꿉니다'),
+    ('od_ck_equip_sub', '맨 왼쪽 병사만 바꿉니다(가운데 칸은 안 씀). 요구치 미달 장비는 놓이지 않습니다.'),
     ('od_cf_remove_warn', '들인 비용과 시간은 돌려받지 못합니다.'),
     ('od_ck_building', '개인 기사단 지부를 건설 중입니다. 완공까지 {reg1}시간 남았습니다.'),
     ('od_ck_none_cost', '건설 비용: {reg1} 디나르, 건설 기간: {reg2}일'),
@@ -209,7 +210,7 @@ def extract(out, N, kinds, asm):
         raise PortError(f'원본 장비 주문 결과가 예상과 다르다: {s[:2]} ... {s[-1:]}')
     buy = (asm(['assign :l9 0', 'try_begin', 'ge oso_funds temp'], 'oso_ck_buy') + b[:-1]
            + asm(['val_sub oso_funds :l0', 'val_add oso_wk_out :l0', f'call_script oso_log {LOG_KINDS["ck_order"]} g_pop_upgrade_troop :l1 :l0',
-                  'str_store_troop_name_plural 1 g_pop_upgrade_troop', 'assign reg1 :l1', 'assign reg2 :l0', 'display_message qstr_oso_od_ck_ordered 4474111', 'assign :l9 1',
+                  'str_store_troop_name_plural 1 g_pop_upgrade_troop', 'assign reg1 :l1', 'assign reg2 :l0', *paid_msg(':l0', 'oso_od_ck_ordered', 4474111), 'assign :l9 1',
                   'end_try', 'try_begin', 'eq :l9 0', 'display_message qstr_oso_od_ck_fail 16732240', 'end_try', 'assign reg0 :l9'], 'oso_ck_buy'))
     r = get(DLG_REMOVE, 1); s = S(r)
     if s[0] != 'troop_set_inventory_slot g_pop_upgrade_troop pop_item_slot -1' or any('gold' in x for x in s):
@@ -238,6 +239,13 @@ def categories(out, N, kinds):
             cats.append((name, *tmm(get(name, 1), name)))
     if len(cats) < 10:
         raise PortError(f'장비 갈래가 {len(cats)}개뿐이다')
+    # 원본 가격대 사이의 값 1짜리 틈을 닫는다(OSO2-C05: 값 624 투구 넷이 어느 갈래에도 들지 않았다). 아래 갈래의 최고가만 위 갈래의 최저가로 올린다.
+    # 목록의 차례(갈래 번호)는 그대로 둔다
+    for t in {c[1] for c in cats}:
+        row = sorted((k for k in range(len(cats)) if cats[k][1] == t), key=lambda k: cats[k][3])
+        for a, b in zip(row, row[1:]):
+            if cats[a][2] < cats[b][3]:
+                cats[a] = (*cats[a][:2], cats[b][3], cats[a][3])
     return split_cats(cats, shop_items(out))
 
 
@@ -590,13 +598,13 @@ def presentation(cfg, mesh, text, place, ncat):
            'assign :l4 trp_player_knight', 'assign :l5 g_pop_upgrade_knight_days', 'assign :l6 g_pop_upgrade_knight_item',
            'try_begin', 'eq oso_ck_troop 1', 'assign :l4 trp_player_sergeant', 'assign :l5 g_pop_upgrade_squire_days', 'assign :l6 g_pop_upgrade_squire_item', 'end_try',
            'str_store_troop_name_plural 1 :l4',
-           'try_begin', 'gt :l5 0', 'str_store_item_name_plural 11 :l6', 'assign reg1 :l5', *text('od_ck_busy', 70, 244), *color(RED),
+           'try_begin', 'gt :l5 0', 'str_store_item_name_plural 11 :l6', 'assign reg1 :l5', *text('od_ck_busy', 70, 244), *color(GREEN),
            *text('od_ck_why_busy', 70, 204), *color(MUTED),
            *icon(mesh, place, 'rename', 222, 27, 36), *gbutton('od_nm_go', 350, 24, NAME_BTN, 190, 42), *gbutton('to_hq', 650, 24, 4, 190, 42),
            ELSE,
            *text('od_ck_idle', 70, 244), *color(GREEN),
            'call_script oso_ck_setcat oso_ck_cat', 'store_add reg1 oso_ck_cat 1', f'assign reg2 {ncat}', *text('od_ck_cat', 70, 202),
-           *tbutton('od_prev', 714, 202, 26, 96), *tbutton('od_nextc', 824, 202, 27, 96),
+           *tbutton('od_prev5', 494, 202, PREV5_BTN, 96), *tbutton('od_prev', 604, 202, 26, 96), *tbutton('od_nextc', 714, 202, 27, 96), *tbutton('od_next5', 824, 202, NEXT5_BTN, 96),
            *icon(mesh, place, 'equip', 102, 27, 36), *gbutton('od_ck_go', 230, 24, 3, 190, 42),
            *icon(mesh, place, 'rename', 372, 27, 36), *gbutton('od_nm_go', 500, 24, NAME_BTN, 190, 42), *gbutton('to_hq', 770, 24, 4, 190, 42),
            'end_try',
@@ -637,6 +645,8 @@ def presentation(cfg, mesh, text, place, ncat):
           *on3(24, ['assign oso_ck_troop 0', me]), *on3(25, ['assign oso_ck_troop 1', me]),
           *on3(26, ['val_sub oso_ck_cat 1', 'try_begin', '!ge oso_ck_cat 0', f'assign oso_ck_cat {ncat - 1}', 'end_try', me]),
           *on3(27, ['val_add oso_ck_cat 1', 'try_begin', f'ge oso_ck_cat {ncat}', 'assign oso_ck_cat 0', 'end_try', me]),
+          *on3(PREV5_BTN, ['val_sub oso_ck_cat 5', 'try_begin', '!ge oso_ck_cat 0', f'val_add oso_ck_cat {ncat}', 'end_try', me]),
+          *on3(NEXT5_BTN, ['val_add oso_ck_cat 5', 'try_begin', f'ge oso_ck_cat {ncat}', f'val_sub oso_ck_cat {ncat}', 'end_try', me]),
           *on3(3, ['call_script oso_ck_open']),
           *on3(CKS_BTN, ['call_script oso_cks_open 0']),
           *on3(5, [f'assign oso_fc_sel {cko_ix}', 'assign oso_confirm 0', f'start_presentation {FACILITY}']),

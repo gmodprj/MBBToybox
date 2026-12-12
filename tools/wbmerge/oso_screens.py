@@ -9,7 +9,7 @@ from oso_scripts import *  # noqa: E402,F401,F403
 import oso_orders as OD  # noqa: E402
 
 
-def cfg_presentation(P, mesh, text, place, keep, ic='stats'):
+def cfg_presentation(P, mesh, text, place, keep, ic='stats', skip=0):
     """P10 설정 화면(오버레이 470~499): 쪽마다 수치 줄(이름·숫자 상자·기본값과 범위), 이전·다음 쪽, 이 쪽 기본값, 모두 기본값, 완료."""
     reset, head, tbutton, gbutton, panel, on, ptext = ui_kit(mesh, text, place, keep)
     row, num, on_num = ui_ext(mesh, text, place, keep)
@@ -40,9 +40,12 @@ def cfg_presentation(P, mesh, text, place, keep, ic='stats'):
             ld += [*text(f'cl_{k}', 60, y), *size(920), *num(lo, hi + 1, 475, y, sl(j), f'oso_c_{k}', 125),
                    f'assign reg1 {d}', f'assign reg2 {lo}', f'assign reg3 {hi}', f'assign reg4 oso_c_{k}',
                    *text('cfg_range', 610, y), *keep(CFG_RANGE + j), *size(880)]
+        if pg > len(FACILITIES) + 1:      # 개인 기사단 강화 4쪽: 단위 설명은 줄 아래에
+            ld += [*text('cfg_ck_hint', 60, 232), *size(900), *color(MUTED)]
         ld += ['end_try']
-    ld += ['try_begin', 'gt :l0 0', *tbutton('cfg_prev', 60, 646, sl(20), 104), 'end_try',
-           'try_begin', f'!ge :l0 {n - 1}', *tbutton('cfg_next', 836, 646, sl(21), 104), 'end_try',
+    px, nx = (172, 724) if skip else (60, 836)      # skip: 바깥쪽에 skip쪽씩 건너뛰는 버튼(이전 5, 다음 5)
+    ld += ['try_begin', 'gt :l0 0', *tbutton('cfg_prev', px, 646, sl(20), 104), *(tbutton('od_prev5', 60, 646, sl(25), 104) if skip else []), 'end_try',
+           'try_begin', f'!ge :l0 {n - 1}', *tbutton('cfg_next', nx, 646, sl(21), 104), *(tbutton('od_next5', 836, 646, sl(26), 104) if skip else []), 'end_try',
            # DSN-28: 기본값 두 버튼은 하단 바, 안내문은 알림 구역 오른쪽(x 370~). 14줄(y 192까지)이 구역 위에 든다
            # 수정 지시서 7 DSN-50: 닫는 버튼(완료)이 맨 오른쪽. 이 쪽 기본값(260), 모두 기본값(500), 완료(740). 붉은 아이콘은 자기 버튼 왼쪽
            *icon(mesh, place, 'reset', 138, 27, 36, RED), *gbutton('cfg_def_page', 260, 24, sl(22), 190, 42), *danger,      # DSN-19: 이 쪽 기본값도 값을 되돌리는 위험 버튼(모두 기본값과 같은 색)
@@ -71,6 +74,8 @@ def cfg_presentation(P, mesh, text, place, keep, ic='stats'):
         ev += ['end_try']
     ev += [*on(sl(20), ['val_sub :l5 1', 'val_max :l5 0', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
            *on(sl(21), ['val_add :l5 1', f'val_min :l5 {n - 1}', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]),
+           *(on(sl(25), [f'val_sub :l5 {skip}', 'val_max :l5 0', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]) if skip else []),
+           *(on(sl(26), [f'val_add :l5 {skip}', f'val_min :l5 {n - 1}', f'troop_set_slot {STORE} {CFG_PAGE_SLOT} :l5', me]) if skip else []),
            *on(sl(22), ['assign oso_confirm 14', me]), *on(sl(23), ['assign oso_confirm 15', me]),
            *on(sl(24), [f'start_presentation {SETTINGS}']), ELSE,
            *on(ok_s, ['try_begin', 'eq oso_confirm 14', *[x for pg in pages for x in ('try_begin', f'eq :l5 {pg}', *[f'assign oso_c_{k} {d}' for k, d, *_r in rows[pg]], 'end_try')],
@@ -595,7 +600,8 @@ def p5_presentation(cfg, mesh, text, place, keep):
             *gbutton('to_hq', 500, 24, sl(12), 190, 42),
             ELSE, 'eq oso_confirm 7',
             *panel(['call_script oso_fac_info oso_fc_sel', 'assign :l20 reg0', 'val_add :l20 1', 'assign :l21 reg2', 'assign :l22 reg3',
-                    *fname('oso_fc_sel', 1), 'assign reg1 :l20', 'assign reg2 :l21', 'assign reg3 :l22', *ptext('fc_cf_build', 500, 446),
+                    *fname('oso_fc_sel', 1), 'assign reg1 :l20', 'assign reg2 :l21', 'assign reg3 :l22',
+                    'try_begin', 'eq oso_ch_build 1', *ptext('fc_cf_build_now', 500, 446), ELSE, *ptext('fc_cf_build', 500, 446), 'end_try',      # 즉시 건설 치트면 기간 대신 '바로 완공'
                     'assign reg4 oso_funds', 'store_sub reg5 oso_funds :l21', *ptext('fc_cf_funds', 500, 382), *size(920),
                     'try_begin', f'eq oso_fc_sel {FACILITIES.index("cko") + 1}', f'gt {cfg["orders"]["cko_gems"]} 0',
                     f'assign reg4 {cfg["orders"]["cko_gems"]}', *ptext('fc_cf_cko_gem', 500, 346), *size(920), *color(RED), 'end_try']),
@@ -663,7 +669,8 @@ def p3_presentation(cfg, mesh, text, place, keep):
             *[x for r in (0, 1) for x in (
                 f'assign oso_pm_row {r}', 'call_script oso_convert_plan',
                 f'str_store_troop_name 1 reg30', f'str_store_troop_name 2 reg31', 'assign reg1 reg32', 'assign reg2 reg33', 'assign reg3 reg34',
-                *row_btn('pm_conv_row', 496 - ROW_P * r, 4 + r, [f'eq :l30 {r}']))],
+                'try_begin', 'eq oso_ch_free 1', *row_btn('pm_conv_row_free', 496 - ROW_P * r, 4 + r, [f'eq :l30 {r}']),
+                ELSE, *row_btn('pm_conv_row', 496 - ROW_P * r, 4 + r, [f'eq :l30 {r}']), 'end_try')],
             'assign oso_pm_row :l30',
             'call_script oso_squire_plan', 'str_store_troop_name 1 reg30', 'str_store_troop_name 2 reg31', 'assign reg1 reg32', 'assign reg2 reg33',
             *row_btn('pm_squire_row', 496 - ROW_P * 2, 28, ['eq :l30 2']),

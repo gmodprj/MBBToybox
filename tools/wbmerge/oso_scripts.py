@@ -38,7 +38,7 @@ def script_bodies(cfg, lim):
     validate = [
         'store_script_param_1 :l0', 'assign :l1 0',
         f'troop_get_slot :l2 trp_player {SLOT_ORDER}', 'store_faction_of_troop :l3 :l2', f'store_faction_of_party :l4 {SH}',
-        'try_begin', '!eq oso_off 0', 'assign :l1 1',
+        'try_begin', '!eq oso_off 0', '!eq :l0 2', 'assign :l1 1',      # 모드 0 판정, 1 변환 원본까지, 2 = 기능을 껐어도 자격만 본다(요새 메뉴의 설정 줄, U14)
         ELSE, f'!quest_slot_eq {GM_QUEST} 11 6', 'assign :l1 2',
         ELSE, '!is_between :l2 trp_dragon_knight trp_player_knight', 'assign :l1 3',
         ELSE, '!eq :l3 :l4', 'assign :l1 4',
@@ -113,7 +113,7 @@ def p2_scripts(cfg):
           'try_begin', 'eq oso_rc_dest 0', 'party_add_members p_main_party :l1 :l0', ELSE, f'party_add_members {SH} :l1 :l0', 'end_try',
           'try_begin', 'eq oso_rc_troop 2', 'val_sub oso_nb_pool :l0', 'val_max oso_nb_pool 0', 'end_try',
           f'call_script oso_log {LOG_KINDS["recruit"]} :l1 :l0 :l4',
-          'str_store_troop_name 1 :l1', 'assign reg1 :l0', 'assign reg2 :l4', 'display_message qstr_oso_rc_done 4474111', 'assign :l9 1',
+          'str_store_troop_name 1 :l1', 'assign reg1 :l0', 'assign reg2 :l4', *paid_msg(':l4', 'oso_rc_done', 4474111), 'assign :l9 1',
           'end_try',
           'try_begin', 'eq :l9 0', 'display_message qstr_oso_rc_fail 16732240', 'end_try', 'assign reg0 :l9']
     deposit = ['store_script_param_1 :l0', 'store_troop_gold :l1 trp_player',
@@ -131,7 +131,9 @@ def p2_scripts(cfg):
     fplan = ['store_script_param_1 :l0', 'assign :l1 oso_fin_amt', 'store_troop_gold :l2 trp_player',
              'try_begin', 'eq :l0 3', 'assign :l2 oso_funds', 'end_try', 'try_begin', '!ge :l1 0', 'assign :l1 :l2', 'end_try', 'val_min :l1 :l2',
              'try_begin', 'eq :l0 2', f'store_sub :l3 {FUNDS_CAP} oso_funds', 'val_min :l1 :l3', 'end_try',
-             'try_begin', 'gt :l1 0', 'assign oso_confirm :l0', ELSE, 'display_message qstr_oso_fn_cf_zero 16732240', 'end_try']
+             'try_begin', 'gt :l1 0', 'assign oso_confirm :l0',
+             ELSE, 'eq :l0 2', f'ge oso_funds {FUNDS_CAP}', 'gt :l2 0', 'display_message qstr_oso_fn_cap 16732240',      # 받는 쪽이 상한
+             ELSE, 'display_message qstr_oso_fn_cf_zero 16732240', 'end_try']
     return dict(oso_fin_plan=fplan, oso_upkeep=upkeep, oso_log=log, oso_recruit_calc=calc, oso_recruit_do=do, oso_deposit=deposit, oso_withdraw=withdraw)
 
 
@@ -215,7 +217,7 @@ def p3_scripts(cfg):
            'try_begin', 'gt :l5 0', 'store_mul :l7 :l5 :l4', 'ge oso_funds :l7',
            'val_sub oso_funds :l7', 'val_add oso_wk_out :l7', 'call_script oso_move :l6 :l2 :l3 :l5',
            f'call_script oso_log {LOG_KINDS["line"]} :l3 :l5 :l7',
-           'str_store_troop_name 1 :l3', 'assign reg1 :l5', 'assign reg2 :l7', 'display_message qstr_oso_pm_done_line 4474111',
+           'str_store_troop_name 1 :l3', 'assign reg1 :l5', 'assign reg2 :l7', *paid_msg(':l7', 'oso_pm_done_line', 4474111),
            'end_try']
     # 일괄 <0 계획·1 실행> → reg0 인원, reg1 비용. 단계는 아래 병종 레벨이 높은 것부터라 한 번에 두 단계 오르지 않는다
     lall = ['store_script_param_1 :l0', 'assign :l1 0', 'assign :l2 0', 'assign :l3 oso_funds',
@@ -237,7 +239,7 @@ def p3_scripts(cfg):
            'assign :l1 reg30', 'assign :l2 reg31', 'store_mul :l3 reg33 :l0', *party,
            'val_sub oso_funds :l3', 'val_add oso_wk_out :l3', 'call_script oso_move :l6 :l1 :l2 :l0',
            f'call_script oso_log {LOG_KINDS["line"]} :l2 :l0 :l3',
-           'str_store_troop_name 1 :l2', 'assign reg1 :l0', 'assign reg2 :l3', 'display_message qstr_oso_pm_done_line 4474111', 'end_try']
+           'str_store_troop_name 1 :l2', 'assign reg1 :l0', 'assign reg2 :l3', *paid_msg(':l3', 'oso_pm_done_line', 4474111), 'end_try']
     # P19(R21) <4 변환·5 원본 계열·12 하사관·6 가능한 모두>: 실행할 인원이 있으면 확인 패널, 없으면 알림만
     mplan = ['store_script_param_1 :l0', 'assign :l1 oso_pm_qty',
              'try_begin', 'eq :l0 4', 'call_script oso_convert_plan', 'store_add :l1 reg36 reg37',

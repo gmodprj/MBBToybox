@@ -47,7 +47,7 @@ SLOT_MAX = 1000          # 재배정 번호 상한(슬롯 배열이 0번부터 �
 # 파티 슬롯 902(16단계, 2026-12-04 예약. oso_const.CKO_GEM_SLOT: 요새 파티에 지부 공사에 쓴 보석 수), 900·901은 OMCS 군대 파티(17단계),
 # 903~905(20단계, dpl_data.ORDER_SLOT: 영주 전령 명령·대상 거점·끝 시각)
 # 병종 슬롯 909(16단계, 2026-12-04 예약. oso_const.GS_SORT_SLOT: 주둔군 화면에서 마지막으로 누른 정렬 기준)
-SLOT_RESERVED = {'trp': set(range(180, 190)) | {906, 907, 908, 909} | set(range(940, 960)), 'p': {900, 901, 902, 903, 904, 905}}      # 940~959: OSO_24 개인 기사단 강화 기록(oso_ckstat.APPLIED)
+SLOT_RESERVED = {'trp': set(range(180, 190)) | {906, 907, 908, 909} | set(range(940, 980)), 'p': {900, 901, 902, 903, 904, 905}}      # 940~959: OSO_24 개인 기사단 강화 기록(oso_ckstat.APPLIED), 960~979: 지난번 목표(oso_ckstat.LAST)
 
 
 def slot_op(opc):

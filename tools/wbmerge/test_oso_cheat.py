@@ -65,9 +65,37 @@ def vm_tests(out):
     world(vm); vm.s('oso_funds', 5); vm.run('oso_ch_gift'); check(vm.g('oso_funds') == 5 + CH.GIFT, '자금 +100만')
     vm.s('oso_funds', O.FUNDS_CAP - 10); vm.run('oso_ch_gift'); check(vm.g('oso_funds') == O.FUNDS_CAP, '자금 상한')
 
+    # R2-C14: 자금이 상한이면 '0 디나르를 더했습니다' 대신 까닭
+    world(vm); vm.s('oso_funds', O.FUNDS_CAP); vm.msgs = []; vm.run('oso_ch_gift'); check(len(vm.msgs) == 1 and '상한' in vm.msgs[-1] and '디나르를 더했습니다' not in vm.msgs[-1] and vm.g('oso_funds') == O.FUNDS_CAP, f'R2-C14 상한에서 자금 버튼 {vm.msgs}')
+    free_msgs(vm, mp, pk)
+
     print('[3] 귀족 신병 모집가 0')
     world(vm, funds=0, oso_nb_pool=7); vm.s('oso_c_nb_price', 0); vm.free[mp] = 50; vm.s('oso_rc_troop', 2); vm.run('oso_recruit_calc')
     check(vm.regs[12] == 0 and vm.regs[14] == 7 and vm.regs[15] == 4, f'가격 0 {[vm.regs[k] for k in (12, 14, 15)]}')
+
+
+def free_msgs(vm, mp, pk):
+    """R2-C01·R2-C11: 즉시 건설은 완공 알림 하나만, 비용 0인 일의 알림에는 돈 이야기가 없다. 치트를 끄면 원래 문구 그대로."""
+    T = vm.trp; ix = O.FACILITIES.index('training') + 1; world(vm); vm.run('oso_squire_plan'); dr = vm.regs[30]
+    for on_ in (0, 1):
+        world(vm); vm.s('oso_ch_build', on_); vm.msgs = []; vm.run('oso_build_start', ix); st, dn = [sum(1 for m in vm.msgs if w in m) for w in ('일 뒤 완공', '공사가 끝났습니다')]
+        check((st, dn) == ((0, 1) if on_ else (1, 0)), f'R2-C01 건설 알림(즉시 건설 {on_}) {vm.msgs}')
+
+    def recruit():
+        vm.free[mp] = 50; vm.s('oso_rc_qty', 3); vm.run('oso_recruit_do')
+
+    def line():
+        vm.members = {mp: {vm.tslots[(T[O.STORE], O.LINE_SLOT + 1)]: 5}}; vm.run('oso_line_do', 0, 2)      # 계열의 첫 단계
+
+    def squire():
+        vm.members = {mp: {dr: 3}}; vm.run('oso_squire_do', 2)
+
+    def order():
+        vm.s('oso_lv_cko', 1); vm.s('g_pop_upgrade_troop', T['trp_player_knight']); vm.s('pop_item', 77); vm.cost = {77: (3000, 6)}; vm.run('oso_ck_quote'); vm.run('oso_ck_buy')
+    for nm, fn, end in (('모집', recruit, '명을 모집했습니다.'), ('계열 승급', line, '명으로 승급했습니다.'), ('하사관 승급', squire, '명으로 승급했습니다.'), ('장비 주문', order, '일 뒤 바뀝니다.')):
+        for on_ in (0, 1):
+            world(vm); vm.run('oso_validate', 0); vm.run('oso_lines', pk); vm.s('oso_ch_free', on_); vm.msgs = []; fn(); ms = [m for m in vm.msgs if end in m or '디나르' in m]
+            check(len(ms) == 1 and (ms[0].endswith(end) if on_ else ' 디나르' in ms[0] and '-0 ' not in ms[0]), f'R2-C11 {nm}(비용 무료 {on_}) {vm.msgs}')
 
 
 def screen_tests(out):
@@ -82,7 +110,7 @@ def screen_tests(out):
     def load(ops):
         vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.next_ov = 0; vm.ops(ops[0])
         return [o[1] for o in vm.overlays.values() if o[1]]
-    world(vm); vm.s('oso_ch_free', 1); tx = load(S)
+    world(vm); vm.s('oso_cheat', 1); vm.s('oso_ch_free', 1); vm.closed = False; tx = load(S); check(not vm.closed, '치트 사용을 켰으면 열려 있음')
     for w in ('치트', '기사단 요새', '군사 지휘', '기사단 자금 +100만', '완료'):
         check(w in tx, f'문구 없음: {w}')
     check(sum(1 for o in vm.overlays.values() if o[0] == 'create_check_box_overlay') == len(CH.ROWS) + 1, '체크박스 수')
@@ -97,8 +125,34 @@ def screen_tests(out):
     vm.ops(S[2], ov(CH.PRESET_SLOT), 1); check(vm.g('oso_ch_preset') == 1, '프리셋 제한 없음 켬'); vm.ops(S[2], ov(CH.PRESET_SLOT), 0); check(vm.g('oso_ch_preset') == 0, '프리셋 제한 없음 끔')
     f0 = vm.g('oso_funds'); vm.ops(S[2], ov(CH.SLOT0 + 7)); check(vm.g('oso_funds') == min(O.FUNDS_CAP, f0 + CH.GIFT), '자금 버튼')
     vm.opened = []; vm.ops(S[2], ov(CH.SLOT0 + 8)); check(vm.opened == [O.SETTINGS], f'완료 → 설정 {vm.opened}')
-    ST = PR[O.SETTINGS]; world(vm); tx = load(ST); check('치트' in tx and not TO.overlaps(vm), f'설정 화면 치트 버튼 {TO.overlaps(vm)}')
+    ST = PR[O.SETTINGS]; world(vm); vm.s('oso_cheat', 1); tx = load(ST); check(tx.count('치트') == 1 and not TO.overlaps(vm), f'설정 화면 치트 버튼 {TO.overlaps(vm)}')
     vm.opened = []; vm.ops(ST[2], ov(CH.SET_SLOT)); check(vm.opened == [CH.PRSNT], f'설정 → 치트 {vm.opened}')
+    # R2-C01: 건설 확인 패널, R2-C10: 승급소 변환 줄
+    for on_ in (0, 1):
+        world(vm); vm.s('oso_ch_build', on_); vm.s('oso_fc_sel', O.FACILITIES.index('training') + 1); vm.s('oso_confirm', 7); tx = load(PR[O.FACILITY]); p_ = [t for t in tx if '등급을 짓습니다' in t]
+        check(len(p_) == 1 and ('기간 ' in p_[0]) == (not on_) and ('바로 완공(치트)' in p_[0]) == bool(on_), f'R2-C01 건설 확인(즉시 건설 {on_}) {p_}'); vm.s('oso_confirm', 0)
+        world(vm); vm.s('oso_ch_free', on_); tx = load(PR[O.PROMOTE]); a_, b_ = [sum(1 for t in tx if w in t) for w in ('보석 1개 = ', '비용 없음 (비용 무료 치트)')]
+        check((a_, b_) == ((0, 2) if on_ else (2, 0)) and not TO.overlaps(vm), f'R2-C10 변환 줄(비용 무료 {on_}) {[t for t in tx if "건강" in t]} {TO.overlaps(vm)}')
+    use_tests(out, vm, PR, load, ov)
+
+
+def use_tests(out, vm, PR, load, ov):
+    """치트 사용 칸(OSO2-U03, 사용자 결정 U8): 칸을 켜야 설정 화면에 치트 버튼이 나오고, 끄면 켜 둔 치트가 모두 꺼진다."""
+    print('[4b] 치트 사용 칸')
+    ST, S = PR[O.SETTINGS], PR[CH.PRSNT]; btn = lambda: sum(1 for o in vm.overlays.values() if o[0] == 'create_game_button_overlay' and o[1] == '치트')  # noqa: E731
+    world(vm); tx = load(ST); check(btn() == 0 and '치트 사용' in tx and not TO.overlaps(vm) and vm.overlays[ov(CH.USE_SLOT)][2] == 0, f'새 세계: 칸만 {btn()} {TO.overlaps(vm)}')
+    vm.opened = []; vm.ops(ST[2], ov(CH.USE_SLOT), 1); check(vm.g('oso_cheat') == 1 and vm.opened == [O.SETTINGS], '칸을 켜면 화면을 다시 엶')
+    load(ST); old = ov(CH.SET_SLOT); check(btn() == 1 and not TO.overlaps(vm) and vm.overlays[ov(CH.USE_SLOT)][2] == 1, f'켜면 버튼 하나 {btn()} {TO.overlaps(vm)}')
+    [vm.s(v, 1) for v in CH.VARS_FILE]; vm.ops(ST[2], ov(CH.USE_SLOT), 0)
+    check(vm.g('oso_cheat') == 0 and len(CH.VARS_FILE) == 8 and not any(vm.g(v) for v in CH.VARS_FILE), f'끄면 치트 8개가 모두 꺼짐 {[v for v in CH.VARS_FILE if vm.g(v)]}')
+    load(ST); check(btn() == 0 and ov(CH.SET_SLOT) == -1, f'끄면 버튼이 없고 칸도 비움 {ov(CH.SET_SLOT)} (앞 번호 {old})')
+    vm.opened = []; vm.ops(ST[2], ov(O.SE.SET_SLOT)); check(vm.opened == [O.SE.PRSNT], f'껐다 켠 뒤 설정 파일 버튼 {vm.opened}')
+    hook = [ops for f, w, ops in pa.walk(out) if (f, w) == ('scripts', 'wse_savegame_loaded')][0]
+    k = next(j for j, (c, a) in enumerate(hook) if c & 0xFFFFFFF == 1 and vm.N['script'][a[0] & 0xFFFFFF] == 'oso_cfg_load')
+    for v in CH.VARS_FILE + [None]:
+        world(vm); [vm.s(v, 1)] if v else None; vm.ops(hook[k:]); check(vm.g('oso_cheat') == (1 if v else 0) and (not v or vm.g(v) == 1), f'옛 세이브: {v or "치트 없음"} → 치트 사용 {vm.g("oso_cheat")}')
+    for on_ in (0, 1):
+        world(vm); vm.s('oso_cheat', on_); vm.closed = False; load(S); check(vm.closed == (not on_), f'치트 화면(치트 사용 {on_}) 닫힘 {vm.closed}')
 
 
 def end_hook_tests(B0, args):
@@ -108,6 +162,7 @@ def end_hook_tests(B0, args):
     B = copy.deepcopy(B0); CH.oso_hooks(B, *args)
     on = lambda v: ['try_begin', f'eq {v} 1']  # noqa: E731
     st = list(B0['oso_build_start']); k = st.index('assign oso_build_done :l4'); st[k + 1:k + 1] = [*on('oso_ch_build'), 'store_current_hours oso_build_done', 'end_try']
+    m_ = 'display_message qstr_oso_fc_started 4474111'; k = st.index(m_); st[k:k + 1] = ['try_begin', '!eq oso_ch_build 1', m_, 'end_try']      # R2-C01
     st[-1:-1] = [*on('oso_ch_build'), 'eq :l9 1', 'call_script oso_build_check', 'end_try']
     lim = [*on('oso_ch_limit'), f'assign reg0 {CH.LIMIT}', 'end_try']
     want = {'oso_build_start': st, 'oso_barracks_limit': B0['oso_barracks_limit'] + lim, 'oso_garrison_limit': B0['oso_garrison_limit'] + lim}

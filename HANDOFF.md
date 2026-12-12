@@ -86,7 +86,7 @@
 | `tools/wbmerge/uis_patch.py`, `imods.py` | 12단계 상점과 접두사 표. 상태 슬롯 200~386 |
 | `tools/wbmerge/latefix.py`, `var_baseline.txt` | 14단계. FIX-4는 기준선 변수 목록으로 기존 세이브 값을 옮긴다(표식 `pf_var_layout_v2`) |
 | `tools/wbmerge/qualis_stack.py`, `qualis_layout.json` | 15단계 |
-| `tools/wbmerge/oso_*.py`, `oso.json`, `oso_layout.json` | 16단계. 변수 2000~2225(226개), 병종 `trp_oso_store_1~10`. 화면 도구 `oso_ui.py`(공통 틀 `frame`) |
+| `tools/wbmerge/oso_*.py`, `oso.json`, `oso_layout.json` | 16단계. 변수 2000~2270(271개), 병종 `trp_oso_store_1~10`. 화면 도구 `oso_ui.py`(공통 틀 `frame`) |
 | `tools/wbmerge/omcs_*.py`, `omcs.json`, `omcs_ranges.json`, `omcs_layout.json` | 17단계. 파일별 역할은 `docs/omcs/OMCS_06_NEXT.md` 3절 |
 | `tools/wbmerge/dfes_*.py` | 18단계 |
 | `tools/wbmerge/rtc_patch.py`, `test_rtc.py` | 19단계 전장 지휘 생성기와 해석기 시험. 변수 base 2800(채움 칸 `rtc_gap_*`), 전투 템플릿 9곳 트리거 끝에 7개와 원본 HUD 블록 감싸기, 원본 `prsnt_battle`의 지도 클릭 연산을 빌드 때 뽑아 씀. 키는 WSE2 게임 키(`CUSTOM`)라 `module_controls_template.ini`와 `ui.csv` 줄도 만든다. 대역 병사(전용 병종 `trp_rtc_decoy`)는 기본으로 넣고 `RTC_DECOY=0`이면 뺀다. 대역이 있으면 원본 사상자 집계(`count_mission_casualties_from_agents`)와 처치 수 스크립트 2개도 고친다 |
@@ -137,7 +137,7 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| OSO 가져오기와 개인 기사단 지부 | 내보낸 파일의 시설 등급을 가져오면 개인 기사단 지부가 명예·보석 조건 없이 그 등급이 된다(OSX-D02). 지금은 문서에 알려진 제한으로만 적었다. 막을지 둘지 정해야 한다 |
+| OSO 가져오기와 개인 기사단 지부 | 정해서 고쳤다(2026-12-12 사용자 결정 U9): 지부가 없는 게임에서 지부 등급이 든 파일을 가져올 때 건설 조건(명예·보석)을 보고, 모자라면 지부만 그대로 둔다. 미리보기와 상태 줄에 까닭이 나온다 |
 | 외교(DPL) 게임 확인 남은 것 | 평화 관계 나라의 마을·도시 기부, 영주·귀부인 대화 선물, 사절의 거절 답(수락은 fin35에서 봄), AI 조약·참전, 예비 영주 보충, 새 영웅 출현은 해석기 시험만 통과했다. `p23`은 주변이 바쿠스(적) 영지이고 DFES가 꺼져 있어 보지 못했다. DFES를 켠 세이브나 평화 관계 영지에 있는 세이브로 확인한다(저장 허락 필요) |
 | 정리 후보 삭제 | 옛 빌드 폴더, 도구 상태 폴더(`.omc`·`__pycache__`), 게임 모듈 폴더의 `.omc\state`와 `languages\en\ui.csv.bak`, WSE 문서 폴더의 시험 잔재, `oso_wprobe` 폴더. 목록은 완료 보고 9절. 삭제는 사용자 확인 뒤에 한다. `full_iso*`·`build\`에는 junction이 있어 재귀 삭제하면 `pandol_overlay` 원본이 지워진다 |
 | PCTF 미지원 기능 | 불사조 군단 설계서에서 빼 둔 기능의 검토안 `docs/pctf-unsupported-features-plan.md`(2026-11-27). 구현하지 않았고 그 문서의 사용자 결정이 필요하다 |
