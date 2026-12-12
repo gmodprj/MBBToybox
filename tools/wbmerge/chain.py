@@ -1,11 +1,11 @@
-"""8b~23단계만 다시 만든다(전체 빌드 없이 txt만, 약 1분). 리팩토링·화면 수정의 바이트 비교용.
+"""8b~24단계만 다시 만든다(전체 빌드 없이 txt만, 약 1분). 리팩토링·화면 수정의 바이트 비교용.
 
 사용: py -I -X utf8 tools/wbmerge/chain.py <새 출력 폴더> [--compare <모듈 폴더>]
 입력: build/txt(4b단계 txt), build/pandol_overlay(8단계 오버레이), 설치된 모듈의 module.ini·languages·Data·Resource·Textures(읽기만).
       설치본에서 받는 것: module.ini와 languages(en은 오버레이가 덮고 ko는 13단계가 다시 만든다. 남는 것은 다른 언어 폴더). module_controls*.ini는 받지 않는다(19단계가 새로 쓴다).
 단계: 8 오버레이 → 8b 화면 아이콘 → 9 PCTF → 10 pandol 기능 → 10b 머리 → 11 Tweaks → 12 UIS → 13 ko 복사 → 14 latefix → 15 쿠알리스
-      → 16 OSO → 16b OSO 줄 버튼 메시 → 17 OMCS → 18 DFES → 19 전장 지휘 → 20 외교 → 21 야영 행동 메뉴 정리 → 22 병사 AI → 23 중립 국가 모집.
-출력: <출력>/<단계 이름>(단계마다), <출력>/module(쌓인 모듈), <출력>/base10b·base11·base12·base14·base15·base16·base17·base18·base19·base20·base21·base22(그 단계까지 적용한 상태 = 다음 단계 시험의 입력).
+      → 16 OSO → 16b OSO 줄 버튼 메시 → 17 OMCS → 18 DFES → 19 전장 지휘 → 20 외교 → 21 야영 행동 메뉴 정리 → 22 병사 AI → 23 중립 국가 모집 → 24 메뉴 묶기.
+출력: <출력>/<단계 이름>(단계마다), <출력>/module(쌓인 모듈), <출력>/base10b·base11·base12·base14·base15·base16·base17·base18·base19·base20·base21·base22·base23(그 단계까지 적용한 상태 = 다음 단계 시험의 입력).
 자원(BRF·DDS)은 단계 출력 폴더에만 생긴다. <출력>/module의 Data·Resource·Textures는 게임 폴더로 이은 연결이라 쓰지 않고, 끝나면 푼다.
 끝에서 validate.py를 한 번 돌린다. 전체 빌드와 다른 점: 단계마다 검증하지 않고 --update-layout을 주지 않는다.
 --compare는 루트 txt·ini와 languages를 견줘 다른 파일과 한쪽에만 있는 파일을 찍는다(module.ini 제외).
@@ -25,8 +25,9 @@ STEPS = [('08_icons', 'wbmerge/ui_icons.py'), ('09_pctf', 'pctf/core_patch.py'),
          ('16b_oso_meshes', 'wbmerge/oso_meshes.py'), ('17_omcs', 'wbmerge/omcs_patch.py'), ('18_dfes', 'wbmerge/dfes_patch.py'), ('19_rtc', 'wbmerge/rtc_patch.py'), ('20_dpl', 'wbmerge/dpl_patch.py'),
          ('21_menu', 'wbmerge/camp_menu.py'),      # 2026-12-07 야영 행동 메뉴 정리
          ('22_sai', 'wbmerge/sai_patch.py'),       # 2026-12-08 병사 AI 개선
-         ('23_nfr', 'wbmerge/nfr_patch.py')]       # 2026-12-09 중립 국가 지위·모집
-BASES = {'10b_hair': 'base10b', '11_tweaks': 'base11', '12_uis': 'base12', '14_latefix': 'base14', '15_qualis': 'base15', '16b_oso_meshes': 'base16', '17_omcs': 'base17', '18_dfes': 'base18', '19_rtc': 'base19', '20_dpl': 'base20', '21_menu': 'base21', '22_sai': 'base22'}      # 이 단계 뒤의 모듈을 단계 시험의 입력으로 남긴다
+         ('23_nfr', 'wbmerge/nfr_patch.py'),       # 2026-12-09 중립 국가 지위·모집
+         ('24_group', 'wbmerge/menu_group.py')]    # 2026-12-12 도시·모드 기능 메뉴 묶기
+BASES = {'10b_hair': 'base10b', '11_tweaks': 'base11', '12_uis': 'base12', '14_latefix': 'base14', '15_qualis': 'base15', '16b_oso_meshes': 'base16', '17_omcs': 'base17', '18_dfes': 'base18', '19_rtc': 'base19', '20_dpl': 'base20', '21_menu': 'base21', '22_sai': 'base22', '23_nfr': 'base23'}      # 이 단계 뒤의 모듈을 단계 시험의 입력으로 남긴다
 LINKS = ('Data', 'Resource', 'Textures')      # 단계들이 읽기만 하는 큰 폴더는 게임 폴더로 이어 붙인다(junction)
 
 

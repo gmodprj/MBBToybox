@@ -1,9 +1,9 @@
-"""pandol 기능 설정 화면(F2). port_features.py가 이식을 마친 출력 폴더에 붙인다.
+"""Pendor 기능 설정 화면(F2. pandol에서 이식한 기능을 켜고 끈다). port_features.py가 이식을 마친 출력 폴더에 붙인다.
 
 - 화면 prsnt_pf_settings: 고른 기능마다 한 줄(이름 + 체크박스). 체크하면 그 기능의 토글 변수를 모두 1로, 풀면 0으로 둔다.
 - 토글 변수는 features.json의 toggles(pandol 0/1 체크박스 변수, 이식 이름 pf_<변수>). 비어 있으면 pf_on_<키>를 새로 만든다.
   전역 변수라 세이브에 저장되고, 새 변수의 처음 값은 0이므로 모든 기능은 기본으로 꺼져 있다.
-- 진입: 모드 옵션 화면(prsnt_mod_options)의 아래쪽에 'pandol 기능' 버튼을 더한다. 바꾸는 기존 레코드는 이 화면 하나이고,
+- 진입: 모드 옵션 화면(prsnt_mod_options)의 아래쪽에 'Pendor 기능' 버튼을 더한다. 바꾸는 기존 레코드는 이 화면 하나이고,
   읽기 트리거 끝에 버튼 생성 연산 4개, 이벤트 트리거 앞(매개변수 읽기 뒤)에 버튼 처리 블록 하나를 넣는다.
 - 캠프 메뉴는 바꾸지 않는다.
 """
@@ -140,9 +140,9 @@ def add(out, keys, catalog):
     write_lines(os.path.join(out, 'variables.txt'), body + new_vars + [''] * tail)
     V = {n: i for i, n in enumerate(N['var'] + new_vars)}
     # 빠른 문자열
-    texts = [('pf_title', '{!}pandol 기능 설정'),
+    texts = [('pf_title', '{!}Pendor 기능 설정'),
              ('pf_note', '{!}모든 기능은 처음에 꺼져 있습니다.'),
-             ('pf_open', '{!}pandol 기능')]
+             ('pf_open', '{!}Pendor 기능')]
     texts += [(f'pf_{f["key"]}', '{!}' + label(f)) for f in feats]
     bad = [t for _, t in texts if not font_ok(t)]
     if bad:

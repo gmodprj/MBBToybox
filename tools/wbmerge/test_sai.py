@@ -1004,7 +1004,7 @@ def screen_vm(mod, out):
         if x.startswith('create_game_button_overlay'):
             xs.append((ld[j + 1], ld[j + 2]))
     check(len(set(xs)) == len(xs), f'모드 옵션 버튼 자리가 겹치지 않음 {others}')
-    # 다른 모드가 다른 방식으로 놓는 버튼(기사단 요새·전장 지휘·pandol 기능·완료·Pendor Tweaks)과도 떨어져 있어야 한다.
+    # 다른 모드가 다른 방식으로 놓는 버튼(기사단 요새·전장 지휘·Pendor 기능·완료·Pendor Tweaks)과도 떨어져 있어야 한다.
     # 게임 버튼은 가운데 기준 너비가 약 140이므로 같은 줄(y 차 40 미만)이면 x 차 150 이상.
     b = mo_buttons(ld)
     check(len(b) == 6 and apart(b), f'모드 옵션: 읽은 버튼 여섯 개가 서로 떨어짐 {b}')

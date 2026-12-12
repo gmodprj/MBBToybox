@@ -22,6 +22,7 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 21단계에서 야영 '행동을 취하기' 메뉴를 하위 메뉴 둘로 정리한다(tools\wbmerge\camp_menu.py). 늘 돈다.
 22단계에서 병사 AI 개선(SAI, tools\wbmerge\sai_patch.py, docs\sai\)을 붙인다. -NoSai는 22단계를 건너뛴다(19·20단계를 건너뛰면 22단계도 건너뛴다).
 23단계에서 중립 국가 지위·모집(NFR, tools\wbmerge\nfr_patch.py, docs\nfr\)을 붙인다. -NoNfr은 23단계를 건너뛴다(앞 단계 16~22 가운데 하나를 건너뛰면 23단계도 건너뛴다).
+24단계에서 도시 메뉴와 야영 모드 기능 메뉴의 자체 줄을 하위 메뉴로 묶는다(tools\wbmerge\menu_group.py). 늘 돈다.
   (FIX-4 표식 변수 pf_var_layout_v2는 14단계 시점의 변수 목록 끝(1774번으로 고정)이어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다.
    15~19단계가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
@@ -318,5 +319,7 @@ if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc -or $NoDpl -or $NoS
   Step '23. 중립 국가 지위·모집 (tools\wbmerge\nfr_patch.py)'
   Invoke-TxtPatch '중립 국가 모집' "$toolDir\nfr_patch.py" 'nfr_build'
 }
+Step '24. 메뉴 묶기 (tools\wbmerge\menu_group.py)'
+Invoke-TxtPatch '메뉴 묶기' "$toolDir\menu_group.py" 'group_build'
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

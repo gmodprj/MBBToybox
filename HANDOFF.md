@@ -23,24 +23,25 @@
 | --- | --- | --- | --- |
 | 8b | UI 아이콘 | (다른 모드의 화면이 씀) | `docs/review/README.md` |
 | 9 | 병종 공방(PCTF, 커스텀 병종·승급 트리) | 야영 → 행동 → 모드 기능 → `병종 공방 열기` | `docs/ui/`, `reports/`의 PCTF 정리 문서 |
-| 10·10b | pandol 고유 기능 이식(정의 47개 가운데 34개 선택, 설정 화면 31개는 기본 꺼짐) | 야영 → 모드 설정 → `pandol 기능` | `reports/`의 pandol 기능 정리 문서 2개 |
+| 10·10b | pandol 고유 기능 이식(정의 47개 가운데 34개 선택, 설정 화면 31개는 기본 꺼짐) | 야영 → 모드 설정 → `Pendor 기능` | `reports/`의 pandol 기능 정리 문서 2개 |
 | 11 | Pendor Tweaks(설정 45개 + 스킬 최대 15. 2026-12-07 전투·전투 외 경험치 %, 식량 소모 % 더함) | 야영 → 모드 설정 → `Pendor Tweaks` | `docs/pendor-tweaks-design.md` |
 | 12 | 전체 아이템 상점(UIS, 대상 2,775개) | 야영 → 행동 → 모드 기능 → `전체 아이템 상점` | `docs/uis-design.md` |
 | 14 | 후기 고정 수정(FIX-3 참수 머리 소품, FIX-4 변수 배치 이전) | (자동) | `tools/wbmerge/README.md` |
-| 15 | 쿠알리스 보석 주머니 | 야영 → 행동 → 모드 기능, 도시 메뉴 | `docs/qualis-stack-design.md` |
+| 15 | 쿠알리스 보석 주머니 | 야영 → 행동 → 모드 기능, 도시 메뉴 → `모드 기능을 연다.` | `docs/qualis-stack-design.md` |
 | 16 | 기사단 요새 통합 운영(OSO, 시설 13종, 수치 설정 157개(2026-12-11 가져오기 횟수 1개 더함) + 개인 기사단 강화 43개(2026-12-06)) | 기사단 요새 메뉴 → `기사단 본부` | `docs/oso/README.md` |
 | 17 | 기사단 군사 지휘(OMCS) | 기사단 본부 → 군사 지휘 본부 | `docs/omcs/README.md` |
 | 18 | 중립 세력 국가화(DFES, 기본 꺼짐) | 야영 → 행동 → 모드 기능 → `중립 세력 국가화 (현황과 설정)` | `docs/dfes/README.md` |
 | 19 | 전장 지휘(RTC, 자유 카메라·클릭 명령, 기본 켜짐) | 전투 중 F10(키는 `설정 > 조작 설정`), 설정은 야영 → 모드 설정 → `전장 지휘` | `docs/rtc/RTC_02_IMPLEMENTATION.md` |
-| 20 | 외교(DPL, Diplomacy 4.3의 조약·참전·강화 조건·선물·전령 이관과 DFES 세력 규칙·새 영웅 20·예비 영주 120) | 야영 → 행동 → 모드 기능 → `외교`, 규칙은 외교 화면·DFES 현황의 `외교 규칙`, 영주·귀부인 대화의 선물, 도시·마을 메뉴의 기부 | `docs/dpl/README.md`, `docs/dpl/DPL_02_LOG.md` |
+| 20 | 외교(DPL, Diplomacy 4.3의 조약·참전·강화 조건·선물·전령 이관과 DFES 세력 규칙·새 영웅 20·예비 영주 120) | 야영 → 행동 → 모드 기능 → `외교`, 규칙은 외교 화면·DFES 현황의 `외교 규칙`, 영주·귀부인 대화의 선물, 기부(도시 메뉴 → `모드 기능을 연다.`, 마을 메뉴) | `docs/dpl/README.md`, `docs/dpl/DPL_02_LOG.md` |
 | 21 | 야영 `행동을 취하기` 메뉴 정리(2026-12-07, 선택지가 늘어 잘리던 메뉴를 하위 메뉴 둘로) | 야영 → 행동 → `이름, 깃발, 복장을 바꾼다.`·`모드 기능을 연다.` | `tools/wbmerge/README.md`(`camp_menu.py`) |
 | 22 | 병사 AI(SAI, 원거리 무기 고정·공성탑 밀기·사기·거리 유지·AI 일제 사격·공성 궁병·AI 창벽과 방패벽·근접 AI, 양쪽 편, 기본 켜짐) | 전투 중 자동, 설정은 야영 → 모드 설정 → `병사 AI` | `docs/sai/SAI_04_IMPL_START.md`~`SAI_06_IMPL_COMPLETE.md` |
-| 23 | 중립 국가 지위와 모집(NFR, DFES로 국가가 된 중립 세력의 영웅 상위~특수 보충·가신 정예 보충, 플레이어 지위 점수 7단계, 지위·관계에 따른 주간 한도 모집, NFR 설정에서 켜는 치트(시험) 화면, 기본 켜짐) | 현황은 야영 → 행동 → 모드 기능 → `중립 국가 지위와 모집`, 모집은 그 나라 도시·성 메뉴 `<나라> 병영`과 그 나라 영주 대화 | `docs/nfr/README.md`~`NFR_03_COMPLETE.md` |
+| 23 | 중립 국가 지위와 모집(NFR, DFES로 국가가 된 중립 세력의 영웅 상위~특수 보충·가신 정예 보충, 플레이어 지위 점수 7단계, 지위·관계에 따른 주간 한도 모집, NFR 설정에서 켜는 치트(시험) 화면, 기본 켜짐) | 현황은 야영 → 행동 → 모드 기능 → `중립 국가 지위와 모집`, 모집은 그 나라 도시 메뉴 → `모드 기능을 연다.` → `<나라> 병영`, 성 바깥 메뉴 `<나라> 병영`과 그 나라 영주 대화 | `docs/nfr/README.md`~`NFR_03_COMPLETE.md` |
+| 24 | 메뉴 묶기(2026-12-12, 도시 메뉴와 야영 모드 기능 메뉴의 자체 줄을 하위 메뉴로) | 도시 메뉴 → `모드 기능을 연다. (보석 꺼내기, 기부, 병영)`, 야영 → 행동 → 모드 기능 → `정렬과 보기 기능을 연다.` | `tools/wbmerge/README.md`(`menu_group.py`) |
 
 ## 2. 다시 만들기와 설치
 
-1. 전체 빌드(1~23단계): PowerShell에서 `pwsh -File tools\build_complete.ps1 -Dst build\<폴더>`. `-Dst`를 빼면 기본값인 게임 모듈 폴더에 경고 없이 만든다. Git Bash에서 돌리면 GNU tar가 잡혀 1단계에서 실패한다. `download\`의 입력 압축과 `build\pandol_overlay`(약 1.16GB, 이 PC에만 있음)가 있어야 한다. 단계 구성과 스위치는 `tools/wbmerge/README.md`. `-NoOverlay`·`-NoTweaks`는 지금 세이브와 함께 쓸 수 없고 시작할 때 오류로 멈춘다.
-2. 8~23단계만 다시 만들기(보통의 작업): `py -I -X utf8 tools\wbmerge\chain.py "<Windows 절대 경로의 새 폴더>" --compare "<설치본>\module"`(약 80초). 8단계는 오버레이를 덮기만 하고 생성기는 8b단계부터 돈다. 입력은 `build\txt`(4b단계 txt), `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`(읽기만)다. 출력은 `<폴더>\module`과 단계 폴더(`09_pctf`, `10_features`, `11_tweaks`, `12_uis`, `base14`~`base18`, `16_oso`, `16b_oso_meshes`, `18_dfes`, `19_rtc`, `base19`, `20_dpl`, `base20`, `21_menu`, `base21`, `22_sai`, `base22`, `23_nfr` 등)이고, 끝에 기준 빌드와 다른 파일을 알린다.
+1. 전체 빌드(1~24단계): PowerShell에서 `pwsh -File tools\build_complete.ps1 -Dst build\<폴더>`. `-Dst`를 빼면 기본값인 게임 모듈 폴더에 경고 없이 만든다. Git Bash에서 돌리면 GNU tar가 잡혀 1단계에서 실패한다. `download\`의 입력 압축과 `build\pandol_overlay`(약 1.16GB, 이 PC에만 있음)가 있어야 한다. 단계 구성과 스위치는 `tools/wbmerge/README.md`. `-NoOverlay`·`-NoTweaks`는 지금 세이브와 함께 쓸 수 없고 시작할 때 오류로 멈춘다.
+2. 8~24단계만 다시 만들기(보통의 작업): `py -I -X utf8 tools\wbmerge\chain.py "<Windows 절대 경로의 새 폴더>" --compare "<설치본>\module"`(약 80초). 8단계는 오버레이를 덮기만 하고 생성기는 8b단계부터 돈다. 입력은 `build\txt`(4b단계 txt), `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`(읽기만)다. 출력은 `<폴더>\module`과 단계 폴더(`09_pctf`, `10_features`, `11_tweaks`, `12_uis`, `base14`~`base18`, `16_oso`, `16b_oso_meshes`, `18_dfes`, `19_rtc`, `base19`, `20_dpl`, `base20`, `21_menu`, `base21`, `22_sai`, `base22`, `23_nfr` 등)이고, 끝에 기준 빌드와 다른 파일을 알린다.
 3. 설치(게임이 꺼져 있을 때, 사용자 확인 뒤): `pwsh -File tools\install_plan.ps1 -Build "<빌드의 절대 경로>"`로 게임 모듈 폴더와 해시가 다른 파일을 나열한다(읽기 전용) → `pwsh -File tools\install_apply.ps1 -Build "<빌드의 절대 경로>" -Backup "<저장소>\backup\<작업>_<날짜>"`가 그 파일의 지금 판을 백업하고 복사한 뒤 해시를 확인한다 → 설치 계획을 다시 돌려 차이 0 확인. `languages\en`과 `languages\ko`는 같은 내용이라 함께 복사한다.
 4. **체인 출력의 `module.ini`는 설치하지 않는다.** 설치 스크립트는 체인 출력 `module` 폴더의 파일만 견주고 `module.ini`는 건너뛴다. 체인에는 `oso_meshes.py` 단계(16b)가 있어 체인 출력의 `module.ini`에도 `load_mod_resource = oso_ui` 줄이 있지만, `ic_ui`·`ic_od` 줄의 자리가 설치본과 다르다(줄의 집합은 같다. 2026-12-05 `build\fin7`로 대조). `oso_ui.brf`는 `<빌드>\16b_oso_meshes\Resource\oso_ui.brf`에 생기고 게임 폴더의 것, `build\ps2\res`의 것과 해시가 같다. 체인 출력의 `module` 폴더에는 `Resource\`가 없으므로 리소스 파일과 새 리소스 줄은 설치 스크립트가 옮기지 않는다. 새 리소스 줄이 생기면 그 줄만 설치본 `module.ini`에 더하고 파일은 따로 복사한다.
 5. 오버레이(8단계)는 PCTF·pandol 기능 미적용 상태가 기준이다. 9단계 뒤가 바꾸는 파일은 Complete에서 직접 고치지 말고 생성기를 고쳐 다시 빌드한다. 오버레이를 다시 저장하는 절차는 보관 문서 2절 4항.
@@ -76,8 +77,8 @@
 
 | 경로 | 내용 |
 | --- | --- |
-| `tools/build_complete.ps1` | 전체 빌드 1~23단계(`-NoRtc`로 19단계, `-NoDpl`로 20단계, `-NoSai`로 22단계, `-NoNfr`로 23단계 빼기). 생성기가 쓴 txt·`languages`·`module.ini`와 루트의 다른 ini(`module_controls_template.ini`)를 복사 |
-| `tools/wbmerge/chain.py`, `runall.sh` | 8b~23단계 재생성, 전체 시험 묶음 |
+| `tools/build_complete.ps1` | 전체 빌드 1~24단계(`-NoRtc`로 19단계, `-NoDpl`로 20단계, `-NoSai`로 22단계, `-NoNfr`로 23단계 빼기). 생성기가 쓴 txt·`languages`·`module.ini`와 루트의 다른 ini(`module_controls_template.ini`)를 복사 |
+| `tools/wbmerge/chain.py`, `runall.sh` | 8b~24단계 재생성, 전체 시험 묶음 |
 | `tools/install_plan.ps1`, `install_apply.ps1` | 빌드와 게임 모듈 폴더를 해시로 견줘 바뀔 파일만 나열(읽기 전용, `module.ini` 제외), 그 파일을 백업한 뒤 복사하고 해시 확인(사용자 확인 뒤에만) |
 | `tools/pctf/` | 9단계 생성기(`core_patch.py`가 조립, `pctf_const.py`·`pctf_ui.py`·`pctf_screens.py`. 화면 공통 틀은 `Kit.frame`·`Kit.bar`), 논리 시험 `test_core.py`, 트리 명세 도구 `tree_cfg.py`와 `trees/`. `phase0_audit.py`는 OSO·OMCS·보석 주머니의 시험과 생성기도 불러 쓰는 공용 읽기 모듈이다(지우지 않는다) |
 | `tools/wbmerge/port_features.py`, `pf_hooks.py`, `pf_settings.py`, `features.json`, `features_selected.txt`, `features_layout.json` | 10단계 pandol 기능 이식기, 훅, 설정 화면, 기능 정의 47개, 선택 34개, 추가 변수·트리거·병종 순서 고정. 정의 형식은 `tools/wbmerge/README.md` |
@@ -91,9 +92,10 @@
 | `tools/wbmerge/dfes_*.py` | 18단계 |
 | `tools/wbmerge/rtc_patch.py`, `test_rtc.py` | 19단계 전장 지휘 생성기와 해석기 시험. 변수 base 2800(채움 칸 `rtc_gap_*`), 전투 템플릿 9곳 트리거 끝에 7개와 원본 HUD 블록 감싸기, 원본 `prsnt_battle`의 지도 클릭 연산을 빌드 때 뽑아 씀. 키는 WSE2 게임 키(`CUSTOM`)라 `module_controls_template.ini`와 `ui.csv` 줄도 만든다. 대역 병사(전용 병종 `trp_rtc_decoy`)는 기본으로 넣고 `RTC_DECOY=0`이면 뺀다. 대역이 있으면 원본 사상자 집계(`count_mission_casualties_from_agents`)와 처치 수 스크립트 2개도 고친다 |
 | `tools/wbmerge/dpl_patch.py`(`dpl_*.py`), `test_dpl.py` | 20단계 외교 생성기와 해석기 시험(입력 `base19`). 병종 141개를 3243부터, 부대 틀 20, 변수 base 3000(채움 칸 `dpl_gap_*`), DFES가 넓힌 영주 순회·판정에 새 영웅·예비 영주 구간을 더하고(사용처 `dpl_ranges.json`) DFES 스크립트를 세력마다 영웅 3명 자료로 다시 만든다. 시험은 DFES 시나리오를 이 출력에서 다시 돌려 예상 차이 22건만 허용한다 |
-| `tools/wbmerge/camp_menu.py`, `test_camp_menu.py` | 21단계 야영 `행동을 취하기` 메뉴 정리와 시험(입력 `base20`). 이름·깃발·복장 선택지 7개는 `menu_camp_names`로, 모드 기능 선택지 9개는 `menu_camp_mods`로 옮기고 두 메뉴는 메뉴 목록 끝에 더한다 |
+| `tools/wbmerge/camp_menu.py`, `test_camp_menu.py` | 21단계 야영 `행동을 취하기` 메뉴 정리와 시험(입력 `base20`). 이름·깃발·복장 선택지 7개는 `menu_camp_names`로, 모드 기능 선택지 9개는 `menu_camp_mods`로 옮기고 두 메뉴는 메뉴 목록 끝에 더한다. 보기 기능 셋(소지품 정렬·세력 관계 보기·부대 정렬)은 24단계가 `menu_camp_view`로 다시 묶어 끝 모듈의 모드 기능 메뉴는 조건부 줄이 다 켜져도 9줄이다 |
 | `tools/wbmerge/sai_patch.py`, `test_sai.py` | 22단계 병사 AI 생성기와 해석기 시험(입력 `base21`). 스크립트 10, 화면 1(`prsnt_sai_settings`, 모드 옵션 위 줄 290, 680의 버튼), 변수 base 3100(채움 칸 `sai_gap_*`), 전투 템플릿 9곳 끝에 트리거(성벽 공격 둘에는 ④와 ⑤의 교대 이동을 빼고 ⑥ 더함). pandol 사격 AI 트리거 조건 5곳, 무기 교체 7곳, 공성탑 배정 트리거 조건 1곳을 바꾼다. 에이전트 슬롯 1300~1311·팀 슬롯 100~248은 전투 동안만 쓴다 |
 | `tools/wbmerge/nfr_patch.py`(`nfr_data`·`nfr_logic`·`nfr_ui`), `test_nfr.py` | 23단계 NFR 생성기와 해석기 시험(입력 `base22`). 보관 병종 `trp_nfr_store` 1(세력 k의 슬롯 100 + 16k, 화면 요소 400~499), 부대 틀 78(세력마다 영웅 상위 3묶음·최상위·특수, 가신 정예 1), 변수 base 3200(채움 칸 `nfr_gap_*`), 화면 4(`nfr`·`nfr_recruit`·`nfr_settings`·`nfr_cheat`), 메뉴 1(`menu_nfr_open`), 대화 2줄·상태 1. 원본 `cf_reinforce_party`·`dfes_mend`·`finish_quest`·`fail_quest`·`dpl_gift`·`dpl_donate`와 전체 승리·패배 메뉴 머리에 갈고리 |
+| `tools/wbmerge/menu_group.py`, `test_menu_group.py` | 24단계 메뉴 묶기와 시험(입력 `base23`). 도시 메뉴의 자체 줄 셋을 `menu_town_mods`로, 야영 모드 기능 메뉴의 보기 기능 셋을 `menu_camp_view`로 옮기고 두 메뉴는 메뉴 목록 끝에 더한다. 묶음 줄의 조건은 옮기는 줄의 조건을 입력에서 읽어 이어 붙인다. 새 메뉴를 만드는 단계는 이 단계 앞에 두지 않는다(메뉴 번호가 세이브에 남는다) |
 | `tools/wbmerge/ui_icons.py`, `oso_meshes.py` | 아이콘과 목록 줄 메시(리소스 파일을 만든다. 체인의 8b·16b단계) |
 | `tools/l10n/` | 번역 키 추출, 본체 `languages\ko` UI 문구 조립 |
 | `docs/final/` | 2026-12-04~05 최종 검수: 단위별 계획·작업·진행·결과(`01_pctf`~`09_build_docs`), 디자인 검수(`10_design`), 수정 지시서·보고서·재확인(`11_fix`), 완료 보고 `COMPLETION.md` |

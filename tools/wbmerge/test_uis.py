@@ -317,10 +317,10 @@ def main():
         print('2b. 고정 값 아이템의 멈춤')      # 원본이 바뀌어 보급 마차에 값이 생기거나 이름이 없어지면 12단계가 멈춘다(MISC-T04·MISC-C05)
         KIND = 'item_kinds1.txt'; bt_ = Ns['itm'].index('itm_baggage_train')
 
-        def stops(tag, why, edit, run):
-            """입력 사본의 item_kinds1.txt에서 보급 마차 줄을 edit(토큰 목록)으로 고친 뒤 run(사본 폴더)이 why를 담은 PortError로 멈추는가."""
+        def stops(tag, why, edit, run, item='itm_baggage_train'):
+            """입력 사본의 item_kinds1.txt에서 item 줄을 edit(토큰 목록)으로 고친 뒤 run(사본 폴더)이 why를 담은 PortError로 멈추는가."""
             d = os.path.join(tmp, f'stop_{tag}'); shutil.copytree(src, d); p = os.path.join(d, KIND); L = read_lines(p)
-            k = [i for i, x in enumerate(L) if x.split()[:1] == ['itm_baggage_train']]
+            k = [i for i, x in enumerate(L) if x.split()[:1] == [item]]
             parts = re.split(r'(\s+)', L[k[0]]); w = [i for i, x in enumerate(parts) if x and not x.isspace()]
             edit(parts, w); L[k[0]] = ''.join(parts); write_lines(p, L)
             try:
@@ -337,13 +337,17 @@ def main():
         stops('가', '값이 0이 아니다', put(value, '7'), lambda d: U.special_values(d, {bt_: 500}))
         stops('나', '찾지 못함', lambda parts, w: None, lambda d: U.special_values(d, {len(Ns['itm']) + 5: 500}))
         stops('다', '고정 값 아이템이 입력에 없다', put(lambda parts, w: 0, 'itm_baggage_train_x'), lambda d: U.build(d, d + '_out'))
+        stops('돌 이름이 없으면 멈춘다', '값 1 예외 아이템이 입력에 없다', put(lambda parts, w: 0, 'itm_stones_x'), lambda d: U.build(d, d + '_out'), 'itm_stones')      # 2차 U19-다
 
         print('3. 해석기')
-        items = items_of(out); nm = U.no_mesh_items(out); zv = U.zero_value_items(src); BT = No['itm'].index('itm_baggage_train'); excl = U.excluded_ranges(No['itm'], nm | (zv - {BT}))
-        items_src = items_of(src)
+        items = items_of(out); nm = U.no_mesh_items(out); zv = U.zero_value_items(src); BT = No['itm'].index('itm_baggage_train')
+        items_src = items_of(src); v1 = {i for i, it in enumerate(items_src) if it[3] == 1 and No['itm'][i] != 'itm_stones'}      # 값 1(돌 제외, 2차 U19-다)
+        excl = U.excluded_ranges(No['itm'], nm | (zv - {BT}) | v1)
+        check({No['itm'][i] for i in v1} == {'itm_book_old_diary', 'itm_horse_armor', 'itm_horse_for_armor', 'itm_ebony_knight_sword_rusty', 'itm_heater_shield_16_rusty', 'itm_items_end', 'itm_book_noldor_end'},
+              f'값 1로 빠지는 아이템 이름: {sorted(No["itm"][i] for i in v1)}')
         check(zv == {i for i, it in enumerate(items_src) if it[3] == 0} and 121 in zv and No['itm'][121] == 'itm_baggage_train', '값 0 아이템(보급 마차 포함)')
-        check(sum(b - a for a, b in excl) == len({0} | nm | (zv - {BT}) | {i for i, n in enumerate(No['itm']) if 'tutorial' in n or 'practice' in n}), '제외 구간')
-        print(f'  모델 없는 아이템 {len(nm)}개, 값 0 아이템 {len(zv)}개 제외')
+        check(sum(b - a for a, b in excl) == len({0} | nm | (zv - {BT}) | v1 | {i for i, n in enumerate(No['itm']) if 'tutorial' in n or 'practice' in n}), '제외 구간')
+        print(f'  모델 없는 아이템 {len(nm)}개, 값 0 아이템 {len(zv) - 1}개(보급 마차 제외), 값 1 아이템 {len(v1)}개(돌 제외) 제외. 대상 {len(items) - sum(b - a for a, b in excl)}개')
         ka, kb = read_lines(os.path.join(src, 'item_kinds1.txt')), read_lines(os.path.join(out, 'item_kinds1.txt'))
         kd = [i for i, (x, y) in enumerate(zip(ka, kb)) if x != y]
         check(len(ka) == len(kb) and len(kd) == 1 and kb[kd[0]].split()[0] == 'itm_baggage_train' and items[BT][3] == 500
@@ -368,6 +372,12 @@ def main():
                     n_cases += 1
         cnt = {c: len(want_of(c, 0, '')) for c in range(len(U.CATS))}
         check(cnt[0] == sum(cnt[c] for c in range(1, len(U.CATS))), f'분류 합계가 전체와 같음 {cnt}')
+        ones = []      # 2차 U19-다: 생성된 uis_match가 고르는 값 1 아이템
+        setslot('cat', 0); setslot('uniq', 0); vm.strs[U.QREG] = ''; setslot('hasq', 0)
+        for i, it in enumerate(items):
+            if it[3] == 1:
+                vm.regs[0] = 0; vm.run('uis_match', i, 0); ones += [No['itm'][i]] * bool(vm.regs[0])
+        check(ones == sorted({No['itm'][i] for c in range(len(U.CATS)) for i in want_of(c, 0, '') if items[i][3] == 1}) == ['itm_stones'], f'값 1 아이템은 돌만 남는다: {ones}')
         print(f'  조합 {n_cases}개, 분류별:', {U.CATS[c][0]: cnt[c] for c in cnt})
 
         # 가격
@@ -513,25 +523,35 @@ def main():
         vm.trig(trig[-63.0], vm.slots[(T, U.OVC + 6)], 0)
         check(vm.details == [(want[5], FACTOR), None, (want[6], FACTOR)], f'아이템 정보창 {vm.details}')
         # 분류·검색·쪽·닫기
-        vm.opened = []
+        # 2차 R2-WC18: 선택(sel)은 이벤트 바로 앞에 넣고 바로 뒤에 본다. 분류·범위·검색은 비우고 쪽 넘김은 남긴다. 블록은 sel 0으로 끝난다
+        k = want[2] + 1
+        vm.opened = []; setslot('sel', k)
         vm.trig(trig[-62.0], vm.slots[(T, U.OV['cat'])], 9)
         check(slot('cat') == 9 and slot('page') == 0 and slot('res') == 0 and vm.opened == [U.PRSNT], '분류 이벤트')
+        check(slot('sel') == 0, 'R2-WC18: 분류를 바꾸면 선택을 비운다'); setslot('sel', 0)
         draw()
-        vm.trig(trig[-62.0], vm.slots[(T, U.OV['next'])], 0); check(slot('page') == 1, '다음 쪽')
+        setslot('sel', k); vm.trig(trig[-62.0], vm.slots[(T, U.OV['next'])], 0); check(slot('page') == 1, '다음 쪽')
+        check(slot('sel') == k, 'R2-WC18: 쪽 넘김은 선택을 남긴다(다음)'); setslot('sel', 0)
         draw()
-        vm.trig(trig[-62.0], vm.slots[(T, U.OV['prev'])], 0); check(slot('page') == 0, '이전 쪽')
+        setslot('sel', k); vm.trig(trig[-62.0], vm.slots[(T, U.OV['prev'])], 0); check(slot('page') == 0, '이전 쪽')
+        check(slot('sel') == k, 'R2-WC18: 쪽 넘김은 선택을 남긴다(이전)'); setslot('sel', 0)
         draw()
         check(vm.slots[(T, U.OV['prev'])] == -1, '첫 쪽에는 이전 쪽 버튼 없음')
+        setslot('sel', k); vm.trig(trig[-62.0], vm.slots[(T, U.OV['uniq'])], 1)
+        check(slot('uniq') == 1 and slot('sel') == 0, 'R2-WC18: 범위를 바꾸면 선택을 비운다'); setslot('sel', 0)
+        vm.trig(trig[-62.0], vm.slots[(T, U.OV['uniq'])], 0); draw()      # 범위를 되돌린다(아래 이름 찾기는 범위 0이 전제)
         vm.strs[0] = 'mail'; vm.trig(trig[-62.0], vm.slots[(T, U.OV['box'])], 0)
         check(vm.strs[U.QREG] == 'mail' and slot('hasq') == 1, '검색 상자 입력 보관')
-        vm.trig(trig[-62.0], vm.slots[(T, U.OV['find'])], 0); vm.run('uis_count')
+        setslot('sel', k); vm.trig(trig[-62.0], vm.slots[(T, U.OV['find'])], 0); vm.run('uis_count')
         check(slot('total') == len(want_of(9, 0, 'mail')), '이름 찾기')
+        check(slot('sel') == 0, 'R2-WC18: 이름 찾기는 선택을 비운다'); setslot('sel', 0)
         draw()
         vm.strs[0] = ''; vm.trig(trig[-62.0], vm.slots[(T, U.OV['box'])], 0)
         check(slot('hasq') == 0, '빈 상자는 검색 없음')
         vm.strs[0] = 'mail'; vm.trig(trig[-62.0], vm.slots[(T, U.OV['box'])], 0)
-        vm.trig(trig[-62.0], vm.slots[(T, U.OV['clear'])], 0)
+        setslot('sel', k); vm.trig(trig[-62.0], vm.slots[(T, U.OV['clear'])], 0)
         check(slot('hasq') == 0 and vm.strs[U.QREG] == '', '지우기')
+        check(slot('sel') == 0, 'R2-WC18: 검색 지우기는 선택을 비운다'); setslot('sel', 0)
         draw(); vm.closed = False; setslot('res', U.RES_OK)
         vm.trig(trig[-62.0], vm.slots[(T, U.OV['close'])], 0)
         check(vm.closed, '닫기')
@@ -549,6 +569,7 @@ def main():
                 check(vm.regs[0] == len(want), f'고정 {lock} 분류 {cat}: {vm.regs[0]} != {len(want)}')
         check(len(food) > 0 and all(items[i][0] == 11 for i in food), f'식량 {len(food)}개(무역품 중 음식)')
         check(not any(items[i][3] == 0 and i != BT for c in range(len(U.CATS)) for i in want_of(c, 0, '')), '어느 분류에도 값 0 아이템 없음(보급 마차만 예외)')
+        check(not any(items[i][3] == 1 and No['itm'][i] != 'itm_stones' for c in range(len(U.CATS)) for i in want_of(c, 0, '')), '어느 분류에도 값 1 아이템 없음(돌만 예외)')
         check(BT in food, '보급 마차가 보급창고(식량)에 나옴(2026-12-05 회귀)')
         setslot('disc', 0); vm.run('uis_price', BT, 0); check(vm.regs[0] == U.SPECIAL_PRICE['itm_baggage_train'] and vm.regs[1] == 100, f'보급 마차 값 {vm.regs[0]}, 정보창 계수 {vm.regs[1]}')
         setslot('disc', 10); vm.run('uis_price', BT, 0); check(vm.regs[0] == 450, f'보급 마차 할인 10% {vm.regs[0]}'); setslot('disc', 0)

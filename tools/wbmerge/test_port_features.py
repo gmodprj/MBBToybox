@@ -231,7 +231,10 @@ def design_tests(cat, selected):
         back = {v: k for k, v in pf._PROTECT.items()}      # menu_table은 latin-1로 읽는다. 한글로 되돌려 견준다
         sort_opt = [o[2].translate(back).encode('latin-1').decode('utf-8') for m in pf.menu_table(out) for o in m[5] if o[0] == 'mno_pf_sort_inventory']
         check(sort_opt == ['{!}소지품_정렬'], f'야영 행동 메뉴의 소지품 정렬 선택지 글 {sort_opt}')
-        # ---- 090 pandol 기능 설정(DSN-27 가·나·다)
+        # ---- 090 Pendor 기능 설정(DSN-27 가·나·다)
+        with open(os.path.join(out, 'quick_strings.txt'), encoding='utf-8', errors='replace') as fh:
+            qs = {x.split(' ', 1)[0]: x.split(' ', 1)[1].strip().replace('_', ' ').replace('{!}', '') for x in fh if x.startswith('qstr_pf_')}
+        check((qs['qstr_pf_open'], qs['qstr_pf_title']) == ('Pendor 기능', 'Pendor 기능 설정'), f'두 문구가 Pendor 기능·Pendor 기능 설정: {qs["qstr_pf_open"]}, {qs["qstr_pf_title"]}')      # 2차 U15
         sc = screen(P[ps.PRSNT][3][0][1], NO)
         area = [o for o in sc if o['area']]; ax, ay, aw, ah = ps.AREA
         check(len(area) == 1 and (area[0]['x'], area[0]['y']) + area[0]['area'] == ps.AREA, f'090 스크롤 영역 {[(o["x"], o["y"], o["area"]) for o in area]}')
@@ -250,7 +253,7 @@ def design_tests(cat, selected):
         plates = sorted((o['x'], o['y'], o['size'][0] // 50, o['size'][1] // 50) for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0] == 'mesh_white_plane')
         icon = [(o['args'][0], o['x'], o['y'], o['size']) for o in outer if o['op'] == 'create_mesh_overlay' and o['args'][0].startswith('mesh_ic_')]
         check(title == [(500, 690, '16')] and plates == [(36, 14, 928, 60), (50, 678, 900, 2)], f'090 제목 {title}, 틀 {plates}')
-        check(icon == ([('mesh_ic_checklist', 54, 682, (380, 380))] if 'mesh_ic_barracks' in NO['mesh'] else []) and 54 + 27 <= 500 - ps.text_w('pandol 기능 설정') / 2, f'090 제목 왼쪽 아이콘 {icon}')
+        check(icon == ([('mesh_ic_checklist', 54, 682, (380, 380))] if 'mesh_ic_barracks' in NO['mesh'] else []) and 54 + 27 <= 500 - ps.text_w('Pendor 기능 설정') / 2, f'090 제목 왼쪽 아이콘 {icon}')
         done = [o for o in outer if o['op'] == 'create_game_button_overlay']
         check(len(done) == 1 and (done[0]['x'], done[0]['y']) == (500, 24) and not zone_hit((431, 569, 22, 63)) and ay >= ZONE[3], '090 알림 구역 침범 없음')
         # ---- 099 봉신 칭호 설정(DSN-25): 화면 구조는 vassal_checks, 여기서는 문구(번역 줄)와 다른 레코드 불변

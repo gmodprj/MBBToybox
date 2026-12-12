@@ -42,7 +42,7 @@ VARS = [*OFF.values(), *NV.values(),
         # 설정 화면 오버레이
         'sai_ui_open', *[f'sai_ui_cb{i}' for i in range(len(FEATS))], *[f'sai_ui_n{i}' for i in range(len(NUMS))], 'sai_ui_done', 'sai_ui_reset']
 SET, MODOPT = 'prsnt_sai_settings', 'prsnt_mod_options'
-OPEN_BUTTON = (290, 680)         # 모드 옵션 위 줄 왼쪽, 전장 지휘(140, 680) 옆. 아래 줄 200·500·800은 pandol 기능·완료·Pendor Tweaks
+OPEN_BUTTON = (290, 680)         # 모드 옵션 위 줄 왼쪽, 전장 지휘(140, 680) 옆. 아래 줄 200·500·800은 Pendor 기능·완료·Pendor Tweaks
 ELSE = 'else_try_begin'
 
 # 전투 템플릿(전장 지휘와 같은 9곳). 대결·연습·마을 안 싸움·빠른 전투·멀티플레이는 넣지 않는다
