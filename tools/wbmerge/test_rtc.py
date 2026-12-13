@@ -1492,6 +1492,8 @@ def queue_tests(mod, cam, run, trig):
         for k in divs:
             for j in range(n):
                 put(v, 100 * (k + 3) + j, (j * 1.0, -5.0 * k), k)
+        if v.g['rtc_dec'] >= 0:      # 대역은 장비로 정한 대형(보병)의 한 명으로 세어진다: 인원을 맞추려고 쓰지 않는 대형으로 옮긴다(대역이 든 줄은 아래에서 따로)
+            v.div[v.g['rtc_dec']] = 8
         v.listen = set(divs); v.orders = []; v.msgs = []; v.calls = []; return v
 
     def click(v, x, y, shift=False, drag=None):
@@ -1582,6 +1584,13 @@ def queue_tests(mod, cam, run, trig):
     v.orders = []; fire(v, tick); fire(v, trig[12])
     check(v.orders == [('order', 1, 0, 0), ('pos', 1, 0, (10.0, -80.0, 0.0))] and q(v, 0) == [(M, 10, -80)] and v.g['rtc_bh'] == 0 and not any(i in v.scripted for i in g0),
           f'줄 자리에 닿으면 다음 이동을 내고 붙잡은 줄을 푼다 {v.orders}')
+    if R.DECOY:
+        v = scene((0,), n=5); d = v.g['rtc_dec']; v.div[d] = 0; click(v, 50, 60); fire(v, tick); click(v, 10, 80, shift=True, drag=(0, 90)); c = q(v, 0)[1][1:]
+        for i in (d, *g0):
+            v.body[i].o = [50.0, 60.0, 0.0]
+        fire(v, tick); lay = layout([sorted([d, *g0])], 10.0, 80.0, 45.0)
+        check(d in v.scripted and all(abs(v.scripted[i][0][0] - lay[i][0]) < 0.03 and abs(v.scripted[i][0][1] - lay[i][1]) < 0.03 for i in (d, *g0)) and abs(c[0] - 10) < 0.03 and abs(c[1] - 80) < 0.03,
+              f'대역이 든 대형: 대역도 한 명으로 줄에 선다 {c}')
     v = scene((0,)); click(v, 10, 20, drag=(0, 30)); click(v, 60, 60, shift=True)
     check(q(v, 0)[0][0] == L and len(q(v, 0)) == 2 and v.g['rtc_bh'] == 1, '그냥 끌기: 바로 내고 줄 세우기 하나를 적는다, 그 뒤에 쌓인다')
     key(v, R.K_B); fire(v, tick); check(q(v, 0) == [] and v.g['rtc_bh'] == 0, '정지 키: 줄도 풀고 대기열도 비운다')
