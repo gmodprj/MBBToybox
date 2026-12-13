@@ -199,12 +199,13 @@ PICK_Z, PICK_PX, FRONT = 100, 30, 100
 LABEL_Z, ORDER_Z = 250, 50               # 이름표는 평균 위치 2.5 m 위, 명령 위치 표식은 지면 0.5 m 위
 MK_SIZE, SEL_INK = 750, 0x66FF66          # 표식 글자 크기, 고른 대형 색(원판의 초록 강조 대신)
 # 표식을 숨기는 화면 구역: 아래 힌트 줄(y 92 미만), 위 힌트 줄(y 700 넘음), 좌우 끝, 왼쪽 아래 엔진 알림 구역(x 20~360, y 85~190)을 글자 폭만큼 넓힌 곳
-MK_X0, MK_X1, MK_Y0, MK_Y1, MK_NX, MK_NY = 10, 990, 92, 700, 420, 200
+MK_X0, MK_X1, MK_Y0, MK_Y1, MK_NX, MK_NY = 10, 990, 76, 660, 420, 200
 # 이름표끼리 이만큼(가로) 안이고 세로로 한 줄(22) 안이면 뒤 번호를 한 줄씩 위로 올린다. [번호]가 제 이름표와 (가로, 세로) 이만큼 안이면 [번호]를 숨긴다(글자 크기에서 어림한 값)
 MK_NEAR_X, LABEL_DY, ORD_NEAR = 160, 22, (110, 20)
 # 글 너비의 반(어림): 화면 요소(버튼·지도·카드)에 걸리는지 볼 때 쓴다. 이름표, [번호], 대기열 깃발, 점·화살표
 W_LAB, W_ORD, W_FLAG, W_DOT = 70, 15, 45, 5
-H3_Y = 715                               # 넷째 힌트 줄(가운데 버튼·속도·일제 사격)은 화면 위. 아래 세 줄 위는 엔진 알림 구역과 겹친다
+# 조작 안내 세 줄은 화면 맨 위, '고른 대형' 줄은 아래 대형 버튼 바로 위(2026-12-14 사용자 결정. 그 전에는 세 줄이 화면 아래, 한 줄이 위였다)
+HINT_Y, HINT_SZ, SEL_Y, SEL_SZ = (724, 705, 686), 660, 51, 700      # 안내 세 줄(이동, 고르기와 명령, 가운데 버튼·속도·일제 사격)의 y와 글자 크기, '고른 대형' 줄
 # 배치 단계(2026-12-06 사용자 결정: Immersive 전투 계획과 배치 단계 둘 다, 전투 직전 메뉴에서 묻기, 적도 제자리에 붙잡기).
 # 원판(Bannerlord 본편)의 배치 단계를 흉내 낸다: 전투가 열리면 모든 병사를 제자리에 붙잡고(공격하지 않는 지정 목적지) 자유 카메라를 켠다.
 # 대형을 골라 지면을 클릭하면 그 대형을 그 자리에 줄 세워 옮긴다(시작 자리에서 설정한 배치 거리 안, 기본 DEP_R). 전투 시작(버튼·키)에 붙잡은 것을 푼다. 시간은 멈추지 않는다
@@ -215,8 +216,8 @@ ROW_N, SP_X, SP_Y = 20, 150, 250          # 배치 줄: 한 줄 인원, 옆 간�
 HOLD_DT = '0.250000'                      # 배치 중 이 간격(초)마다 모든 병사를 지금 자리에 다시 붙잡는다
 # (2026-12-06 게임 내 확인: 원본 Immersive 트리거(mst_lead_charge 0.5초마다 6번·병사 생성 때 ip_deploy_apply, 명령 때 ip_deploy_release)와
 #  PoP 대형 트리거가 붙잡은 것을 공격하는 지정 목적지로 덮거나 지워, 배치 중 궁병이 쏘고 전투가 시작 전에 끝났다)
-DEP_TXT_Y, GO_POS = 688, (500, 630)       # 배치 안내 줄(화면 위), 전투 시작 버튼
-GO_RECT = (440, 633, 559, 668)            # 이 안을 왼쪽 클릭하면 지면 클릭 대신 전투 시작: 보이는 버튼 면(2026-12-11 게임 측정 x 440~558, y 633~667. 오른쪽·위 끝은 들지 않아 1을 더한 값)
+DEP_TXT_Y, DEP_SZ, GO_POS = 657, 800, (500, 603)       # 배치 안내 줄(안내 세 줄 아래)과 글자 크기, 전투 시작 버튼
+GO_RECT = (440, 606, 559, 641)            # 이 안을 왼쪽 클릭하면 지면 클릭 대신 전투 시작: 보이는 버튼 면(2026-12-11 게임 측정: GO_POS에서 x -60~58, y 3~37. 오른쪽·위 끝은 들지 않아 1을 더한 값)
 IP_PLAN, IP_TIERS, IP_SLOTS = 202, 203, (230, 240, 250)   # Immersive 슬롯(trp_player): 고른 계획, 쓸 수 있는 계획 수, 대형 0~3의 풀림·줄 번호·명령 줌
 GRC_ALL = 9                               # grc_everyone(팀 전체)
 HIT_TRIGGER = '-28.000000'                # ti_on_agent_hit: 배치 중 피해를 0으로(원본 피격 트리거 뒤에 붙어 마지막에 정한다)
@@ -232,19 +233,19 @@ DIV_GAP = 300                             # 여러 대형을 함께 배치하면
 DRAG_MIN = 100                            # 왼쪽 끌기: 누른 지면에서 이만큼(cm) 넘게 끌어야 방향을 정한다(아니면 그냥 클릭)
 ARROW_N = 6                               # 끌기 화살표: 누른 곳부터 점 6개 + 끝에 화살표 머리(작은 지도의 플레이어 화살표 메시를 화면 방향으로 돌린다)
 ARROW_DOT, ARROW_HEAD = 450, 1400         # 점·머리 크기(작은 지도는 점 200, 플레이어 500)
-# 대형 버튼(오른쪽, 작은 지도 아래 세로 줄): (글, 명령). 왼쪽 클릭이 이 구역·작은 지도 위면 지면 클릭으로 보지 않는다
+# 대형 버튼(화면 아래 가로 줄, 부대 카드와 같은 모양. 2026-12-14 사용자 결정. 그 전에는 오른쪽 세로 줄의 게임 버튼): (글, 명령). 그리기와 켜짐은 rtc_units.py
 FORM_BTNS = [('b1', ORD_ROW1), ('b2', ORD_ROW1 + 1), ('b3', ORD_ROW1 + 2), ('b4', ORD_ROW1 + 3), ('b5', ORD_ROW1 + 4), ('b_closer', ORD_CLOSER), ('b_spread', ORD_SPREAD)]
-BTN_X, BTN_Y0, BTN_DY, BTN_W, BTN_H = 940, 478, 38, 92, 34     # 가운데 x, 첫 버튼 아래 y, 줄 간격, 크기
-BTN_RECT = (BTN_X - BTN_W // 2 - 4, BTN_Y0 - BTN_DY * (len(FORM_BTNS) - 1) - 4, 1000, BTN_Y0 + BTN_H + 4)
+BTN_Y, BTN_W, BTN_H, BTN_GAP, BTN_SEP = 14, 66, 30, 4, 18     # 아래 y, 크기, 사이, 5열과 밀집 사이
+BTN_XS = [500 - (7 * BTN_W + 5 * BTN_GAP + BTN_SEP) // 2 + i * (BTN_W + BTN_GAP) + (BTN_SEP - BTN_GAP if i > 4 else 0) for i in range(len(FORM_BTNS))]      # 왼쪽 x(줄 전체가 가운데 500)
+BTN_RECT = (BTN_XS[0] - 4, BTN_Y - 4, BTN_XS[-1] + BTN_W + 4, BTN_Y + BTN_H + 4)
+Z_BTN = 20                                # rtc_ui_zone: 대형 버튼 i 위면 Z_BTN + i
 MAP_R, MAP_T = 990, 740                   # PoP 작은 지도의 오른쪽·위 끝(prsnt_mini_map: 판 왼쪽 아래 = (990 - 너비 - 20, 740 - 높이 - 20))
 MINI = 'prsnt_mini_map'
 MINI_SCRIPTS = ('pf_update_order_panel_map', 'update_order_flags_on_map')
 MINI_ON = 'pf_g_mini_map'                 # PoP 작은 지도 옵션(0이면 그리지 않음, 원본 전투 트리거와 같은 조건)
-H_MINI_X = 410                            # 작은 지도가 있으면 위 안내 두 줄(넷째 힌트·배치 안내)의 가운데를 왼쪽으로(지도와 겹치지 않게)
-H_MINI_SZ = 700                           # 그때 넷째 힌트 줄 글자 크기(기본 800). 2026-12-07 게임 확인: 800으로 가운데 380이면 줄 너비 약 760이라 왼쪽이 화면 밖으로 잘렸다.
-                                          # 700이면 너비 약 663, 가운데 410에서 x 78~742(작은 지도는 약 770부터)
+H_MINI_X = 410                            # 작은 지도가 있으면 위 안내(조작 세 줄·배치 안내)의 가운데를 왼쪽으로(지도는 약 770부터)
 HINT_PLATE = (0x000000, 0x80)              # 위 안내 두 줄 뒤의 바탕판(색, 불투명도): 밝은 하늘에 글자가 묻히지 않게(2026-12-11 게임 확인)
-PLATE_MINI, PLATE_FULL = (65, 690), (60, 880)   # 그 판의 (왼쪽 x, 너비): 작은 지도가 있을 때(지도 판 왼쪽 끝 약 770 앞까지), 없을 때
+PLATE_W, PLATE_Y, PLATE_H, PLATE_DEP = 690, 681, 61, (652, 27)      # 그 판의 너비(가운데는 글과 같다)·아래 y·높이, 배치 안내 줄 판의 아래 y·높이
 
 # 카메라 수치(고정 소수 100 = cm, 각도는 도 x 100)
 PITCH0, RAISE0 = -3500, 1000             # 켤 때 내려다보는 각도, 몸(눈높이) 위로 올리는 높이(RTS Camera와 같은 10 m)
@@ -342,7 +343,7 @@ KEY_LINES2 = [   # 2026-12-06 더함(문구 목록 끝에)
     ('k9', '{s52} {s53}: 이동 속도 ({s54}: 처음 속도),  {s55}: 수동 일제 사격,  {s56}: 발사,  {s57}: 자동 일제 사격'),
 ]
 KEY_LINES3 = [   # 2026-12-07 더함(문구 목록 끝에)
-    ('k10', '원본 대형 명령(F2 하위 메뉴)과 화면 오른쪽 버튼: 고른 대형 1~5열 횡대, 밀집, 산개 (배치 중이면 다시 세움)'),
+    ('k10', '원본 대형 명령(F2 하위 메뉴)과 화면 아래 버튼: 고른 대형 1~5열 횡대, 밀집, 산개 (배치 중이면 다시 세움)'),
 ]
 KEY_LINES4 = [   # 2026-12-13 더함(문구 목록 끝에)
     ('k11', f'Shift를 누른 채 왼쪽 클릭/끌기, {{s50}}: 대기열에 더하기 (대형마다 {QMAX - 1}개까지 차례로, Shift 없이 명령하면 지움)'),
@@ -1147,12 +1148,13 @@ def minimap(mini_ops):
 
 
 def ui_zone():
-    """마우스(:인자 1 x, 2 y, 1000 x 750)가 화면 버튼 구역이면 reg0 = 1(배치 중 전투 시작 버튼 면), 2(대형 버튼 줄), 3(작은 지도), 4(부대 카드 사이 틈), 10 + k(카드 k), 아니면 0."""
+    """마우스(:인자 1 x, 2 y, 1000 x 750)가 화면 버튼 구역이면 reg0 = 1(배치 중 전투 시작 버튼 면), 2(대형 버튼 사이 틈), 3(작은 지도), 4(부대 카드 사이 틈), 10 + k(카드 k), 20 + i(대형 버튼 i), 아니면 0."""
     x0, y0, x1, y1 = GO_RECT
     bx0, by0, bx1, by1 = BTN_RECT
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'assign reg0 0',
             'try_begin', 'eq rtc_dep 2', f'is_between :l0 {x0} {x1}', f'is_between :l1 {y0} {y1}', 'assign reg0 1',
             ELSE, f'is_between :l0 {bx0} {bx1}', f'is_between :l1 {by0} {by1}', 'assign reg0 2',
+            *iff(f'is_between :l1 {BTN_Y} {BTN_Y + BTN_H + 1}', *[x for i, bx in enumerate(BTN_XS) for x in iff(f'is_between :l0 {bx} {bx + BTN_W + 1}', f'assign reg0 {Z_BTN + i}')]),
             ELSE, 'eq rtc_mini 1', f'store_sub :l2 {MAP_R - 20} g_battle_map_width', f'store_sub :l3 {MAP_T - 20} g_battle_map_height',
             'ge :l0 :l2', 'ge :l1 :l3', 'assign reg0 3', *UN.mouse_zone(), 'end_try']
 
@@ -1280,12 +1282,13 @@ def cam_screen(mesh):
         return [f'create_text_overlay reg20 {Q[q]} {TF_CENTER | TF_OUTLINE}', f'position_set_x 1 {x}', f'position_set_y 1 {y}', 'overlay_set_position reg20 1',
                 f'position_set_x 1 {sz}', f'position_set_y 1 {sz}', 'overlay_set_size reg20 1', f'overlay_set_color reg20 {HINT_INK}']
 
+    hint = lambda q, i: line(q, HINT_Y[i], HINT_SZ, ':l25')  # noqa: E731
+
     def place(x, y, ov='reg20'):
         return [f'position_set_x 1 {x}', f'position_set_y 1 {y}', f'overlay_set_position {ov} 1']
 
-    def top_plate(y, h):     # 위 안내 줄 뒤 바탕판(글자보다 먼저 만든다). 어느 갈래든 오버레이는 하나
-        return ['try_begin', 'eq rtc_mini 1', *U.plate(mesh, place, PLATE_MINI[0], y, PLATE_MINI[1], h, HINT_PLATE),
-                ELSE, *U.plate(mesh, place, PLATE_FULL[0], y, PLATE_FULL[1], h, HINT_PLATE), 'end_try']
+    def top_plate(y, h):     # 위 안내 줄 뒤 바탕판(글자보다 먼저 만든다). 글의 가운데(:l25)에 맞춘다
+        return ['store_sub :l24 :l25 ' + str(PLATE_W // 2), *U.plate(mesh, place, ':l24', y, PLATE_W, h, HINT_PLATE)]
     load = ['presentation_set_duration 999999', 'set_fixed_point_multiplier 100',
             'try_begin', 'eq rtc_cam 0',          # 처음 켤 때: 지금 시점에서 위로 올리고 내려다본다. 사망 카메라는 멈춘다(2)
             'assign rtc_cam 1', 'show_object_details_overlay 0', 'val_or rtc_fl 4', 'val_sub rtc_fl 4', 'assign rtc_dc deathcam_on', 'assign deathcam_on 2', 'assign rtc_selm -1',
@@ -1301,27 +1304,25 @@ def cam_screen(mesh):
             'store_application_time rtc_t', 'assign rtc_t0 0', 'call_script rtc_key_names',
             # 2026-12-07: 작은 지도(위 안내 두 줄의 가로 자리가 이것에 따른다), 왼쪽 버튼 상태
             'call_script rtc_minimap 0', 'set_fixed_point_multiplier 1000', 'assign rtc_ldn 0',
-            'assign :l25 500', 'assign :l27 800', *iff('eq rtc_mini 1', f'assign :l25 {H_MINI_X}', f'assign :l27 {H_MINI_SZ}'),
+            'assign :l25 500', *iff('eq rtc_mini 1', f'assign :l25 {H_MINI_X}'), *top_plate(PLATE_Y, PLATE_H),
             # 둘째 줄은 배치 중이면 배치용(h2d). 둘째 줄과 rtc_hint 사이에 다른 오버레이를 만들지 않는다(dep_end가 rtc_hint - 1로 찾는다)
-            *line('h1', 64), 'try_begin', 'eq rtc_dep 2', *line('h2d', 42), ELSE, *line('h2', 42), 'end_try', f'create_text_overlay rtc_hint {Q["sel0"]} {TF_CENTER | TF_OUTLINE}', 'position_set_x 1 500', 'position_set_y 1 20',
-            'overlay_set_position rtc_hint 1', 'position_set_x 1 800', 'position_set_y 1 800', 'overlay_set_size rtc_hint 1', f'overlay_set_color rtc_hint {HINT_INK}',
+            *hint('h1', 0), *hint('h3', 2), 'try_begin', 'eq rtc_dep 2', *hint('h2d', 1), ELSE, *hint('h2', 1), 'end_try',
+            f'create_text_overlay rtc_hint {Q["sel0"]} {TF_CENTER | TF_OUTLINE}', 'position_set_x 1 500', f'position_set_y 1 {SEL_Y}',
+            'overlay_set_position rtc_hint 1', f'position_set_x 1 {SEL_SZ}', f'position_set_y 1 {SEL_SZ}', 'overlay_set_size rtc_hint 1', f'overlay_set_color rtc_hint {HINT_INK}',
             'assign rtc_selm -1',
-            # 2026-12-06: 넷째 힌트 줄(화면 위), 이동 속도(처음이거나 범위 밖이면 100%), 가운데 버튼 상태, 표식 오버레이(숨긴 채 만들고 run에서 둔다)
-            *top_plate(710, 28),
-            *line('h3', H3_Y, sz=':l27', x=':l25'), *iff(f'!is_between rtc_spd {SPD_LO} {SPD_HI + 1}', f'assign rtc_spd {SPD0}'), 'assign rtc_mdn 0', 'assign rtc_mkf -1',
+            # 이동 속도(처음이거나 범위 밖이면 100%), 가운데 버튼 상태, 표식 오버레이(숨긴 채 만들고 run에서 둔다)
+            *iff(f'!is_between rtc_spd {SPD_LO} {SPD_HI + 1}', f'assign rtc_spd {SPD0}'), 'assign rtc_mdn 0', 'assign rtc_mkf -1',
             *[x for k in range(9) for ov in (f'rtc_ol{k}', f'rtc_om{k}') for x in (
                 f'create_text_overlay {ov} {Q["mk_ord"]} {TF_CENTER | TF_OUTLINE}', f'position_set_x 1 {MK_SIZE}', f'position_set_y 1 {MK_SIZE}',
                 f'overlay_set_size {ov} 1', f'overlay_set_color {ov} {HINT_INK}', f'overlay_set_display {ov} 0')],
             # 2026-12-06 배치 단계: 배치 중이면 안내 줄(화면 위)과 전투 시작 버튼. 안내 줄의 바탕판과 rtc_dtx 사이에 다른 오버레이를 만들지 않는다(dep_end가 rtc_dtx - 1로 찾아 숨긴다)
             'assign rtc_ui_go -1', 'assign rtc_dtx -1',
-            *iff('eq rtc_dep 2', *top_plate(683, 27), 'store_div reg2 rtc_dr 100', f'create_text_overlay rtc_dtx {Q["dep_txt"]} {TF_CENTER | TF_OUTLINE}', 'position_set_x 1 :l25', f'position_set_y 1 {DEP_TXT_Y}',
-                 'overlay_set_position rtc_dtx 1', 'position_set_x 1 850', 'position_set_y 1 850', 'overlay_set_size rtc_dtx 1', f'overlay_set_color rtc_dtx {SEL_INK}',
+            *iff('eq rtc_dep 2', *top_plate(*PLATE_DEP), 'store_div reg2 rtc_dr 100', f'create_text_overlay rtc_dtx {Q["dep_txt"]} {TF_CENTER | TF_OUTLINE}', 'position_set_x 1 :l25', f'position_set_y 1 {DEP_TXT_Y}',
+                 'overlay_set_position rtc_dtx 1', f'position_set_x 1 {DEP_SZ}', f'position_set_y 1 {DEP_SZ}', 'overlay_set_size rtc_dtx 1', f'overlay_set_color rtc_dtx {SEL_INK}',
                  f'create_game_button_overlay rtc_ui_go {Q["go"]}', f'position_set_x 1 {GO_POS[0]}', f'position_set_y 1 {GO_POS[1]}', 'overlay_set_position rtc_ui_go 1'),
-            # 2026-12-07: 대형 버튼(오른쪽 세로 줄), 끌기 화살표(숨긴 채 만들고 끄는 동안 둔다)
+            # 2026-12-07: 대형 버튼(아래 가로 줄), 끌기 화살표(숨긴 채 만들고 끄는 동안 둔다)
             # (사이에 다른 오버레이를 만들지 않는다: 첫 번호 + i로 찾는다)
-            *[x for i, (q, _) in enumerate(FORM_BTNS) for x in (
-                f'create_game_button_overlay :l26 {Q[q]}', *(['assign rtc_bt0 :l26'] if i == 0 else []), f'position_set_x 1 {BTN_W}', f'position_set_y 1 {BTN_H}', 'overlay_set_size :l26 1',
-                f'position_set_x 1 {BTN_X}', f'position_set_y 1 {BTN_Y0 - BTN_DY * i}', 'overlay_set_position :l26 1')],
+            *UN.load_btns(sys.modules[__name__], mesh),
             *[x for i, (m, sz) in enumerate([*[('mesh_white_dot', ARROW_DOT)] * ARROW_N, ('mesh_player_dot', ARROW_HEAD)]) for x in (
                 f'create_mesh_overlay :l26 {mesh[m]}', *(['assign rtc_aw0 :l26'] if i == 0 else []), f'position_set_x 1 {sz}', f'position_set_y 1 {sz}', 'overlay_set_size :l26 1',
                 f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0')],
@@ -1379,6 +1380,7 @@ def cam_screen(mesh):
     hide_arrow = arrow_hide(':l28')
     lmb = ['try_begin', f'key_clicked {K_LMB}', 'assign rtc_ldn 0',
            'try_begin', 'eq :l32 1', 'call_script rtc_dep_end',
+           ELSE, f'ge :l32 {Z_BTN}', *[x for i, (_, o) in enumerate(FORM_BTNS) for x in iff(f'eq :l32 {Z_BTN + i}', f'call_script rtc_form_btn {o}')],
            ELSE, 'ge :l32 10', 'store_sub :l34 :l32 10', 'call_script rtc_card_click :l17 :l34 :l33',
            ELSE, 'eq :l32 0', 'call_script rtc_ground',
            'try_begin', 'eq reg0 1', 'set_fixed_point_multiplier 100', f'position_get_x rtc_lgx {P_HIT}', f'position_get_y rtc_lgy {P_HIT}', f'position_get_z rtc_lgz {P_HIT}',
@@ -1420,13 +1422,12 @@ def cam_screen(mesh):
            *pick, *orders, 'call_script rtc_volley_keys',
            'call_script rtc_hint_update :l17 :l16',
            f'store_and :l35 rtc_fl {UN.FL_CARD}', *iff('or:eq rtc_mark 1', 'gt :l35 0', 'call_script rtc_count :l17'),      # 표식과 카드가 함께 쓰는 세기
-           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17', 'call_script rtc_q_draw :l17'), *iff('gt :l35 0', 'call_script rtc_cards :l17 :l32'), 'call_script rtc_minimap 1',
+           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17', 'call_script rtc_q_draw :l17'), *iff('gt :l35 0', 'call_script rtc_cards :l17 :l32'), 'call_script rtc_btns :l17 :l32', 'call_script rtc_minimap 1',
            *order_seen(),
            *[f'omit_key_once {k}' for k in FIXED_OMIT],      # 위에서 키를 읽은 뒤 이번 프레임의 원본 동작을 막는다
            *[x for g in GK.values() for alt in (0, 1) for x in (f'game_key_get_key :l29 {g} {alt}', *iff('gt :l29 0', 'omit_key_once :l29'))],
            'end_try', 'end_try']
-    ev = ['store_trigger_param_1 :l0', *iff('eq rtc_dep 2', 'ge rtc_ui_go 0', 'eq :l0 rtc_ui_go', 'call_script rtc_dep_end'),
-          'store_sub :l1 :l0 rtc_bt0', *[x for i, (_, o) in enumerate(FORM_BTNS) for x in iff(f'eq :l1 {i}', f'call_script rtc_form_btn {o}')]]
+    ev = ['store_trigger_param_1 :l0', *iff('eq rtc_dep 2', 'ge rtc_ui_go 0', 'eq :l0 rtc_ui_go', 'call_script rtc_dep_end')]
     return load, run, ev
 
 
