@@ -502,6 +502,8 @@ diff 교차 검증(2026-12-12, 코덱스 `gpt-5.6-sol` xhigh 네 묶음, 안티�
 | 〃 | 코덱스 변경 검토(G8) | 지적 없음(`cross/G8_codex_order7.md`) |
 | 〃 | 체인 빌드 `build\final2\fx5`, 전체 시험 묶음 | `validate` 통과, 64건 실패 0건(`build\final2\logs\runall_fx5`) |
 | 〃 | `fx4`와 대조 | 다른 파일 17개(번역 12, `menus`·`presentations`·`quick_strings`·`scripts`·`strings`.txt). 이름 목록은 스크립트 끝에 `nfr_tell` 하나만 늘고 나머지 종류는 수와 차례가 같음 |
+| 2026-12-13 09:18 | 사용자 확인 뒤 `fx5` 설치 | 17개, 설치 뒤 차이 0개(`03_COMPLETE.md` 6절) |
+| 2026-12-13 12:53~13:32 | 설치본 `fx5`로 고친 11건 확인, 한손 값 되돌리기 | 11건 통과(세 자리는 못 봄), 로그 오류 0건, 저장 안 함(`work/G6_OBS.md` 끝 절) |
 
 ## 출처
 
