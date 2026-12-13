@@ -33,6 +33,7 @@ from pf_hooks import assemble, sym, blocks_from, opname, is_open, NEG, OR  # noq
 import port_features as pf  # noqa: E402
 import oso_ui as U  # noqa: E402
 import rtc_units as UN  # noqa: E402
+import rtc_probe as PB  # noqa: E402
 import ui_icons  # noqa: E402
 
 BASE = 2800
@@ -45,6 +46,7 @@ VAR_END = 3000
 # 켤 때마다 플레이어의 이름·속성·스킬·숙련·병과·장비(0~9칸, 개조 포함)·얼굴·성별을 복사해 만든다. 어느 부대에도 들지 않는다
 DECOY = os.environ.get('RTC_DECOY', '1') != '0'
 PROBE = os.environ.get('RTC_PROBE', '0') == '1'   # 진단판(설치 시험 전용): 붙잡은 줄이 풀리는 이유를 화면에 찍는다
+UPROBE = os.environ.get('RTC_PROBE', '0') == '2'  # 부대 실험판(rtc_probe.py: X1·X2·X3 기록). 정식 빌드에는 넣지 않는다
 DECOY_TRP = 'trp_rtc_decoy'
 DECOY_MODEL = 'trp_dfes_store'            # 빈 영웅 병종 레코드(18단계 끝)를 본떠 이름·세력만 바꾼다
 DECOY_FACE_S = 38                         # 얼굴 키를 잠깐 담는 문자열 레지스터(s40~는 키 이름)
@@ -421,6 +423,7 @@ TEXTS = [
     ('q_flagc', '[{reg1}] {reg2}번째 돌격'),
     # 2026-12-13(끝에만): 부대 카드
     *UN.TEXTS,
+    *(PB.TEXTS if UPROBE else []),
 ]
 # 전투 직전 메뉴(Immersive Pendor 0.45b menu_ip_prebattle). Immersive 조립본에서도 이 메뉴로 가는 곳이 없어 게임에 나오지 않았다(2026-12-06 확인).
 # 들판 전투를 여는 두 선택지의 끝(전투 결과 메뉴로 넘기고 전투 화면 열기)을, 전장 지휘가 켜져 있으면 이 메뉴로 가게 바꾼다
@@ -447,7 +450,7 @@ NAMES = ['rtc_cfg_load', 'rtc_cfg_save', 'rtc_cam_apply', 'rtc_cam_off', 'rtc_gr
          # 2026-12-13 더함(끝에만): 명령 대기열
          'rtc_q_clear', 'rtc_q_push', 'rtc_q_set', 'rtc_q_add', 'rtc_q_run', 'rtc_q_tick', 'rtc_q_draw',
          # 2026-12-13 더함(끝에만): 부대 카드(rtc_units.py)
-         *UN.NAMES]
+         *UN.NAMES, *(PB.NAMES if UPROBE else [])]
 
 # 원본 전투 지도의 지도 클릭 처리: 대형 0~8의 고수·위치 블록 9개 + PoP 대형 블록 1개
 MAP_ANCHOR = ['try_begin', 'eq g_formation_group0_selected 1', 'team_give_order :l3 0 0', 'team_set_order_position :l3 0 3']
@@ -1245,6 +1248,7 @@ def scripts(map_ops, mini_ops):
         # 2026-12-13 더함(끝에만)
         **queue_scripts(),
         **UN.scripts(sys.modules[__name__]),
+        **(PB.scripts(sys.modules[__name__]) if UPROBE else {}),
     }
 
 
@@ -1552,6 +1556,8 @@ if PROBE:   # 진단판: 2초마다 붙잡은 묶음(rtc_bh)과 보병·기병 P
     TRIGGERS.append((('2.000000', '0.000000', '0.000000'), ['eq rtc_on 1'],
                      ['str_store_class_name 1 0', 'assign reg1 rtc_bh', f'store_mul reg2 {PF_TYPES[0]} 10', f'val_add reg2 {PF_TYPES[2]}',
                       f'display_message {Q["mk_lab"]}']))
+if UPROBE:
+    TRIGGERS += PB.triggers(sys.modules[__name__])
 OFF_TRIGGER = 3                          # 이 트리거의 결과 끝에 미션마다 '처치 수 HUD 다시 열기'(원본 블록)를 붙인다
 
 

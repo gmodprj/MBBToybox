@@ -294,6 +294,7 @@ if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc) {
   # 변수 base 2800(세이브 호환). 전투 템플릿 9곳 끝에 트리거, 모드 옵션에 버튼. 켜기·끄기는 세이브 밖 rtcconfig.json
   Step '19. 전장 지휘 (tools\wbmerge\rtc_patch.py)'
   Invoke-TxtPatch '전장 지휘' "$toolDir\rtc_patch.py" 'rtc_build'
+  foreach ($f in 'Resource\ic_rtc.brf', 'Textures\ic_rtc.dds') { Copy-Item (Join-Path $buildRoot "rtc_build\$f") (Join-Path $Dst $f) -Force }      # 부대 카드의 병과 그림
 }
 if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc -or $NoDpl) {
   Step '20. 외교(DPL): 건너뜀'

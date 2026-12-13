@@ -158,6 +158,8 @@ class VM:
         self.live = False
         # 2026-12-13 부대 카드: 에이전트 병종, 영웅 병종, 병종 이름, 병사의 무기 칸, 사격 중지 명령
         self.atrp = {}; self.heroes = set(); self.gearof = {}; self.hold = {}
+        # 실험판(rtc_probe.py): 탄약, 단순 행동, 조준·싸움 막기
+        self.ammo = {}; self.behave = {}; self.aims = {}; self.fights = {}
 
     def settle(self):
         """프레임이 넘어갈 때: 미뤄 둔 쓰러짐을 적용한다."""
@@ -197,7 +199,7 @@ class VM:
         return dict((R.Q[k], t) for k, t in R.TEXTS)[q]
 
     def fmt(self, q):
-        t = self.text(q)
+        t = self.text(q).replace('{!}', '')
         t = re.sub(r'\{s(\d+)\}', lambda m: self.s.get(int(m.group(1)), ''), t)
         return re.sub(r'\{reg(\d+)\}', lambda m: str(self.regs.get(int(m.group(1)), 0)), t)
 
@@ -315,6 +317,8 @@ class VM:
             return self.tslot.get((v(0), v(1)), 0) == v(2)
         if n == 'agent_slot_eq':
             return self.aslot.get((v(0), v(1)), 0) == v(2)
+        if n == 'agent_is_in_special_mode':
+            return v(0) in self.scripted
         if n == 'troop_is_hero':
             return v(0) in self.heroes
         if n == 'troop_slot_ge':
@@ -330,7 +334,7 @@ class VM:
         v = lambda k: self.val(a[k], loc)  # noqa: E731
         put = lambda k, x: self.put(a[k], x, loc)  # noqa: E731
         conds = ('eq', 'gt', 'ge', 'is_between', 'key_is_down', 'key_clicked', 'game_key_is_down', 'game_key_clicked', 'class_is_listening_order', 'agent_is_alive', 'agent_is_human', 'main_hero_fallen', 'agent_is_routed',
-                 'is_presentation_active', 'dict_load_file_json', 'troop_slot_eq', 'troop_slot_ge', 'agent_slot_eq', 'troop_is_hero')
+                 'is_presentation_active', 'dict_load_file_json', 'troop_slot_eq', 'troop_slot_ge', 'agent_slot_eq', 'troop_is_hero', 'agent_is_in_special_mode')
         if n in conds:
             return self.cond(n, a, loc)
         if n == 'end_try' or n == 'else_try_begin':
@@ -496,6 +500,16 @@ class VM:
             q = Pos(); q.o = list(self.opos.get((v(1), v(2)), (0.0, 0.0, 0.0))); self.pos[int(v(0))] = q
         elif n == 'agent_get_troop_id':
             put(0, self.atrp.get(v(1), 0))
+        elif n == 'agent_get_ammo':
+            put(0, self.ammo.get(v(1), 10))
+        elif n == 'agent_get_simple_behavior':
+            put(0, self.behave.get(v(1), 0))
+        elif n == 'agent_ai_set_can_aim':
+            self.aims[v(0)] = v(1)
+        elif n == 'agent_ai_set_can_fight':
+            self.fights[v(0)] = v(1)
+        elif n == 'dict_set_str':
+            self.dicts[v(0)][self.s.get(v(1), '')] = self.s.get(v(2), '')
         elif n == 'agent_get_item_slot':
             put(0, self.gearof.get((v(1), v(2)), -1))
         elif n == 'team_get_hold_fire_order':
@@ -1884,6 +1898,43 @@ def card_tests(mod, cam, run, trig):
     check(got[0][0] == got[1][0] == UN.SZ and all(x <= UN.CARD_W - 4 for _, x in got[:4]), f'긴 대형 이름은 글을 줄인다(크기, 폭) {got}')
 
 
+def probe_tests(mod, cam, run, trig):
+    """실험판(RTC_PROBE=2): 나누기·합치기, 단계, 기록 줄, 프레임 시간. 병과는 0~8만 쓴다."""
+    Q, PB = R.Q, R.PB; tick, order = trig[-2], trig[-1]; F = Q['p_file']
+    v = VM(mod); v.files = {F: {Q['p_n']: 7, 'e100007': 'old'}}; v.time = 1000; v.g['deathcam_on'] = 0; v.body = {v.player: Pos()}; v.exec(trig[0][1])
+    for i in range(10):
+        q = Pos(); q.o = [float(i), 40.0, 0.0]; v.body[20 + i] = q; v.teams[20 + i] = 1; v.div[20 + i] = 1; v.aslot[(20 + i, R.SLOT_DIV)] = 1
+    go = lambda n=1: [(setattr(v, 'time', v.time + 16), v.exec(tick[1]), setattr(v, 'clicked', set())) for _ in range(n)]  # noqa: E731
+    log = lambda w: [x for x in v.dicts[v.aslot[(v.player, PB.S_DICT)]].values() if isinstance(x, str) and f' {w}' in x]  # noqa: E731
+    div = lambda: sorted(v.div[20 + i] for i in range(10))  # noqa: E731
+    go(); check(len(log('START')) == 1 and log('START')[0].startswith('1016 START') and v.aslot[(v.player, PB.S_N)] == 8 and len(v.dicts) == 1, f'실험판: 앞 기록에 이어 적는다 {log("START")}')
+    v.listen = {1, 2}; v.clicked = {PB.K_SPLIT}; go(); check(div() == [1] * 10 and v.msgs[-1] == Q['p_mn'], '대형을 둘 고르면 나누지 않는다')
+    v.listen = {1}; v.clicked = {PB.K_SPLIT}; go(); check(div() == [1] * 5 + [6] * 5 and all(v.aslot[(20 + i, 46)] == v.div[20 + i] for i in range(10)) and 'A=5 B=5' in log('M ')[-1], f'X1 나누기: 병과와 슬롯 46을 함께 {log("M ")}')
+    go(70); check(log('C ') == [] and len(log('S ')) >= 3 and 'g=2 n=5 div=0 s46=0' in log('S ')[-1], f'그대로면 바뀜 줄이 없다 {log("S ")[-1:]}')
+    b = [i for i in v.div if v.div[i] == 6]; v.div[b[0]] = 1; go(); check(log('C ')[-1].split(' ', 1)[1].startswith('C n=1 engine=1 module=0 6>1'), f'엔진만 되돌린 병사 {log("C ")}')
+    v.div[b[1]] = 2; v.aslot[(b[1], 46)] = 2; v.horses[b[1]] = 900; v.body[900] = Pos(); go(); check('engine=0 module=1 6>2 ride=1' in log('C ')[-1], f'모듈이 옮긴 병사 {log("C ")[-1]}')
+    v.tp = (2, v.player); v.exec(order[1]); check('ord=2' in log('O ')[-1] and 'sel=2 bad=0,2' in log('O ')[-1], f'명령 처리 안의 병과 {log("O ")}')
+    go(70); check('g=2 n=5 div=2 s46=1' in log('S ')[-1], f'초마다 어긋난 수 {log("S ")[-1]}')
+    v.clicked = {PB.K_SPLIT}; go(); check(div() == [1] * 10 and v.aslot[(v.player, PB.S_MODE)] == 0, '다시 누르면 합친다')
+    # X2
+    for n, want in ((1, '1'), (2, '2'), (3, '3')):
+        v.clicked = {PB.K_STAGE}; v.aims, v.fights = {}, {}; go()
+        if n == 1:
+            check(len(v.scripted) == 5 and 'mode=11 k=1 A=5 B=5' in log('M ')[-1], f'X2 단계 1: B만 붙잡는다 {log("M ")[-1]}'); v.scripted.pop(next(iter(v.scripted))); go(40); check(len(v.scripted) == 5 and v.aslot[(v.player, PB.S_LOST)] == 1, '풀린 병사를 세고 다시 붙잡는다')
+        if n == 2:
+            check(sorted(v.aims.values()) == [0] * 5 and v.scripted == {}, f'X2 단계 2: B의 조준만 막는다 {v.aims}')
+        if n == 3:
+            check(sorted(v.fights.values()) == [0] * 5 and set(v.aims.values()) == {1}, f'X2 단계 3: B의 싸움만 막는다 {v.fights}')
+    v.clicked = {PB.K_STAGE}; v.aims, v.fights = {}, {}; go(); check(set(v.aims.values()) == set(v.fights.values()) == {1}, 'X2 단계 4: 모두 푼다')
+    v.clicked = {PB.K_STAGE}; go(); check(v.aslot[(v.player, PB.S_MODE)] == 0 and all(v.aslot[(20 + i, PB.T_GRP)] == 0 for i in range(10)), 'X2 끝: 꼬리표를 지운다')
+    # X3
+    v.clicked = {PB.K_FT}; go(); go(3800); x = log('F ')
+    check(len(x) == 1 and ' p50=16 p95=16 max=16' in x[0] and len(log('B ')) == 1, f'X3: 60초 뒤 한 줄 {x}')
+    n0 = v.aslot[(v.player, PB.S_N)]; v.clicked = {PB.K_MARK}; go(); f = v.files[F]; check(f[Q['p_n']] == n0 + 1 and f['e100007'] == 'old' and f[f'e{100000 + n0 + 1}'].endswith('MARK'), f'저장: 앞 기록을 남긴 채 줄 {len(f) - 1}개')
+    c = v.g['rtc_fl'] & 16; v.clicked = {PB.K_CARD}; go(); check(v.g['rtc_fl'] & 16 == 16 - c, '카드 켜고 끄기')
+    ops = [s for n in PB.NAMES for s in mod.sym(mod.scripts()[n][2]) if 'agent_set_division' in s]; check(set(ops) == {'agent_set_division :l20 :l7', 'agent_set_division :l20 :l24'}, f'병과를 바꾸는 줄 {sorted(set(ops))}(원래 병과와 {PB.TO}번만)')
+
+
 def scope(out):
     print('1 범위')
     changed = sorted(f for f in os.listdir(SRC) if f.endswith('.txt') and open(os.path.join(SRC, f), 'rb').read() != open(os.path.join(out, f), 'rb').read())
@@ -2248,6 +2299,8 @@ def run_vm(mod, out):
     dec07_tests(mod, out, cam, run, trig, st)
     queue_tests(mod, cam, run, trig)
     card_tests(mod, cam, run, trig)
+    if R.UPROBE:
+        probe_tests(mod, cam, run, trig)
     if R.DECOY:
         decoy_tests(vm, cam, run, trig)
     else:
@@ -2493,7 +2546,11 @@ def main():
         hud_vm(mod)
         refusals(out)
         check(r['troops'] == ([R.DECOY_TRP] if R.DECOY else []) and (N['trp'][-1] == R.DECOY_TRP) == R.DECOY, f'대역 전용 병종 {r["troops"]}, 끝 {N["trp"][-1]}')
-        if R.DECOY:
+        if R.DECOY and not R.UPROBE:
+            print('7 실험판 빌드(RTC_PROBE=2)')
+            p = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.abspath(__file__), *sys.argv[1:]], capture_output=True, text=True, encoding='utf-8',
+                               env=dict(os.environ, RTC_PROBE='2'))
+            check(p.returncode == 0 and '결과: 실패 0건' in p.stdout, '실험판 빌드 시험 실패 0건' + ('' if p.returncode == 0 else ' ' + p.stdout[-800:]))
             print('6 대역 없는 빌드(RTC_DECOY=0)')
             p = subprocess.run([sys.executable, '-I', '-X', 'utf8', os.path.abspath(__file__), *sys.argv[1:]], capture_output=True, text=True, encoding='utf-8',
                                env=dict(os.environ, RTC_DECOY='0'))
