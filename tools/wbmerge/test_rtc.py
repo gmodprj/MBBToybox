@@ -1194,12 +1194,12 @@ def dec07_tests(mod, out, cam, run, trig, st):
     check(tops(vm2) == [((R.H_MINI_X, y), R.HINT_SZ) for y in sorted(R.HINT_Y)] and vm2.ovl[vm2.g['rtc_dtx']]['pos'] == (R.H_MINI_X, R.DEP_TXT_Y), f'작은 지도가 있으면 위 안내 네 줄 가운데 x {R.H_MINI_X} {tops(vm2)}')
     pl = lambda m: [o for o in m.ovl.values() if o['kind'] == 'create_mesh_overlay' and o.get('overlay_set_alpha') == 0x80 and o.get('overlay_set_color') == 0]  # noqa: E731
     got = sorted((o['pos'], o['overlay_set_size']) for o in pl(vm2))
-    check(got == [((65, 652), (690 * 50, 27 * 50)), ((65, 681), (690 * 50, 61 * 50))] and 65 + 690 <= 770 and R.GO_RECT[3] <= 652, f'작은 지도가 있으면 위 바탕판 둘이 지도 왼쪽 {got}')
+    check(got == [((65, 652), (690 * 50, 27 * 50)), ((65, 681), (690 * 50, 61 * 50)), ((250, 50), (500 * 50, 23 * 50))] and 65 + 690 <= 770 and R.GO_RECT[3] <= 652, f'작은 지도가 있으면 위 바탕판 둘이 지도 왼쪽 {got}')
     # 2026-12-07 게임 확인: 글자 800에서 줄 너비가 약 760(1000 기준)이었다. 크기에 비례한다고 보고 왼쪽 끝이 화면 안, 오른쪽 끝이 작은 지도(약 770) 앞인지 본다
     half = 760 * R.HINT_SZ / 800 / 2
     check(R.H_MINI_X - half > 20 and R.H_MINI_X + half < 760, f'작은 지도가 있을 때 가장 긴 힌트 줄 x {R.H_MINI_X - half:.0f}~{R.H_MINI_X + half:.0f}')
     vm4 = VM(mod); vm4.files = {}; vm4.g.update(rtc_cam=1, rtc_dep=2, rtc_mini=0, rtc_dr=5000); vm4.exec(cam[-60.0])
-    check(tops(vm4) == [((500, y), R.HINT_SZ) for y in sorted(R.HINT_Y)] and sorted(o['pos'] for o in pl(vm4)) == [(155, 652), (155, 681)], f'작은 지도가 없으면 위 안내는 화면 가운데 {tops(vm4)}')
+    check(tops(vm4) == [((500, y), R.HINT_SZ) for y in sorted(R.HINT_Y)] and sorted(o['pos'] for o in pl(vm4)) == [(155, 652), (155, 681), (250, 50)], f'작은 지도가 없으면 위 안내는 화면 가운데 {tops(vm4)}')
     # 힌트 줄과 설정 글이 화면·카드 밖으로 나가지 않는다(어림 폭 x 화면별 비, 기본 키와 긴 이름의 키 하나)
     T = dict(R.TEXTS)
     out_ = []
@@ -1234,8 +1234,8 @@ def dec07_tests(mod, out, cam, run, trig, st):
     warn = [o for o in vm3.ovl.values() if o.get('text') == dict(R.TEXTS)['warn']]
     check(len(k10) == 1 and len(warn) == 1 and warn[0]['pos'][1] >= 190 and warn[0]['pos'][1] > 180, f'설정 화면: 대형 명령 안내 줄, 경고는 y {warn[0]["pos"][1] if warn else None}(엔진 알림 구역 위)')
     got = sorted((o['pos'], o['overlay_set_size'][0]) for o in pl(vm4))
-    check(got == [((155, 652), 690 * 50), ((155, 681), 690 * 50)], f'작은 지도가 없으면 위 바탕판 둘이 가운데 {got}')
-    got = len(pl(fresh(mod, trig, cam))); check(got == 1, f'배치가 아니면 위 바탕판은 하나 ({got})')
+    check(got == [((155, 652), 690 * 50), ((155, 681), 690 * 50), ((250, 50), 500 * 50)], f'작은 지도가 없으면 위 바탕판 둘이 가운데 {got}')
+    got = len(pl(fresh(mod, trig, cam))); check(got == 2, f'배치가 아니면 바탕판은 조작 안내와 고른 대형 줄 둘 ({got})')
     # 2026-12-12: 자유 카메라 밖의 원본 '제자리 정지'도 고른 붙잡은 줄을 푼다(스스로 낸 정지는 rtc_ofrm으로 가린다)
     def stand(ofrm):
         v = fresh(mod, trig); v.g.update(rtc_on=1, rtc_cam=0, rtc_dep=0, rtc_ofrm=ofrm, rtc_bh=0b10, rtc_cx1=1000, rtc_cy1=2000); v.listen = {1}
@@ -1900,7 +1900,7 @@ def card_tests(mod, cam, run, trig):
     for k in (0, 1):
         put(v, 20 + k, (k * 5.0, 40.0), k, 70)
     def state():
-        g = v.ovl[v.g['rtc_bt0'] + UN.BTN_OV * 7]; return [i for i in range(7) if bo(i, 0).get('display') == 1], g['text'] if g.get('display') == 1 else None
+        p, g = (v.ovl[v.g['rtc_bt0'] + UN.BTN_OV * 7 + i] for i in (0, 1)); assert p.get('display') == g.get('display') and p['kind'] == 'create_mesh_overlay'; return [i for i in range(7) if bo(i, 0).get('display') == 1], g['text'] if g.get('display') == 1 else None
     v.listen = set(); look(v); check(state() == ([], None) and {bo(i, 2)['overlay_set_color'] for i in range(7)} == {UN.DIM}, f'고른 대형이 없으면 버튼 글이 흐리다 {state()}')
     v.listen = {0}; look(v); check(state() == ([], None) and {bo(i, 2)['overlay_set_color'] for i in range(7)} == {R.HINT_INK}, f'줄 수를 정하지 않았으면 켜진 버튼이 없다 {state()}')
     v.g.update(rtc_rw0=3, rtc_rw1=3, rtc_sl0=1, rtc_sl1=1); got = []
@@ -2159,7 +2159,7 @@ def run_vm(mod, out):
     check('돌기' in dict(R.TEXTS)['h1'] and '회전' not in dict(R.TEXTS)['h1'], '첫 힌트 줄은 돌기라 쓴다')
     marks = {vm.g[f'rtc_{p}{k}'] for k in range(9) for p in ('ol', 'om')}
     flags = {vm.g['rtc_aw0'] + R.ARROW_N + 1 + i for i in range(R.Q_SETS)}      # 대기열 깃발
-    btx = set(range(vm.g['rtc_bt0'], vm.g['rtc_bt0'] + UN.BTN_OV * 7 + 1))      # 대형 버튼
+    btx = set(range(vm.g['rtc_bt0'], vm.g['rtc_bt0'] + UN.BTN_OV * 7 + 2))      # 대형 버튼
     hints = [o for i, o in vm.ovl.items() if o['kind'] == 'create_text_overlay' and i not in marks | flags | btx and i < first_card(vm)]
     inks = [o.get('overlay_set_color') for o in hints]
     check(len(inks) == 4 and all(c == R.HINT_INK for c in inks), f'힌트 네 줄 글자 흰색 {inks}')

@@ -245,6 +245,7 @@ MINI_SCRIPTS = ('pf_update_order_panel_map', 'update_order_flags_on_map')
 MINI_ON = 'pf_g_mini_map'                 # PoP 작은 지도 옵션(0이면 그리지 않음, 원본 전투 트리거와 같은 조건)
 H_MINI_X = 410                            # 작은 지도가 있으면 위 안내(조작 세 줄·배치 안내)의 가운데를 왼쪽으로(지도는 약 770부터)
 HINT_PLATE = (0x000000, 0x80)              # 위 안내 두 줄 뒤의 바탕판(색, 불투명도): 밝은 하늘에 글자가 묻히지 않게(2026-12-11 게임 확인)
+PLATE_SEL = (250, 50, 500, 23)             # '고른 대형' 줄 뒤의 바탕판(왼쪽 x, 아래 y, 너비, 높이)
 PLATE_W, PLATE_Y, PLATE_H, PLATE_DEP = 690, 681, 61, (652, 27)      # 그 판의 너비(가운데는 글과 같다)·아래 y·높이, 배치 안내 줄 판의 아래 y·높이
 
 # 카메라 수치(고정 소수 100 = cm, 각도는 도 x 100)
@@ -1304,7 +1305,7 @@ def cam_screen(mesh):
             'store_application_time rtc_t', 'assign rtc_t0 0', 'call_script rtc_key_names',
             # 2026-12-07: 작은 지도(위 안내 두 줄의 가로 자리가 이것에 따른다), 왼쪽 버튼 상태
             'call_script rtc_minimap 0', 'set_fixed_point_multiplier 1000', 'assign rtc_ldn 0',
-            'assign :l25 500', *iff('eq rtc_mini 1', f'assign :l25 {H_MINI_X}'), *top_plate(PLATE_Y, PLATE_H),
+            'assign :l25 500', *iff('eq rtc_mini 1', f'assign :l25 {H_MINI_X}'), *top_plate(PLATE_Y, PLATE_H), *U.plate(mesh, place, *PLATE_SEL, HINT_PLATE),
             # 둘째 줄은 배치 중이면 배치용(h2d). 둘째 줄과 rtc_hint 사이에 다른 오버레이를 만들지 않는다(dep_end가 rtc_hint - 1로 찾는다)
             *hint('h1', 0), *hint('h3', 2), 'try_begin', 'eq rtc_dep 2', *hint('h2d', 1), ELSE, *hint('h2', 1), 'end_try',
             f'create_text_overlay rtc_hint {Q["sel0"]} {TF_CENTER | TF_OUTLINE}', 'position_set_x 1 500', f'position_set_y 1 {SEL_Y}',

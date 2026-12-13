@@ -23,10 +23,11 @@ EDGE = 2                                  # 고른 카드의 테두리 폭
 CARD_INK, EDGE_A, DIM = (0x000000, 0xA8), 0xE0, 0x8C8C8C      # 바탕(색, 불투명도), 테두리 불투명도, 빈 대형의 글자색
 SZ, SZ_N, SZ_F, NAME_W = 650, 850, 600, 83      # 카드 글 크기, 인원 글 크기, 사격 상태 글 크기, 이름 칸에 쓸 수 있는 너비
 NAME_MIN, NAME_KO, NAME_EN = 400, 17, 9      # 이름 글의 가장 작은 크기, 글자 하나의 너비 어림(크기 1000): 한글, 영문·숫자
-FIRE_INK = 0xFFCC66                       # 사격 상태(보통이 아닐 때만 뜬다)
+FIRE_INK = 0xFFF080                       # 사격 상태(보통이 아닐 때만 뜬다)
 # 글 다섯의 카드 안 자리와 맞춤: 윗줄 번호와 이름·인원(오른쪽 맞춤), 아랫줄 병종 수·명령과 대기·사격 상태(오른쪽 맞춤)
 L_POS = ((25, 18), (140, 16), (25, 2), (49, 2), (140, 2))
 L_RIGHT = (1, 4)
+R_PAD = 16.5                              # 오른쪽 맞춤 글은 준 자리보다 (글 크기 / 1000) x 이만큼 왼쪽에서 끝난다(2026-12-14 게임 측정). 그만큼 더해 둔다
 ICON_AT = (4, 6, 24)                      # 병과 그림의 카드 안 자리와 높이(너비는 높이 x 0.7). 글 왼쪽 칸에 따로 둔다
 ICONS = ['u_inf', 'u_spear', 'u_bow', 'u_xbow', 'u_cav', 'u_hbow', 'u_hero']      # 보병·창병·궁병·석궁병·기병·기마 궁수·영웅(sheet7.jpg의 앞 일곱 칸)
 NICON, NLINE = len(ICONS), len(L_POS)
@@ -187,14 +188,15 @@ def load(R, mesh):
     return iff(*on(':l29'), 'try_for_range :l28 0 9', *base(':l24', ':l28', CARD_Y, -CARD_DY),
                *plate(CARD_W + 2 * EDGE, CARD_H + 2 * EDGE, R.SEL_INK, EDGE_A), *at(-EDGE, -EDGE), 'overlay_set_display :l26 0',
                *plate(CARD_W, CARD_H, *CARD_INK), *at(0, 0), *icon,
-               *[x for i, (dx, dy) in enumerate(L_POS) for x in (*text({1: SZ_N, 4: SZ_F}.get(i, SZ), TF_RIGHT if i in L_RIGHT else R.TF_LEFT, FIRE_INK if i == 4 else R.HINT_INK), *at(dx, dy), 'overlay_set_display :l26 0')], 'end_try',
+               *[x for i, (dx, dy) in enumerate(L_POS) for x in (*text({1: SZ_N, 4: SZ_F}.get(i, SZ), TF_RIGHT if i in L_RIGHT else R.TF_LEFT, FIRE_INK if i == 4 else R.HINT_INK),
+                 *at(dx + (round(R_PAD * (SZ_N if i == 1 else SZ_F) / 1000) if i in L_RIGHT else 0), dy), 'overlay_set_display :l26 0')], 'end_try',
                *plate(TIP_W, TIP_H, *TIP_INK), 'overlay_set_display :l26 0',
                f'try_for_range :l28 0 {TIP_LINES}', *text(R.MK_SIZE), 'overlay_set_display :l26 0', 'end_try')
 
 
-BTN_OV = 3                                # 대형 버튼 하나의 오버레이 수: 테두리(켜졌을 때), 바탕, 글. 마지막 버튼 뒤에 간격 글 하나
-HOVER_INK = 0x585858                      # 마우스를 올린 버튼의 바탕색
-GAP_X = 8                                 # 간격 글: 마지막 버튼 오른쪽
+BTN_OV = 3                                # 대형 버튼 하나의 오버레이 수: 테두리(켜졌을 때), 바탕, 글. 마지막 버튼 뒤에 간격의 바탕판과 글
+HOVER_INK = 0x141414                      # 마우스를 올린 버튼의 바탕색(화면에서는 이 값보다 훨씬 밝게 보인다: 0x585858은 흰 글이 묻혔다, 2026-12-14 게임 확인)
+GAP_X, GAP_W = 6, 58                      # 간격 칸: 마지막 버튼 오른쪽에서 띄운 거리, 너비(초상화 x 834 앞까지)
 
 
 def load_btns(R, mesh):
@@ -209,8 +211,9 @@ def load_btns(R, mesh):
         out += [*plate(x - EDGE, R.BTN_Y - EDGE, R.BTN_W + 2 * EDGE, R.BTN_H + 2 * EDGE, R.SEL_INK, EDGE_A), *(['assign rtc_bt0 :l26'] if i == 0 else []), 'overlay_set_display :l26 0',
                 *plate(x, R.BTN_Y, R.BTN_W, R.BTN_H, *CARD_INK),
                 f'create_text_overlay :l26 {R.Q[q]} {R.TF_CENTER | R.TF_OUTLINE}', *size(SZ_N, SZ_N), f'overlay_set_color :l26 {R.HINT_INK}', *put(x + n, R.BTN_Y + 5)]
-    return [*out, f'create_text_overlay :l26 {R.Q["g_mix"]} {R.TF_LEFT | R.TF_OUTLINE}', *size(SZ, SZ), f'overlay_set_color :l26 {FIRE_INK}',
-            *put(R.BTN_XS[-1] + R.BTN_W + GAP_X, R.BTN_Y + 7), 'overlay_set_display :l26 0']
+    gx = R.BTN_XS[-1] + R.BTN_W + GAP_X
+    return [*out, *plate(gx, R.BTN_Y, GAP_W, R.BTN_H, *CARD_INK), 'overlay_set_display :l26 0', f'create_text_overlay :l26 {R.Q["g_mix"]} {R.TF_LEFT | R.TF_OUTLINE}', *size(SZ, SZ), f'overlay_set_color :l26 {FIRE_INK}',
+            *put(gx + 2, R.BTN_Y + 7), 'overlay_set_display :l26 0']
 
 
 def btns(R):
@@ -227,9 +230,10 @@ def btns(R):
             *at(0), 'overlay_set_display :l20 :l8',
             f'assign :l9 {CARD_INK[0]}', *iff('eq :l2 :l7', f'assign :l9 {HOVER_INK}'), *at(1), 'overlay_set_color :l20 :l9',
             f'assign :l9 {R.HINT_INK}', *iff('eq :l5 0', f'assign :l9 {DIM}'), *at(2), 'overlay_set_color :l20 :l9', 'end_try',
-            f'store_add :l20 rtc_bt0 {n * BTN_OV}', 'assign reg1 :l4', 'overlay_set_display :l20 1',
+            'assign :l8 0', *iff('or:eq :l6 1', '!eq :l4 0', 'assign :l8 1'), f'store_add :l20 rtc_bt0 {n * BTN_OV}', 'overlay_set_display :l20 :l8',
+            'val_add :l20 1', 'overlay_set_display :l20 :l8', 'assign reg1 :l4',
             'try_begin', 'eq :l6 1', f'str_store_string 1 {R.Q["g_mix"]}', 'overlay_set_text :l20 1', ELSE, 'gt :l4 0', f'str_store_string 1 {R.Q["g_pos"]}', 'overlay_set_text :l20 1',
-            ELSE, '!ge :l4 0', f'str_store_string 1 {R.Q["g_neg"]}', 'overlay_set_text :l20 1', ELSE, 'overlay_set_display :l20 0', 'end_try']
+            ELSE, '!ge :l4 0', f'str_store_string 1 {R.Q["g_neg"]}', 'overlay_set_text :l20 1', 'end_try']
 
 
 def cards(R):
