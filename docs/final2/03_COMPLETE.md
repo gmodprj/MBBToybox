@@ -15,6 +15,7 @@ Dec 12, 2026 · @claude
 | 지시서 7 | 11건 모두 수정(`fix/FIX_ORDER_7.md`, `fix/FIX_REPORT_7.md`), 코덱스 검토 지적 없음(`cross/G8_codex_order7.md`), 빌드 `build\final2\fx5`, 시험 64건 실패 0건 |
 | 설치 | 2026-12-13에 사용자 확인을 받고 `fx5`를 설치했다(6절) |
 | `fx5` 게임 확인 | 2026-12-13 12:53~13:32. `fx4`에서 저장한 세이브가 열렸고 고친 11건의 화면을 봤다. `SCRIPT ERROR` 0건, 저장하지 않음(`work/G6_OBS.md` 끝 절). 확인 항목은 봄 115, 일부 봄 8, 안 봄 27이 됐다. 남은 일은 `HANDOFF.md` 7절 |
+| `fx5` 2차 게임 확인과 수정 | 2026-12-13 14:01~16:06. 확인 항목은 봄 129, 일부 봄 5, 안 봄 16이 됐다. 새 결함 2건과 남아 있던 1건을 고쳐 빌드 `build\final2\fx6`을 만들고 사용자 확인을 받아 설치했다(`fix/FIX_REPORT_8.md`). 시험 64건 실패 0건. 고친 화면은 게임에서 아직 안 봄 |
 
 ## 1. 종료 조건 판정
 
@@ -112,6 +113,7 @@ Dec 12, 2026 · @claude
 | 2026-12-12 16:02 | `fx2`(직전 설치본 `er2`와 같음을 확인한 뒤) | 11개: `conversation`·`menus`·`mission_templates`·`party_templates`·`presentations`·`quick_strings`·`scripts`·`variables`.txt, `module_controls_template.ini`, `languages\en\ui.csv`·`languages\ko\ui.csv` | `backup\final2_2026-12-12` |
 | 2026-12-12 18:02 | `fx4`(직전 설치본 `fx2`와 같음을 확인한 뒤) | 4개: `menus`·`presentations`·`quick_strings`·`scripts`.txt | `backup\final2_2026-12-12b` |
 | 2026-12-13 09:18 | `fx5`(직전 설치본 `fx4`와 같음을 확인한 뒤) | 17개: `menus`·`presentations`·`quick_strings`·`scripts`·`strings`.txt, `languages\en`·`languages\ko`의 `dialogs`·`game_menus`·`game_strings`·`quick_strings`·`troops`·`ui`.csv | `backup\final2_2026-12-12c` |
+| 2026-12-13 저녁 | `fx6`(직전 설치본 `fx5`와 같음을 확인한 뒤) | 4개: `presentations`·`scripts`.txt, `languages\en`·`languages\ko`의 `quick_strings.csv` | `backup\fx6_install_2026-12-13` |
 
 `module.ini`·`Resource\`는 바꾸지 않았다.
 

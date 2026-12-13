@@ -392,6 +392,15 @@ def audit5(cat, keys, tmp, No, So, blocks):
                 if pct in (0, 100):
                     check(V.get(f'ptw_acc_{key}', 0) == 0, f'PTW-C05: {key} {pct}%에서 누적 변수를 건드림')
 
+    # ---- PTW-Z1: 부대 주급 합계 %가 화면(콜백)과 실제 지출(주간 예산)에 같은 비율로 걸린다
+    if 'wage_pct' in keys:
+        rb = of('wage_pct')
+        check(sorted(r['target'] for r, _ in rb) == ['prsnt:prsnt_budget_report', 'script:game_get_total_wage'], f'PTW-Z1: 부대 주급 훅의 자리 {[r["target"] for r, _ in rb]}')
+        for r, blk in rb:
+            for pct, want in ((0, 75900), (100, 75900), (10, 7590), (50, 37950), (200, 151800)):
+                V = {n: 0 for n in No['var']}; V['ptw_wage_pct'] = pct; got = feed(blk, V, 75900)
+                check(got == want, f'PTW-Z1: {r["script"]} {pct}%에서 75900 → {got}(기대 {want})')
+
     # ---- PTW-C07: 큰 배율의 곱이 32비트를 넘지 않는다
     for key in ('wage_pct', 'prisoner_price_pct', 'honor_pct', 'prosperity_pct'):
         if key not in keys:

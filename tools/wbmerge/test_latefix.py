@@ -90,6 +90,8 @@ def mig_of(d):
 
 QUOTED = ('troops', 'quick_strings', 'game_menus', 'game_strings', 'dialogs')      # 값이 큰따옴표로 시작하는 줄을 고치는 파일
 RESULT_KEY, RESULT = 'qstr_{s0}^{s1}:_{re_player', '{s0}^{s1}(본대): {reg3} ({s2})'
+INTRO = {'qstr_I_am_{s4}_the_ruler_': '내 이름은 {s4}. {s6}의 통치자', 'qstr_I_am_{s4}_a_vassal_o': '내 이름은 {s4}. {s6}의 봉신',
+         'qstr_{s9}{reg5?_and_the_l': '{s9}{reg5?이자 {s8}의 영주:}이다.'}      # 영주의 첫 인사(Z2)
 OFFENSIVE = 'str_s5_begins_offensive'
 
 
@@ -107,7 +109,7 @@ def translations(tmp, a):
     want = {}
     for n in sorted({os.path.basename(f)[:-4] for f in csvs}):
         want[n] = {i for i, (k, v) in enumerate(rows(src[key(n)])) if v is not None and n != 'uimain' and (
-            n in QUOTED and v.startswith('"') or n == 'game_strings' and re.search('<[A-Za-z]+>', v) or '유자스' in v or n == 'quick_strings' and k == RESULT_KEY)}
+            n in QUOTED and v.startswith('"') or n == 'game_strings' and re.search('<[A-Za-z]+>', v) or '유자스' in v or n == 'quick_strings' and (k == RESULT_KEY or k in INTRO))}
     num = {n: sum(1 for _, v in rows(src[key(n)]) if v and v.startswith('"')) for n in QUOTED}
     print('   입력의 큰따옴표 줄', num, '합', sum(num.values()), '/ 고칠 줄', {n: len(w) for n, w in want.items() if w})
     check(all(num.values()), f'입력에 큰따옴표로 시작하는 줄이 없는 파일이 있다 {num}')
@@ -120,6 +122,8 @@ def translations(tmp, a):
         yu = [f for f in csvs if f.startswith(f'languages/{lang}/') and '유자스' in got[f].decode('utf-8')]
         check(not yu, f'{lang}: 유자스가 남은 파일 {yu}')
         check(dict(rows(got[key('quick_strings', lang)])).get(RESULT_KEY) == RESULT, f'{lang}: 전투 결과 줄이 예상과 다르다')
+        q = dict(rows(got[key('quick_strings', lang)]))
+        check({k: q.get(k) for k in INTRO} == INTRO, f'{lang}: 영주의 첫 인사 {[q.get(k) for k in INTRO]}')
     # 값의 모양: 따옴표 안의 따옴표를 쓴 한 줄만 큰따옴표를 남기고, 나머지는 첫 쌍이 작은따옴표다
     for n in QUOTED:
         bad = []
@@ -163,7 +167,7 @@ def translations(tmp, a):
         keep = [x for x in L if not x.startswith(start.encode())]; check(len(keep) == len(L) - 1, f'시험 준비: {rel}에서 {start} 줄을 하나만 지우지 못했다')
         open(p, 'wb').write(b'\n'.join(keep))
     for label, rel, start in (('전투 결과 줄이 없음(en)', key('quick_strings'), RESULT_KEY + '|'), ('전투 결과 줄이 없음(ko)', key('quick_strings', 'ko'), RESULT_KEY + '|'),
-                              ('공세 알림 줄이 없음', 'strings.txt', OFFENSIVE + ' ')):
+                              ('영주 첫 인사 줄이 없음(en)', key('quick_strings'), 'qstr_I_am_{s4}_a_vassal_o|'), ('공세 알림 줄이 없음', 'strings.txt', OFFENSIVE + ' ')):
         d = copy(os.path.join(tmp, 'x' + str(len(label)) + rel.split('/')[-2 if '/' in rel else 0][:2])); cut(d, rel, start); b0 = tree(d); err, out = run(d); b1 = tree(d)
         moved = [f for f in b0 if (f.endswith('.csv') or f == 'strings.txt') and b0[f] != b1[f]]
         check(err is not None and 'FIX-' in err and not moved, f'{label}: 멈추지 않거나 파일을 바꿨다({err}) {moved[:3]}')
