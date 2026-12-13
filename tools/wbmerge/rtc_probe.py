@@ -6,7 +6,7 @@
   /  X3 프레임 시간 60초 재기(시작할 때 rtc_count를 COUNT_N번 돌린 시간도 적는다)
   \\  부대 카드 켜고 끄기(F10 화면을 다시 열면 반영)
   '  표시를 남기고 바로 저장
-기록은 WSE2가 관리하는 폴더의 rtcprobe.json에 줄(문자열)로 쌓는다(앞 전투의 줄 뒤에 이어서). 줄의 뜻은 TEXTS 옆에 적었다."""
+기록은 WSE2가 관리하는 폴더의 rtcprobe.json에(확장자는 WSE2가 붙인다) 줄(문자열)로 쌓는다(앞 전투의 줄 뒤에 이어서). 줄의 뜻은 TEXTS 옆에 적었다."""
 import rtc_units as UN
 
 K_SPLIT, K_STAGE, K_FT, K_CARD, K_MARK = 26, 27, 53, 43, 40
@@ -22,7 +22,7 @@ ST = 50                                    # 기록 줄의 문자열 레지스�
 
 NAMES = ['rtc_pr_log', 'rtc_pr_snap', 'rtc_pr_watch', 'rtc_pr_keys', 'rtc_pr_tick']
 TEXTS = [
-    ('p_file', '{!}rtcprobe.json'), ('p_n', '{!}n'), ('p_key', '{!}e{reg50}'),
+    ('p_file', '{!}rtcprobe'), ('p_n', '{!}n'), ('p_key', '{!}e{reg50}'),
     # 전투 시작. t = 이 전투 시각(ms)
     ('p_start', '{!}{reg49} START player={reg41} team={reg42} card={reg43}'),
     # 초마다 묶음 g(1 A, 2 B, 0 꼬리표 없는 같은 병과·보낸 병과의 병사): n 인원, div 병과가 정한 것과 다른 수, s46 슬롯 46이 다른 수, sp 지정 목적지 모드, tk 줄 자리 슬롯이 있는 수, ride 말, am 남은 탄약 합, mv 시작 자리에서 옮긴 거리 평균(cm)

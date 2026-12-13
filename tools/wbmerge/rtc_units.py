@@ -12,21 +12,23 @@
 ELSE = 'else_try_begin'
 FL_CARD, FL_RMB = 16, 32                  # rtc_fl 비트: 카드를 보임, 오른쪽 버튼을 카드 위에서 눌렀음(뗄 때까지 시점을 돌리지 않는다)
 
-# 카드 줄(1000 x 750, 왼쪽 아래가 원점)
-CARD_X, CARD_DX, CARD_Y, CARD_W, CARD_H = 28, 94, 208, 88, 76
-CARDS = (CARD_X, CARD_Y, CARD_X + CARD_DX * 8 + CARD_W, CARD_Y + CARD_H)      # 카드 사이 틈도 포함한 줄 전체
+# 카드 줄(1000 x 750, 왼쪽 아래가 원점): 화면 오른쪽 세로 줄. 첫 카드가 위. 작은 지도(가장 크면 y 500까지 내려온다) 아래, 대형 버튼(x 890부터) 왼쪽, 초상화(y 148까지) 위.
+# 2026-12-13 사용자 결정: 화면 아래 가로 줄에 두었더니 전투 알림이 쌓이면 왼쪽 카드 세 장을 덮었다
+CARD_X, CARD_Y, CARD_DY, CARD_W, CARD_H = 690, 454, 38, 196, 36      # CARD_Y = 첫 카드의 아래. 카드 k는 CARD_DY x k만큼 아래
+CARDS = (CARD_X, CARD_Y - CARD_DY * 8, CARD_X + CARD_W, CARD_Y + CARD_H)      # 카드 사이 틈도 포함한 줄 전체
 EDGE = 2                                  # 고른 카드의 테두리 폭
 CARD_INK, EDGE_A, DIM = (0x000000, 0xA8), 0xE0, 0x8C8C8C      # 바탕(색, 불투명도), 테두리 불투명도, 빈 대형의 글자색
-SZ, SZ_N, NAME_W = 650, 800, 84           # 카드 글 크기, 인원 글 크기, 이름 줄에 쓸 수 있는 너비
+SZ, SZ_N, NAME_W = 650, 800, 83           # 카드 글 크기, 인원 글 크기, 이름 칸에 쓸 수 있는 너비
 NAME_MIN = 400
-L_POS = ((5, 56), (33, 37), (5, 19), (5, 2))      # 글 네 줄의 카드 안 자리: 번호와 이름, 인원, 병종 수와 사격, 명령과 대기
-ICON_AT = (7, 37, 24)                     # 병과 그림의 카드 안 자리와 높이(너비는 높이 x 0.7)
+L_POS = ((25, 18), (112, 17), (25, 2), (112, 2))      # 글 넷의 카드 안 자리: 윗줄 번호와 이름·인원, 아랫줄 병종 수와 사격·명령과 대기
+ICON_AT = (5, 6, 24)                      # 병과 그림의 카드 안 자리와 높이(너비는 높이 x 0.7). 글 왼쪽 칸에 따로 둔다
 ICONS = ['u_inf', 'u_spear', 'u_bow', 'u_xbow', 'u_cav', 'u_hbow', 'u_hero']      # 보병·창병·궁병·석궁병·기병·기마 궁수·영웅(sheet7.jpg의 앞 일곱 칸)
 NICON, NLINE = len(ICONS), len(L_POS)
 CARD_OV = 2 + NICON + NLINE               # 카드 한 장의 오버레이 수: 테두리, 바탕, 그림, 글
 
-# 설명 칸(카드 위): 제목, 병종 TIP_TOP줄, '외 n종', 도주·대역·임시
-TIP_Y, TIP_W, TIP_XMAX, TIP_DY, TIP_PAD, TIP_TOP = CARD_Y + CARD_H + 8, 280, 588, 18, 8, 5
+# 설명 칸(카드 왼쪽, 위 끝을 카드에 맞춘다): 제목, 병종 TIP_TOP줄, '외 n종', 도주·대역·임시
+TIP_W, TIP_DY, TIP_PAD, TIP_TOP, TIP_YMIN = 280, 18, 8, 5, 92      # 너비, 줄 간격, 위아래 여백, 병종 줄 수, 아래 끝 한도(힌트 줄 위)
+TIP_X = CARD_X - 8 - TIP_W
 TIP_LINES = TIP_TOP + 3
 TIP_H = TIP_LINES * TIP_DY + TIP_PAD
 TIP_INK = (0x000000, 0xC8)
@@ -35,7 +37,7 @@ CNT_MS, CARD_MS, HOVER_MS, DBL_MS = 100, 250, 300, 300      # 세는 간격, 카
 PITCH_MIN = 2000                          # 두 번 클릭: 카메라가 이보다(앞 100 m에 cm) 덜 숙였으면 이만큼 숙인 것으로 보고 물러날 거리를 정한다
 
 # 플레이어 에이전트 슬롯
-S_CNT, S_CARD, S_HOV, S_HOVT, S_CLK, S_CLKT, S_TIP, S_TIPH = range(1800, 1808)      # 센 시각, 카드를 쓴 시각, 올린 카드+1·시각, 누른 카드+1·시각, 설명 칸의 카드+1(0 숨김)·높이
+S_CNT, S_CARD, S_HOV, S_HOVT, S_CLK, S_CLKT, S_TIP, S_TIPH, S_TIPY = range(1800, 1809)      # 센 시각, 카드를 쓴 시각, 올린 카드+1·시각, 누른 카드+1·시각, 설명 칸의 카드+1(0 숨김)·높이·아래 끝
 HD, HW = 1810, 10                         # 대형 k의 머리: HD + HW x k
 H_N, H_ROUT, H_DEC, H_TMP, H_OVER, H_MEN = range(6)      # 본 병종 수(목록 길이), 도주, 대역, 임시 병과, 목록이 찬 뒤의 병종 인원, 인원
 CLS = 1900                                # 무장별 인원: CLS + NICON x k + 무장
@@ -168,16 +170,16 @@ def tip_ov(R, j, t=':l20'):
 def load(R, mesh):
     """자유 카메라 화면 불러오기의 끝: 카드 9장과 설명 칸을 만든다(카드를 켠 전투에만). 고정 소수 1000. 이 뒤에 다른 오버레이를 만들지 않아도 된다(번호는 rtc_aw0에서 센다)."""
     white = mesh['mesh_white_plane']
-    at = lambda dx, y: [f'store_add :l23 :l24 {dx}', 'position_set_x 1 :l23', f'position_set_y 1 {y}', 'overlay_set_position :l26 1']  # noqa: E731
+    at = lambda dx, dy: [f'store_add :l23 :l24 {dy}', f'position_set_x 1 {CARD_X + dx}', 'position_set_y 1 :l23', 'overlay_set_position :l26 1']  # noqa: E731
     size = lambda w, h: [f'position_set_x 1 {w}', f'position_set_y 1 {h}', 'overlay_set_size :l26 1']  # noqa: E731
     plate = lambda w, h, c, a: [f'create_mesh_overlay :l26 {white}', f'overlay_set_color :l26 {c}', f'overlay_set_alpha :l26 {a}', *size(w * 50, h * 50)]  # noqa: E731
     text = lambda sz: [f'create_text_overlay :l26 {R.Q["c_none"]} {R.TF_LEFT | R.TF_OUTLINE}', *size(sz, sz), f'overlay_set_color :l26 {R.HINT_INK}']  # noqa: E731
     icon = [x for m in ICONS for x in (f'create_mesh_overlay :l26 {mesh["mesh_ic_" + m]}', f'overlay_set_color :l26 {R.HINT_INK}', *size(ICON_AT[2] * 10, ICON_AT[2] * 10),
-                                       *at(ICON_AT[0], CARD_Y + ICON_AT[1]), 'overlay_set_display :l26 0')]
-    return iff(*on(':l29'), 'try_for_range :l28 0 9', *base(':l24', ':l28', CARD_X, CARD_DX),
-               *plate(CARD_W + 2 * EDGE, CARD_H + 2 * EDGE, R.SEL_INK, EDGE_A), *at(-EDGE, CARD_Y - EDGE), 'overlay_set_display :l26 0',
-               *plate(CARD_W, CARD_H, *CARD_INK), *at(0, CARD_Y), *icon,
-               *[x for i, (dx, dy) in enumerate(L_POS) for x in (*text(SZ_N if i == 1 else SZ), *at(dx, CARD_Y + dy), 'overlay_set_display :l26 0')], 'end_try',
+                                       *at(ICON_AT[0], ICON_AT[1]), 'overlay_set_display :l26 0')]
+    return iff(*on(':l29'), 'try_for_range :l28 0 9', *base(':l24', ':l28', CARD_Y, -CARD_DY),
+               *plate(CARD_W + 2 * EDGE, CARD_H + 2 * EDGE, R.SEL_INK, EDGE_A), *at(-EDGE, -EDGE), 'overlay_set_display :l26 0',
+               *plate(CARD_W, CARD_H, *CARD_INK), *at(0, 0), *icon,
+               *[x for i, (dx, dy) in enumerate(L_POS) for x in (*text(SZ_N if i == 1 else SZ), *at(dx, dy), 'overlay_set_display :l26 0')], 'end_try',
                *plate(TIP_W, TIP_H, *TIP_INK), 'overlay_set_display :l26 0',
                f'try_for_range :l28 0 {TIP_LINES}', *text(R.MK_SIZE), 'overlay_set_display :l26 0', 'end_try')
 
@@ -210,9 +212,8 @@ def cards(R):
             f'try_for_range :l39 0 {NICON}', 'agent_get_slot :l40 :l9 :l45', 'val_add :l45 1', 'gt :l40 :l44', 'assign :l44 :l40', 'assign :l43 :l39', 'end_try']
     card = ['assign :l21 0', *iff('class_is_listening_order :l0 :l30', 'assign :l21 1'), *ov(R, 0), 'overlay_set_display :l20 :l21',
             'assign :l31 0', 'try_begin', *vm, 'end_try', *base(':l36', ':l30', HD + H_MEN, HW), 'agent_get_slot :l32 :l9 :l36',
-            f'assign :l22 {R.HINT_INK}', *iff('eq :l32 0', f'assign :l22 {DIM}'), *ov(R, line(2)), 'overlay_set_color :l20 :l22',
-            *iff('eq :l21 1', f'assign :l22 {R.SEL_INK}'),
-            # 번호와 이름: 긴 이름은 카드 너비에 맞게 줄인다(글자마다 18, 번호와 빈칸 17로 어림)
+            f'assign :l22 {R.HINT_INK}', *iff('eq :l32 0', '!eq :l21 1', f'assign :l22 {DIM}'), *ov(R, line(2)), 'overlay_set_color :l20 :l22',      # 고른 카드는 비어 있어도 흰 글(초록 바탕에서 초록·회색 글은 읽히지 않았다)
+            # 번호와 이름: 긴 이름은 이름 칸에 맞게 줄인다(글자마다 18, 번호와 빈칸 17로 어림)
             'str_store_class_name 1 :l30', 'store_add reg1 :l30 1', f'str_store_string 2 {q("c_name")}', 'str_length :l46 2', f'assign :l47 {SZ}',
             *iff('gt :l46 8', 'val_sub :l46 2', 'val_mul :l46 18', 'val_add :l46 17', f'store_div :l47 {NAME_W * 1000} :l46', f'val_clamp :l47 {NAME_MIN} {SZ + 1}'),
             *ov(R, line(0)), 'position_set_x 1 :l47', 'position_set_y 1 :l47', 'overlay_set_size :l20 1', 'overlay_set_text :l20 2', 'overlay_set_color :l20 :l22', 'overlay_set_display :l20 1',
@@ -258,12 +259,12 @@ def tip(R):
             *iff('gt :l46 0', 'val_max :l45 1', 'assign reg6 :l45', 'assign reg7 :l46', f'str_store_string 2 {q("t_more")}', *emit(2)),
             'assign :l53 0', 'str_clear 6', *extra, *iff('eq :l53 1', *emit(6)),
             # 줄 수에 맞춰 판과 글을 놓는다(첫 줄이 위)
-            f'store_mul :l54 :l40 {TIP_DY}', f'val_add :l54 {TIP_PAD}', *put(S_TIPH, ':l54'), *base(':l55', ':l30', CARD_X, CARD_DX), f'val_min :l55 {TIP_XMAX}',
+            f'store_mul :l54 :l40 {TIP_DY}', f'val_add :l54 {TIP_PAD}', *put(S_TIPH, ':l54'), *base(':l55', ':l30', CARD_Y + CARD_H, -CARD_DY), 'val_sub :l55 :l54', f'val_max :l55 {TIP_YMIN}', *put(S_TIPY, ':l55'),
             *tip_ov(R, 0), f'position_set_x 1 {TIP_W * 50}', 'store_mul :l56 :l54 50', 'position_set_y 1 :l56', 'overlay_set_size :l20 1',
-            'position_set_x 1 :l55', f'position_set_y 1 {TIP_Y}', 'overlay_set_position :l20 1', 'overlay_set_display :l20 1',
-            'val_add :l55 8', 'position_set_x 1 :l55',
+            f'position_set_x 1 {TIP_X}', 'position_set_y 1 :l55', 'overlay_set_position :l20 1', 'overlay_set_display :l20 1',
+            f'val_add :l55 {TIP_PAD // 2}', f'position_set_x 1 {TIP_X + 8}',
             f'try_for_range :l39 0 {TIP_LINES}', 'store_add :l21 :l39 1', *tip_ov(R, ':l21'),
-            'try_begin', '!ge :l39 :l40', 'store_sub :l57 :l40 :l21', f'val_mul :l57 {TIP_DY}', f'val_add :l57 {TIP_Y + TIP_PAD // 2}', 'position_set_y 1 :l57',
+            'try_begin', '!ge :l39 :l40', 'store_sub :l57 :l40 :l21', f'val_mul :l57 {TIP_DY}', 'val_add :l57 :l55', 'position_set_y 1 :l57',
             'overlay_set_position :l20 1', 'overlay_set_display :l20 1', ELSE, 'overlay_set_display :l20 0', 'end_try', 'end_try']
 
 
@@ -300,16 +301,16 @@ def zone_hit(R):
             'try_begin', 'eq rtc_dep 2', *over(R.GO_RECT), ELSE, *over(R.BTN_RECT),
             ELSE, 'eq rtc_mini 1', f'store_sub :l6 {R.MAP_R - 20} g_battle_map_width', f'store_sub :l7 {R.MAP_T - 20} g_battle_map_height', 'ge :l4 :l6', 'ge :l5 :l7',
             ELSE, *on(':l6'), *over(CARDS),
-            ELSE, *on(':l6'), f'ge :l5 {TIP_Y}', f'!ge :l1 {TIP_Y + TIP_H}', 'get_player_agent_no :l9', 'ge :l9 0', *get(':l6', S_TIP), 'gt :l6 0', 'val_sub :l6 1',
-            *base(':l7', ':l6', CARD_X, CARD_DX), f'val_min :l7 {TIP_XMAX}', f'store_add :l8 :l7 {TIP_W}', *get(':l10', S_TIPH), f'val_add :l10 {TIP_Y}', *over((':l7', TIP_Y, ':l8', ':l10')),
+            ELSE, *on(':l6'), f'ge :l4 {TIP_X}', f'!ge :l3 {TIP_X + TIP_W}', 'get_player_agent_no :l9', 'ge :l9 0', *get(':l6', S_TIP), 'gt :l6 0',
+            *get(':l7', S_TIPY), *get(':l10', S_TIPH), 'val_add :l10 :l7', 'ge :l5 :l7', '!ge :l1 :l10',
             ELSE, 'assign reg0 0', 'end_try']
 
 
 def mouse_zone():
     """rtc_ui_zone의 갈래: 카드 k 위면 10 + k, 카드 사이 틈이면 4(뒤쪽 지면으로 새지 않게)."""
     x0, y0, x1, y1 = CARDS
-    return [ELSE, *on(':l4'), f'is_between :l1 {y0} {y1}', f'is_between :l0 {x0} {x1}', f'store_sub :l5 :l0 {x0}', f'store_div :l6 :l5 {CARD_DX}', f'store_mul :l7 :l6 {CARD_DX}', 'val_sub :l5 :l7',
-            'assign reg0 4', *iff(f'!ge :l5 {CARD_W}', 'store_add reg0 :l6 10')]
+    return [ELSE, *on(':l4'), f'is_between :l1 {y0} {y1}', f'is_between :l0 {x0} {x1}', f'store_sub :l5 {y1 - 1} :l1', f'store_div :l6 :l5 {CARD_DY}', f'store_mul :l7 :l6 {CARD_DY}', 'val_sub :l5 :l7',
+            'assign reg0 4', *iff(f'!ge :l5 {CARD_H}', 'store_add reg0 :l6 10')]
 
 
 def scripts(R):

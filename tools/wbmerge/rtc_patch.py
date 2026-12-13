@@ -17,7 +17,7 @@
 - 클릭 이동은 원본 전투 지도(prsnt_battle)가 지도를 클릭했을 때 쓰는 연산(대형별 고수 명령과 PoP 대형 처리)을 빌드 때 떼어 와 쓴다.
   돌격·정지는 원본 명령 패널 스크립트(team_give_order_from_order_panel)를 부른다.
 - (2026-12-13) 명령 대기열: Shift를 누른 채 이동·줄 세우기·돌격을 내면 대형마다 차례로 쌓고(플레이어 에이전트 슬롯), 도착한 대형부터 다음 명령을 낸다.
-- (2026-12-13) 부대 카드(rtc_units.py): 화면 아래에 대형 9개의 카드(인원·병종 수·명령·대기)를 띄우고 눌러서 고른다. Ctrl은 더하고 빼기.
+- (2026-12-13) 부대 카드(rtc_units.py): 화면 오른쪽에 대형 9개의 카드(인원·병종 수·명령·대기)를 띄우고 눌러서 고른다. Ctrl은 더하고 빼기.
 설계와 결정은 docs/rtc/README.md·RTC_02_IMPLEMENTATION.md."""
 import argparse
 import os
@@ -357,7 +357,7 @@ TEXTS = [
     ('warn', '켜면 몸(말 포함)을 숨기고 같은 장비와 능력치의 대역이 싸웁니다. 끄면 대역 자리로 돌아오고, 대역이 쓰러지면 기절합니다.' if DECOY
      else '살아 있을 때 켜면 몸(타던 말 포함)을 전장 구석 땅속에 숨기고, 끄면 원래 자리로 돌아옵니다.'),
     ('done', '완료'),
-    ('h1', '{s41} {s43} {s42} {s44} 이동   {s45} {s46} 돌기   휠 {s47} {s48} 높이   {s49} 빠르게   Shift+명령 대기열'),      # 엔진 키 이름이 길어(Left Arrow 등) 첫째 줄을 줄였다(2026-12-05 게임 내 확인: 오른쪽 아래 초상화와 겹침)
+    ('h1', '{s41} {s43} {s42} {s44} 이동   {s45} {s46} 돌기   휠 높이   {s49} 빠르게   Shift+명령 대기열'),      # 엔진 키 이름이 길어(Left Arrow 등) 첫째 줄을 줄였다(2026-12-05 게임 내 확인: 오른쪽 아래 초상화와 겹침)
     ('h2', '1~9 대형 고르기 (Ctrl 더하고 빼기)   0 전체   왼쪽 클릭/끌기 이동   오른쪽 끌기 시점   {s50} 돌격   {s51} 정지   {s40} 끝내기'),
     ('sel', '고른 대형:'),
     ('cat', '{s1} {s2}'),
@@ -655,7 +655,7 @@ def pick():
 def marks():
     """화면 표식: 인자 1 = 팀. rtc_count가 이번 프레임에 셌으면(rtc_mkf 0) 글(번호 이름 인원, 일제 사격 방식)·색(고른 대형 초록)을 다시 정하고,
     매 프레임 이름표(평균 위치 위)와 고수 명령 위치 표식([번호])을 화면 좌표에 둔다. 인원이 0이면 둘 다 숨긴다.
-    이름표를 먼저 다 놓는다: 앞 번호 이름표와 겹치면 위로 한 줄씩 올리고(표식 구역 위 끝이나 화면 버튼에 닿으면 숨긴다), 제 이름표와 겹치는 [번호]는 숨긴다.
+    이름표를 먼저 다 놓는다: 앞 번호 이름표와 겹치면 위로 한 줄씩 올리고(표식 구역 위 끝이나 화면 버튼에 닿으면 숨긴다), 이름표(어느 대형이든)와 겹치는 [번호]는 숨긴다.
     :l40~:l48·:l50~:l58 = 대형별 이름표의 화면 x(보이지 않으면 -1)·y."""
     texts = [x for k in range(9) for x in iff(
         f'gt rtc_fn{k} 0',
@@ -686,8 +686,8 @@ def marks():
         f'or:eq :l1 {ORD_HOLD}', 'gt :l2 0', 'set_fixed_point_multiplier 100',
         f'team_get_order_position {P_PK} :l0 {k}', f'position_set_z_to_ground_level {P_PK}', f'position_move_z {P_PK} {ORDER_Z} 1',
         f'call_script rtc_mark_at rtc_om{k} {W_ORD}',
-        *iff('eq reg0 1', f'ge :l{40 + k} 0', f'store_sub :l10 reg1 :l{40 + k}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[0]}',
-             f'store_sub :l10 reg2 :l{50 + k}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[1]}', f'overlay_set_display rtc_om{k} 0'),
+        *iff('eq reg0 1', *[x for j in range(9) for x in iff(f'ge :l{40 + j} 0', f'store_sub :l10 reg1 :l{40 + j}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[0]}',
+             f'store_sub :l10 reg2 :l{50 + j}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[1]}', f'overlay_set_display rtc_om{k} 0')]),
         ELSE, f'overlay_set_display rtc_om{k} 0', 'end_try')]
     return ['store_script_param_1 :l0', *iff('eq rtc_mkf 0', *texts), *draw]
 
