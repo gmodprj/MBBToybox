@@ -255,7 +255,7 @@ Nov 24, 2026 · @claude
 | 포로 | 포로 매각 가격 %(prisoner_price_pct) | 100, 1~40000 | result | `game_get_prisoner_price` |
 | 포로 | 영주 포로 탈출 확률 %(prisoner_escape_pct) | 100, 1~40000 | param 2(천분율 확률), 내 부대·내 영지만 | `randomly_make_prisoner_heroes_escape_from_party`(단순 트리거 #55가 48시간마다 호출) |
 | 경제 | 병사 모집 비용 %(join_cost_pct) | 100, 1~40000 | result + after 2곳 | `game_get_join_cost`(선택 모집·대화 14곳·pandol 신규 마을 모병이 함께 씀). pandol 신규 마을 모병이 꺼져 있으면 마을 모병은 1명 20디나르 고정이라 `menu_recruit_volunteers`(`assign :l4 20` 뒤, 표시)와 `village_recruit_volunteers_recruit`(`store_mul :l5 :l1 20` 뒤, 차감)도 보정 |
-| 경제 | 부대 주급 합계 %(wage_pct) | 100, 1~40000 | result | `game_get_total_wage`(엔진만 호출: 주간 정산·화면 합계) |
+| 경제 | 부대 주급 합계 %(wage_pct) | 100, 1~40000 | result + before | `game_get_total_wage`(엔진만 호출: 부대 화면의 유지비)와 `prsnt_budget_report`의 본대 임금(`val_mul :l60 :l66` 앞, 실제로 나가는 돈). 2026-12-13까지는 앞의 것만 있어 지출에 걸리지 않았다(`docs/final2/fix/FIX_REPORT_8.md` Z1) |
 | 경제 | 상점 구매·판매 가격 %(trade_price_pct, sell_price_pct) | 100, 1~20000 | result | `game_get_item_buy_price_factor`, `game_get_item_sell_price_factor` |
 | 경제 | 사업 순이익 %(enterprise_pct) | 100, 1~40000 | before `assign reg0 :l15`, 이익일 때만 | `process_player_enterprise`(주간 예산 보고가 이 값으로 지급) |
 | 기사단 | 개인 기사단 병사 주급 %(cko_wage_pct) | 100, 1~40000 | result, `trp_player_knight`·`trp_player_sergeant`만 | `game_get_troop_wage`. CKO 유지비의 실체는 이 두 병종의 주급. 장비 비용·지급 시간·훈련 확률은 PoP 원본 설정(`cko_*_var`) |
@@ -333,8 +333,8 @@ Nov 24, 2026 · @claude
 
 | 경로 | 실측 지점 | 배율 |
 | --- | --- | --- |
-| 주둔군 임금 | `prsnt_budget_report`: 플레이어 소유 도시·성 주둔군은 병종별 `game_get_troop_wage` x 인원의 **1/2**, 배우자 영지 1/4, 특수 거점(옛 폐허·뱀 요새) 3/4 + 500, 플레이어 기사단 1.2배 | 기존 `wage_pct`는 `game_get_total_wage`(본대)만 바꾸고 주둔군 계산에는 들어가지 않는다 |
-| 본대 임금 | `game_get_total_wage` x (14 - 이번 주 반일 지급 수)/14 | 기존 `wage_pct` |
+| 주둔군 임금 | `prsnt_budget_report`: 플레이어 소유 도시·성 주둔군은 병종별 `game_get_troop_wage` x 인원의 **1/2**, 배우자 영지 1/4, 특수 거점(옛 폐허·뱀 요새) 3/4 + 500, 플레이어 기사단 1.2배 | `wage_pct`는 본대만 바꾸고 주둔군 계산에는 들어가지 않는다 |
+| 본대 임금 | `prsnt_budget_report`: 병종별 `game_get_troop_wage` x 인원의 합 x (14 - 이번 주 반일 지급 수)/14. `game_get_total_wage`를 부르지 않는다(2026-12-13 정정) | `wage_pct`(같은 화면의 훅) |
 | 밀린 임금 | `g_player_debt_to_party_members` | — |
 
 ### 16-4. 그 밖의 후보
