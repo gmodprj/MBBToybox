@@ -177,7 +177,7 @@ def tip_ov(R, j, t=':l20'):
 
 
 def load(R, mesh):
-    """자유 카메라 화면 불러오기의 끝: 카드 9장과 설명 칸을 만든다(카드를 켠 전투에만). 고정 소수 1000. 이 뒤에 다른 오버레이를 만들지 않아도 된다(번호는 rtc_aw0에서 센다)."""
+    """자유 카메라 화면 불러오기의 끝: 카드 9장과 설명 칸을 만든다(카드를 켠 전투에만). 고정 소수 1000. 바로 뒤에 나누기 버튼과 창(rtc_split.load)이 이어진다(번호는 rtc_aw0에서 센다)."""
     white = mesh['mesh_white_plane']
     at = lambda dx, dy: [f'store_add :l23 :l24 {dy}', f'position_set_x 1 {CARD_X + dx}', 'position_set_y 1 :l23', 'overlay_set_position :l26 1']  # noqa: E731
     size = lambda w, h: [f'position_set_x 1 {w}', f'position_set_y 1 {h}', 'overlay_set_size :l26 1']  # noqa: E731
@@ -313,7 +313,7 @@ def tip(R):
             *iff('gt :l46 0', 'val_max :l45 1', 'assign reg6 :l45', 'assign reg7 :l46', f'str_store_string 2 {q("t_more")}', *emit(2)),
             'assign :l53 0', 'str_clear 6', *extra, *iff('eq :l53 1', *emit(6)),
             # 줄 수에 맞춰 판과 글을 놓는다(첫 줄이 위)
-            f'store_mul :l54 :l40 {TIP_DY}', f'val_add :l54 {TIP_PAD}', *put(S_TIPH, ':l54'), *base(':l55', ':l30', CARD_Y + CARD_H, -CARD_DY), 'val_sub :l55 :l54', f'val_max :l55 {TIP_YMIN}', *put(S_TIPY, ':l55'),
+            f'store_mul :l54 :l40 {TIP_DY}', f'val_add :l54 {TIP_PAD}', *put(S_TIPH, ':l54'), *base(':l55', ':l30', CARD_Y + CARD_H, -CARD_DY), 'val_sub :l55 :l54', f'val_max :l55 {TIP_YMIN}', *iff(*get(':l52', R.SP.S_W), 'gt :l52 0', f'val_max :l55 {R.SP.WY + R.SP.WH + 4}'), *put(S_TIPY, ':l55'),      # 나누기 창이 열려 있으면 그 위로
             *tip_ov(R, 0), f'position_set_x 1 {TIP_W * 50}', 'store_mul :l56 :l54 50', 'position_set_y 1 :l56', 'overlay_set_size :l20 1',
             f'position_set_x 1 {TIP_X}', 'position_set_y 1 :l55', 'overlay_set_position :l20 1', 'overlay_set_display :l20 1',
             f'val_add :l55 {TIP_PAD // 2}', f'position_set_x 1 {TIP_X + 8}',
@@ -348,7 +348,7 @@ def over(rect, xl=':l3', xr=':l4', y0=':l1', y1=':l5'):
 
 
 def zone_hit(R):
-    """화면에 뜬 글·점(인자 1 x, 2 y, 3 = 너비의 반)이 화면 요소(배치 중 전투 시작 버튼과 안내 줄, 대형 버튼, 작은 지도, 카드 줄, 설명 칸)에 걸리면 reg0 = 1, 아니면 0.
+    """화면에 뜬 글·점(인자 1 x, 2 y, 3 = 너비의 반)이 화면 요소(배치 중 전투 시작 버튼과 안내 줄, 대형 버튼, 작은 지도, 카드 줄, 설명 칸, 나누기 창)에 걸리면 reg0 = 1, 아니면 0.
     reg0 말고는 쓰지 않는다. 글(반 너비가 10보다 크다)은 한 줄 높이까지 본다."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'store_script_param :l2 3', 'store_sub :l3 :l0 :l2', 'store_add :l4 :l0 :l2', 'assign :l5 :l1',
             *iff('gt :l2 10', 'val_add :l5 18'), 'assign reg0 1',
@@ -356,7 +356,7 @@ def zone_hit(R):
             ELSE, 'eq rtc_mini 1', f'store_sub :l6 {R.MAP_R - 20} g_battle_map_width', f'store_sub :l7 {R.MAP_T - 20} g_battle_map_height', 'ge :l4 :l6', 'ge :l5 :l7',
             ELSE, *on(':l6'), *over(CARDS),
             ELSE, *on(':l6'), f'ge :l4 {TIP_X}', f'!ge :l3 {TIP_X + TIP_W}', 'get_player_agent_no :l9', 'ge :l9 0', *get(':l6', S_TIP), 'gt :l6 0',
-            *get(':l7', S_TIPY), *get(':l10', S_TIPH), 'val_add :l10 :l7', 'ge :l5 :l7', '!ge :l1 :l10',
+            *get(':l7', S_TIPY), *get(':l10', S_TIPH), 'val_add :l10 :l7', 'ge :l5 :l7', '!ge :l1 :l10', *R.SP.mark_zone(),
             ELSE, 'assign reg0 0', 'end_try']
 
 
