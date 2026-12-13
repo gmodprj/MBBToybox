@@ -229,9 +229,10 @@ def ranges(vm, src):
         check(vm.cond(cp) == want, f'긍정 판정 {t}')
         vm.regs[0] = t
         check(vm.cond(cn) == (not (DR.H0 <= t < DR.H1 or DD.P0 <= t < DD.P1)), f'부정 판정 {t}')
-    # 활동 영주 절(DFES가 가신만 넣고 영주 표시 검사가 뒤에 없는 곳): 예비 영주·새 영웅은 영주 표시가 있을 때만 통과
+    # 활동 영주 절(DFES가 가신만 넣고 영주 표시 검사가 뒤에 없는 곳): 중립 영웅·예비 영주·새 영웅은 영주 표시가 있을 때만 통과
     act = C.block('scripts|x|0', [[ib | OR, [x, TRP | DR.V0, TRP | (DR.V0 + DR.N_V)]], [ib | OR, [x, TRP | 505, TRP | 635]], [ib, [x, TRP | 3124, TRP | 3184]]])[0]
-    for t, mark, want in ((DR.V0, 0, True), (505, 0, True), (3124, 0, True), (DD.P0, 0, False), (DD.P0, 2, True), (DD.P1 - 1, 2, True), (DD.P1, 2, False), (100, 0, False), (100, 2, False)):
+    for t, mark, want in ((DR.V0, 0, True), (505, 0, True), (3124, 0, True), (DD.P0, 0, False), (DD.P0, 2, True), (DD.P1 - 1, 2, True), (DD.P1, 2, False), (100, 0, False), (100, 2, False),
+                          (DR.H0, 0, False), (DR.H0, 2, True), (DR.H1 - 1, 0, False), (DR.H1 - 1, 2, True), (DR.H0 - 1, 2, False), (DR.H1, 2, False)):
         vm.reset()
         vm.tslots[(t, 2)] = mark
         vm.regs[0] = t

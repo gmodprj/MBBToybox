@@ -16,6 +16,7 @@
   (이동 속도는 세이브의 변수로 이어진다).
 - 클릭 이동은 원본 전투 지도(prsnt_battle)가 지도를 클릭했을 때 쓰는 연산(대형별 고수 명령과 PoP 대형 처리)을 빌드 때 떼어 와 쓴다.
   돌격·정지는 원본 명령 패널 스크립트(team_give_order_from_order_panel)를 부른다.
+- (2026-12-13) 명령 대기열: Shift를 누른 채 이동·줄 세우기·돌격을 내면 대형마다 차례로 쌓고(플레이어 에이전트 슬롯), 도착한 대형부터 다음 명령을 낸다.
 설계와 결정은 docs/rtc/README.md·RTC_02_IMPLEMENTATION.md."""
 import argparse
 import os
@@ -300,6 +301,22 @@ SLOT_DH = 1215                                 # 대역의 슬롯: 대역이 처
 SLOT_ROUT = 15                                 # PoP 도주 상태(0이 아니면 도주 중: 다시 주지 않는다)
 KEEP_DT = '0.500000'
 BH_EPS = 100
+# 2026-12-13 명령 대기열(사용자 결정: Shift를 누른 채 이동·줄 세우기·돌격을 내면 차례로 쌓음, 대형마다 따로 넘어감, 교전 중에도 그대로, 고른 대형의 깃발과 경로).
+# 전역 변수 자리가 1칸뿐이라(VAR_END) 플레이어 에이전트의 슬롯에 둔다: 전투마다 새 에이전트라 처음이 0이고 세이브에 남지 않는다.
+# 대형 k의 칸은 QB + QW x k부터: 개수(0번 항목 = 지금 하는 명령, 나머지 = 기다리는 명령), 상태(0 아직 내지 않음, 1 냄, 2 명령 위치를 적음),
+# 적어 둔 명령 위치 x·y(cm), 이어서 항목마다 종류·x·y(cm)·앞 방향(도 x 100). QDRAW = 지난번 그린 묶음 수. 슬롯 1400~1760은 어느 모드도 쓰지 않는다
+QB, QHEAD, QF, QMAX = 1400, 4, 4, 9
+QW = QHEAD + QF * QMAX
+QDRAW = QB + QW * 9
+Q_MOVE, Q_LINE, Q_CHARGE = 1, 2, 3
+Q_OK, Q_FULL, Q_LAST = 1, 2, 4            # rtc_q_push가 돌려주는 값(비트)
+Q_DT = '0.250000'                         # 이 간격(초)마다 도착을 본다
+# 도착: 대형의 평균 위치가 목표에서 이 안(cm). 이동은 Q_NEAR + 인원 x Q_NEAR_N(인원은 Q_NEAR_MAX까지만: 원본·PoP 대형은 명령 위치 뒤로 줄이 깊어진다),
+# 줄 세우기는 병사마다 받은 줄 자리의 평균에서 Q_LINE_NEAR
+Q_NEAR, Q_NEAR_N, Q_NEAR_MAX, Q_LINE_NEAR = 800, 10, 120, 500
+Q_EPS = 300                               # 명령 위치가 적어 둔 자리에서 이만큼(가로+세로 cm) 넘게 옮겨졌으면 사용자의 새 명령
+# 표시: 묶음(깃발 글 1 + 그 앞 구간의 점 Q_DOTS) Q_SETS개를 끌기 화살표 바로 뒤에 이어 만든다(첫 번호 = rtc_aw0 + ARROW_N + 1). 세 대형까지 다 그린다
+Q_SETS, Q_DOTS, Q_DOT = 3 * QMAX, 4, 300
 
 TF_CENTER, TF_LEFT, TF_OUTLINE = U.TF_CENTER, U.TF_LEFT, U.TF_OUTLINE
 HINT_INK = 0xFFFFFF                      # 힌트 글자: 흰색 + 검은 외곽선(밤 장면에서 검은 글자가 묻혔다, 2026-12-05 게임 내 확인)
@@ -320,6 +337,9 @@ KEY_LINES2 = [   # 2026-12-06 더함(문구 목록 끝에)
 KEY_LINES3 = [   # 2026-12-07 더함(문구 목록 끝에)
     ('k10', '원본 대형 명령(F2 하위 메뉴)과 화면 오른쪽 버튼: 고른 대형 1~5열 횡대, 밀집, 산개 (배치 중이면 다시 세움)'),
 ]
+KEY_LINES4 = [   # 2026-12-13 더함(문구 목록 끝에)
+    ('k11', f'Shift를 누른 채 왼쪽 클릭/끌기, {{s50}}: 대기열에 더하기 (대형마다 {QMAX - 1}개까지 차례로, Shift 없이 명령하면 지움)'),
+]
 TEXTS = [
     ('open', '전장 지휘'),
     ('title', '전장 지휘'),
@@ -330,7 +350,7 @@ TEXTS = [
     ('warn', '켜면 몸(말 포함)을 숨기고 같은 장비와 능력치의 대역이 싸웁니다. 끄면 대역 자리로 돌아오고, 대역이 쓰러지면 기절합니다.' if DECOY
      else '살아 있을 때 켜면 몸(타던 말 포함)을 전장 구석 땅속에 숨기고, 끄면 원래 자리로 돌아옵니다.'),
     ('done', '완료'),
-    ('h1', '{s41} {s43} {s42} {s44} 이동   {s45} {s46} 돌기   휠 {s47} {s48} 높이   {s49} 빠르게'),      # 엔진 키 이름이 길어(Left Arrow 등) 첫째 줄을 줄였다(2026-12-05 게임 내 확인: 오른쪽 아래 초상화와 겹침)
+    ('h1', '{s41} {s43} {s42} {s44} 이동   {s45} {s46} 돌기   휠 {s47} {s48} 높이   {s49} 빠르게   Shift+명령 대기열'),      # 엔진 키 이름이 길어(Left Arrow 등) 첫째 줄을 줄였다(2026-12-05 게임 내 확인: 오른쪽 아래 초상화와 겹침)
     ('h2', '1~9 대형 고르기 (Ctrl 더하기)   0 전체   왼쪽 클릭/끌기 이동   오른쪽 끌기 시점   {s50} 돌격   {s51} 정지   {s40} 끝내기'),
     ('sel', '고른 대형:'),
     ('cat', '{s1} {s2}'),
@@ -387,6 +407,13 @@ TEXTS = [
     ('ask', f'전장 지휘 설정을 기본값으로 되돌립니다.^기본값은 전장 지휘 사용 켬, 화면 표식 켬, 배치 거리 {DEP_R // 100} m입니다.'),
     ('ok', '확인'),
     ('cancel', '취소'),
+    # 2026-12-13(끝에만): 명령 대기열
+    *KEY_LINES4,
+    ('q_add', '전장 지휘: 고른 대형의 대기열에 더했습니다.'),
+    ('q_full', f'전장 지휘: 대기열이 찬 대형이 있습니다({QMAX - 1}개까지).'),
+    ('q_last', '전장 지휘: 대기열이 돌격으로 끝나는 대형에는 더하지 않습니다.'),
+    ('q_flag', '[{reg1}] {reg2}번째'),
+    ('q_flagc', '[{reg1}] {reg2}번째 돌격'),
 ]
 # 전투 직전 메뉴(Immersive Pendor 0.45b menu_ip_prebattle). Immersive 조립본에서도 이 메뉴로 가는 곳이 없어 게임에 나오지 않았다(2026-12-06 확인).
 # 들판 전투를 여는 두 선택지의 끝(전투 결과 메뉴로 넘기고 전투 화면 열기)을, 전장 지휘가 켜져 있으면 이 메뉴로 가게 바꾼다
@@ -409,7 +436,9 @@ NAMES = ['rtc_cfg_load', 'rtc_cfg_save', 'rtc_cam_apply', 'rtc_cam_off', 'rtc_gr
          # 2026-12-07 더함(끝에만)
          'rtc_line_watch', 'rtc_click', 'rtc_drag_draw', 'rtc_form_state', 'rtc_dep_redo', 'rtc_form_btn', 'rtc_minimap', 'rtc_ui_zone',
          # 2026-12-12 더함(끝에만)
-         'rtc_line_join']
+         'rtc_line_join',
+         # 2026-12-13 더함(끝에만): 명령 대기열
+         'rtc_q_clear', 'rtc_q_push', 'rtc_q_set', 'rtc_q_add', 'rtc_q_run', 'rtc_q_tick', 'rtc_q_draw']
 
 # 원본 전투 지도의 지도 클릭 처리: 대형 0~8의 고수·위치 블록 9개 + PoP 대형 블록 1개
 MAP_ANCHOR = ['try_begin', 'eq g_formation_group0_selected 1', 'team_give_order :l3 0 0', 'team_set_order_position :l3 0 3']
@@ -770,7 +799,8 @@ def line_join():
 
 
 def dep_place():
-    """인자 1 = 팀, 2 = 대형 묶음(비트 k = 대형 k), 3 = 앞 방향(도 x 100), 4 = 0 배치 중·1 전투 중, 위치 3 = 가운데 지면.
+    """인자 1 = 팀, 2 = 대형 묶음(비트 k = 대형 k), 3 = 앞 방향(도 x 100), 4 = 0 배치 중·1 전투 중·2 대기열에 쌓기, 위치 3 = 가운데 지면.
+    2이면 병사를 건드리지 않고 대형마다 제 줄 가운데를 rtc_q_push로 쌓는다(reg0 = 그 결과 비트를 모은 것).
     묶음의 대형마다 병사(숨긴 몸·플레이어 제외, 대역 포함)를 따로 줄 세운다(대형 번호 순서로 왼쪽부터, 사이 DIV_GAP).
     배치 중이면 그 자리로 옮겨 붙잡고(공격하지 않음, 말을 탔으면 말을 옮겨 탄 사람이 따라간다), 전투 중이면 옮기지 않고 그 자리를
     지정 목적지(공격함)로 주어 걸어가게 하고 그 대형을 붙잡음(rtc_bh)으로 표시하며 그 대형의 PoP 대형을 끈다(PF_TYPES 설명).
@@ -793,6 +823,9 @@ def dep_place():
              *iff('gt :l43 0', f'val_add :l42 {DIV_GAP}'), f'val_add :l42 {w(k)}', 'val_add :l43 1'))]
     place = [x for k in range(9) for x in iff(
         f'gt {n(k)} 0', 'assign :l46 0',
+        'try_begin', 'eq :l47 2', f'store_div :l5 {w(k)} 2', 'val_add :l5 :l45', f'copy_position {P_R1} {P_R0}', f'position_move_x {P_R1} :l5',
+        f'position_get_x :l5 {P_R1}', f'position_get_y :l6 {P_R1}', f'call_script rtc_q_push {k} {Q_LINE} :l5 :l6 :l41', 'val_or :l1 reg0',
+        ELSE,
         *iff('eq :l47 1', 'try_for_agents :l8', f'agent_slot_eq :l8 {SLOT_TK} {k + 1}', f'agent_set_slot :l8 {SLOT_TK} 0', 'end_try'),   # 지난 줄 자리 지우기
         'try_for_agents :l8', *friend(':l8', ':l0'), f'eq :l3 {k}', '!eq :l8 :l9',
         f'store_mod :l5 :l46 {pr(k)}', f'val_mul :l5 {sx(k)}', 'val_add :l5 :l45', f'store_div :l6 :l46 {pr(k)}', f'val_mul :l6 {sy(k)}', 'val_mul :l6 -1',
@@ -809,6 +842,7 @@ def dep_place():
         f'team_set_order_position :l0 {k} {P_R1}',
         *iff('eq :l47 1', f'store_and :l44 rtc_bh {1 << k}', 'eq :l44 0', f'val_add rtc_bh {1 << k}'),
         *(iff('eq :l47 1', f'assign {PF_TYPES[k]} 0') if k < len(PF_TYPES) else []),
+        'end_try',
         f'val_add :l45 {w(k)}', f'val_add :l45 {DIV_GAP}')]
     return [*first, *count, 'store_div :l45 :l42 -2', 'assign rtc_ofrm 3', 'set_show_messages 0', *place, 'set_show_messages 1', 'assign reg0 :l1']
 
@@ -850,15 +884,178 @@ def click():
     """왼쪽 클릭·끌기를 뗐을 때: 인자 1 = 팀, 2 = 끌었음(1, 방향 rtc_lyw)·그냥 클릭(0). 목표 = 누른 지면.
     배치 중: 시작 자리에서 배치 거리 안이면 고른 대형을 그 자리에 줄 세워 옮긴다(앞 = 끈 방향, 그냥 클릭이면 카메라 방향, 대형마다 줄 가운데에 고수).
     전투 중: 끌었으면 배치처럼 줄 자리를 주어 걸어가게 하고 다음 이동 명령까지 붙잡는다(dep_place 1), 그냥 클릭이면 원본 지도 클릭과 같다
-    (붙잡은 대형이면 명령 위치가 옮겨져 rtc_line_watch가 풀어 준다). 고른 대형이 없으면 알림만 낸다."""
+    (붙잡은 대형이면 명령 위치가 옮겨져 rtc_line_watch가 풀어 준다). 고른 대형이 없으면 알림만 낸다.
+    2026-12-13: 전투 중 Shift를 누르고 있으면 대기열에 쌓기만 한다(rtc_q_add). 아니면 바로 내고 그 대형의 대기열을 이 명령 하나로 바꾼다."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'assign :l2 rtc_yaw', *iff('eq :l1 1', 'assign :l2 rtc_lyw'), *sel_mask(':l0', ':l4'),
             'try_begin', 'eq :l4 0', f'display_message {Q["v_none"]}',        # 고른 대형이 없다
             ELSE, 'eq rtc_dep 2', *at_lg(3), f'init_position {P_R0}', f'position_set_x {P_R0} rtc_dx', f'position_set_y {P_R0} rtc_dy', f'position_set_z {P_R0} rtc_lgz',
             f'get_distance_between_positions :l6 {P_R0} 3',
             'try_begin', '!gt :l6 rtc_dr', 'call_script rtc_dep_place :l0 :l4 :l2 0', *iff('gt reg0 0', f'display_message {Q["dep_moved"]}'),      # 옮긴 수가 0이면 알리지 않는다
             ELSE, 'store_div reg1 :l6 100', 'store_div reg2 rtc_dr 100', f'display_message {Q["dep_far"]}', 'end_try',
+            ELSE, *SHIFT, *at_lg(3), f'store_add :l5 :l1 {Q_MOVE}', 'call_script rtc_q_add :l0 :l4 :l5 :l2',      # 1 이동, 2 줄 세우기
             ELSE, 'eq :l1 1', *at_lg(3), 'call_script rtc_dep_place :l0 :l4 :l2 1', *iff('gt reg0 0', f'display_message {Q["moved_dir"]}'),
-            ELSE, *at_lg(3), 'assign rtc_ofrm 3', *quiet('call_script rtc_move :l0'), f'display_message {Q["moved"]}', 'end_try']
+            'call_script rtc_q_clear :l4',
+            *[x for k in range(9) for x in iff(f'store_and :l5 :l4 {1 << k}', 'gt :l5 0', f'store_and :l5 rtc_bh {1 << k}', 'gt :l5 0',
+                                                f'call_script rtc_q_set {k} {Q_LINE} rtc_cx{k} rtc_cy{k} rtc_cw{k}')],
+            ELSE, *at_lg(3), 'assign rtc_ofrm 3', *quiet('call_script rtc_move :l0 :l4'), f'display_message {Q["moved"]}',
+            *[x for k in range(9) for x in iff(f'store_and :l5 :l4 {1 << k}', 'gt :l5 0', f'call_script rtc_q_set {k} {Q_MOVE} rtc_lgx rtc_lgy 0')], 'end_try']
+
+
+SHIFT = [f'or:key_is_down {K_LSHIFT}', f'key_is_down {K_RSHIFT}']      # 쌓기: 왼쪽·오른쪽 Shift(빠르게 키를 바꿔도 그대로)
+
+
+def per_div(k, bit, *body):
+    """대형 0~8을 도는 되풀이: k = 대형 번호, bit = 그 비트. 안에서 조건이 실패하면 다음 대형으로."""
+    return [f'assign {bit} 0', f'try_for_range {k} 0 9', 'try_begin', f'eq {bit} 0', f'assign {bit} 1', ELSE, f'val_mul {bit} 2', 'end_try', *body, 'end_try']
+
+
+def q_base(out, k):
+    """out = 대형 k의 첫 슬롯(개수)."""
+    return [f'store_mul {out} {k} {QW}', f'val_add {out} {QB}']
+
+
+def q_slot(out, base, n, i=None, t=':l59'):
+    """out = 플레이어 에이전트(:l0)의 슬롯 값. i가 있으면 항목 i의 n번째 값, 없으면 머리의 n번째 값."""
+    at = [f'store_add {t} {base} {n}'] if i is None else [f'store_mul {t} {i} {QF}', f'val_add {t} {base}', f'val_add {t} {QHEAD + n}']
+    return [*at, f'agent_get_slot {out} :l0 {t}']
+
+
+def q_put(base, n, v, i=None, t=':l59'):
+    at = [f'store_add {t} {base} {n}'] if i is None else [f'store_mul {t} {i} {QF}', f'val_add {t} {base}', f'val_add {t} {QHEAD + n}']
+    return [*at, f'agent_set_slot :l0 {t} {v}']
+
+
+def q_clear():
+    """인자 1 = 대형 묶음(비트): 그 대형들의 대기열을 비운다."""
+    return ['store_script_param_1 :l30', 'get_player_agent_no :l0',
+            *iff('ge :l0 0', *per_div(':l31', ':l32', 'store_and :l33 :l30 :l32', 'gt :l33 0', *q_base(':l34', ':l31'), 'agent_set_slot :l0 :l34 0'))]
+
+
+def q_push():
+    """인자 1 = 대형, 2 = 종류, 3·4 = x·y(cm), 5 = 앞 방향: 그 대형의 대기열 끝에 더한다. reg0 = Q_OK 더함, Q_FULL 가득 참, Q_LAST 끝이 돌격이라 더하지 않음.
+    비어 있으면 0번 항목이 되어 다음 rtc_q_tick이 바로 낸다(상태 0). 돌격에는 자리가 없어 앞 항목의 자리를 적는다(깃발 자리)."""
+    return ['store_script_param_1 :l30', 'store_script_param_2 :l31', 'store_script_param :l32 3', 'store_script_param :l33 4', 'store_script_param :l34 5',
+            'get_player_agent_no :l0', f'assign :l35 {Q_FULL}',
+            *iff('ge :l0 0', *q_base(':l36', ':l30'), 'agent_get_slot :l37 :l0 :l36', 'assign :l38 0',
+                 *iff('gt :l37 0', 'store_sub :l39 :l37 1', *q_slot(':l38', ':l36', 0, ':l39'),
+                      *iff(f'eq :l31 {Q_CHARGE}', *q_slot(':l32', ':l36', 1, ':l39'), *q_slot(':l33', ':l36', 2, ':l39'))),
+                 'try_begin', f'eq :l38 {Q_CHARGE}', f'assign :l35 {Q_LAST}',
+                 ELSE, f'!ge :l37 {QMAX}', *iff('eq :l37 0', *q_put(':l36', 1, 0)),
+                 *[x for n, v in enumerate((':l31', ':l32', ':l33', ':l34')) for x in q_put(':l36', n, v, ':l37')],
+                 'val_add :l37 1', 'agent_set_slot :l0 :l36 :l37', f'assign :l35 {Q_OK}', 'end_try'),
+            'assign reg0 :l35']
+
+
+def q_set():
+    """인자는 rtc_q_push와 같다. 방금 바로 낸 명령을 그 대형의 하나뿐인 항목으로 적는다(상태 1 = 이미 냄)."""
+    return ['store_script_param_1 :l30', 'store_script_param_2 :l31', 'store_script_param :l32 3', 'store_script_param :l33 4', 'store_script_param :l34 5',
+            'get_player_agent_no :l0', *iff('ge :l0 0', *q_base(':l36', ':l30'), 'agent_set_slot :l0 :l36 0', 'call_script rtc_q_push :l30 :l31 :l32 :l33 :l34',
+                                            *q_put(':l36', 1, 1))]
+
+
+def q_add():
+    """Shift 명령: 인자 1 = 팀, 2 = 대형 묶음, 3 = 종류, 4 = 앞 방향, 위치 3 = 목표 지면(돌격이면 보지 않는다). 대형마다 끝에 더하고, 비어 있던 대형은 바로 시작한다."""
+    return ['store_script_param_1 :l40', 'store_script_param_2 :l41', 'store_script_param :l42 3', 'store_script_param :l43 4', 'assign :l44 0',
+            'try_begin', f'eq :l42 {Q_LINE}', 'call_script rtc_dep_place :l40 :l41 :l43 2', 'assign :l44 reg0',
+            ELSE, 'set_fixed_point_multiplier 100', 'position_get_x :l45 3', 'position_get_y :l46 3',
+            *per_div(':l47', ':l48', 'store_and :l49 :l41 :l48', 'gt :l49 0', 'call_script rtc_q_push :l47 :l42 :l45 :l46 0', 'val_or :l44 reg0'), 'end_try',
+            'call_script rtc_q_tick',
+            *[x for b, q in ((Q_OK, 'q_add'), (Q_FULL, 'q_full'), (Q_LAST, 'q_last')) for x in iff(f'store_and :l49 :l44 {b}', 'gt :l49 0', f'display_message {Q[q]}')]]
+
+
+def q_run():
+    """인자 1 = 대형, 2 = 그 비트: 0번 항목을 낸다(지금 고른 대형과 상관없이 이 대형에만). 돌격이면 내고 대기열을 비운다.
+    돌격은 원본 명령 패널 스크립트를 쓰지 않는다: 그 안의 PoP 대형 풀기가 고른 대형(class_is_listening_order)을 본다. 같은 일(formation_end, 종류 0)을 이 대형에만 한다."""
+    return ['store_script_param_1 :l30', 'store_script_param_2 :l31', 'get_player_agent_no :l0',
+            'try_begin', 'ge :l0 0', 'agent_get_team :l32 :l0', *q_base(':l36', ':l30'), *q_put(':l36', 1, 1),
+            *[x for n in range(4) for x in q_slot(f':l{37 + n}', ':l36', n, 0)],
+            'set_fixed_point_multiplier 100', 'init_position 3', 'position_set_x 3 :l38', 'position_set_y 3 :l39', 'position_set_z_to_ground_level 3', 'assign rtc_ofrm 3',
+            'try_begin', f'eq :l37 {Q_MOVE}', *quiet('call_script rtc_move :l32 :l31'),
+            ELSE, f'eq :l37 {Q_LINE}', 'call_script rtc_dep_place :l32 :l31 :l40 1',
+            ELSE, 'agent_set_slot :l0 :l36 0', *quiet(f'team_give_order :l32 :l30 {ORD_CHARGE}'),
+            *[x for k, v in enumerate(PF_TYPES) for x in iff(f'eq :l30 {k}', f'!eq {v} 0', f'call_script formation_end :l32 {k}', f'assign {v} 0')],
+            'end_try', 'end_try']
+
+
+def q_tick():
+    """Q_DT마다(배치 중 아님), 그리고 쌓은 직후: 대형마다 0번 항목을 본다. 아직 내지 않았으면 낸다. 냈으면
+    - 그 명령이 아직 살아 있는지: 이동은 이동 명령이 고수이고 명령 위치가 그대로(첫 번째로 볼 때 적어 둔다: PoP 대형은 클릭한 곳에서 옆으로 옮겨 둔다),
+      줄 세우기는 붙잡은 묶음(rtc_bh)에 남아 있음(rtc_line_watch가 새 명령이면 지운다). 아니면(원본 명령·정지·지도 클릭) 사용자의 새 명령이므로 대기열을 비운다.
+    - 도착했는지: 병사의 평균 위치와 목표의 거리. 도착하면 다음 항목을 내고(교전 중이어도), 마지막이었으면 비운다. 병사가 없으면 비운다."""
+    near = ['store_sub :l50 :l44 :l46', 'store_sub :l51 :l45 :l47', 'set_fixed_point_multiplier 100', f'init_position {P_R0}', f'init_position {P_R1}',
+            f'position_set_x {P_R1} :l50', f'position_set_y {P_R1} :l51', f'get_distance_between_positions :l50 {P_R0} {P_R1}']
+    shift = ['val_sub :l37 1', 'agent_set_slot :l0 :l36 :l37',
+             f'store_mul :l52 :l37 {QF}', f'store_add :l53 :l36 {QHEAD}', 'val_add :l52 :l53', 'try_for_range :l54 :l53 :l52',
+             f'store_add :l55 :l54 {QF}', 'agent_get_slot :l56 :l0 :l55', 'agent_set_slot :l0 :l54 :l56', 'end_try',
+             'call_script rtc_q_run :l30 :l31']
+    return iff(
+        'get_player_agent_no :l0', 'ge :l0 0', 'agent_get_team :l1 :l0', 'set_fixed_point_multiplier 100',
+        *per_div(':l30', ':l31', *q_base(':l36', ':l30'), 'agent_get_slot :l37 :l0 :l36', 'gt :l37 0', *q_slot(':l38', ':l36', 1),
+                 'try_begin', 'eq :l38 0', 'call_script rtc_q_run :l30 :l31',
+                 ELSE, *[x for n, o in enumerate((':l39', ':l40', ':l41')) for x in q_slot(o, ':l36', n, 0)], 'assign :l42 1',
+                 # 명령이 살아 있는지
+                 'try_begin', f'eq :l39 {Q_LINE}', 'store_and :l43 rtc_bh :l31', 'val_min :l43 1', 'assign :l42 :l43',
+                 ELSE, 'team_get_movement_order :l43 :l1 :l30', f'!eq :l43 {ORD_HOLD}', 'assign :l42 0',
+                 ELSE, f'team_get_order_position {P_PK} :l1 :l30', f'position_get_x :l44 {P_PK}', f'position_get_y :l45 {P_PK}',
+                 'try_begin', 'eq :l38 1', *q_put(':l36', 2, ':l44'), *q_put(':l36', 3, ':l45'), *q_put(':l36', 1, 2),
+                 ELSE, *q_slot(':l46', ':l36', 2), *q_slot(':l47', ':l36', 3), 'val_sub :l44 :l46', 'val_sub :l45 :l47', 'val_abs :l44', 'val_abs :l45', 'val_add :l44 :l45',
+                 f'gt :l44 {Q_EPS}', 'assign :l42 0', 'end_try', 'end_try',
+                 # 평균 위치(:l44·:l45)와 목표(:l46·:l47), 인원 :l43. 플레이어는 세지 않는다
+                 'assign :l43 0', 'assign :l44 0', 'assign :l45 0', 'assign :l46 0', 'assign :l47 0', 'store_add :l48 :l30 1',
+                 'try_for_agents :l8', *friend(':l8', ':l1'), 'eq :l3 :l30', '!eq :l8 :l0',
+                 f'agent_get_position {P_PK} :l8', f'position_get_x :l4 {P_PK}', f'position_get_y :l5 {P_PK}',
+                 'try_begin', f'eq :l39 {Q_LINE}', f'agent_slot_eq :l8 {SLOT_TK} :l48', 'val_add :l43 1', 'val_add :l44 :l4', 'val_add :l45 :l5',
+                 f'agent_get_slot :l4 :l8 {SLOT_TX}', f'agent_get_slot :l5 :l8 {SLOT_TY}', 'val_add :l46 :l4', 'val_add :l47 :l5',
+                 ELSE, f'!eq :l39 {Q_LINE}', 'val_add :l43 1', 'val_add :l44 :l4', 'val_add :l45 :l5', 'val_add :l46 :l40', 'val_add :l47 :l41', 'end_try', 'end_try',
+                 'try_begin', 'or:eq :l42 0', 'eq :l43 0', 'agent_set_slot :l0 :l36 0',
+                 ELSE, *[f'val_div :l{v} :l43' for v in (44, 45, 46, 47)], *near,
+                 'try_begin', f'eq :l39 {Q_LINE}', f'assign :l51 {Q_LINE_NEAR}',
+                 ELSE, 'assign :l51 :l43', f'val_min :l51 {Q_NEAR_MAX}', f'val_mul :l51 {Q_NEAR_N}', f'val_add :l51 {Q_NEAR}', 'end_try',
+                 '!gt :l50 :l51',
+                 'try_begin', 'eq :l37 1', 'agent_set_slot :l0 :l36 0', ELSE, *shift, 'end_try', 'end_try',
+                 'end_try'))
+
+
+def q_draw():
+    """인자 1 = 팀. 매 프레임(화면 표식을 켰을 때): 고른 대형 중 기다리는 명령이 있는 것마다 지금 평균 위치 → 지금 목표 → 기다리는 자리들을 점으로 잇고,
+    기다리는 자리마다 깃발 글('[대형] n번째')을 둔다. 지금 목표는 원래의 명령 위치 표식 [대형]이 가리킨다. 돌격은 앞 자리 아래에 적는다.
+    여러 대형의 깃발이 같은 자리에 오므로 대형마다 한 줄(LABEL_DY)씩 위로(돌격은 아래로) 올려 놓는다. 글은 표식과 같이 MK_EVERY 프레임마다 다시 쓴다."""
+    first = ARROW_N + 1                   # 깃발 글 Q_SETS개, 이어서 점 Q_SETS x Q_DOTS개
+    dot = lambda j, t: [f'store_mul {t} :l40 {Q_DOTS}', f'val_add {t} {first + Q_SETS + j}', f'val_add {t} rtc_aw0']  # noqa: E731
+    hide_dots = [x for j in range(Q_DOTS) for x in (*dot(j, ':l58'), 'overlay_set_display :l58 0')]
+    at = lambda x, y: ['set_fixed_point_multiplier 100', f'init_position {P_PK}', f'position_set_x {P_PK} {x}', f'position_set_y {P_PK} {y}',  # noqa: E731
+                       f'position_set_z_to_ground_level {P_PK}', f'position_move_z {P_PK} {ORDER_Z} 1']
+    dots = [x for j in range(Q_DOTS) for x in (
+        'store_sub :l56 :l48 :l44', f'val_mul :l56 {j + 1}', f'val_div :l56 {Q_DOTS + 1}', 'val_add :l56 :l44',
+        'store_sub :l57 :l49 :l45', f'val_mul :l57 {j + 1}', f'val_div :l57 {Q_DOTS + 1}', 'val_add :l57 :l45',
+        *at(':l56', ':l57'), *dot(j, ':l58'), 'call_script rtc_mark_at :l58')]
+    return ['store_script_param_1 :l1', 'get_player_agent_no :l0', 'try_begin', 'ge :l0 0', 'assign :l40 0', 'assign :l41 0',
+            'try_for_range :l30 0 9', 'class_is_listening_order :l1 :l30', *q_base(':l36', ':l30'), 'agent_get_slot :l37 :l0 :l36', 'ge :l37 2',
+            'assign :l43 0',
+            'try_begin', *[x for k in range(9) for x in ([ELSE] if k else []) + [f'eq :l30 {k}', f'assign :l43 rtc_fn{k}', f'assign :l44 rtc_fx{k}', f'assign :l45 rtc_fy{k}']], 'end_try',
+            'gt :l43 0',
+            'try_for_range :l46 0 :l37', f'!ge :l40 {Q_SETS}',
+            *[x for n, o in enumerate((':l47', ':l48', ':l49')) for x in q_slot(o, ':l36', n, ':l46')],
+            'try_begin', f'eq :l47 {Q_CHARGE}', *hide_dots, ELSE, *dots, 'end_try',
+            f'store_add :l50 rtc_aw0 {first}', 'val_add :l50 :l40',
+            'try_begin', 'eq :l46 0', 'overlay_set_display :l50 0',
+            ELSE,
+            *iff('eq rtc_mkf 0', 'store_add reg1 :l30 1', 'assign reg2 :l46',
+                 'try_begin', f'eq :l47 {Q_CHARGE}', f'str_store_string 1 {Q["q_flagc"]}', ELSE, f'str_store_string 1 {Q["q_flag"]}', 'end_try', 'overlay_set_text :l50 1'),
+            *at(':l48', ':l49'), 'call_script rtc_mark_at :l50', 'eq reg0 1',
+            'assign :l51 :l41', *iff(f'eq :l47 {Q_CHARGE}', 'val_add :l51 1', 'val_mul :l51 -1'), '!eq :l51 0',
+            f'val_mul :l51 {LABEL_DY}', 'val_add :l51 reg2',
+            'try_begin', f'is_between :l51 {MK_Y0} {MK_Y1}', 'set_fixed_point_multiplier 1000', f'position_set_x {P_SCR} reg1', f'position_set_y {P_SCR} :l51', f'overlay_set_position :l50 {P_SCR}',
+            ELSE, 'overlay_set_display :l50 0', 'end_try',
+            'end_try',
+            'assign :l44 :l48', 'assign :l45 :l49', 'val_add :l40 1', 'end_try', 'val_add :l41 1', 'end_try',
+            # 지난번보다 적게 그렸으면 남은 묶음을 숨긴다
+            'assign :l42 :l40', f'agent_get_slot :l52 :l0 {QDRAW}', f'agent_set_slot :l0 {QDRAW} :l42',
+            'try_for_range :l40 :l42 :l52', f'store_add :l50 rtc_aw0 {first}', 'val_add :l50 :l40', 'overlay_set_display :l50 0', *hide_dots, 'end_try', 'end_try']
+
+
+def queue_scripts():
+    return {'rtc_q_clear': q_clear(), 'rtc_q_push': q_push(), 'rtc_q_set': q_set(), 'rtc_q_add': q_add(), 'rtc_q_run': q_run(), 'rtc_q_tick': q_tick(), 'rtc_q_draw': q_draw()}
 
 
 def arrow_hide(t):
@@ -1008,8 +1205,12 @@ def scripts(map_ops, mini_ops):
         'rtc_cam_off': cam_off(),
         'rtc_ground': ground(),
         'rtc_sel_sync': ['store_script_param_1 :l0', *sel_sync(':l0')],
-        # 인자 1 = 팀, 위치 3 = 목표. 원본 전투 지도의 지도 클릭과 같은 연산(대형별 고수 명령 + PoP 대형)
-        'rtc_move': ['store_script_param_1 :l3', 'call_script rtc_sel_sync :l3', *map_ops],
+        # 인자 1 = 팀, 2 = 대형 묶음(비트 k = 대형 k), 위치 3 = 목표. 원본 전투 지도의 지도 클릭과 같은 연산(대형별 고수 명령 + PoP 대형).
+        # 그 연산이 보는 선택 변수(g_formation_group*_selected)를 묶음대로 두었다가 되돌린다(대기열이 고르지 않은 대형에도 명령을 낸다)
+        'rtc_move': ['store_script_param_1 :l3', 'store_script_param_2 :l50',
+                     *[x for k in range(9) for x in (f'assign :l{60 + k} g_formation_group{k}_selected', f'assign g_formation_group{k}_selected 0',
+                                                     *iff(f'store_and :l51 :l50 {1 << k}', 'gt :l51 0', f'assign g_formation_group{k}_selected 1'))],
+                     *map_ops, *[f'assign g_formation_group{k}_selected :l{60 + k}' for k in range(9)]],
         # 인자 1 = 팀, 2 = 플레이어 에이전트
         'rtc_hint_update': hint_update(),
         **body_scripts(),
@@ -1035,6 +1236,8 @@ def scripts(map_ops, mini_ops):
         'rtc_ui_zone': ui_zone(),
         # 2026-12-12 더함(끝에만)
         'rtc_line_join': line_join(),
+        # 2026-12-13 더함(끝에만)
+        **queue_scripts(),
     }
 
 
@@ -1110,7 +1313,12 @@ def cam_screen(mesh):
                 f'position_set_x 1 {BTN_X}', f'position_set_y 1 {BTN_Y0 - BTN_DY * i}', 'overlay_set_position :l26 1')],
             *[x for i, (m, sz) in enumerate([*[('mesh_white_dot', ARROW_DOT)] * ARROW_N, ('mesh_player_dot', ARROW_HEAD)]) for x in (
                 f'create_mesh_overlay :l26 {mesh[m]}', *(['assign rtc_aw0 :l26'] if i == 0 else []), f'position_set_x 1 {sz}', f'position_set_y 1 {sz}', 'overlay_set_size :l26 1',
-                f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0')]]
+                f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0')],
+            # 2026-12-13: 명령 대기열의 깃발 글과 경로 점(화살표 바로 뒤에 이어 만든다: rtc_aw0 + ARROW_N + 1부터. 숨긴 채 만들고 rtc_q_draw가 둔다)
+            f'try_for_range :l28 0 {Q_SETS}', f'create_text_overlay :l26 {Q["mk_ord"]} {TF_CENTER | TF_OUTLINE}', f'position_set_x 1 {MK_SIZE}', f'position_set_y 1 {MK_SIZE}',
+            'overlay_set_size :l26 1', f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0', 'end_try',
+            f'try_for_range :l28 0 {Q_SETS * Q_DOTS}', f'create_mesh_overlay :l26 {mesh["mesh_white_dot"]}', f'position_set_x 1 {Q_DOT}', f'position_set_y 1 {Q_DOT}',
+            'overlay_set_size :l26 1', f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0', 'end_try']
     either = lambda a, b: ['try_begin', f'or:key_is_down {a}', f'key_is_down {b}']  # noqa: E731
     move = ['assign :l7 0', 'assign :l8 0', 'assign :l9 0',                       # 오른쪽, 앞, 위
             *iff(f'game_key_is_down {GK["fwd"]}', 'val_add :l8 1'), *iff(f'game_key_is_down {GK["back"]}', 'val_sub :l8 1'),
@@ -1170,10 +1378,12 @@ def cam_screen(mesh):
     orders = [*lmb,
               *iff('eq rtc_dep 2', f'game_key_clicked {GK["go"]}', 'call_script rtc_dep_end'),
               *iff('!eq rtc_dep 2', f'game_key_clicked {GK["charge"]}',
-                   *chosen('call_script rtc_sel_sync :l17', 'assign rtc_ofrm 3', f'call_script team_give_order_from_order_panel :l16 {ORD_CHARGE}', f'display_message {Q["charge"]}')),
+                   *chosen('try_begin', *SHIFT, f'call_script rtc_q_add :l17 :l31 {Q_CHARGE} 0',
+                           ELSE, 'call_script rtc_sel_sync :l17', 'assign rtc_ofrm 3', f'call_script team_give_order_from_order_panel :l16 {ORD_CHARGE}', 'call_script rtc_q_clear :l31',
+                           f'display_message {Q["charge"]}', 'end_try')),
               *iff('!eq rtc_dep 2', f'game_key_clicked {GK["stand"]}',
                    *chosen('call_script rtc_sel_sync :l17', 'assign rtc_ofrm 3', f'call_script team_give_order_from_order_panel :l16 {ORD_STAND}', 'call_script rtc_line_watch 1',
-                           f'display_message {Q["stand"]}'))]
+                           'call_script rtc_q_clear :l31', f'display_message {Q["stand"]}'))]
     run = ['set_fixed_point_multiplier 100',
            'try_begin', '!eq rtc_cam 1', 'presentation_set_duration 0',      # 전투 트리거가 껐으면(대역이 쓰러짐) 닫는다
            ELSE,
@@ -1191,7 +1401,7 @@ def cam_screen(mesh):
            'get_player_agent_no :l16', 'agent_get_team :l17 :l16',
            *pick, *orders, 'call_script rtc_volley_keys',
            'call_script rtc_hint_update :l17 :l16',
-           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17'), 'call_script rtc_minimap 1',
+           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17', 'call_script rtc_q_draw :l17'), 'call_script rtc_minimap 1',
            *order_seen(),
            *[f'omit_key_once {k}' for k in FIXED_OMIT],      # 위에서 키를 읽은 뒤 이번 프레임의 원본 동작을 막는다
            *[x for g in GK.values() for alt in (0, 1) for x in (f'game_key_get_key :l29 {g} {alt}', *iff('gt :l29 0', 'omit_key_once :l29'))],
@@ -1204,7 +1414,7 @@ def cam_screen(mesh):
 CB2_X = 540                              # 둘째 체크 상자(화면 표식)·배치 거리 숫자 칸 가로 자리
 ROW1_Y, ROW2_Y = 616, 584                # 첫 카드: 체크 상자 줄, 배치 거리 줄(그 아래 556에 알림 글)
 CARD1_H = 112
-KEY_DY = 25                              # 조작 안내 줄 간격(10줄과 경고가 둘째 카드 안, 경고가 엔진 알림 구역 y 190 위에 오게. 2026-12-07 한 줄 더해 28에서 줄임)
+KEY_DY = 23                              # 조작 안내 줄 간격(11줄과 경고가 둘째 카드 안, 경고가 엔진 알림 구역 y 190 위에 오게. 2026-12-07 28에서 25로, 2026-12-13 한 줄 더해 23으로)
 
 
 def settings_screen(mesh):
@@ -1226,8 +1436,8 @@ def settings_screen(mesh):
             *text('on', 126, ROW1_Y), *text('on2', CB2_X + 36, ROW1_Y), *text('on3', 90, ROW2_Y), *text('on_note', 90, 556, sz=850, c=U.MUTED),
             *U.icon(mesh, place, 'command', 74, 490, 30), *text('keys', 112, 494),
             *U.rule(mesh, place, 70, 482, 860),
-            *[x for i, (q, _) in enumerate(KEY_LINES + KEY_LINES2 + KEY_LINES3) for x in text(q, 90, 446 - KEY_DY * i, sz=900)],
-            *text('warn', 90, 446 - KEY_DY * len(KEY_LINES + KEY_LINES2 + KEY_LINES3), sz=900, c=U.RED),
+            *[x for i, (q, _) in enumerate(KEY_LINES + KEY_LINES2 + KEY_LINES3 + KEY_LINES4) for x in text(q, 90, 446 - KEY_DY * i, sz=900)],
+            *text('warn', 90, 446 - KEY_DY * len(KEY_LINES + KEY_LINES2 + KEY_LINES3 + KEY_LINES4), sz=900, c=U.RED),
             # 하단 바: 되돌리는 버튼 왼쪽(붉은 글자), 안내 가운데, 완료 오른쪽
             f'create_game_button_overlay rtc_ui_reset {Q["reset"]}', *place(160, 24, 'rtc_ui_reset'), *U.color(U.RED, 'rtc_ui_reset'),
             *text('esc', 500, 34, TF_CENTER, sz=800, c=U.MUTED),
@@ -1316,6 +1526,8 @@ TRIGGERS = [
     # 2026-12-07 게임 확인 뒤: 붙잡은 줄 자리를 KEEP_DT마다 다시 준다(SLOT_TK 설명)
     # 2026-12-12: 이어서 그 대형에 새로 들어온 병사(증원)를 줄 뒤에 세운다
     ((KEEP_DT, '0.000000', '0.000000'), ['gt rtc_bh 0', '!eq rtc_dep 2'], [*line_keep(), 'call_script rtc_line_join']),
+    # 2026-12-13: 명령 대기열. 자유 카메라 안팎에서 도착한 대형을 다음 명령으로 넘긴다
+    ((Q_DT, '0.000000', '0.000000'), ['eq rtc_on 1', '!eq rtc_dep 2'], ['call_script rtc_q_tick']),
 ]
 if PROBE:   # 진단판: 2초마다 붙잡은 묶음(rtc_bh)과 보병·기병 PoP 대형 종류를 찍는다(99 = 표시)
     TRIGGERS.append((('2.000000', '0.000000', '0.000000'), ['eq rtc_on 1'],
@@ -1500,7 +1712,7 @@ def build(src, out):
               MINI_ON, 'g_battle_map_width', 'g_battle_map_height', *PF_TYPES):
         if v not in N['var']:
             raise PortError(f'원본 변수 없음: {v}')
-    for s in ('team_give_order_from_order_panel', 'ip_deploy_apply', 'ip_deploy_tiers', *MINI_SCRIPTS):
+    for s in ('team_give_order_from_order_panel', 'formation_end', 'ip_deploy_apply', 'ip_deploy_tiers', *MINI_SCRIPTS):
         if s not in N['script']:
             raise PortError(f'원본 스크립트 없음: {s}')
     for m_ in (PREBATTLE, PLANMENU, 'menu_battle_debrief', 'menu_camp', *[e[0] for e in ENCOUNTER]):

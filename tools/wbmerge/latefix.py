@@ -29,6 +29,7 @@ FIX-5 번역 csv 고침 (2026-12-12, 2차 최종 검수 지시서 7 묶음 A)
   X5 값이 큰따옴표로 시작하면 엔진이 첫 따옴표를 먹는다. 첫 따옴표 쌍을 작은따옴표로 바꾼다(uimain.csv의 엔진 설정 값은 그대로).
   X7 <TAB>·<F> 같은 키 이름을 엔진이 꾸밈 표시로 먹어 빈칸이 된다. 꺾쇠를 뗀다.
   X9 같은 인물의 이름 실라 유자스를 실라 우자스(원문 Uzas)로 맞춘다.
+  Z2 영주의 첫 인사에서 이름과 나라의 자리가 뒤바뀌고 마침표가 둘 나온다. 세 줄이 이어져 한 글이 되므로 함께 고친다(2026-12-13).
 
 FIX-6 strings.txt의 공세 알림 (2026-12-12, 같은 지시서 X1)
   {!} 문자열은 번역 파일을 타지 않아 전황 알림에 영어가 나온다. strings.txt의 값을 한국어로 바꾼다.
@@ -171,6 +172,10 @@ LANGS = ('en', 'ko')
 QUOTED = ('troops.csv', 'quick_strings.csv', 'game_menus.csv', 'game_strings.csv', 'dialogs.csv')      # 값이 큰따옴표로 시작하는 줄을 고치는 파일
 RESULT_KEY = 'qstr_{s0}^{s1}:_{re_player'
 RESULT_OLD, RESULT_NEW = '{s0}{s1}{reg3}(본대): {s2}(^)', '{s0}^{s1}(본대): {reg3} ({s2})'
+INTRO = {      # Z2: {키: (옛 값, 새 값)}. 앞의 두 줄이 셋째 줄의 {s9}가 된다
+    'qstr_I_am_{s4}_the_ruler_': ('나는 {s6}, {s4}의 통치자다.', '내 이름은 {s4}. {s6}의 통치자'),
+    'qstr_I_am_{s4}_a_vassal_o': ('나는 {s6}, {s4}의 봉신이다.', '내 이름은 {s4}. {s6}의 봉신'),
+    'qstr_{s9}{reg5?_and_the_l': ('{s9}{reg5?이자 {s8}의 영주 :}.', '{s9}{reg5?이자 {s8}의 영주:}이다.')}
 SYLA_OLD, SYLA_NEW = '실라 유자스', '실라 우자스'
 OFFENSIVE = 'str_s5_begins_offensive'
 OFFENSIVE_OLD, OFFENSIVE_NEW = '{!}{s5}_begins_offensive', '{!}{s5}의_공세가_시작되었습니다.'
@@ -204,7 +209,7 @@ def _plan_translations(d):
         miss = [f for f in QUOTED if f not in files]
         if miss:
             raise SystemExit(f'FIX-5: {folder}에 번역 파일이 없다 {miss}')
-        num = dict(X3=0, X5=0, X7=0, X9=0); done = dict(X3=0, X7=0, X9=0)
+        num = dict(X3=0, X5=0, X7=0, X9=0, Z2=0); done = dict(X3=0, X7=0, X9=0, Z2=0)
         for f in files:
             with open(os.path.join(folder, f), 'rb') as h:
                 raw = h.read()
@@ -220,6 +225,13 @@ def _plan_translations(d):
                         v = RESULT_NEW; num['X3'] += 1
                     elif v == RESULT_NEW:
                         done['X3'] += 1
+                    else:
+                        raise SystemExit(f'FIX-5: {where}의 값이 예상과 다르다')
+                if f == 'quick_strings.csv' and key in INTRO:
+                    if v == INTRO[key][0]:
+                        v = INTRO[key][1]; num['Z2'] += 1
+                    elif v == INTRO[key][1]:
+                        done['Z2'] += 1
                     else:
                         raise SystemExit(f'FIX-5: {where}의 값이 예상과 다르다')
                 if f in QUOTED:
@@ -241,7 +253,7 @@ def _plan_translations(d):
             new = '\n'.join(rows).encode('utf-8')
             if new != raw:
                 writes[os.path.join(folder, f)] = new
-        lost = [x for x in done if not num[x] and not done[x]]
+        lost = [x for x in done if not num[x] and not done[x]] + (['Z2 줄 수'] if num['Z2'] + done['Z2'] != len(INTRO) else [])
         if lost:
             raise SystemExit(f'FIX-5: {lang}에서 고칠 자리도 고친 자리도 찾지 못했다 {lost}')
         notes.append(f'FIX-5 적용: languages\\{lang} ' + ', '.join(f'{k} {n}줄' for k, n in num.items()) if any(num.values())
