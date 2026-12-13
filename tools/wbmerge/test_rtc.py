@@ -151,6 +151,8 @@ class VM:
         self.show = 1; self.loud = []
         # 2026-12-12: 엔진의 대상 이름 상자(show_object_details_overlay)
         self.details = 1
+        # 2026-12-13: 켜면 이동 명령과 명령 위치가 엔진처럼 남는다(대기열 시험). 끄면 시험이 morder·opos를 직접 둔다
+        self.live = False
 
     def settle(self):
         """프레임이 넘어갈 때: 미뤄 둔 쓰러짐을 적용한다."""
@@ -471,10 +473,14 @@ class VM:
                 self.listen = (self.listen | {k}) if add else {k}
         elif n == 'team_give_order':
             self.orders.append(('order', v(0), v(1), v(2)))
+            if self.live and v(2) in (0, 1, 2, 5, 6, 11, 14):
+                self.morder[(v(0), v(1))] = v(2)
             if self.show:
                 self.loud.append(self.orders[-1])
         elif n == 'team_set_order_position':
             self.orders.append(('pos', v(0), v(1), tuple(round(c, 2) for c in self.P(v(2)).o)))
+            if self.live:
+                self.opos[(v(0), v(1))] = tuple(self.P(v(2)).o)
         elif n == 'agent_get_division':
             put(0, self.div.get(v(1), 0))
         elif n == 'team_get_movement_order':
@@ -1167,7 +1173,7 @@ def dec07_tests(mod, out, cam, run, trig, st):
             fits(q, w, 20, 980, mid=500)
     fits('h3(작은 지도)', spans(T['h3'], R.H_MINI_SZ, HINT_K)[0], 77, 743, mid=R.H_MINI_X)      # 긴 키 이름이면 지도에 닿는다(게임 확인 RTC-G34)
     w = spans(T['dep_txt'], 850, HINT_K)[0]; fits('dep_txt', w, 20, 980, mid=500); fits('dep_txt(작은 지도)', w, 77, 743, mid=R.H_MINI_X)
-    for q, sz, hi in [(f'k{i}', 900, 950) for i in range(1, 11)] + [('warn', 900, 950), ('on_note', 850, 950), ('on3', 1000, R.CB2_X - 1)]:
+    for q, sz, hi in [(f'k{i}', 900, 950) for i in range(1, 12)] + [('warn', 900, 950), ('on_note', 850, 950), ('on3', 1000, R.CB2_X - 1)]:
         for w in spans(T[q], sz, SET_K):
             fits(q, w, 90, hi, left=90)
     ask = max(round(width(x, 900) * SET_K) for x in T['ask'].split('^'))
@@ -1467,6 +1473,155 @@ def menu_tests(mod0, mod1, out):
     check(vm.jumps == [R.PLANMENU, R.PREBATTLE], '계획 고치기 → 완료 → 전투 직전 메뉴로 돌아온다')
 
 
+def queue_tests(mod, cam, run, trig):
+    """2026-12-13 명령 대기열: Shift 명령은 대형마다 쌓이고, 도착한 대형부터 다음 명령을 낸다. 새 명령이면 비운다. 깃발과 경로."""
+    print('3d 명령 대기열')
+    Q = R.Q; SH = R.K_LSHIFT
+    check(R.TRIGGERS[14] == ((R.Q_DT, '0.000000', '0.000000'), ['eq rtc_on 1', '!eq rtc_dep 2'], ['call_script rtc_q_tick']), f'대기열 트리거: {R.Q_DT}초마다, 배치 중이 아닐 때')
+    tick = trig[14]
+    check(R.QB > R.SLOT_DH and R.QDRAW == 1760, f'대기열 슬롯 {R.QB}~{R.QDRAW}(플레이어 에이전트)')
+
+    def down(x, y):
+        return ((x, y, 30.0), (0.0, 0.0, -1.0))
+
+    def put(v, i, xy, div):
+        q = Pos(); q.o = [xy[0], xy[1], 0.0]; v.body[i] = q; v.teams[i] = 1; v.div[i] = div
+
+    def scene(divs=(0, 2), n=4):
+        v = fresh(mod, trig, cam); v.live = True; v.g.update(rtc_cam=1, rtc_dep=3); v.mouse = (500, 375)
+        for k in divs:
+            for j in range(n):
+                put(v, 100 * (k + 3) + j, (j * 1.0, -5.0 * k), k)
+        v.listen = set(divs); v.orders = []; v.msgs = []; v.calls = []; return v
+
+    def click(v, x, y, shift=False, drag=None):
+        """drag = 끈 끝 지면."""
+        v.mouse = (500, 375); v.ray = down(x, y); v.down = {SH} if shift else set(); v.clicked = {R.K_LMB}; v.down |= {R.K_LMB}; frames(v, run, 1)
+        if drag:
+            v.mouse, v.ray = (600, 375), down(*drag); frames(v, run, 1)
+        v.down = {SH} if shift else set(); frames(v, run, 1); v.down = set()
+
+    def key(v, k, shift=False):
+        v.down = {SH} if shift else set(); v.clicked = {k}; frames(v, run, 1); v.down = set()
+
+    def q(v, k):
+        """대형 k의 대기열: [(종류, x m, y m), ...]."""
+        b = R.QB + R.QW * k; g = lambda n: v.aslot.get((v.player, b + n), 0)  # noqa: E731
+        return [(g(R.QHEAD + R.QF * i), g(R.QHEAD + R.QF * i + 1) / 100, g(R.QHEAD + R.QF * i + 2) / 100) for i in range(g(0))]
+
+    def move(v, k, x, y, spread=1.0):
+        ids = [i for i in v.body if v.div.get(i) == k and i != v.player]
+        for j, i in enumerate(sorted(ids)):
+            v.body[i].o = [x + (j - (len(ids) - 1) / 2) * spread, y, 0.0]
+    M, L, C = R.Q_MOVE, R.Q_LINE, R.Q_CHARGE
+
+    # 쌓기와 대형마다 따로 넘어가기
+    v = scene(); click(v, 50, 60)
+    check(q(v, 0) == q(v, 2) == [(M, 50, 60)] and v.msgs == [Q['moved']], '그냥 클릭: 바로 내고 그 명령 하나를 적는다')
+    fire(v, tick); v.orders = []; v.msgs = []
+    click(v, 80, -20, shift=True); click(v, -90, -30, shift=True)
+    check(v.orders == [] and q(v, 0) == q(v, 2) == [(M, 50, 60), (M, 80, -20), (M, -90, -30)] and v.msgs == [Q['q_add']] * 2, f'Shift+클릭: 명령을 내지 않고 끝에 쌓는다 {v.msgs}')
+    fire(v, tick); check(v.orders == [] and len(q(v, 0)) == 3, '도착하기 전에는 그대로')
+    move(v, 2, 50, 60); fire(v, tick)
+    check(v.orders == [('order', 1, 2, 0), ('pos', 1, 2, (80.0, -20.0, 0.0))] and q(v, 2) == [(M, 80, -20), (M, -90, -30)] and len(q(v, 0)) == 3,
+          f'대형 2만 도착: 대형 2만 다음 자리로(대형마다 따로) {v.orders}')
+    check([v.g.get(f'g_formation_group{k}_selected', 0) for k in range(9)] == [0] * 9 and v.listen == {0, 2} and v.loud == [], '고른 대형과 원본 선택 변수는 그대로, 엔진 알림 없음')
+    fire(v, tick); move(v, 2, 80, -20); v.orders = []; v.listen = {0}; v.g['rtc_cam'] = 0; fire(v, tick)
+    check(v.orders == [('order', 1, 2, 0), ('pos', 1, 2, (-90.0, -30.0, 0.0))] and q(v, 2) == [(M, -90, -30)], '고르지 않았어도, 자유 카메라 밖에서도 이어진다(음수 좌표)')
+    fire(v, tick); move(v, 2, -90, -30); v.orders = []; fire(v, tick); check(v.orders == [] and q(v, 2) == [], '마지막 자리에 도착하면 비운다'); fire(v, tick)
+    v.g['rtc_dep'] = 2; check(not fire(v, tick), '배치 중에는 대기열 트리거 없음')
+    # 빈 대기열에 쌓으면 바로 시작
+    v = scene((1,)); click(v, 40, 40, shift=True)
+    check(v.orders == [('order', 1, 1, 0), ('pos', 1, 1, (40.0, 40.0, 0.0))] and q(v, 1) == [(M, 40, 40)] and v.msgs == [Q['q_add']], '빈 대기열: Shift+클릭이면 바로 출발')
+    # 도착 거리
+    lim = (R.Q_NEAR + 4 * R.Q_NEAR_N) / 100
+    for d, n in ((lim + 0.2, 2), (lim - 0.2, 1)):
+        v = scene((1,)); click(v, 40, 40); click(v, 90, 40, shift=True); fire(v, tick); move(v, 1, 40 + d, 40); fire(v, tick)
+        check(len(q(v, 1)) == n, f'도착 거리 {lim} m: {d:.1f} m면 남은 {n}개')
+    # 한도와 돌격
+    v = scene((0,)); v.g.update(infantry_formation_type=1, cavalry_formation_type=2)
+    for i in range(R.QMAX + 1):
+        click(v, 50, 10 * i, shift=True)
+    check(len(q(v, 0)) == R.QMAX == 9 and v.msgs == [Q['q_add']] * 9 + [Q['q_full']], f'지금 명령 1개와 기다리는 명령 8개까지 {v.msgs[-2:]}')
+    v.msgs = []; key(v, R.K_V, shift=True); check(v.msgs == [Q['q_full']], '가득 차면 돌격도 더하지 않는다')
+    v = scene((0, 2)); v.g.update(infantry_formation_type=1, cavalry_formation_type=2); click(v, 50, 50); fire(v, tick); v.orders = []; v.msgs = []
+    key(v, R.K_V, shift=True); check(v.orders == [] and q(v, 0) == [(M, 50, 50), (C, 50, 50)] and v.msgs == [Q['q_add']], 'Shift+돌격: 쌓기만 한다(자리는 앞 항목)')
+    v.msgs = []; click(v, 70, 70, shift=True); check(len(q(v, 0)) == 2 and v.msgs == [Q['q_last']], '돌격 뒤에는 쌓이지 않는다')
+    v.calls = []; v.listen = {2}; move(v, 0, 50, 50); fire(v, tick)
+    check(v.orders == [('order', 1, 0, R.ORD_CHARGE)] and v.calls == [('formation_end', 1, 0)] and v.g['infantry_formation_type'] == 0 and v.g['cavalry_formation_type'] == 2
+          and q(v, 0) == [] and len(q(v, 2)) == 2 and v.loud == [], f'돌격 차례: 도착한 대형 0만 돌격하고 PoP 대형을 푼다 {v.orders} {v.calls}')
+    v.orders = []; v.listen = {0}; click(v, 30, 30, shift=True); check(v.orders == [('order', 1, 0, 0), ('pos', 1, 0, (30.0, 30.0, 0.0))], '돌격이 나간 뒤 Shift+클릭: 바로 이동')
+    v = scene((0,)); key(v, R.K_V, shift=True); check(v.orders == [('order', 1, 0, R.ORD_CHARGE)] and q(v, 0) == [], '빈 대기열에 Shift+돌격: 바로 돌격')
+    # 새 명령이면 그 대형만 비운다
+    def filled():
+        w = scene(); click(w, 50, 60); click(w, 80, 20, shift=True); fire(w, tick); fire(w, tick); w.orders = []; w.msgs = []; return w
+    v = filled(); v.listen = {0}; click(v, -40, 10); check(q(v, 0) == [(M, -40, 10)] and len(q(v, 2)) == 2, 'Shift 없는 클릭: 고른 대형의 대기열만 새 명령으로')
+    v = filled(); v.listen = {0}; key(v, R.K_V); check(q(v, 0) == [] and len(q(v, 2)) == 2 and v.msgs == [Q['charge']], '돌격 키: 고른 대형의 대기열을 비운다')
+    v = filled(); v.listen = {2}; key(v, R.K_B); check(q(v, 2) == [] and len(q(v, 0)) == 2 and v.msgs == [Q['stand']], '정지 키: 고른 대형의 대기열을 비운다')
+    v = filled(); v.morder[(1, 0)] = 1; fire(v, tick); check(q(v, 0) == [] and len(q(v, 2)) == 2 and v.orders == [], '원본 명령(따라와 등): 이동 명령이 달라지면 비운다')
+    v = filled(); v.opos[(1, 2)] = (10.0, 10.0, 0.0); fire(v, tick); check(q(v, 2) == [] and len(q(v, 0)) == 2, '원본 지도 클릭·원본 고수: 명령 위치가 옮겨지면 비운다')
+    v = filled(); v.opos[(1, 2)] = (51.5, 61.0, 0.0); fire(v, tick); check(len(q(v, 2)) == 2, f'명령 위치가 {R.Q_EPS} cm 안에서 흔들리면 그대로')
+    v = scene((0,)); click(v, 50, 60); v.opos[(1, 0)] = (62.0, 60.0, 0.0); click(v, 80, 20, shift=True); fire(v, tick); fire(v, tick)
+    check(len(q(v, 0)) == 2, 'PoP 대형이 옆으로 옮겨 둔 명령 위치는 처음 볼 때 적어 두므로 새 명령으로 보지 않는다')
+    v = filled(); v.dead = {i for i in v.body if v.div.get(i) == 0 and i != v.player}; fire(v, tick); check(q(v, 0) == [] and len(q(v, 2)) == 2, '병사가 없는 대형은 비운다')
+    # 줄 세우기: 대형마다 제 줄 가운데, 도착하면 붙잡은 줄로
+    v = scene(n=5); click(v, 50, 60); fire(v, tick); v.orders = []; v.msgs = []; before = dict(v.g)
+    click(v, 10, 80, shift=True, drag=(0, 90)); click(v, 10, -80, shift=True)
+    g0, g2 = [300 + j for j in range(5)], [500 + j for j in range(5)]; lay = layout([g0, g2], 10.0, 80.0, 45.0)
+    cen = {k: [sum(lay[i][c] for i in g) / 5 for c in (0, 1)] for k, g in ((0, g0), (2, g2))}
+    ok = all(len(q(v, k)) == 3 and q(v, k)[1][0] == L and abs(q(v, k)[1][1] - cen[k][0]) < 0.03 and abs(q(v, k)[1][2] - cen[k][1]) < 0.03 for k in (0, 2))
+    check(ok and v.orders == [] and v.scripted == {} and all(v.g.get(f'rtc_{p}{k}', 0) == before.get(f'rtc_{p}{k}', 0) for p in ('cx', 'cy', 'cw', 'pk') for k in (0, 2)) and not v.g.get('rtc_bh')
+          and v.msgs == [Q['q_add']] * 2, f'Shift+끌기: 함께 고른 대형마다 제 줄 가운데를 쌓기만 한다 {q(v, 0)} {q(v, 2)}')
+    move(v, 0, 50, 60); fire(v, tick)
+    check(v.g['rtc_bh'] == 1 and v.g['rtc_cw0'] == 4500 and v.orders[0] == ('order', 1, 0, R.ORD_STAND)
+          and all(v.scripted[i][1] == 'attack' and abs(v.scripted[i][0][0] - lay[i][0]) < 0.03 and abs(v.scripted[i][0][1] - lay[i][1]) < 0.03 for i in g0) and not any(i in v.scripted for i in g2),
+          '줄 세우기 차례: 도착한 대형 0만 끈 방향으로 줄 자리에 붙잡는다')
+    fire(v, trig[12]); fire(v, tick); check(len(q(v, 0)) == 2 and v.g['rtc_bh'] == 1, '가는 동안 그대로')
+    for i in g0:
+        v.body[i].o = [lay[i][0] + 1, lay[i][1], 0.0]
+    v.orders = []; fire(v, tick); fire(v, trig[12])
+    check(v.orders == [('order', 1, 0, 0), ('pos', 1, 0, (10.0, -80.0, 0.0))] and q(v, 0) == [(M, 10, -80)] and v.g['rtc_bh'] == 0 and not any(i in v.scripted for i in g0),
+          f'줄 자리에 닿으면 다음 이동을 내고 붙잡은 줄을 푼다 {v.orders}')
+    v = scene((0,)); click(v, 10, 20, drag=(0, 30)); click(v, 60, 60, shift=True)
+    check(q(v, 0)[0][0] == L and len(q(v, 0)) == 2 and v.g['rtc_bh'] == 1, '그냥 끌기: 바로 내고 줄 세우기 하나를 적는다, 그 뒤에 쌓인다')
+    key(v, R.K_B); fire(v, tick); check(q(v, 0) == [] and v.g['rtc_bh'] == 0, '정지 키: 줄도 풀고 대기열도 비운다')
+    v = scene((0,)); click(v, 10, 20, drag=(0, 30)); click(v, 60, 60, shift=True); v.morder[(1, 0)] = 1; fire(v, trig[12]); fire(v, tick)
+    check(q(v, 0) == [], '붙잡은 줄이 원본 명령으로 풀리면 비운다')
+    # 배치 중에는 Shift를 눌러도 배치
+    v = scene((0,)); v.g.update(rtc_dep=2, rtc_dx=0, rtc_dy=0, rtc_dr=5000); click(v, 10, 10, shift=True); check(v.msgs == [Q['dep_moved']] and q(v, 0) == [], '배치 중 Shift+클릭: 배치만 한다')
+    v = scene((0,)); v.listen = set(); click(v, 10, 10, shift=True); check(v.msgs == [Q['v_none']], '고른 대형이 없으면 알림만')
+    # 깃발과 경로
+    first = R.ARROW_N + 1; S = R.Q_SETS; D = R.Q_DOTS
+
+    def drawn(v):
+        b = v.g['rtc_aw0'] + first
+        flags = [(v.ovl[b + i]['text'], v.ovl[b + i]['pos']) for i in range(S) if v.ovl[b + i]['overlay_set_display' if 'overlay_set_display' in v.ovl[b + i] else 'display'] == 1]
+        return flags, [v.ovl[b + S + i]['pos'] for i in range(S * D) if v.ovl[b + S + i].get('display') == 1]
+
+    def look(v):
+        v.down = set(); frames(v, run, R.MK_EVERY + 1); return drawn(v)
+    v = scene((0,)); b = v.g['rtc_aw0'] + first
+    check(all(v.ovl[b + i]['kind'] == 'create_text_overlay' for i in range(S)) and all(v.ovl[b + S + i]['kind'] == 'create_mesh_overlay' for i in range(S * D))
+          and drawn(v) == ([], []) and max(v.ovl) == b + S + S * D - 1, f'깃발 {S}개와 점 {S * D}개: 화살표 바로 뒤에 숨긴 채, 화면의 마지막 오버레이')
+    v.g.update(rtc_px=0, rtc_py=-2000, rtc_pz=3000, rtc_yaw=0, rtc_pitch=-4500)
+    put(v, 900, (0, 0), 0)
+    click(v, 5, 10); check(look(v) == ([], []), '기다리는 명령이 없으면 그리지 않는다(지금 명령은 원래 표식)')
+    click(v, 10, 20, shift=True); click(v, -8, 15, shift=True); key(v, R.K_V, shift=True); fl, dots = look(v)
+    check([t for t, _ in fl] == ['[1] 1번째', '[1] 2번째', '[1] 3번째 돌격'] and fl[2][1] == (fl[1][1][0], fl[1][1][1] - R.LABEL_DY) and len(dots) == 3 * D,
+          f'고른 대형: 차례 번호 깃발, 돌격은 앞 자리 아래 줄, 구간 3개의 점 {fl} {len(dots)}')
+    P_ = lambda x, y: [round(c * 1000) for c in screen(v.cam, (x, y, R.ORDER_Z / 100))]  # noqa: E731
+    check(all(abs(a - b_) <= 2 for a, b_ in zip(fl[0][1], P_(10, 20))) and any(abs(p[0] - P_(6, 12)[0]) <= 2 and abs(p[1] - P_(6, 12)[1]) <= 2 for p in dots), '깃발은 그 지면, 점은 두 자리 사이(1/5)')
+    v.listen = set(); frames(v, run, 1); check(drawn(v) == ([], []), '고르지 않은 대형의 것은 숨긴다')
+    v.listen = {0}; v.g['rtc_mark'] = 0; check(look(v) == ([], []), '화면 표식을 끄면 그리지 않는다')
+    v = scene((0, 2)); v.g.update(rtc_px=0, rtc_py=-2000, rtc_pz=3000, rtc_yaw=0, rtc_pitch=-4500); click(v, 5, 10); click(v, 10, 20, shift=True); fl, dots = look(v)
+    check([t for t, _ in fl] == ['[1] 1번째', '[3] 1번째'] and fl[1][1] == (fl[0][1][0], fl[0][1][1] + R.LABEL_DY), f'같은 자리의 두 대형: 깃발을 한 줄 위로 {fl}')
+    v = scene(tuple(range(9)), n=1); v.g.update(rtc_px=0, rtc_py=-2000, rtc_pz=3000, rtc_yaw=0, rtc_pitch=-4500)
+    for i in range(R.QMAX):
+        click(v, 5 - i, 10 + i, shift=True)
+    fl, dots = look(v); check(len(fl) == 3 * (R.QMAX - 1) and len(dots) <= S * D and all(len(q(v, k)) == R.QMAX for k in range(9)), f'아홉 대형이 가득 차도 앞의 세 대형까지만 그린다 깃발 {len(fl)} 점 {len(dots)}')
+    nx = fresh(mod, trig); check(all(q(nx, k) == [] for k in range(9)), '다음 전투는 빈 대기열')
+
+
 def frames(vm, run, n, dt=16):
     for _ in range(n):
         vm.settle(); vm.time += dt; vm.exec(run); vm.clicked = set()
@@ -1702,7 +1857,8 @@ def run_vm(mod, out):
           f'힌트 두 줄: 조작 설정에 배정된 키 이름으로 ({h2[:40]}…)')
     check('돌기' in dict(R.TEXTS)['h1'] and '회전' not in dict(R.TEXTS)['h1'], '첫 힌트 줄은 돌기라 쓴다')
     marks = {vm.g[f'rtc_{p}{k}'] for k in range(9) for p in ('ol', 'om')}
-    hints = [o for i, o in vm.ovl.items() if o['kind'] == 'create_text_overlay' and i not in marks]
+    flags = {vm.g['rtc_aw0'] + R.ARROW_N + 1 + i for i in range(R.Q_SETS)}      # 대기열 깃발
+    hints = [o for i, o in vm.ovl.items() if o['kind'] == 'create_text_overlay' and i not in marks | flags]
     inks = [o.get('overlay_set_color') for o in hints]
     check(len(inks) == 4 and all(c == R.HINT_INK for c in inks), f'힌트 네 줄 글자 흰색 {inks}')
     plain = [o.get('text') for o in vm.ovl.values() if o['kind'] == 'create_text_overlay' and not o.get('flags', 0) & R.TF_OUTLINE]
@@ -1782,7 +1938,7 @@ def run_vm(mod, out):
     vm.ray = ((0.0, 0.0, 30.0), (0.0, s2, -s2)); lclick(vm, run)
     exp = [('order', 1, 0, 0), ('pos', 1, 0, (0.0, 30.0, 0.0)), ('order', 1, 2, 0), ('pos', 1, 2, (0.0, 30.0, 0.0))]
     check(vm.orders == exp, f'왼쪽 클릭: 고른 대형 0·2에 고수 명령과 위치 {vm.orders}')
-    check([vm.g.get(f'g_formation_group{k}_selected') for k in range(9)] == [1, 0, 1, 0, 0, 0, 0, 0, 0] and vm.msgs == [Q['moved']], '선택 변수 맞춤, 알림')
+    check([vm.g.get(f'g_formation_group{k}_selected', 0) for k in range(9)] == [0] * 9 and vm.msgs == [Q['moved']], '원본 선택 변수는 쓰고 나서 되돌린다, 알림')
     vm.orders = []; vm.msgs = []; vm.ray = ((0.0, 0.0, 30.0), (0.0, s2, s2)); lclick(vm, run)
     check(vm.orders == [] and vm.msgs == [Q['noground']], '하늘 클릭: 명령 없음, 알림')
     # PoP 대형 켜짐: 원본 지도와 같은 대형 스크립트를 부른다(대형 종류 0이면 건너뜀)
@@ -1881,6 +2037,7 @@ def run_vm(mod, out):
     new_tests(mod, out, cam, run, trig)
     dep_tests(mod, out, cam, run, trig)
     dec07_tests(mod, out, cam, run, trig, st)
+    queue_tests(mod, cam, run, trig)
     if R.DECOY:
         decoy_tests(vm, cam, run, trig)
     else:
