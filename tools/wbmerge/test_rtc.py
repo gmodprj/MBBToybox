@@ -522,6 +522,8 @@ class VM:
             self.s[v(0)] = ''
         elif n == 'str_length':
             put(0, len(self.s.get(v(1), '')))
+        elif n == 'str_compare':
+            a_, b_ = self.s.get(v(1), ''), self.s.get(v(2), ''); put(0, (a_ > b_) - (a_ < b_))
         elif n == 'val_abs':
             put(0, abs(v(0)))
         elif n == 'position_transform_position_to_local':
@@ -939,7 +941,7 @@ def new_tests(mod, out, cam, run, trig):
     v = field(()); lclick(v, run); check(v.msgs == [Q['v_none']] and v.orders == [], f'고른 대형 없음: 클릭 {v.msgs}')
     v = field(()); v.clicked = {R.K_V}; frames(v, run, 1); v.clicked = {R.K_B}; frames(v, run, 1)
     check(v.msgs == [Q['v_none']] * 2 and not gave(v), f'고른 대형 없음: 돌격·정지 키 {v.msgs} {gave(v)}')
-    v = field(()); v.tp = (v.g['rtc_bt0'] + 2, 0); v.exec(cam[-62.0]); check(v.msgs == [Q['v_none']] and not gave(v), f'고른 대형 없음: 대형 버튼 {v.msgs} {gave(v)}')
+    v = field(()); v.mouse = btn_at(2); lclick(v, run); check(v.msgs == [Q['v_none']] and not gave(v), f'고른 대형 없음: 대형 버튼 {v.msgs} {gave(v)}')
     v = field({6}); lclick(v, run, drag=((600, 375), ((0.0, 30.0, 30.0), (0.0, 0.0, -1.0)))); check(v.msgs == [], f'고른 대형에 병사가 없으면 끌기 이동 알림 없음 {v.msgs}')
     # 전장 지휘가 내는 명령은 엔진 알림을 끈 채 낸다
     v = field({5})
@@ -997,35 +999,35 @@ def dec07_tests(mod, out, cam, run, trig, st):
     def where(ids):
         return {i: [round(c, 2) for c in vm.body[i].o[:2]] for i in ids}
     def btn(q):
-        k = [b[0] for b in R.FORM_BTNS].index(q); vm.tp = (vm.g['rtc_bt0'] + k, 0); vm.exec(cam[-62.0])
+        k = [b[0] for b in R.FORM_BTNS].index(q); m, ray = vm.mouse, vm.ray; vm.mouse, vm.ray = btn_at(k), down(-20.0, -20.0); lclick(vm, run); vm.mouse, vm.ray = m, ray; vm.g['rtc_ofrm'] = 3
     def down(x, y):
         return ((x, y, 30.0), (0.0, 0.0, -1.0))
     # 시작 트리거: 줄 수·간격·배치함을 비운다
     vm.g.update({f'rtc_{p}{k}': 7 for k in range(9) for p in ('rw', 'sl', 'pk')}); vm.g.update(rtc_ldn=2, rtc_nofix=5, rtc_ofrm=2, rtc_mini=1, rtc_fl=7); vm.exec(trig[0][1])
     check(all(vm.g[f'rtc_{p}{k}'] == 0 for k in range(9) for p in ('rw', 'sl', 'pk')) and [vm.g[v] for v in ('rtc_ldn', 'rtc_nofix', 'rtc_ofrm', 'rtc_mini', 'rtc_fl')] == [0] * 4 + [UN.FL_CARD],
           '시작 트리거: 대형마다 줄 수·간격·배치함, 왼쪽 버튼·덮기 예외·버튼 막기·작은 지도·깃발 묶음을 비운다(부대 카드 비트만 설정대로)')
-    # 화면 열기: 대형 버튼 7개(오른쪽 세로 줄), 화살표(숨김), 작은 지도 만들기, 매 프레임 다시 그리기
+    # 화면 열기: 대형 버튼 7개(아래 가로 줄), 화살표(숨김), 작은 지도 만들기, 매 프레임 다시 그리기
     scene(); vm.g.update(rtc_on=1, rtc_dep=2, rtc_cam=1, rtc_dx=0, rtc_dy=0, rtc_dr=5000, rtc_px=1000, rtc_py=0, rtc_pz=3000, rtc_yaw=0, rtc_pitch=-4500,
                          g_option_formations=0, rtc_dyw0=0)
     vm.exec(cam[-60.0])
-    bts = [vm.ovl[vm.g['rtc_bt0'] + i] for i in range(len(R.FORM_BTNS))]
-    check([b.get('text') for b in bts] == ['1열', '2열', '3열', '4열', '5열', '밀집', '산개'] and all(b['kind'] == 'create_game_button_overlay' for b in bts)
-          and [b.get('pos') for b in bts] == [(R.BTN_X, R.BTN_Y0 - R.BTN_DY * i) for i in range(7)],
-          f'대형 버튼 7개: 오른쪽 세로 줄 {[b.get("pos") for b in bts]}')
+    bto = lambda m, i, j: m.ovl[m.g['rtc_bt0'] + UN.BTN_OV * i + j]  # noqa: E731
+    check([bto(vm, i, 2).get('text') for i in range(7)] == ['1열', '2열', '3열', '4열', '5열', '밀집', '산개'] and [bto(vm, i, 1)['pos'] for i in range(7)] == [(x, 14) for x in (250, 320, 390, 460, 530, 614, 684)]
+          and all(bto(vm, i, 1)['overlay_set_size'] == (66 * 50, 30 * 50) and (bto(vm, i, 1)['overlay_set_color'], bto(vm, i, 1)['overlay_set_alpha']) == UN.CARD_INK
+                  and (bto(vm, i, 0)['overlay_set_color'], bto(vm, i, 0)['overlay_set_alpha'], bto(vm, i, 0)['display']) == (R.SEL_INK, UN.EDGE_A, 0) for i in range(7)),
+          f'대형 버튼 7개: 아래 가로 줄, 부대 카드와 같은 바탕·테두리 {[bto(vm, i, 1)["pos"] for i in range(7)]}')
+    check(not any(o['kind'] == 'create_game_button_overlay' for i, o in vm.ovl.items() if i != vm.g['rtc_ui_go']), '게임 버튼은 전투 시작 하나뿐')
     aw = [vm.ovl[vm.g['rtc_aw0'] + i] for i in range(R.ARROW_N)] + [vm.ovl[vm.g['rtc_aw0'] + R.ARROW_N]]
     check(all(o['kind'] == 'create_mesh_overlay' and o.get('display') == 0 and o.get('overlay_set_color') == R.SEL_INK for o in aw), f'끌기 화살표 {len(aw)}개는 숨긴 채 만든다')
     check(vm.mini == [(0,)], f'화면을 열면 작은 지도를 만든다 {vm.mini}')
     vm.mini = []; frames(vm, run, 2); check(vm.mini == [(1,), (1,)], '매 프레임 작은 지도를 다시 그린다')
-    by, bx0, bx1 = R.BTN_RECT[1], R.BTN_RECT[0], R.BTN_RECT[2]
-    check(R.BTN_RECT[3] < R.MAP_T - 20 - 200 + 40 and by > 64 + 20 and all(not (bx0 <= x <= bx1 and 20 <= y <= 64) for x, y in [(500, 20)]),
-          f'버튼 줄 {R.BTN_RECT}: 아래 힌트 줄 위, 작은 지도 아래쪽')
+    check(R.BTN_RECT == (246, 10, 754, 48) and R.BTN_RECT[3] < R.SEL_Y and R.SEL_Y + 20 <= R.MK_Y0 and R.BTN_RECT[1] > R.EDGE, f'버튼 줄 {R.BTN_RECT}: 고른 대형 줄 아래, 화면 끝 이동 구역 밖')
     # 배치 중 클릭(그냥 클릭 = 카메라 방향 0도)으로 대형 3 배치 → 버튼으로 줄 수·간격
     vm.listen = {3}; vm.msgs = []; vm.ray = down(10.0, 20.0); vm.mouse = (500, 375); lclick(vm, run)
     d3 = list(range(60, 82))
     check(where(d3) == layout([d3], 10.0, 20.0, 0.0) and vm.msgs == [Q['dep_moved']], '배치 중 그냥 클릭: 카메라 방향(0도)으로 줄 세움')
     vm.calls = []; vm.msgs = []; vm.orders = []; btn('b3')
     check(vm.g['rtc_rw3'] == 3 and where(d3) == layout([d3], 10.0, 20.0, 0.0, rows=[3]) and ('team_give_order_from_order_panel', vm.player, R.ORD_ROW1 + 2) in vm.calls
-          and vm.msgs == [Q['f_rows']] and vm.regs.get(1) == 3 and vm.g['rtc_ofrm'] == 3 and vm.g['g_formation_group3_selected'] == 1,
+          and vm.msgs == [Q['f_rows']] and vm.mregs.get(1) == 3 and vm.g['rtc_ofrm'] == 3 and vm.g['g_formation_group3_selected'] == 1,
           f'[3열]: 원본 명령(24)을 내리고, 배치 중이면 그 자리에서 3열로 다시 세움(한 줄 {-(-22 // 3)}명), 알림')
     check(('pos', 1, 3, (10.0, 20.0, 0.0)) in vm.orders and abs(math.degrees(math.atan2(-vm.P(3).axis(1)[0], vm.P(3).axis(1)[1]))) < 0.1,
           '다시 세운 대형에 그 가운데·방향으로 고수 명령')
@@ -1098,15 +1100,15 @@ def dec07_tests(mod, out, cam, run, trig, st):
     vm.listen = {2}; vm.mouse, vm.ray = (500, 375), down(10.0, 20.0); lclick(vm, run, drag=((520, 375), down(10.3, 20.3)))
     check(where([33, 34]) == layout([[33, 34]], 10.0, 20.0, 0.0), '지면에서 1 m 안만 끌면 그냥 클릭(카메라 방향)')
     # 버튼 구역·작은 지도 위 클릭은 지면 클릭이 아니다
-    vm.msgs = []; vm.orders = []; vm.mouse = (R.BTN_X, R.BTN_Y0 - R.BTN_DY * 3 + 10); vm.ray = down(-20.0, -20.0); lclick(vm, run)
-    check(vm.msgs == [] and vm.orders == [] and where([33, 34]) == layout([[33, 34]], 10.0, 20.0, 0.0), '대형 버튼 줄 위 클릭: 지면 클릭 없음')
+    vm.msgs = []; vm.orders = []; vm.mouse = (R.BTN_XS[5] - 8, R.BTN_Y + 10); vm.ray = down(-20.0, -20.0); lclick(vm, run)
+    check(vm.msgs == [] and vm.orders == [] and where([33, 34]) == layout([[33, 34]], 10.0, 20.0, 0.0), '대형 버튼 사이 클릭: 지면 클릭 없음')
     vm.g.update(rtc_mini=1, g_battle_map_width=200, g_battle_map_height=150); vm.mouse = (900, 700); lclick(vm, run)
     check(vm.msgs == [] and vm.orders == [], '작은 지도 위 클릭: 지면 클릭 없음')
-    for xy, want in (((900, 700), 3), ((760, 700), 0), ((R.BTN_X, R.BTN_Y0), 2), ((500, 650), 1), ((500, 375), 0),
-                     ((440, 633), 1), ((558, 667), 1),                                                        # 전투 시작 버튼의 보이는 면 안
-                     ((439, 650), 0), ((559, 650), 0), ((500, 632), 0), ((500, 668), 0), ((400, 610), 0), ((500, 690), 0), ((610, 695), 0)):      # 버튼 옆 지면·안내 줄
+    for xy, want in (((900, 700), 3), ((760, 700), 0), ((R.BTN_XS[5] - 8, 20), 2), ((300, 46), 2), ((250, 14), 20), ((316, 44), 20), ((318, 20), 2), ((320, 20), 21), (btn_at(4), 24), (btn_at(5), 25), (btn_at(6), 26), ((760, 20), 0), ((500, 623), 1), ((500, 375), 0),
+                     ((440, 606), 1), ((558, 640), 1),                                                        # 전투 시작 버튼의 보이는 면 안
+                     ((439, 623), 0), ((559, 623), 0), ((500, 605), 0), ((500, 641), 0), ((400, 583), 0), ((500, 663), 0), ((610, 668), 0)):      # 버튼 옆 지면·안내 줄
         vm.run_script('rtc_ui_zone', *xy); check(vm.regs[0] == want, f'버튼 구역 {xy} → {want}')
-    vm.g['rtc_dep'] = 3; vm.run_script('rtc_ui_zone', 500, 650); check(vm.regs[0] == 0, '배치가 끝나면 전투 시작 버튼 구역 없음')
+    vm.g['rtc_dep'] = 3; vm.run_script('rtc_ui_zone', 500, 623); check(vm.regs[0] == 0, '배치가 끝나면 전투 시작 버튼 구역 없음')
     vm.g['rtc_mini'] = 0; vm.run_script('rtc_ui_zone', 900, 700); check(vm.regs[0] == 0, '작은 지도를 그리지 않으면 지도 구역 없음')
     # 전투 중 끌기(2026-12-07 사용자 결정 '다음 명령까지 그대로'): 옮기지 않고 배치와 같은 줄 자리를 공격하는 지정 목적지로 주고, 대형마다 줄 가운데에 고수,
     # 붙잡음 표시, 그 대형의 PoP 대형을 끈다(PoP가 5초마다 적 쪽으로 다시 세우지 않게)
@@ -1183,23 +1185,21 @@ def dec07_tests(mod, out, cam, run, trig, st):
     vm.g.update(rtc_mini=0, rtc_dep=3); q = Pos(); q.o = [0.0, 0.0, 0.0]; vm.pos[R.P_PK] = q
     vm.cam = Pos(); vm.cam.o = [0.0, -10.0, 0.0]
     ov = vm.g['rtc_ol0']
-    vm.pos[R.P_PK].o = [(R.BTN_X / 1000 - 0.5) * 20, 0.0, ((R.BTN_Y0 + 10) / 1000 - 0.375) * 20]; vm.run_script('rtc_mark_at', ov, R.W_LAB)
+    vm.pos[R.P_PK].o = [0.0, 0.0, (30 / 1000 - 0.375) * 20]; vm.run_script('rtc_mark_at', ov, R.W_LAB)
     check(vm.ovl[ov].get('display') == 0, '대형 버튼 줄 위 표식은 숨긴다')
     vm.pos[R.P_PK].o = [0.0, 0.0, 0.0]; vm.run_script('rtc_mark_at', ov, R.W_LAB); check(vm.ovl[ov].get('display') == 1, '화면 가운데 표식은 보인다')
-    # 작은 지도가 있으면 위 안내 두 줄을 왼쪽으로
+    # 작은 지도가 있으면 위 안내를 왼쪽으로
     vm2 = VM(mod); vm2.files = {}; vm2.g.update(rtc_cam=1, rtc_dep=2, rtc_mini=1, rtc_dr=5000); vm2.exec(cam[-60.0])
-    h3 = [o for o in vm2.ovl.values() if o['kind'] == 'create_text_overlay' and o.get('pos', (0, 0))[1] == R.H3_Y]
-    check(len(h3) == 1 and h3[0]['pos'][0] == R.H_MINI_X and h3[0]['overlay_set_size'] == (R.H_MINI_SZ, R.H_MINI_SZ) and vm2.ovl[vm2.g['rtc_dtx']]['pos'] == (R.H_MINI_X, R.DEP_TXT_Y),
-          f'작은 지도가 있으면 위 두 줄 가운데 x {R.H_MINI_X}, 넷째 힌트 글자 {R.H_MINI_SZ}')
+    tops = lambda m: sorted((o['pos'], o['overlay_set_size'][0]) for o in m.ovl.values() if o['kind'] == 'create_text_overlay' and o.get('pos', (0, 0))[1] in R.HINT_Y)  # noqa: E731
+    check(tops(vm2) == [((R.H_MINI_X, y), R.HINT_SZ) for y in sorted(R.HINT_Y)] and vm2.ovl[vm2.g['rtc_dtx']]['pos'] == (R.H_MINI_X, R.DEP_TXT_Y), f'작은 지도가 있으면 위 안내 네 줄 가운데 x {R.H_MINI_X} {tops(vm2)}')
     pl = lambda m: [o for o in m.ovl.values() if o['kind'] == 'create_mesh_overlay' and o.get('overlay_set_alpha') == 0x80 and o.get('overlay_set_color') == 0]  # noqa: E731
     got = sorted((o['pos'], o['overlay_set_size']) for o in pl(vm2))
-    check(got == [((65, 683), (690 * 50, 27 * 50)), ((65, 710), (690 * 50, 28 * 50))] and 65 + 690 <= 770, f'작은 지도가 있으면 위 바탕판 둘이 지도 왼쪽 {got}')
+    check(got == [((65, 652), (690 * 50, 27 * 50)), ((65, 681), (690 * 50, 61 * 50)), ((250, 50), (500 * 50, 23 * 50))] and 65 + 690 <= 770 and R.GO_RECT[3] <= 652, f'작은 지도가 있으면 위 바탕판 둘이 지도 왼쪽 {got}')
     # 2026-12-07 게임 확인: 글자 800에서 줄 너비가 약 760(1000 기준)이었다. 크기에 비례한다고 보고 왼쪽 끝이 화면 안, 오른쪽 끝이 작은 지도(약 770) 앞인지 본다
-    half = 760 * R.H_MINI_SZ / 800 / 2
-    check(R.H_MINI_X - half > 20 and R.H_MINI_X + half < 760, f'작은 지도가 있을 때 넷째 힌트 줄 x {R.H_MINI_X - half:.0f}~{R.H_MINI_X + half:.0f}')
+    half = 760 * R.HINT_SZ / 800 / 2
+    check(R.H_MINI_X - half > 20 and R.H_MINI_X + half < 760, f'작은 지도가 있을 때 가장 긴 힌트 줄 x {R.H_MINI_X - half:.0f}~{R.H_MINI_X + half:.0f}')
     vm4 = VM(mod); vm4.files = {}; vm4.g.update(rtc_cam=1, rtc_dep=2, rtc_mini=0, rtc_dr=5000); vm4.exec(cam[-60.0])
-    h3 = [o for o in vm4.ovl.values() if o['kind'] == 'create_text_overlay' and o.get('pos', (0, 0))[1] == R.H3_Y]
-    check(len(h3) == 1 and h3[0]['pos'][0] == 500 and h3[0]['overlay_set_size'] == (800, 800), '작은 지도가 없으면 넷째 힌트 줄은 가운데 500, 글자 800')
+    check(tops(vm4) == [((500, y), R.HINT_SZ) for y in sorted(R.HINT_Y)] and sorted(o['pos'] for o in pl(vm4)) == [(155, 652), (155, 681), (250, 50)], f'작은 지도가 없으면 위 안내는 화면 가운데 {tops(vm4)}')
     # 힌트 줄과 설정 글이 화면·카드 밖으로 나가지 않는다(어림 폭 x 화면별 비, 기본 키와 긴 이름의 키 하나)
     T = dict(R.TEXTS)
     out_ = []
@@ -1209,12 +1209,9 @@ def dec07_tests(mod, out, cam, run, trig, st):
         if not (a >= lo and b <= hi):
             out_.append(f'{name} {a:.0f}~{b:.0f}')
     for q in ('h1', 'h2', 'h2d', 'h3'):
-        for w in spans(T[q], 800, HINT_K):
-            fits(q, w, 20, 980, mid=500)
-    for w in spans(T['h1'], 800, HINT_K):
-        fits('h1(초상화)', w, 20, 835, mid=500)      # 오른쪽 아래 초상화는 x 840부터(2026-12-13 게임 확인: 줄 끝이 871까지 가 겹쳤다)
-    fits('h3(작은 지도)', spans(T['h3'], R.H_MINI_SZ, HINT_K)[0], 77, 743, mid=R.H_MINI_X)      # 긴 키 이름이면 지도에 닿는다(게임 확인 RTC-G34)
-    w = spans(T['dep_txt'], 850, HINT_K)[0]; fits('dep_txt', w, 20, 980, mid=500); fits('dep_txt(작은 지도)', w, 77, 743, mid=R.H_MINI_X)
+        for w in spans(T[q], R.HINT_SZ, HINT_K):
+            fits(q, w, 65, 755, mid=R.H_MINI_X)      # 판 안(작은 지도는 약 770부터). 키 하나를 이름이 긴 키로 바꿔도 든다
+    fits('dep_txt(작은 지도)', spans(T['dep_txt'], R.DEP_SZ, HINT_K)[0], 70, 750, mid=R.H_MINI_X)
     for q, sz, hi in [(f'k{i}', 900, 950) for i in range(1, 12)] + [('warn', 900, 950), ('on_note', 850, 950), ('on3', 1000, R.CB2_X - 1)]:
         for w in spans(T[q], sz, SET_K):
             fits(q, w, 90, hi, left=90)
@@ -1237,8 +1234,8 @@ def dec07_tests(mod, out, cam, run, trig, st):
     warn = [o for o in vm3.ovl.values() if o.get('text') == dict(R.TEXTS)['warn']]
     check(len(k10) == 1 and len(warn) == 1 and warn[0]['pos'][1] >= 190 and warn[0]['pos'][1] > 180, f'설정 화면: 대형 명령 안내 줄, 경고는 y {warn[0]["pos"][1] if warn else None}(엔진 알림 구역 위)')
     got = sorted((o['pos'], o['overlay_set_size'][0]) for o in pl(vm4))
-    check(got == [((60, 683), 880 * 50), ((60, 710), 880 * 50)], f'작은 지도가 없으면 위 바탕판 둘이 가운데 {got}')
-    got = len(pl(fresh(mod, trig, cam))); check(got == 1, f'배치가 아니면 위 바탕판은 하나 ({got})')
+    check(got == [((155, 652), 690 * 50), ((155, 681), 690 * 50), ((250, 50), 500 * 50)], f'작은 지도가 없으면 위 바탕판 둘이 가운데 {got}')
+    got = len(pl(fresh(mod, trig, cam))); check(got == 2, f'배치가 아니면 바탕판은 조작 안내와 고른 대형 줄 둘 ({got})')
     # 2026-12-12: 자유 카메라 밖의 원본 '제자리 정지'도 고른 붙잡은 줄을 푼다(스스로 낸 정지는 rtc_ofrm으로 가린다)
     def stand(ofrm):
         v = fresh(mod, trig); v.g.update(rtc_on=1, rtc_cam=0, rtc_dep=0, rtc_ofrm=ofrm, rtc_bh=0b10, rtc_cx1=1000, rtc_cy1=2000); v.listen = {1}
@@ -1393,7 +1390,7 @@ def dep_tests(mod, out, cam, run, trig):
     def key():
         vm.clicked = {R.K_ENTER}; frames(vm, run, 1)
     def click():
-        vm.mouse = (500, 650); lclick(vm, run); vm.mouse = (500, 375)
+        vm.mouse = (500, 623); lclick(vm, run); vm.mouse = (500, 375)
     def ev():
         vm.tp = (vm.g['rtc_ui_go'], 0); vm.exec(cam[-62.0])
     def outside():
@@ -1683,6 +1680,11 @@ def first_card(v):
     return v.g['rtc_aw0'] + UN.first(R)
 
 
+def btn_at(i):
+    """대형 버튼 i의 가운데."""
+    return R.BTN_XS[i] + R.BTN_W // 2, R.BTN_Y + R.BTN_H // 2
+
+
 def lclick(vm, run, drag=None):
     """왼쪽 버튼을 누른 프레임, (drag = (마우스, 광선)이면 끌어 간 프레임), 뗀 프레임. 행동은 뗄 때(누른 자리에서)."""
     vm.clicked = {R.K_LMB}; vm.down = {R.K_LMB}; frames(vm, run, 1)
@@ -1747,6 +1749,7 @@ def card_tests(mod, cam, run, trig):
     ov = lambda v, k, j: v.ovl[first_card(v) + UN.CARD_OV * k + j]  # noqa: E731
     line = lambda v, k, i: ov(v, k, 2 + UN.NICON + i)  # noqa: E731
     texts = lambda v, k: [line(v, k, i)['text'] if line(v, k, i).get('display') == 1 else None for i in range(4)]  # noqa: E731
+    fires = lambda v, k: line(v, k, 4)['text'] if line(v, k, 4).get('display') == 1 else None  # noqa: E731
     icon = lambda v, k: [UN.ICONS[j] for j in range(UN.NICON) if ov(v, k, 2 + j).get('display') == 1]  # noqa: E731
     tip0 = lambda v: first_card(v) + UN.CARD_OV * 9  # noqa: E731
     tip = lambda v: [v.ovl[tip0(v) + 1 + i]['text'] for i in range(UN.TIP_LINES) if v.ovl[tip0(v) + 1 + i].get('display') == 1]  # noqa: E731
@@ -1797,12 +1800,12 @@ def card_tests(mod, cam, run, trig):
     if R.DECOY:
         v.div[dec] = 0; v.atrp[dec] = R.DECOY_TRP
     look(v); men = 21 + (1 if R.DECOY else 0)
-    check(texts(v, 0) == ['1 C0', f'{men}명', '병종 7', '고수'], f'카드 0: 대역은 인원에만, 도주·임시·죽음·적은 빼고 병종 7 {texts(v, 0)}')
+    check(texts(v, 0) == ['1 C0', f'{men}', '7종', '고수'] and fires(v, 0) is None, f'카드 0: 대역은 인원에만, 도주·임시·죽음·적은 빼고 병종 7 {texts(v, 0)}')
     check([texts(v, k)[3] for k in range(1, 7)] == ['따라옴', '돌격', '정지', '후퇴', '전진', '물러남'], f'카드의 이동 명령 {[texts(v, k)[3] for k in range(1, 7)]}')
-    check(texts(v, 1)[1:3] == ['3명', '1종 사격중지'], f'사격 중지 명령 {texts(v, 1)}')
-    v.g['rtc_vm1'] = 1; v.g['rtc_vm2'] = 2; look(v); check((texts(v, 1)[2], texts(v, 2)[2]) == ('1종 수동사격', '1종 자동사격'), '일제 사격 방식이 사격 중지보다 먼저')
+    check((texts(v, 1)[1:3], fires(v, 1)) == (['3', '1종'], '사격중지') and line(v, 1, 4)['overlay_set_color'] == UN.FIRE_INK, f'사격 중지 명령 {texts(v, 1)} {fires(v, 1)}')
+    v.g['rtc_vm1'] = 1; v.g['rtc_vm2'] = 2; look(v); check((fires(v, 1), fires(v, 2)) == ('수동사격', '자동사격'), '일제 사격 방식이 사격 중지보다 먼저')
     check([icon(v, k) for k in range(9)] == [['u_inf'], ['u_bow'], ['u_cav'], ['u_hbow'], ['u_hero'], ['u_xbow'], ['u_spear'], [], []], f'병과 그림: 가장 많은 무장 {[icon(v, k) for k in range(9)]}')
-    check(texts(v, 7) == ['8 C7', None, '비어 있음', None] and line(v, 7, 0)['overlay_set_color'] == UN.DIM, f'빈 대형 카드는 흐리게 {texts(v, 7)}')
+    check(texts(v, 7) == ['8 C7', None, '비어 있음', None] and fires(v, 7) is None and line(v, 7, 0)['overlay_set_color'] == UN.DIM, f'빈 대형 카드는 흐리게 {texts(v, 7)}')
     check([ov(v, k, 0)['display'] for k in range(9)] == [0, 1] + [0] * 7 and line(v, 1, 0)['overlay_set_color'] == line(v, 0, 0)['overlay_set_color'] == R.HINT_INK, '고른 카드만 초록 테두리, 이름은 초록 바탕에서 읽히게 흰색')
     sel0 = set(v.listen); v.listen = {7}; look(v); check([line(v, 7, i)['overlay_set_color'] for i in (0, 2)] == [R.HINT_INK] * 2, '빈 대형도 고르면 흰 글'); v.listen = sel0; look(v)
     check(UN.ICON_AT[0] + UN.ICON_AT[2] * 0.7 < min(x for x, _ in UN.L_POS) and UN.ICON_AT[1] + UN.ICON_AT[2] <= UN.CARD_H, '병과 그림은 글 왼쪽 칸에 따로 있다')
@@ -1813,7 +1816,7 @@ def card_tests(mod, cam, run, trig):
     got = []
     for c in (0, 1, 2, 5):
         v.aslot[(v.player, R.QB + R.QW * 4)] = c; look(v); got.append(texts(v, 4)[3])
-    check(got == ['후퇴', '후퇴', '후퇴 대기 1', '후퇴 대기 4'], f'대기 수: 항목 0·1·2·5개 {got}'); v.aslot[(v.player, R.QB + R.QW * 4)] = 0
+    check(got == ['후퇴', '후퇴', '후퇴 +1', '후퇴 +4'], f'대기 수: 항목 0·1·2·5개 {got}'); v.aslot[(v.player, R.QB + R.QW * 4)] = 0
     # 설명 칸
     v.mouse = cen(0); frames(v, run, 10); check(tip(v) == [], '올린 지 0.3초 전에는 설명 칸 없음'); frames(v, run, 12)
     want = [f'1 C0   {men}명', '병종50  6', '병종51  4', '병종52  4', '병종53  3', '병종54  2', '외 2종  2', f'도주 3명   {"대역 1명   " if R.DECOY else ""}임시 1명']
@@ -1824,25 +1827,25 @@ def card_tests(mod, cam, run, trig):
     for i in list(v.body):
         if v.atrp.get(i) == 50:
             v.dead.add(i)
-    look(v); check(tip(v)[0].endswith(f'{men - 6}명') and tip(v)[1] == '병종51  4' and tip(v)[-2] == '외 1종  1' and texts(v, 0)[2] == '병종 6', f'죽으면 다음 세기에 빠진다 {tip(v)[:2]} {tip(v)[-2]}')
+    look(v); check(tip(v)[0].endswith(f'{men - 6}명') and tip(v)[1] == '병종51  4' and tip(v)[-2] == '외 1종  1' and texts(v, 0)[2] == '6종', f'죽으면 다음 세기에 빠진다 {tip(v)[:2]} {tip(v)[-2]}')
     v.mouse = cen(8); frames(v, run, 1); check(tip(v) == [] and v.ovl[tip0(v)]['display'] == 0, '카드를 떠나면 바로 숨긴다'); frames(v, run, 25)
     check(tip(v) == ['9 C8   0명'] and v.ovl[tip0(v)]['pos'] == (UN.TIP_X, UN.CARDS[1] + UN.CARD_H - UN.TIP_DY - UN.TIP_PAD), f'마지막 카드의 설명 칸: 위 끝이 카드와 같다 {tip(v)} {v.ovl[tip0(v)]["pos"]}')
     for i in range(8):
         put(v, 700 + i, (0.0, 30.0), 8, 80 + i)
-    look(v, 40); check(len(tip(v)) == 7 and v.ovl[tip0(v)]['pos'][1] == UN.TIP_YMIN == 92, f'아래 카드의 긴 설명 칸도 힌트 줄을 덮지 않는다 {v.ovl[tip0(v)]["pos"]}')
+    look(v, 40); check(len(tip(v)) == 7 and v.ovl[tip0(v)]['pos'][1] == UN.TIP_YMIN == 150, f'아래 카드의 긴 설명 칸도 초상화를 덮지 않는다 {v.ovl[tip0(v)]["pos"]}')
     for i in range(8):
         v.body.pop(700 + i)
     look(v)
     v.mouse = (500, 375); frames(v, run, 1)
     # 대형을 옮긴 병사: 새 대형에서 세고 옛 대형에서 뺀다
-    a = next(i for i in v.body if v.atrp.get(i) == 55); v.div[a] = 7; look(v); check(texts(v, 7)[1:3] == ['1명', '병종 1'] and texts(v, 0)[2] == '병종 5', f'대형을 옮긴 병사 {texts(v, 7)} {texts(v, 0)}')
+    a = next(i for i in v.body if v.atrp.get(i) == 55); v.div[a] = 7; look(v); check(texts(v, 7)[1:3] == ['1', '1종'] and texts(v, 0)[2] == '5종', f'대형을 옮긴 병사 {texts(v, 7)} {texts(v, 0)}')
     v.div[tmp] = 0; look(v); v.mouse = cen(0); frames(v, run, 25); check(not any('임시' in x for x in tip(v)), '임시 병과에서 돌아오면 제 대형으로 센다'); v.mouse = (500, 375); frames(v, run, 1)
     # 목록이 가득 차도 인원은 맞다
     v2 = scene()
     for i in range(UN.TMAX + 7):
         put(v2, 300 + i, (i / 10, 40.0), 0, 500 + i)
     v2.div[v2.g['rtc_dec']] = 8; look(v2); v2.mouse = cen(0); frames(v2, run, 25)
-    check(texts(v2, 0)[1] == f'{UN.TMAX + 7}명' and tip(v2)[0].endswith(f'{UN.TMAX + 7}명') and tip(v2)[-1].endswith(f'  {UN.TMAX + 7 - UN.TIP_TOP}'), f'병종이 {UN.TMAX}종을 넘어도 합이 맞다 {tip(v2)[-1]}')
+    check(texts(v2, 0)[1] == f'{UN.TMAX + 7}' and tip(v2)[0].endswith(f'{UN.TMAX + 7}명') and tip(v2)[-1].endswith(f'  {UN.TMAX + 7 - UN.TIP_TOP}'), f'병종이 {UN.TMAX}종을 넘어도 합이 맞다 {tip(v2)[-1]}')
     check(max(k[1] for k in v2.aslot if k[0] == v2.player) < UN.S_END, '병종 목록은 정한 슬롯 안에만 쓴다')
     # 병사는 세는 주기마다 한 번만 돈다
     v3 = scene(); cnt = [0]; orig = v3.scripts['rtc_count']; k = orig.index('try_for_agents :l1'); check(sum(x.startswith('try_for_agents') for x in orig) == 1 and not any(x.startswith('try_for_agents') for n in ('rtc_marks', 'rtc_cards', 'rtc_tip') for x in v3.scripts[n]), '병사를 도는 곳은 rtc_count 하나')
@@ -1850,7 +1853,7 @@ def card_tests(mod, cam, run, trig):
 
     # 카드 위 마우스
     v = scene({Q['cfg']: {Q['k_nomark']: 1}}); put(v, 20, (30.0, 80.0), 2, 70, z=0.0); put(v, 21, (34.0, 84.0), 2, 70); v.listen = {0}; look(v)
-    check(v.g['rtc_mark'] == 0 and texts(v, 2)[1] == '2명', f'화면 표식을 꺼도 카드는 센다 {texts(v, 2)}')
+    check(v.g['rtc_mark'] == 0 and texts(v, 2)[1] == '2', f'화면 표식을 꺼도 카드는 센다 {texts(v, 2)}')
     st0 = (v.g['rtc_yaw'], v.g['rtc_pitch'], v.cam.o[2]); v.msgs = []
     by_card(v, 2, 0); check(v.listen == {2} and v.orders == [] and v.msgs == [] and v.cam.o[2] == st0[2], '카드 클릭: 고르기만, 지면 명령·알림·카메라 이동 없음')
     v.mouse = (UN.CARD_X + 20, UN.CARD_Y - 1); o = v.cam.o[:]; lclick(v, run); check(v.listen == {2} and v.orders == [] and v.msgs == [], '카드 사이 틈 클릭: 아무 일도 없다')
@@ -1882,9 +1885,9 @@ def card_tests(mod, cam, run, trig):
     # 글·점이 화면 요소에 걸리면 숨긴다
     v = scene(); z = lambda x, y, w: (v.run_script('rtc_zone_hit', x, y, w), v.regs[0])[1]  # noqa: E731
     R0, B, C = UN.CARDS, R.BTN_RECT, UN.CARDS
-    check([z(C[0] + 60, 246, 5), z(C[0] - 69, 215, 70), z(C[0] - 71, 215, 70), z(C[0] + 60, C[3] + 1, 5), z(C[0] + 60, C[1] - 10, 70), z(C[0] + 60, C[1] - 10, 5), z(B[0] + 20, 400, 5), z(450, 246, 70)] == [1, 1, 0, 0, 1, 0, 1, 0],
+    check([z(C[0] + 60, 246, 5), z(C[0] - 69, 215, 70), z(C[0] - 71, 215, 70), z(C[0] + 60, C[3] + 1, 5), z(C[0] + 60, C[1] - 10, 70), z(C[0] + 60, C[1] - 10, 5), z(B[0] + 20, 30, 5), z(450, 246, 70)] == [1, 1, 0, 0, 1, 0, 1, 0],
           '표식 너비까지 카드·버튼과 견준다')
-    check(z(500, 650, 5) == 0 and (v.g.update(rtc_dep=2), z(500, 650, 5))[1] == 1, '전투 시작 버튼은 배치 중에만'); v.g['rtc_dep'] = 0
+    check(z(500, 620, 5) == 0 and (v.g.update(rtc_dep=2), z(500, 620, 5), z(300, 620, 5), z(300, 655, 5))[1:] == (1, 0, 1), '전투 시작 버튼과 배치 안내 줄은 배치 중에만'); v.g['rtc_dep'] = 0
     v.g.update(rtc_mini=1, g_battle_map_width=200, g_battle_map_height=150); check((z(900, 700, 5), z(700, 700, 5)) == (1, 0), '작은 지도'); v.g['rtc_mini'] = 0
     put(v, 20, (0.0, 40.0), 0, 70); ty = UN.CARD_Y + UN.CARD_H - 10; a = z(UN.TIP_X + 50, ty, 5); v.mouse = cen(0); frames(v, run, 30); hgt = v.aslot[(v.player, UN.S_TIPH)]
     check((a, z(UN.TIP_X + 50, ty, 5), z(UN.TIP_X + 50, UN.CARDS[3] + 1, 5), z(UN.TIP_X + 50, UN.CARDS[3] - hgt - 1, 5), z(UN.TIP_X - 20, ty, 5)) == (0, 1, 0, 0, 0), '설명 칸은 떠 있을 때 그 크기만큼만'); v.mouse = (500, 375); frames(v, run, 1)
@@ -1892,6 +1895,22 @@ def card_tests(mod, cam, run, trig):
     # 배치 중
     v = scene(); v.g.update(rtc_dep=2, rtc_dx=0, rtc_dy=0, rtc_dr=50000); put(v, 20, (0.0, 40.0), 0, 70); look(v); check(texts(v, 0)[3] == '배치 중', f'배치 중에는 명령 대신 배치 중 {texts(v, 0)}')
     v.msgs = []; v.orders = []; by_card(v, 0, 0); check(v.listen == {0} and v.msgs == [] and v.orders == [], '배치 중 카드 클릭: 고르기만')
+    # 대형 버튼: 켜짐, 밝아짐, 간격 글
+    v = scene(); bo = lambda i, j: v.ovl[v.g['rtc_bt0'] + UN.BTN_OV * i + j]  # noqa: E731
+    for k in (0, 1):
+        put(v, 20 + k, (k * 5.0, 40.0), k, 70)
+    def state():
+        p, g = (v.ovl[v.g['rtc_bt0'] + UN.BTN_OV * 7 + i] for i in (0, 1)); assert p.get('display') == g.get('display') and p['kind'] == 'create_mesh_overlay'; return [i for i in range(7) if bo(i, 0).get('display') == 1], g['text'] if g.get('display') == 1 else None
+    v.listen = set(); look(v); check(state() == ([], None) and {bo(i, 2)['overlay_set_color'] for i in range(7)} == {UN.DIM}, f'고른 대형이 없으면 버튼 글이 흐리다 {state()}')
+    v.listen = {0}; look(v); check(state() == ([], None) and {bo(i, 2)['overlay_set_color'] for i in range(7)} == {R.HINT_INK}, f'줄 수를 정하지 않았으면 켜진 버튼이 없다 {state()}')
+    v.g.update(rtc_rw0=3, rtc_rw1=3, rtc_sl0=1, rtc_sl1=1); got = []
+    for lis, upd in (({0}, {}), ({0, 1}, {}), (set(range(9)), {}), ({0, 1}, dict(rtc_rw1=2, rtc_sl1=0)), ({1}, {}), ({1}, dict(rtc_sl1=-1))):
+        v.listen = lis; v.g.update(upd); look(v, 2); got.append(state())
+    check(got == [([2], '간격 +1')] * 3 + [([], '간격 혼합'), ([1], None), ([1], '간격 -1')], f'같은 줄 수만 켜고(빈 대형은 견주지 않는다) 다르면 끈다 {got}')
+    v.listen = {0}; v.mouse = btn_at(6); frames(v, run, 1); a = (state()[0], bo(6, 1)['overlay_set_color'], bo(5, 1)['overlay_set_color']); v.clicked = {R.K_LMB}; v.down = {R.K_LMB}; frames(v, run, 1); b = (state(), v.g['rtc_sl0'])
+    v.down = set(); v.mouse = (500, 375); frames(v, run, 1); check(a == ([2], UN.HOVER_INK, 0) and b == (([2, 6], '간격 +2'), 2) and state()[0] == [2] and bo(6, 1)['overlay_set_color'] == 0, f'마우스를 올리면 밝아지고, 산개는 누른 동안만 켜진다 {a} {b}')
+    v.mouse = btn_at(0); v.g.update(rtc_pz=3000); a = v.g['rtc_pz']; v.clicked = {R.K_WUP}; frames(v, run, 1); check(v.g['rtc_pz'] == a and v.aslot.get((v.player, UN.S_HOV), 0) == 0, '버튼 위 휠은 카메라를 움직이지 않고 카드 설명 칸도 뜨지 않는다'); v.mouse = (500, 375)
+
     # 끔
     v = scene({Q['cfg']: {Q['k_nocard']: 1}}); check(v.g['rtc_fl'] & UN.FL_CARD == 0 and max(v.ovl) == first_card(v) - 1, '부대 카드를 끄면 카드 오버레이를 만들지 않는다')
     put(v, 20, (10.0, 20.0), 0, 70); v.listen = {0}; v.mouse = cen(0); lclick(v, run); check(len(v.orders) > 0 and z(*cen(3), 5) == 0, '끄면 그 자리 클릭은 지면 명령')
@@ -1901,19 +1920,23 @@ def card_tests(mod, cam, run, trig):
     # 자리: 카드·설명 칸이 다른 화면 요소와 겹치지 않는다(작은 지도는 긴 변 200, 판 +20)
     def apart(a, b):
         return a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
-    tipr = (UN.TIP_X, UN.TIP_YMIN, UN.TIP_X + UN.TIP_W, UN.CARDS[3]); face = (834, 0, 1000, 148); mini = (R.MAP_R - 220, R.MAP_T - 220, R.MAP_R, R.MAP_T); log = (20, 85, 380, 700); hint = (0, 20, 1000, 85)
-    bad = [(a, b) for a in ((C[0] - UN.EDGE, C[1] - UN.EDGE, C[2] + UN.EDGE, C[3] + UN.EDGE), tipr) for b in (R.GO_RECT, B, mini, log, hint, face) if not apart(a, b)]
+    tipr = (UN.TIP_X, UN.TIP_YMIN, UN.TIP_X + UN.TIP_W, UN.CARDS[3]); face = (834, 0, 1000, 148); mini = (R.MAP_R - 220, R.MAP_T - 220, R.MAP_R, R.MAP_T); log = (20, 85, 380, 700); hint = (0, 0, 1000, R.SEL_Y + 20); top = (65, R.PLATE_DEP[0], 845, 750)
+    bad = [(a, b) for a in ((C[0] - UN.EDGE, C[1] - UN.EDGE, C[2] + UN.EDGE, C[3] + UN.EDGE), tipr) for b in (R.GO_RECT, B, mini, log, hint, top, face) if not apart(a, b)]
     check(bad == [] and tipr[2] <= C[0] - UN.EDGE and R0 == C, f'카드 줄 {C}·설명 칸 {tipr}: 전투 시작·대형 버튼·작은 지도·알림이 가득 찬 왼쪽·힌트·초상화와 겹침 {bad}')
     w = lambda s, sz: round(width(s, sz) * HINT_K)  # noqa: E731
     f = lambda q, **k: re.sub(r'[{](\w+)[}]', lambda m: k[m.group(1)], T[q])  # noqa: E731
-    kinds = [w(f(q, reg3='12'), UN.SZ) for q in ('c_kind', 'c_kindh', 'c_kindm', 'c_kinda')] + [w(T['c_none'], UN.SZ)]
-    rows = [w(f('c_wait', s3=T[o], reg4='4'), UN.SZ) for _, o in UN.ORDERS] + [w(f('c_wait', s3=T[o], reg4='4'), UN.SZ) for o in ('o_line', 'c_dep')] + [w(T['o_none'], UN.SZ)]
-    check(max(kinds) <= UN.L_POS[3][0] - UN.L_POS[2][0] - 3 and max(rows) <= UN.CARD_W - UN.L_POS[3][0], f'카드 글의 폭: 병종 칸 {max(kinds)}, 명령 칸 {max(rows)}')
-    check(w(f('c_men', reg2='999'), UN.SZ_N) + UN.L_POS[1][0] <= UN.CARD_W, f'인원 글: 세 자리 {w(f("c_men", reg2="999"), UN.SZ_N)}')
+    kinds = w(f('c_kind', reg3='12'), UN.SZ); fire = max(w(T[q], UN.SZ_F) for q in ('c_fh', 'c_fm', 'c_fa'))
+    rows = [w(f('c_wait', s3=T[o], reg4='4'), UN.SZ) for _, o in UN.ORDERS] + [w(f('c_wait', s3=T[o], reg4='4'), UN.SZ) for o in ('o_line',)] + [w(T[o], UN.SZ) for o in ('o_none', 'c_dep')]      # 배치 중에는 대기열이 쌓이지 않는다
+    L = UN.L_POS; check(L[2][0] + kinds + 2 <= L[3][0] and L[3][0] + max(rows) + 2 <= L[4][0] - fire, f'카드 아랫줄: 병종 {kinds}, 명령 {max(rows)}, 사격 {fire}가 서로 닿지 않는다')
+    men = w('9999', UN.SZ_N); check(L[0][0] + UN.NAME_W + 2 <= L[1][0] - men and L[1][0] <= UN.CARD_W, f'카드 윗줄: 이름 칸과 네 자리 인원 {men}')
     v = scene(); got = []
     for nm in ('보병', '기마 궁수', '이름 없음 1', '쇠뇌병과 척후병들', '중장기병과 중장기병과'):
         v.class_names[0] = nm; v.g['rtc_mkf'] = -1; frames(v, run, 2); o = line(v, 0, 0); got.append((o['overlay_set_size'][0], w(o['text'], o['overlay_set_size'][0])))
-    check(got[0][0] == got[1][0] == UN.SZ and all(x <= UN.L_POS[1][0] - UN.L_POS[0][0] for _, x in got[:4]), f'긴 대형 이름은 글을 줄인다(크기, 폭) {got}')
+    check(got[0][0] == got[1][0] == UN.SZ and all(x <= UN.NAME_W for _, x in got[:4]), f'긴 대형 이름은 글을 줄인다(크기, 폭) {got}')
+    got = []
+    for nm in ('Infantry', 'Archers', 'Cavalry', 'Cav. Archers', 'Companions', 'Fodder', 'Unnamed 1'):
+        v.class_names[0] = nm; v.g['rtc_mkf'] = -1; frames(v, run, 2); got.append(line(v, 0, 0)['overlay_set_size'][0])
+    check(min(got) >= 500 and got.count(UN.SZ) >= 5, f'게임의 기본 대형 이름은 글이 지나치게 작아지지 않는다 {got}')
 
 
 def probe_tests(mod, cam, run, trig):
@@ -2136,7 +2159,8 @@ def run_vm(mod, out):
     check('돌기' in dict(R.TEXTS)['h1'] and '회전' not in dict(R.TEXTS)['h1'], '첫 힌트 줄은 돌기라 쓴다')
     marks = {vm.g[f'rtc_{p}{k}'] for k in range(9) for p in ('ol', 'om')}
     flags = {vm.g['rtc_aw0'] + R.ARROW_N + 1 + i for i in range(R.Q_SETS)}      # 대기열 깃발
-    hints = [o for i, o in vm.ovl.items() if o['kind'] == 'create_text_overlay' and i not in marks | flags and i < first_card(vm)]
+    btx = set(range(vm.g['rtc_bt0'], vm.g['rtc_bt0'] + UN.BTN_OV * 7 + 2))      # 대형 버튼
+    hints = [o for i, o in vm.ovl.items() if o['kind'] == 'create_text_overlay' and i not in marks | flags | btx and i < first_card(vm)]
     inks = [o.get('overlay_set_color') for o in hints]
     check(len(inks) == 4 and all(c == R.HINT_INK for c in inks), f'힌트 네 줄 글자 흰색 {inks}')
     plain = [o.get('text') for o in vm.ovl.values() if o['kind'] == 'create_text_overlay' and not o.get('flags', 0) & R.TF_OUTLINE]
@@ -2144,8 +2168,7 @@ def run_vm(mod, out):
     h3 = keyed(dict(R.TEXTS)['h3'])
     check(h3 in texts and '<spdup>' in h3 and '<auto>' in h3, f'넷째 힌트 줄: 가운데 버튼·속도·일제 사격 ({h3[:40]}…)')
     poss = [o.get('pos') for o in hints if o.get('pos')]
-    check(len(poss) == 4 and all(not (20 <= x <= 360 and 85 <= y <= 190) for x, y in poss) and sorted(y for x, y in poss)[:3] == [20, 42, 64]
-          and max(y for x, y in poss) == R.H3_Y, f'힌트 줄은 엔진 알림 구역 밖, 화면 아래 셋·위 하나 {poss}')
+    check(len(poss) == 4 and all(not (20 <= x <= 360 and 85 <= y <= 190) for x, y in poss) and sorted(y for x, y in poss) == [R.SEL_Y, *sorted(R.HINT_Y)], f'힌트 줄: 조작 안내 셋은 화면 맨 위, 고른 대형은 아래 버튼 위 {poss}')
     check(len(marks) == 18 and all(vm.ovl[i].get('display') == 0 for i in marks), '표식 오버레이 18개(대형마다 이름표·명령 위치)는 숨긴 채 만든다')
     run = cam[-61.0]
     # 엔진의 카메라 위치가 몸 시점으로 바뀌어도 들고 다니는 위치를 쓴다
