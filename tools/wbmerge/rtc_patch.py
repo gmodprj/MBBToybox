@@ -12,11 +12,12 @@
   그냥 돌격·Immersive 계획 I~III·배치 후 시작(계획 없이·계획 I~III)·계획 고치기를 고른다. 배치는 모든 병사를 제자리에 붙잡고 자유 카메라에서
   고른 대형을 시작 자리 50 m 안에 줄 세워 옮긴 뒤 '전투 시작'(버튼·Enter)으로 푼다. 전투 트리거 2개(Immersive 계획 적용, 배치)를 더한다.
 - 모드 옵션 화면(prsnt_mod_options)의 불러오기 끝에 '전장 지휘' 버튼, 이벤트 앞에 그 분기.
-- 켜기·끄기와 화면 표식은 세이브 밖 rtcconfig.json(키 off·nomark, 없으면 켜짐)에 둔다. 세이브에 남는 값은 변수뿐이고 전투가 시작할 때 다시 정해진다
+- 켜기·끄기와 화면 표식, 부대 카드는 세이브 밖 rtcconfig.json(키 off·nomark·nocard, 없으면 켜짐)에 둔다. 세이브에 남는 값은 변수뿐이고 전투가 시작할 때 다시 정해진다
   (이동 속도는 세이브의 변수로 이어진다).
 - 클릭 이동은 원본 전투 지도(prsnt_battle)가 지도를 클릭했을 때 쓰는 연산(대형별 고수 명령과 PoP 대형 처리)을 빌드 때 떼어 와 쓴다.
   돌격·정지는 원본 명령 패널 스크립트(team_give_order_from_order_panel)를 부른다.
 - (2026-12-13) 명령 대기열: Shift를 누른 채 이동·줄 세우기·돌격을 내면 대형마다 차례로 쌓고(플레이어 에이전트 슬롯), 도착한 대형부터 다음 명령을 낸다.
+- (2026-12-13) 부대 카드(rtc_units.py): 화면 아래에 대형 9개의 카드(인원·병종 수·명령·대기)를 띄우고 눌러서 고른다. Ctrl은 더하고 빼기.
 설계와 결정은 docs/rtc/README.md·RTC_02_IMPLEMENTATION.md."""
 import argparse
 import os
@@ -31,6 +32,8 @@ from pf_settings import txt, font_ok  # noqa: E402
 from pf_hooks import assemble, sym, blocks_from, opname, is_open, NEG, OR  # noqa: E402
 import port_features as pf  # noqa: E402
 import oso_ui as U  # noqa: E402
+import rtc_units as UN  # noqa: E402
+import ui_icons  # noqa: E402
 
 BASE = 2800
 # 20단계 외교(dpl_data.BASE)가 변수 3000번부터 세이브 자리로 쓴다. 19단계 변수(BASE + VARS)는 그 앞까지만(2026-12-07: 2996)
@@ -107,7 +110,8 @@ VARS = ['rtc_on', 'rtc_cam', 'rtc_yaw', 'rtc_pitch', 'rtc_mx', 'rtc_my', 'rtc_t'
         # 2026-12-07 더함(끝에만): 전장 지휘 줄로 붙잡아 둔 대형 묶음(비트 k = 대형 k, 다음 이동 명령까지)
         'rtc_bh',
         # 2026-12-12 더함(끝에만): 깃발 묶음(전투 시작 때 0). 1 = 이 전투에서 정지 덮기 알림을 이미 냄, 2 = 이 전투 템플릿에 PoP 사망 카메라 트리거가 없음,
-        # 4 = 덮어야 할 원본 이동 명령이 왔음, 8 = 설정 화면의 기본값 확인 창이 떠 있음(전투 밖에서만 쓴다). 다루는 꼴은 셋뿐: 세우기 val_or, 지우기 val_or + val_sub, 읽기 store_and
+        # 4 = 덮어야 할 원본 이동 명령이 왔음, 8 = 설정 화면의 기본값 확인 창이 떠 있음(전투 밖에서만 쓴다),
+        # 16 = 이 전투에 부대 카드를 보임(전투 시작 때 설정 파일에서), 32 = 오른쪽 버튼을 카드 위에서 눌렀음. 다루는 꼴은 셋뿐: 세우기 val_or, 지우기 val_or + val_sub, 읽기 store_and
         'rtc_fl',
         # 2026-12-12 더함(끝에만): 설정 화면의 '기본값' 버튼(확인 창에서는 '확인' 버튼)
         'rtc_ui_reset']
@@ -190,13 +194,14 @@ DRAG_TH = 6                              # 가운데 버튼을 이만큼(1000 x 
 # 고르기: 아군 병사의 가슴(발 위 1 m)을 화면 좌표로 바꿔 마우스와 가로+세로 차가 PICK_PX(1000 x 750 좌표) 안인 것 중 가장 가까운 병사의 대형.
 # WSE2 cast_ray_agents는 광선 방향 규약을 확인하지 못해 쓰지 않는다. 카메라 뒤(카메라 기준 앞쪽 거리 1 m 이하)는 보지 않는다
 PICK_Z, PICK_PX, FRONT = 100, 30, 100
-MK_EVERY = 6                             # 표식: 이 프레임마다 대형 평균 위치·인원을 다시 센다(위치는 매 프레임 화면 좌표로)
 LABEL_Z, ORDER_Z = 250, 50               # 이름표는 평균 위치 2.5 m 위, 명령 위치 표식은 지면 0.5 m 위
 MK_SIZE, SEL_INK = 750, 0x66FF66          # 표식 글자 크기, 고른 대형 색(원판의 초록 강조 대신)
 # 표식을 숨기는 화면 구역: 아래 힌트 줄(y 92 미만), 위 힌트 줄(y 700 넘음), 좌우 끝, 왼쪽 아래 엔진 알림 구역(x 20~360, y 85~190)을 글자 폭만큼 넓힌 곳
 MK_X0, MK_X1, MK_Y0, MK_Y1, MK_NX, MK_NY = 10, 990, 92, 700, 420, 200
 # 이름표끼리 이만큼(가로) 안이고 세로로 한 줄(22) 안이면 뒤 번호를 한 줄씩 위로 올린다. [번호]가 제 이름표와 (가로, 세로) 이만큼 안이면 [번호]를 숨긴다(글자 크기에서 어림한 값)
 MK_NEAR_X, LABEL_DY, ORD_NEAR = 160, 22, (110, 20)
+# 글 너비의 반(어림): 화면 요소(버튼·지도·카드)에 걸리는지 볼 때 쓴다. 이름표, [번호], 대기열 깃발, 점·화살표
+W_LAB, W_ORD, W_FLAG, W_DOT = 70, 15, 45, 5
 H3_Y = 715                               # 넷째 힌트 줄(가운데 버튼·속도·일제 사격)은 화면 위. 아래 세 줄 위는 엔진 알림 구역과 겹친다
 # 배치 단계(2026-12-06 사용자 결정: Immersive 전투 계획과 배치 단계 둘 다, 전투 직전 메뉴에서 묻기, 적도 제자리에 붙잡기).
 # 원판(Bannerlord 본편)의 배치 단계를 흉내 낸다: 전투가 열리면 모든 병사를 제자리에 붙잡고(공격하지 않는 지정 목적지) 자유 카메라를 켠다.
@@ -326,12 +331,12 @@ KEY_LINES = [
     ('k2', '{s41} {s43} {s42} {s44}: 이동 ({s49}: 빠르게, 마우스를 화면 가장자리에 대도 이동)'),
     ('k3', '{s45} {s46}: 좌우로 돌기,  오른쪽 버튼을 누른 채 끌기: 시점 돌리기'),
     ('k4', '마우스 휠, {s47} {s48}: 높이'),
-    ('k5', '숫자 1~9: 대형 고르기 (Ctrl을 누르면 더하기),  0: 전체'),
+    ('k5', '숫자 1~9, 부대 카드 클릭: 대형 고르기 (Ctrl: 더하고 빼기),  0: 전체,  카드 두 번 클릭: 그 대형으로 카메라'),
     ('k6', '왼쪽 클릭: 고른 대형이 그 지면으로 가서 고수 (누른 채 끌면 끈 방향이 앞)'),
     ('k7', '{s50}: 돌격,  {s51}: 그 자리에 정지,  {s58}: 배치 중 전투 시작'),
 ]
 KEY_LINES2 = [   # 2026-12-06 더함(문구 목록 끝에)
-    ('k8', '가운데 클릭: 가리킨 아군 병사의 대형 고르기 (Ctrl을 누르면 더하기),  가운데 버튼을 누른 채 끌기: 이동'),
+    ('k8', '가운데 클릭: 가리킨 아군 병사의 대형 고르기 (Ctrl: 더하고 빼기),  가운데 버튼을 누른 채 끌기: 이동'),
     ('k9', '{s52} {s53}: 이동 속도 ({s54}: 처음 속도),  {s55}: 수동 일제 사격,  {s56}: 발사,  {s57}: 자동 일제 사격'),
 ]
 KEY_LINES3 = [   # 2026-12-07 더함(문구 목록 끝에)
@@ -351,7 +356,7 @@ TEXTS = [
      else '살아 있을 때 켜면 몸(타던 말 포함)을 전장 구석 땅속에 숨기고, 끄면 원래 자리로 돌아옵니다.'),
     ('done', '완료'),
     ('h1', '{s41} {s43} {s42} {s44} 이동   {s45} {s46} 돌기   휠 {s47} {s48} 높이   {s49} 빠르게   Shift+명령 대기열'),      # 엔진 키 이름이 길어(Left Arrow 등) 첫째 줄을 줄였다(2026-12-05 게임 내 확인: 오른쪽 아래 초상화와 겹침)
-    ('h2', '1~9 대형 고르기 (Ctrl 더하기)   0 전체   왼쪽 클릭/끌기 이동   오른쪽 끌기 시점   {s50} 돌격   {s51} 정지   {s40} 끝내기'),
+    ('h2', '1~9 대형 고르기 (Ctrl 더하고 빼기)   0 전체   왼쪽 클릭/끌기 이동   오른쪽 끌기 시점   {s50} 돌격   {s51} 정지   {s40} 끝내기'),
     ('sel', '고른 대형:'),
     ('cat', '{s1} {s2}'),
     ('sel0', '고른 대형: 없음'),
@@ -399,12 +404,12 @@ TEXTS = [
     ('f_closer', '전장 지휘: 고른 대형 밀집'),
     ('f_spread', '전장 지휘: 고른 대형 산개'),
     # 2026-12-12(끝에만): 배치 중 둘째 힌트 줄, 배치 중 자유 카메라를 껐을 때
-    ('h2d', '1~9 대형 고르기 (Ctrl 더하기)   0 전체   왼쪽 클릭/끌기 배치   오른쪽 끌기 시점   {s%d} 전투 시작   {s40} 끝내기' % KREG['go']),
+    ('h2d', '1~9 대형 고르기 (Ctrl 더하고 빼기)   0 전체   왼쪽 클릭/끌기 배치   오른쪽 끌기 시점   {s%d} 전투 시작   {s40} 끝내기' % KREG['go']),
     ('dep_off', '전장 지휘: 아직 배치 중입니다. {s%d} 전투 시작   {s40} 배치 화면 열기' % KREG['go']),
     # 2026-12-12(끝에만): 설정 화면 하단 바와 기본값 확인 창
     ('reset', '기본값'),
     ('esc', 'Esc: 완료'),
-    ('ask', f'전장 지휘 설정을 기본값으로 되돌립니다.^기본값은 전장 지휘 사용 켬, 화면 표식 켬, 배치 거리 {DEP_R // 100} m입니다.'),
+    ('ask', f'전장 지휘 설정을 기본값으로 되돌립니다.^기본값은 전장 지휘 사용 켬, 화면 표식 켬, 부대 카드 켬, 배치 거리 {DEP_R // 100} m입니다.'),
     ('ok', '확인'),
     ('cancel', '취소'),
     # 2026-12-13(끝에만): 명령 대기열
@@ -414,6 +419,8 @@ TEXTS = [
     ('q_last', '전장 지휘: 대기열이 돌격으로 끝나는 대형에는 더하지 않습니다.'),
     ('q_flag', '[{reg1}] {reg2}번째'),
     ('q_flagc', '[{reg1}] {reg2}번째 돌격'),
+    # 2026-12-13(끝에만): 부대 카드
+    *UN.TEXTS,
 ]
 # 전투 직전 메뉴(Immersive Pendor 0.45b menu_ip_prebattle). Immersive 조립본에서도 이 메뉴로 가는 곳이 없어 게임에 나오지 않았다(2026-12-06 확인).
 # 들판 전투를 여는 두 선택지의 끝(전투 결과 메뉴로 넘기고 전투 화면 열기)을, 전장 지휘가 켜져 있으면 이 메뉴로 가게 바꾼다
@@ -438,7 +445,9 @@ NAMES = ['rtc_cfg_load', 'rtc_cfg_save', 'rtc_cam_apply', 'rtc_cam_off', 'rtc_gr
          # 2026-12-12 더함(끝에만)
          'rtc_line_join',
          # 2026-12-13 더함(끝에만): 명령 대기열
-         'rtc_q_clear', 'rtc_q_push', 'rtc_q_set', 'rtc_q_add', 'rtc_q_run', 'rtc_q_tick', 'rtc_q_draw']
+         'rtc_q_clear', 'rtc_q_push', 'rtc_q_set', 'rtc_q_add', 'rtc_q_run', 'rtc_q_tick', 'rtc_q_draw',
+         # 2026-12-13 더함(끝에만): 부대 카드(rtc_units.py)
+         *UN.NAMES]
 
 # 원본 전투 지도의 지도 클릭 처리: 대형 0~8의 고수·위치 블록 9개 + PoP 대형 블록 1개
 MAP_ANCHOR = ['try_begin', 'eq g_formation_group0_selected 1', 'team_give_order :l3 0 0', 'team_set_order_position :l3 0 3']
@@ -605,14 +614,14 @@ def sel_sync(team):
 
 
 def hint_update():
-    """셋째 힌트 줄: 고른 대형 이름. 고른 것·생존이 바뀔 때만 다시 쓴다(rtc_selm)."""
+    """셋째 힌트 줄: 고른 대형 이름. 고른 것·생존이 바뀔 때만 다시 쓴다(rtc_selm). 그때 표식·카드도 이번 프레임에 다시 쓰게 한다(rtc_mkf -1)."""
     mask = ['assign :l2 0', *[x for k in range(9) for x in iff(f'class_is_listening_order :l0 {k}', f'val_add :l2 {1 << k}')],
             *iff('agent_is_alive :l1', 'val_add :l2 512')]
     names = [x for k in range(9) for x in iff(f'class_is_listening_order :l0 {k}', f'str_store_class_name 2 {k}', f'str_store_string 1 {Q["cat"]}')]
     nums = [x for k in range(9) for x in iff(f'class_is_listening_order :l0 {k}', f'assign reg1 {k + 1}', f'str_store_string 1 {Q["num"]}')]
     count = ['assign :l4 0', *[x for k in range(9) for x in iff(f'class_is_listening_order :l0 {k}', 'val_add :l4 1')]]
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', *mask, *count,
-            'try_begin', '!eq :l2 rtc_selm', 'assign rtc_selm :l2', f'str_store_string 1 {Q["sel"]}',
+            'try_begin', '!eq :l2 rtc_selm', 'assign rtc_selm :l2', 'assign rtc_mkf -1', f'str_store_string 1 {Q["sel"]}',
             'try_begin', 'ge :l4 9', f'str_store_string 1 {Q["selall"]}', ELSE, f'ge :l4 {NUM_FROM}', *nums, ELSE, *names, 'end_try',
             *iff('eq :l4 0', f'str_store_string 1 {Q["sel0"]}'), *iff('agent_is_alive :l1', f'str_store_string 1 {Q["alive"]}'),
             'overlay_set_text rtc_hint 1', 'end_try']
@@ -626,7 +635,7 @@ def friend(a, team):
 
 
 def pick():
-    """가운데 클릭: 인자 1 = 팀, 2 = 더하기(1). 마우스에 가장 가까운 아군 병사(화면 좌표, PICK_PX 안)의 대형을 고른다(숫자 키와 같게: 더하기가 아니면 그 대형만)."""
+    """가운데 클릭: 인자 1 = 팀, 2 = 더하고 빼기(1). 마우스에 가장 가까운 아군 병사(화면 좌표, PICK_PX 안)의 대형을 고른다(rtc_sel: 숫자 키·카드와 같다)."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1',
             'set_fixed_point_multiplier 1000', f'mouse_get_position {P_SCR}', f'position_get_x :l5 {P_SCR}', f'position_get_y :l6 {P_SCR}',
             'assign :l4 -1', f'assign :l7 {PICK_PX + 1}',
@@ -636,22 +645,17 @@ def pick():
             'set_fixed_point_multiplier 1000', f'position_get_screen_projection {P_SCR} {P_PK}', f'position_get_x :l10 {P_SCR}', f'position_get_y :l11 {P_SCR}',
             'val_sub :l10 :l5', 'val_sub :l11 :l6', 'val_abs :l10', 'val_abs :l11', 'val_add :l10 :l11',
             'gt :l7 :l10', 'assign :l7 :l10', 'assign :l4 :l3', 'end_try',
-            'try_begin', 'ge :l4 0', *iff('eq :l1 0', 'team_set_order_listener :l0 -1'), 'team_set_order_listener :l0 :l4 1',
+            'try_begin', 'ge :l4 0', 'call_script rtc_sel :l0 :l4 :l1',
             ELSE, f'display_message {Q["nopick"]}', 'end_try']
 
 
 def marks():
-    """화면 표식: 인자 1 = 팀. MK_EVERY 프레임마다 대형별 평균 위치·인원과 글(번호 이름 인원, 일제 사격 방식)·색(고른 대형 초록)을 다시 정하고,
+    """화면 표식: 인자 1 = 팀. rtc_count가 이번 프레임에 셌으면(rtc_mkf 0) 글(번호 이름 인원, 일제 사격 방식)·색(고른 대형 초록)을 다시 정하고,
     매 프레임 이름표(평균 위치 위)와 고수 명령 위치 표식([번호])을 화면 좌표에 둔다. 인원이 0이면 둘 다 숨긴다.
     이름표를 먼저 다 놓는다: 앞 번호 이름표와 겹치면 위로 한 줄씩 올리고(표식 구역 위 끝이나 화면 버튼에 닿으면 숨긴다), 제 이름표와 겹치는 [번호]는 숨긴다.
     :l40~:l48·:l50~:l58 = 대형별 이름표의 화면 x(보이지 않으면 -1)·y."""
-    clear = [f'assign rtc_{p}{k} 0' for k in range(9) for p in ('fx', 'fy', 'fz', 'fn')]
-    chain = [x for k in range(9) for x in ([ELSE] if k else []) + [f'eq :l3 {k}', f'val_add rtc_fx{k} :l4', f'val_add rtc_fy{k} :l5',
-                                                                   f'val_add rtc_fz{k} :l6', f'val_add rtc_fn{k} 1']]
-    count = ['set_fixed_point_multiplier 100', 'try_for_agents :l1', *friend(':l1', ':l0'), f'agent_get_position {P_PK} :l1',
-             f'position_get_x :l4 {P_PK}', f'position_get_y :l5 {P_PK}', f'position_get_z :l6 {P_PK}', 'try_begin', *chain, 'end_try', 'end_try']
     texts = [x for k in range(9) for x in iff(
-        f'gt rtc_fn{k} 0', *[f'val_div rtc_f{c}{k} rtc_fn{k}' for c in 'xyz'],
+        f'gt rtc_fn{k} 0',
         f'str_store_class_name 1 {k}', f'assign reg1 {k + 1}', f'assign reg2 rtc_fn{k}',
         'try_begin', f'eq rtc_vm{k} 1', f'str_store_string 2 {Q["mk_lab1"]}', ELSE, f'eq rtc_vm{k} 2', f'str_store_string 2 {Q["mk_lab2"]}',
         ELSE, f'str_store_string 2 {Q["mk_lab"]}', 'end_try',
@@ -665,34 +669,35 @@ def marks():
     def spread(k):      # 한 번 올린 자리가 먼저 견준 이름표와 다시 겹칠 수 있어 견주기를 k번 되풀이한다
         hide = [f'overlay_set_display rtc_ol{k} 0', f'assign :l{40 + k} -1']
         return [f'try_for_range :l9 0 {k}', *[x for j in range(k) for x in near(k, j)], 'end_try',
-                *iff('eq :l8 1', 'try_begin', f'ge :l{50 + k} {MK_Y1}', *hide, ELSE, f'call_script rtc_ui_zone :l{40 + k} :l{50 + k}', '!eq reg0 0', *hide,
+                *iff('eq :l8 1', 'try_begin', f'ge :l{50 + k} {MK_Y1}', *hide, ELSE, f'call_script rtc_zone_hit :l{40 + k} :l{50 + k} {W_LAB}', '!eq reg0 0', *hide,
                      ELSE, 'set_fixed_point_multiplier 1000', f'position_set_x {P_SCR} :l{40 + k}', f'position_set_y {P_SCR} :l{50 + k}',
                      f'overlay_set_position rtc_ol{k} {P_SCR}', 'end_try')]
     draw = [x for k in range(9) for x in (
         f'assign :l{40 + k} -1',
         'try_begin', f'gt rtc_fn{k} 0', 'set_fixed_point_multiplier 100', f'init_position {P_PK}', *[f'position_set_{c} {P_PK} rtc_f{c}{k}' for c in 'xyz'],
-        f'position_move_z {P_PK} {LABEL_Z} 1', f'call_script rtc_mark_at rtc_ol{k}',
+        f'position_move_z {P_PK} {LABEL_Z} 1', f'call_script rtc_mark_at rtc_ol{k} {W_LAB}',
         *iff('eq reg0 1', f'assign :l{40 + k} reg1', f'assign :l{50 + k} reg2', 'assign :l8 0', *(spread(k) if k else [])),
         ELSE, f'overlay_set_display rtc_ol{k} 0', 'end_try')]
     draw += [x for k in range(9) for x in (
         'try_begin', f'gt rtc_fn{k} 0', f'team_get_movement_order :l1 :l0 {k}', f'store_and :l2 rtc_bh {1 << k}',   # 고수, 또는 붙잡은 줄(제자리 정지)
         f'or:eq :l1 {ORD_HOLD}', 'gt :l2 0', 'set_fixed_point_multiplier 100',
         f'team_get_order_position {P_PK} :l0 {k}', f'position_set_z_to_ground_level {P_PK}', f'position_move_z {P_PK} {ORDER_Z} 1',
-        f'call_script rtc_mark_at rtc_om{k}',
+        f'call_script rtc_mark_at rtc_om{k} {W_ORD}',
         *iff('eq reg0 1', f'ge :l{40 + k} 0', f'store_sub :l10 reg1 :l{40 + k}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[0]}',
              f'store_sub :l10 reg2 :l{50 + k}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[1]}', f'overlay_set_display rtc_om{k} 0'),
         ELSE, f'overlay_set_display rtc_om{k} 0', 'end_try')]
-    return ['store_script_param_1 :l0', 'val_add rtc_mkf 1', *iff(f'ge rtc_mkf {MK_EVERY}', 'assign rtc_mkf 0', *clear, *count, *texts), *draw]
+    return ['store_script_param_1 :l0', *iff('eq rtc_mkf 0', *texts), *draw]
 
 
 def mark_at():
-    """인자 1 = 오버레이. 위치 P_PK가 카메라 앞이고 화면 좌표가 표식 구역(힌트 줄·엔진 알림 구역 밖) 안이면 그 자리에 보이고, 아니면 숨긴다.
+    """인자 1 = 오버레이, 2 = 너비의 반. 위치 P_PK가 카메라 앞이고 화면 좌표가 표식 구역(힌트 줄·엔진 알림 구역 밖) 안이며 화면 요소에 걸리지 않으면
+    (rtc_zone_hit: 버튼·작은 지도·부대 카드) 그 자리에 보이고, 아니면 숨긴다.
     돌려주는 값: reg0 = 보였으면 1, reg1·reg2 = 화면 x·y(1000 x 750, 보였을 때만 뜻이 있다)."""
-    return ['store_script_param_1 :l0', 'assign :l1 0', 'set_fixed_point_multiplier 100',
+    return ['store_script_param_1 :l0', 'store_script_param_2 :l5', 'assign :l1 0', 'set_fixed_point_multiplier 100',
             f'position_transform_position_to_local {P_LOC} {P_CAM} {P_PK}', f'position_get_y :l2 {P_LOC}',
             'try_begin', f'gt :l2 {FRONT}', 'set_fixed_point_multiplier 1000', f'position_get_screen_projection {P_SCR} {P_PK}',
             f'position_get_x :l3 {P_SCR}', f'position_get_y :l4 {P_SCR}', f'is_between :l3 {MK_X0} {MK_X1}', f'is_between :l4 {MK_Y0} {MK_Y1}',
-            f'or:ge :l3 {MK_NX}', f'ge :l4 {MK_NY}', 'call_script rtc_ui_zone :l3 :l4', 'eq reg0 0', 'assign :l1 1', 'end_try',
+            f'or:ge :l3 {MK_NX}', f'ge :l4 {MK_NY}', 'call_script rtc_zone_hit :l3 :l4 :l5', 'eq reg0 0', 'assign :l1 1', 'end_try',
             'try_begin', 'eq :l1 1', f'overlay_set_position :l0 {P_SCR}', 'overlay_set_display :l0 1', ELSE, 'overlay_set_display :l0 0', 'end_try',
             'assign reg0 :l1', 'assign reg1 :l3', 'assign reg2 :l4']
 
@@ -1019,7 +1024,7 @@ def q_tick():
 def q_draw():
     """인자 1 = 팀. 매 프레임(화면 표식을 켰을 때): 고른 대형 중 기다리는 명령이 있는 것마다 지금 평균 위치 → 지금 목표 → 기다리는 자리들을 점으로 잇고,
     기다리는 자리마다 깃발 글('[대형] n번째')을 둔다. 지금 목표는 원래의 명령 위치 표식 [대형]이 가리킨다. 돌격은 앞 자리 아래에 적는다.
-    여러 대형의 깃발이 같은 자리에 오므로 대형마다 한 줄(LABEL_DY)씩 위로(돌격은 아래로) 올려 놓는다. 글은 표식과 같이 MK_EVERY 프레임마다 다시 쓴다."""
+    여러 대형의 깃발이 같은 자리에 오므로 대형마다 한 줄(LABEL_DY)씩 위로(돌격은 아래로) 올려 놓는다. 글은 표식과 같이 rtc_count가 센 프레임에 다시 쓴다."""
     first = ARROW_N + 1                   # 깃발 글 Q_SETS개, 이어서 점 Q_SETS x Q_DOTS개
     dot = lambda j, t: [f'store_mul {t} :l40 {Q_DOTS}', f'val_add {t} {first + Q_SETS + j}', f'val_add {t} rtc_aw0']  # noqa: E731
     hide_dots = [x for j in range(Q_DOTS) for x in (*dot(j, ':l58'), 'overlay_set_display :l58 0')]
@@ -1028,7 +1033,7 @@ def q_draw():
     dots = [x for j in range(Q_DOTS) for x in (
         'store_sub :l56 :l48 :l44', f'val_mul :l56 {j + 1}', f'val_div :l56 {Q_DOTS + 1}', 'val_add :l56 :l44',
         'store_sub :l57 :l49 :l45', f'val_mul :l57 {j + 1}', f'val_div :l57 {Q_DOTS + 1}', 'val_add :l57 :l45',
-        *at(':l56', ':l57'), *dot(j, ':l58'), 'call_script rtc_mark_at :l58')]
+        *at(':l56', ':l57'), *dot(j, ':l58'), f'call_script rtc_mark_at :l58 {W_DOT}')]
     return ['store_script_param_1 :l1', 'get_player_agent_no :l0', 'try_begin', 'ge :l0 0', 'assign :l40 0', 'assign :l41 0',
             'try_for_range :l30 0 9', 'class_is_listening_order :l1 :l30', *q_base(':l36', ':l30'), 'agent_get_slot :l37 :l0 :l36', 'ge :l37 2',
             'assign :l43 0',
@@ -1042,10 +1047,10 @@ def q_draw():
             ELSE,
             *iff('eq rtc_mkf 0', 'store_add reg1 :l30 1', 'assign reg2 :l46',
                  'try_begin', f'eq :l47 {Q_CHARGE}', f'str_store_string 1 {Q["q_flagc"]}', ELSE, f'str_store_string 1 {Q["q_flag"]}', 'end_try', 'overlay_set_text :l50 1'),
-            *at(':l48', ':l49'), 'call_script rtc_mark_at :l50', 'eq reg0 1',
+            *at(':l48', ':l49'), f'call_script rtc_mark_at :l50 {W_FLAG}', 'eq reg0 1',
             'assign :l51 :l41', *iff(f'eq :l47 {Q_CHARGE}', 'val_add :l51 1', 'val_mul :l51 -1'), '!eq :l51 0',
             f'val_mul :l51 {LABEL_DY}', 'val_add :l51 reg2',
-            'try_begin', f'is_between :l51 {MK_Y0} {MK_Y1}', 'set_fixed_point_multiplier 1000', f'position_set_x {P_SCR} reg1', f'position_set_y {P_SCR} :l51', f'overlay_set_position :l50 {P_SCR}',
+            'try_begin', f'is_between :l51 {MK_Y0} {MK_Y1}', f'call_script rtc_zone_hit reg1 :l51 {W_FLAG}', 'eq reg0 0', 'set_fixed_point_multiplier 1000', f'position_set_x {P_SCR} reg1', f'position_set_y {P_SCR} :l51', f'overlay_set_position :l50 {P_SCR}',
             ELSE, 'overlay_set_display :l50 0', 'end_try',
             'end_try',
             'assign :l44 :l48', 'assign :l45 :l49', 'val_add :l40 1', 'end_try', 'val_add :l41 1', 'end_try',
@@ -1069,7 +1074,7 @@ def drag_draw():
     dots = [x for i in range(ARROW_N) for x in (
         f'store_mul :l11 :l3 {i}', f'val_div :l11 {ARROW_N}', 'val_add :l11 rtc_lgx', f'store_mul :l12 :l4 {i}', f'val_div :l12 {ARROW_N}', 'val_add :l12 rtc_lgy',
         'set_fixed_point_multiplier 100', f'init_position {P_PK}', f'position_set_x {P_PK} :l11', f'position_set_y {P_PK} :l12', f'position_set_z_to_ground_level {P_PK}',
-        f'position_move_z {P_PK} {ORDER_Z} 1', f'store_add :l18 rtc_aw0 {i}', 'call_script rtc_mark_at :l18')]
+        f'position_move_z {P_PK} {ORDER_Z} 1', f'store_add :l18 rtc_aw0 {i}', f'call_script rtc_mark_at :l18 {W_DOT}')]
     return ['call_script rtc_ground', 'assign rtc_lok 0',
             'try_begin', 'eq reg0 1', 'set_fixed_point_multiplier 100', f'position_get_x :l0 {P_HIT}', f'position_get_y :l1 {P_HIT}', f'position_get_z :l2 {P_HIT}',
             'store_sub :l3 :l0 rtc_lgx', 'store_sub :l4 :l1 rtc_lgy',
@@ -1077,7 +1082,7 @@ def drag_draw():
             'assign rtc_lok 1', 'store_mul :l6 :l3 -1', 'store_atan2 rtc_lyw :l6 :l4', 'end_try',
             'try_begin', 'eq rtc_lok 1', *dots,
             'set_fixed_point_multiplier 100', f'init_position {P_PK}', f'position_set_x {P_PK} :l0', f'position_set_y {P_PK} :l1', f'position_set_z {P_PK} :l2',
-            f'position_move_z {P_PK} {ORDER_Z} 1', f'store_add :l18 rtc_aw0 {ARROW_N}', 'call_script rtc_mark_at :l18',
+            f'position_move_z {P_PK} {ORDER_Z} 1', f'store_add :l18 rtc_aw0 {ARROW_N}', f'call_script rtc_mark_at :l18 {W_DOT}',
             # 화살표 머리 방향: 누른 곳과 끝을 화면에 비춘 두 점의 방향(메시는 위쪽이 앞)
             'set_fixed_point_multiplier 1000', f'position_get_screen_projection {P_SCR} {P_PK}', f'position_get_x :l13 {P_SCR}', f'position_get_y :l14 {P_SCR}',
             *at_lg(P_PK), f'position_move_z {P_PK} {ORDER_Z} 1', 'set_fixed_point_multiplier 1000', f'position_get_screen_projection {P_SCR} {P_PK}',
@@ -1139,14 +1144,14 @@ def minimap(mini_ops):
 
 
 def ui_zone():
-    """마우스(:인자 1 x, 2 y, 1000 x 750)가 화면 버튼 구역이면 reg0 = 1(배치 중 전투 시작 버튼 면), 2(대형 버튼 줄), 3(작은 지도), 아니면 0."""
+    """마우스(:인자 1 x, 2 y, 1000 x 750)가 화면 버튼 구역이면 reg0 = 1(배치 중 전투 시작 버튼 면), 2(대형 버튼 줄), 3(작은 지도), 4(부대 카드 사이 틈), 10 + k(카드 k), 아니면 0."""
     x0, y0, x1, y1 = GO_RECT
     bx0, by0, bx1, by1 = BTN_RECT
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'assign reg0 0',
             'try_begin', 'eq rtc_dep 2', f'is_between :l0 {x0} {x1}', f'is_between :l1 {y0} {y1}', 'assign reg0 1',
             ELSE, f'is_between :l0 {bx0} {bx1}', f'is_between :l1 {by0} {by1}', 'assign reg0 2',
             ELSE, 'eq rtc_mini 1', f'store_sub :l2 {MAP_R - 20} g_battle_map_width', f'store_sub :l3 {MAP_T - 20} g_battle_map_height',
-            'ge :l0 :l2', 'ge :l1 :l3', 'assign reg0 3', 'end_try']
+            'ge :l0 :l2', 'ge :l1 :l3', 'assign reg0 3', *UN.mouse_zone(), 'end_try']
 
 
 def dep_end():
@@ -1192,14 +1197,15 @@ def dep_hold():
 
 def scripts(map_ops, mini_ops):
     return {
-        # reg0 = 1 켜짐(파일이 없거나 off가 0), 0 꺼짐. reg1 = 1 화면 표식 켬(nomark가 0이거나 없음), 0 끔. reg2 = 배치 거리(m, 없으면 기본값)
+        # reg0 = 1 켜짐(파일이 없거나 off가 0), 0 꺼짐. reg1 = 1 화면 표식 켬(nomark가 0이거나 없음), 0 끔. reg2 = 배치 거리(m, 없으면 기본값), reg3 = 1 부대 카드 보임(nocard가 0이거나 없음), 0 숨김
         'rtc_cfg_load': ['assign reg0 1', 'assign reg1 1', 'dict_create :l0', *iff(f'dict_load_file_json :l0 {Q["cfg"]}'), f'dict_get_int :l1 :l0 {Q["k_off"]} 0',
                          *iff('eq :l1 1', 'assign reg0 0'), f'dict_get_int :l2 :l0 {Q["k_nomark"]} 0', *iff('eq :l2 1', 'assign reg1 0'),
-                         f'dict_get_int reg2 :l0 {Q["k_deprange"]} {DEP_R // 100}', f'val_clamp reg2 {DEP_M_LO} {DEP_M_HI + 1}', 'dict_free :l0'],
-        # 인자 1 = 켜짐(1)·꺼짐(0), 2 = 화면 표식 켬(1)·끔(0), 3 = 배치 거리(m)
+                         f'dict_get_int reg2 :l0 {Q["k_deprange"]} {DEP_R // 100}', f'val_clamp reg2 {DEP_M_LO} {DEP_M_HI + 1}',
+                         f'dict_get_int :l3 :l0 {Q["k_nocard"]} 0', 'assign reg3 1', *iff('eq :l3 1', 'assign reg3 0'), 'dict_free :l0'],
+        # 인자 1 = 켜짐(1)·꺼짐(0), 2 = 화면 표식 켬(1)·끔(0), 3 = 배치 거리(m), 4 = 부대 카드 보임(1)·숨김(0)
         'rtc_cfg_save': ['store_script_param_1 :l0', 'store_script_param_2 :l3', 'store_sub :l1 1 :l0', 'val_clamp :l1 0 2', 'store_sub :l4 1 :l3', 'val_clamp :l4 0 2',
-                         'store_script_param :l5 3', f'val_clamp :l5 {DEP_M_LO} {DEP_M_HI + 1}',
-                         'dict_create :l2', f'dict_set_int :l2 {Q["k_off"]} :l1', f'dict_set_int :l2 {Q["k_nomark"]} :l4', f'dict_set_int :l2 {Q["k_deprange"]} :l5',
+                         'store_script_param :l5 3', f'val_clamp :l5 {DEP_M_LO} {DEP_M_HI + 1}', 'store_script_param :l6 4', 'store_sub :l6 1 :l6', 'val_clamp :l6 0 2',
+                         'dict_create :l2', f'dict_set_int :l2 {Q["k_off"]} :l1', f'dict_set_int :l2 {Q["k_nomark"]} :l4', f'dict_set_int :l2 {Q["k_deprange"]} :l5', f'dict_set_int :l2 {Q["k_nocard"]} :l6',
                          f'dict_save_json :l2 {Q["cfg"]}', 'dict_free :l2'],
         'rtc_cam_apply': cam_apply(),
         'rtc_cam_off': cam_off(),
@@ -1238,6 +1244,7 @@ def scripts(map_ops, mini_ops):
         'rtc_line_join': line_join(),
         # 2026-12-13 더함(끝에만)
         **queue_scripts(),
+        **UN.scripts(sys.modules[__name__]),
     }
 
 
@@ -1297,7 +1304,7 @@ def cam_screen(mesh):
             'assign rtc_selm -1',
             # 2026-12-06: 넷째 힌트 줄(화면 위), 이동 속도(처음이거나 범위 밖이면 100%), 가운데 버튼 상태, 표식 오버레이(숨긴 채 만들고 run에서 둔다)
             *top_plate(710, 28),
-            *line('h3', H3_Y, sz=':l27', x=':l25'), *iff(f'!is_between rtc_spd {SPD_LO} {SPD_HI + 1}', f'assign rtc_spd {SPD0}'), 'assign rtc_mdn 0', f'assign rtc_mkf {MK_EVERY}',
+            *line('h3', H3_Y, sz=':l27', x=':l25'), *iff(f'!is_between rtc_spd {SPD_LO} {SPD_HI + 1}', f'assign rtc_spd {SPD0}'), 'assign rtc_mdn 0', 'assign rtc_mkf -1',
             *[x for k in range(9) for ov in (f'rtc_ol{k}', f'rtc_om{k}') for x in (
                 f'create_text_overlay {ov} {Q["mk_ord"]} {TF_CENTER | TF_OUTLINE}', f'position_set_x 1 {MK_SIZE}', f'position_set_y 1 {MK_SIZE}',
                 f'overlay_set_size {ov} 1', f'overlay_set_color {ov} {HINT_INK}', f'overlay_set_display {ov} 0')],
@@ -1318,7 +1325,9 @@ def cam_screen(mesh):
             f'try_for_range :l28 0 {Q_SETS}', f'create_text_overlay :l26 {Q["mk_ord"]} {TF_CENTER | TF_OUTLINE}', f'position_set_x 1 {MK_SIZE}', f'position_set_y 1 {MK_SIZE}',
             'overlay_set_size :l26 1', f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0', 'end_try',
             f'try_for_range :l28 0 {Q_SETS * Q_DOTS}', f'create_mesh_overlay :l26 {mesh["mesh_white_dot"]}', f'position_set_x 1 {Q_DOT}', f'position_set_y 1 {Q_DOT}',
-            'overlay_set_size :l26 1', f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0', 'end_try']
+            'overlay_set_size :l26 1', f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0', 'end_try',
+            # 2026-12-13: 부대 카드와 설명 칸(대기열 점 바로 뒤에 이어 만든다)
+            *UN.load(sys.modules[__name__], mesh)]
     either = lambda a, b: ['try_begin', f'or:key_is_down {a}', f'key_is_down {b}']  # noqa: E731
     move = ['assign :l7 0', 'assign :l8 0', 'assign :l9 0',                       # 오른쪽, 앞, 위
             *iff(f'game_key_is_down {GK["fwd"]}', 'val_add :l8 1'), *iff(f'game_key_is_down {GK["back"]}', 'val_sub :l8 1'),
@@ -1338,32 +1347,36 @@ def cam_screen(mesh):
             # 가운데 끌기: 땅을 잡아 끌듯 마우스와 반대로(화면 1000 단위당 (높이 + PAN_BASE) x PAN_K)
             *iff('eq rtc_mdn 2', f'store_add :l15 :l12 {PAN_BASE}', f'val_mul :l15 {PAN_K}', 'store_mul :l21 :l18 :l15', 'val_div :l21 -1000', f'position_move_x {P_MOVE} :l21',
                  'store_mul :l21 :l19 :l15', 'val_div :l21 -1000', f'position_move_y {P_MOVE} :l21'),
-            *iff(f'key_clicked {K_WUP}', 'store_mul :l15 :l12 15', 'val_div :l15 100', 'val_add :l15 100', 'val_mul :l15 -1', f'position_move_z {P_MOVE} :l15'),
-            *iff(f'key_clicked {K_WDN}', 'store_mul :l15 :l12 15', 'val_div :l15 100', 'val_add :l15 100', f'position_move_z {P_MOVE} :l15'),
+            *iff(f'key_clicked {K_WUP}', '!ge :l32 4', 'store_mul :l15 :l12 15', 'val_div :l15 100', 'val_add :l15 100', 'val_mul :l15 -1', f'position_move_z {P_MOVE} :l15'),
+            *iff(f'key_clicked {K_WDN}', '!ge :l32 4', 'store_mul :l15 :l12 15', 'val_div :l15 100', 'val_add :l15 100', f'position_move_z {P_MOVE} :l15'),
             f'copy_position {P_WANT} {P_MOVE}', 'call_script rtc_cam_apply']
-    turn = [*iff(f'key_is_down {K_RMB}', f'val_mul :l4 {DRAG_YAW}', 'val_sub rtc_yaw :l4', f'val_mul :l5 {DRAG_PITCH}', 'val_add rtc_pitch :l5'),
+    # 부대 카드 위에서 누른 오른쪽 버튼은 뗄 때까지 시점을 돌리지 않는다
+    turn = [*iff(f'key_clicked {K_RMB}', 'ge :l32 4', f'val_or rtc_fl {UN.FL_RMB}'), *iff(f'!key_is_down {K_RMB}', f'val_or rtc_fl {UN.FL_RMB}', f'val_sub rtc_fl {UN.FL_RMB}'),
+            *iff(f'key_is_down {K_RMB}', f'store_and :l6 rtc_fl {UN.FL_RMB}', 'eq :l6 0', f'val_mul :l4 {DRAG_YAW}', 'val_sub rtc_yaw :l4', f'val_mul :l5 {DRAG_PITCH}', 'val_add rtc_pitch :l5'),
             f'store_mul :l6 :l1 {YAW_KEY}', *iff(f'game_key_is_down {GK["rotl"]}', 'val_add rtc_yaw :l6'), *iff(f'game_key_is_down {GK["rotr"]}', 'val_sub rtc_yaw :l6'),
             *iff('gt rtc_yaw 36000', 'val_sub rtc_yaw 36000'), *iff('!ge rtc_yaw -36000', 'val_add rtc_yaw 36000'),
             f'val_clamp rtc_pitch {PITCH_LO} {PITCH_HI + 1}']
-    # 가운데 버튼: 누름(1) → DRAG_TH 넘게 움직이면 끌기(2, 이동) → 뗌(0). 끌지 않고 떼면 :l20 = 1(클릭: 가리킨 병사의 대형 고르기)
+    # 가운데 버튼: 누름(1) → DRAG_TH 넘게 움직이면 끌기(2, 이동) → 뗌(0). 끌지 않고 떼면 :l20 = 1(클릭: 가리킨 병사의 대형 고르기).
+    # 부대 카드 위에서 누르면 뗄 때까지 아무것도 하지 않는다(3)
     mid = ['assign :l18 :l4', 'assign :l19 :l5', 'assign :l20 0',
-           'try_begin', f'key_is_down {K_MMB}', *iff('eq rtc_mdn 0', 'assign rtc_mdn 1', 'assign rtc_mdx :l2', 'assign rtc_mdy :l3'),
+           'try_begin', f'key_is_down {K_MMB}', *iff('eq rtc_mdn 0', 'assign rtc_mdn 1', 'assign rtc_mdx :l2', 'assign rtc_mdy :l3', *iff('ge :l32 4', 'assign rtc_mdn 3')),
            *iff('eq rtc_mdn 1', 'store_sub :l21 :l2 rtc_mdx', 'val_abs :l21', 'store_sub :l22 :l3 rtc_mdy', 'val_abs :l22', 'val_add :l21 :l22', f'gt :l21 {DRAG_TH}',
                 'assign rtc_mdn 2'),
            ELSE, *iff('eq rtc_mdn 1', 'assign :l20 1'), 'assign rtc_mdn 0', 'end_try']
     speed = [x for gk, ops in (('spdup', ['val_mul rtc_spd 5', 'val_div rtc_spd 4', f'val_min rtc_spd {SPD_HI}']),
                                ('spddn', ['val_mul rtc_spd 4', 'val_div rtc_spd 5', f'val_max rtc_spd {SPD_LO}']), ('spd0', [f'assign rtc_spd {SPD0}']))
              for x in iff(f'game_key_clicked {GK[gk]}', *ops, 'assign reg1 rtc_spd', f'display_message {Q["spd"]}')]
-    pick = [x for k in range(9) for x in iff(f'key_clicked {K_DIGIT[k]}', *either(K_LCTRL, K_RCTRL), f'team_set_order_listener :l17 {k} 1',
-                                             ELSE, 'team_set_order_listener :l17 -1', f'team_set_order_listener :l17 {k} 1', 'end_try')]
+    pick = [x for k in range(9) for x in iff(f'key_clicked {K_DIGIT[k]}', f'call_script rtc_sel :l17 {k} :l33')]
     pick += iff(f'key_clicked {K_ZERO}', 'team_set_order_listener :l17 9')
-    pick += iff('eq :l20 1', *either(K_LCTRL, K_RCTRL), 'call_script rtc_pick :l17 1', ELSE, 'call_script rtc_pick :l17 0', 'end_try')
+    pick += iff('eq :l20 1', 'call_script rtc_pick :l17 :l33')
+    pick = ['assign :l33 0', *either(K_LCTRL, K_RCTRL), 'assign :l33 1', 'end_try', *pick]      # Ctrl: 더하고 빼기
     # 왼쪽 버튼(2026-12-07 사용자 결정 '왼쪽 끌기 방향'): 누르면 그 지면을 기억(rtc_lg*)하고, DRAG_TH 넘게 움직이면 끌기(2, 화살표),
-    # 떼면 행동(rtc_click: 끌어서 방향이 정해졌으면 그 방향, 아니면 그냥 클릭). 화면 버튼 구역(전투 시작·대형 버튼·작은 지도)을 누르면 지면 클릭이 아니다(전투 시작은 바로)
+    # 떼면 행동(rtc_click: 끌어서 방향이 정해졌으면 그 방향, 아니면 그냥 클릭). 화면 버튼 구역(전투 시작·대형 버튼·작은 지도·부대 카드)을 누르면 지면 클릭이 아니다(전투 시작과 카드는 바로)
     hide_arrow = arrow_hide(':l28')
-    lmb = ['try_begin', f'key_clicked {K_LMB}', 'assign rtc_ldn 0', 'call_script rtc_ui_zone :l2 :l3',
-           'try_begin', 'eq reg0 1', 'call_script rtc_dep_end',
-           ELSE, 'eq reg0 0', 'call_script rtc_ground',
+    lmb = ['try_begin', f'key_clicked {K_LMB}', 'assign rtc_ldn 0',
+           'try_begin', 'eq :l32 1', 'call_script rtc_dep_end',
+           ELSE, 'ge :l32 10', 'store_sub :l34 :l32 10', 'call_script rtc_card_click :l17 :l34 :l33',
+           ELSE, 'eq :l32 0', 'call_script rtc_ground',
            'try_begin', 'eq reg0 1', 'set_fixed_point_multiplier 100', f'position_get_x rtc_lgx {P_HIT}', f'position_get_y rtc_lgy {P_HIT}', f'position_get_z rtc_lgz {P_HIT}',
            'assign rtc_ldn 1', 'assign rtc_ldx :l2', 'assign rtc_ldy :l3', 'assign rtc_lok 0',
            ELSE, f'display_message {Q["noground"]}', 'end_try', 'end_try',
@@ -1397,11 +1410,13 @@ def cam_screen(mesh):
            *iff('!gt :l1 0', f'assign :l1 {DT0}'),
            'set_fixed_point_multiplier 1000', f'mouse_get_position {P_MOUSE}', f'position_get_x :l2 {P_MOUSE}', f'position_get_y :l3 {P_MOUSE}',
            'set_fixed_point_multiplier 100', 'store_sub :l4 :l2 rtc_mx', 'store_sub :l5 :l3 rtc_my', 'assign rtc_mx :l2', 'assign rtc_my :l3',
+           'call_script rtc_ui_zone :l2 :l3', 'assign :l32 reg0',      # 마우스가 있는 화면 구역(이 프레임의 버튼·휠·카드가 함께 본다)
            *mid, *speed, *turn, *move,
            'get_player_agent_no :l16', 'agent_get_team :l17 :l16',
            *pick, *orders, 'call_script rtc_volley_keys',
            'call_script rtc_hint_update :l17 :l16',
-           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17', 'call_script rtc_q_draw :l17'), 'call_script rtc_minimap 1',
+           f'store_and :l35 rtc_fl {UN.FL_CARD}', *iff('or:eq rtc_mark 1', 'gt :l35 0', 'call_script rtc_count :l17'),      # 표식과 카드가 함께 쓰는 세기
+           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17', 'call_script rtc_q_draw :l17'), *iff('gt :l35 0', 'call_script rtc_cards :l17 :l32'), 'call_script rtc_minimap 1',
            *order_seen(),
            *[f'omit_key_once {k}' for k in FIXED_OMIT],      # 위에서 키를 읽은 뒤 이번 프레임의 원본 동작을 막는다
            *[x for g in GK.values() for alt in (0, 1) for x in (f'game_key_get_key :l29 {g} {alt}', *iff('gt :l29 0', 'omit_key_once :l29'))],
@@ -1412,6 +1427,7 @@ def cam_screen(mesh):
 
 
 CB2_X = 540                              # 둘째 체크 상자(화면 표식)·배치 거리 숫자 칸 가로 자리
+CB3_X = 740                              # 셋째 체크 상자(부대 카드, 둘째 줄)
 ROW1_Y, ROW2_Y = 616, 584                # 첫 카드: 체크 상자 줄, 배치 거리 줄(그 아래 556에 알림 글)
 CARD1_H = 112
 KEY_DY = 23                              # 조작 안내 줄 간격(11줄과 경고가 둘째 카드 안, 경고가 엔진 알림 구역 y 190 위에 오게. 2026-12-07 28에서 25로, 2026-12-13 한 줄 더해 23으로)
@@ -1431,9 +1447,11 @@ def settings_screen(mesh):
             *U.card(mesh, place, 50, 546, 900, CARD1_H), *U.card(mesh, place, 50, 180, 900, 354),
             f'create_check_box_overlay rtc_ui_cb {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(90, ROW1_Y + 4, 'rtc_ui_cb'),
             f'create_check_box_overlay rtc_ui_cb2 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(CB2_X, ROW1_Y + 4, 'rtc_ui_cb2'),
+            # 셋째 체크 상자(부대 카드)는 둘째 바로 뒤에 만든다: 번호 = rtc_ui_cb2 + 1(새 변수를 쓰지 않는다)
+            f'create_check_box_overlay :l87 {mesh["mesh_checkbox_off"]} {mesh["mesh_checkbox_on"]}', *place(CB3_X, ROW2_Y + 4, ':l87'),
             f'create_number_box_overlay rtc_ui_dr {DEP_M_LO} {DEP_M_HI + 1}', *place(CB2_X, ROW2_Y - 4, 'rtc_ui_dr'),
-            'call_script rtc_cfg_load', 'overlay_set_val rtc_ui_cb reg0', 'overlay_set_val rtc_ui_cb2 reg1', 'overlay_set_val rtc_ui_dr reg2',
-            *text('on', 126, ROW1_Y), *text('on2', CB2_X + 36, ROW1_Y), *text('on3', 90, ROW2_Y), *text('on_note', 90, 556, sz=850, c=U.MUTED),
+            'call_script rtc_cfg_load', 'overlay_set_val rtc_ui_cb reg0', 'overlay_set_val rtc_ui_cb2 reg1', 'overlay_set_val rtc_ui_dr reg2', 'overlay_set_val :l87 reg3',
+            *text('on', 126, ROW1_Y), *text('on2', CB2_X + 36, ROW1_Y), *text('on3', 90, ROW2_Y), *text('on4', CB3_X + 36, ROW2_Y), *text('on_note', 90, 556, sz=850, c=U.MUTED),
             *U.icon(mesh, place, 'command', 74, 490, 30), *text('keys', 112, 494),
             *U.rule(mesh, place, 70, 482, 860),
             *[x for i, (q, _) in enumerate(KEY_LINES + KEY_LINES2 + KEY_LINES3 + KEY_LINES4) for x in text(q, 90, 446 - KEY_DY * i, sz=900)],
@@ -1458,11 +1476,12 @@ def settings_screen(mesh):
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'store_and :l2 rtc_fl 8',
           # 확인 창: 확인·취소 밖의 번호는 다루지 않는다(체크 상자 변수에 지난 화면의 번호가 남아 있다)
           'try_begin', 'gt :l2 0',
-          'try_begin', 'eq :l0 rtc_ui_reset', f'call_script rtc_cfg_save 1 1 {DEP_R // 100}', *plain, f'start_presentation {SET}',
+          'try_begin', 'eq :l0 rtc_ui_reset', f'call_script rtc_cfg_save 1 1 {DEP_R // 100} 1', *plain, f'start_presentation {SET}',
           ELSE, 'eq :l0 rtc_ui_done', *plain, f'start_presentation {SET}', 'end_try',
-          ELSE, 'eq :l0 rtc_ui_cb', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save :l1 reg1 reg2',
-          ELSE, 'eq :l0 rtc_ui_cb2', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save reg0 :l1 reg2',
-          ELSE, 'eq :l0 rtc_ui_dr', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save reg0 reg1 :l1',
+          ELSE, 'eq :l0 rtc_ui_cb', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save :l1 reg1 reg2 reg3',
+          ELSE, 'eq :l0 rtc_ui_cb2', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save reg0 :l1 reg2 reg3',
+          ELSE, 'eq :l0 rtc_ui_dr', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save reg0 reg1 :l1 reg3',
+          ELSE, 'store_sub :l3 :l0 1', 'eq :l3 rtc_ui_cb2', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save reg0 reg1 reg2 :l1',
           ELSE, 'eq :l0 rtc_ui_reset', 'val_or rtc_fl 8', f'start_presentation {SET}',
           ELSE, 'eq :l0 rtc_ui_done', f'start_presentation {MODOPT}', 'end_try']
     return load, run, ev
@@ -1488,7 +1507,7 @@ TRIGGERS = [
                                                                  'assign rtc_mark reg1', 'assign rtc_mdn 0', 'store_application_time rtc_vtl',
                                                                  *[f'assign rtc_{p}{k} 0' for k in range(9) for p in ('vm', 'vt', 'vf')],
                                                                  *[f'assign rtc_{p}{k} 0' for k in range(9) for p in ('rw', 'sl', 'pk')],
-                                                                 'assign rtc_ldn 0', 'assign rtc_nofix 0', 'assign rtc_ofrm 0', 'assign rtc_mini 0', 'assign rtc_bh 0', 'assign rtc_fl 0',
+                                                                 'assign rtc_ldn 0', 'assign rtc_nofix 0', 'assign rtc_ofrm 0', 'assign rtc_mini 0', 'assign rtc_bh 0', 'assign rtc_fl 0', *iff('eq reg3 1', f'val_or rtc_fl {UN.FL_CARD}'),
                                                                  *dep_start(), 'show_object_details_overlay 1']),   # 시작 때 한 번. 이름 상자: 켠 채 끝난 지난 전투가 꺼 둔 것을 되돌린다
     (('0.000000', '0.000000', '0.000000'), ['eq rtc_on 1', 'eq rtc_cam 0', f'game_key_clicked {GK["toggle"]}', f'!is_presentation_active {BATTLE}'], [f'start_presentation {CAM}']),
     # 원본 명령 지도(Backspace) 같은 다른 화면이 자유 카메라 화면을 닫았으면, 그 화면이 닫힌 뒤 이어 간다
@@ -1725,6 +1744,7 @@ def build(src, out):
     for f in os.listdir(src):
         if f.endswith('.txt'):
             shutil.copyfile(os.path.join(src, f), os.path.join(out, f))
+    ui_icons.write(src, out, UN.ICONS, 'ic_rtc', ('sheet7.jpg',), 4, 4)      # 부대 카드의 병과 그림: meshes.txt 끝, Resource/ic_rtc.brf, Textures/ic_rtc.dds, module.ini
     path = lambda f: os.path.join(out, f)  # noqa: E731
 
     def edit(f, fn):
