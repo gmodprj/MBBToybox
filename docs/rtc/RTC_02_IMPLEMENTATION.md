@@ -276,7 +276,7 @@ Dec 05, 2026 · @claude
 | fin37 → fin37p → **fin38** | 줄 붙잡기 첫 판(PoP 대형 끄기, 대역의 대형), 진단판, 제자리 정지·슬롯·다시 주기(3-7절) | `rtc_line_2026-12-07`(fin36 때 4개: `mission_templates`·`presentations`·`scripts`·`variables`.txt. `presentations`는 fin37이 fin36과 같아 fin38 설치 뒤 `build\fin36\module`에서 채웠다) |
 | fin39~fin42, sai1~sai4 | PCTF 레벨 적용(`docs/pctf-phoenix12-tree-plan.md` 10절), 22단계 병사 AI(`docs/sai/SAI_06_IMPL_COMPLETE.md`) | 각 문서 |
 | **sai5** | 배치 중 PoP 적 AI 전술 멈춤(3-8절) | `rtcdep_2026-12-08`(sai4 때 `mission_templates.txt` 1개) |
-| q1(`build\final2\q1`) | 명령 대기열(3-9절). fx6과 `conversation`·`menus`·`mission_templates`·`presentations`·`quick_strings`·`scripts`.txt만 다름 | 아직 설치하지 않음 |
+| q1(`build\final2\q1`) | 명령 대기열(3-9절). fx6과 `conversation`·`menus`·`mission_templates`·`presentations`·`quick_strings`·`scripts`.txt만 다름 | `q1_install_2026-12-13`(fx6 때 6개) |
 
 시험판 빌드(`probe_*`)의 생성 스크립트는 저장소에 넣지 않았다. 사거리 시험판 `fin29_r200`·`fin29_r1000`은 배치 거리 상수만 바꿔 체인을 돌린 것이다(`presentations.txt`·`quick_strings.txt`만 다름). 두 시험판과 `fin28_full`은 2026-12-06 사용자 확인 뒤 지웠다.
 
