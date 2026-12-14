@@ -82,8 +82,9 @@ TOWER_HURT, TOWER_C, TOWER_D = 35, 10, 20
 SARCH_HIGH, SARCH_R, SARCH_STRONG, SARCH_LEAVE, SARCH_NEAR = 250, 4500, 40, 500, 500
 P1, P2, P3, P4, P5 = 51, 52, 53, 54, 55     # 위치 레지스터
 
-# 원본 스크립트 지문(기호 줄 sha1 앞 16자리, fin38 기준). 새 스크립트가 원본의 슬롯·변수 뜻에 기대므로 바뀌면 멈춘다
-EXPECT = {'cf_siege_assign_men_to_belfry': '032f98c2985c70ed', 'siege_move_archers_to_archer_positions': 'ec0cfc71044ded11',
+# 원본 스크립트 지문(기호 줄 sha1 앞 16자리, fin38 기준). 새 스크립트가 원본의 슬롯·변수 뜻에 기대므로 바뀌면 멈춘다.
+# siege_move_archers_to_archer_positions는 19단계(rtc_split.py)가 병과 바꾸는 두 줄만 '나누기가 대형을 정하지 않은 병사'로 감싼 판이다(원본 ec0cfc71044ded11). 여기서 쓰는 슬롯 11·420·421 줄은 원본 그대로다
+EXPECT = {'cf_siege_assign_men_to_belfry': '032f98c2985c70ed', 'siege_move_archers_to_archer_positions': 'b40a5ed657e98ca2',
           'decide_run_away_or_not': '2b4dd2a5aba66e7f', 'apply_death_effect_on_courage_scores': '881534a6717ec03d'}
 BELFRY_ORIG = 'cf_siege_assign_men_to_belfry'
 SHOOTER_COND = ['!eq pf_g_shooter_ai 0']

@@ -18,6 +18,7 @@
   돌격·정지는 원본 명령 패널 스크립트(team_give_order_from_order_panel)를 부른다.
 - (2026-12-13) 명령 대기열: Shift를 누른 채 이동·줄 세우기·돌격을 내면 대형마다 차례로 쌓고(플레이어 에이전트 슬롯), 도착한 대형부터 다음 명령을 낸다.
 - (2026-12-13) 부대 카드(rtc_units.py): 화면 오른쪽에 대형 9개의 카드(인원·병종 수·명령·대기)를 띄우고 눌러서 고른다. Ctrl은 더하고 빼기.
+- (2026-12-14) 나누기·합치기·편성대로(rtc_split.py): 고른 대형의 병사를 비율·인원으로 빈 대형에 보내고, 대형들을 하나로 모으고, 처음대로 되돌린다(이번 전투에만). 설계는 RTC_03_UNITS_PLAN.md 4-2절
 설계와 결정은 docs/rtc/README.md·RTC_02_IMPLEMENTATION.md."""
 import argparse
 import os
@@ -33,6 +34,7 @@ from pf_hooks import assemble, sym, blocks_from, opname, is_open, NEG, OR  # noq
 import port_features as pf  # noqa: E402
 import oso_ui as U  # noqa: E402
 import rtc_units as UN  # noqa: E402
+import rtc_split as SP  # noqa: E402
 import rtc_probe as PB  # noqa: E402
 import ui_icons  # noqa: E402
 
@@ -364,7 +366,7 @@ TEXTS = [
     ('sel', '고른 대형:'),
     ('cat', '{s1} {s2}'),
     ('sel0', '고른 대형: 없음'),
-    ('alive', '{s1}      (몸은 숨기고 대역이 싸웁니다)' if DECOY else '{s1}      (몸은 숨겨 두었습니다)'),
+    ('alive', '{s1}'),      # 쓰지 않는다(문자열 번호를 지키려고 자리만 남김). 2026-12-14 사용자 결정: '고른 대형' 줄에 몸·대역 안내를 붙이지 않는다(설정 화면의 warn에 있다)
     ('moved', '전장 지휘: 고른 대형을 그 자리로 보냈습니다.'),
     ('noground', '전장 지휘: 지면을 찾지 못했습니다.'),
     ('charge', '전장 지휘: 고른 대형 돌격'),
@@ -425,6 +427,8 @@ TEXTS = [
     ('q_flagc', '[{reg1}] {reg2}번째 돌격'),
     # 2026-12-13(끝에만): 부대 카드
     *UN.TEXTS,
+    # 2026-12-14(끝에만): 나누기·합치기·편성대로
+    *SP.TEXTS,
     *(PB.TEXTS if UPROBE else []),
 ]
 # 전투 직전 메뉴(Immersive Pendor 0.45b menu_ip_prebattle). Immersive 조립본에서도 이 메뉴로 가는 곳이 없어 게임에 나오지 않았다(2026-12-06 확인).
@@ -452,7 +456,9 @@ NAMES = ['rtc_cfg_load', 'rtc_cfg_save', 'rtc_cam_apply', 'rtc_cam_off', 'rtc_gr
          # 2026-12-13 더함(끝에만): 명령 대기열
          'rtc_q_clear', 'rtc_q_push', 'rtc_q_set', 'rtc_q_add', 'rtc_q_run', 'rtc_q_tick', 'rtc_q_draw',
          # 2026-12-13 더함(끝에만): 부대 카드(rtc_units.py)
-         *UN.NAMES, *(PB.NAMES if UPROBE else [])]
+         *UN.NAMES,
+         # 2026-12-14 더함(끝에만): 나누기·합치기·편성대로(rtc_split.py)
+         *SP.NAMES, *(PB.NAMES if UPROBE else [])]
 
 # 원본 전투 지도의 지도 클릭 처리: 대형 0~8의 고수·위치 블록 9개 + PoP 대형 블록 1개
 MAP_ANCHOR = ['try_begin', 'eq g_formation_group0_selected 1', 'team_give_order :l3 0 0', 'team_set_order_position :l3 0 3']
@@ -628,7 +634,7 @@ def hint_update():
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', *mask, *count,
             'try_begin', '!eq :l2 rtc_selm', 'assign rtc_selm :l2', 'assign rtc_mkf -1', f'str_store_string 1 {Q["sel"]}',
             'try_begin', 'ge :l4 9', f'str_store_string 1 {Q["selall"]}', ELSE, f'ge :l4 {NUM_FROM}', *nums, ELSE, *names, 'end_try',
-            *iff('eq :l4 0', f'str_store_string 1 {Q["sel0"]}'), *iff('agent_is_alive :l1', f'str_store_string 1 {Q["alive"]}'),
+            *iff('eq :l4 0', f'str_store_string 1 {Q["sel0"]}'),
             'overlay_set_text rtc_hint 1', 'end_try']
 
 
@@ -1149,7 +1155,7 @@ def minimap(mini_ops):
 
 
 def ui_zone():
-    """마우스(:인자 1 x, 2 y, 1000 x 750)가 화면 버튼 구역이면 reg0 = 1(배치 중 전투 시작 버튼 면), 2(대형 버튼 사이 틈), 3(작은 지도), 4(부대 카드 사이 틈), 10 + k(카드 k), 20 + i(대형 버튼 i), 아니면 0."""
+    """마우스(:인자 1 x, 2 y, 1000 x 750)가 화면 버튼 구역이면 reg0 = 1(배치 중 전투 시작 버튼 면), 2(대형 버튼 사이 틈), 3(작은 지도), 4(부대 카드 사이 틈), 10 + k(카드 k), 20 + i(대형 버튼 i), 30 + i(나누기·합치기·편성대로), 40~(나누기 창, rtc_split.py), 아니면 0."""
     x0, y0, x1, y1 = GO_RECT
     bx0, by0, bx1, by1 = BTN_RECT
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'assign reg0 0',
@@ -1157,7 +1163,7 @@ def ui_zone():
             ELSE, f'is_between :l0 {bx0} {bx1}', f'is_between :l1 {by0} {by1}', 'assign reg0 2',
             *iff(f'is_between :l1 {BTN_Y} {BTN_Y + BTN_H + 1}', *[x for i, bx in enumerate(BTN_XS) for x in iff(f'is_between :l0 {bx} {bx + BTN_W + 1}', f'assign reg0 {Z_BTN + i}')]),
             ELSE, 'eq rtc_mini 1', f'store_sub :l2 {MAP_R - 20} g_battle_map_width', f'store_sub :l3 {MAP_T - 20} g_battle_map_height',
-            'ge :l0 :l2', 'ge :l1 :l3', 'assign reg0 3', *UN.mouse_zone(), 'end_try']
+            'ge :l0 :l2', 'ge :l1 :l3', 'assign reg0 3', *SP.mouse_zone(sys.modules[__name__]), *UN.mouse_zone(), 'end_try']
 
 
 def dep_end():
@@ -1202,6 +1208,10 @@ def dep_hold():
 
 
 def scripts(map_ops, mini_ops):
+    return {n: SP.hold_after(b) for n, b in script_bodies(map_ops, mini_ops).items()}       # 명령을 낸 뒤 나눈 병사의 대형을 되돌린다(rtc_split.hold_after)
+
+
+def script_bodies(map_ops, mini_ops):
     return {
         # reg0 = 1 켜짐(파일이 없거나 off가 0), 0 꺼짐. reg1 = 1 화면 표식 켬(nomark가 0이거나 없음), 0 끔. reg2 = 배치 거리(m, 없으면 기본값), reg3 = 1 부대 카드 보임(nocard가 0이거나 없음), 0 숨김
         'rtc_cfg_load': ['assign reg0 1', 'assign reg1 1', 'dict_create :l0', *iff(f'dict_load_file_json :l0 {Q["cfg"]}'), f'dict_get_int :l1 :l0 {Q["k_off"]} 0',
@@ -1251,6 +1261,7 @@ def scripts(map_ops, mini_ops):
         # 2026-12-13 더함(끝에만)
         **queue_scripts(),
         **UN.scripts(sys.modules[__name__]),
+        **SP.scripts(sys.modules[__name__]),
         **(PB.scripts(sys.modules[__name__]) if UPROBE else {}),
     }
 
@@ -1333,7 +1344,9 @@ def cam_screen(mesh):
             f'try_for_range :l28 0 {Q_SETS * Q_DOTS}', f'create_mesh_overlay :l26 {mesh["mesh_white_dot"]}', f'position_set_x 1 {Q_DOT}', f'position_set_y 1 {Q_DOT}',
             'overlay_set_size :l26 1', f'overlay_set_color :l26 {SEL_INK}', 'overlay_set_display :l26 0', 'end_try',
             # 2026-12-13: 부대 카드와 설명 칸(대기열 점 바로 뒤에 이어 만든다)
-            *UN.load(sys.modules[__name__], mesh)]
+            *UN.load(sys.modules[__name__], mesh),
+            # 2026-12-14: 나누기 버튼과 창(설명 칸 바로 뒤에 이어 만든다)
+            *SP.load(sys.modules[__name__], mesh)]
     either = lambda a, b: ['try_begin', f'or:key_is_down {a}', f'key_is_down {b}']  # noqa: E731
     move = ['assign :l7 0', 'assign :l8 0', 'assign :l9 0',                       # 오른쪽, 앞, 위
             *iff(f'game_key_is_down {GK["fwd"]}', 'val_add :l8 1'), *iff(f'game_key_is_down {GK["back"]}', 'val_sub :l8 1'),
@@ -1381,6 +1394,7 @@ def cam_screen(mesh):
     hide_arrow = arrow_hide(':l28')
     lmb = ['try_begin', f'key_clicked {K_LMB}', 'assign rtc_ldn 0',
            'try_begin', 'eq :l32 1', 'call_script rtc_dep_end',
+           ELSE, f'ge :l32 {SP.Z_U}', 'call_script rtc_un_click :l17 :l32',
            ELSE, f'ge :l32 {Z_BTN}', *[x for i, (_, o) in enumerate(FORM_BTNS) for x in iff(f'eq :l32 {Z_BTN + i}', f'call_script rtc_form_btn {o}')],
            ELSE, 'ge :l32 10', 'store_sub :l34 :l32 10', 'call_script rtc_card_click :l17 :l34 :l33',
            ELSE, 'eq :l32 0', 'call_script rtc_ground',
@@ -1423,7 +1437,7 @@ def cam_screen(mesh):
            *pick, *orders, 'call_script rtc_volley_keys',
            'call_script rtc_hint_update :l17 :l16',
            f'store_and :l35 rtc_fl {UN.FL_CARD}', *iff('or:eq rtc_mark 1', 'gt :l35 0', 'call_script rtc_count :l17'),      # 표식과 카드가 함께 쓰는 세기
-           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17', 'call_script rtc_q_draw :l17'), *iff('gt :l35 0', 'call_script rtc_cards :l17 :l32'), 'call_script rtc_btns :l17 :l32', 'call_script rtc_minimap 1',
+           *iff('eq rtc_mark 1', 'call_script rtc_marks :l17', 'call_script rtc_q_draw :l17'), *iff('gt :l35 0', 'call_script rtc_cards :l17 :l32', 'call_script rtc_un_draw :l17 :l32'), 'call_script rtc_btns :l17 :l32', 'call_script rtc_minimap 1',
            *order_seen(),
            *[f'omit_key_once {k}' for k in FIXED_OMIT],      # 위에서 키를 읽은 뒤 이번 프레임의 원본 동작을 막는다
            *[x for g in GK.values() for alt in (0, 1) for x in (f'game_key_get_key :l29 {g} {alt}', *iff('gt :l29 0', 'omit_key_once :l29'))],
@@ -1538,7 +1552,7 @@ TRIGGERS = [
     # 2026-12-07: 원본 명령을 냈을 때(인자 1 = 명령 번호). 자유 카메라 중 대형·사격 명령이면 정지 덮기를 건너뛰고,
     # 줄 수·밀집·산개면(대형 버튼이 막 낸 것이 아니면) 고른 대형의 줄 수·간격을 바꾼다(배치 중이면 다시 세운다)
     ((ORDER_TRIGGER, '0.000000', '0.000000'), ['eq rtc_on 1'],
-     ['store_trigger_param_1 :l0',
+     ['store_trigger_param_1 :l0', 'call_script rtc_un_fix',      # 2026-12-14: 원본 키로 낸 명령도 나눈 병사를 병종의 대형으로 되돌린다
       # 덮지 않는 명령이면 덮기를 건너뛰고, 그 밖의 원본 이동 명령이면 깃발(rtc_fl 비트 4)을 세운다: order_fix는 이 깃발이 있을 때만 덮는다
       *iff('eq rtc_cam 1', 'try_begin', *[f'or:eq :l0 {o}' for o in NOFIX_ORDERS[:-1]], f'eq :l0 {NOFIX_ORDERS[-1]}', f'assign rtc_nofix {ORDER_FIX + 2}',
            ELSE, 'eq rtc_ofrm 0', 'val_or rtc_fl 4', 'end_try'),
@@ -1558,8 +1572,10 @@ if PROBE:   # 진단판: 2초마다 붙잡은 묶음(rtc_bh)과 보병·기병 P
     TRIGGERS.append((('2.000000', '0.000000', '0.000000'), ['eq rtc_on 1'],
                      ['str_store_class_name 1 0', 'assign reg1 rtc_bh', f'store_mul reg2 {PF_TYPES[0]} 10', f'val_add reg2 {PF_TYPES[2]}',
                       f'display_message {Q["mk_lab"]}']))
+TRIGGERS += SP.triggers(sys.modules[__name__])      # 2026-12-14: 나눈 병사의 대형 지키기와 증원
 if UPROBE:
     TRIGGERS += PB.triggers(sys.modules[__name__])
+TRIGGERS = [(h, c, SP.hold_after(s)) for h, c, s in TRIGGERS]
 OFF_TRIGGER = 3                          # 이 트리거의 결과 끝에 미션마다 '처치 수 HUD 다시 열기'(원본 블록)를 붙인다
 
 
@@ -1736,7 +1752,7 @@ def build(src, out):
     if BASE + len(VARS) > VAR_END:
         raise PortError(f'전장 지휘 변수가 {BASE + len(VARS)}번까지 간다: 외교 변수 자리({VAR_END}번부터)와 겹친다')
     for v in ('deathcam_on', 'deathcam_death_pos_x', 'deathcam_total_rotx', 'g_option_formations', *[f'g_formation_group{k}_selected' for k in range(9)],
-              MINI_ON, 'g_battle_map_width', 'g_battle_map_height', *PF_TYPES):
+              MINI_ON, 'g_battle_map_width', 'g_battle_map_height', *PF_TYPES, SP.BELFRY):
         if v not in N['var']:
             raise PortError(f'원본 변수 없음: {v}')
     for s in ('team_give_order_from_order_panel', 'formation_end', 'ip_deploy_apply', 'ip_deploy_tiers', *MINI_SCRIPTS):
@@ -1811,6 +1827,16 @@ def build(src, out):
                 if e != len(t) or plan is None:
                     raise PortError(f'{n} 구조가 예상과 다르다')
                 L[h[0] + 1] = ' ' + ' '.join(block_tokens(kills_ops(ops, plan, asm, n))) + ' '
+        for n, want in SP.GUARD_SCRIPTS.items():      # 원본이 대형을 바꾸는 줄: 우리가 대형을 정한 병사는 건너뛴다
+            h = [k for k, x in enumerate(L) if x.split()[:1] == [n]]
+            if len(h) != 1:
+                raise PortError(f'{n} {len(h)}개')
+            t = L[h[0] + 1].split()
+            ops, e = parse_block(t, 0)
+            ops, got = SP.guard(ops, [sym(o, N, kinds) for o in ops], asm, SLOT_DIV)
+            if e != len(t) or got != want:
+                raise PortError(f'{n}: 대형 가드 {got}/{want}')
+            L[h[0] + 1] = ' ' + ' '.join(block_tokens(ops)) + ' '
         for n in NAMES:
             L += [f'{n} -1', ' ' + blk(bodies[n], n) + ' ']
         L[1] = L[1].replace(L[1].strip(), str(len(N['script']) + len(NAMES)))
@@ -1825,7 +1851,7 @@ def build(src, out):
                 raise PortError(f'원본 메시 없음: {x}')
         L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(SCREENS)))
         for nm, (ld, rn, ev), head in ((CAM, cam_screen(mesh), f'{CAM} 0 0 3'), (SET, settings_screen(mesh), f'{SET} 0 {mesh["mesh_load_window"]} 3')):
-            L = L + ['', head, *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), (ld, rn, ev))]]
+            L = L + ['', head, *[f'{iv}  {blk(SP.hold_after(o), nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), (ld, rn, ev))]]
         # 모드 옵션 화면: 불러오기 끝에 버튼, 이벤트 앞에 분기
         h = [k for k, x in enumerate(L) if x.split()[:1] == [MODOPT]]
         if len(h) != 1:
@@ -1854,7 +1880,7 @@ def build(src, out):
         return L
 
     hud_ix = {N['prsnt'].index(p): p for p in HUD}
-    guarded, spawn_guarded, tactic_guarded = {}, {}, {}
+    guarded, spawn_guarded, tactic_guarded, split_guarded = {}, {}, {}, {}
     kinds = dict(KINDS)
 
     def msts(L):
@@ -1881,7 +1907,10 @@ def build(src, out):
                 if hud_blocks(cond, hud_ix):
                     raise PortError(f'{m}: 조건에서 HUD를 연다')
                 dc = dc or ('eq deathcam_on 1' in [sym(o, N, kinds) for o in cond] and any(sym(o, N, kinds).startswith('mission_cam_set_position') for o in cons))
-                cons2, got = hud_guard(cons, hud_ix, asm)
+                cons1, ns = SP.guard(cons, [sym(o, N, kinds) for o in cons], asm, SLOT_DIV)
+                if ns:
+                    split_guarded[m] = split_guarded.get(m, 0) + ns
+                cons2, got = hud_guard(cons1, hud_ix, asm)
                 if got:
                     wraps += [nm for _, nm in got]
                     kc += [b for b, nm in got if KILLCOUNT in nm]
@@ -1894,7 +1923,7 @@ def build(src, out):
                 if any(tactic_call(sym(o, N, kinds)) for o in cond + cons):
                     cond2 = asm(DEP_GUARD, 'dep guard') + cond2
                     tactic_guarded.setdefault(m, []).append(k - c - 1)
-                if got or cond2 is not cond:
+                if got or ns or cond2 is not cond:
                     L[k] = ' '.join(t[:3]) + '  ' + ' '.join(block_tokens(cond2)) + '  ' + ' '.join(block_tokens(cons2)) + ' '
             if len(kc) != 1:
                 raise PortError(f'{m}: 처치 수 HUD 여는 블록 {len(kc)}개')
@@ -1912,6 +1941,8 @@ def build(src, out):
             got = {m: len(v) for m, v in got.items()}
             if got != want:
                 raise PortError(f'{what} 수가 다르다: {got}, 예상 {want}')
+        if split_guarded != SP.GUARD_N:
+            raise PortError(f'대형 가드 수가 다르다: {split_guarded}, 예상 {SP.GUARD_N}')
         return L
 
     def menus(L):
@@ -2001,7 +2032,7 @@ def build(src, out):
     edit('presentations.txt', pres)
     edit('mission_templates.txt', msts)
     edit('menus.txt', menus)
-    return dict(menus=[e[0] for e in ENCOUNTER] + [PREBATTLE, PLANMENU], vars=len(pads) + len(VARS), scripts=len(NAMES), texts=len(TEXTS), screens=SCREENS, targets=TARGETS, map_ops=len(map_ops), hud=guarded, controls=len(CUSTOM), spawn=spawn_guarded, tactics=tactic_guarded, troops=[DECOY_TRP] if DECOY else [])
+    return dict(menus=[e[0] for e in ENCOUNTER] + [PREBATTLE, PLANMENU], vars=len(pads) + len(VARS), scripts=len(NAMES), texts=len(TEXTS), screens=SCREENS, targets=TARGETS, map_ops=len(map_ops), hud=guarded, controls=len(CUSTOM), spawn=spawn_guarded, tactics=tactic_guarded, troops=[DECOY_TRP] if DECOY else [], split=split_guarded)
 
 
 def main():
