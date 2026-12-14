@@ -7,11 +7,13 @@
 - scenes.txt: 그 장면의 깃발·지형 코드·바깥 지형만 바꾼다. 경계·수위·출입 목록·상자 병종 목록은 PoP 값 그대로다.
   배정표에 region이 있으면 지형 코드의 땅 종류(4 = 설원, 12 = 설원 숲)도 바꾼다. 숲 여부(8의 자리 비트)는 원래대로 두어야 한다. 언덕이 없는 평평한 코드만 된다(언덕이 있으면 모양이 달라지는지 확인하지 못했다).
 - scene_props.txt: Complete에 없는 Native 소품 6종을 끝에 더한다(앞 번호는 그대로). 트리거의 소리·입자 번호는 이름으로 찾아 바꾼다.
-- Data/flora_kinds.txt: 없는 식물 2종을 끝에 더한다. 지형 자동 배치 비트는 뺀다(두면 모든 들판 전투에 덤불이 깔린다).
+- Data/flora_kinds.txt: 없는 식물 3종을 끝에 더한다. 지형 자동 배치 비트는 뺀다(두면 모든 들판 전투에 덤불이 깔린다).
+  pine_6은 게임 본체에도 없는 이름이라 pine_4의 모양을 빌린다(고치지 않기로 한 싱갈 맵이 이 이름을 쓴다).
 - module.ini: 새 소품의 메시가 든 게임 본체 BRF 두 개를 부르는 줄. 체인 출력의 module.ini는 설치용이 아니므로 이 두 줄은 설치 때 따로 더한다.
-소품 6종과 식물 2종은 지금 쓰는 장면에 없어도 모두 넣는다(나중에 장면을 더해도 번호가 바뀌지 않게). 이미 있으면 더하지 않는다.
+소품 6종과 식물 3종은 지금 쓰는 장면에 없어도 모두 넣는다(나중에 장면을 더해도 번호가 바뀌지 않게). 이미 있으면 더하지 않는다.
 열리는 상자는 PoP에 이어진 상자 병종이 있는 만큼만 남는다(나머지는 배정표의 plain_chests로 열리지 않는 소품이 된다).
-파일의 해시가 다르거나, 바깥 지형이 PoP가 쓰지 않는 이름이거나, 공성 진입점·소품·식물이 모자라거나, 물체가 지형 밖에 있으면 멈춘다."""
+파일의 해시가 다르거나, 바깥 지형이 PoP가 쓰지 않는 이름이거나, 공성 진입점·소품·식물이 모자라거나, 물체가 지형 밖에 있으면 멈춘다.
+고치지 않기로 한 장면(keep)은 짐 상자나 겹친 진입점을 손볼 수 없으므로 배정표의 known에 적은 것만 봐준다. 적은 것과 실제가 다르면 멈춘다."""
 import argparse
 import hashlib
 import json
@@ -29,7 +31,9 @@ from wbfmt import read_lines, write_lines, names_from_regex, TAG_SHIFT, IDX_MASK
 ROOT = os.path.dirname(os.path.dirname(HERE))
 GAME = r'E:\SteamLibrary\steamapps\common\MountBlade Warband'
 PROPS = ['spr_mine_a', 'spr_prison_cart', 'spr_prison_cart_door_left', 'spr_prison_cart_door_right', 'spr_suspension_bridge_a', 'spr_rock_bridge_a']
-FLORA = ['dry_bush', 'dry_leaves']
+FLORA = ['dry_bush', 'dry_leaves', 'pine_6']
+FLORA_LIKE = {'pine_6': 'pine_4'}                  # 게임 본체에도 없는 이름 → 모양을 빌릴 식물
+FLORA_TREE = 0x400000                              # 나무: 모양마다 한 줄이 더 붙는다(다른 나무 이름 두 개)
 FLORA_REGION = 0xFFFF                              # 지형마다 저절로 깔리는 비트(평지·초원·설원·사막과 숲)
 BRFS = ['wb_mp_objects_a', 'prisonCart']
 SIEGE = {0, 3, 10, 11, 15, *range(40, 47)}         # 공격·수비·출격
@@ -134,8 +138,8 @@ def add_flora(L, native):
     for f in FLORA:
         if f in have:
             continue
-        i = next(i for i, x in enumerate(N) if x.startswith(f + ' ')); name, flags, n = N[i].split()
-        body += [f'{name} {int(flags) & ~FLORA_REGION} {n}'] + N[i + 1:i + 1 + int(n)]; new.append(f)
+        R = L if f in FLORA_LIKE else N; i = next(i for i, x in enumerate(R) if x.startswith(FLORA_LIKE.get(f, f) + ' ')); _, flags, n = R[i].split(); k = int(n) * (2 if int(flags) & FLORA_TREE else 1)
+        body += [f'{f} {int(flags) & ~FLORA_REGION} {n}'] + R[i + 1:i + 1 + k]; new.append(f)
     if not new:
         return list(L), new
     L = list(L); L[0] = L[0].replace(L[0].strip(), str(int(L[0]) + len(new)))
@@ -222,19 +226,20 @@ def apply_edits(s, edits):
     return data
 
 
-def check_scene(scene, s, siege, size, props, flora, chests):
+def check_scene(scene, s, siege, size, props, flora, chests, known=None):
+    known = known or {}; twice = set(known.get('twice', ()))
     e = set(s.entries())
     if siege:
         want = SIEGE | (BELFRY if siege == 'belfry' else set()) | (VISIT if '_castle_' in scene else set())
     else:
         want = STREET | VISIT
     need(not want - e, f'{scene}: 없는 진입점 {sorted(want - e)}')
-    need(not (bad := {k for k in want if s.entries()[k] > 1}), f'{scene}: 겹친 진입점 {sorted(bad)}')
+    need(twice <= want, f'{scene}: 쓰지 않는 번호를 twice에 적었다 {sorted(twice - want)}'); need(not (bad := {k for k in want if s.entries()[k] != (2 if k in twice else 1)}), f'{scene}: 겹친 진입점 {sorted(bad)}')
     need(not (bad := set(s.names()) - props), f'{scene}: 없는 소품 {sorted(bad)}')
     need(not (bad := set(s.names(sco.FLORA)) - flora), f'{scene}: 없는 식물 {sorted(bad)}')
     n = s.names(); opens = sum(n[x] for x in PLAIN); need(opens <= chests, f'{scene}: 열리는 상자 {opens}개, 이어진 병종 {chests}개')
     if siege and '_town_' in scene:
-        need(n['spr_inventory'] == 1, f'{scene}: 짐 상자 {n["spr_inventory"]}개')
+        need(n['spr_inventory'] == (0 if known.get('no_baggage') else 1), f'{scene}: 짐 상자 {n["spr_inventory"]}개')
     need(s.ai[2] > 0, f'{scene}: AI 메시가 없다')
     out = [o.var1 for o in s.objects if o.kind == sco.ENTRY and not (0 <= o.pos[0] <= size[0] and 0 <= o.pos[1] <= size[1])]
     need(not out, f'{scene}: 지형 {size} 밖의 진입점 {sorted(set(out))}')
@@ -253,7 +258,7 @@ def build(mod, out, srcroot, config, game=GAME):
     for scene, c in cfg.items():
         p = os.path.join(srcroot, *c['src'].split('/')); need(os.path.exists(p), f'받은 맵이 없다: {p}')
         raw = open(p, 'rb').read(); need(hashlib.sha256(raw).hexdigest() == c['sha256'], f'{p}: 해시가 배정표와 다르다')
-        need(not (c.get('keep') and c.get('edits')), f'{scene}: 고치지 않기로 한 장면이다(권한 조건)')
+        need(not (c.get('keep') and c.get('edits')), f'{scene}: 고치지 않기로 한 장면이다(권한 조건)'); need(c.get('keep') or 'known' not in c, f'{scene}: known은 고치지 않는 장면에만 적는다')
         rows[scene] = source_row(os.path.join(srcroot, *c['row']['file'].split('/')), c['row'].get('scene'))
         if 'outer' in c:
             rows[scene] = (*rows[scene][:2], c['outer'])                # null이면 PoP의 바깥 지형을 둔다
@@ -267,7 +272,7 @@ def build(mod, out, srcroot, config, game=GAME):
         p = os.path.join(out, 'SceneObj', scene + '.sco')
         with open(p, 'wb') as f:
             f.write(b)
-        check_scene(scene, sco.Scene(p), cfg[scene].get('siege'), terrain_size(rows[scene][1]), props, flora, chests[scene])
+        check_scene(scene, sco.Scene(p), cfg[scene].get('siege'), terrain_size(rows[scene][1]), props, flora, chests[scene], cfg[scene].get('known'))
     write_lines(os.path.join(out, 'scenes.txt'), scenes_l); write_lines(os.path.join(out, 'scene_props.txt'), props_l)
     write_lines(os.path.join(out, 'Data', 'flora_kinds.txt'), flora_l); write_lines(os.path.join(out, 'module.ini'), ini_l)
     return dict(scenes=sorted(files), props=np, flora=nf, resources=nb)

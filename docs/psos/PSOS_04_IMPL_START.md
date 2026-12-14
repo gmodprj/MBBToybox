@@ -88,3 +88,25 @@ Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5 Complete(설치본 `build\final2\t5
 | 38 툴다르(사막) | 20 Karlsfell Castle | 공성탑 | 성 34와 같은 맵. 거리 88. 땅 칠을 초원으로 |
 
 거리는 세계 지도 좌표(`parties.txt`)의 직선거리다. 견주면 성마다 가장 가까운 다른 성까지가 14~43(가운뎃값 19)이다. 성 27과 36은 125 떨어져 있다.
+
+## 8. 4단계: 남은 도시 4곳(2026-12-14)
+
+사용자 지시: **남은 도시 4곳(3 에토스, 5 야노스, 14 싱갈, 15 세즈)도 바꾼다.** 받아 둔 묶음에는 거리와 성벽을 갖춘 도시가 더 없어서, 넥서스 모드에서 새 맵을 찾았다. 파일 다섯 개(합계 약 6.8 MB)를 내려받는 것과 제국 세 곳은 맵을 고치지 않고 그대로 쓰는 것은 사용자가 확인했다(Q5).
+
+| 도시 | 거리 | 성벽 | 공격 |
+| --- | --- | --- | --- |
+| 3 에토스(제국, 평지) | [Veluca - Redesigned Native Scenes](https://www.nexusmods.com/mbwarband/mods/6501) 1.2 | 같은 맵 | 사다리 |
+| 5 야노스(제국, 평지) | **바꾸지 않음** | [Jelkala - Redesigned Native Scenes](https://www.nexusmods.com/mbwarband/mods/6487) 1.0 | 사다리 |
+| 14 싱갈(드'샤르, 초원) | [NarraTulga](https://www.nexusmods.com/mountandblade/mods/5945) 1의 Narra | [Ruthven's Narra finished and polished](https://www.nexusmods.com/mbwarband/mods/6531) 1.0 | 사다리 |
+| 15 세즈(제국, 평지) | [Yalen - Redesigned Native Scenes](https://www.nexusmods.com/mbwarband/mods/6502) 1.1 | 같은 맵 | 사다리 |
+
+- **야노스의 거리를 두는 까닭**: Jelkala 거리의 AI 길은 네 덩어리로 끊겨 있다(면 459·172·93·18개, 사이가 8~47 m). 시가전 수비측 자리 23~28이 모두 공격측 시작 자리(0)와 이어지지 않아, 병사들이 서로를 찾아가지 못할 수 있다. 성벽 장면은 한 덩어리로 이어져 문제가 없다. 성벽과 거리의 모양이 다른 것은 지금 PoP도 같다.
+- **싱갈의 거리와 성벽을 다른 판에서 가져온 까닭**: 두 파일은 같은 도시다(다듬은 거리의 소품 877개 가운데 769개가 원본 거리의 같은 이름 소품과 0.1 m 안에 있다). 성벽은 다듬은 판이 낫다. 공격측에서 수비 자리까지 길이 200~268 m이고 닫힌 문이 없다. 원본 성벽은 388~600 m이고 닫힌 출격문이 길에 걸린다. 거리는 원본이 낫다. 다듬은 판에는 말 상인이 서는 12번 자리가 없다.
+
+### 사용 조건(페이지 기준, 2026-12-14)
+
+| 맵 | 조건 | 여기서 쓰는 방법 |
+| --- | --- | --- |
+| Veluca·Yalen·Jelkala(ZeMantras) | 다른 파일에 자산을 쓰려면 허가가 필요하다. 고치려면 Veluca·Yalen은 허가, Jelkala는 크레딧이 조건이다. 생성형 AI로 고치려면 먼저 문의 | 고치지 않고 이 PC에만 설치한다(`keep`). 저장소에는 해시와 배정만 둔다 |
+| Narra 다듬은 판(Ettenrocal) | 크레딧을 달면 쓰고 고칠 수 있다. 생성형 AI로 고치려면 먼저 문의 | 고치지 않는다(`keep`) |
+| NarraTulga(Ruthven) | M&B 엔진 게임에서 자유롭게 사용 | 고칠 것이 없어 그대로 쓴다 |

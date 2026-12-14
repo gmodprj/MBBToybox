@@ -1,10 +1,13 @@
 {
- "note": "공성전 맵 교체 배정표(빌드 25단계). src는 download/scenes 아래의 경로, row는 지형 코드를 읽을 설명 파일. outer가 있으면 설명 파일 대신 그 바깥 지형을 쓰고, null이면 PoP 것을 둔다. region은 지형 코드의 땅 종류(평평한 코드만). 장면 파일과 지형 코드는 저장소에 두지 않는다.",
+ "note": "공성전 맵 교체 배정표(빌드 25단계). src는 download/scenes 아래의 경로, row는 지형 코드를 읽을 설명 파일. outer가 있으면 설명 파일 대신 그 바깥 지형을 쓰고, null이면 PoP 것을 둔다. region은 지형 코드의 땅 종류(평평한 코드만). known은 고치지 않는 장면(keep)에서 알고 두는 것(짐 상자 없음, 겹친 진입점). 장면 파일과 지형 코드는 저장소에 두지 않는다.",
  "credit": {
   "nsrp": "Native Scene Replacement Pack - The Bowman (modifications applied)",
   "mbmc": "MBMC Scening Q3 2019 - 7erj1, Akathir, Andzi Proxy, Arch3r, Athaelas, BeefBacon, Dark_Hamlet, Dragonfire, Ettenrocal, Flavius Aetius, Gab, Gokiller, Iceqatius, Kazzan, Mauromagno, MichaelHan, Profy, SageMcQuincy, Suspicious_Man, Ted, Xombie5 (TaleWorlds OSP, modifications applied)",
   "llan": "Adorno's Llansteffan Redone - Adorno (고치지 않음)",
-  "scer2": "SCER 2 castle LSP (고치지 않음)"
+  "scer2": "SCER 2 castle LSP (고치지 않음)",
+  "zemantras": "Veluca·Jelkala·Yalen - Redesigned Native Scenes - ZeMantras (고치지 않음)",
+  "narra2": "Ruthven's Narra finished and polished - Ettenrocal (고치지 않음)",
+  "narratulga": "NarraTulga - Ruthven (고치지 않음)"
  },
  "scenes": {
   "scn_town_1_center": {
@@ -80,6 +83,30 @@
     }
    ]
   },
+  "scn_town_3_center": {
+   "src": "veluca/Veluca Overhaul 2024 Patch02/scn_town_3_center.sco",
+   "sha256": "9df53538ef1705e8111f33feba6c0c908a794d04d2267017c6dedc3ed51246fd",
+   "row": {
+    "file": "veluca/Veluca Overhaul 2024 Patch02/codes veluca.txt",
+    "scene": "scn_town_3_center"
+   },
+   "keep": true
+  },
+  "scn_town_3_walls": {
+   "src": "veluca/Veluca Overhaul 2024 Patch02/scn_town_3_walls.sco",
+   "sha256": "a11fa12f1e82856dbb3d1c52ef8c063e3751bdbbbecfe26b4604394430664f22",
+   "row": {
+    "file": "veluca/Veluca Overhaul 2024 Patch02/codes veluca.txt",
+    "scene": "scn_town_3_walls"
+   },
+   "siege": "ladder",
+   "known": {
+    "no_baggage": true,
+    "twice": [43],
+    "why": "짐 상자를 더하지 않았다(맵을 고치지 않기로 함). 43번이 둘이다. 둘 다 성벽 위 AI 길에 있다"
+   },
+   "keep": true
+  },
   "scn_town_4_center": {
    "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_4_center.sco",
    "sha256": "9821f41a4fd6e8a9ea8cd5076a8c8cc929ad69f4cb766f8b836250f1b9b9e89b",
@@ -105,6 +132,20 @@
      "why": "공성 중 플레이어 짐을 여는 자리"
     }
    ]
+  },
+  "scn_town_5_walls": {
+   "src": "jelkala/scn_town_5_walls/scn_town_5_walls.sco",
+   "sha256": "dbea6d2f12b592e056b180e328b97015a9f67fadd7ca101f89039dec68804a48",
+   "row": {
+    "file": "jelkala/scn_town_5_walls/town5_walls_code.txt",
+    "scene": "scn_town_5_walls"
+   },
+   "siege": "ladder",
+   "known": {
+    "no_baggage": true,
+    "why": "짐 상자를 더하지 않았다(맵을 고치지 않기로 함)"
+   },
+   "keep": true
   },
   "scn_town_6_center": {
    "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_6_center.sco",
@@ -327,6 +368,50 @@
      "why": "공성 중 플레이어 짐을 여는 자리"
     }
    ]
+  },
+  "scn_town_14_center": {
+   "src": "narratulga/NarraTulga/scn_town_18_center.sco",
+   "sha256": "cfc69efcc5ea1ed08c118fda7893d81fd9b6093607ca8075df31f0a7283a968e",
+   "row": {
+    "file": "narratulga/NarraTulga/scene_codes.txt",
+    "scene": "scn_town_18_center"
+   }
+  },
+  "scn_town_14_walls": {
+   "src": "narra2/scn_town_18_walls.sco",
+   "sha256": "e08a1064b41fb9232bedbb711ada46caa130f5e4a57a0db77eb44e065e36e273",
+   "row": {
+    "file": "narra2/terrain_code_narra.txt"
+   },
+   "siege": "ladder",
+   "known": {
+    "no_baggage": true,
+    "why": "짐 상자를 더하지 않았다(맵을 고치지 않기로 함)"
+   },
+   "keep": true
+  },
+  "scn_town_15_center": {
+   "src": "yalen/scn_town_15_center.sco",
+   "sha256": "96c077de1c560c118177443a1d6892979ea599eff6c65adba56d60cd25a3333b",
+   "row": {
+    "file": "yalen/yalen codes.txt",
+    "scene": "scn_town_15_center"
+   },
+   "keep": true
+  },
+  "scn_town_15_walls": {
+   "src": "yalen/scn_town_15_walls.sco",
+   "sha256": "2a5114981015ab1230d9d1231afb9f2b1713ac0ace84d307baa782863fdd8a6c",
+   "row": {
+    "file": "yalen/yalen codes.txt",
+    "scene": "scn_town_15_walls"
+   },
+   "siege": "ladder",
+   "known": {
+    "no_baggage": true,
+    "why": "짐 상자를 더하지 않았다(맵을 고치지 않기로 함)"
+   },
+   "keep": true
   },
   "scn_town_16_center": {
    "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_16_center.sco",

@@ -1,8 +1,8 @@
 # Mount & Blade Warband PoP 공성전 맵 교체 정리 (도시·성·호환성)
 
-Dec 14, 2026 · @claude
+Dec 15, 2026 · @claude
 
-Prophesy of Pendor 3.9.5 Complete의 공성전 맵을 공개 맵으로 바꿀 수 있는지, 모드 9종을 조사하고 7종의 장면 파일을 설치본과 대조했다. 도시 12곳과 성 17곳은 공성에 필요한 진입점을 갖춘 1차 후보이고, 사막 도시 2곳과 예비 맵으로 바꾼 남은 성 23곳을 더해 도시 14곳·성 40곳을 2026-12-14에 설치본에 넣었다(`docs/psos/PSOS_06_IMPL_COMPLETE.md`). 게임에서 공성을 본 곳은 켈레단 성뿐이다.
+Prophesy of Pendor 3.9.5 Complete의 공성전 맵을 공개 맵으로 바꿀 수 있는지, 모드 14종을 조사하고 12종의 장면 파일을 설치본과 대조했다. 도시 12곳과 성 17곳은 공성에 필요한 진입점을 갖춘 1차 후보이고, 사막 도시 2곳과 예비 맵으로 바꾼 남은 성 23곳, 새로 찾은 맵의 도시 4곳을 더해 도시 18곳(야노스는 성벽만)·성 40곳을 2026-12-15까지 설치본에 넣었다(`docs/psos/PSOS_06_IMPL_COMPLETE.md`). 게임에서 공성을 본 곳은 켈레단 성뿐이다.
 
 ## 기준 정보
 
@@ -11,8 +11,8 @@ Prophesy of Pendor 3.9.5 Complete의 공성전 맵을 공개 맵으로 바꿀 �
 | 게임 빌드 | Mount & Blade: Warband 1.174 (Steam) |
 | 로더·프레임워크 | WSE2 1.1.5.8 x64, Prophesy of Pendor 3.9.5 Complete(자체 통합 모듈, 빌드 `final2\t5`) |
 | 필요 런타임 | 없음 |
-| 호환 모드 수 | 조사 9종 가운데 4종(소품·진입점·출입구를 파일로 대조해 판정) |
-| 기준일 | 2026-12-14 |
+| 호환 모드 수 | 조사 14종 가운데 9종(Jelkala는 성벽만, 소품·진입점·출입구를 파일로 대조해 판정) |
+| 기준일 | 2026-12-15(모드 다운로드 수는 2026-12-14) |
 
 버전과 다운로드 수는 넥서스 모드·ModDB 페이지의 값이고 기준일은 위와 같다. 다운로드는 총 다운로드 수다. 분류는 모두 직접 했다. 싱글 플레이 전용이다.
 
@@ -24,6 +24,11 @@ Prophesy of Pendor 3.9.5 Complete의 공성전 맵을 공개 맵으로 바꿀 �
 | [MBMC Scening](https://www.nexusmods.com/mbwarband/mods/6378) | 1.0 | 347 | 성 35곳(2곳은 거의 같은 성). 15곳 배정, 9곳 예비. 게임 본체에 있는 소품 6종을 더 불러와야 한다. OSP |
 | [SCER 2 castle LSP](https://www.nexusmods.com/mbwarband/mods/6403) | 1.2 | 103 | 사다리 공성 성 1곳. 출처 표시로 사용, 생성형 AI 수정은 먼저 문의 |
 | [Adorno's Llansteffan Redone](https://www.nexusmods.com/mbwarband/mods/6707) | 1.0 | 43 | 사다리 공성 성 1곳. 출처 표시로 사용, 수정은 허가 필요 |
+| [Veluca - Redesigned Native Scenes](https://www.nexusmods.com/mbwarband/mods/6501) | 1.2 | 73(받은 파일) | 평지 도시의 거리·성벽. 에토스에 배정. 성벽에 짐 상자가 없다. 수정은 허가 필요 |
+| [Yalen - Redesigned Native Scenes](https://www.nexusmods.com/mbwarband/mods/6502) | 1.1 | 72(받은 파일) | 평지 도시의 거리·성벽. 세즈에 배정. 성벽에 짐 상자가, 거리에 행인 자리 3개가 없다. 수정은 허가 필요 |
+| [Jelkala - Redesigned Native Scenes](https://www.nexusmods.com/mbwarband/mods/6487) | 1.0 | 211(받은 파일) | 평지 도시. 성벽만 야노스에 배정. 거리는 AI 길이 네 덩어리로 끊겨 쓰지 않는다 |
+| [NarraTulga](https://www.nexusmods.com/mountandblade/mods/5945) | 1 | 166(받은 파일) | 초원 도시 2곳. Narra의 거리를 싱갈에 배정. 자유 사용 |
+| [Ruthven's Narra finished and polished](https://www.nexusmods.com/mbwarband/mods/6531) | 1.0 | 116(받은 파일) | 위 Narra를 다듬은 판. 성벽을 싱갈에 배정(거리에는 말 상인 자리가 없다). 생성형 AI 수정은 먼저 문의 |
 
 ## 쓰지 않는 맵 (직접 분류)
 
@@ -49,6 +54,11 @@ Prophesy of Pendor 3.9.5 Complete의 공성전 맵을 공개 맵으로 바꿀 �
 - [MBMC Scening – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6378)
 - [SCER 2 castle LSP – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6403)
 - [Adorno's Llansteffan Redone – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6707)
+- [Veluca - Redesigned Native Scenes – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6501)
+- [Yalen - Redesigned Native Scenes – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6502)
+- [Jelkala - Redesigned Native Scenes – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6487)
+- [NarraTulga – Nexus Mods](https://www.nexusmods.com/mountandblade/mods/5945)
+- [Ruthven's Narra finished and polished – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6531)
 - [52 Native Scenes Megapack by Iceqatius (OSP) – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/6732)
 - [33 Calrade castles and fortresses – Nexus Mods](https://www.nexusmods.com/mbwarband/mods/5913)
 - [Historic Castles Project – Nexus Mods](https://www.nexusmods.com/mountandblade/mods/1929)
