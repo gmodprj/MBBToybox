@@ -54,6 +54,7 @@ SIG_OVERRIDE = {
     1981: ('cur_item_set_tableau_material', ['tab', None], ['tableau_material_id', 'instance_code']),
     451: ('team_set_bot_kill_count', [None, None], ['team_id', 'value']),
     453: ('team_set_bot_death_count', [None, None], ['team_id', 'value']),
+    3045: ('show_hud', [None], ['value']),      # WSE2 SDK header_operations_addon.py(전장 지휘가 전투 정보를 숨길 때 쓴다)
 }
 SIG.update(SIG_OVERRIDE)
 

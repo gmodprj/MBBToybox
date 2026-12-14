@@ -4,7 +4,7 @@
 
 자체 모드 줄 때문에 한 화면(9줄)을 넘던 두 메뉴를 하위 메뉴로 줄인다(2차 최종 검수 U17·U18, 사용자 결정).
 - 도시(와 성 안) 메뉴 menu_town: 보석 꺼내기(15단계), 기부(20단계), 병영(23단계) → '떠난다' 바로 앞의 한 줄 → 새 메뉴 menu_town_mods
-- 야영 모드 기능 메뉴 menu_camp_mods: 소지품 정렬, 세력 관계 보기, 부대 정렬 → 첫 줄이 있던 자리의 한 줄 → 새 메뉴 menu_camp_view
+- 야영 모드 기능 메뉴 menu_camp_mods: 소지품 정렬, 세력 관계 보기, 부대 정렬, 보석 꺼내기(2026-12-14, 부대 편성 줄이 늘어 9줄을 지키려고) → 첫 줄이 있던 자리의 한 줄 → 새 메뉴 menu_camp_view
 묶음 줄은 옮긴 줄 가운데 하나라도 조건이 맞을 때만 보인다. 조건은 여기에 적지 않고 입력 모듈의 그 줄에서 읽어 이어 붙인다(앞 단계가 조건을 바꾸면 저절로 따라간다).
 옮긴 줄은 조건·글·결과를 그대로 두고, 결과의 '원래 메뉴로 가기'만 하위 메뉴로 바꾼다. 하위 메뉴에서 연 화면을 닫으면 하위 메뉴로 돌아온다.
 묶을 줄이 하나 이하면 원래 메뉴를 그대로 둔다. 그때도 새 메뉴 둘은 돌아가기 한 줄짜리로 만든다(더하는 메뉴 수를 늘 둘로).
@@ -29,14 +29,14 @@ TOWN_OPTS = ['mno_qgp_take_out_town', 'mno_dpl_donate_town', 'mno_nfr_town']
 TOWN_ANCHOR = 'mno_town_leave'                     # 묶음 줄은 이 줄 바로 앞
 TOWN_OPEN, TOWN_BACK = 'mno_town_mods_open', 'mno_town_mods_back'
 CAMP_MODS, VIEW_MENU = 'menu_camp_mods', 'menu_camp_view'
-VIEW_OPTS = ['mno_pf_sort_inventory', 'mno_pf_faction_relations', 'mno_pf_sort_party']
+VIEW_OPTS = ['mno_pf_sort_inventory', 'mno_pf_faction_relations', 'mno_pf_sort_party', 'mno_qgp_take_out']
 VIEW_ANCHOR = 'mno_camp_mods_back'                 # 맨 아래에 남는 돌아가기
 VIEW_OPEN, VIEW_BACK = 'mno_camp_view_open', 'mno_camp_view_back'
 TEXTS = dict(
     town_open='모드 기능을 연다.',                     # 성 메뉴도 이 문구를 쓴다(성에 없는 기능 이름을 적지 않는다)
     town_title='모드 기능을 고르십시오.',
     town_back='돌아간다.',                         # 성 안 메뉴도 menu_town이라 '도시'를 넣지 않는다
-    view_open='정렬과 보기 기능을 연다. (소지품, 부대, 세력 관계)',
+    view_open='정렬과 보기 기능을 연다. (소지품, 부대, 세력 관계, 보석)',
     view_title='정렬과 보기 기능을 고르십시오.',
     view_back='모드 기능으로 돌아간다.',
 )
