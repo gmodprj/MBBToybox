@@ -366,7 +366,7 @@ TEXTS = [
     ('sel', '고른 대형:'),
     ('cat', '{s1} {s2}'),
     ('sel0', '고른 대형: 없음'),
-    ('alive', '{s1}      (몸은 숨기고 대역이 싸웁니다)' if DECOY else '{s1}      (몸은 숨겨 두었습니다)'),
+    ('alive', '{s1}'),      # 쓰지 않는다(문자열 번호를 지키려고 자리만 남김). 2026-12-14 사용자 결정: '고른 대형' 줄에 몸·대역 안내를 붙이지 않는다(설정 화면의 warn에 있다)
     ('moved', '전장 지휘: 고른 대형을 그 자리로 보냈습니다.'),
     ('noground', '전장 지휘: 지면을 찾지 못했습니다.'),
     ('charge', '전장 지휘: 고른 대형 돌격'),
@@ -634,7 +634,7 @@ def hint_update():
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', *mask, *count,
             'try_begin', '!eq :l2 rtc_selm', 'assign rtc_selm :l2', 'assign rtc_mkf -1', f'str_store_string 1 {Q["sel"]}',
             'try_begin', 'ge :l4 9', f'str_store_string 1 {Q["selall"]}', ELSE, f'ge :l4 {NUM_FROM}', *nums, ELSE, *names, 'end_try',
-            *iff('eq :l4 0', f'str_store_string 1 {Q["sel0"]}'), *iff('agent_is_alive :l1', f'str_store_string 1 {Q["alive"]}'),
+            *iff('eq :l4 0', f'str_store_string 1 {Q["sel0"]}'),
             'overlay_set_text rtc_hint 1', 'end_try']
 
 
@@ -1208,6 +1208,10 @@ def dep_hold():
 
 
 def scripts(map_ops, mini_ops):
+    return {n: SP.hold_after(b) for n, b in script_bodies(map_ops, mini_ops).items()}       # 명령을 낸 뒤 나눈 병사의 대형을 되돌린다(rtc_split.hold_after)
+
+
+def script_bodies(map_ops, mini_ops):
     return {
         # reg0 = 1 켜짐(파일이 없거나 off가 0), 0 꺼짐. reg1 = 1 화면 표식 켬(nomark가 0이거나 없음), 0 끔. reg2 = 배치 거리(m, 없으면 기본값), reg3 = 1 부대 카드 보임(nocard가 0이거나 없음), 0 숨김
         'rtc_cfg_load': ['assign reg0 1', 'assign reg1 1', 'dict_create :l0', *iff(f'dict_load_file_json :l0 {Q["cfg"]}'), f'dict_get_int :l1 :l0 {Q["k_off"]} 0',
@@ -1548,7 +1552,7 @@ TRIGGERS = [
     # 2026-12-07: 원본 명령을 냈을 때(인자 1 = 명령 번호). 자유 카메라 중 대형·사격 명령이면 정지 덮기를 건너뛰고,
     # 줄 수·밀집·산개면(대형 버튼이 막 낸 것이 아니면) 고른 대형의 줄 수·간격을 바꾼다(배치 중이면 다시 세운다)
     ((ORDER_TRIGGER, '0.000000', '0.000000'), ['eq rtc_on 1'],
-     ['store_trigger_param_1 :l0',
+     ['store_trigger_param_1 :l0', 'call_script rtc_un_fix',      # 2026-12-14: 원본 키로 낸 명령도 나눈 병사를 병종의 대형으로 되돌린다
       # 덮지 않는 명령이면 덮기를 건너뛰고, 그 밖의 원본 이동 명령이면 깃발(rtc_fl 비트 4)을 세운다: order_fix는 이 깃발이 있을 때만 덮는다
       *iff('eq rtc_cam 1', 'try_begin', *[f'or:eq :l0 {o}' for o in NOFIX_ORDERS[:-1]], f'eq :l0 {NOFIX_ORDERS[-1]}', f'assign rtc_nofix {ORDER_FIX + 2}',
            ELSE, 'eq rtc_ofrm 0', 'val_or rtc_fl 4', 'end_try'),
@@ -1571,6 +1575,7 @@ if PROBE:   # 진단판: 2초마다 붙잡은 묶음(rtc_bh)과 보병·기병 P
 TRIGGERS += SP.triggers(sys.modules[__name__])      # 2026-12-14: 나눈 병사의 대형 지키기와 증원
 if UPROBE:
     TRIGGERS += PB.triggers(sys.modules[__name__])
+TRIGGERS = [(h, c, SP.hold_after(s)) for h, c, s in TRIGGERS]
 OFF_TRIGGER = 3                          # 이 트리거의 결과 끝에 미션마다 '처치 수 HUD 다시 열기'(원본 블록)를 붙인다
 
 
@@ -1846,7 +1851,7 @@ def build(src, out):
                 raise PortError(f'원본 메시 없음: {x}')
         L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(SCREENS)))
         for nm, (ld, rn, ev), head in ((CAM, cam_screen(mesh), f'{CAM} 0 0 3'), (SET, settings_screen(mesh), f'{SET} 0 {mesh["mesh_load_window"]} 3')):
-            L = L + ['', head, *[f'{iv}  {blk(o, nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), (ld, rn, ev))]]
+            L = L + ['', head, *[f'{iv}  {blk(SP.hold_after(o), nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), (ld, rn, ev))]]
         # 모드 옵션 화면: 불러오기 끝에 버튼, 이벤트 앞에 분기
         h = [k for k, x in enumerate(L) if x.split()[:1] == [MODOPT]]
         if len(h) != 1:

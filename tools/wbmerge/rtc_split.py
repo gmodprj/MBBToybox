@@ -1,7 +1,7 @@
 """전장 지휘의 나누기·합치기·편성대로(2단계, docs/rtc/RTC_03_UNITS_PLAN.md 4-2절). rtc_patch.py(빌드 19단계)가 부른다. 따로 돌리지 않는다.
 
 - 나누기: 고른 대형 하나에서 전체나 병종 하나를 비율·인원으로 골라 빈 대형으로 보낸다(화면 아래의 작은 창). 카메라에서 볼 때 오른쪽 병사부터 정확히 그 수만큼.
-- 합치기: 고른 대형들(사람이 있는 것)을 번호가 가장 앞선 대형으로 모은다. 편성대로: 이번 전투에서 바꾼 병사를 모두 처음 대형으로 되돌린다.
+- 합치기: 고른 대형들(사람이 있는 것)을 번호가 가장 앞선 대형으로 모은다. 편성대로: 이번 전투에서 바꾼 병사를 모두 처음 대형으로 되돌리고 그 가운데 번호가 가장 앞선 대형을 고른다.
 - 이번 전투에만 남는다. 비율로 나눈 것과 합친 것은 차례대로 적어 두었다가(규칙) 뒤에 온 증원도 같은 차례를 거치게 한다. 인원으로 나눈 것은 증원에 적용하지 않는다.
 - 부대를 정한 병사(SLOT_UN)는 원본이 말 타기·탄약 소진·수비 궁병 자리로 대형을 옮기지 못하게 막는다(guard: 원본 트리거·스크립트의 대형 바꾸는 줄만 감싼다).
 
@@ -25,7 +25,7 @@ KEY0, KEYM, HALF = 1000000, 900000, 21    # 자리 값 = 카메라 기준 오른
 BTNS = ('b_div', 'b_join', 'b_orig')
 BTN_X = (22, 92, 162)
 Z_U, Z_W, Z_C = 30, 40, 41                # rtc_ui_zone: 버튼 i면 Z_U + i, 창 바탕이면 Z_W, 창의 단추 j면 Z_C + j
-WX, WY, WW, WH = 320, 84, 360, 176
+WX, WY, WW, WH = 390, 84, 360, 176      # 왼쪽 전투 기록(x 약 360까지)을 비켜 '고른 대형' 줄의 오른쪽 끝(750)에 맞춘다
 ROWS = (112, 78, 44)                      # 누구를·얼마나·어디로 줄의 단추 아래 y(창 안)
 CH = 28                                   # 단추 높이
 CTL = [  # (글, x, y, 너비) 창 안 자리
@@ -46,7 +46,7 @@ O_LAB = O_CTL + 2 * len(CTL)
 O_VAL = O_LAB + len(LABELS)
 O_END = O_VAL + len(VALUES)
 
-NAMES = ['rtc_un_put', 'rtc_un_clear', 'rtc_un_settle', 'rtc_un_rule', 'rtc_un_new', 'rtc_un_elig', 'rtc_un_split', 'rtc_un_merge', 'rtc_un_reset', 'rtc_un_click', 'rtc_un_draw']
+NAMES = ['rtc_un_put', 'rtc_un_clear', 'rtc_un_settle', 'rtc_un_rule', 'rtc_un_new', 'rtc_un_elig', 'rtc_un_split', 'rtc_un_merge', 'rtc_un_reset', 'rtc_un_click', 'rtc_un_draw', 'rtc_un_fix']
 TEXTS = [     # 2026-12-14(끝에만): 나누기
     ('b_div', '나누기'), ('b_join', '합치기'), ('b_orig', '편성대로'),
     ('u_title', '나누기:  {reg1} {s1}'), ('u_who', '누구를'), ('u_amt', '얼마나'), ('u_to', '어디로'),
@@ -137,6 +137,20 @@ def un_settle(R):
                  *R.per_div(':l5', ':l6', 'store_and :l4 :l1 :l6', 'gt :l4 0', *avg, 'try_begin', 'eq rtc_dep 2', *dep, ELSE, *war, 'end_try'))]
 
 
+def un_fix(R):
+    """나누거나 합친 적이 있는 전투만: 정한 대형(SLOT_UN)과 다른 병사를 바로 되돌린다. 명령을 낸 바로 뒤에 부른다(hold_after).
+    엔진은 플레이어 팀에 명령을 낼 때마다 '지금 듣지 않는(고르지 않은) 대형에 있고, 병종의 대형은 듣고 있는' 병사를 병종의 대형으로 되돌린다
+    (mbAgent::callLeaderlessClassAgentsBack. RTC_03 E5). 1번에서 나눈 뒤 1번을 골라 명령하면 나눈 병사가 모두 1번으로 돌아간다."""
+    return iff(*ME, *get(':l1', S_ANY), 'eq :l1 1', 'agent_get_team :l0 :l9', 'try_for_agents :l8', *mine(':l8', ':l0', ':l3'),
+               f'agent_get_slot :l5 :l8 {SLOT_UN}', 'gt :l5 0', 'val_sub :l5 1', '!eq :l5 :l3', 'is_between :l5 0 9', 'agent_set_division :l8 :l5', f'agent_set_slot :l8 {R.SLOT_DIV} :l5', 'end_try')
+
+
+def hold_after(L):
+    """연산 줄 L에서 명령을 내는 줄(이어진 것은 묶어서) 바로 뒤에 rtc_un_fix를 부른다. 이 단계가 명령을 내는 스크립트·화면·트리거에 모두 쓴다."""
+    order = lambda s: s.startswith('team_give_order ') or s.startswith('call_script team_give_order_from_order_panel ')  # noqa: E731
+    return [x for i, s in enumerate(L) for x in ((s, 'call_script rtc_un_fix') if order(s) and not (i + 1 < len(L) and order(L[i + 1])) else (s,))]
+
+
 def un_rule(R):
     """나눈 차례를 적는다: 인자 = 어느 대형, 보낼 대형, 병종(0 전체), 비율, 지나간 수, 보낸 수, 영웅·대역도(1). 가득 찼으면 알리고 적지 않는다(이번 것은 그대로 됨)."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', *[f'store_script_param :l{n} {n + 1}' for n in range(2, RW)],
@@ -202,13 +216,13 @@ def un_split(R):
             'try_for_agents :l8', f'agent_get_slot :l33 :l8 {SLOT_UK}', 'gt :l33 :l31', 'val_add :l32 1', 'end_try',
             'try_begin', 'gt :l32 :l40', 'assign :l28 :l31', ELSE, 'assign :l29 :l31', 'end_try', 'end_try',
             'assign :l34 :l40', 'try_for_agents :l8', f'agent_get_slot :l33 :l8 {SLOT_UK}', 'gt :l33 :l29', 'val_sub :l34 1', 'end_try',      # 경계에 걸린 병사 가운데 더 보낼 수
-            *bit(':l35', ':l1', ':l37'), *bit(':l36', ':l25', ':l37'), 'val_add :l35 :l36',
+            *bit(':l35', ':l1', ':l37'), *bit(':l36', ':l25', ':l37'), 'val_add :l35 :l36', *put(S_ANY, 1),      # 먼저 켠다: 아래의 명령 뒤에 rtc_un_fix가 일한다
             'call_script rtc_un_clear :l0 :l35', *copy,
             'try_for_agents :l8', f'agent_get_slot :l33 :l8 {SLOT_UK}', 'gt :l33 0', 'assign :l41 0',
             'try_begin', 'gt :l33 :l29', 'assign :l41 1', ELSE, 'eq :l33 :l29', 'gt :l34 0', 'val_sub :l34 1', 'assign :l41 1', 'end_try',
             'eq :l41 1', 'call_script rtc_un_put :l8 :l25 1', 'end_try',
             *iff('eq :l23 0', 'call_script rtc_un_rule :l1 :l25 :l22 :l24 :l26 :l40 0'),
-            'call_script rtc_un_settle :l0 :l35', *put(S_ANY, 1), 'call_script rtc_sel :l0 :l25 0', 'assign rtc_mkf -1']
+            'call_script rtc_un_settle :l0 :l35', 'call_script rtc_sel :l0 :l25 0', 'assign rtc_mkf -1']
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', *[f'store_script_param :l{19 + n} {n}' for n in range(3, 7)], 'assign :l40 0', *iff(*body), 'assign reg0 :l40']
 
 
@@ -218,11 +232,11 @@ def un_merge(R):
             'assign :l20 0', 'assign :l21 -1', 'assign :l22 0',
             *[x for k in range(9) for x in iff(f'store_and :l4 :l1 {1 << k}', 'gt :l4 0', f'gt rtc_fn{k} 0', 'val_add :l20 1', f'val_add :l22 {1 << k}', *iff('eq :l21 -1', f'assign :l21 {k}'))],
             'try_begin', '!ge :l20 2', f'display_message {R.Q["u_two"]}',
-            ELSE, *ME, 'call_script rtc_un_new', 'call_script rtc_un_clear :l0 :l22', 'assign :l23 0',
+            ELSE, *ME, 'call_script rtc_un_new', *put(S_ANY, 1), 'call_script rtc_un_clear :l0 :l22', 'assign :l23 0',
             'try_for_agents :l8', *mine(':l8', ':l0', ':l3'), '!eq :l3 :l21', *bit(':l5', ':l3', ':l6'), 'store_and :l4 :l22 :l5', 'gt :l4 0',
             'call_script rtc_un_put :l8 :l21 1', 'val_add :l23 1', 'end_try',
             *R.per_div(':l5', ':l6', 'store_and :l4 :l22 :l6', 'gt :l4 0', '!eq :l5 :l21', 'call_script rtc_un_rule :l5 :l21 0 100 0 0 1'),
-            'call_script rtc_un_settle :l0 :l22', *put(S_ANY, 1), 'call_script rtc_sel :l0 :l21 0', 'assign rtc_mkf -1',
+            'call_script rtc_un_settle :l0 :l22', 'call_script rtc_sel :l0 :l21 0', 'assign rtc_mkf -1',
             'str_store_class_name 1 :l21', 'assign reg1 :l23', 'store_add reg2 :l21 1', f'display_message {R.Q["u_join"]}', 'end_try']
 
 
@@ -230,12 +244,12 @@ def un_reset(R):
     """편성대로: 인자 1 = 팀. 이번 전투에서 옮긴 병사를 처음 대형으로 되돌리고 나눈 차례를 지운다. 대형이 바뀌는 병사가 없으면 알리기만 한다."""
     orig = [*mine(':l8', ':l0', ':l3'), f'agent_get_slot :l7 :l8 {SLOT_U0}', 'gt :l7 0', 'val_sub :l7 1']
     return ['store_script_param_1 :l0',
-            *iff(*ME, 'call_script rtc_un_new', 'assign :l22 0',
-                 'try_for_agents :l8', *orig, '!eq :l7 :l3', *bit(':l5', ':l3', ':l6'), 'val_or :l22 :l5', *bit(':l5', ':l7', ':l6'), 'val_or :l22 :l5', 'end_try',
+            *iff(*ME, 'call_script rtc_un_new', 'assign :l22 0', 'assign :l23 9',
+                 'try_for_agents :l8', *orig, '!eq :l7 :l3', *bit(':l5', ':l3', ':l6'), 'val_or :l22 :l5', *bit(':l5', ':l7', ':l6'), 'val_or :l22 :l5', 'val_min :l23 :l7', 'end_try',
                  *iff('gt :l22 0', 'call_script rtc_un_clear :l0 :l22'),
                  'try_for_agents :l8', *orig, 'call_script rtc_un_put :l8 :l7 0', 'end_try',
                  *put(S_NR, 0), *put(S_ANY, 0),
-                 'try_begin', 'gt :l22 0', 'call_script rtc_un_settle :l0 :l22', 'assign rtc_mkf -1', f'display_message {R.Q["u_orig"]}', ELSE, f'display_message {R.Q["u_noch"]}', 'end_try')]
+                 'try_begin', 'gt :l22 0', 'call_script rtc_un_settle :l0 :l22', 'call_script rtc_sel :l0 :l23 0', 'assign rtc_mkf -1', f'display_message {R.Q["u_orig"]}', ELSE, f'display_message {R.Q["u_noch"]}', 'end_try')]
 
 
 # ------------------------------------------------------------------ 화면
@@ -375,7 +389,7 @@ def mark_zone():
 
 def scripts(R):
     return {'rtc_un_put': un_put(R), 'rtc_un_clear': un_clear(R), 'rtc_un_settle': un_settle(R), 'rtc_un_rule': un_rule(R), 'rtc_un_new': un_new(R), 'rtc_un_elig': un_elig(R),
-            'rtc_un_split': un_split(R), 'rtc_un_merge': un_merge(R), 'rtc_un_reset': un_reset(R), 'rtc_un_click': un_click(R), 'rtc_un_draw': un_draw(R)}
+            'rtc_un_split': un_split(R), 'rtc_un_merge': un_merge(R), 'rtc_un_reset': un_reset(R), 'rtc_un_click': un_click(R), 'rtc_un_draw': un_draw(R), 'rtc_un_fix': un_fix(R)}
 
 
 def triggers(R):
