@@ -5,7 +5,7 @@
 자체 모드가 선택지를 더하면서 menu_camp_action이 20개가 되어 메뉴가 잘렸다(2026-12-07 사용자 보고).
 사용자 결정 '둘 다': 선택지를 하위 메뉴 둘로 옮긴다.
 - '이름, 깃발, 복장'(menu_camp_names): 민간 복장, 부대·왕국 이름, 봉신 칭호, 기사단 이름, 폐허 캠프 이름, 깃발
-- '모드 기능'(menu_camp_mods): 병종 공방, 전체 아이템 상점, 외교, 중립 세력 국가화, 기사단 군사 지휘, 소지품 정렬, 세력 관계 보기, 부대 정렬, 보석 꺼내기
+- '모드 기능'(menu_camp_mods): 병종 공방, 전체 아이템 상점, 외교, 중립 세력 국가화, 기사단 군사 지휘, 부대 편성(전장 지휘), 소지품 정렬, 세력 관계 보기, 부대 정렬, 보석 꺼내기
 옮긴 선택지는 조건·결과를 그대로 두고, 결과의 'jump_to_menu menu_camp_action'만 옮긴 하위 메뉴로 바꾼다(끝나면 그 하위 메뉴로 돌아옴).
 옮긴 선택지가 여는 메뉴(FOLLOW: 민간 복장 안내, 봉신 칭호, 병종 공방)의 복귀도 같은 하위 메뉴로 바꾼다(2차 최종 검수 V057).
 그 메뉴가 입력에 없으면 건너뛰고, 있는데 바꿀 이동이 없으면 멈춘다.
@@ -30,7 +30,7 @@ CAMP = 'menu_camp_action'
 NAMES_MENU, MODS_MENU = 'menu_camp_names', 'menu_camp_mods'
 NAMES_OPTS = ['mno_camp_civilian_outfit', 'mno_action_rename_party', 'mno_action_rename_kingdom', 'mno_action_change_vassal_title',
               'mno_action_rename_order', 'mno_action_rename_old_ruins', 'mno_action_modify_banner']
-MODS_OPTS = ['mno_action_pctf', 'mno_action_uis', 'mno_dpl_camp', 'mno_dfes_camp', 'mno_omcs_camp',
+MODS_OPTS = ['mno_action_pctf', 'mno_action_uis', 'mno_dpl_camp', 'mno_dfes_camp', 'mno_omcs_camp', 'mno_rtc_camp',
              'mno_pf_sort_inventory', 'mno_pf_faction_relations', 'mno_pf_sort_party', 'mno_qgp_take_out']
 # 옮긴 선택지가 여는 메뉴 가운데 행동 메뉴로 돌아가던 것: 하위 메뉴 -> 메뉴들. 다른 데서는 들어오지 않는다
 FOLLOW = {NAMES_MENU: ['menu_civilian_info', 'menu_lord_new_title_module'], MODS_MENU: ['menu_pctf_main']}
