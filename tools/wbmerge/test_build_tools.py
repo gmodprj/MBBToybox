@@ -54,6 +54,11 @@ def switch_fails(text):
         at = [i for i, x in enumerate(L) if x.lstrip().startswith(f"Step '{n}.")]
         if not (len(at) == 1 and L[at[0]].startswith('Step') and '건너뜀' not in L[at[0]] and L[at[0] + 1] == call):
             out.append(f'{n}단계가 조건 없이 한 번 도는 꼴이 아니다')
+    if '[switch]$NoPsos' not in par:
+        out.append('스위치 -NoPsos가 매개변수에 없다')
+    at = [i for i, x in enumerate(L) if x.strip() == "Step '25. 공성전 맵 교체(PSOS): 건너뜀'"]
+    if len(at) != 1 or L[at[0] - 1].strip() != 'if ($NoPsos) {':
+        out.append('25단계를 건너뛰는 조건')
     return out
 
 
@@ -125,6 +130,17 @@ def chain_scope(tmp):
     """BLD-T04 (다): overlay_files가 옮기는 범위는 루트 txt·ini와 languages뿐이다."""
     s = put(os.path.join(tmp, 't04'), 'a.txt', 'b.ini', 'c.json', 'languages/en/d.csv', 'Resource/x.brf'); d = os.path.join(tmp, 't04_out')
     chain.overlay_files(s, d); check(tree(d) == ['a.txt', 'b.ini', 'languages/en/d.csv'], f'overlay_files가 옮긴 파일 {tree(d)}')
+
+
+def chain_assets(tmp):
+    """25단계의 Data·SceneObj만 옮기고, 같은 이름의 폴더(풀리지 않은 연결)가 있으면 멈춘다."""
+    s = put(os.path.join(tmp, 'as'), 'Data/f.txt', 'SceneObj/a.sco', 'scenes.txt'); d = put(os.path.join(tmp, 'as_out'), 'x.txt')
+    chain.copy_assets(s, d); check(tree(d) == ['Data/f.txt', 'SceneObj/a.sco', 'x.txt'], f'copy_assets가 옮긴 파일 {tree(d)}')
+    try:
+        chain.copy_assets(s, d)
+    except SystemExit:
+        return
+    check(False, 'copy_assets가 있는 폴더에 덮어썼다')
 
 
 def chain_input(tmp):
@@ -232,7 +248,7 @@ def main():
         check(code == 0, f'{os.path.basename(p)} 구문 오류 {out.strip()[:200]}')
     print('[2] build_complete.ps1 -NoOverlay·-NoTweaks (BLD-C02)')
     L = src[BUILD].splitlines(); par = next(i for i, x in enumerate(L) if x.startswith('param('))
-    for sw in ('NoOverlay', 'NoPctf', 'NoTweaks', 'NoUis', 'NoQualisStack', 'NoOso', 'NoOmcs', 'NoDfes', 'NoRtc', 'NoDpl', 'NoSai', 'NoNfr'):
+    for sw in ('NoOverlay', 'NoPctf', 'NoTweaks', 'NoUis', 'NoQualisStack', 'NoOso', 'NoOmcs', 'NoDfes', 'NoRtc', 'NoDpl', 'NoSai', 'NoNfr', 'NoPsos'):
         check(f'[switch]${sw}' in L[par], f'스위치 -{sw}가 매개변수에서 사라짐')
     check('[string]$Dst = ' in L[par], '-Dst 기본값')
     guard = [i for i, x in enumerate(L) if MSG in x and 'throw' in x and '$NoOverlay' in x and '$NoTweaks' in x]
@@ -270,7 +286,7 @@ def main():
         print('[4] 복사 목록(2차 BLD-C01)')
         copy_tests(tmp)
         print('[5] chain.py(2차 BLD)')
-        chain_input(tmp); chain_validate(); chain_compare(tmp); chain_order(); chain_folders(); chain_scope(tmp)
+        chain_input(tmp); chain_validate(); chain_compare(tmp); chain_order(); chain_folders(); chain_scope(tmp); chain_assets(tmp)
         print('[6] runall.sh(2차 BLD-C08)')
         runall_tests()
         print('[7] 설치 스크립트(2차 BLD-C03·C04)')

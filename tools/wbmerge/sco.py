@@ -1,4 +1,4 @@
-"""워밴드 장면 파일(.sco) 읽기 도구(읽기 전용).
+"""워밴드 장면 파일(.sco) 읽기 도구. 물체를 더하거나 이름을 바꾸는 edit()도 있다(바이트를 돌려줄 뿐 파일은 쓰지 않는다).
 
 구조: 머리(매직 -717, 판, 물체 수) → 물체들 → AI 메시(바이트 길이 + 내용) → 지형 층.
 물체는 소품을 번호가 아니라 이름(`spr_...`)으로 적는다.
@@ -15,7 +15,7 @@ MAGIC = 0xFFFFFD33
 PROP, ENTRY, ITEM, UNUSED, FLORA, PASSAGE = range(6)
 KIND = {PROP: 'prop', ENTRY: 'entry', ITEM: 'item', UNUSED: 'unused', FLORA: 'flora', PASSAGE: 'passage'}
 
-Obj = collections.namedtuple('Obj', 'kind id name pos var1 var2 scale')
+Obj = collections.namedtuple('Obj', 'kind id name pos var1 var2 scale start end')
 
 
 class Scene:
@@ -32,6 +32,7 @@ class Scene:
             raise ValueError(f'{path}: 장면 파일이 아님(매직 {magic:#x})')
         count, = self._u('<I')
         for _ in range(count):
+            start = self.off
             kind, oid, _garbage = self._u('<III')
             self._u('<9f')
             pos = self._u('<3f')
@@ -42,7 +43,7 @@ class Scene:
             self.off += n
             v1, v2 = self._u('<ii')
             scale = self._u('<3f')
-            self.objects.append(Obj(kind, oid, name, pos, v1, v2, scale))
+            self.objects.append(Obj(kind, oid, name, pos, v1, v2, scale, start, self.off))
         self.ai_bytes = 0
         self.ai = (0, 0, 0)
         if self.off + 4 <= len(self.data):
@@ -77,6 +78,24 @@ class Scene:
     def entries(self):
         """진입점 번호 → 개수"""
         return collections.Counter(o.var1 for o in self.objects if o.kind == ENTRY)
+
+
+def pack(kind, name, pos, oid=0, var1=0, var2=0, scale=(1.0, 1.0, 1.0)):
+    """물체 하나의 바이트(회전 없음). 엔진은 소품을 번호가 아니라 이름으로 찾는다."""
+    n = name.encode('latin-1')
+    return (struct.pack('<III9f3fI', kind, oid, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, *pos, len(n)) + n
+            + struct.pack('<ii3f', var1, var2, *scale))
+
+
+def edit(scene, add=(), replace=None):
+    """물체를 더하거나(add: pack 바이트들, 물체 목록 끝) 바꾼(replace: {물체 순번: pack 바이트}) 파일 바이트.
+    손대지 않은 물체, AI 메시, 지형은 원본 바이트 그대로다."""
+    replace = replace or {}
+    body = b''.join(replace.get(i, scene.data[o.start:o.end]) for i, o in enumerate(scene.objects))
+    first = scene.objects[0].start if scene.objects else 12
+    last = scene.objects[-1].end if scene.objects else 12
+    return (scene.data[:8] + struct.pack('<I', len(scene.objects) + len(add)) + scene.data[12:first]
+            + body + b''.join(add) + scene.data[last:])
 
 
 def module_names(d):

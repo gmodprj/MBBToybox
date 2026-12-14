@@ -1,12 +1,13 @@
-"""8(오버레이 덮기)·8b~24단계만 다시 만든다(전체 빌드 없이 txt만, 약 2분). 리팩토링·화면 수정의 바이트 비교용.
+"""8(오버레이 덮기)·8b~25단계만 다시 만든다(전체 빌드 없이 txt만, 약 2분). 리팩토링·화면 수정의 바이트 비교용.
 
 사용: py -I -X utf8 tools/wbmerge/chain.py <새 출력 폴더> [--compare <모듈 폴더>]
 입력: build/txt(4b단계 txt), build/pandol_overlay(8단계 오버레이), 설치된 모듈의 module.ini·languages·Data·Resource·Textures(읽기만).
       설치본에서 받는 것: module.ini와 languages(en은 오버레이가 덮고 ko는 13단계가 다시 만든다. 남는 것은 다른 언어 폴더). module_controls*.ini는 받지 않는다(19단계가 새로 쓴다).
 단계: 8 오버레이 → 8b 화면 아이콘 → 9 PCTF → 10 pandol 기능 → 10b 머리 → 11 Tweaks → 12 UIS → 13 ko 복사 → 14 latefix → 15 쿠알리스
-      → 16 OSO → 16b OSO 줄 버튼 메시 → 17 OMCS → 18 DFES → 19 전장 지휘 → 20 외교 → 21 야영 행동 메뉴 정리 → 22 병사 AI → 23 중립 국가 모집 → 24 메뉴 묶기.
-출력: <출력>/<단계 이름>(단계마다), <출력>/module(쌓인 모듈), <출력>/base10b·base11·base12·base14·base15·base16·base17·base18·base19·base20·base21·base22·base23(그 단계까지 적용한 상태 = 다음 단계 시험의 입력).
+      → 16 OSO → 16b OSO 줄 버튼 메시 → 17 OMCS → 18 DFES → 19 전장 지휘 → 20 외교 → 21 야영 행동 메뉴 정리 → 22 병사 AI → 23 중립 국가 모집 → 24 메뉴 묶기 → 25 공성전 맵.
+출력: <출력>/<단계 이름>(단계마다), <출력>/module(쌓인 모듈), <출력>/base10b·base11·base12·base14·base15·base16·base17·base18·base19·base20·base21·base22·base23·base24(그 단계까지 적용한 상태 = 다음 단계 시험의 입력).
 자원(BRF·DDS)은 단계 출력 폴더에만 생긴다. <출력>/module의 Data·Resource·Textures는 게임 폴더로 이은 연결이라 쓰지 않고, 끝나면 푼다.
+25단계의 Data·SceneObj만은 연결을 푼 뒤 <출력>/module에 옮긴다(설치 스크립트가 함께 설치하게).
 끝에서 validate.py를 한 번 돌린다. 전체 빌드와 다른 점: 단계마다 검증하지 않고 --update-layout을 주지 않는다.
 --compare는 루트 txt·ini와 languages를 견줘 다른 파일과 한쪽에만 있는 파일을 찍는다(module.ini 제외).
 배치 파일(*_layout.json)은 바꾸지 않는다. 결과가 배치 파일과 다르면 그 단계가 멈춘다. 설치는 하지 않는다. 출력의 module.ini는 설치용이 아니다."""
@@ -26,8 +27,9 @@ STEPS = [('08_icons', 'wbmerge/ui_icons.py'), ('09_pctf', 'pctf/core_patch.py'),
          ('21_menu', 'wbmerge/camp_menu.py'),      # 2026-12-07 야영 행동 메뉴 정리
          ('22_sai', 'wbmerge/sai_patch.py'),       # 2026-12-08 병사 AI 개선
          ('23_nfr', 'wbmerge/nfr_patch.py'),       # 2026-12-09 중립 국가 지위·모집
-         ('24_group', 'wbmerge/menu_group.py')]    # 2026-12-12 도시·모드 기능 메뉴 묶기
-BASES = {'10b_hair': 'base10b', '11_tweaks': 'base11', '12_uis': 'base12', '14_latefix': 'base14', '15_qualis': 'base15', '16b_oso_meshes': 'base16', '17_omcs': 'base17', '18_dfes': 'base18', '19_rtc': 'base19', '20_dpl': 'base20', '21_menu': 'base21', '22_sai': 'base22', '23_nfr': 'base23'}      # 이 단계 뒤의 모듈을 단계 시험의 입력으로 남긴다
+         ('24_group', 'wbmerge/menu_group.py'),    # 2026-12-12 도시·모드 기능 메뉴 묶기
+         ('25_psos', 'wbmerge/psos_patch.py')]     # 2026-12-14 공성전 맵 교체
+BASES = {'10b_hair': 'base10b', '11_tweaks': 'base11', '12_uis': 'base12', '14_latefix': 'base14', '15_qualis': 'base15', '16b_oso_meshes': 'base16', '17_omcs': 'base17', '18_dfes': 'base18', '19_rtc': 'base19', '20_dpl': 'base20', '21_menu': 'base21', '22_sai': 'base22', '23_nfr': 'base23', '24_group': 'base24'}      # 이 단계 뒤의 모듈을 단계 시험의 입력으로 남긴다
 LINKS = ('Data', 'Resource', 'Textures')      # 단계들이 읽기만 하는 큰 폴더는 게임 폴더로 이어 붙인다(junction)
 
 
@@ -73,6 +75,20 @@ def compare_dirs(a, b):
     A, B = ({f for f in scope(d) if f != 'module.ini'} for d in (a, b))
     raw = lambda d, f: open(os.path.join(d, f), 'rb').read()  # noqa: E731
     return sorted(f for f in A & B if raw(a, f) != raw(b, f)), sorted(A - B), sorted(B - A)
+
+
+ASSETS = ('Data', 'SceneObj')      # 25단계가 txt 밖에 만드는 폴더
+
+
+def copy_assets(src, M):
+    """연결을 푼 모듈 폴더에 25단계의 Data·SceneObj를 옮긴다. 연결이 남아 있으면 게임 폴더에 쓰게 되므로 멈춘다."""
+    for d in ASSETS:
+        to = os.path.join(M, d)
+        if os.path.lexists(to):
+            raise SystemExit(f'{to}가 이미 있다(연결이 풀리지 않았을 수 있다)')
+        os.makedirs(to)
+        for f in os.listdir(os.path.join(src, d)):
+            shutil.copyfile(os.path.join(src, d, f), os.path.join(to, f))
 
 
 def drop_links(M):
@@ -123,9 +139,14 @@ def main():
             print('오류: 연결 폴더가 풀리지 않았다', left, file=sys.stderr, flush=True)
     if left:
         raise SystemExit(f'연결 폴더가 남았다: {left}. 이 출력 폴더를 재귀 삭제하지 말 것(연결 대상인 게임 폴더가 지워진다). cmd /c rmdir <경로>로 연결만 풀 것')
+    copy_assets(os.path.join(a.out, '25_psos'), M)
     py('wbmerge/validate.py', M); print('  validate 통과', flush=True)
     # 설치본 module.ini에만 있는 자원 줄이 있으면 알린다(자원 줄 순서도 설치본과 다를 수 있다). 출력의 module.ini를 그대로 설치하지 말 것(OSO_20, 2026-12-03)
     res = lambda p: [x.strip() for x in open(p, encoding='utf-8', errors='replace') if x.strip().startswith('load_mod_resource')]  # noqa: E731
+    plain = lambda p: [x.strip() for x in open(p, encoding='utf-8', errors='replace') if x.strip().startswith('load_resource')]  # noqa: E731
+    more = [x for x in plain(os.path.join(M, 'module.ini')) if x not in plain(os.path.join(GAME, 'module.ini'))]
+    if more:
+        print('  주의: 설치본 module.ini에 없는 게임 본체 자원 줄', more, '- 설치 때 이 줄을 설치본에 더할 것')
     miss = [x for x in res(os.path.join(GAME, 'module.ini')) if x not in res(os.path.join(M, 'module.ini'))]
     if miss:
         print('  주의: 설치본 module.ini에 있고 출력에 없는 자원 줄', miss, '- module.ini는 설치본에 새 줄만 더할 것')

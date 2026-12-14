@@ -1,0 +1,133 @@
+{
+ "note": "공성전 맵 교체 배정표(빌드 25단계). src는 download/scenes 아래의 경로, row는 지형 코드를 읽을 설명 파일. 장면 파일과 지형 코드는 저장소에 두지 않는다.",
+ "credit": {
+  "nsrp": "Native Scene Replacement Pack - The Bowman (modifications applied)",
+  "mbmc": "MBMC Scening Q3 2019 - Akathir, Kazzan (TaleWorlds OSP)",
+  "scer2": "SCER 2 castle LSP (고치지 않음)"
+ },
+ "scenes": {
+  "scn_town_2_center": {
+   "src": "nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_2_center.sco",
+   "sha256": "9bf47cba20530083c5ed74f5c8ead95b033dc38fb066ac53f99810894e3512fc",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_2_center"
+   },
+   "edits": [
+    {
+     "op": "rename",
+     "name": "spr_locked_player_chest",
+     "pos": [
+      276.7,
+      75.8,
+      1.0
+     ],
+     "to": "spr_container_chest_b",
+     "why": "발롱브레의 숨은 보물 상자(병종 1055)"
+    }
+   ]
+  },
+  "scn_town_2_walls": {
+   "src": "nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_2_walls.sco",
+   "sha256": "166352dda96d7cb5e95e5f9a075d0df5b745c832fb449fcfd8252e341a7a40cd",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_2_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [
+      1.5,
+      0,
+      0
+     ],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_16_center": {
+   "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_16_center.sco",
+   "sha256": "313a0b0e9eec4314dee935450bce3bfd1cf5da815f23f25633e50171e1c6be3c",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_16_center"
+   },
+   "edits": [
+    {
+     "op": "rename",
+     "name": "spr_chest_a",
+     "to": "spr_locked_player_chest",
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_town_16_walls": {
+   "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_16_walls.sco",
+   "sha256": "ce03550ad76f04d2cc688d724a7e2e7f9f3551e34aeae7c0c1055814d79de1e2",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_16_walls"
+   },
+   "siege": "belfry",
+   "edits": [
+    {
+     "op": "rename",
+     "name": "spr_chest_a",
+     "to": "spr_locked_player_chest",
+     "why": "PoP에 이어진 상자 병종이 없다"
+    },
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [
+      1.5,
+      0,
+      0
+     ],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_castle_13_exterior": {
+   "src": "mbmc/19. Akathir - Eryas Castle/scn_castle_eryas_exterior.sco",
+   "sha256": "1d3cfd038063b36433837225a48bdc6423e5e3844d5628c2af43b10281fb394e",
+   "row": {
+    "file": "mbmc/19. Akathir - Eryas Castle/Terrain code.txt",
+    "scene": "scn_castle_eryas_exterior"
+   },
+   "siege": "belfry"
+  },
+  "scn_castle_31_exterior": {
+   "src": "mbmc/18. Kazzan - Krak des Serfes/scn_krak_serfes.sco",
+   "sha256": "673b282d3a85d1386f25c82248ed2d9da2fd69f60ffba5ee62ddfb71984d1ed8",
+   "row": {
+    "file": "mbmc/18. Kazzan - Krak des Serfes/Terrain code.txt",
+    "scene": "scn_krak_serfes_exterior"
+   },
+   "siege": "ladder"
+  },
+  "scn_castle_26_exterior": {
+   "src": "mbmc/21. Akathir - Tower of Eternity/scn_castle_eternity_exterior.sco",
+   "sha256": "0c750354ad80f6d4d48fe28c98e10afaf991e9c2cd2d4cd2033c4885b05df05e",
+   "row": {
+    "file": "mbmc/21. Akathir - Tower of Eternity/Terrain code.txt",
+    "scene": "scn_castle_eternity_exterior"
+   },
+   "siege": "ladder"
+  },
+  "scn_castle_15_exterior": {
+   "src": "scer2/scn_castle_15_exterior.sco",
+   "sha256": "22c8ea9569b142c84df36f5dd9e4f2a26ee3f74107c59d13b96e9aec0c7a03cf",
+   "row": {
+    "file": "scer2/scre2_terrain_code.txt"
+   },
+   "siege": "ladder",
+   "keep": true
+  }
+ }
+}
