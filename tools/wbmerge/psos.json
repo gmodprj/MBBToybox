@@ -1,11 +1,50 @@
 {
- "note": "공성전 맵 교체 배정표(빌드 25단계). src는 download/scenes 아래의 경로, row는 지형 코드를 읽을 설명 파일. 장면 파일과 지형 코드는 저장소에 두지 않는다.",
+ "note": "공성전 맵 교체 배정표(빌드 25단계). src는 download/scenes 아래의 경로, row는 지형 코드를 읽을 설명 파일. outer가 있으면 설명 파일 대신 그 바깥 지형을 쓰고, null이면 PoP 것을 둔다. 장면 파일과 지형 코드는 저장소에 두지 않는다.",
  "credit": {
   "nsrp": "Native Scene Replacement Pack - The Bowman (modifications applied)",
-  "mbmc": "MBMC Scening Q3 2019 - Akathir, Kazzan (TaleWorlds OSP)",
+  "mbmc": "MBMC Scening Q3 2019 - Akathir, Arch3r, Ettenrocal, Gokiller, Iceqatius, Kazzan, MichaelHan, Profy, Suspicious_Man, Ted (TaleWorlds OSP, modifications applied)",
+  "llan": "Adorno's Llansteffan Redone - Adorno (고치지 않음)",
   "scer2": "SCER 2 castle LSP (고치지 않음)"
  },
  "scenes": {
+  "scn_town_1_center": {
+   "src": "nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_1_center.sco",
+   "sha256": "6e5a74d8656eae1920ad14fe03f80507e0c6cb2679a76d5d90e70e7585bdc8a9",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_1_center"
+   },
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 1,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_town_1_walls": {
+   "src": "nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_1_walls.sco",
+   "sha256": "ee8fae2c8e544335daa0297c2803e441a79ca753458ab0f145c80f0c84c0a574",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_1_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 1,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    },
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
   "scn_town_2_center": {
    "src": "nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_2_center.sco",
    "sha256": "9bf47cba20530083c5ed74f5c8ead95b033dc38fb066ac53f99810894e3512fc",
@@ -17,11 +56,7 @@
     {
      "op": "rename",
      "name": "spr_locked_player_chest",
-     "pos": [
-      276.7,
-      75.8,
-      1.0
-     ],
+     "pos": [276.7, 75.8, 1.0],
      "to": "spr_container_chest_b",
      "why": "발롱브레의 숨은 보물 상자(병종 1055)"
     }
@@ -40,11 +75,255 @@
      "op": "add",
      "name": "spr_inventory",
      "entry": 0,
-     "offset": [
-      1.5,
-      0,
-      0
-     ],
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_4_center": {
+   "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_4_center.sco",
+   "sha256": "9821f41a4fd6e8a9ea8cd5076a8c8cc929ad69f4cb766f8b836250f1b9b9e89b",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_4_center"
+   }
+  },
+  "scn_town_4_walls": {
+   "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_4_walls.sco",
+   "sha256": "b7ae171e0f344b657d006b74bda10278a81318d02be59ea29cf7faee9e533196",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_4_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_6_center": {
+   "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_6_center.sco",
+   "sha256": "c808979e5009367a622ef7e10e8c56660e44af3f84dcacb863c869c1b07d7781",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_6_center"
+   }
+  },
+  "scn_town_6_walls": {
+   "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_6_walls.sco",
+   "sha256": "396920dfd50674a8cf724a6a6135ea44db3edb89599d3fa5357fbde6580ab2b4",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_6_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_7_center": {
+   "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_7_center.sco",
+   "sha256": "b72870eb8ceb2814b9b0b2a8fc92a672dc0760e0b7dc9779a797b5f5d473f22c",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_7_center"
+   }
+  },
+  "scn_town_7_walls": {
+   "src": "nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_7_walls.sco",
+   "sha256": "52407147b17da5ea5e77e5c6704c17f6a917b524f8f235cbec953bf5bce82628",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_7_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_8_center": {
+   "src": "nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_8_center.sco",
+   "sha256": "306e521c4aaea61228c449d24d1e7332abc0c98ded896caeb5a51b2e311b39ae",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_8_center"
+   }
+  },
+  "scn_town_8_walls": {
+   "src": "nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_8_walls.sco",
+   "sha256": "07e39cc539265eb7c654e8b9329e093839b5e95cd1ea585aa7e1d3e71adcf565",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_8_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_9_center": {
+   "src": "nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_9_center.sco",
+   "sha256": "623655a933532322d6483c3e4b70386eaad80ef1278466b52e554756543f6f85",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_9_center"
+   }
+  },
+  "scn_town_9_walls": {
+   "src": "nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_9_walls.sco",
+   "sha256": "186d50a05cd0467e03cadbdffb78c12fab7e0b0bb21303444a6b12b3a8d35840",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_9_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_10_center": {
+   "src": "nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_20_center.sco",
+   "sha256": "e26266586603e057d8c7b7602b4a313aed795cbd23c7f4cc481d7236acd0cee4",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_20_center"
+   },
+   "edits": [
+    {
+     "op": "add_entry",
+     "entry": 3,
+     "pos": [308.2, 88.5, 9.6],
+     "turn": -81.5,
+     "why": "거리 장면에 빠진 진입점. 같은 도시 뒷골목 장면의 0번 자리"
+    }
+   ]
+  },
+  "scn_town_10_walls": {
+   "src": "nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_20_walls.sco",
+   "sha256": "f49fd4f907375724fdeae4a8acf5cde3671fb973e07205fe51a21a21e57bdfe1",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_20_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_11_center": {
+   "src": "nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_11_center.sco",
+   "sha256": "520c5d0a0cfcc89dc21fc5d784061295a35d1bb25ae3e41fd5a96c9417adcd00",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_11_center"
+   }
+  },
+  "scn_town_11_walls": {
+   "src": "nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_11_walls.sco",
+   "sha256": "5ee7e00d35492cbf394ae7af6acdba26da8252e29ee7b23882eaa92a89c2fdbe",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_11_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_12_center": {
+   "src": "nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_12_center.sco",
+   "sha256": "17e6e7b6086cb05e5e43e5b2647e74778e1f507b9ed0adb9b07749f7812f58d5",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_12_center"
+   }
+  },
+  "scn_town_12_walls": {
+   "src": "nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_12_walls.sco",
+   "sha256": "6b6e6329bfae7aee3dabb4048a7c866789334ef5274eb190997b0b58a336dbd0",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_12_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_13_center": {
+   "src": "nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_13_center.sco",
+   "sha256": "024bf41f8b09068f8dfa976c5ed6dd3dd3d5acfaa755ea5b0e2a95079cf90b7b",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_13_center"
+   }
+  },
+  "scn_town_13_walls": {
+   "src": "nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_13_walls.sco",
+   "sha256": "d6a99e70a74fe371c5b63b3ef11de276a8c99e21f2cf28216811713900a51eb9",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_13_walls"
+   },
+   "siege": "belfry",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 1,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    },
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
      "why": "공성 중 플레이어 짐을 여는 자리"
     }
    ]
@@ -58,9 +337,8 @@
    },
    "edits": [
     {
-     "op": "rename",
-     "name": "spr_chest_a",
-     "to": "spr_locked_player_chest",
+     "op": "plain_chests",
+     "count": 1,
      "why": "PoP에 이어진 상자 병종이 없다"
     }
    ]
@@ -75,21 +353,142 @@
    "siege": "belfry",
    "edits": [
     {
-     "op": "rename",
-     "name": "spr_chest_a",
-     "to": "spr_locked_player_chest",
+     "op": "plain_chests",
+     "count": 1,
      "why": "PoP에 이어진 상자 병종이 없다"
     },
     {
      "op": "add",
      "name": "spr_inventory",
      "entry": 0,
-     "offset": [
-      1.5,
-      0,
-      0
-     ],
+     "offset": [1.5, 0, 0],
      "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_17_center": {
+   "src": "nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_19_center.sco",
+   "sha256": "45ee7d95144b131563729a56630e7e80220e4ae2737d240dc317c3dd3fb3a25a",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_19_center"
+   }
+  },
+  "scn_town_17_walls": {
+   "src": "nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_19_walls.sco",
+   "sha256": "72373302146f8a832d2f8def266bb1b8ce0ad91f7a882217927c5b9196183677",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_19_walls"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 4,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    },
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    }
+   ]
+  },
+  "scn_town_18_center": {
+   "src": "nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_21_center.sco",
+   "sha256": "1104cdb3380dd580028d23baad4f96705922aa284605ae54873cc17df5e20323",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_21_center"
+   },
+   "outer": "outer_terrain_desert"
+  },
+  "scn_town_18_walls": {
+   "src": "nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_21_walls.sco",
+   "sha256": "702676eb1ce60232b9c9aefeb8b90f702d1ce9d8033a118e5cfe8d17b4d35f39",
+   "row": {
+    "file": "nsrp/All codes (TXT).txt",
+    "scene": "scn_town_21_walls"
+   },
+   "outer": "outer_terrain_desert",
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add",
+     "name": "spr_inventory",
+     "entry": 0,
+     "offset": [1.5, 0, 0],
+     "why": "공성 중 플레이어 짐을 여는 자리"
+    },
+    {
+     "op": "add_entry",
+     "entry": 3,
+     "pos": [230.5, 313.0, 4.9],
+     "turn": 180,
+     "why": "수비측 출격 자리. 성문 바깥 12 m, 성 밖을 본다"
+    }
+   ]
+  },
+  "scn_castle_4_exterior": {
+   "src": "mbmc/12. Profy - The Crow's Stronghold/Singleplayer/scn_castle_21_exterior.sco",
+   "sha256": "9f9dbd255cdee505453070d55b87de3ff8e92158d2d1b46fcae6abf3be5e4c43",
+   "row": {
+    "file": "mbmc/12. Profy - The Crow's Stronghold/Scenes code.txt",
+    "scene": "scn_castle_21_exterior"
+   },
+   "siege": "belfry",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 5,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_castle_6_exterior": {
+   "src": "llan/scn_castle_24_exterior.sco",
+   "sha256": "be7ff336452d37c28f580480308eaa127d43465ed2a42e6d0fc158d2fce0e556",
+   "row": {
+    "file": "llan/terrain_code_Llansteffan.txt"
+   },
+   "siege": "ladder",
+   "keep": true
+  },
+  "scn_castle_7_exterior": {
+   "src": "mbmc/25. Ettenrocal - The Rock/scn_castle_35_exterior.sco",
+   "sha256": "eb8699c38eeb3e0d20506d253530ff4c1b728eb1ecff0102132faf0982a9b975",
+   "row": {
+    "file": "mbmc/25. Ettenrocal - The Rock/Terrain code.txt",
+    "scene": "scn_castle_35_exterior"
+   },
+   "outer": null,
+   "siege": "belfry"
+  },
+  "scn_castle_8_exterior": {
+   "src": "mbmc/27. Suspicious_Man - Claremont/scn_multi_claremont.sco",
+   "sha256": "bf22b7bb6a382af738ef6ec5bdb7c02e9907b0187af7f1b596879cd5dac71a74",
+   "row": {
+    "file": "mbmc/27. Suspicious_Man - Claremont/Terrain code.txt",
+    "scene": "scn_multi_claremont"
+   },
+   "siege": "belfry"
+  },
+  "scn_castle_10_exterior": {
+   "src": "mbmc/30. MichaelHan - Viking Earthwood Castle/scn_castle_10_exterior.sco",
+   "sha256": "341b8e10e16756da7d50a7b1bef3b1dea5a490b88187cc64bc3c8465740f2a94",
+   "row": {
+    "file": "mbmc/30. MichaelHan - Viking Earthwood Castle/Terrain code.txt",
+    "scene": "scn_castle_10_exterior"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 6,
+     "why": "PoP에 이어진 상자 병종이 없다"
     }
    ]
   },
@@ -102,14 +501,55 @@
    },
    "siege": "belfry"
   },
-  "scn_castle_31_exterior": {
-   "src": "mbmc/18. Kazzan - Krak des Serfes/scn_krak_serfes.sco",
-   "sha256": "673b282d3a85d1386f25c82248ed2d9da2fd69f60ffba5ee62ddfb71984d1ed8",
+  "scn_castle_15_exterior": {
+   "src": "scer2/scn_castle_15_exterior.sco",
+   "sha256": "22c8ea9569b142c84df36f5dd9e4f2a26ee3f74107c59d13b96e9aec0c7a03cf",
    "row": {
-    "file": "mbmc/18. Kazzan - Krak des Serfes/Terrain code.txt",
-    "scene": "scn_krak_serfes_exterior"
+    "file": "scer2/scre2_terrain_code.txt"
    },
-   "siege": "ladder"
+   "siege": "ladder",
+   "keep": true
+  },
+  "scn_castle_17_exterior": {
+   "src": "mbmc/11. Profy - Forteresse de Mornas/Singleplayer/scn_castle_14_exterior.sco",
+   "sha256": "acc952ff5f40d684e944c369fdf891a349043d2a7d5724bb60db59f8d7f5e379",
+   "row": {
+    "file": "mbmc/11. Profy - Forteresse de Mornas/Scenes code.txt",
+    "scene": "scn_castle_14_exterior"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 1,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_castle_21_exterior": {
+   "src": "mbmc/29. Arch3r - Muidestein/scn_muidestein_sp_entry.sco",
+   "sha256": "9799809c3708fd76d67220573528581004f620cf2341d364f87484d38c38c156",
+   "row": {
+    "file": "mbmc/29. Arch3r - Muidestein/muidestein_scene.txt",
+    "scene": "scn_muidestein_quickbattle_entry"
+   },
+   "siege": "belfry"
+  },
+  "scn_castle_24_exterior": {
+   "src": "mbmc/10. Profy - Château de la Marche/Singleplayer/scn_castle_33_exterior.sco",
+   "sha256": "ec561e94a091c0812491810e58d0fd57309c6d3c6920e3b574ab515cfa10e05e",
+   "row": {
+    "file": "mbmc/10. Profy - Château de la Marche/Scenes Code.txt",
+    "scene": "scn_castle_33_exterior"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 6,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
   },
   "scn_castle_26_exterior": {
    "src": "mbmc/21. Akathir - Tower of Eternity/scn_castle_eternity_exterior.sco",
@@ -120,14 +560,79 @@
    },
    "siege": "ladder"
   },
-  "scn_castle_15_exterior": {
-   "src": "scer2/scn_castle_15_exterior.sco",
-   "sha256": "22c8ea9569b142c84df36f5dd9e4f2a26ee3f74107c59d13b96e9aec0c7a03cf",
+  "scn_castle_30_exterior": {
+   "src": "mbmc/16. Ted - Oasis/scn_castle_47_exterior.sco",
+   "sha256": "d0624da5462cba9169bc69aa10a25c9c564e3ebcfa6c4482086e48b5b49534e7",
    "row": {
-    "file": "scer2/scre2_terrain_code.txt"
+    "file": "mbmc/16. Ted - Oasis/Terrain code.txt",
+    "scene": "scn_castle_47_exterior"
+   },
+   "siege": "ladder"
+  },
+  "scn_castle_31_exterior": {
+   "src": "mbmc/18. Kazzan - Krak des Serfes/scn_krak_serfes.sco",
+   "sha256": "673b282d3a85d1386f25c82248ed2d9da2fd69f60ffba5ee62ddfb71984d1ed8",
+   "row": {
+    "file": "mbmc/18. Kazzan - Krak des Serfes/Terrain code.txt",
+    "scene": "scn_krak_serfes_exterior"
+   },
+   "siege": "ladder"
+  },
+  "scn_castle_32_exterior": {
+   "src": "mbmc/1. Gokiller - Avolire Castle/scn_castle_23_exterior.sco",
+   "sha256": "b28f0187a76a62ce1d7fa211e202afec9443589063e3a2f57dcbd4fdeffcd7fc",
+   "row": {
+    "file": "mbmc/1. Gokiller - Avolire Castle/Terrain code.txt"
    },
    "siege": "ladder",
-   "keep": true
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 2,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_castle_34_exterior": {
+   "src": "mbmc/20. Akathir - Karlsfell Castle/scn_castle_karlsfell_exterior.sco",
+   "sha256": "c4a80a7b5a176b0e70cc2af532a3851010bc49d9cce1cb2568a8d78dd9fa8796",
+   "row": {
+    "file": "mbmc/20. Akathir - Karlsfell Castle/Terrain code.txt",
+    "scene": "scn_castle_karlsfell_exterior"
+   },
+   "siege": "belfry"
+  },
+  "scn_castle_35_exterior": {
+   "src": "mbmc/34. Iceqatius - Six Traitor Castle/scn_castle_1_exterior.sco",
+   "sha256": "a37fa1d75261caa68dbbf4b2ab2e83a4f22832bd03f400b6d4c969439b5e95db",
+   "row": {
+    "file": "mbmc/34. Iceqatius - Six Traitor Castle/Terrain code.txt"
+   },
+   "siege": "belfry",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 1,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_castle_36_exterior": {
+   "src": "mbmc/31. MichaelHan - Overlooking Reef Castle/scn_castle_49_exterior.sco",
+   "sha256": "9b8cbdec89cf8fed721b6287ca06bad10a3e625f02bf46bf9a7af74731dffc72",
+   "row": {
+    "file": "mbmc/31. MichaelHan - Overlooking Reef Castle/Terrain code.txt",
+    "scene": "scn_castle_49_exterior"
+   },
+   "outer": null,
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 8,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
   }
  }
 }

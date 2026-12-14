@@ -104,7 +104,7 @@ def drop_links(M):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--compare'); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('out'); ap.add_argument('--compare'); a = ap.parse_args(); a.out = os.path.abspath(a.out)      # mklink는 / 경로를 받지 않는다
     if os.sep + 'modules' + os.sep in os.path.abspath(a.out).lower() + os.sep:
         raise SystemExit('출력은 Modules 밖')
     if a.compare and not os.path.isdir(a.compare):

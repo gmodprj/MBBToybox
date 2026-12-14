@@ -3,19 +3,21 @@
 사용: py -I -X utf8 tools/wbmerge/psos_patch.py <24단계까지 적용한 모듈> <출력 폴더> [--src <받은 맵 폴더>] [--config <배정표>]
 
 장면 자리(번호·이름·순서)는 그대로 두고 내용만 바꾼다. 거점의 장면 번호가 세이브에 남기 때문이다.
-- SceneObj/<장면>.sco: 받은 맵을 해시로 확인해 쓴다. 배정표의 edits(물체 더하기·이름 바꾸기)만 고치고 나머지는 원본 바이트다.
+- SceneObj/<장면>.sco: 받은 맵을 해시로 확인해 쓴다. 배정표의 edits(물체·진입점 더하기, 이름 바꾸기)만 고치고 나머지는 원본 바이트다.
 - scenes.txt: 그 장면의 깃발·지형 코드·바깥 지형만 바꾼다. 경계·수위·출입 목록·상자 병종 목록은 PoP 값 그대로다.
 - scene_props.txt: Complete에 없는 Native 소품 6종을 끝에 더한다(앞 번호는 그대로). 트리거의 소리·입자 번호는 이름으로 찾아 바꾼다.
 - Data/flora_kinds.txt: 없는 식물 2종을 끝에 더한다. 지형 자동 배치 비트는 뺀다(두면 모든 들판 전투에 덤불이 깔린다).
 - module.ini: 새 소품의 메시가 든 게임 본체 BRF 두 개를 부르는 줄. 체인 출력의 module.ini는 설치용이 아니므로 이 두 줄은 설치 때 따로 더한다.
 소품 6종과 식물 2종은 지금 쓰는 장면에 없어도 모두 넣는다(나중에 장면을 더해도 번호가 바뀌지 않게). 이미 있으면 더하지 않는다.
-파일의 해시가 다르거나, 공성 진입점·소품·식물이 모자라거나, 물체가 지형 밖에 있으면 멈춘다."""
+열리는 상자는 PoP에 이어진 상자 병종이 있는 만큼만 남는다(나머지는 배정표의 plain_chests로 열리지 않는 소품이 된다).
+파일의 해시가 다르거나, 바깥 지형이 PoP가 쓰지 않는 이름이거나, 공성 진입점·소품·식물이 모자라거나, 물체가 지형 밖에 있으면 멈춘다."""
 import argparse
 import hashlib
 import json
 import math
 import os
 import re
+import struct
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +33,8 @@ FLORA_REGION = 0xFFFF                              # 지형마다 저절로 깔�
 BRFS = ['wb_mp_objects_a', 'prisonCart']
 SIEGE = {0, 3, 10, 11, 15, *range(40, 47)}         # 공격·수비·출격
 BELFRY = {47, *range(50, 56)}
+PLAIN = {'spr_chest_a': 'spr_chest_gothic', 'spr_container_chest_b': 'spr_chest_b', 'spr_container_chest_c': 'spr_chest_c',
+         'spr_player_chest': 'spr_locked_player_chest', 'spr_container_small_chest': 'spr_sack'}      # 열리는 상자 → 열리지 않는 소품(자루 말고는 모양이 같다)
 VISIT = {1, 2, 7, 24}                              # 성 방문(23은 쓰는 줄이 없어 보지 않는다)
 STREET = {0, 2, *range(23, 29)}                    # 시가전
 REFS = {14: ('particle_systems.txt', r'^(psys_\S+)'), 16: ('sounds.txt', r'^\s?(snd_\S+)')}
@@ -77,6 +81,12 @@ def patch_scenes(L, rows):
         if outer is not None:
             L[i + 3] = L[i + 3].replace(L[i + 3].strip(), outer)
     return L
+
+
+def scene_lists(L):
+    """({장면: 이어진 상자 병종 수}, 쓰고 있는 바깥 지형 이름)"""
+    at = [i for i, x in enumerate(L) if x.startswith('scn_')]
+    return {L[i].split(' ', 1)[0]: int(L[i + 2].split()[0]) for i in at}, {L[i + 3].strip() for i in at}
 
 
 def remap(line, src, dst):
@@ -136,23 +146,34 @@ def add_resources(L):
     return L[:last + 1] + new + L[last + 1:], new
 
 
+def renamed(s, o, to):
+    m = to.encode('latin-1'); b = s.data[o.start:o.end]; k = 12 + 36 + 12      # 머리 12 + 회전 36 + 위치 12 뒤가 이름
+    return b[:k] + len(m).to_bytes(4, 'little') + m + b[k + 4 + len(o.name):]
+
+
 def apply_edits(s, edits):
     add, rep = [], {}
     for e in edits:
         if e['op'] == 'add':
             at = [o for o in s.objects if o.kind == sco.ENTRY and o.var1 == e['entry']]; need(at, f'진입점 {e["entry"]}이 없다')
             add.append(sco.pack(sco.PROP, e['name'], [a + b for a, b in zip(at[0].pos, e['offset'])]))
+        elif e['op'] == 'add_entry':
+            need(e['entry'] not in s.entries(), f'진입점 {e["entry"]}이 이미 있다'); a = math.radians(e['turn']); c, d = math.cos(a), math.sin(a)
+            b = sco.pack(sco.ENTRY, '', e['pos'], var1=e['entry']); add.append(b[:12] + struct.pack('<9f', c, d, 0, -d, c, 0, 0, 0, 1) + b[48:])
+        elif e['op'] == 'plain_chests':
+            hit = [i for i, o in enumerate(s.objects) if o.kind == sco.PROP and o.name in PLAIN]
+            need(len(hit) == e['count'], f'열리는 상자 {len(hit)}개(배정표 {e["count"]}개)')
+            for i in hit:
+                rep[i] = renamed(s, s.objects[i], PLAIN[s.objects[i].name])
         elif e['op'] == 'rename':
             hit = [i for i, o in enumerate(s.objects) if o.kind == sco.PROP and o.name == e['name'] and ('pos' not in e or math.dist(o.pos, e['pos']) < 0.1)]
-            need(len(hit) == 1, f'{e["name"]} {len(hit)}개(하나여야 한다)'); o = s.objects[hit[0]]
-            n, m = e['name'].encode('latin-1'), e['to'].encode('latin-1'); b = s.data[o.start:o.end]; k = 12 + 36 + 12      # 머리 12 + 회전 36 + 위치 12 뒤가 이름
-            rep[hit[0]] = b[:k] + len(m).to_bytes(4, 'little') + m + b[k + 4 + len(n):]
+            need(len(hit) == 1, f'{e["name"]} {len(hit)}개(하나여야 한다)'); rep[hit[0]] = renamed(s, s.objects[hit[0]], e['to'])
         else:
             raise PsosError(f'모르는 고치기 {e["op"]}')
     return sco.edit(s, add, rep)
 
 
-def check_scene(scene, s, siege, size, props, flora):
+def check_scene(scene, s, siege, size, props, flora, chests):
     e = set(s.entries())
     if siege:
         want = SIEGE | (BELFRY if siege == 'belfry' else set()) | (VISIT if '_castle_' in scene else set())
@@ -161,6 +182,9 @@ def check_scene(scene, s, siege, size, props, flora):
     need(not want - e, f'{scene}: 없는 진입점 {sorted(want - e)}')
     need(not (bad := set(s.names()) - props), f'{scene}: 없는 소품 {sorted(bad)}')
     need(not (bad := set(s.names(sco.FLORA)) - flora), f'{scene}: 없는 식물 {sorted(bad)}')
+    n = s.names(); opens = sum(n[x] for x in PLAIN); need(opens <= chests, f'{scene}: 열리는 상자 {opens}개, 이어진 병종 {chests}개')
+    if siege and '_town_' in scene:
+        need(n['spr_inventory'] == 1, f'{scene}: 짐 상자 {n["spr_inventory"]}개')
     need(s.ai[2] > 0, f'{scene}: AI 메시가 없다')
     out = [o.var1 for o in s.objects if o.kind == sco.ENTRY and not (0 <= o.pos[0] <= size[0] and 0 <= o.pos[1] <= size[1])]
     need(not out, f'{scene}: 지형 {size} 밖의 진입점 {sorted(set(out))}')
@@ -174,20 +198,23 @@ def build(mod, out, srcroot, config, game=GAME):
     for b in BRFS:
         need(os.path.exists(os.path.join(game, 'CommonRes', b + '.brf')), f'{b}.brf가 게임 본체에 없다')
     props = {m[1] for x in props_l if (m := re.match(r'\s*(spr_\S+) ', x))}; flora = {x.split(' ')[0] for x in flora_l if re.match(r'\S+ \d+ \d+ *$', x)}
-    rows, files = {}, {}
+    scenes_l = read_lines(os.path.join(mod, 'scenes.txt')); chests, outers = scene_lists(scenes_l); rows, files = {}, {}
     for scene, c in cfg.items():
         p = os.path.join(srcroot, *c['src'].split('/')); need(os.path.exists(p), f'받은 맵이 없다: {p}')
         raw = open(p, 'rb').read(); need(hashlib.sha256(raw).hexdigest() == c['sha256'], f'{p}: 해시가 배정표와 다르다')
         need(not (c.get('keep') and c.get('edits')), f'{scene}: 고치지 않기로 한 장면이다(권한 조건)')
         rows[scene] = source_row(os.path.join(srcroot, *c['row']['file'].split('/')), c['row'].get('scene'))
+        if 'outer' in c:
+            rows[scene] = (*rows[scene][:2], c['outer'])                # null이면 PoP의 바깥 지형을 둔다
+        need(rows[scene][2] is None or rows[scene][2] in outers, f'{scene}: PoP가 쓰지 않는 바깥 지형 {rows[scene][2]}')
         files[scene] = apply_edits(sco.Scene(p), c['edits']) if c.get('edits') else raw
-    scenes_l = patch_scenes(read_lines(os.path.join(mod, 'scenes.txt')), rows)
+    scenes_l = patch_scenes(scenes_l, rows)
     os.makedirs(os.path.join(out, 'SceneObj')); os.makedirs(os.path.join(out, 'Data'))
     for scene, b in files.items():
         p = os.path.join(out, 'SceneObj', scene + '.sco')
         with open(p, 'wb') as f:
             f.write(b)
-        check_scene(scene, sco.Scene(p), cfg[scene].get('siege'), terrain_size(rows[scene][1]), props, flora)
+        check_scene(scene, sco.Scene(p), cfg[scene].get('siege'), terrain_size(rows[scene][1]), props, flora, chests[scene])
     write_lines(os.path.join(out, 'scenes.txt'), scenes_l); write_lines(os.path.join(out, 'scene_props.txt'), props_l)
     write_lines(os.path.join(out, 'Data', 'flora_kinds.txt'), flora_l); write_lines(os.path.join(out, 'module.ini'), ini_l)
     return dict(scenes=sorted(files), props=np, flora=nf, resources=nb)

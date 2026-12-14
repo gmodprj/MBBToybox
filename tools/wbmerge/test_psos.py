@@ -73,7 +73,9 @@ def main():
         for s in cfg:
             x, y = a[head[s]].split(' '), b[head[s]].split(' '); check({k for k in range(len(x)) if x[k] != y[k]} <= {2, 10} and len(x) == len(y), f'{s} 머리 칸')
             check(a[head[s] + 1:head[s] + 3] == b[head[s] + 1:head[s] + 3], f'{s} 출입·상자 목록')
-        check(b[head['scn_town_2_center'] + 2].split() == ['1', '1055'], '발롱브레의 상자 병종')
+        check([b[head[f'scn_town_{n}_center'] + 2].split() for n in (2, 13)] == [['1', '1055'], ['1', '1053']], '보물 상자의 병종')
+        check(len(cfg) == 45, f'배정표 장면 {len(cfg)}개')      # 도시 14곳 두 장면씩, 성 17곳
+        check(all(b[head[s] + 3] == a[head[s] + 3] for s in ('scn_castle_6_exterior', 'scn_castle_7_exterior', 'scn_castle_32_exterior', 'scn_castle_35_exterior', 'scn_castle_36_exterior')), 'PoP 바깥 지형을 둘 성')
         print('[4] 소품·식물은 끝에만 붙는다')
         full = os.path.join(tmp, 'f'); shutil.copytree(mod, full); chain.overlay_files(out, full); n0, n1 = load_names(mod), load_names(full)
         check(n1['spr'][:len(n0['spr'])] == n0['spr'] and n1['spr'][len(n0['spr']):] == P.PROPS, '소품 번호'); p = read_lines(os.path.join(out, 'scene_props.txt')); check(int(p[1]) == len(n1['spr']), '소품 개수 머리')
@@ -84,14 +86,21 @@ def main():
         refs = {(v >> 56, v & ((1 << 56) - 1)) for x in p[p.index(next(y for y in p if y.startswith('spr_prison_cart_door_left'))):] for w in x.split() if w.isdigit() and (v := int(w)) >> 56 in P.REFS}
         check({(n1['snd'] if t == 16 else n1['psys'])[i] for t, i in refs} == {'snd_dummy_hit', 'snd_dummy_destroyed', 'psys_dummy_smoke', 'psys_dummy_straw'}, f'문 트리거의 소리·입자 {refs}')
         print('[5] 장면의 고친 물체'); S = lambda s: sco.Scene(os.path.join(out, 'SceneObj', s + '.sco'))  # noqa: E731
-        for s in ('scn_town_2_walls', 'scn_town_16_walls'):
+        for s in (x for x in cfg if re.match(r'scn_town_\d+_walls', x)):
             w = S(s); inv = [o for o in w.objects if o.name == 'spr_inventory']; e = next(o for o in w.objects if o.kind == sco.ENTRY and o.var1 == 0)
             check(len(inv) == 1 and P.math.dist(inv[0].pos, e.pos) < 2, f'{s} 짐 상자 {inv}')
         c = S('scn_town_2_center').names(); check(c['spr_container_chest_b'] == 1 and c['spr_locked_player_chest'] == 10, '발롱브레 보물 상자')
-        check(all(not S(s).names()['spr_chest_a'] for s in cfg), '이어진 병종이 없는 상자가 남음')
+        check({(s, k) for s in cfg for k in P.PLAIN if S(s).names()[k]} == {('scn_town_2_center', 'spr_container_chest_b'), ('scn_town_13_center', 'spr_container_chest_b')}, '이어진 병종이 없는 상자가 남음')
+        for s, (at, f) in {'scn_town_10_center': ((308.2, 88.5, 9.6), (0.989, 0.148)), 'scn_town_18_walls': ((230.5, 313.0, 4.9), (0, -1))}.items():      # 자리와 앞방향(성벽은 성 밖)
+            w = S(s); e = [o for o in w.objects if o.kind == sco.ENTRY and o.var1 == 3]; rot = P.struct.unpack_from('<9f', w.data, e[0].start + 12)
+            check(len(e) == 1 and P.math.dist(e[0].pos, at) < 0.01 and P.math.dist(rot, (f[1], -f[0], 0, f[0], f[1], 0, 0, 0, 1)) < 0.01, f'{s} 진입점 3 {e} {rot}')
         for s, c in cfg.items():
             raw = open(os.path.join(SRC, *c['src'].split('/')), 'rb').read()
             check((S(s).data == raw) == (not c.get('edits')), f'{s}: 고침 여부가 배정표와 다르다')
+            o, w = sco.Scene(os.path.join(SRC, *c['src'].split('/'))), S(s); n = len(o.objects); cut = lambda z, x: z.data[x.start:x.start + 60] + z.data[x.end - 20:x.end]  # noqa: E731  이름 말고 전부
+            diff = [x.name for x, y in zip(o.objects, w.objects) if o.data[x.start:x.end] != w.data[y.start:y.end]]; ops = [e['op'] for e in c.get('edits', [])]
+            check(all(cut(o, x) == cut(w, y) for x, y in zip(o.objects, w.objects)) and o.data[o.objects[-1].end:] == w.data[w.objects[n - 1].end:][sum(y.end - y.start for y in w.objects[n:]):], f'{s}: 이름 말고 다른 것이 바뀜')
+            check(len(diff) == sum(e.get('count', 1) for e in c.get('edits', []) if e['op'] in ('rename', 'plain_chests')) and len(w.objects) == n + ops.count('add') + ops.count('add_entry'), f'{s}: 고친 물체 수 {diff}')
         print('[6] 두 번 적용'); again = os.path.join(tmp, 'a'); shutil.copytree(full, again, dirs_exist_ok=True); shutil.copytree(os.path.join(out, 'Data'), os.path.join(again, 'Data'), dirs_exist_ok=True)
         o2 = os.path.join(tmp, 'o2'); r2 = P.build(again, o2, SRC, CFG); check(not (r2['props'] or r2['flora'] or r2['resources']), f'두 번째에도 더함 {r2}')
         check(chain.compare_dirs(out, o2)[0] == [], '두 번 적용한 결과가 다르다')
@@ -105,6 +114,10 @@ def main():
         stops(variant(lambda c: c['scn_castle_15_exterior'].update(edits=c['scn_town_2_walls']['edits'])), '고치지 않기로', '고치면 안 되는 맵')
         stops(variant(lambda c: c['scn_castle_31_exterior']['row'].update(scene='scn_x')), '줄 0개', '설명 파일에 없는 장면')
         stops(variant(lambda c: c['scn_castle_15_exterior'].update(row=c['scn_castle_31_exterior']['row'] | {'file': 'mbmc/29. Arch3r - Muidestein/muidestein_scene.txt', 'scene': 'scn_muidestein_quickbattle_entry'})), '밖의 진입점', '다른 성의 지형 코드')
+        stops(variant(lambda c: c['scn_town_18_walls'].update(outer='outer_terrain_desert_b')), '바깥 지형', '불러오지 않는 바깥 지형')
+        stops(variant(lambda c: c['scn_town_1_walls']['edits'].pop(0)), '열리는 상자', '상자를 정리하지 않은 장면')
+        stops(variant(lambda c: c['scn_town_18_walls']['edits'].pop()), '진입점 [3]', '출격 자리가 없는 장면')
+        stops(variant(lambda c: c['scn_town_4_walls']['edits'].pop()), '짐 상자', '짐 상자가 없는 성벽')
         stops(lambda: P.remap(f'{4 << 56}', mod, mod), '번호 종류', '아이템 번호가 든 트리거')
         print('[8] validate'); chain.py('wbmerge/validate.py', full)
     finally:
