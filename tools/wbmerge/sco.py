@@ -88,14 +88,96 @@ def pack(kind, name, pos, oid=0, var1=0, var2=0, scale=(1.0, 1.0, 1.0)):
 
 
 def edit(scene, add=(), replace=None):
-    """물체를 더하거나(add: pack 바이트들, 물체 목록 끝) 바꾼(replace: {물체 순번: pack 바이트}) 파일 바이트.
+    """물체를 더하거나(add: pack 바이트들, 물체 목록 끝) 바꾼(replace: {물체 순번: pack 바이트, 지우려면 None}) 파일 바이트.
     손대지 않은 물체, AI 메시, 지형은 원본 바이트 그대로다."""
     replace = replace or {}
-    body = b''.join(replace.get(i, scene.data[o.start:o.end]) for i, o in enumerate(scene.objects))
+    if bad := [i for i, v in replace.items() if not 0 <= i < len(scene.objects) or v == b'']:
+        raise ValueError(f'바꿀 물체 순번이나 바이트가 틀림 {bad[:5]}')
+    body = b''.join(replace.get(i, scene.data[o.start:o.end]) or b'' for i, o in enumerate(scene.objects)); gone = sum(v is None for v in replace.values())
     first = scene.objects[0].start if scene.objects else 12
     last = scene.objects[-1].end if scene.objects else 12
-    return (scene.data[:8] + struct.pack('<I', len(scene.objects) + len(add)) + scene.data[12:first]
+    return (scene.data[:8] + struct.pack('<I', len(scene.objects) + len(add) - gone) + scene.data[12:first]
             + body + b''.join(add) + scene.data[last:])
+
+
+def _unpack(d, p, n):
+    """0이 이어지는 수와 값이 이어지는 수를 번갈아 적은 자료를 n바이트로 푼다. (바이트들, 다음 자리)"""
+    out = bytearray()
+    while len(out) < n:
+        z, = struct.unpack_from('<I', d, p); p += 4
+        if z > n - len(out):
+            raise ValueError(f'지형 층 길이 {len(out) + z}(기대 {n})')
+        out += bytes(z)
+        if len(out) < n:
+            c, = struct.unpack_from('<I', d, p); p += 4
+            if not 0 < c <= min(n - len(out), len(d) - p):
+                raise ValueError(f'지형 층 값 묶음 {c}칸(남은 칸 {n - len(out)})')
+            out += d[p:p + c]; p += c
+    return out, p
+
+
+def _pack(a):
+    out, i, n = bytearray(), 0, len(a)
+    while i < n:
+        for zero in (True, False):
+            j = i
+            while j < n and (a[j] == 0) == zero:
+                j += 1
+            out += struct.pack('<I', j - i) + (b'' if zero else bytes(a[i:j])); i = j
+            if i == n:
+                break
+    return bytes(out)
+
+
+def ground(data, terrain):
+    """파일 끝 지형 덩이의 (가로, 세로, [(번호, 이름, 원본 바이트, 칠한 세기 또는 None)]). 번호가 음수인 높이 층은 풀지 않는다(세기 None)."""
+    p = len(data) - terrain; magic, size, n, w, h = struct.unpack_from('<5I', data, p); layers = []
+    if magic != 0xFF4AD1A6 or size != terrain - 8:
+        raise ValueError(f'지형 덩이 머리 {magic:#x} {size}')
+    p += 20
+    for _ in range(n):
+        at = p; num, k = struct.unpack_from('<iI', data, p); name = data[p + 8:p + 8 + k].decode('latin-1'); p += 8 + k
+        on, = struct.unpack_from('<I', data, p); p += 4; a = None
+        if num >= 0:
+            a = bytearray(w * h)
+            if on:
+                a, p = _unpack(data, p, w * h)
+        elif on:
+            left = w * h
+            while left > 0:
+                z, = struct.unpack_from('<I', data, p); p += 4
+                if z > left:
+                    raise ValueError(f'높이 층 {name}: 0 묶음 {z}칸(남은 칸 {left})')
+                left -= z
+                if left > 0:
+                    c, = struct.unpack_from('<I', data, p); p += 4 + 4 * c
+                    if not 0 < c <= left or p > len(data):
+                        raise ValueError(f'높이 층 {name}: 값 묶음 {c}칸(남은 칸 {left})')
+                    left -= c
+        layers.append((num, name, data[at:p], a))
+    if p != len(data):
+        raise ValueError(f'지형 덩이 뒤에 {len(data) - p}바이트가 남음')
+    return w, h, layers
+
+
+def paint(data, terrain, move, to, fill=False):
+    """move에 든 칠을 모두 to로 옮긴(겹치면 더하고 255에서 자름) 파일 바이트. fill이면 덜 칠한 칸도 to로 마저 칠한다.
+    높이 층과 다른 칠은 원본 바이트 그대로다."""
+    w, h, layers = ground(data, terrain); got = {name: a for num, name, _, a in layers if num >= 0}
+    if to not in got or not set(move) <= set(got) or to in move:
+        raise ValueError(f'칠 층 {sorted(got)}에 {move} → {to}')
+    dst = [min(255, sum(v)) for v in zip(got[to], *(got[m] for m in move))]
+    if fill:
+        rest = [a for name, a in got.items() if name != to and name not in move]
+        dst = [max(d, 255 - max(v)) if rest else 255 for d, *v in zip(dst, *rest)]
+    out = b''
+    for num, name, raw, _ in layers:
+        if num >= 0 and (name == to or name in move):
+            n = name.encode('latin-1'); a = bytearray(dst) if name == to else bytearray(); on = any(a)
+            raw = struct.pack('<iI', num, len(n)) + n + struct.pack('<I', int(on)) + (_pack(a) if on else b'')
+        out += raw
+    p = len(data) - terrain
+    return data[:p + 4] + struct.pack('<I', len(out) + 12) + data[p + 8:p + 20] + out
 
 
 def module_names(d):
