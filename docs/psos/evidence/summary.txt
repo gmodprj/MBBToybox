@@ -1,0 +1,17 @@
+cal33 장면 44 없는 소품 종류 550 AI 면 0인 장면 18 brf 53
+goki 장면 4 없는 소품 종류 83 AI 면 0인 장면 0 brf 0
+llan 장면 1 없는 소품 종류 0 AI 면 0인 장면 0 brf 0
+scer2 장면 1 없는 소품 종류 0 AI 면 0인 장면 0 brf 0
+goki New Castle 1.rar 46639
+goki New Castle 2.rar 46851
+goki New Castle 3.rar 125585
+goki New Castle 4 .rar 72436
+goki c1\Castle Terrain Code.txt 194
+goki c1\scn_castle_28_exterior.sco 103827
+goki c2\Castle 2 Terrain Code.txt 192
+goki c2\scn_castle_1_exterior.sco 97642
+goki c3\Castle 3 Terrain Code.txt 0
+goki c3\scn_castle_33_exterior.sco 250302
+goki c4\Castle 4 Terrain Code .txt 194
+goki c4\scn_castle_21_exterior.sco 136736
+Llansteffan 설명 파일에 성 6 지형 코드가 있음: True | 코드 앞부분 0x00000000b009

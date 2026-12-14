@@ -1,0 +1,49 @@
+1. Gokiller - Avolire Castle | 줄 없음
+2. Dragonfire - Eldren Castle | ('scn_castle_31_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003009', [], [], 'outer_terrain_plain')
+3. Athaelas - Numenor | ('scn_numenor', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003009', [], [], 'outer_terrain_sea')
+4. Maugormagno - Muros de Cecilia | ('scn_muros_de_cecilia', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x00000000b006', [], [], 'outer_terrain_plain')
+5. Xombie5 - The Fall of Fargrave | 줄 없음
+6. Andzi Proxy - Volcanic Keep | ('scn_castle_12_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000013003', [], [], 'outer_terrain_beach')
+7. SageMcQuincy - Stonehill Castle | ('scn_castle_24_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000013006', [], [], 'outer_terrain_plain')
+8. Dark_Hamlet - Theodosian Walls | ('scn_castle_20_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000023005', [], [], 'outer_terrain_plain')
+9. Latannan - Brunwud Castle | ('scn_multi_scene_13', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000013003', [], [], 'outer_terrain_plain')
+10. Profy - Château de la Marche | ('scn_castle_33_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003007', [], [], 'outer_terrain_town_thir_1')
+11. Profy - Forteresse de Mornas | ('scn_castle_14_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000002000', [], [], 'outer_terrain_steppe')
+12. Profy - The Crow's Stronghold | ('scn_castle_21_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003000', [], [], 'outer_terrain_beach')
+13. SageMcQuincy - Sea Raider Fortress | ('scn_multi_scene_12', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000013003', [], [], 'outer_terrain_beach')
+14. SageMcQuincy - The Monastery | ('scn_multi_scene_7', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003003', [], [], 'outer_terrain_beach')
+15. Mauromagno - Castillo de Escalona | 줄 없음
+16. Ted - Oasis | ('scn_castle_47_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000015000', [], [], 'outer_terrain_desert')
+17. Suspicious_Man - Northmarch Keep | ('scn_multi_northmarch_keep', '4352', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x00000000a009', [], [], 'outer_terrain_steppe')
+18. Kazzan - Krak des Serfes | ('scn_krak_serfes_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000023002', [], [], 'outer_terrain_plain')
+19. Akathir - Eryas Castle | ('scn_castle_eryas_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x00000002b000', [], [], 'outer_terrain_plain')
+20. Akathir - Karlsfell Castle | ('scn_castle_karlsfell_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x00000000b000', [], [], 'outer_terrain_castle_9')
+21. Akathir - Tower of Eternity | ('scn_castle_eternity_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003000', [], [], 'outer_terrain_town_thir_1')
+22. BeefBacon - The Wizard's Tower | ('scn_castle_24_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003000', [], [], 'outer_terrain_none')
+23. Gab - Nighthelm Castle | ('scn_castle_39_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x00000000c003', [], [], 'sea_outer_terrain_2')
+24. BeefBacon - Lakeview Keep | ('scn_castle_46_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000035000', [], [], 'outer_terrain_none')
+25. Ettenrocal - The Rock | ('scn_castle_35_exterior', '256', 'none', 'none', ['0', '0', '100', '100'], '-100', 48, '0x000000024000', [], [], 'outer_terrain_plain')
+26. BeefBacon - Nordhaven | ('scn_castle_10_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x00000000b000', [], [], 'sea_outer_terrain_1')
+27. Suspicious_Man - Claremont | ('scn_multi_claremont', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003001', [], [], 'outer_terrain_beach')
+28. Xombie5 - Unsettled | 줄 없음
+29. Arch3r - Muidestein | ('scn_muidestein_quickbattle_entry', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000003a6a', [], [], 'outer_terrain_plain')
+30. MichaelHan - Viking Earthwood Cast
+   |
+   ('scn_castle_10_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000023007', [], [], 'outer_terrain_castle_9')
+   ('scn_castle_49_exterior', '256', 'none', 'none', ['-1000000.000000', '-1000000.000000', '1000000.000000', '1000000.000000'], '-100.000000', 40, '0xb0000500000f', ['100000'], [], '0')
+   ('scn_castle_65_exterior', '256', 'none', 'none', ['-100.000000', '-100.000000', '100.000000', '100.000000'], '-100.000000', 40, '0xb0000500000f', ['100000'], ['77'], '0')
+31. MichaelHan - Overlooking Reef Cast
+   |
+   ('scn_castle_10_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000023007', [], [], 'outer_terrain_castle_9')
+   ('scn_castle_49_exterior', '256', 'none', 'none', ['-1000000.000000', '-1000000.000000', '1000000.000000', '1000000.000000'], '-100.000000', 40, '0xb0000500000f', ['100000'], [], '0')
+   ('scn_castle_65_exterior', '256', 'none', 'none', ['-100.000000', '-100.000000', '100.000000', '100.000000'], '-100.000000', 40, '0xb0000500000f', ['100000'], ['77'], '0')
+32. MichaelHan - Death Lighthouse Fort
+   |
+   ('scn_castle_10_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000023007', [], [], 'outer_terrain_castle_9')
+   ('scn_castle_49_exterior', '256', 'none', 'none', ['-1000000.000000', '-1000000.000000', '1000000.000000', '1000000.000000'], '-100.000000', 40, '0xb0000500000f', ['100000'], [], '0')
+   ('scn_castle_65_exterior', '256', 'none', 'none', ['-100.000000', '-100.000000', '100.000000', '100.000000'], '-100.000000', 40, '0xb0000500000f', ['100000'], ['77'], '0')
+33. 7erj1 - Camp of Hawks | ('scn_castle_10_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000023007', [], [], 'outer_terrain_castle_9')
+34. Iceqatius - Six Traitor Castle | 줄 없음
+35. Flavius Aetius - Brenawacht | ('scn_castle_21_exterior', '256', 'none', 'none', ['0.000000', '0.000000', '100.000000', '100.000000'], '-100.000000', 48, '0x000000023002', [], [], 'outer_terrain_plain')
+31. MichaelHan - Overlooking R 물체 좌표 범위 x 111 383 y 133 487
+32. MichaelHan - Death Lightho 물체 좌표 범위 x 111 383 y 133 487

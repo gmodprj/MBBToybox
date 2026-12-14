@@ -1,0 +1,14 @@
+sounds.txt 160 Native snd_dummy_hit | Complete 같은 번호 snd_encounter_met_die_today | Complete의 같은 이름 번호 360
+sounds.txt 161 Native snd_dummy_destroyed | Complete 같은 번호 snd_encounter_sing_1 | Complete의 같은 이름 번호 361
+particle_systems.txt 37 Native psys_dummy_smoke | Complete 같은 번호 psys_candle_light | Complete의 같은 이름 번호 40
+particle_systems.txt 38 Native psys_dummy_straw | Complete 같은 번호 psys_candle_light_small | Complete의 같은 이름 번호 41
+묶음 도시 19 center spr_inventory 0 상자형 {} 없는 진입점 []
+묶음 도시 19 walls spr_inventory 0 상자형 {'spr_container_chest_c': 4} 없는 진입점 [1, 2, 7, 24]
+묶음 도시 20 center spr_inventory 0 상자형 {} 없는 진입점 [3]
+묶음 도시 20 walls spr_inventory 0 상자형 {} 없는 진입점 [1, 2, 7, 24]
+묶음 도시 21 center spr_inventory 0 상자형 {'spr_chest_c': 11, 'spr_chest_b': 11} 없는 진입점 []
+묶음 도시 21 walls spr_inventory 0 상자형 {'spr_chest_c': 12, 'spr_chest_b': 14} 없는 진입점 [1, 2, 3, 7, 24]
+
+spr_inventory가 없을 때: scripts의 작은 지도 그리기가 scene_prop_get_num_instances 값이 0보다 클 때만 표시를 만든다(설치본 역해석 scripts의 rtc_minimap).
+진입점 23을 직접 쓰는 set_visitor·entry_point 계열 줄: 역해석한 스크립트·메뉴·대화·미션 글에서 0건
+세계 지도 지형(map.txt): 도시 17·10·14·18은 초원(2), 성 30은 사막(5). 가장 가까운 사막 면까지 10=6.6, 14=7.1, 18=6.1

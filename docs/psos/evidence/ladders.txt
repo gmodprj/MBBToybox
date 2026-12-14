@@ -1,0 +1,111 @@
+현재 성
+1 {} {}
+2 {} {}
+3 {} {}
+4 {} {'ladder': 1}
+5 {} {'siege_ladder_14m': 1}
+6 {} {}
+7 {} {}
+8 {} {}
+9 {} {}
+10 {} {'siege_ladder_14m': 2}
+11 {} {}
+12 {} {}
+13 {} {}
+14 {} {'siege_ladder_12m': 1, 'siege_ladder_move_14m': 1}
+15 {} {'siege_ladder_move_14m': 1}
+16 {} {'siege_ladder_14m': 2}
+17 {} {'siege_ladder_12m': 1, 'siege_ladder_14m': 1}
+18 {} {'siege_ladder_14m': 1}
+19 {} {'siege_ladder_14m': 2}
+20 {} {'siege_ladder_14m': 2}
+21 {} {}
+22 {} {'siege_ladder_12m': 1, 'siege_ladder_14m': 1}
+23 {} {'ladder': 2, 'siege_ladder_14m': 3}
+24 {} {'siege_ladder_14m': 1}
+25 {} {'siege_ladder_14m': 1}
+26 {} {}
+27 {} {'siege_ladder_14m': 2}
+28 {'chest_a': 1} {'ladder': 1, 'siege_ladder_14m': 3}
+29 {} {'siege_ladder_14m': 2}
+30 {} {'siege_ladder_14m': 3}
+31 {} {'ladder': 3, 'siege_ladder_14m': 2, 'siege_ladder_12m': 1}
+32 {} {}
+33 {} {'siege_ladder_14m': 3}
+34 {} {}
+35 {} {}
+36 {} {'siege_ladder_12m': 1, 'siege_ladder_14m': 1}
+37 {} {'siege_ladder_12m': 1}
+38 {} {}
+39 {} {'siege_ladder_14m': 1, 'siege_ladder_move_14m': 1}
+40 {} {'siege_ladder_14m': 4}
+후보
+mbmc/1. Gokiller - Avolire Castle/scn_castle_23_exterior.sco {'container_chest_c': 2} {'siege_ladder_14m': 2, 'ladder': 1}
+mbmc/10. Profy - Château de la Marche/Multiplayer/scn_multi_ {'player_chest': 3, 'chest_a': 3} {'siege_ladder_10m': 4, 'ladder': 3, 'siege_ladder_move_14m': 3, 'siege_ladder_move_6m': 1, 'siege_ladder_12m': 1}
+mbmc/10. Profy - Château de la Marche/Singleplayer/scn_castl {'player_chest': 3, 'chest_a': 3} {'siege_ladder_14m': 1, 'siege_ladder_10m': 2, 'ladder': 3}
+mbmc/11. Profy - Forteresse de Mornas/Multiplayer/scn_multi_ {'container_chest_c': 1} {'ladder': 9, 'siege_ladder_6m': 2, 'siege_ladder_8m': 1, 'siege_ladder_move_10m': 2, 'siege_ladder_move_14m': 1}
+mbmc/11. Profy - Forteresse de Mornas/Singleplayer/scn_castl {'container_chest_c': 1} {'ladder': 9}
+mbmc/12. Profy - The Crow's Stronghold/Multiplayer/scn_multi {'container_small_chest': 2, 'container_chest_c': 3} {'ladder': 4, 'siege_ladder_move_12m': 1}
+mbmc/12. Profy - The Crow's Stronghold/Singleplayer/scn_cast {'container_small_chest': 2, 'container_chest_c': 3} {'ladder': 4}
+mbmc/13. SageMcQuincy - Sea Raider Fortress/scn_multi_scene_ {} {'ladder': 8, 'siege_ladder_12m': 2, 'siege_ladder_10m': 2}
+mbmc/14. SageMcQuincy - The Monastery/scn_multi_scene_7.sco {'chest_a': 2} {'ladder': 5, 'siege_ladder_12m': 2, 'siege_ladder_14m': 1, 'siege_ladder_10m': 3}
+mbmc/15. Mauromagno - Castillo de Escalona/castillo_de_escal {} {'siege_ladder_14m': 1}
+mbmc/16. Ted - Oasis/scn_castle_47_exterior.sco {} {}
+mbmc/16. Ted - Oasis/scn_castle_multiplayer.sco {} {}
+mbmc/17. Suspicious_Man - Northmarch Keep/scn_multi_northmar {'chest_a': 3} {'siege_ladder_12m': 1, 'ladder': 4}
+mbmc/18. Kazzan - Krak des Serfes/scn_krak_serfes.sco {} {'ladder': 2}
+mbmc/19. Akathir - Eryas Castle/scn_castle_eryas_exterior.sc {} {'ladder': 2, 'siege_ladder_8m': 1}
+mbmc/2. Dragonfire - Eldren Castle/scn_castle_31_exterior.sc {} {'siege_ladder_12m': 2}
+mbmc/20. Akathir - Karlsfell Castle/scn_castle_karlsfell_ext {} {'ladder': 3}
+mbmc/21. Akathir - Tower of Eternity/scn_castle_eternity_ext {} {}
+mbmc/22. BeefBacon - The Wizard's Tower/scn_castle_24_exteri {} {'ladder': 5, 'siege_ladder_6m': 1}
+mbmc/23. Gab - Nighthelm Castle/scn_castle_39_exterior.sco {} {'siege_ladder_14m': 1, 'siege_ladder_move_14m': 1}
+mbmc/24. BeefBacon - Lakeview Keep/scn_castle_46_exterior.sc {} {'siege_ladder_10m': 2, 'ladder': 5, 'siege_ladder_12m': 2}
+mbmc/25. Ettenrocal - The Rock/scn_castle_35_exterior.sco {} {}
+mbmc/26. BeefBacon - Nordhaven/scn_castle_10_exterior.sco {} {'siege_ladder_10m': 3, 'ladder': 4}
+mbmc/27. Suspicious_Man - Claremont/scn_multi_claremont.sco {} {}
+mbmc/28. Xombie5 - Unsettled/scn_multi_scene_4.sco {} {'ladder': 3}
+mbmc/29. Arch3r - Muidestein/scn_muidestein_quickbattle_entr {} {}
+mbmc/29. Arch3r - Muidestein/scn_muidestein_sp_entry.sco {} {}
+mbmc/3. Athaelas - Numenor/scn_numenor.sco {} {'siege_ladder_14m': 2}
+mbmc/30. MichaelHan - Viking Earthwood Castle/scn_castle_10_ {'player_chest': 2, 'container_chest_b': 4} {'siege_ladder_move_14m': 1, 'siege_ladder_move_6m': 1}
+mbmc/31. MichaelHan - Overlooking Reef Castle/scn_castle_49_ {'player_chest': 2, 'container_chest_b': 6} {'siege_ladder_12m': 1, 'siege_ladder_move_6m': 1, 'ladder': 1, 'siege_ladder_move_14m': 1}
+mbmc/32. MichaelHan - Death Lighthouse Fortress/scn_castle_6 {'player_chest': 2} {'siege_ladder_12m': 1, 'siege_ladder_move_6m': 1, 'ladder': 1}
+mbmc/33. 7erj1 - Camp of Hawks/scn_castle_10_exterior.sco {} {'siege_ladder_move_10m': 1, 'siege_ladder_6m': 1, 'siege_ladder_10m': 1}
+mbmc/34. Iceqatius - Six Traitor Castle/scn_castle_1_exterio {'container_small_chest': 1} {'ladder': 1, 'siege_ladder_8m': 3, 'siege_ladder_14m': 1}
+mbmc/35. Flavius Aetius - Brenawacht/scn_castle_21_exterior. {} {'siege_ladder_8m': 1}
+mbmc/4. Maugormagno - Muros de Cecilia/scn_muros_de_cecilia. {} {'siege_ladder_14m': 2, 'ladder': 2, 'siege_ladder_6m': 5}
+mbmc/5. Xombie5 - The Fall of Fargrave/scn_castle_31_exterio {'chest_a': 1} {'ladder': 2}
+mbmc/6. Andzi Proxy - Volcanic Keep/scn_castle_12_exterior.s {} {'ladder': 3, 'siege_ladder_8m': 2, 'siege_ladder_12m': 1, 'siege_ladder_10m': 1}
+mbmc/6. Andzi Proxy - Volcanic Keep/scn_multi_scene_12.sco {} {'ladder': 3, 'siege_ladder_8m': 2, 'siege_ladder_12m': 1, 'siege_ladder_10m': 1}
+mbmc/7. SageMcQuincy - Stonehill Castle/scn_castle_24_exteri {'chest_a': 1} {'ladder': 7, 'siege_ladder_8m': 1}
+mbmc/8. Dark_Hamlet - Theodosian Walls/scn_castle_20_exterio {} {'siege_ladder_14m': 6, 'siege_ladder_6m': 1}
+mbmc/8. Dark_Hamlet - Theodosian Walls/scn_multi_scene_16.sc {} {'siege_ladder_14m': 6, 'siege_ladder_6m': 1}
+mbmc/9. Latannan - Brunwud Castle/scn_multi_scene_13.sco {'inventory': 1, 'container_chest_c': 3, 'container_chest_b': 1} {'ladder': 7}
+llan/scn_castle_24_exterior.sco {} {'ladder': 1, 'siege_ladder_14m': 1, 'siege_ladder_move_14m': 1}
+scer2/scn_castle_15_exterior.sco {} {'siege_ladder_move_14m': 1}
+scn_town_12_walls.sco {} {'siege_ladder_8m': 5, 'ladder': 10, 'siege_ladder_6m': 5, 'siege_ladder_10m': 1}
+scn_town_1_walls.sco {'container_chest_b': 1} {'siege_ladder_6m': 2, 'siege_ladder_12m': 1, 'ladder': 16, 'siege_ladder_10m': 3, 'siege_ladder_8m': 2}
+scn_town_2_walls.sco {} {'ladder': 22, 'siege_ladder_10m': 1, 'siege_ladder_6m': 1}
+scn_town_19_walls.sco {'container_chest_c': 4} {'siege_ladder_6m': 3, 'siege_ladder_10m': 18, 'siege_ladder_8m': 1, 'ladder': 8, 'siege_ladder_12m': 1}
+scn_town_20_walls.sco {} {'siege_ladder_6m': 6, 'siege_ladder_10m': 14, 'ladder': 6, 'siege_ladder_8m': 7, 'siege_ladder_12m': 1}
+scn_town_21_walls.sco {} {'siege_ladder_10m': 5, 'siege_ladder_6m': 2, 'ladder': 21, 'siege_ladder_8m': 7}
+scn_town_16_walls.sco {'chest_a': 1} {'ladder': 20}
+scn_town_4_walls.sco {} {'siege_ladder_14m': 1, 'ladder': 22, 'siege_ladder_10m': 4, 'siege_ladder_12m': 4}
+scn_town_6_walls.sco {} {'ladder': 19}
+scn_town_7_walls.sco {} {'ladder': 25, 'siege_ladder_12m': 9, 'siege_ladder_10m': 2}
+scn_town_11_walls.sco {} {'siege_ladder_14m': 1, 'siege_ladder_10m': 5, 'siege_ladder_8m': 3}
+scn_town_13_walls.sco {'container_chest_b': 1} {'ladder': 7}
+scn_town_8_walls.sco {} {'siege_ladder_12m': 1, 'ladder': 17, 'siege_ladder_10m': 7, 'siege_ladder_8m': 3}
+scn_town_9_walls.sco {} {'siege_ladder_14m': 1, 'ladder': 2, 'siege_ladder_10m': 7}
+spr_ladder (11, 'ladder', 'boladder', 0)
+spr_siege_ladder_6m (11, 'siege_ladder_move_6m', 'bo_siege_ladder_move_6m', 0)
+spr_siege_ladder_8m (11, 'siege_ladder_move_8m', 'bo_siege_ladder_move_8m', 0)
+spr_siege_ladder_10m (11, 'siege_ladder_move_10m', 'bo_siege_ladder_move_10m', 0)
+spr_siege_ladder_12m (11, 'siege_ladder_12m', 'bo_siege_ladder_12m', 0)
+spr_siege_ladder_14m (11, 'siege_ladder_14m', 'bo_siege_ladder_14m', 0)
+spr_siege_ladder_move_6m (536936459, 'siege_ladder_move_6m', 'bo_siege_ladder_move_6m', 3)
+spr_siege_ladder_move_8m (536936459, 'siege_ladder_move_8m', 'bo_siege_ladder_move_8m', 3)
+spr_siege_ladder_move_10m (805371915, 'siege_ladder_move_10m', 'bo_siege_ladder_move_10m', 3)
+spr_siege_ladder_move_12m (805371915, 'siege_ladder_move_12m', 'bo_siege_ladder_move_12m', 3)
+spr_siege_ladder_move_14m (1073807371, 'siege_ladder_move_14m', 'bo_siege_ladder_move_14m', 3)
