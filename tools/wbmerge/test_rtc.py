@@ -2327,10 +2327,10 @@ def form_tests(mod, out, cam, run, trig):
     ov = v.ovl; check(not press(v, FO.U_NUM, 60) and v.ovl is ov and cell(v, FO.U_SUM) == '합계 60%: 40%를 더 정하세요.', '값 상자는 화면을 새로 열지 않고 합계만 고친다')
     check(press(v, FO.U_GT + 1) and v.ovl[ui(v, FO.U_NUM + 1)]['overlay_set_val'] == 40 and cell(v, FO.U_SUM) == '합계 100%' and pv(v)[:3] == [12, 14, 1], f'둘째 줄: 쓰지 않은 다음 병과, 남은 %가 들어간다 {pv(v)}')
     check(press(v, FO.U_LT + 1) and ui(v, FO.U_NUM + 1) == -1 and press(v, FO.U_LT + 1) and pv(v)[8] == 8, '< 단추: 없음을 지나 9번으로 돌아간다(1번은 첫 줄이 쓰고 있어 건너뜀)')
-    check(saved(v, 50) == [0] * 5, '적용 전에는 병종 슬롯이 그대로')
+    check(saved(v, 50) == [0] * 5 and cell(v, FO.U_CANCEL) == '취소', '적용 전에는 병종 슬롯이 그대로, 버릴 것이 있으면 버튼은 취소')
     press(v, FO.U_NUM, 50); check(press(v, FO.U_OK) and v.msgs[-1] == Q['f_bad'] and saved(v, 50) == [0] * 5, '합이 100이 아니면 적용을 막고 까닭을 알린다')
     press(v, FO.U_NUM, 60); v.msgs = []; check(press(v, FO.U_OK) and v.msgs == [Q['f_done']] and saved(v, 50) == enc([(0, 60), (8, 40)]) and saved(v, 51) == enc([(1, 5), (3, 1)], 2) and not v.ovl[ui(v, FO.U_FOOT)]['display'], f'적용: {saved(v, 50)}')
-    v.msgs = []; press(v, FO.U_OK); check(v.msgs == [Q['f_same']], '바꾼 것이 없으면 알리기만')
+    v.msgs = []; press(v, FO.U_OK); check(v.msgs == [Q['f_same']] and cell(v, FO.U_CANCEL) == TX['f_close'], '바꾼 것이 없으면 알리기만, 버튼은 닫기')
     # 다시 열어도 같은 값, 전투 배정이 미리 보기와 같다
     v.run_script('rtc_fo_open', 0); v.exec(sc[-60.0]); check(cell(v, FO.U_SUM) == '합계 100%' and v.ovl[ui(v, FO.U_NUM)]['overlay_set_val'] == 60, '다시 열면 저장한 규칙이 보인다')
     for rows, mode, n in (([(0, 33), (2, 33), (5, 34)], 1, 157), ([(0, 1), (2, 98), (5, 1)], 1, 251), ([(3, 25), (2, 25), (5, 25), (7, 25)], 1, 99), ([(3, 10), (2, 200), (5, 25)], 2, 150), ([(3, 10)], 2, 4)):
@@ -2392,6 +2392,8 @@ def form_tests(mod, out, cam, run, trig):
                 w, h_ = o['overlay_set_size']; boxes.append((p[0] - w // 2, p[1], p[0] + w // 2, p[1] + h_, '[' + t + ']', i))
         clash = [(a[4], b[4]) for n, a in enumerate(boxes) for b in boxes[n + 1:] if a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]]
         check(clash == [], f'화면({what}): 글과 버튼이 겹치지 않는다 {clash[:6]}')
+        row = [a for a in boxes if a[0] >= FO.BX and a[2] <= FO.BX + FO.BW and FO.TOP - FO.PITCH * 8 <= a[1] - 2 <= FO.TOP and a[4][0] != '[']
+        check(len(row) >= 27 and all(a[0] >= 82 and a[2] <= 418 for a in row), f'화면({what}): 목록 줄의 글이 줄 그림의 양 끝 장식을 덮지 않는다 {len(row)} {[a for a in row if a[0] < 82 or a[2] > 418][:3]}')
         check(all(0 <= a[0] and a[2] <= 1000 for a in boxes) and not [a for a in boxes if a[0] < 360 and a[2] > 20 and a[1] < 190 and a[3] > 85], f'화면 안, 왼쪽 아래 알림 구역은 비움 {[a for a in boxes if a[2] > 950][:4]}')
     used = {q for q, _ in FO.TEXTS}; src = open(os.path.join(HERE, 'rtc_form.py'), encoding='utf-8').read() + open(os.path.join(HERE, 'rtc_units.py'), encoding='utf-8').read() + open(os.path.join(HERE, 'rtc_patch.py'), encoding='utf-8').read()
     check([q for q in used if src.count(f"'{q}'") + src.count(f'"{q}"') < 2] == [], f'쓰지 않는 문구 없음 {[q for q in used if src.count(chr(39) + q + chr(39)) + src.count(chr(34) + q + chr(34)) < 2]}')

@@ -36,7 +36,7 @@ U_PREV, U_NEXT, U_MODE, U_LT, U_GT, U_NUM, U_COPY, U_PASTE, U_OK, U_CANCEL, U_SU
 NAMES = ['rtc_fo_rule', 'rtc_fo_next', 'rtc_fo_deal', 'rtc_fo_open', 'rtc_fo_sum', 'rtc_fo_preview', 'rtc_fo_show', 'rtc_fo_apply']
 SCREEN = 'prsnt_rtc_form'
 CAMP_MENU, CAMP_OPT, CAMP_AFTER = 'menu_camp_action', 'mno_rtc_camp', 'mno_omcs_camp'      # 21단계가 '모드 기능' 메뉴로 옮긴다
-CAMP_TEXT = '전장 지휘의 부대 편성을 정한다.'
+CAMP_TEXT = '부대 편성 (전장 지휘)'
 TEXTS = [     # 2026-12-14(끝에만): 저장 편성
     ('f_open', '부대 편성'), ('c_rsv', '예약'),
     ('f_h1', '병종과 동료'), ('f_h2', '인원'), ('f_h3', '부대 창'), ('f_h4', '규칙'),
@@ -44,7 +44,7 @@ TEXTS = [     # 2026-12-14(끝에만): 저장 편성
     ('f_page', '{reg1} / {reg2}'), ('f_prev', '이전'), ('f_next', '다음'),
     ('f_info', '지금 {reg2}명, 부대 창의 병과: {reg1} {s1}'), ('f_name', '{s5}'),
     ('f_to', '보낼 곳 {reg1}'), ('f_hto', '부대'), ('f_asis', '부대 창대로'), ('f_pct', '%'), ('f_men', '명'),
-    ('f_copy', '규칙 복사'), ('f_paste', '붙여넣기'), ('f_ok', '적용'), ('f_esc', 'Esc: 취소'),
+    ('f_copy', '규칙 복사'), ('f_paste', '붙여넣기'), ('f_ok', '적용'), ('f_esc', 'Esc: 적용하지 않고 닫기'), ('f_close', '닫기'),
     ('f_s0', '모두 부대 창의 병과에 섭니다.'), ('f_sh', '이 동료가 설 부대를 고릅니다.'),
     ('f_s100', '합계 100%'), ('f_slow', '합계 {reg1}%: {reg2}%를 더 정하세요.'), ('f_shigh', '합계 {reg1}%: {reg2}%를 줄이세요.'), ('f_szero', '모두 0이면 나누지 않습니다.'),
     ('f_sleft', '나머지 {reg1}명은 부대 창의 병과에 섭니다.'), ('f_sall', '지금 인원을 모두 보냅니다.'),
@@ -214,6 +214,7 @@ def show(R):
             'try_for_range :l10 0 9', f'store_add :l11 :l10 {PV}', f'troop_get_slot reg1 {T(R)} :l11', f'store_add :l11 :l10 {UI + U_PV}', *ui(':l11'),
             'try_begin', 'gt reg1 0', *say('f_num', U.INK), ELSE, *say('f_dash', U.MUTED), 'end_try', 'overlay_set_text :l9 2', 'overlay_set_color :l9 :l8', 'end_try',
             'assign reg1 0', 'try_for_range :l10 0 :l0', *base(':l2', ':l10', EB, EW), *eget(R, ':l3', ':l2', E_CHG), 'eq :l3 1', 'val_add reg1 1', 'end_try',
+            *iff(*ui(UI + U_CANCEL), 'try_begin', 'gt reg1 0', f'str_store_string 2 {Q["cancel"]}', ELSE, f'str_store_string 2 {Q["f_close"]}', 'end_try', 'overlay_set_text :l9 2'),      # 버릴 것이 있을 때만 '취소'
             *iff(*ui(UI + U_FOOT), 'assign :l8 0', *iff('gt reg1 0', f'str_store_string 2 {Q["f_chg"]}', 'overlay_set_text :l9 2', 'assign :l8 1'), 'overlay_set_display :l9 :l8')]
 
 
@@ -221,8 +222,8 @@ def show(R):
 LX, LW, RX, RW_ = 50, 400, 466, 484       # 왼쪽 목록 카드, 오른쪽 카드의 x와 너비
 CY, CH, EY, EH, PY, PH = 196, 470, 330, 336, 196, 124      # 목록 카드, 편집 카드, 미리 보기 카드의 아래 y와 높이
 BX, BW, TOP, PITCH = LX + 6, LW - 12, 596, 42      # 목록 줄: 왼쪽 끝, 너비, 첫 줄 글자 y, 간격
-NAME_X, CNT_X, CLS_X, MODE_X = BX + 12, 290, 298, 400
-ROW_Y, ROW_DY = 520, 40                   # 보낼 곳 첫 줄의 글자 y, 간격
+NAME_X, CNT_X, CLS_X, MODE_X = BX + 30, 290, 298, 389      # 줄 그림의 양 끝 장식(왼쪽 x 82까지, 오른쪽 x 418부터) 사이
+ROW_Y, ROW_DY = 522, 38                   # 보낼 곳 첫 줄의 글자 y, 간격
 MODES = (('f_m0', 0), ('f_mpct', M_PCT), ('f_mnum', M_NUM))
 
 
@@ -260,17 +261,17 @@ def screen(R, mesh):
                                                                              'store_add reg1 :l3 1', 'assign reg2 :l4', *text('f_page', LX + LW // 2, CY + 12, fl=C))]
     # ---- 오른쪽 편집
     line = lambda j: ROW_Y - ROW_DY * j  # noqa: E731
-    dest = lambda j, empty: [*btn('u_lt', 586, line(j) - 5, U_LT + j, 40, 30), *btn('u_gt', 764, line(j) - 5, U_GT + j, 40, 30), *eget(R, ':l20', ':l2', E_ROW + 2 * j),  # noqa: E731
-                             'try_begin', 'ge :l20 0', *division(':l20'), *text('c_name', 675, line(j), 850, C), *fit(1, 'reg20', 128, 850, 17), ELSE, *text(empty, 675, line(j), 850, C, U.MUTED), 'end_try']
+    dest = lambda j, empty: [*btn('f_prev', 580, line(j) - 5, U_LT + j, 60, 30), *btn('f_next', 770, line(j) - 5, U_GT + j, 60, 30), *eget(R, ':l20', ':l2', E_ROW + 2 * j),  # noqa: E731
+                             'try_begin', 'ge :l20 0', *division(':l20'), *text('c_name', 675, line(j), 850, C), *fit(1, 'reg20', 112, 850, 17), ELSE, *text(empty, 675, line(j), 850, C, U.MUTED), 'end_try']
     to = [x for j in range(NR) for x in (f'assign reg1 {j + 1}', *text('f_to', RX + 16, line(j), 850), *dest(j, 'f_none'),
                                          *iff('ge :l20 0', *eget(R, ':l21', ':l2', E_ROW + 2 * j + 1), 'try_begin', f'eq :l19 {M_PCT}', 'create_number_box_overlay reg20 0 101', ELSE, 'create_number_box_overlay reg20 0 10000', 'end_try',
-                                              *place(800, line(j) - 6), *keep(U_NUM + j), 'overlay_set_val reg20 :l21',
-                                              'try_begin', f'eq :l19 {M_PCT}', *text('f_pct', 906, line(j), 850), ELSE, *text('f_men', 906, line(j), 850), 'end_try'))]
+                                              *place(808, line(j) - 6), *keep(U_NUM + j), 'overlay_set_val reg20 :l21',
+                                              'try_begin', f'eq :l19 {M_PCT}', *text('f_pct', 880, line(j), 850), ELSE, *text('f_men', 880, line(j), 850), 'end_try'))]
     edit = [*eget(R, ':l16', ':l2', E_TRP), 'str_store_troop_name 5 :l16', *text('f_name', RX + 16, 634, 950), *fit(5, 'reg20', RW_ - 32, 950),
             *eget(R, 'reg2', ':l2', E_CNT), *eget(R, ':l17', ':l2', E_CLS), *division(':l17'), *text('f_info', RX + 16, 608, 800, c=U.MUTED), *eget(R, ':l19', ':l2', E_MODE), *eget(R, ':l22', ':l2', E_HERO),
             'try_begin', 'eq :l22 1', *text('f_hto', RX + 16, line(0), 850), *dest(0, 'f_asis'),
             ELSE, *[x for i, (q, m) in enumerate(MODES) for x in (*btn(q, RX + 90 + 152 * i, 560, U_MODE + i, 146), *iff(f'eq :l19 {m}', *U.color(U.RED)))], *iff('gt :l19 0', *to), 'end_try',
-            *text('f_s0', RX + 16, EY + 42, 800), *keep(U_SUM), *btn('f_copy', 780, EY + 6, U_COPY, 100, 30), *btn('f_paste', 884, EY + 6, U_PASTE, 100, 30)]
+            *text('f_s0', RX + 16, EY + 40, 800), *keep(U_SUM), *btn('f_copy', 780, EY + 6, U_COPY, 100, 30), *btn('f_paste', 884, EY + 6, U_PASTE, 100, 30)]
     cards = [*text('f_pv', RX + 16, PY + PH - 28, 800, c=U.MUTED),
              *[x for k in range(9) for x in (f'assign :l23 {k}', *division(':l23'), *text('c_name', RX + 16 + 156 * (k % 3), PY + 70 - 26 * (k // 3), 800), *fit(1, 'reg20', 88, 800, 17),
                                              *text('f_num', RX + 148 + 156 * (k % 3), PY + 70 - 26 * (k // 3), 800, UN.TF_RIGHT), *keep(U_PV + k))]]
