@@ -4,7 +4,7 @@
 결과: Modules\Prophesy of Pendor Complete (이 폴더 하나만 게임 폴더에 생성)
 중간 산출물: <저장소>\build\ (git 제외). 입력 원본: <저장소>\download\ 의 받은 압축 파일.
 공용 중간 폴더 build\src·I·U·txt와 build\*_build를 -Dst와 무관하게 지우고 다시 쓴다. build\txt는 체인(chain.py) 입력이다. 두 벌을 겹쳐 돌리지 않는다.
-사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes] [-NoRtc] [-NoDpl] [-NoSai] [-NoNfr]
+사용: pwsh -File tools\build_complete.ps1 [-Dst <모듈 폴더>] [-NoOverlay] [-NoPctf] [-NoTweaks] [-NoUis] [-NoQualisStack] [-NoOso] [-NoOmcs] [-NoDfes] [-NoRtc] [-NoDpl] [-NoSai] [-NoNfr] [-NoPsos]
 -NoOverlay와 -NoTweaks는 지금 지원하지 않는다: 주면 빌드를 시작하기 전에 오류로 끝난다(14단계 고정 수정의 기준선이 두 단계가 든 빌드다).
 build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버레이를 적용한다(개인용, git 제외). -NoOverlay는 8단계 이후를 모두 건너뛴다.
 9단계에서 PCTF 생성기(tools\pctf\core_patch.py)를 적용한다. -NoPctf는 9단계를 건너뛴다(PCTF 미적용 원본이 필요할 때).
@@ -23,11 +23,12 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 22단계에서 병사 AI 개선(SAI, tools\wbmerge\sai_patch.py, docs\sai\)을 붙인다. -NoSai는 22단계를 건너뛴다(19·20단계를 건너뛰면 22단계도 건너뛴다).
 23단계에서 중립 국가 지위·모집(NFR, tools\wbmerge\nfr_patch.py, docs\nfr\)을 붙인다. -NoNfr은 23단계를 건너뛴다(앞 단계 16~22 가운데 하나를 건너뛰면 23단계도 건너뛴다).
 24단계에서 도시 메뉴와 야영 모드 기능 메뉴의 자체 줄을 하위 메뉴로 묶는다(tools\wbmerge\menu_group.py). 늘 돈다.
+25단계에서 공성전 맵을 바꾼다(PSOS, tools\wbmerge\psos_patch.py, docs\psos\). 받은 맵(download\scenes)이 있어야 하고, 없으면 -NoPsos로 건너뛴다.
   (FIX-4 표식 변수 pf_var_layout_v2는 14단계 시점의 변수 목록 끝(1774번으로 고정)이어야 기존 세이브에서 번호가 그대로라, 새 변수를 붙이는 생성기는 14단계 뒤에 둔다.
    15단계부터 끝 단계까지(변수를 더하는 단계)가 그 뒤에 변수를 붙이므로 최종 목록에서는 표식이 끝이 아니다)
 오버레이는 PCTF 미적용 상태를 기준으로 저장한다. 오버레이를 다시 저장할 때는 -NoPctf 빌드와 비교한다.
 #>
-param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes, [switch]$NoRtc, [switch]$NoDpl, [switch]$NoSai, [switch]$NoNfr)
+param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes, [switch]$NoRtc, [switch]$NoDpl, [switch]$NoSai, [switch]$NoNfr, [switch]$NoPsos)
 $ErrorActionPreference = 'Stop'
 # 14단계(latefix.py)의 기준선은 오버레이와 Pendor Tweaks가 든 빌드다. 두 단계를 빼면 14단계에서 뜻 모를 중단이 나므로 아무것도 만들기 전에 멈춘다(수정 지시서 5 BLD-C02)
 if ($NoOverlay -or $NoTweaks) { throw '중단: 이 스위치는 14단계(후기 고정 수정)의 기준선 때문에 지원하지 않는다 (-NoOverlay, -NoTweaks)' }
@@ -322,5 +323,13 @@ if ($NoOverlay -or $NoOso -or $NoOmcs -or $NoDfes -or $NoRtc -or $NoDpl -or $NoS
 }
 Step '24. 메뉴 묶기 (tools\wbmerge\menu_group.py)'
 Invoke-TxtPatch '메뉴 묶기' "$toolDir\menu_group.py" 'group_build'
+if ($NoPsos) {
+  Step '25. 공성전 맵 교체(PSOS): 건너뜀'
+} else {
+  # 2026-12-14 장면 자리(번호)는 그대로 두고 내용만 바꾼다. txt·module.ini 말고 Data와 SceneObj도 옮긴다
+  Step '25. 공성전 맵 교체 (tools\wbmerge\psos_patch.py)'
+  Invoke-TxtPatch '공성전 맵' "$toolDir\psos_patch.py" 'psos_build'
+  foreach ($d in 'Data', 'SceneObj') { Copy-Item (Join-Path $buildRoot "psos_build\$d\*") (Join-Path $Dst $d) -Force }
+}
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))
