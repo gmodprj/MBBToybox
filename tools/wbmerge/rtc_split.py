@@ -1,6 +1,6 @@
 """전장 지휘의 나누기·합치기·편성대로(2단계, docs/rtc/RTC_03_UNITS_PLAN.md 4-2절). rtc_patch.py(빌드 19단계)가 부른다. 따로 돌리지 않는다.
 
-- 나누기: 고른 대형 하나에서 전체나 병종 하나를 비율·인원으로 골라 빈 대형으로 보낸다(화면 아래의 작은 창). 카메라에서 볼 때 오른쪽 병사부터 정확히 그 수만큼.
+- 나누기: 고른 대형 하나에서 전체나 병종 하나를 비율·인원으로 골라 빈 대형으로 보낸다(화면 아래의 작은 창). 병종 목록에서 병종 하나를 골라 두었으면 그 병종으로 연다. 카메라에서 볼 때 오른쪽 병사부터 정확히 그 수만큼.
 - 합치기: 고른 대형들(사람이 있는 것)을 번호가 가장 앞선 대형으로 모은다. 편성대로: 이번 전투에서 바꾼 병사를 모두 처음 대형으로 되돌리고 그 가운데 번호가 가장 앞선 대형을 고른다.
 - 이번 전투에만 남는다. 비율로 나눈 것과 합친 것은 차례대로 적어 두었다가(규칙) 뒤에 온 증원도 같은 차례를 거치게 한다. 인원으로 나눈 것은 증원에 적용하지 않는다.
 - 부대를 정한 병사(SLOT_UN)는 원본이 말 타기·탄약 소진·수비 궁병 자리로 대형을 옮기지 못하게 막는다(guard: 원본 트리거·스크립트의 대형 바꾸는 줄만 감싼다).
@@ -23,9 +23,10 @@ S_NR, RB, RW, RMAX = 3110, 3120, 7, 40
 S_FO, S_RSV = 3111, 3113                  # 저장 편성으로 대형을 정한 병사가 있음(1), 저장 편성이 보낼 곳으로 잡은 대형(비트)
 KEY0, KEYM, HALF = 1000000, 900000, 21    # 자리 값 = 카메라 기준 오른쪽(cm, ±KEYM) + KEY0, 반으로 나누는 횟수(2 x KEY0까지)
 
-# 왼쪽 아래 버튼 셋(대형 버튼과 같은 줄·크기)과 창(아래 가운데, '고른 대형' 줄 위)
+# 버튼 셋(오른쪽, 작은 지도 아래·부대 카드 위. 2026-12-14 사용자 결정: 왼쪽 아래에서 옮김)과 창(아래 가운데, '고른 대형' 줄 위)
 BTNS = ('b_div', 'b_join', 'b_orig')
-BTN_X = (22, 92, 162)
+BTN_X, BTN_Y, BTN_W, BTN_H, BTN_SZ = (824, 883, 942), 362, 54, 30, 750      # 오른쪽 끝은 카드와 같은 996. 글 크기는 '편성대로'가 들어가는 값
+BTN_AREA = (BTN_X[0] - 2, BTN_Y - 2, BTN_X[-1] + BTN_W + 2, BTN_Y + BTN_H + 2)
 Z_U, Z_W, Z_C = 30, 40, 41                # rtc_ui_zone: 버튼 i면 Z_U + i, 창 바탕이면 Z_W, 창의 단추 j면 Z_C + j
 WX, WY, WW, WH = 390, 84, 360, 176      # 왼쪽 전투 기록(x 약 360까지)을 비켜 '고른 대형' 줄의 오른쪽 끝(750)에 맞춘다
 ROWS = (112, 78, 44)                      # 누구를·얼마나·어디로 줄의 단추 아래 y(창 안)
@@ -115,12 +116,13 @@ def un_put(R):
 
 
 def un_clear(R):
-    """인자 1 = 팀, 2 = 대형 묶음(비트): 다시 짜기 전에 그 대형들에 남은 것을 지운다. 대기열, 붙잡음(rtc_bh), 배치 표시(rtc_pk), 병사의 줄 자리와 지정 목적지.
+    """인자 1 = 팀, 2 = 대형 묶음(비트): 다시 짜기 전에 그 대형들에 남은 것을 지운다. 대기열, 붙잡음(rtc_bh), 배치 표시(rtc_pk), 병종이 따로 받은 명령, 병사의 줄 자리와 지정 목적지.
     앞 방향(rtc_cw)은 배치한 적이 있으면 그대로, 없으면 배치 기본 방향으로 둔다(배치 중 다시 붙잡을 때 쓴다)."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1',
             *iff(*ME, 'call_script rtc_q_clear :l1',
                  *[x for k in range(9) for x in iff(f'store_and :l4 :l1 {1 << k}', 'gt :l4 0', *iff(f'store_and :l4 rtc_bh {1 << k}', 'gt :l4 0', f'val_sub rtc_bh {1 << k}'),
                                                      *iff(f'!eq rtc_pk{k} 1', f'assign rtc_cw{k} rtc_dyw0'), f'assign rtc_pk{k} 0')],
+                 'call_script rtc_kd_free :l1',
                  *R.per_div(':l5', ':l6', 'store_and :l4 :l1 :l6', 'gt :l4 0', 'store_add :l7 :l5 1',
                             'try_for_agents :l8', 'agent_is_alive :l8', 'agent_is_human :l8', '!eq :l8 :l9', '!eq :l8 rtc_ag', 'agent_get_team :l2 :l8', 'eq :l2 :l0',
                             'agent_get_division :l3 :l8', 'or:eq :l3 :l5', f'agent_slot_eq :l8 {R.SLOT_TK} :l7', *unline(R, ':l8'), 'end_try'))]
@@ -267,8 +269,10 @@ def men(out, d, t):
 
 
 def picked(team, cnt, src):
-    """cnt = 고른 대형 가운데 사람이 있는 것의 수, src = 그 가운데 마지막 번호."""
-    return [f'assign {cnt} 0', f'assign {src} -1', *[x for k in range(9) for x in iff(f'class_is_listening_order {team} {k}', f'gt rtc_fn{k} 0', f'val_add {cnt} 1', f'assign {src} {k}')]]
+    """cnt = 고른 대형 가운데 사람이 있는 것의 수, src = 그 가운데 마지막 번호. 대형 대신 병종을 골랐으면 그 병종들의 대형을 센다(:l18 = 1)."""
+    each = lambda cond: [x for k in range(9) for x in iff(*cond(k), f'gt rtc_fn{k} 0', f'val_add {cnt} 1', f'assign {src} {k}')]  # noqa: E731
+    return [f'assign {cnt} 0', f'assign {src} -1', 'assign :l18 0', *each(lambda k: [f'class_is_listening_order {team} {k}']),
+            *iff(f'eq {cnt} 0', 'call_script rtc_kd_divs', 'gt reg0 0', 'assign :l18 1', 'assign :l17 reg0', *each(lambda k: [f'store_and :l19 :l17 {1 << k}', 'gt :l19 0']))]
 
 
 def next_empty(out, step, src):
@@ -279,11 +283,12 @@ def next_empty(out, step, src):
 
 
 def un_click(R):
-    """왼쪽 아래 버튼과 창의 단추를 눌렀을 때: 인자 1 = 팀, 2 = 화면 구역."""
-    q = lambda k: R.Q[k]  # noqa: E731
+    """나누기 버튼과 창의 단추를 눌렀을 때: 인자 1 = 팀, 2 = 화면 구역."""
+    q, KD = lambda k: R.Q[k], R.KD
     opening = [*picked(':l0', ':l20', ':l21'), 'try_begin', '!eq :l20 1', f'display_message {q("u_one")}',
                ELSE, 'assign :l22 -1', *next_empty(':l22', 1, ':l21'), 'try_begin', 'eq :l22 -1', f'display_message {q("u_full")}',
-               ELSE, 'val_add :l21 1', 'val_add :l22 1', *put(S_W, ':l21'), *put(S_WHO, 0), *put(S_MODE, 0), *put(S_PCT, 50), *put(S_NUM, 0), *put(S_DST, ':l22'), 'end_try', 'end_try']
+               ELSE, 'val_add :l21 1', 'val_add :l22 1', *put(S_W, ':l21'), *put(S_WHO, 0), *put(S_MODE, 0), *put(S_PCT, 50), *put(S_NUM, 0), *put(S_DST, ':l22'), *put(UN.S_TIP, 0),      # 병종 목록과 창은 한 번에 하나만
+               *iff('eq :l18 1', *KD.picked(':l23'), *KD.only(':l23', ':l24'), '!troop_is_hero :l24', *put(S_WHO, ':l24')), 'end_try', 'end_try']
     # 병종 고르기: 전체(-1) → 그 대형에 사람이 있는 일반 병종들 → 전체
     who = ['store_mul :l23 :l3 2', 'val_sub :l23 1', *base(':l24', ':l21', UN.LS, 2 * UN.TMAX), *base(':l25', ':l21', UN.HD, UN.HW), 'agent_get_slot :l26 :l9 :l25', 'assign :l27 -1',
            'try_for_range :l28 0 :l26', 'store_mul :l29 :l28 2', 'val_add :l29 :l24', 'agent_get_slot :l30 :l9 :l29', 'eq :l30 :l22', 'gt :l22 0', 'assign :l27 :l28', 'end_try',
@@ -313,8 +318,8 @@ def un_click(R):
 
 
 def ov(R, j, t=':l40'):
-    """t = 나누기 화면의 j번째 오버레이(상수나 지역 변수). 부대 카드의 설명 칸 바로 뒤에 이어 만든다."""
-    return [f'store_add {t} rtc_aw0 {UN.first(R) + UN.CARD_OV * 9 + UN.TIP_LINES + 1}', f'val_add {t} {j}']
+    """t = 나누기 화면의 j번째 오버레이(상수나 지역 변수). 병종 목록 바로 뒤에 이어 만든다."""
+    return [f'store_add {t} rtc_aw0 {UN.first(R) + UN.CARD_OV * 9 + UN.TIP_OV}', f'val_add {t} {j}']
 
 
 def load(R, mesh):
@@ -326,8 +331,8 @@ def load(R, mesh):
     text = lambda q, x, y, sz, fl=R.TF_CENTER, c=R.HINT_INK: [f'create_text_overlay :l26 {R.Q[q]} {fl | R.TF_OUTLINE}', *size(sz, sz), f'overlay_set_color :l26 {c}', *at(x, y)]  # noqa: E731
     E, hide = UN.EDGE, ['overlay_set_display :l26 0']
     out = [x for q, bx in zip(BTNS, BTN_X) for x in (
-        *plate(bx - E, R.BTN_Y - E, R.BTN_W + 2 * E, R.BTN_H + 2 * E, R.SEL_INK, UN.EDGE_A), *hide, *plate(bx, R.BTN_Y, R.BTN_W, R.BTN_H, *UN.CARD_INK),
-        *text(q, bx + R.BTN_W // 2, R.BTN_Y + 5, UN.SZ_N))]
+        *plate(bx - E, BTN_Y - E, BTN_W + 2 * E, BTN_H + 2 * E, R.SEL_INK, UN.EDGE_A), *hide, *plate(bx, BTN_Y, BTN_W, BTN_H, *UN.CARD_INK),
+        *text(q, bx + BTN_W // 2, BTN_Y + 6, BTN_SZ))]
     out += [*plate(WX - E, WY - E, WW + 2 * E, WH + 2 * E, R.SEL_INK, UN.EDGE_A), *hide, *plate(WX, WY, WW, WH, 0x000000, 0xE0), *hide]
     out += [x for q, cx, cy, w in CTL for x in (*plate(WX + cx, WY + cy, w, CH, *CTL_INK), *hide, *text(q, WX + cx + w // 2, WY + cy + 5, VSZ), *hide)]
     out += [x for q, y in LABELS for x in (*text(q, WX + 14, WY + y + 5, VSZ, R.TF_LEFT), *hide)]
@@ -335,10 +340,11 @@ def load(R, mesh):
     return iff(*on(':l29'), *out, 'get_player_agent_no :l9', *iff('ge :l9 0', *put(S_W, 0), *put(S_VIS, 0)))
 
 
-def fit(reg, ovr, room, extra):
-    """글이 길면 칸(너비 room)에 맞게 줄인다(카드의 이름과 같은 어림). s레지스터 reg의 글, 오버레이 ovr, extra = 그 글 밖에 더 드는 너비(크기 1000). s4 = '가'여야 한다."""
-    return [f'str_length :l46 {reg}', f'str_compare :l47 {reg} 4', 'try_begin', '!ge :l47 0', f'val_mul :l46 {UN.NAME_EN}', ELSE, f'val_mul :l46 {UN.NAME_KO}', 'end_try',
-            f'val_add :l46 {extra}', f'store_div :l47 {room * 1000} :l46', f'val_clamp :l47 {UN.NAME_MIN} {VSZ + 1}', 'position_set_x 1 :l47', 'position_set_y 1 :l47', f'overlay_set_size {ovr} 1']
+def fit(reg, ovr, room, extra, top=VSZ, t=(':l46', ':l47')):
+    """글이 길면 칸(너비 room)에 맞게 줄인다(카드의 이름과 같은 어림). s레지스터 reg의 글, 오버레이 ovr, extra = 그 글 밖에 더 드는 너비(크기 1000), top = 가장 큰 크기, t = 쓸 지역 변수 둘. s4 = '가'여야 한다."""
+    n, z = t
+    return [f'str_length {n} {reg}', f'str_compare {z} {reg} 4', 'try_begin', f'!ge {z} 0', f'val_mul {n} {UN.NAME_EN}', ELSE, f'val_mul {n} {UN.NAME_KO}', 'end_try',
+            f'val_add {n} {extra}', f'store_div {z} {room * 1000} {n}', f'val_clamp {z} {UN.NAME_MIN} {top + 1}', f'position_set_x 1 {z}', f'position_set_y 1 {z}', f'overlay_set_size {ovr} 1']
 
 
 def un_draw(R):
@@ -346,7 +352,7 @@ def un_draw(R):
     나눌 수 있으면(사람이 있는 대형을 하나만 골랐고 빈 대형이 있음)·합칠 수 있으면(둘 이상)·되돌릴 것이 있으면 흰 글, 아니면 흐린 글.
     창이 열린 동안 다른 대형 하나를 고르면 그 대형으로 바꾸고, 하나가 아니게 되면 닫는다. 글은 병사를 센 프레임과 단추를 누른 뒤에 다시 쓴다."""
     q = lambda k: R.Q[k]  # noqa: E731
-    can = (('eq :l20 1', 'ge :l22 1'), ('ge :l20 2',), ('eq :l24 1',))
+    can = (('eq :l20 1', 'ge :l22 1'), ('ge :l20 2', 'eq :l18 0'), ('eq :l24 1',))
     btn = [x for i in range(len(BTNS)) for x in (
         f'assign :l5 {UN.CARD_INK[0]}', *iff(f'eq :l1 {Z_U + i}', f'assign :l5 {UN.HOVER_INK}'), *ov(R, 3 * i + 1), 'overlay_set_color :l40 :l5',
         f'assign :l5 {UN.DIM}', *iff(*can[i], f'assign :l5 {R.HINT_INK}'), *ov(R, 3 * i + 2), 'overlay_set_color :l40 :l5')]
@@ -382,12 +388,12 @@ def un_draw(R):
 
 
 def mouse_zone(R):
-    """rtc_ui_zone의 갈래: 창(열려 있을 때)과 왼쪽 아래 버튼. 버튼 사이 틈은 2(지면으로 새지 않게)."""
-    by = R.BTN_Y
+    """rtc_ui_zone의 갈래: 창(열려 있을 때)과 나누기 버튼 셋. 버튼 사이 틈은 2(지면으로 새지 않게)."""
+    x0, y0, x1, y1 = BTN_AREA
     return [ELSE, *on(':l4'), f'is_between :l0 {WX - 2} {WX + WW + 3}', f'is_between :l1 {WY - 2} {WY + WH + 3}', 'get_player_agent_no :l9', 'ge :l9 0', *get(':l4', S_W), 'gt :l4 0', f'assign reg0 {Z_W}',
             *[x for j, (_, cx, cy, w) in enumerate(CTL) for x in iff(f'is_between :l0 {WX + cx} {WX + cx + w + 1}', f'is_between :l1 {WY + cy} {WY + cy + CH + 1}', f'assign reg0 {Z_C + j}')],
-            ELSE, *on(':l4'), f'is_between :l0 {BTN_X[0] - 4} {BTN_X[-1] + R.BTN_W + 4}', f'is_between :l1 {by - 4} {by + R.BTN_H + 4}', 'assign reg0 2',
-            *[x for i, bx in enumerate(BTN_X) for x in iff(f'is_between :l0 {bx} {bx + R.BTN_W + 1}', f'is_between :l1 {by} {by + R.BTN_H + 1}', f'assign reg0 {Z_U + i}')]]
+            ELSE, *on(':l4'), f'is_between :l0 {x0} {x1 + 1}', f'is_between :l1 {y0} {y1 + 1}', 'assign reg0 2',
+            *[x for i, bx in enumerate(BTN_X) for x in iff(f'is_between :l0 {bx} {bx + BTN_W + 1}', f'is_between :l1 {BTN_Y} {BTN_Y + BTN_H + 1}', f'assign reg0 {Z_U + i}')]]
 
 
 def mark_zone():
