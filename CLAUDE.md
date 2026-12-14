@@ -25,7 +25,7 @@ CLAUDE.md는 세션 시작 시 항상 읽는다. 나머지 문서는 작업 절�
 | `tools/wbmerge/README.md` | 빌드 체인·생성기를 고칠 때 | 빌드 단계 구성, 생성기와 시험, 정의 파일 형식 |
 | `docs/oso/`, `docs/omcs/`, `docs/dfes/`, `docs/ui/` | 그 모드를 고칠 때 | 모드별 설계·결정·구현 기록(각 폴더의 `README.md`부터, `docs/ui/`는 `00-ui-principles.md`부터) |
 | `docs/pendor-tweaks-design.md`, `docs/uis-design.md`, `docs/qualis-stack-design.md` | 그 모드를 고칠 때 | Pendor Tweaks·전체 아이템 상점·쿠알리스 보석 주머니의 설계와 기록 |
-| `docs/rtc/` | 전장 지휘(RTS 카메라·명령) 작업을 할 때 | 계획(`README.md`)과 구현 기록(`RTC_02_IMPLEMENTATION.md`. 명령 대기열은 3-9절, 나누기·합치기는 3-12절, 저장 편성은 3-13절), 부대 카드·병종 나누기·18개 부대 작업 문서(`RTC_03_UNITS_PLAN.md`). 생성기는 빌드 19단계 `tools/wbmerge/rtc_patch.py` |
+| `docs/rtc/` | 전장 지휘(RTS 카메라·명령) 작업을 할 때 | 계획(`README.md`)과 구현 기록(`RTC_02_IMPLEMENTATION.md`. 명령 대기열은 3-9절, 나누기·합치기는 3-12절, 저장 편성은 3-13절, 병종별 고르기와 명령은 3-14절), 부대 카드·병종 나누기 작업 문서(`RTC_03_UNITS_PLAN.md`). 생성기는 빌드 19단계 `tools/wbmerge/rtc_patch.py` |
 | `docs/dpl/` | 외교(조약·참전·강화 조건·선물·전령)와 DFES 세력 규칙·새 영웅·예비 영주 작업을 할 때 | 결정과 설계(`README.md`), 구현·시험·게임 확인 기록(`DPL_02_LOG.md`). 생성기는 빌드 20단계 `tools/wbmerge/dpl_patch.py`(`dpl_*.py`) |
 | `docs/sai/` | 병사 AI 개선(화기·공성·사기·근접 AI) 작업을 할 때 | 시작(`SAI_00_START.md`)·진행·질문과 답(`SAI_01_PROGRESS.md`)·완결과 구현 순서(`SAI_03_COMPLETE.md`). 구현 시작·진행·완결(`SAI_04`~`SAI_06`). 모드별 기능 검토와 반영안은 `reports/`의 병사 AI 개선 정리 문서. 생성기는 빌드 22단계 `tools/wbmerge/sai_patch.py` |
 | `docs/nfr/` | 중립 국가(DFES 국가가 된 중립 세력)의 상위~특수 병종 보충, 플레이어 지위 점수와 모집 작업을 할 때 | 안내(`README.md`)·병종 조사(`NFR_00_RESEARCH.md`)·설계(`NFR_01_DESIGN.md`)·계획(`NFR_PLAN.md`)·진행(`NFR_02_PROGRESS.md`)·완결(`NFR_03_COMPLETE.md`). 생성기는 빌드 23단계 `tools/wbmerge/nfr_patch.py` |
