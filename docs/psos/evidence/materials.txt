@@ -1,0 +1,50 @@
+로드 203 파일 없음 0 재질 2365
+소품 rock_bridge_a 0 0 rock_bridge_a bo_rock_bridge_a 0
+소품 suspension_bridge_a 0 0 suspension_bridge_a bo_suspension_bridge_a 0
+소품 mine_a 0 0 mine_a bo_mine_a 0
+소품 snowy_destroy_heap 0 0 snowy_destroy_heap bo_snowy_destroy_heap 0
+소품 snowy_destroy_castle_d 0 0 snowy_destroy_castle_d bo_snowy_destroy_castle_d 0
+소품 snowy_destroy_windmill 0 0 snowy_destroy_windmill bo_snowy_destroy_windmill 0
+소품 snowy_destroy_tree_a 0 0 snowy_destroy_tree_a bo_snowy_destroy_tree_a 0
+소품 prison_cart 65536 0 prison_cart bo_prison_cart 0
+소품 prison_cart_door_right 100352 0 prison_cart_door_right bo_prison_cart_door_right 2
+소품 prison_cart_door_left 100352 0 prison_cart_door_left bo_prison_cart_door_left 2
+wb_mp_objects_a ['mesh', 'body'] 메시 8 자체 재질 []
+    rock_bridge_a patch_rock Complete에 있음
+    suspension_bridge_a building_details_5 Complete에 있음
+    suspension_bridge_a.1 planks_5 Complete에 있음
+    suspension_bridge_a.2 tent Complete에 있음
+    mine_a building_details_5 Complete에 있음
+    mine_a.1 planks_5 Complete에 있음
+    mine_a.3 patch_rock Complete에 있음
+    mine_a.4 ground_path Complete에 있음
+    충돌체 bo_mine_a
+    충돌체 bo_rock_bridge_a
+    충돌체 bo_suspension_bridge_a
+prisonCart ['mesh', 'body'] 메시 9 자체 재질 []
+    prison_cart building_details_5 Complete에 있음
+    prison_cart.1 building_alpha Complete에 있음
+    prison_cart.2 planks Complete에 있음
+    prison_cart_door_right building_details_5 Complete에 있음
+    prison_cart_door_right.1 building_alpha Complete에 있음
+    prison_cart_door_right.2 planks Complete에 있음
+    prison_cart_door_left building_details_5 Complete에 있음
+    prison_cart_door_left.1 building_alpha Complete에 있음
+    prison_cart_door_left.2 planks Complete에 있음
+    충돌체 bo_prison_cart_door_left
+    충돌체 bo_prison_cart_door_right
+    충돌체 bo_prison_cart
+destroy_snowy ['mesh', 'body'] 메시 28 자체 재질 []
+    snowy_destroy_heap stone_wall_8_snowy 없음
+    snowy_destroy_heap.2 planks_3_snowy 없음
+    snowy_destroy_castle_d stone_wall_8_snowy 없음
+    snowy_destroy_castle_d.1 stone_wall_9_snowy 없음
+    snowy_destroy_windmill stone_wall_8_snowy 없음
+    snowy_destroy_windmill.2 planks_3_snowy 없음
+    snowy_destroy_windmill.3 planks_snowy Complete에 있음
+    snowy_destroy_tree_a.2 planks_3_snowy 없음
+    snowy_destroy_tree_a.4 bark_c_snowy 없음
+    충돌체 bo_snowy_destroy_windmill
+    충돌체 bo_snowy_destroy_tree_a
+    충돌체 bo_snowy_destroy_heap
+    충돌체 bo_snowy_destroy_castle_d

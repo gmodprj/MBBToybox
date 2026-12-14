@@ -1,0 +1,42 @@
+scn_castle_10_exterior.sco |P67 F199 AI5430 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기431KB
+scn_castle_11_exterior.sco |P124 F345 AI1299 |탑 사다리 0 벨프리 6 |빠짐 [23] |출입 [2, 7] |없는소품 {} |  |문 0 |크기240KB
+scn_castle_12_exterior.sco |P121 F387 AI1527 |- 사다리 0 벨프리 1 |빠짐 [23] |출입 [2, 7] |없는소품 {} |  |문 0 |크기214KB
+scn_castle_13_exterior.sco |P104 F273 AI1406 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기175KB
+scn_castle_14_exterior.sco |P108 F320 AI1128 |- 사다리 2 벨프리 0 |빠짐 [23] |출입 [2, 7] |없는소품 {} |  |문 0 |크기153KB
+scn_castle_15_exterior.sco |P104 F341 AI1035 |- 사다리 1 벨프리 1 |빠짐 [23] |출입 [2, 7] |없는소품 {} |  |문 0 |크기146KB
+scn_castle_16_exterior.sco |P180 F327 AI1177 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기171KB
+scn_castle_17_exterior.sco |P136 F193 AI1345 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [7] |없는소품 {} |  |문 0 |크기175KB
+scn_castle_18_exterior.sco |P68 F60 AI1026 |- 사다리 1 벨프리 1 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 1 |크기120KB
+scn_castle_19_exterior.sco |P92 F88 AI2230 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [7] |없는소품 {} |  |문 1 |크기242KB
+scn_castle_1_exterior.sco |P99 F252 AI1279 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기201KB
+scn_castle_20_exterior.sco |P194 F3836 AI3467 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기741KB
+scn_castle_21_exterior.sco |P192 F120 AI3325 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기397KB
+scn_castle_22_exterior.sco |P342 F204 AI632 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기229KB
+scn_castle_23_exterior.sco |P148 F623 AI2761 |- 사다리 5 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기385KB
+scn_castle_24_exterior.sco |P383 F1349 AI5460 |- 사다리 1 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기789KB
+scn_castle_25_exterior.sco |P107 F583 AI2893 |- 사다리 1 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기371KB
+scn_castle_26_exterior.sco |P237 F203 AI4692 |- 사다리 0 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기612KB
+scn_castle_27_exterior.sco |P129 F457 AI3917 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [7] |없는소품 {} |  |문 0 |크기437KB
+scn_castle_28_exterior.sco |P571 F2006 AI4899 |- 사다리 4 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기854KB
+scn_castle_29_exterior.sco |P80 F76 AI930 |- 사다리 2 벨프리 0 |빠짐 [3] |출입 [2, 7] |없는소품 {} |  |문 1 |크기113KB
+scn_castle_2_exterior.sco |P100 F322 AI2775 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기345KB
+scn_castle_30_exterior.sco |P97 F110 AI1581 |- 사다리 3 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기182KB
+scn_castle_31_exterior.sco |P342 F1283 AI5235 |- 사다리 6 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기613KB
+scn_castle_32_exterior.sco |P59 F286 AI1345 |- 사다리 0 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기174KB
+scn_castle_33_exterior.sco |P104 F488 AI2169 |- 사다리 3 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 1 |크기274KB
+scn_castle_34_exterior.sco |P57 F261 AI2219 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기256KB
+scn_castle_35_exterior.sco |P129 F464 AI3972 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기446KB
+scn_castle_36_exterior.sco |P91 F281 AI2129 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기248KB
+scn_castle_37_exterior.sco |P122 F366 AI2644 |- 사다리 1 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기313KB
+scn_castle_38_exterior.sco |P106 F281 AI2057 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기243KB
+scn_castle_39_exterior.sco |P66 F89 AI2224 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 1 |크기238KB
+scn_castle_3_exterior.sco |P421 F760 AI3195 |- 사다리 0 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기445KB
+scn_castle_40_exterior.sco |P267 F337 AI750 |- 사다리 4 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기211KB
+scn_castle_49_exterior.sco |P197 F148 AI889 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [2, 7] |없는소품 {'fire_big_night': 1} |  |문 0 |크기467KB
+scn_castle_4_exterior.sco |P72 F56 AI1701 |탑 사다리 1 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기218KB
+scn_castle_50_exterior.sco |P165 F135 AI648 |- 사다리 2 벨프리 0 |빠짐 [] |출입 [] |없는소품 {'fire_big_night': 1} |  |문 0 |크기438KB
+scn_castle_5_exterior.sco |P89 F0 AI1372 |- 사다리 1 벨프리 1 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기150KB
+scn_castle_6_exterior.sco |P80 F60 AI2711 |- 사다리 0 벨프리 1 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 1 |크기282KB
+scn_castle_7_exterior.sco |P81 F37 AI1546 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 1 |크기174KB
+scn_castle_8_exterior.sco |P86 F0 AI809 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 1 |크기102KB
+scn_castle_9_exterior.sco |P215 F187 AI1425 |탑 사다리 0 벨프리 6 |빠짐 [] |출입 [2, 7] |없는소품 {} |  |문 0 |크기227KB

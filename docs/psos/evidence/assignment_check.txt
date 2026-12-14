@@ -1,0 +1,30 @@
+13 MBMC19 scn_castle_eryas_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart'] 식물 [] 벨프리 6 소품 967 면 986
+35 MBMC34 scn_castle_1_exterior.sco 빠짐 [] 없는소품 ['prison_cart', 'prison_cart_door_left', 'prison_cart_door_right', 'rock_bridge_a'] 식물 ['dry_bush', 'dry_leaves'] 벨프리 9 소품 561 면 722
+34 MBMC20 scn_castle_karlsfell_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart', 'suspension_bridge_a'] 식물 ['dry_bush'] 벨프리 6 소품 824 면 881
+7 MBMC25 scn_castle_35_exterior.sco 빠짐 [] 없는소품 ['prison_cart', 'prison_cart_door_left'] 식물 ['dry_bush'] 벨프리 6 소품 283 면 2505
+4 MBMC12 scn_castle_21_exterior.sco 빠짐 [] 없는소품 ['mine_a'] 식물 ['dry_leaves'] 벨프리 6 소품 985 면 452
+8 MBMC27 scn_multi_claremont.sco 빠짐 [] 없는소품 [] 식물 [] 벨프리 6 소품 1257 면 886
+21 MBMC29 scn_muidestein_sp_entry.sco 빠짐 [] 없는소품 ['rock_bridge_a'] 식물 [] 벨프리 5 소품 162 면 477
+10 MBMC30 scn_castle_10_exterior.sco 빠짐 [] 없는소품 [] 식물 ['dry_bush'] 벨프리 0 소품 537 면 651
+31 MBMC18 scn_krak_serfes.sco 빠짐 [] 없는소품 [] 식물 [] 벨프리 0 소품 424 면 3997
+24 MBMC10 scn_castle_33_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart', 'prison_cart_door_left', 'prison_cart_door_right'] 식물 ['dry_leaves'] 벨프리 0 소품 1051 면 495
+26 MBMC21 scn_castle_eternity_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart', 'rock_bridge_a'] 식물 ['dry_bush'] 벨프리 0 소품 501 면 374
+36 MBMC31 scn_castle_49_exterior.sco 빠짐 [] 없는소품 ['suspension_bridge_a'] 식물 ['dry_bush'] 벨프리 0 소품 972 면 579
+32 MBMC1 scn_castle_23_exterior.sco 빠짐 [] 없는소품 ['prison_cart'] 식물 [] 벨프리 0 소품 283 면 792
+17 MBMC11 scn_castle_14_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart'] 식물 [] 벨프리 0 소품 1189 면 624
+30 MBMC16 scn_castle_47_exterior.sco 빠짐 [] 없는소품 ['prison_cart', 'prison_cart_door_left', 'prison_cart_door_right'] 식물 ['dry_bush'] 벨프리 0 소품 594 면 1319
+0 MBMC32 scn_castle_65_exterior.sco 빠짐 [] 없는소품 ['suspension_bridge_a'] 식물 ['dry_bush'] 벨프리 0 소품 931 면 471
+0 MBMC15 castillo_de_escalona.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart'] 식물 [] 벨프리 3 소품 755 면 2666
+0 MBMC17 scn_multi_northmarch_keep.sco 빠짐 [] 없는소품 ['mine_a'] 식물 [] 벨프리 0 소품 3573 면 1256
+0 MBMC22 scn_castle_24_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'multiplayer_coop_item_drop', 'prison_cart'] 식물 [] 벨프리 2 소품 906 면 508
+0 MBMC24 scn_castle_46_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart'] 식물 ['dry_bush', 'dry_leaves'] 벨프리 3 소품 1295 면 579
+0 MBMC26 scn_castle_10_exterior.sco 빠짐 [] 없는소품 ['prison_cart'] 식물 [] 벨프리 0 소품 1240 면 726
+0 MBMC4 scn_muros_de_cecilia.sco 빠짐 [] 없는소품 ['prison_cart', 'prison_cart_door_left'] 식물 [] 벨프리 11 소품 1265 면 4352
+0 MBMC5 scn_castle_31_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart', 'prison_cart_door_left'] 식물 ['dry_bush', 'dry_leaves'] 벨프리 1 소품 643 면 1511
+0 MBMC6 scn_castle_12_exterior.sco 빠짐 [] 없는소품 ['mine_a', 'prison_cart'] 식물 ['dry_bush', 'dry_leaves'] 벨프리 18 소품 1104 면 829
+6 llan scn_castle_24_exterior.sco 빠짐 [] 없는소품 [] 식물 [] 벨프리 0 소품 419 면 3691
+15 scer2 scn_castle_15_exterior.sco 빠짐 [] 없는소품 [] 식물 [] 벨프리 0 소품 142 면 4119
+1차 성 없는 소품 ['mine_a', 'prison_cart', 'prison_cart_door_left', 'prison_cart_door_right', 'rock_bridge_a', 'suspension_bridge_a'] 식물 {'dry_leaves', 'dry_bush'}
+cal33 44 AI 0: 18
+mega52 고유 multi 72 589
+식물 메시 {'dry_leaves': ['tree_f']}

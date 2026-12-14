@@ -1,0 +1,195 @@
+Desert scenes                 |scn_multi_ambush_at_sardak.sco  |소품  241 식물  243 AI    8|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑3 사다리0 출입[]|없는 {}
+Desert scenes                 |scn_multi_ancient_sand.sco      |소품   98 식물  101 AI   48|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Desert scenes                 |scn_multi_battle_sayyeda.sco    |소품    4 식물  182 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Desert scenes                 |scn_multi_desert_flatland.sco   |소품   40 식물  762 AI   41|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Desert scenes                 |scn_multi_desert_hold.sco       |소품   42 식물  550 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Desert scenes                 |scn_multi_desert_road.sco       |소품   37 식물  239 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_zz_active_point': 1}
+Desert scenes                 |scn_multi_durquba_desert.sco    |소품  392 식물  173 AI  293|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리3 출입[]|없는 {}
+Desert scenes                 |scn_multi_ruins_of_sarkir.sco   |소품  319 식물  224 AI 1603|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Desert scenes                 |scn_multi_sandbone.sco          |소품  282 식물  418 AI 1006|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리1 출입[]|없는 {'spr_multiplayer_coop_item_drop': 1}
+Desert scenes                 |scn_multi_sandburn_oasis.sco    |소품  252 식물  270 AI 3735|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리1 출입[]|없는 {}
+Desert scenes                 |scn_multi_warsan.sco            |소품  290 식물  454 AI   55|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑2 사다리0 출입[]|없는 {'spr_banner_g08': 6}
+Plain & Forest scenes         |scn_multi_bannockburn.sco       |소품  232 식물  888 AI  452|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리2 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_battle_of_karval.sco  |소품  375 식물  883 AI 1570|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리1 출입[]|없는 {'spr_zz_active_point': 1}
+Plain & Forest scenes         |scn_multi_bosworth_field.sco    |소품  325 식물 1210 AI  398|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑2 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_broken_siege.sco      |소품  398 식물  851 AI  470|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리3 출입[]|없는 {'spr_zz_active_point': 1}
+Plain & Forest scenes         |scn_multi_cairns_of_carnage.sco |소품  107 식물 1073 AI   76|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_calradar.sco          |소품  147 식물  369 AI  626|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_castle_mordant.sco    |소품  142 식물  465 AI  581|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_banner_g01': 6}
+Plain & Forest scenes         |scn_multi_cromlech_moors.sco    |소품   81 식물 1210 AI  489|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_forest_feud.sco       |소품  162 식물  544 AI   13|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_mine_a': 2}
+Plain & Forest scenes         |scn_multi_forlorn_hills.sco     |소품  329 식물 1197 AI   99|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑1 사다리0 출입[]|없는 {'spr_mine_a': 1}
+Plain & Forest scenes         |scn_multi_hastings_grove.sco    |소품   16 식물  172 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_hill_battle.sco       |소품    9 식물  676 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_imperial_road.sco     |소품  343 식물  843 AI 1784|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑2 사다리0 출입[]|없는 {'spr_banner_g01': 6}
+Plain & Forest scenes         |scn_multi_jarnleikr_saga.sco    |소품  158 식물  267 AI   48|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_kings_field.sco       |소품  245 식물  276 AI 1785|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_old_shrine.sco        |소품   79 식물 1003 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_banner_g04': 2}
+Plain & Forest scenes         |scn_multi_plains_of_treason.sco |소품  529 식물  307 AI  490|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리2 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_queens_river.sco      |소품   91 식물  827 AI  100|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리1 출입[]|없는 {'spr_mine_a': 1}
+Plain & Forest scenes         |scn_multi_road_to_haringoth.sco |소품    8 식물  251 AI   21|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_road_to_uxkhal.sco    |소품   75 식물  700 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_zz_active_point': 1}
+Plain & Forest scenes         |scn_multi_shattered_wall.sco    |소품  375 식물  735 AI 1279|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑3 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_skirmish_praven.sco   |소품  204 식물  312 AI  581|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_ship_f': 2, 'spr_zz_active_point': 3}
+Plain & Forest scenes         |scn_multi_slayers_ground.sco    |소품   54 식물  227 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_songs_of_steel.sco    |소품  241 식물  700 AI  154|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_zz_active_point': 1}
+Plain & Forest scenes         |scn_multi_stone_road.sco        |소품  376 식물  658 AI 3167|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑2 사다리3 출입[]|없는 {'spr_zz_active_point': 1}
+Plain & Forest scenes         |scn_multi_stones_of_tassia.sco  |소품  195 식물  616 AI 1345|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리2 출입[]|없는 {'spr_banner_g10': 2}
+Plain & Forest scenes         |scn_multi_storm_bridge.sco      |소품  247 식물  427 AI 4151|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_zz_active_point': 1, 'spr_multiplayer_coop_item_drop': 1}
+Plain & Forest scenes         |scn_multi_swadian_domain.sco    |소품    2 식물   36 AI    8|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_swadian_frontier.sco  |소품   22 식물  121 AI   20|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_the_cauldron.sco      |소품  142 식물  187 AI  601|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Plain & Forest scenes         |scn_multi_troll_river.sco       |소품  102 식물  267 AI 2535|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_banner_g01': 2}
+Snow scenes                   |scn_multi_snow_vale.sco         |소품  125 식물  117 AI 1991|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Steppe scenes                 |scn_multi_blackdeath_castle.sco |소품  464 식물  492 AI  264|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_zz_active_point': 1}
+Steppe scenes                 |scn_multi_savage_land.sco       |소품  389 식물  519 AI 3159|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_banner_g05': 2, 'spr_zz_active_point': 1}
+Steppe scenes                 |scn_multi_silent_wind.sco       |소품   90 식물  387 AI   20|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_zz_active_point': 1, 'spr_mine_a': 5}
+Steppe scenes                 |scn_multi_slavers_domain.sco    |소품  103 식물   64 AI 3663|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑2 사다리0 출입[]|없는 {}
+Steppe scenes                 |scn_multi_spearwind.sco         |소품   27 식물  129 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {}
+Steppe scenes                 |scn_multi_stonefire.sco         |소품  139 식물  261 AI 2150|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리1 출입[]|없는 {}
+Steppe scenes                 |scn_multi_two_rivers_dance.sco  |소품  314 식물  548 AI 1138|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[]|없는 {'spr_zz_active_point': 1}
+SceneObj                      |scn_castle_10_exterior.sco      |소품   59 식물  201 AI 5476|빠진 진입점 []|탑0 사다리1 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_10_interior.sco      |소품   71 식물    0 AI   60|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_10_prison.sco        |소품   31 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_11_exterior.sco      |소품  125 식물  350 AI 1293|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_11_interior.sco      |소품   59 식물    0 AI   36|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_11_prison.sco        |소품   75 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_12_exterior.sco      |소품  102 식물  395 AI 1429|빠진 진입점 []|탑1 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_12_interior.sco      |소품   29 식물    0 AI   43|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_12_prison.sco        |소품   29 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_13_exterior.sco      |소품  106 식물  276 AI 1333|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_13_interior.sco      |소품   26 식물    0 AI   29|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_13_prison.sco        |소품   66 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_14_exterior.sco      |소품   97 식물  320 AI  980|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_14_interior.sco      |소품   47 식물    0 AI   51|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_14_prison.sco        |소품   94 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리1 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_15_exterior.sco      |소품  104 식물  359 AI  960|빠진 진입점 []|탑1 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_15_interior.sco      |소품   19 식물    0 AI   69|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_15_prison.sco        |소품   27 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_16_exterior.sco      |소품  163 식물  327 AI 1065|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_16_interior.sco      |소품   45 식물    0 AI   35|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_16_prison.sco        |소품   67 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_17_exterior.sco      |소품  138 식물  193 AI 1301|빠진 진입점 []|탑0 사다리1 출입[(0, 7)]|없는 {}
+SceneObj                      |scn_castle_17_interior.sco      |소품   19 식물    0 AI   22|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_17_prison.sco        |소품   30 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_18_exterior.sco      |소품   68 식물   61 AI 1006|빠진 진입점 []|탑1 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_18_interior.sco      |소품   24 식물    0 AI   42|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_18_prison.sco        |소품   44 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_19_exterior.sco      |소품  102 식물   88 AI 2203|빠진 진입점 []|탑0 사다리1 출입[(0, 7)]|없는 {}
+SceneObj                      |scn_castle_19_interior.sco      |소품   27 식물    0 AI   39|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_19_prison.sco        |소품   67 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_1_exterior.sco       |소품   84 식물  291 AI 1256|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_1_interior.sco       |소품   20 식물    0 AI   26|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_1_prison.sco         |소품   45 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_20_exterior.sco      |소품   92 식물  335 AI 1573|빠진 진입점 []|탑0 사다리1 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_20_interior.sco      |소품   52 식물    0 AI   33|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_20_prison.sco        |소품   54 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_21_exterior.sco      |소품  172 식물  103 AI 3284|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_21_interior.sco      |소품   89 식물    0 AI   35|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_21_prison.sco        |소품   57 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_22_exterior.sco      |소품  337 식물  211 AI  590|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_22_interior.sco      |소품  115 식물    0 AI   32|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_22_prison.sco        |소품   33 식물    0 AI    0|빠진 진입점 [0, 10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_23_exterior.sco      |소품  138 식물  623 AI 2626|빠진 진입점 []|탑0 사다리3 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_23_interior.sco      |소품   33 식물    0 AI   30|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_23_prison.sco        |소품   24 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_24_exterior.sco      |소품  122 식물  748 AI 4032|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_24_interior.sco      |소품   19 식물    0 AI   79|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_24_prison.sco        |소품   22 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_25_exterior.sco      |소품  149 식물  601 AI 2842|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_25_interior.sco      |소품   19 식물    0 AI   79|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_25_prison.sco        |소품   12 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_26_exterior.sco      |소품  123 식물  475 AI 4434|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_26_interior.sco      |소품   58 식물    0 AI   36|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_26_prison.sco        |소품   35 식물    0 AI    0|빠진 진입점 [40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_27_exterior.sco      |소품  124 식물  462 AI 3886|빠진 진입점 []|탑0 사다리1 출입[(0, 7)]|없는 {}
+SceneObj                      |scn_castle_27_interior.sco      |소품   48 식물    0 AI   44|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_27_prison.sco        |소품   15 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_28_exterior.sco      |소품  111 식물  561 AI 3914|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_28_interior.sco      |소품   29 식물    0 AI   41|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_28_prison.sco        |소품   20 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_29_exterior.sco      |소품   87 식물   77 AI  905|빠진 진입점 []|탑0 사다리1 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_29_interior.sco      |소품   29 식물    0 AI   65|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_29_prison.sco        |소품   14 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_2_exterior.sco       |소품  102 식물  324 AI 2768|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_2_interior.sco       |소품   60 식물    0 AI   40|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_2_prison.sco         |소품   43 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_30_exterior.sco      |소품   97 식물  112 AI 1545|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_30_interior.sco      |소품   42 식물    0 AI   41|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_30_prison.sco        |소품   24 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_31_exterior.sco      |소품   83 식물  110 AI 1742|빠진 진입점 []|탑0 사다리2 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_31_interior.sco      |소품   70 식물    0 AI   28|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_31_prison.sco        |소품   12 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_32_exterior.sco      |소품   43 식물  288 AI 1328|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_32_interior.sco      |소품   51 식물    0 AI   38|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_32_prison.sco        |소품   59 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_33_exterior.sco      |소품   86 식물  490 AI 2081|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_33_interior.sco      |소품   50 식물    0 AI   21|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_33_prison.sco        |소품   35 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_34_exterior.sco      |소품   52 식물  261 AI 2192|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_34_interior.sco      |소품   68 식물    0 AI   29|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_34_prison.sco        |소품   27 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_35_exterior.sco      |소품  124 식물  483 AI 3869|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_35_interior.sco      |소품   55 식물    0 AI   47|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_35_prison.sco        |소품   15 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_36_exterior.sco      |소품  105 식물  287 AI 2086|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_36_interior.sco      |소품   19 식물    0 AI   72|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_36_prison.sco        |소품   35 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_37_exterior.sco      |소품  116 식물  366 AI 2644|빠진 진입점 []|탑0 사다리1 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_37_interior.sco      |소품   37 식물    0 AI   21|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_37_prison.sco        |소품    8 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_38_exterior.sco      |소품  107 식물  281 AI 2059|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_38_interior.sco      |소품   33 식물    4 AI   73|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_38_prison.sco        |소품   79 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_39_exterior.sco      |소품   64 식물   90 AI 2170|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_39_interior.sco      |소품   24 식물    0 AI   42|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_39_prison.sco        |소품   44 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_3_exterior.sco       |소품   92 식물   51 AI 1223|빠진 진입점 []|탑1 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_3_interior.sco       |소품  120 식물    0 AI   58|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_3_prison.sco         |소품   24 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_40_exterior.sco      |소품   77 식물  304 AI 2069|빠진 진입점 [] 47있음|탑6 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_40_interior.sco      |소품   54 식물    0 AI   60|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_40_prison.sco        |소품   35 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_41_exterior.sco      |소품  149 식물   10 AI  321|빠진 진입점 [] 47있음|탑6 사다리4 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_41_interior.sco      |소품   70 식물    0 AI   28|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_41_prison.sco        |소품   12 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_42_exterior.sco      |소품   76 식물  227 AI 2755|빠진 진입점 [] 47있음|탑6 사다리2 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_42_interior.sco      |소품   30 식물    0 AI   73|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_42_prison.sco        |소품   27 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8), (2, 8)]|없는 {}
+SceneObj                      |scn_castle_43_exterior.sco      |소품   63 식물  168 AI 3383|빠진 진입점 [] 47있음|탑6 사다리2 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_43_interior.sco      |소품   40 식물    0 AI   78|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_43_prison.sco        |소품   33 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_44_exterior.sco      |소품   60 식물   43 AI 3345|빠진 진입점 []|탑0 사다리1 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_44_interior.sco      |소품   43 식물    0 AI   75|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_44_prison.sco        |소품   31 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_45_exterior.sco      |소품   75 식물  387 AI 1339|빠진 진입점 []|탑0 사다리4 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_45_interior.sco      |소품   20 식물    0 AI   71|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_45_prison.sco        |소품   25 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_46_exterior.sco      |소품   67 식물  237 AI 1065|빠진 진입점 []|탑0 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_46_interior.sco      |소품   22 식물    0 AI   71|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_46_prison.sco        |소품   26 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_47_exterior.sco      |소품   44 식물  279 AI  929|빠진 진입점 []|탑0 사다리3 출입[(0, 7), (0, 2)]|없는 {}
+SceneObj                      |scn_castle_47_interior.sco      |소품   28 식물    0 AI   83|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_47_prison.sco        |소품   24 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_48_exterior.sco      |소품   66 식물  329 AI 1576|빠진 진입점 []|탑0 사다리2 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_48_interior.sco      |소품   33 식물    0 AI   66|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_48_prison.sco        |소품   24 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_4_exterior.sco       |소품   80 식물   63 AI 1694|빠진 진입점 [] 47있음|탑6 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_4_interior.sco       |소품   48 식물    0 AI   23|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_4_prison.sco         |소품   41 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_5_exterior.sco       |소품   77 식물    0 AI 1355|빠진 진입점 []|탑1 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_5_interior.sco       |소품   67 식물    0 AI   60|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_5_prison.sco         |소품   27 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_6_exterior.sco       |소품   90 식물   60 AI 2649|빠진 진입점 []|탑1 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_6_interior.sco       |소품   22 식물    0 AI   62|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_6_prison.sco         |소품   57 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_7_exterior.sco       |소품   90 식물   37 AI 1536|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_7_interior.sco       |소품  120 식물    0 AI   55|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리1 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_7_prison.sco         |소품   21 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_8_exterior.sco       |소품   80 식물    9 AI  809|빠진 진입점 [] 47있음|탑6 사다리0 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_8_interior.sco       |소품   19 식물    0 AI   14|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_8_prison.sco         |소품   55 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+SceneObj                      |scn_castle_9_exterior.sco       |소품  135 식물  275 AI 1946|빠진 진입점 [] 47있음|탑6 사다리1 출입[(0, 2), (0, 7)]|없는 {}
+SceneObj                      |scn_castle_9_interior.sco       |소품   15 식물    0 AI   21|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(2, 8)]|없는 {}
+SceneObj                      |scn_castle_9_prison.sco         |소품   72 식물    0 AI    0|빠진 진입점 [10, 11, 15, 40, 41, 42, 43, 44, 45, 46]|탑0 사다리0 출입[(7, 8)]|없는 {}
+ValueError: download/scenes/mega52\52 Native Scenes Megapack by Iceqatius\Testmodule\52 Native Scenes Megapack - Testmodule\SceneObj\scn_conversation_scene.sco: 장면 파일이 아님(매직 0x20)

@@ -1,0 +1,101 @@
+상자형 소품 ['spr_chest_a', 'spr_container_chest_b', 'spr_container_chest_c', 'spr_container_small_chest', 'spr_inventory', 'spr_player_chest']
+1053 ['trp_bonus_chest_1', 'Rane_Cache', 'Hidden_Rane_Cache']
+1055 ['trp_bonus_chest_3', 'Valonbray', 'Hidden_Valonbray_Chest']
+1056 ['trp_bonus_chest_4', 'Poinsbrook', 'Hidden_Poinsbrook_Chest']
+1057 ['trp_bonus_chest_5', 'Sarleon', 'Hidden_Sarleon_Chest']
+== 지금 도시의 상자형 소품
+1 center [] | 새 [('spr_container_chest_b', 0, 0)]
+1 walls [('spr_inventory', 0, 0, (242.1, 268.2, -4.2))] | 새 [('spr_container_chest_b', 0, 0)]
+2 center [('spr_container_chest_b', 0, 0, (196.2, 125.0, 1.0))] | 새 []
+2 walls [('spr_inventory', 0, 0, (174.0, 255.1, -11.0))] | 새 []
+3 walls [('spr_inventory', 0, 0, (168.3, 207.6, 9.2))] | 새 None
+4 walls [('spr_inventory', 0, 0, (192.4, 212.2, 5.2))] | 새 []
+5 walls [('spr_inventory', 0, 0, (94.8, 126.3, 2.7))] | 새 None
+6 walls [('spr_inventory', 0, 0, (296.4, 150.4, 3.2))] | 새 []
+7 walls [('spr_inventory', 0, 0, (73.0, 74.7, 7.0))] | 새 []
+8 walls [('spr_inventory', 0, 0, (31.7, 157.3, -4.3))] | 새 []
+9 walls [('spr_inventory', 0, 0, (130.5, 220.6, -3.0))] | 새 []
+10 walls [('spr_inventory', 0, 0, (102.8, 227.6, 5.0))] | 새 None
+11 walls [('spr_inventory', 0, 0, (63.5, 209.4, -2.5))] | 새 []
+12 walls [('spr_inventory', 0, 0, (256.8, 275.0, -10.4))] | 새 []
+13 center [('spr_container_chest_b', 0, 0, (120.2, 161.4, 5.4))] | 새 [('spr_container_chest_b', 0, 0)]
+13 walls [('spr_inventory', 0, 0, (275.1, 259.9, -4.1))] | 새 [('spr_container_chest_b', 0, 0)]
+14 walls [('spr_inventory', 0, 0, (96.6, 361.5, 11.3))] | 새 None
+15 walls [('spr_inventory', 0, 0, (96.0, 145.0, 5.4))] | 새 None
+16 center [] | 새 [('spr_chest_a', 0, 0)]
+16 walls [('spr_inventory', 0, 0, (97.6, 141.8, 2.0))] | 새 [('spr_chest_a', 0, 0)]
+17 walls [('spr_inventory', 0, 0, (237.0, 202.7, 12.1))] | 새 None
+18 walls [('spr_inventory', 0, 0, (99.4, 218.4, 4.5))] | 새 None
+== 문·성벽 소품: Native에는 트리거가 있고 Complete에는 없는 것 ['spr_castle_f_door_a', 'spr_earth_sally_gate_left']
+mbmc/1. Gokiller - Avolire Castle/scn_castle_23_exterior.sco | 다름 {} | 트리거 소품 {'dummy_a': 3, 'light_night': 13}
+mbmc/10. Profy - Château de la Marche/Multiplayer/scn_multi_scene_15.s | 다름 {'gatehouse_new_b': 1, 'castle_f_tower_a': 4, 'castle_f_door_a': 3} | 트리거 소품 {'light': 30, 'light_red': 4, 'light_night': 31, 'dummy_a': 2, 'yellow_fall_leafs_a': 1, 'winch_b': 1, 'siege_ladder_move_14m': 3, 'siege_ladder_move_6m': 1, 'castle_f_sally_door_a': 2}
+mbmc/10. Profy - Château de la Marche/Singleplayer/scn_castle_33_exter | 다름 {'gatehouse_new_b': 1, 'castle_f_tower_a': 4} | 트리거 소품 {'light': 30, 'light_red': 4, 'light_night': 31, 'dummy_a': 2, 'yellow_fall_leafs_a': 1}
+mbmc/11. Profy - Forteresse de Mornas/Multiplayer/scn_multi_scene_15.s | 다름 {'castle_f_tower_a': 7, 'castle_f_door_a': 2} | 트리거 소품 {'castle_e_sally_door_a': 8, 'light': 17, 'light_night': 23, 'archery_target_with_hit_a': 3, 'dummy_a_undestructable': 2, 'light_red': 4, 'flue_smoke_tall': 4, 'winch_b': 1, 'siege_ladder_move_10m': 2, 'siege_ladder_move_14m': 1}
+mbmc/11. Profy - Forteresse de Mornas/Singleplayer/scn_castle_14_exter | 다름 {'castle_f_tower_a': 7} | 트리거 소품 {'light': 17, 'light_night': 23, 'archery_target_with_hit_a': 3, 'dummy_a_undestructable': 2, 'light_red': 4, 'flue_smoke_tall': 4}
+mbmc/12. Profy - The Crow's Stronghold/Multiplayer/scn_multi_scene_15. | 다름 {'cauldron_a': 1} | 트리거 소품 {'light_red': 15, 'food_steam': 1, 'light_night': 22, 'dummy_a_undestructable': 2, 'flue_smoke_tall': 4, 'castle_f_sally_door_a': 3, 'winch_b': 1, 'castle_f_door_b': 1, 'siege_ladder_move_12m': 1}
+mbmc/12. Profy - The Crow's Stronghold/Singleplayer/scn_castle_21_exte | 다름 {'cauldron_a': 1} | 트리거 소품 {'light_red': 15, 'food_steam': 1, 'light_night': 22, 'dummy_a_undestructable': 2, 'flue_smoke_tall': 4}
+mbmc/13. SageMcQuincy - Sea Raider Fortress/scn_multi_scene_12.sco | 다름 {} | 트리거 소품 {'light': 4, 'battle_field_smoke': 1}
+mbmc/14. SageMcQuincy - The Monastery/scn_multi_scene_7.sco | 다름 {'full_keep_b': 1, 'gatehouse_new_b': 1, 'castle_f_tower_a': 1} | 트리거 소품 {'battle_field_smoke': 1, 'light': 10}
+mbmc/15. Mauromagno - Castillo de Escalona/castillo_de_escalona.sco | 다름 {} | 트리거 소품 {'flue_smoke_tall': 9}
+mbmc/16. Ted - Oasis/scn_castle_47_exterior.sco | 다름 {'cauldron_a': 1} | 트리거 소품 {'light_night': 2, 'dummy_a_undestructable': 1}
+mbmc/16. Ted - Oasis/scn_castle_multiplayer.sco | 다름 {'cauldron_a': 1} | 트리거 소품 {'light_night': 2, 'dummy_a_undestructable': 1}
+mbmc/17. Suspicious_Man - Northmarch Keep/scn_multi_northmarch_keep.sc | 다름 {} | 트리거 소품 {'winch_b': 2, 'castle_f_sally_door_a': 1, 'light_red': 10, 'dummy_a': 2}
+mbmc/18. Kazzan - Krak des Serfes/scn_krak_serfes.sco | 다름 {} | 트리거 소품 {'door_destructible': 1, 'catapult_destructible': 1, 'dummy_a_undestructable': 5}
+mbmc/19. Akathir - Eryas Castle/scn_castle_eryas_exterior.sco | 다름 {'gate_house_b': 3, 'gatehouse_new_b': 1} | 트리거 소품 {'archery_target_with_hit_a': 4, 'light_red': 26}
+mbmc/2. Dragonfire - Eldren Castle/scn_castle_31_exterior.sco | 다름 {} | 트리거 소품 {'yellow_fall_leafs_a': 3}
+mbmc/20. Akathir - Karlsfell Castle/scn_castle_karlsfell_exterior.sco | 다름 {} | 트리거 소품 {'earth_sally_gate_right': 2, 'sea_foam_a': 61, 'battle_field_smoke': 4, 'dungeon_water_drops': 123, 'archery_target_with_hit_a': 4, 'dummy_a': 3, 'flue_smoke_short': 8, 'light_night': 17, 'yellow_fall_leafs_a': 2}
+mbmc/21. Akathir - Tower of Eternity/scn_castle_eternity_exterior.sco | 다름 {} | 트리거 소품 {'castle_f_door_b': 1, 'moon_beam': 9, 'light_night': 29}
+mbmc/22. BeefBacon - The Wizard's Tower/scn_castle_24_exterior.sco | 다름 {'castle_f_door_a': 1} | 트리거 소품 {'moon_beam': 3, 'light_red': 4, 'light_night': 7, 'sea_foam_a': 13, 'gourd': 1, 'flue_smoke_tall': 1, 'archery_target_with_hit_a': 2, 'yellow_fall_leafs_a': 2}
+mbmc/23. Gab - Nighthelm Castle/scn_castle_39_exterior.sco | 다름 {'cauldron_a': 1} | 트리거 소품 {'archery_target_with_hit_a': 5, 'dummy_a': 5, 'battle_field_smoke': 2, 'siege_ladder_move_14m': 1}
+mbmc/24. BeefBacon - Lakeview Keep/scn_castle_46_exterior.sco | 다름 {} | 트리거 소품 {'light': 5, 'light_night': 5, 'flue_smoke_tall': 2, 'food_steam': 3, 'dummy_a': 3, 'yellow_fall_leafs_a': 4, 'dungeon_water_drops': 1, 'gourd': 1}
+mbmc/25. Ettenrocal - The Rock/scn_castle_35_exterior.sco | 다름 {'full_keep_b': 1, 'castle_f_tower_a': 1} | 트리거 소품 {'flue_smoke_short': 2, 'winch_b': 1, 'light_night': 8, 'flue_smoke_tall': 2}
+mbmc/26. BeefBacon - Nordhaven/scn_castle_10_exterior.sco | 다름 {} | 트리거 소품 {'winch_b': 3, 'light': 5, 'sea_foam_a': 59, 'light_night': 5, 'archery_butt_a': 3, 'yellow_fall_leafs_a': 2, 'food_steam': 1, 'flue_smoke_short': 1, 'flue_smoke_tall': 1, 'gourd': 1}
+mbmc/27. Suspicious_Man - Claremont/scn_multi_claremont.sco | 다름 {} | 트리거 소품 {'door_destructible': 2, 'winch_b': 2, 'castle_f_sally_door_a': 2, 'castle_f_door_b': 2, 'light_red': 8}
+mbmc/28. Xombie5 - Unsettled/scn_multi_scene_4.sco | 다름 {'cauldron_a': 1} | 트리거 소품 {'light_red': 8, 'flue_smoke_tall': 3, 'flue_smoke_short': 1}
+mbmc/29. Arch3r - Muidestein/scn_muidestein_quickbattle_entry.sco | 다름 {'castle_f_tower_a': 1} | 트리거 소품 {'castle_f_sally_door_a': 1, 'winch_b': 1}
+mbmc/29. Arch3r - Muidestein/scn_muidestein_sp_entry.sco | 다름 {'castle_f_tower_a': 1} | 트리거 소품 {'castle_f_sally_door_a': 1, 'winch_b': 1}
+mbmc/3. Athaelas - Numenor/scn_numenor.sco | 다름 {'cauldron_a': 1} | 트리거 소품 {'viking_keep_destroy_sally_door_right': 2, 'viking_keep_destroy_sally_door_left': 2, 'gourd': 12, 'archery_target_with_hit_a': 6, 'dummy_a': 8, 'winch_b': 1, 'castle_f_door_b': 4}
+mbmc/30. MichaelHan - Viking Earthwood Castle/scn_castle_10_exterior.s | 다름 {'earth_sally_gate_left': 1} | 트리거 소품 {'siege_ladder_move_14m': 1, 'light': 2, 'light_night': 7, 'battle_field_smoke': 1, 'earth_sally_gate_right': 1, 'siege_ladder_move_6m': 1}
+mbmc/31. MichaelHan - Overlooking Reef Castle/scn_castle_49_exterior.s | 다름 {'gate_house_b': 1} | 트리거 소품 {'light': 1, 'light_night': 9, 'viking_keep_destroy_sally_door_left': 1, 'siege_ladder_move_6m': 1, 'castle_f_door_b': 1, 'viking_keep_destroy_sally_door_right': 1, 'siege_ladder_move_14m': 1}
+mbmc/32. MichaelHan - Death Lighthouse Fortress/scn_castle_65_exterior | 다름 {'gate_house_b': 1} | 트리거 소품 {'light': 1, 'light_night': 9, 'viking_keep_destroy_sally_door_left': 1, 'siege_ladder_move_6m': 1, 'castle_f_door_b': 1, 'viking_keep_destroy_sally_door_right': 1}
+mbmc/33. 7erj1 - Camp of Hawks/scn_castle_10_exterior.sco | 다름 {'earth_sally_gate_left': 1} | 트리거 소품 {'earth_sally_gate_right': 1, 'archery_target_with_hit_a': 3, 'dummy_a_undestructable': 2, 'siege_ladder_move_10m': 1, 'winch_b': 1}
+mbmc/34. Iceqatius - Six Traitor Castle/scn_castle_1_exterior.sco | 다름 {'castle_f_tower_a': 1} | 트리거 소품 {'dummy_a_undestructable': 7, 'winch_b': 1, 'light_night': 8, 'light_sun': 2}
+mbmc/35. Flavius Aetius - Brenawacht/scn_castle_21_exterior.sco | 다름 {'gatehouse_new_b': 1, 'gatehouse_new_a': 1, 'full_keep_b': 1, 'earth_sally_gate_left': 3, 'castle_f_tower_a': 8} | 트리거 소품 {'winch_b': 3, 'dummy_a': 2, 'earth_sally_gate_right': 3, 'dummy_a_undestructable': 1, 'archery_butt_a': 1, 'archery_target_with_hit_a': 1, 'dungeon_water_drops': 1}
+mbmc/4. Maugormagno - Muros de Cecilia/scn_muros_de_cecilia.sco | 다름 {'castle_f_tower_a': 2, 'cauldron_a': 1, 'full_keep_b': 1} | 트리거 소품 {'flue_smoke_tall': 10, 'battle_field_smoke': 2, 'dungeon_water_drops': 1, 'city_smoke': 1, 'sea_foam_a': 1, 'dummy_a': 8, 'winch_b': 1}
+mbmc/5. Xombie5 - The Fall of Fargrave/scn_castle_31_exterior.sco | 다름 {'castle_f_door_a': 1, 'cauldron_a': 1} | 트리거 소품 {'flue_smoke_short': 4, 'archery_butt_a': 1, 'light_red': 8, 'flue_smoke_tall': 3, 'castle_e_sally_door_a': 1, 'light_night': 2, 'castle_f_door_b': 1, 'yellow_fall_leafs_a': 2}
+mbmc/6. Andzi Proxy - Volcanic Keep/scn_castle_12_exterior.sco | 다름 {'castle_f_tower_a': 1, 'cauldron_a': 1} | 트리거 소품 {'trebuchet_destructible': 4, 'winch_b': 1, 'door_destructible': 1}
+mbmc/6. Andzi Proxy - Volcanic Keep/scn_multi_scene_12.sco | 다름 {'castle_f_tower_a': 1, 'cauldron_a': 1} | 트리거 소품 {'trebuchet_destructible': 4, 'winch_b': 1, 'door_destructible': 1}
+mbmc/7. SageMcQuincy - Stonehill Castle/scn_castle_24_exterior.sco | 다름 {'castle_f_tower_a': 6} | 트리거 소품 {'battle_field_smoke': 4, 'light': 7, 'yellow_fall_leafs_a': 1}
+mbmc/8. Dark_Hamlet - Theodosian Walls/scn_castle_20_exterior.sco | 다름 {} | 트리거 소품 {'dungeon_water_drops': 4, 'light': 8, 'archery_butt_a': 3, 'light_red': 1}
+mbmc/8. Dark_Hamlet - Theodosian Walls/scn_multi_scene_16.sco | 다름 {} | 트리거 소품 {'dungeon_water_drops': 4, 'light': 8, 'archery_butt_a': 3, 'light_red': 1}
+mbmc/9. Latannan - Brunwud Castle/scn_multi_scene_13.sco | 다름 {} | 트리거 소품 {'light': 19, 'food_steam': 2, 'flue_smoke_tall': 1, 'flue_smoke_short': 3, 'gourd': 4, 'moon_beam': 1, 'yellow_fall_leafs_a': 3}
+nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_12_center.sco | 다름 {} | 트리거 소품 {'dummy_a': 8, 'light_red': 1, 'light_night': 5}
+nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_12_walls.sco | 다름 {'cauldron_a': 1} | 트리거 소품 {'dummy_a': 8, 'light_red': 1, 'light_night': 5, 'light': 1}
+nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_1_center.sco | 다름 {} | 트리거 소품 {'light_night': 7, 'light_red': 1, 'dummy_a': 11, 'archery_butt_a': 4}
+nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_1_walls.sco | 다름 {'earth_sally_gate_left': 1} | 트리거 소품 {'earth_sally_gate_right': 1, 'light_red': 2, 'light_night': 7, 'dummy_a': 11, 'archery_butt_a': 4, 'battle_field_smoke': 2}
+nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_2_center.sco | 다름 {} | 트리거 소품 {'light_red': 1, 'dummy_a': 11, 'light_night': 6}
+nsrp/Nord towns (All - Sargoth, Tihr, Wercheg)/scn_town_2_walls.sco | 다름 {'cauldron_a': 2} | 트리거 소품 {'light_red': 1, 'dummy_a': 11, 'light_night': 6}
+nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_19_ | 다름 {} | 트리거 소품 {'food_steam': 3, 'light': 2, 'dungeon_water_drops': 1, 'light_night': 7}
+nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_19_ | 다름 {} | 트리거 소품 {'food_steam': 3, 'light': 2, 'dungeon_water_drops': 1, 'light_night': 7}
+nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_20_ | 다름 {} | 트리거 소품 {'food_steam': 5, 'light_red': 2, 'light_night': 6}
+nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_20_ | 다름 {} | 트리거 소품 {'food_steam': 5, 'light_red': 2, 'light_night': 6, 'light': 1}
+nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_21_ | 다름 {} | 트리거 소품 {'food_steam': 2, 'archery_butt_a': 5, 'dummy_a': 9, 'light_red': 1}
+nsrp/Sarranid towns (Partial - Shariz, Durquba, Ahmerrad)/scn_town_21_ | 다름 {} | 트리거 소품 {'food_steam': 2, 'archery_butt_a': 5, 'dummy_a': 9, 'light_red': 1}
+nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_16_ce | 다름 {'castle_f_tower_a': 4, 'gatehouse_new_b': 1} | 트리거 소품 {'light_night': 7, 'dummy_a_undestructable': 16, 'archery_target_with_hit_a': 6}
+nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_16_wa | 다름 {'castle_f_tower_a': 4, 'gatehouse_new_b': 1} | 트리거 소품 {'light_night': 7, 'dummy_a_undestructable': 16, 'archery_target_with_hit_a': 6, 'light': 1}
+nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_4_cen | 다름 {'castle_f_tower_a': 1} | 트리거 소품 {'winch_b': 2, 'light_night': 8, 'flue_smoke_short': 1}
+nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_4_wal | 다름 {'castle_f_tower_a': 1} | 트리거 소품 {'winch_b': 2, 'light_night': 8, 'flue_smoke_short': 1, 'battle_field_smoke': 1, 'light': 2}
+nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_6_cen | 다름 {'castle_f_tower_a': 2} | 트리거 소품 {'light_night': 5, 'archery_target_with_hit_a': 5, 'dummy_a_undestructable': 11}
+nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_6_wal | 다름 {'castle_f_tower_a': 2} | 트리거 소품 {'light_night': 6, 'archery_target_with_hit_a': 5, 'dummy_a_undestructable': 11, 'battle_field_smoke': 1}
+nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_7_cen | 다름 {'castle_f_tower_a': 2} | 트리거 소품 {'winch_b': 2, 'light_red': 1, 'light_night': 6, 'dummy_a_undestructable': 1}
+nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_7_wal | 다름 {'castle_f_tower_a': 2} | 트리거 소품 {'winch_b': 2, 'light_red': 1, 'light_night': 6, 'dummy_a_undestructable': 1, 'light': 2}
+nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_1 | 다름 {} | 트리거 소품 {'light_night': 4, 'flue_smoke_tall': 20, 'dummy_a_undestructable': 4, 'light': 3, 'light_red': 3, 'food_steam': 1}
+nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_1 | 다름 {} | 트리거 소품 {'light_night': 4, 'flue_smoke_tall': 20, 'dummy_a_undestructable': 4, 'light': 4, 'light_red': 2, 'food_steam': 1}
+nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_1 | 다름 {'gatehouse_new_a': 1} | 트리거 소품 {'light_night': 6, 'yellow_fall_leafs_a': 9, 'light_red': 1, 'light': 1}
+nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_1 | 다름 {'gatehouse_new_a': 1} | 트리거 소품 {'light_night': 6, 'yellow_fall_leafs_a': 9, 'light_red': 2, 'light': 1}
+nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_8 | 다름 {'cauldron_a': 1} | 트리거 소품 {'food_steam': 1, 'flue_smoke_short': 2, 'light_night': 7, 'dummy_a_undestructable': 1, 'light': 1, 'flue_smoke_tall': 3, 'yellow_fall_leafs_a': 11, 'light_red': 2}
+nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_8 | 다름 {'cauldron_a': 1} | 트리거 소품 {'food_steam': 1, 'flue_smoke_short': 2, 'light_night': 7, 'dummy_a_undestructable': 1, 'light': 1, 'flue_smoke_tall': 3, 'yellow_fall_leafs_a': 11, 'light_red': 2}
+nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_9 | 다름 {} | 트리거 소품 {'light_night': 4, 'flue_smoke_tall': 18, 'light': 3, 'dummy_a_undestructable': 3, 'dungeon_water_drops': 1, 'light_red': 2, 'food_steam': 1}
+nsrp/Vaegir towns (All - Reyvadin, Khudan, Curaw, Rivacheg)/scn_town_9 | 다름 {} | 트리거 소품 {'light_night': 3, 'flue_smoke_tall': 18, 'light': 4, 'dummy_a_undestructable': 3, 'dungeon_water_drops': 1, 'light_red': 1}
+llan/scn_castle_24_exterior.sco | 다름 {} | 트리거 소품 {'flue_smoke_tall': 1, 'flue_smoke_short': 1, 'light_night': 3, 'light_red': 2, 'siege_ladder_move_14m': 1}
+scer2/scn_castle_15_exterior.sco | 다름 {} | 트리거 소품 {'siege_ladder_move_14m': 1}

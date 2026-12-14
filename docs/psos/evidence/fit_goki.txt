@@ -1,0 +1,4 @@
+c1                            |scn_castle_28_exterior.sco      |소품   82 식물  193 AI  238|빠진 진입점 []|탑0 사다리1 출입[]|없는 {'spr_ado_med_wall_basic': 3, 'spr_ado_med_wall_corner': 4, 'spr_ado_med_tower_round': 2, 'spr_ado_wood_arena_ba
+c2                            |scn_castle_1_exterior.sco       |소품   87 식물  178 AI  249|빠진 진입점 [10, 11, 15]|탑0 사다리0 출입[]|없는 {'spr_ado_med_gate_building': 1, 'spr_ado_med_wall_brick_basic': 12, 'spr_ado_med_keep_brick': 1, 'spr
+c3                            |scn_castle_33_exterior.sco      |소품  272 식물  300 AI  411|빠진 진입점 []|탑0 사다리2 출입[]|없는 {'spr_ado_med_wall_basic': 16, 'spr_ado_med_wall_corner': 6, 'spr_ado_med_tower_round': 2, 'spr_ado_med_watchtow
+c4                            |scn_castle_21_exterior.sco      |소품  143 식물  297 AI  317|빠진 진입점 []|탑0 사다리1 출입[]|없는 {'spr_ado_med_bridge': 2, 'spr_ado_med_castle': 1, 'spr_ado_med_wall_brick_basic': 4, 'spr_ado_med_tower_brick_s
