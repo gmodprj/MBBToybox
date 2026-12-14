@@ -1,8 +1,8 @@
 {
- "note": "공성전 맵 교체 배정표(빌드 25단계). src는 download/scenes 아래의 경로, row는 지형 코드를 읽을 설명 파일. outer가 있으면 설명 파일 대신 그 바깥 지형을 쓰고, null이면 PoP 것을 둔다. 장면 파일과 지형 코드는 저장소에 두지 않는다.",
+ "note": "공성전 맵 교체 배정표(빌드 25단계). src는 download/scenes 아래의 경로, row는 지형 코드를 읽을 설명 파일. outer가 있으면 설명 파일 대신 그 바깥 지형을 쓰고, null이면 PoP 것을 둔다. region은 지형 코드의 땅 종류(평평한 코드만). 장면 파일과 지형 코드는 저장소에 두지 않는다.",
  "credit": {
   "nsrp": "Native Scene Replacement Pack - The Bowman (modifications applied)",
-  "mbmc": "MBMC Scening Q3 2019 - Akathir, Arch3r, Ettenrocal, Gokiller, Iceqatius, Kazzan, MichaelHan, Profy, Suspicious_Man, Ted (TaleWorlds OSP, modifications applied)",
+  "mbmc": "MBMC Scening Q3 2019 - 7erj1, Akathir, Andzi Proxy, Arch3r, Athaelas, BeefBacon, Dark_Hamlet, Dragonfire, Ettenrocal, Flavius Aetius, Gab, Gokiller, Iceqatius, Kazzan, Mauromagno, MichaelHan, Profy, SageMcQuincy, Suspicious_Man, Ted, Xombie5 (TaleWorlds OSP, modifications applied)",
   "llan": "Adorno's Llansteffan Redone - Adorno (고치지 않음)",
   "scer2": "SCER 2 castle LSP (고치지 않음)"
  },
@@ -432,6 +432,57 @@
     }
    ]
   },
+  "scn_castle_1_exterior": {
+   "src": "mbmc/27. Suspicious_Man - Claremont/scn_multi_claremont.sco",
+   "sha256": "bf22b7bb6a382af738ef6ec5bdb7c02e9907b0187af7f1b596879cd5dac71a74",
+   "row": {
+    "file": "mbmc/27. Suspicious_Man - Claremont/Terrain code.txt",
+    "scene": "scn_multi_claremont"
+   },
+   "siege": "belfry"
+  },
+  "scn_castle_2_exterior": {
+   "src": "mbmc/12. Profy - The Crow's Stronghold/Singleplayer/scn_castle_21_exterior.sco",
+   "sha256": "9f9dbd255cdee505453070d55b87de3ff8e92158d2d1b46fcae6abf3be5e4c43",
+   "row": {
+    "file": "mbmc/12. Profy - The Crow's Stronghold/Scenes code.txt",
+    "scene": "scn_castle_21_exterior"
+   },
+   "outer": "outer_terrain_steppe",
+   "siege": "belfry",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 5,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    },
+    {
+     "op": "paint",
+     "from": [
+      "turf"
+     ],
+     "to": "steppe",
+     "fill": true,
+     "why": "사막·초원에 있는 성"
+    }
+   ]
+  },
+  "scn_castle_3_exterior": {
+   "src": "mbmc/5. Xombie5 - The Fall of Fargrave/scn_castle_31_exterior.sco",
+   "sha256": "53e15bf02fe2ec8ceef815259ad5d74ba2ae1d87d44564e4771a013d03275880",
+   "row": {
+    "file": "mbmc/5. Xombie5 - The Fall of Fargrave/Terrain code.txt"
+   },
+   "outer": null,
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 1,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
   "scn_castle_4_exterior": {
    "src": "mbmc/12. Profy - The Crow's Stronghold/Singleplayer/scn_castle_21_exterior.sco",
    "sha256": "9f9dbd255cdee505453070d55b87de3ff8e92158d2d1b46fcae6abf3be5e4c43",
@@ -445,6 +496,23 @@
      "op": "plain_chests",
      "count": 5,
      "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_castle_5_exterior": {
+   "src": "mbmc/6. Andzi Proxy - Volcanic Keep/scn_castle_12_exterior.sco",
+   "sha256": "82ba66bf17cae8c304b9ed15af92eed0f5a298211a2c9d547ee0cebe7f124b9a",
+   "row": {
+    "file": "mbmc/6. Andzi Proxy - Volcanic Keep/Terrain code.txt",
+    "scene": "scn_castle_12_exterior"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "remove_entry",
+     "entry": 40,
+     "pos": [255.0, 254.4, 52.5],
+     "why": "40번이 둘이다. 탑 꼭대기의 궁병 자리를 남기고 증원 자리(11·15) 곁의 것을 지운다"
     }
    ]
   },
@@ -476,6 +544,15 @@
    },
    "siege": "belfry"
   },
+  "scn_castle_9_exterior": {
+   "src": "mbmc/19. Akathir - Eryas Castle/scn_castle_eryas_exterior.sco",
+   "sha256": "1d3cfd038063b36433837225a48bdc6423e5e3844d5628c2af43b10281fb394e",
+   "row": {
+    "file": "mbmc/19. Akathir - Eryas Castle/Terrain code.txt",
+    "scene": "scn_castle_eryas_exterior"
+   },
+   "siege": "belfry"
+  },
   "scn_castle_10_exterior": {
    "src": "mbmc/30. MichaelHan - Viking Earthwood Castle/scn_castle_10_exterior.sco",
    "sha256": "341b8e10e16756da7d50a7b1bef3b1dea5a490b88187cc64bc3c8465740f2a94",
@@ -492,6 +569,69 @@
     }
    ]
   },
+  "scn_castle_11_exterior": {
+   "src": "mbmc/35. Flavius Aetius - Brenawacht/scn_castle_21_exterior.sco",
+   "sha256": "07d30169029b96ffdbff149a87fd73e4a43d46d0fe44c3835144f393d950aad7",
+   "row": {
+    "file": "mbmc/35. Flavius Aetius - Brenawacht/Terrain code.txt",
+    "scene": "scn_castle_21_exterior"
+   },
+   "siege": "belfry",
+   "edits": [
+    {
+     "op": "add_entry",
+     "entry": 0,
+     "pos": [134.1, 327.8, 10.7],
+     "turn": 175,
+     "why": "공격측 시작 자리. 공성탑 길의 첫 자리(50) 곁"
+    }
+   ]
+  },
+  "scn_castle_12_exterior": {
+   "src": "mbmc/13. SageMcQuincy - Sea Raider Fortress/scn_multi_scene_12.sco",
+   "sha256": "e408b338a2f6a4caf86bcfe9f0e9a46812eb9d3a2c007ee20ff53c71879fceb0",
+   "row": {
+    "file": "mbmc/13. SageMcQuincy - Sea Raider Fortress/Terrain code.txt",
+    "scene": "scn_multi_scene_12"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "remove_entry",
+     "entry": 0,
+     "pos": [160.7, 91.9, 14.8],
+     "why": "0번이 둘이다. 성안에 있는 것을 지우고 성 밖 공격측 시작 자리를 남긴다"
+    },
+    {
+     "op": "add_entry",
+     "entry": 2,
+     "pos": [130.3, 102.6, 5.2],
+     "turn": -161,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 7,
+     "pos": [136.4, 108.9, 5.4],
+     "turn": -168,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 24,
+     "pos": [138.0, 111.3, 5.4],
+     "turn": 147,
+     "why": "성 방문 자리(7번 곁)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 46,
+     "pos": [165.3, 80.9, 20.2],
+     "turn": -46,
+     "why": "수비 궁병 자리(성벽 위)"
+    }
+   ]
+  },
   "scn_castle_13_exterior": {
    "src": "mbmc/19. Akathir - Eryas Castle/scn_castle_eryas_exterior.sco",
    "sha256": "1d3cfd038063b36433837225a48bdc6423e5e3844d5628c2af43b10281fb394e",
@@ -501,6 +641,53 @@
    },
    "siege": "belfry"
   },
+  "scn_castle_14_exterior": {
+   "src": "mbmc/3. Athaelas - Numenor/scn_numenor.sco",
+   "sha256": "e33ab5ed65b1c4482194b43c78cbff2f1a291ad5020660779aeb924f4a943a1c",
+   "row": {
+    "file": "mbmc/3. Athaelas - Numenor/Terrain code.txt",
+    "scene": "scn_numenor"
+   },
+   "outer": "sea_outer_terrain_2",
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add_entry",
+     "entry": 1,
+     "pos": [174.6, 165.7, 20.3],
+     "turn": -116,
+     "why": "성 방문 때 서는 자리"
+    },
+    {
+     "op": "add_entry",
+     "entry": 2,
+     "pos": [185.5, 162.4, 20.3],
+     "turn": 84,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 7,
+     "pos": [177.6, 155.8, 20.3],
+     "turn": -20,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 24,
+     "pos": [182.7, 154.9, 20.3],
+     "turn": 79,
+     "why": "성 방문 자리(7번 곁)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 46,
+     "pos": [206.6, 129.2, 32.4],
+     "turn": -32,
+     "why": "수비 궁병 자리(성벽 위)"
+    }
+   ]
+  },
   "scn_castle_15_exterior": {
    "src": "scer2/scn_castle_15_exterior.sco",
    "sha256": "22c8ea9569b142c84df36f5dd9e4f2a26ee3f74107c59d13b96e9aec0c7a03cf",
@@ -509,6 +696,22 @@
    },
    "siege": "ladder",
    "keep": true
+  },
+  "scn_castle_16_exterior": {
+   "src": "mbmc/17. Suspicious_Man - Northmarch Keep/scn_multi_northmarch_keep.sco",
+   "sha256": "26d5dc8279e766658bf37088adc9c64717722d8b3b1450a27b198a4ca9cfc942",
+   "row": {
+    "file": "mbmc/17. Suspicious_Man - Northmarch Keep/Terrain code.txt",
+    "scene": "scn_multi_northmarch_keep"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 3,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
   },
   "scn_castle_17_exterior": {
    "src": "mbmc/11. Profy - Forteresse de Mornas/Singleplayer/scn_castle_14_exterior.sco",
@@ -526,6 +729,96 @@
     }
    ]
   },
+  "scn_castle_18_exterior": {
+   "src": "mbmc/22. BeefBacon - The Wizard's Tower/scn_castle_24_exterior.sco",
+   "sha256": "2883814b5367f1f6e70059e5cdd31662d18cc5e04fd115a6c6df8ecf3bf4cafd",
+   "row": {
+    "file": "mbmc/22. BeefBacon - The Wizard's Tower/Terrain code.txt",
+    "scene": "scn_castle_24_exterior"
+   },
+   "outer": "outer_terrain_snow",
+   "region": 4,
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "remove",
+     "name": "spr_multiplayer_coop_item_drop",
+     "count": 1,
+     "why": "Complete에 없는 멀티플레이 소품"
+    },
+    {
+     "op": "snow_flora",
+     "why": "설원에 있는 성"
+    },
+    {
+     "op": "paint",
+     "from": [
+      "turf",
+      "forest"
+     ],
+     "to": "snow",
+     "why": "설원에 있는 성"
+    }
+   ]
+  },
+  "scn_castle_19_exterior": {
+   "src": "mbmc/26. BeefBacon - Nordhaven/scn_castle_10_exterior.sco",
+   "sha256": "1d5e1ad63e9d5083757103feea567cda55fd9996b3d949fb9fb1bafde68f4faf",
+   "row": {
+    "file": "mbmc/26. BeefBacon - Nordhaven/Terrain code.txt",
+    "scene": "scn_castle_10_exterior"
+   },
+   "outer": "outer_terrain_snow",
+   "region": 12,
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "snow_flora",
+     "why": "설원에 있는 성"
+    },
+    {
+     "op": "paint",
+     "from": [
+      "turf",
+      "forest"
+     ],
+     "to": "snow",
+     "why": "설원에 있는 성"
+    }
+   ]
+  },
+  "scn_castle_20_exterior": {
+   "src": "mbmc/28. Xombie5 - Unsettled/scn_multi_scene_4.sco",
+   "sha256": "5b624e4a5d2c9938befbd134157d975d7217ccf1e4527c7d4f8ae6b0ae425077",
+   "row": {
+    "file": "mbmc/28. Xombie5 - Unsettled/Terrain code.txt"
+   },
+   "outer": null,
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add_entry",
+     "entry": 2,
+     "pos": [63.7, 91.9, 0.4],
+     "turn": -66,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 7,
+     "pos": [64.0, 87.6, 0.4],
+     "turn": -40,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 24,
+     "pos": [63.8, 84.4, 0.4],
+     "turn": -2,
+     "why": "성 방문 자리(7번 곁)"
+    }
+   ]
+  },
   "scn_castle_21_exterior": {
    "src": "mbmc/29. Arch3r - Muidestein/scn_muidestein_sp_entry.sco",
    "sha256": "9799809c3708fd76d67220573528581004f620cf2341d364f87484d38c38c156",
@@ -534,6 +827,62 @@
     "scene": "scn_muidestein_quickbattle_entry"
    },
    "siege": "belfry"
+  },
+  "scn_castle_22_exterior": {
+   "src": "mbmc/24. BeefBacon - Lakeview Keep/scn_castle_46_exterior.sco",
+   "sha256": "84a3c8007cfae588231877aba07d41b2f7de17ec8d2abccc7dc18577f8677545",
+   "row": {
+    "file": "mbmc/24. BeefBacon - Lakeview Keep/Terrain code.txt",
+    "scene": "scn_castle_46_exterior"
+   },
+   "outer": "outer_terrain_desert",
+   "siege": "ladder"
+  },
+  "scn_castle_23_exterior": {
+   "src": "mbmc/2. Dragonfire - Eldren Castle/scn_castle_31_exterior.sco",
+   "sha256": "68b683d335e7e3b300c3ce0acf14205615de89adcbff53c3b8f70a80d3cc61aa",
+   "row": {
+    "file": "mbmc/2. Dragonfire - Eldren Castle/Terrain code.txt",
+    "scene": "scn_castle_31_exterior"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add_entry",
+     "entry": 2,
+     "pos": [179.0, 233.0, 11.2],
+     "turn": -22,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 3,
+     "pos": [161.0, 119.0, 3.4],
+     "turn": 172,
+     "why": "수비측 출격 자리. 성 밖 공격로 위"
+    },
+    {
+     "op": "add_entry",
+     "entry": 7,
+     "pos": [179.0, 245.0, 11.0],
+     "turn": -158,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 24,
+     "pos": [179.0, 239.0, 11.2],
+     "turn": 0,
+     "why": "성 방문 자리(7번 곁)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 44,
+     "pos": [192.1, 202.3, 21.5],
+     "turn": -171,
+     "why": "수비 궁병 자리(성벽 위)"
+    }
+   ]
   },
   "scn_castle_24_exterior": {
    "src": "mbmc/10. Profy - Château de la Marche/Singleplayer/scn_castle_33_exterior.sco",
@@ -551,6 +900,49 @@
     }
    ]
   },
+  "scn_castle_25_exterior": {
+   "src": "mbmc/7. SageMcQuincy - Stonehill Castle/scn_castle_24_exterior.sco",
+   "sha256": "9066c9bc0ef9f245c185d0b6473ea30df022796b55e0f3c8d4bfc460160274b7",
+   "row": {
+    "file": "mbmc/7. SageMcQuincy - Stonehill Castle/Terrain code.txt",
+    "scene": "scn_castle_24_exterior"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 1,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    },
+    {
+     "op": "remove_entry",
+     "entry": 0,
+     "pos": [120.3, 92.8, 16.0],
+     "why": "0번이 둘이다. 성안에 있는 것을 지우고 성 밖 공격측 시작 자리를 남긴다"
+    },
+    {
+     "op": "add_entry",
+     "entry": 2,
+     "pos": [137.7, 54.7, 25.8],
+     "turn": 42,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 7,
+     "pos": [138.6, 64.0, 25.2],
+     "turn": 131,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 24,
+     "pos": [140.9, 61.1, 25.5],
+     "turn": 38,
+     "why": "성 방문 자리(7번 곁)"
+    }
+   ]
+  },
   "scn_castle_26_exterior": {
    "src": "mbmc/21. Akathir - Tower of Eternity/scn_castle_eternity_exterior.sco",
    "sha256": "0c750354ad80f6d4d48fe28c98e10afaf991e9c2cd2d4cd2033c4885b05df05e",
@@ -559,6 +951,102 @@
     "scene": "scn_castle_eternity_exterior"
    },
    "siege": "ladder"
+  },
+  "scn_castle_27_exterior": {
+   "src": "mbmc/32. MichaelHan - Death Lighthouse Fortress/scn_castle_65_exterior.sco",
+   "sha256": "97a20383cc972bdb8f7668c4a5c2200a6a34ded8c1c0669231d0189b2d8efa02",
+   "row": {
+    "file": "mbmc/32. MichaelHan - Death Lighthouse Fortress/Terrain code.txt",
+    "scene": "scn_castle_65_exterior"
+   },
+   "outer": null,
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 2,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_castle_28_exterior": {
+   "src": "mbmc/8. Dark_Hamlet - Theodosian Walls/scn_castle_20_exterior.sco",
+   "sha256": "c77f5b08dca504b7adb598047db872ec916dd25f1e0104e26ae8cf67c16b2517",
+   "row": {
+    "file": "mbmc/8. Dark_Hamlet - Theodosian Walls/Terrain code.txt",
+    "scene": "scn_castle_20_exterior"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add_entry",
+     "entry": 1,
+     "pos": [218.3, 216.1, 35.8],
+     "turn": 122,
+     "why": "성 방문 때 서는 자리"
+    }
+   ]
+  },
+  "scn_castle_29_exterior": {
+   "src": "mbmc/33. 7erj1 - Camp of Hawks/scn_castle_10_exterior.sco",
+   "sha256": "63a4f110d6e9997c371dd105cb91a4f5abcff88ab20807bfc30630e378502e3e",
+   "row": {
+    "file": "mbmc/33. 7erj1 - Camp of Hawks/Terrain code.txt",
+    "scene": "scn_castle_10_exterior"
+   },
+   "outer": "outer_terrain_snow",
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "add_entry",
+     "entry": 1,
+     "pos": [165.4, 131.5, 15.3],
+     "turn": 121,
+     "why": "성 방문 때 서는 자리"
+    },
+    {
+     "op": "add_entry",
+     "entry": 2,
+     "pos": [160.9, 122.9, 15.2],
+     "turn": 1,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 7,
+     "pos": [158.2, 132.8, 15.6],
+     "turn": -147,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 24,
+     "pos": [155.9, 129.7, 15.5],
+     "turn": -36,
+     "why": "성 방문 자리(7번 곁)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 44,
+     "pos": [187.8, 137.5, 22.2],
+     "turn": -82,
+     "why": "수비 궁병 자리(성벽 위)"
+    },
+    {
+     "op": "snow_flora",
+     "why": "설원에 있는 성"
+    },
+    {
+     "op": "paint",
+     "from": [
+      "turf",
+      "forest"
+     ],
+     "to": "snow",
+     "why": "설원에 있는 성",
+     "fill": true
+    }
+   ]
   },
   "scn_castle_30_exterior": {
    "src": "mbmc/16. Ted - Oasis/scn_castle_47_exterior.sco",
@@ -592,6 +1080,15 @@
      "why": "PoP에 이어진 상자 병종이 없다"
     }
    ]
+  },
+  "scn_castle_33_exterior": {
+   "src": "mbmc/4. Maugormagno - Muros de Cecilia/scn_muros_de_cecilia.sco",
+   "sha256": "4e65562ff6d8ae213a205a9541790d8c06a2d996d2a43d7b33b09b4f61fbafc2",
+   "row": {
+    "file": "mbmc/4. Maugormagno - Muros de Cecilia/Terrain code.txt",
+    "scene": "scn_muros_de_cecilia"
+   },
+   "siege": "ladder"
   },
   "scn_castle_34_exterior": {
    "src": "mbmc/20. Akathir - Karlsfell Castle/scn_castle_karlsfell_exterior.sco",
@@ -631,6 +1128,125 @@
      "op": "plain_chests",
      "count": 8,
      "why": "PoP에 이어진 상자 병종이 없다"
+    }
+   ]
+  },
+  "scn_castle_37_exterior": {
+   "src": "mbmc/14. SageMcQuincy - The Monastery/scn_multi_scene_7.sco",
+   "sha256": "7a3ab3eead9c3d21dad907932ddd982d9aef97795b712bef8513495f91a3b0d1",
+   "row": {
+    "file": "mbmc/14. SageMcQuincy - The Monastery/Terrain code.txt",
+    "scene": "scn_multi_scene_7"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "plain_chests",
+     "count": 2,
+     "why": "PoP에 이어진 상자 병종이 없다"
+    },
+    {
+     "op": "remove_entry",
+     "entry": 0,
+     "pos": [210.6, 251.8, 14.4],
+     "why": "0번이 둘이다. 성안에 있는 것을 지우고 성 밖 공격측 시작 자리를 남긴다"
+    },
+    {
+     "op": "add_entry",
+     "entry": 2,
+     "pos": [233.5, 222.4, 15.8],
+     "turn": -32,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 7,
+     "pos": [242.1, 217.4, 15.8],
+     "turn": 34,
+     "why": "성 방문 자리(안뜰)"
+    },
+    {
+     "op": "add_entry",
+     "entry": 24,
+     "pos": [244.5, 220.2, 15.9],
+     "turn": 139,
+     "why": "성 방문 자리(7번 곁)"
+    }
+   ]
+  },
+  "scn_castle_38_exterior": {
+   "src": "mbmc/20. Akathir - Karlsfell Castle/scn_castle_karlsfell_exterior.sco",
+   "sha256": "c4a80a7b5a176b0e70cc2af532a3851010bc49d9cce1cb2568a8d78dd9fa8796",
+   "row": {
+    "file": "mbmc/20. Akathir - Karlsfell Castle/Terrain code.txt",
+    "scene": "scn_castle_karlsfell_exterior"
+   },
+   "outer": "outer_terrain_steppe",
+   "siege": "belfry",
+   "edits": [
+    {
+     "op": "paint",
+     "from": [
+      "turf"
+     ],
+     "to": "steppe",
+     "fill": true,
+     "why": "사막·초원에 있는 성"
+    }
+   ]
+  },
+  "scn_castle_39_exterior": {
+   "src": "mbmc/23. Gab - Nighthelm Castle/scn_castle_39_exterior.sco",
+   "sha256": "43fb0d33d03cf9326b79b10044192d23950e4e33853740f32b31ae3986a21f32",
+   "row": {
+    "file": "mbmc/23. Gab - Nighthelm Castle/Terrain code.txt",
+    "scene": "scn_castle_39_exterior"
+   },
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "remove",
+     "name": "spr_snowy_destroy_heap",
+     "count": 2,
+     "why": "Complete에 없는 폐허 장식"
+    },
+    {
+     "op": "remove",
+     "name": "spr_snowy_destroy_castle_d",
+     "count": 1,
+     "why": "Complete에 없는 폐허 장식"
+    },
+    {
+     "op": "remove",
+     "name": "spr_snowy_destroy_windmill",
+     "count": 1,
+     "why": "Complete에 없는 폐허 장식"
+    },
+    {
+     "op": "remove",
+     "name": "spr_snowy_destroy_tree_a",
+     "count": 1,
+     "why": "Complete에 없는 폐허 장식"
+    }
+   ]
+  },
+  "scn_castle_40_exterior": {
+   "src": "mbmc/15. Mauromagno - Castillo de Escalona/castillo_de_escalona.sco",
+   "sha256": "172d6c2b253f4bf4e0d4aa6bb8d278906798a929814cac8758771d6561dffcdc",
+   "row": {
+    "file": "mbmc/15. Mauromagno - Castillo de Escalona/Terrain code.txt"
+   },
+   "outer": "outer_terrain_steppe",
+   "siege": "ladder",
+   "edits": [
+    {
+     "op": "paint",
+     "from": [
+      "turf"
+     ],
+     "to": "steppe",
+     "fill": true,
+     "why": "사막·초원에 있는 성"
     }
    ]
   }
