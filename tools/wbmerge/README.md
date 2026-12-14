@@ -71,6 +71,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `overlay.py` | 깨끗한 빌드와 완성 모듈의 차이를 저장·재적용. `capture <깨끗한 빌드> <완성 모듈> <오버레이>`, `apply <대상> <오버레이>`, `compare <A> <B>`. 오버레이는 모드 파일을 포함하므로 개인용, git 제외 |
 | `brf.py`, `vc_plan.py`, `vc_import.py` | BRF 재질·텍스처 섹션 처리, VC 장비 이식(개인용) |
 | `diag.py`, `conflicts.py`, `similar.py`, `u_triggers.py`, `dlc_scan.py` | 진단·분석 |
+| `sco.py` | 장면 파일(`.sco`)의 소품·식물·진입점·출입구·AI 면을 읽는다(읽기 전용). `<파일 또는 폴더> [--props <모듈 폴더>]`로 모듈에 없는 소품을 찾는다 |
 
 ## ID 처리 범위
 
