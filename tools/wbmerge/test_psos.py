@@ -101,7 +101,7 @@ def main():
         ini = os.path.join(mod, 'module.ini'); P.write_lines(ini, [x for x in read_lines(ini) if x.split('=')[-1].strip() not in P.BRFS])
         print('[1] 장면 파일 왕복'); sco_tests(); tool_stops()
         print('[2] 생성'); out = os.path.join(tmp, 'o'); r = P.build(mod, out, SRC, CFG); cfg = json.load(open(CFG, encoding='utf-8'))['scenes']
-        check((len(r['props']), len(r['flora']), len(r['resources'])) == (6, 2, 2), f'더한 수 {r}')
+        check((len(r['props']), len(r['flora']), len(r['resources'])) == (6, 3, 2), f'더한 수 {r}')
         check(sorted(chain.scope(out)) == ['module.ini', 'scene_props.txt', 'scenes.txt'], f'쓴 txt {sorted(chain.scope(out))}')
         check(sorted(os.listdir(os.path.join(out, 'SceneObj'))) == sorted(x + '.sco' for x in cfg), '쓴 장면')
         print('[3] scenes.txt는 세 칸만 바뀐다')
@@ -112,7 +112,10 @@ def main():
             x, y = a[head[s]].split(' '), b[head[s]].split(' '); check({k for k in range(len(x)) if x[k] != y[k]} <= {2, 10} and len(x) == len(y), f'{s} 머리 칸')
             check(a[head[s] + 1:head[s] + 3] == b[head[s] + 1:head[s] + 3], f'{s} 출입·상자 목록')
         check([b[head[f'scn_town_{n}_center'] + 2].split() for n in (2, 13)] == [['1', '1055'], ['1', '1053']], '보물 상자의 병종')
-        check(len(cfg) == 68 and all(f'scn_castle_{i}_exterior' in cfg for i in range(1, 41)), f'배정표 장면 {len(cfg)}개')      # 도시 14곳 두 장면씩, 성 40곳 모두
+        check(len(cfg) == 75 and all(f'scn_castle_{i}_exterior' in cfg for i in range(1, 41)), f'배정표 장면 {len(cfg)}개')      # 도시 18곳 두 장면씩(도시 5는 성벽만), 성 40곳 모두
+        check({f'scn_town_{i}_{k}' for i in range(1, 19) for k in ('center', 'walls')} - set(cfg) == {'scn_town_5_center'}, '바꾸지 않은 도시 장면')      # Jelkala 거리는 AI 길이 끊겨 쓰지 않는다
+        shop = {s: {9, 10, 11, 12} - set(sco.Scene(os.path.join(out, 'SceneObj', s + '.sco')).entries()) for s in cfg if '_center' in s}; check(not any(shop.values()), f'상인 자리가 없는 거리 {shop}')
+        check({s for s, c in cfg.items() if c.get('keep')} == {'scn_castle_6_exterior', 'scn_castle_15_exterior', 'scn_town_5_walls', 'scn_town_14_walls', *(f'scn_town_{i}_{k}' for i in (3, 15) for k in ('center', 'walls'))}, '고치지 않는 장면')
         check(all(b[head[s] + 3] == a[head[s] + 3] for s in (f'scn_castle_{i}_exterior' for i in (3, 6, 7, 20, 27, 32, 35, 36))), 'PoP 바깥 지형을 둘 성')
         region = {s: [x.split(' ')[10] for x in (b[head[s]], '- ' * 10 + P.source_row(os.path.join(SRC, *c['row']['file'].split('/')), c['row'].get('scene'))[1])] for s, c in cfg.items()}
         check({s: y[10] + x[10] for s, (x, y) in region.items() if x != y} == {'scn_castle_18_exterior': '34', 'scn_castle_19_exterior': 'bc'}, '땅 종류를 바꾼 성')
@@ -122,14 +125,16 @@ def main():
         check(n1['spr'][:len(n0['spr'])] == n0['spr'] and n1['spr'][len(n0['spr']):] == P.PROPS, '소품 번호'); p = read_lines(os.path.join(out, 'scene_props.txt')); check(int(p[1]) == len(n1['spr']), '소품 개수 머리')
         check(all(n0[k] == n1[k] for k in n0 if k != 'spr'), '다른 목록이 바뀜')
         f0, f1 = read_lines(fl), read_lines(os.path.join(out, 'Data', 'flora_kinds.txt')); rec = [x.split() for x in f1 if re.match(r'\S+ \d+ \d+ *$', x)]
-        check(f1[1:len(f0)] == f0[1:] and int(f1[0]) == int(f0[0]) + 2 == len(rec), '식물 목록')
+        check(f1[1:len(f0)] == f0[1:] and int(f1[0]) == int(f0[0]) + 3 == len(rec), '식물 목록')
         check(all(int(x[1]) & P.FLORA_REGION == 0 for x in rec if x[0] in P.FLORA), '식물이 지형에 저절로 깔린다')
+        at = {x.split(' ')[0]: i for i, x in enumerate(f1) if re.match(r'\S+ \d+ \d+ *$', x)}; check(f1[at['pine_6'] + 1:at['pine_6'] + 3] == f1[at['pine_4'] + 1:at['pine_4'] + 3], 'pine_6의 모양')
+        h = [*at.values(), len(f1)]; check(all(len([x for x in f1[i + 1:j] if x.strip()]) == int(f1[i].split()[2]) * (2 if int(f1[i].split()[1]) & P.FLORA_TREE else 1) for i, j in zip(h, h[1:])), '식물마다 줄 수(나무는 모양마다 두 줄)')
         refs = {(v >> 56, v & ((1 << 56) - 1)) for x in p[p.index(next(y for y in p if y.startswith('spr_prison_cart_door_left'))):] for w in x.split() if w.isdigit() and (v := int(w)) >> 56 in P.REFS}
         check({(n1['snd'] if t == 16 else n1['psys'])[i] for t, i in refs} == {'snd_dummy_hit', 'snd_dummy_destroyed', 'psys_dummy_smoke', 'psys_dummy_straw'}, f'문 트리거의 소리·입자 {refs}')
         print('[5] 장면의 고친 물체'); S = lambda s: sco.Scene(os.path.join(out, 'SceneObj', s + '.sco'))  # noqa: E731
         for s in (x for x in cfg if re.match(r'scn_town_\d+_walls', x)):
             w = S(s); inv = [o for o in w.objects if o.name == 'spr_inventory']; e = next(o for o in w.objects if o.kind == sco.ENTRY and o.var1 == 0)
-            check(len(inv) == 1 and P.math.dist(inv[0].pos, e.pos) < 2, f'{s} 짐 상자 {inv}')
+            check(not inv if cfg[s].get('keep') else len(inv) == 1 and P.math.dist(inv[0].pos, e.pos) < 2, f'{s} 짐 상자 {inv}')
         c = S('scn_town_2_center').names(); check(c['spr_container_chest_b'] == 1 and c['spr_locked_player_chest'] == 10, '발롱브레 보물 상자')
         check({(s, k) for s in cfg for k in P.PLAIN if S(s).names()[k]} == {('scn_town_2_center', 'spr_container_chest_b'), ('scn_town_13_center', 'spr_container_chest_b')}, '이어진 병종이 없는 상자가 남음')
         for s, (at, f) in {'scn_town_10_center': ((308.2, 88.5, 9.6), (0.989, 0.148)), 'scn_town_18_walls': ((230.5, 313.0, 4.9), (0, -1))}.items():      # 자리와 앞방향(성벽은 성 밖)
@@ -190,6 +195,15 @@ def main():
         stops(variant(lambda c: c['scn_castle_29_exterior'].update(region=4)), '언덕이 있는', '언덕이 있는 지형의 땅 종류')
         stops(variant(lambda c: c['scn_castle_5_exterior'].pop('edits')), '겹친 진입점', '수비 자리가 겹친 장면')
         stops(variant(lambda c: c['scn_castle_11_exterior'].pop('edits')), '진입점 [0]', '공격측 시작 자리가 없는 장면')
+        stops(variant(lambda c: c['scn_town_3_walls']['known'].pop('twice')), '겹친 진입점 [43]', '적지 않은 겹친 진입점')
+        stops(variant(lambda c: c['scn_town_3_walls']['known'].update(twice=[43, 44])), '겹친 진입점 [44]', '겹치지 않은 진입점을 적음')
+        s = sco.Scene(os.path.join(SRC, *full_cfg['scenes']['scn_town_3_walls']['src'].split('/'))); p3 = os.path.join(tmp, 'three.sco')
+        with open(p3, 'wb') as f:
+            f.write(sco.edit(s, [sco.pack(sco.ENTRY, '', (230, 180, 28), var1=43)]))
+        look = lambda q, tw: P.check_scene('scn_town_3_walls', sco.Scene(q), 'ladder', (455, 462), set(s.names()), set(s.names(sco.FLORA)), 0, {'no_baggage': True, 'twice': tw})  # noqa: E731
+        stops(lambda: look(p3, [43]), '겹친 진입점 [43]', '세 번 겹친 진입점'); stops(lambda: look(s.path, [43, 60]), '쓰지 않는 번호', '공성에 쓰지 않는 번호')
+        stops(variant(lambda c: c['scn_town_15_walls'].pop('known')), '짐 상자', '짐 상자가 없다고 적지 않은 장면')
+        stops(variant(lambda c: c['scn_town_4_walls'].update(known={'no_baggage': True})), '고치지 않는 장면에만', '고치는 장면의 known')
         stops(lambda: P.remap(f'{4 << 56}', mod, mod), '번호 종류', '아이템 번호가 든 트리거')
         print('[8] validate'); chain.py('wbmerge/validate.py', full)
     finally:
