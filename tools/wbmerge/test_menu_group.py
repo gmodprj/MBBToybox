@@ -209,14 +209,14 @@ def main(src):
         cond_checks(next(x for x in a[MG.TOWN][1] if x[0] == 'mno_town_mods_open'), [(extra if n == 'mno_dpl_donate_town' else []) + by[n][1] for n in MG.TOWN_OPTS], '바뀐 조건을 따라감')
         print('5. 야영 보기 기능 묶기')
         cb, ca = before[MG.CAMP_MODS][1], after[MG.CAMP_MODS][1]
-        check(log['view'] == MG.VIEW_OPTS, f'입력에 보기 줄 셋이 다 있어야 한다: {log["view"]}')
+        check(log['view'] == MG.VIEW_OPTS, f'입력에 보기 줄 넷이 다 있어야 한다: {log["view"]}')
         want = [n if n != MG.VIEW_OPTS[0] else 'mno_camp_view_open' for n in ids(cb) if n not in MG.VIEW_OPTS[1:]]
         check(ids(ca) == want and ids(ca)[-1] == 'mno_camp_mods_back', f'모드 기능 메뉴 순서: {ids(ca)}')
-        check(len(ca) == len(cb) - 2 <= 9 and int(after[MG.CAMP_MODS][0][-1]) == len(ca), f'모드 기능 메뉴 줄 수 {len(cb)} → {len(ca)}(조건부 줄이 다 켜져도 9줄 이하)')
+        check(len(ca) == len(cb) - 3 <= 9 and int(after[MG.CAMP_MODS][0][-1]) == len(ca), f'모드 기능 메뉴 줄 수 {len(cb)} → {len(ca)}(조건부 줄이 다 켜져도 9줄 이하)')
         check(before[MG.CAMP_MODS][0][:-1] == after[MG.CAMP_MODS][0][:-1], '모드 기능 메뉴의 머리 줄은 선택지 수만 다르다')
         check(plain([o for o in ca if o[0] != 'mno_camp_view_open']) == plain([o for o in cb if o[0] not in MG.VIEW_OPTS]), '모드 기능 메뉴에 남은 줄의 내용이 바뀌었다')
         entry = next(o for o in ca if o[0] == 'mno_camp_view_open')
-        check(plain([entry])[0][2:] == (txt('정렬과 보기 기능을 연다. (소지품, 부대, 세력 관계)'), ((J, (TAG['menu'] | vi,)),), '.'), '보기 묶음 줄의 글·결과')
+        check(plain([entry])[0][2:] == (txt('정렬과 보기 기능을 연다. (소지품, 부대, 세력 관계, 보석)'), ((J, (TAG['menu'] | vi,)),), '.'), '보기 묶음 줄의 글·결과')
         cby = {o[0]: o for o in cb}; cond_checks(entry, [cby[n][1] for n in MG.VIEW_OPTS], '야영')
         hops = [[o[0], list(o[1])] for o in parse_block(before[MG.CAMP_MODS][0], 4)[0]]
         sub_checks(cb, MG.VIEW_OPTS, after[MG.VIEW_MENU], 'mno_camp_view_back', at(MG.CAMP_MODS), '정렬과 보기 기능을 고르십시오.', '모드 기능으로 돌아간다.', hops, before[MG.CAMP_MODS][0][1], '보기 하위 메뉴')

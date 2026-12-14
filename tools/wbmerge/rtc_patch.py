@@ -3,7 +3,7 @@
 사용: py -I -X utf8 rtc_patch.py <입력 모듈> <출력 폴더>
 
 전투 중 F10으로 자유 카메라를 켜고, 카메라를 움직이며 숫자 키로 대형을 고르고, 지면을 왼쪽 클릭해 그 자리로 보낸다.
-- 목록 끝에만 더한다: 스크립트, 빠른 문자열, 화면 2(prsnt_rtc_cam·prsnt_rtc_settings), 변수(base 2800), 병종 1(대역 전용 trp_rtc_decoy, RTC_DECOY=0이면 없음).
+- 목록 끝에만 더한다: 스크립트, 빠른 문자열, 화면 3(prsnt_rtc_cam·prsnt_rtc_settings·prsnt_rtc_form), 변수(base 2800), 병종 1(대역 전용 trp_rtc_decoy, RTC_DECOY=0이면 없음).
   메뉴·단순 트리거는 더하지 않는다. 원본 메뉴는 고치기만 한다(배치 단계: 들판 전투를 여는 두 선택지, Immersive 전투 직전 메뉴·계획 메뉴).
 - 전투 템플릿 TARGETS의 트리거 목록 끝에 트리거(TRIGGERS: 시작 때 설정 읽기, F10 켜기, 원본 명령 지도를 닫은 뒤 이어 가기, 끈 뒤 F10을 떼면 다시 켤 수 있게,
   켜 있는 동안 숨긴 몸 지키기, 대역이 쓰러지면 끄기, 원본 명령 키 덮기, 일제 사격). 살아 있을 때 켜면 몸(타던 말 포함)을 숨기고 대역이 싸우며 끄면 되돌린다.
@@ -19,6 +19,7 @@
 - (2026-12-13) 명령 대기열: Shift를 누른 채 이동·줄 세우기·돌격을 내면 대형마다 차례로 쌓고(플레이어 에이전트 슬롯), 도착한 대형부터 다음 명령을 낸다.
 - (2026-12-13) 부대 카드(rtc_units.py): 화면 오른쪽에 대형 9개의 카드(인원·병종 수·명령·대기)를 띄우고 눌러서 고른다. Ctrl은 더하고 빼기.
 - (2026-12-14) 나누기·합치기·편성대로(rtc_split.py): 고른 대형의 병사를 비율·인원으로 빈 대형에 보내고, 대형들을 하나로 모으고, 처음대로 되돌린다(이번 전투에만). 설계는 RTC_03_UNITS_PLAN.md 4-2절
+- (2026-12-14) 저장 편성(rtc_form.py): 부대 편성 화면(야영 → 행동 → 모드 기능, 설정 화면)에서 병종마다 비율·인원으로 보낼 대형을 정해 두면 전투에 나올 때 배정한다. 병종 슬롯 980~984에 두어 세이브에 남는다. 설계는 RTC_03_UNITS_PLAN.md 4-3절
 설계와 결정은 docs/rtc/README.md·RTC_02_IMPLEMENTATION.md."""
 import argparse
 import os
@@ -35,6 +36,7 @@ import port_features as pf  # noqa: E402
 import oso_ui as U  # noqa: E402
 import rtc_units as UN  # noqa: E402
 import rtc_split as SP  # noqa: E402
+import rtc_form as FO  # noqa: E402
 import rtc_probe as PB  # noqa: E402
 import ui_icons  # noqa: E402
 
@@ -120,7 +122,7 @@ VARS = ['rtc_on', 'rtc_cam', 'rtc_yaw', 'rtc_pitch', 'rtc_mx', 'rtc_my', 'rtc_t'
         # 2026-12-12 더함(끝에만): 설정 화면의 '기본값' 버튼(확인 창에서는 '확인' 버튼)
         'rtc_ui_reset']
 CAM, SET, MODOPT, BATTLE = 'prsnt_rtc_cam', 'prsnt_rtc_settings', 'prsnt_mod_options', 'prsnt_battle'
-SCREENS = [CAM, SET]
+SCREENS = [CAM, SET, FO.SCREEN]
 # 전투 템플릿(들판, 마을 습격·방어, 공성 3종과 성 안, 은신처). 대결·연습·마을 안 싸움·멀티플레이는 넣지 않는다
 TARGETS = ['mst_lead_charge', 'mst_village_attack_bandits', 'mst_village_raid', 'mst_besiege_inner_battle_castle',
            'mst_besiege_inner_battle_town_center', 'mst_castle_attack_walls_defenders_sally', 'mst_castle_attack_walls_belfry',
@@ -429,6 +431,8 @@ TEXTS = [
     *UN.TEXTS,
     # 2026-12-14(끝에만): 나누기·합치기·편성대로
     *SP.TEXTS,
+    # 2026-12-14(끝에만): 저장 편성
+    *FO.TEXTS,
     *(PB.TEXTS if UPROBE else []),
 ]
 # 전투 직전 메뉴(Immersive Pendor 0.45b menu_ip_prebattle). Immersive 조립본에서도 이 메뉴로 가는 곳이 없어 게임에 나오지 않았다(2026-12-06 확인).
@@ -458,7 +462,9 @@ NAMES = ['rtc_cfg_load', 'rtc_cfg_save', 'rtc_cam_apply', 'rtc_cam_off', 'rtc_gr
          # 2026-12-13 더함(끝에만): 부대 카드(rtc_units.py)
          *UN.NAMES,
          # 2026-12-14 더함(끝에만): 나누기·합치기·편성대로(rtc_split.py)
-         *SP.NAMES, *(PB.NAMES if UPROBE else [])]
+         *SP.NAMES,
+         # 2026-12-14 더함(끝에만): 저장 편성(rtc_form.py)
+         *FO.NAMES, *(PB.NAMES if UPROBE else [])]
 
 # 원본 전투 지도의 지도 클릭 처리: 대형 0~8의 고수·위치 블록 9개 + PoP 대형 블록 1개
 MAP_ANCHOR = ['try_begin', 'eq g_formation_group0_selected 1', 'team_give_order :l3 0 0', 'team_set_order_position :l3 0 3']
@@ -760,7 +766,7 @@ def fire_all(order):
 def dep_enter():
     """배치 단계 들어가기: 플레이어 자리를 배치 기준으로 두고, Immersive 계획을 골랐으면 그 자리로 한 번 옮긴 뒤(원본 트리거는 시작 트리거가 멈춰 둠),
     모든 팀에 사격 중지를 주고 살아 있는 사람 병사(양쪽, 플레이어 제외)를 지금 자리에 붙잡고(공격하지 않음) 자유 카메라를 켠다. 플레이어가 없으면 배치를 건너뛴다."""
-    return ['get_player_agent_no :l0',
+    return [*FO.pending(), 'get_player_agent_no :l0',      # 저장 편성의 처음 배정이 배치보다 앞이다
             'try_begin', 'ge :l0 0', 'agent_is_alive :l0', 'set_fixed_point_multiplier 100',
             f'agent_get_position {P_PK} :l0', f'position_get_x rtc_dx {P_PK}', f'position_get_y rtc_dy {P_PK}',
             f'position_get_rotation_around_z :l5 {P_PK}', 'store_mul rtc_dyw0 :l5 100',      # 배치 기본 앞 방향 = 플레이어가 보던 쪽
@@ -1262,6 +1268,7 @@ def script_bodies(map_ops, mini_ops):
         **queue_scripts(),
         **UN.scripts(sys.modules[__name__]),
         **SP.scripts(sys.modules[__name__]),
+        **FO.scripts(sys.modules[__name__]),
         **(PB.scripts(sys.modules[__name__]) if UPROBE else {}),
     }
 
@@ -1479,7 +1486,9 @@ def settings_screen(mesh):
             # 하단 바: 되돌리는 버튼 왼쪽(붉은 글자), 안내 가운데, 완료 오른쪽
             f'create_game_button_overlay rtc_ui_reset {Q["reset"]}', *place(160, 24, 'rtc_ui_reset'), *U.color(U.RED, 'rtc_ui_reset'),
             *text('esc', 500, 34, TF_CENTER, sz=800, c=U.MUTED),
-            f'create_game_button_overlay rtc_ui_done {Q["done"]}', *place(840, 24, 'rtc_ui_done')]
+            f'create_game_button_overlay rtc_ui_done {Q["done"]}', *place(840, 24, 'rtc_ui_done'),
+            # 부대 편성: 완료 바로 뒤에 만든다(번호 = rtc_ui_done + 1). 게임을 불러오지 않은 시작 메뉴에는 부대가 없다
+            *iff('party_is_active p_main_party', f'create_game_button_overlay :l87 {Q["f_open"]}', *place(330, 24, ':l87'))]
     x, y, w, h = U.POPUP
     bw, bh = U.POPUP_BTN
 
@@ -1503,7 +1512,8 @@ def settings_screen(mesh):
           ELSE, 'eq :l0 rtc_ui_dr', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save reg0 reg1 :l1 reg3',
           ELSE, 'store_sub :l3 :l0 1', 'eq :l3 rtc_ui_cb2', 'call_script rtc_cfg_load', 'call_script rtc_cfg_save reg0 reg1 reg2 :l1',
           ELSE, 'eq :l0 rtc_ui_reset', 'val_or rtc_fl 8', f'start_presentation {SET}',
-          ELSE, 'eq :l0 rtc_ui_done', f'start_presentation {MODOPT}', 'end_try']
+          ELSE, 'eq :l0 rtc_ui_done', f'start_presentation {MODOPT}',
+          ELSE, 'store_sub :l3 :l0 1', 'eq :l3 rtc_ui_done', 'party_is_active p_main_party', 'call_script rtc_fo_open 1', f'start_presentation {FO.SCREEN}', 'end_try']
     return load, run, ev
 
 
@@ -1528,7 +1538,7 @@ TRIGGERS = [
                                                                  *[f'assign rtc_{p}{k} 0' for k in range(9) for p in ('vm', 'vt', 'vf')],
                                                                  *[f'assign rtc_{p}{k} 0' for k in range(9) for p in ('rw', 'sl', 'pk')],
                                                                  'assign rtc_ldn 0', 'assign rtc_nofix 0', 'assign rtc_ofrm 0', 'assign rtc_mini 0', 'assign rtc_bh 0', 'assign rtc_fl 0', *iff('eq reg3 1', f'val_or rtc_fl {UN.FL_CARD}'),
-                                                                 *dep_start(), 'show_object_details_overlay 1']),   # 시작 때 한 번. 이름 상자: 켠 채 끝난 지난 전투가 꺼 둔 것을 되돌린다
+                                                                 f'val_or rtc_fl {FO.FL_NEW}', *dep_start(), 'show_object_details_overlay 1']),   # 시작 때 한 번. 이름 상자: 켠 채 끝난 지난 전투가 꺼 둔 것을 되돌린다
     (('0.000000', '0.000000', '0.000000'), ['eq rtc_on 1', 'eq rtc_cam 0', f'game_key_clicked {GK["toggle"]}', f'!is_presentation_active {BATTLE}'], [f'start_presentation {CAM}']),
     # 원본 명령 지도(Backspace) 같은 다른 화면이 자유 카메라 화면을 닫았으면, 그 화면이 닫힌 뒤 이어 간다
     (('0.000000', '0.000000', '0.000000'), ['eq rtc_cam 1', f'!is_presentation_active {CAM}', f'!is_presentation_active {BATTLE}'], [f'start_presentation {CAM}']),
@@ -1572,6 +1582,7 @@ if PROBE:   # 진단판: 2초마다 붙잡은 묶음(rtc_bh)과 보병·기병 P
     TRIGGERS.append((('2.000000', '0.000000', '0.000000'), ['eq rtc_on 1'],
                      ['str_store_class_name 1 0', 'assign reg1 rtc_bh', f'store_mul reg2 {PF_TYPES[0]} 10', f'val_add reg2 {PF_TYPES[2]}',
                       f'display_message {Q["mk_lab"]}']))
+TRIGGERS += FO.triggers(sys.modules[__name__])      # 2026-12-14: 저장 편성 배정(지키기보다 앞)
 TRIGGERS += SP.triggers(sys.modules[__name__])      # 2026-12-14: 나눈 병사의 대형 지키기와 증원
 if UPROBE:
     TRIGGERS += PB.triggers(sys.modules[__name__])
@@ -1758,10 +1769,10 @@ def build(src, out):
     for s in ('team_give_order_from_order_panel', 'formation_end', 'ip_deploy_apply', 'ip_deploy_tiers', *MINI_SCRIPTS):
         if s not in N['script']:
             raise PortError(f'원본 스크립트 없음: {s}')
-    for m_ in (PREBATTLE, PLANMENU, 'menu_battle_debrief', 'menu_camp', *[e[0] for e in ENCOUNTER]):
+    for m_ in (PREBATTLE, PLANMENU, FO.CAMP_MENU, 'menu_battle_debrief', 'menu_camp', *[e[0] for e in ENCOUNTER]):
         if m_ not in N['menu']:
             raise PortError(f'원본 메뉴 없음: {m_}')
-    bad = [t for k, t in TEXTS + [(c[0], c[1]) for c in CUSTOM] + [('', SPARE_NAME)] + [(o[0], o[2]) for o in NEW_OPTS] + [PLAN_OPT] if not t.startswith('{!}') and not font_ok(t)]
+    bad = [t for k, t in TEXTS + [(c[0], c[1]) for c in CUSTOM] + [('', SPARE_NAME)] + [(o[0], o[2]) for o in NEW_OPTS] + [PLAN_OPT, (FO.CAMP_OPT, FO.CAMP_TEXT)] if not t.startswith('{!}') and not font_ok(t)]
     if bad:
         raise PortError(f'글꼴에 없는 문자: {bad}')
     os.makedirs(out, exist_ok=True)
@@ -1846,11 +1857,12 @@ def build(src, out):
         if int(L[1]) != len(N['prsnt']):
             raise PortError('presentations.txt 개수')
         mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
-        for x in ('mesh_oso_popup', 'mesh_oso_button', 'mesh_oso_button_down'):      # 설정 화면의 확인 창
+        for x in ('mesh_oso_popup', 'mesh_oso_button', 'mesh_oso_button_down', 'mesh_oso_row_s', 'mesh_oso_row_s_down'):      # 설정 화면의 확인 창, 부대 편성의 목록 줄
             if x not in mesh:
                 raise PortError(f'원본 메시 없음: {x}')
         L[1] = L[1].replace(L[1].strip(), str(len(N['prsnt']) + len(SCREENS)))
-        for nm, (ld, rn, ev), head in ((CAM, cam_screen(mesh), f'{CAM} 0 0 3'), (SET, settings_screen(mesh), f'{SET} 0 {mesh["mesh_load_window"]} 3')):
+        for nm, (ld, rn, ev), head in ((CAM, cam_screen(mesh), f'{CAM} 0 0 3'), (SET, settings_screen(mesh), f'{SET} 0 {mesh["mesh_load_window"]} 3'),
+                                (FO.SCREEN, FO.screen(sys.modules[__name__], mesh), f'{FO.SCREEN} 0 {mesh["mesh_load_window"]} 3')):
             L = L + ['', head, *[f'{iv}  {blk(SP.hold_after(o), nm)} ' for iv, o in zip(('-60.000000', '-61.000000', '-62.000000'), (ld, rn, ev))]]
         # 모드 옵션 화면: 불러오기 끝에 버튼, 이벤트 앞에 분기
         h = [k for k, x in enumerate(L) if x.split()[:1] == [MODOPT]]
@@ -2004,6 +2016,13 @@ def build(src, out):
             raise PortError(f'{PLANMENU}.{PLAN_DONE} 구조가 예상과 다르다')
         hit[0][3] = asm(['try_begin', 'eq rtc_pbk 1', 'assign rtc_pbk 0', f'jump_to_menu {PREBATTLE}', ELSE, 'jump_to_menu menu_camp', 'end_try'], PLAN_DONE)
         write(k, head, init, opts)
+        # 야영 → 행동: 부대 편성(21단계가 '모드 기능' 메뉴로 옮긴다)
+        k, head, init, opts = read(FO.CAMP_MENU)
+        ids = [o[0] for o in opts]
+        if ids.count(FO.CAMP_AFTER) != 1:
+            raise PortError(f'{FO.CAMP_MENU}에 {FO.CAMP_AFTER}가 하나가 아니다')
+        opts.insert(ids.index(FO.CAMP_AFTER) + 1, opt(FO.CAMP_OPT, [], FO.CAMP_TEXT, ['call_script rtc_fo_open 0', f'start_presentation {FO.SCREEN}']))
+        write(k, head, init, opts)
         return L
 
     with open(path(CONTROLS), 'w', encoding='ascii', newline='\r\n') as fo:
@@ -2032,7 +2051,7 @@ def build(src, out):
     edit('presentations.txt', pres)
     edit('mission_templates.txt', msts)
     edit('menus.txt', menus)
-    return dict(menus=[e[0] for e in ENCOUNTER] + [PREBATTLE, PLANMENU], vars=len(pads) + len(VARS), scripts=len(NAMES), texts=len(TEXTS), screens=SCREENS, targets=TARGETS, map_ops=len(map_ops), hud=guarded, controls=len(CUSTOM), spawn=spawn_guarded, tactics=tactic_guarded, troops=[DECOY_TRP] if DECOY else [], split=split_guarded)
+    return dict(menus=[e[0] for e in ENCOUNTER] + [PREBATTLE, PLANMENU, FO.CAMP_MENU], vars=len(pads) + len(VARS), scripts=len(NAMES), texts=len(TEXTS), screens=SCREENS, targets=TARGETS, map_ops=len(map_ops), hud=guarded, controls=len(CUSTOM), spawn=spawn_guarded, tactics=tactic_guarded, troops=[DECOY_TRP] if DECOY else [], split=split_guarded)
 
 
 def main():

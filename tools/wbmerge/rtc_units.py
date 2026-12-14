@@ -272,7 +272,7 @@ def cards(R):
             'val_add :l46 17', f'store_div :l47 {NAME_W * 1000} :l46', f'val_clamp :l47 {NAME_MIN} {SZ + 1}',
             *ov(R, line(0)), 'position_set_x 1 :l47', 'position_set_y 1 :l47', 'overlay_set_size :l20 1', 'overlay_set_text :l20 2', 'overlay_set_color :l20 :l22', 'overlay_set_display :l20 1',
             'assign :l43 -1',
-            'try_begin', 'gt :l32 0', *full, ELSE, *ov(R, line(2)), f'str_store_string 2 {q("c_none")}', 'overlay_set_text :l20 2', 'overlay_set_display :l20 1', *show(line(1), 0), *show(line(3), 0), *show(line(4), 0), 'end_try',
+            'try_begin', 'gt :l32 0', *full, ELSE, *ov(R, line(2)), f'str_store_string 2 {q("c_none")}', *iff(*get(':l34', R.SP.S_RSV), 'store_and :l34 :l34 :l33', 'gt :l34 0', f'str_store_string 2 {q("c_rsv")}'), 'overlay_set_text :l20 2', 'overlay_set_display :l20 1', *show(line(1), 0), *show(line(3), 0), *show(line(4), 0), 'end_try',
             f'try_for_range :l39 0 {NICON}', *icon_ov(R), 'assign :l21 0', *iff('eq :l39 :l43', 'assign :l21 1'), 'overlay_set_display :l20 :l21', 'end_try']
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'get_player_agent_no :l9', 'store_application_time :l10',
             *iff('ge :l9 0',

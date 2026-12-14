@@ -13,12 +13,14 @@ iff, get, put, base, on, over, ELSE = UN.iff, UN.get, UN.put, UN.base, UN.on, UN
 
 # 병사 슬롯: 정한 대형+1(0 = 우리가 정하지 않음), 처음 대형+1(처음 정할 때 적음), 증원 처리를 거쳤음(1), 나눌 때의 자리 값(0 = 대상 아님)
 SLOT_UN, SLOT_U0, SLOT_SEEN, SLOT_UK = 1223, 1224, 1225, 1226
+SLOT_FP = 1228                            # 저장 편성(rtc_form.py)이 정한 대형+1(0 = 없음)
 SLOT_BELFRY = 1                           # 원본: 공성탑을 미는 자리(0이 아니고 belfry_positioned가 3이 되기 전이면 미는 중)
 BELFRY = 'belfry_positioned'
 # 플레이어 에이전트 슬롯: 창(나눌 대형+1, 0 닫힘), 병종(0 전체), 방식(0 비율, 1 인원), 비율, 인원, 보낼 대형+1(0 없음), 이번 전투에 나누거나 합친 적 있음, 창이 보임, 글을 다시 쓸 것
 S_W, S_WHO, S_MODE, S_PCT, S_NUM, S_DST, S_ANY, S_VIS, S_DIRTY = range(3090, 3099)
 # 규칙(나눈 차례): 개수, 첫 칸, 규칙 하나의 칸 수, 최대 수. 칸 = 어느 대형, 보낼 대형, 병종(0 전체), 비율, 지나간 수, 보낸 수, 영웅·대역도(합치기 1)
 S_NR, RB, RW, RMAX = 3110, 3120, 7, 40
+S_FO, S_RSV = 3111, 3113                  # 저장 편성으로 대형을 정한 병사가 있음(1), 저장 편성이 보낼 곳으로 잡은 대형(비트)
 KEY0, KEYM, HALF = 1000000, 900000, 21    # 자리 값 = 카메라 기준 오른쪽(cm, ±KEYM) + KEY0, 반으로 나누는 횟수(2 x KEY0까지)
 
 # 왼쪽 아래 버튼 셋(대형 버튼과 같은 줄·크기)과 창(아래 가운데, '고른 대형' 줄 위)
@@ -92,15 +94,21 @@ def unline(R, a):
             *iff('!eq rtc_dep 2', f'agent_slot_eq {a} {R.SLOT_ROUT} 0', *not_pushing(a), f'agent_clear_scripted_mode {a}', f'agent_force_rethink {a}')]
 
 
+def keeping():
+    """정한 대형을 지킬 전투면 통과: 나누거나 합친 적이 있거나 저장 편성으로 정한 병사가 있음(:l9 = 플레이어 에이전트)."""
+    return [*get(':l1', S_ANY), *get(':l2', S_FO), 'or:eq :l1 1', 'eq :l2 1']
+
+
 def un_put(R):
-    """병사의 대형을 정한다: 인자 1 = 병사, 2 = 대형, 3 = 1 정하기, 0 처음대로(표시를 지움). 대형과 원본의 유지 슬롯(SLOT_DIV)을 늘 함께 바꾼다.
-    나누기가 병사의 대형을 정하는 곳은 여기 하나뿐이고 0~8이 아니면 아무것도 하지 않는다(9 이상은 엔진의 메모리를 깨뜨린다: RTC_03 E2)."""
+    """병사의 대형을 정한다: 인자 1 = 병사, 2 = 대형, 3 = 1 정하기, 2 저장 편성으로 정하기, 0 처음대로(저장 편성이 정한 병사면 그 대형을 계속 지키고, 아니면 표시를 지움).
+    대형과 원본의 유지 슬롯(SLOT_DIV)을 늘 함께 바꾼다. 전장 지휘가 병사의 대형을 정하는 곳은 여기 하나뿐이고 0~8이 아니면 아무것도 하지 않는다(9 이상은 엔진의 메모리를 깨뜨린다: RTC_03 E2)."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'store_script_param :l2 3',
             *iff('is_between :l1 0 9',
                  'try_begin', 'eq :l2 1',
                  *iff(f'agent_slot_eq :l0 {SLOT_U0} 0', 'agent_get_division :l4 :l0', 'is_between :l4 0 9', 'val_add :l4 1', f'agent_set_slot :l0 {SLOT_U0} :l4'),
                  'store_add :l3 :l1 1', f'agent_set_slot :l0 {SLOT_UN} :l3',
-                 ELSE, f'agent_set_slot :l0 {SLOT_UN} 0', f'agent_set_slot :l0 {SLOT_U0} 0', 'end_try',
+                 ELSE, 'eq :l2 2', 'store_add :l3 :l1 1', f'agent_set_slot :l0 {SLOT_UN} :l3', f'agent_set_slot :l0 {SLOT_FP} :l3',
+                 ELSE, f'agent_get_slot :l3 :l0 {SLOT_FP}', f'agent_set_slot :l0 {SLOT_UN} :l3', f'agent_set_slot :l0 {SLOT_U0} 0', 'end_try',
                  'agent_set_division :l0 :l1', f'agent_set_slot :l0 {R.SLOT_DIV} :l1',
                  *iff(f'!agent_slot_eq :l0 {R.SLOT_TK} 0', *unline(R, ':l0')),
                  *iff('eq rtc_dep 2', 'set_fixed_point_multiplier 100', f'agent_get_position {R.P_PK} :l0', f'agent_set_scripted_destination_no_attack :l0 {R.P_PK} 1'))]
@@ -138,10 +146,10 @@ def un_settle(R):
 
 
 def un_fix(R):
-    """나누거나 합친 적이 있는 전투만: 정한 대형(SLOT_UN)과 다른 병사를 바로 되돌린다. 명령을 낸 바로 뒤에 부른다(hold_after).
+    """나누거나 합친 적이 있거나 저장 편성으로 배정한 전투만: 정한 대형(SLOT_UN)과 다른 병사를 바로 되돌린다. 명령을 낸 바로 뒤에 부른다(hold_after).
     엔진은 플레이어 팀에 명령을 낼 때마다 '지금 듣지 않는(고르지 않은) 대형에 있고, 병종의 대형은 듣고 있는' 병사를 병종의 대형으로 되돌린다
     (mbAgent::callLeaderlessClassAgentsBack. RTC_03 E5). 1번에서 나눈 뒤 1번을 골라 명령하면 나눈 병사가 모두 1번으로 돌아간다."""
-    return iff(*ME, *get(':l1', S_ANY), 'eq :l1 1', 'agent_get_team :l0 :l9', 'try_for_agents :l8', *mine(':l8', ':l0', ':l3'),
+    return iff(*ME, *keeping(), 'agent_get_team :l0 :l9', 'try_for_agents :l8', *mine(':l8', ':l0', ':l3'),
                f'agent_get_slot :l5 :l8 {SLOT_UN}', 'gt :l5 0', 'val_sub :l5 1', '!eq :l5 :l3', 'is_between :l5 0 9', 'agent_set_division :l8 :l5', f'agent_set_slot :l8 {R.SLOT_DIV} :l5', 'end_try')
 
 
@@ -160,7 +168,7 @@ def un_rule(R):
 
 
 def un_new(R):
-    """KEEP_DT마다(나누거나 합친 적이 있는 전투만), 그리고 나누기·합치기 바로 앞: 내 병사를 한 번 돌아
+    """KEEP_DT마다(keeping인 전투만), 그리고 나누기·합치기 바로 앞: 아직 저장 편성을 거치지 않은 병사가 있으면 먼저 배정하고(rtc_fo_deal), 내 병사를 한 번 돌아
     - 정한 대형에서 벗어난 병사를 되돌리고(원본의 유지 트리거가 없는 템플릿에서도),
     - 아직 거치지 않은 병사(증원, F10으로 새로 나온 대역)에게 나눈 차례를 앞에서부터 적용한다. 비율은 지금까지 지나간 수로 맞춘다(몇 번에 나뉘어 와도 같다).
       합치기는 영웅과 대역도 따르고, 나누기는 따르지 않는다. 옮긴 병사는 새 대형의 지금 명령을 따른다(붙잡은 줄이면 rtc_line_join이 줄 뒤에 세운다)."""
@@ -169,7 +177,7 @@ def un_new(R):
             *rd(2, ':l16'), 'or:eq :l16 0', 'eq :l16 :l6', *rd(6, ':l16'), 'or:eq :l16 1', 'eq :l7 0',
             *rd(4, ':l17'), 'val_add :l17 1', 'agent_set_slot :l9 :l15 :l17', *rd(3, ':l16'), 'val_mul :l17 :l16', 'val_add :l17 50', 'val_div :l17 100',
             *rd(5, ':l18'), 'gt :l17 :l18', 'val_add :l18 1', 'agent_set_slot :l9 :l15 :l18', *rd(1, ':l12'), 'end_try']
-    return [*iff(*ME, 'agent_get_team :l0 :l9', *get(':l10', S_NR),
+    return [*R.FO.pending(), *iff(*ME, 'agent_get_team :l0 :l9', *get(':l10', S_NR),
                  'try_for_agents :l8', *mine(':l8', ':l0', ':l3'),
                  *iff(f'agent_get_slot :l5 :l8 {SLOT_UN}', 'gt :l5 0', 'val_sub :l5 1', '!eq :l5 :l3', 'is_between :l5 0 9', 'agent_set_division :l8 :l5', f'agent_set_slot :l8 {R.SLOT_DIV} :l5'),
                  *iff(f'agent_slot_eq :l8 {SLOT_SEEN} 0', f'agent_set_slot :l8 {SLOT_SEEN} 1', 'gt :l10 0', 'agent_get_troop_id :l6 :l8',
@@ -241,7 +249,7 @@ def un_merge(R):
 
 
 def un_reset(R):
-    """편성대로: 인자 1 = 팀. 이번 전투에서 옮긴 병사를 처음 대형으로 되돌리고 나눈 차례를 지운다. 대형이 바뀌는 병사가 없으면 알리기만 한다."""
+    """편성대로: 인자 1 = 팀. 이번 전투에서 옮긴 병사를 처음 대형(저장 편성이 있으면 그 대형)으로 되돌리고 나눈 차례를 지운다. 대형이 바뀌는 병사가 없으면 알리기만 한다."""
     orig = [*mine(':l8', ':l0', ':l3'), f'agent_get_slot :l7 :l8 {SLOT_U0}', 'gt :l7 0', 'val_sub :l7 1']
     return ['store_script_param_1 :l0',
             *iff(*ME, 'call_script rtc_un_new', 'assign :l22 0', 'assign :l23 9',
@@ -264,10 +272,10 @@ def picked(team, cnt, src):
 
 
 def next_empty(out, step, src):
-    """out(대형, -1 없음)에서 step(1·-1) 쪽으로 돌아가며 다음 빈 대형(src 빼고). 없으면 -1."""
+    """out(대형, -1 없음)에서 step(1·-1) 쪽으로 돌아가며 다음 빈 대형(src와 저장 편성이 잡아 둔 것은 빼고). 없으면 -1."""
     return ['assign :l45 -1', f'assign :l46 {out}', *iff('!ge :l46 0', 'assign :l46 8'),
             'try_for_range :l47 0 9', f'val_add :l46 {step}', *iff('ge :l46 9', 'assign :l46 0'), *iff('!ge :l46 0', 'assign :l46 8'),
-            'eq :l45 -1', f'!eq :l46 {src}', *men(':l48', ':l46', ':l49'), 'eq :l48 0', 'assign :l45 :l46', 'end_try', f'assign {out} :l45']
+            'eq :l45 -1', f'!eq :l46 {src}', *men(':l48', ':l46', ':l49'), 'eq :l48 0', *bit(':l49', ':l46', ':l50'), *get(':l48', S_RSV), 'store_and :l48 :l48 :l49', 'eq :l48 0', 'assign :l45 :l46', 'end_try', f'assign {out} :l45']
 
 
 def un_click(R):
@@ -364,7 +372,7 @@ def un_draw(R):
              'try_begin', 'ge :l29 0', 'str_store_class_name 1 :l29', 'store_add reg1 :l29 1', f'str_store_string 2 {q("c_name")}', *fit(1, ':l40', VAL_W, 17),
              ELSE, f'str_store_string 2 {q("u_nodst")}', f'position_set_x 1 {VSZ}', f'position_set_y 1 {VSZ}', 'overlay_set_size :l40 1', 'end_try', 'overlay_set_text :l40 2']
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1',
-            *iff(*ME, *picked(':l0', ':l20', ':l21'), 'assign :l22 0', *[x for k in range(9) for x in iff(f'eq rtc_fn{k} 0', 'val_add :l22 1')], *get(':l23', S_W), *get(':l24', S_ANY),
+            *iff(*ME, *picked(':l0', ':l20', ':l21'), 'assign :l22 0', *get(':l35', S_RSV), *[x for k in range(9) for x in iff(f'eq rtc_fn{k} 0', f'store_and :l36 :l35 {1 << k}', 'eq :l36 0', 'val_add :l22 1')], *get(':l23', S_W), *get(':l24', S_ANY),
                  *iff('gt :l23 0', 'store_sub :l25 :l23 1', 'try_begin', '!eq :l20 1', 'assign :l23 0', *put(S_W, 0),
                       ELSE, '!eq :l21 :l25', 'store_add :l23 :l21 1', *put(S_W, ':l23'), *put(S_WHO, 0), *put(S_DIRTY, 1), 'end_try'),
                  *btn, *get(':l33', S_VIS),
@@ -393,8 +401,8 @@ def scripts(R):
 
 
 def triggers(R):
-    """나누거나 합친 적이 있는 전투만: 정한 대형 지키기와 증원(배치 중에도)."""
-    return [((R.KEEP_DT, '0.000000', '0.000000'), ['eq rtc_on 1'], iff(*ME, *get(':l1', S_ANY), 'eq :l1 1', 'call_script rtc_un_new'))]
+    """나누거나 합친 적이 있거나 저장 편성으로 배정한 전투만: 정한 대형 지키기와 증원(배치 중에도)."""
+    return [((R.KEEP_DT, '0.000000', '0.000000'), ['eq rtc_on 1'], iff(*ME, *keeping(), 'call_script rtc_un_new'))]
 
 
 # ------------------------------------------------------------------ 원본이 대형을 바꾸는 줄 막기
