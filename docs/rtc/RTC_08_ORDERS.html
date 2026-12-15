@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전장 지휘 · 하단 명령 시안</title>
+<style>
+*{box-sizing:border-box}
+body{background:#0c1113;color:#ecede6;margin:0;font:14px/1.5 "Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:1100px;margin:auto;padding:20px clamp(8px,3vw,40px)}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+h1{font-size:21px;letter-spacing:-.6px;margin:0}header small{color:#d8b97f;letter-spacing:1px}
+nav{margin:14px 0 10px;justify-content:start}nav button{padding:7px 13px;border:1px solid #465556;background:#182326;color:#e9e7dd;font:inherit}
+button{cursor:pointer}nav button[aria-pressed=true]{background:#22463f;color:#abf5de;border-color:#79bfa9}
+nav output{margin-left:auto;color:#bbcac7;font-size:13px}
+#view{position:relative;overflow:hidden;max-width:1000px;margin:auto;box-shadow:0 0 0 1px #445151}
+#battle{position:relative;width:1000px;height:750px;transform-origin:0 0;background:radial-gradient(ellipse at 40% 35%,#485448,#1b2523)}
+#scene{position:absolute;left:-.977px;top:-29.505px;width:1001.954px;height:780.46px;pointer-events:none}
+#battle #rtc-orders{position:absolute;left:250px;bottom:14px;width:500px;padding:0;display:block;min-height:0}
+#battle #rtc-orders .ro-frame{width:500px}
+#battle #rtc-orders .ro-base{box-shadow:0 0 0 2px #121e21}
+#battle #rtc-orders .ro-target{height:24px}
+#battle #rtc-orders .ro-family{height:32px;min-height:32px}
+#battle #rtc-orders .ro-item,#battle #rtc-orders .ro-gap{height:32px;min-height:32px}
+#battle #rtc-orders .ro-row{gap:4px}
+#battle #rtc-orders .ro-sheet{position:absolute;bottom:66px;right:0;margin:0}
+#ro-roster{position:absolute;left:528px;bottom:84px;width:290px;background:#102022;color:#e7ece8;padding:4px 0;font-size:13px}
+#ro-roster div{display:flex;align-items:center;justify-content:space-between;padding:0 10px;height:24px}
+#ro-roster div:first-child{color:#edca87;font-size:14px}
+#ro-roster .chosen{background:#145349}
+#ro-tab{position:absolute;left:824px;bottom:318px;width:48px;height:36px;color:#ffdf9f;background:#594421;display:grid;place-items:center}
+#ro-tab[hidden]{display:none}
+#fallback{position:absolute;right:4px;bottom:14px;width:120px}
+#fallback div{padding:0 7px;line-height:36px;height:36px;background:#18272b;margin-top:2px;font-size:13px}
+#fallback div:nth-child(-n+3){background:#16453e;border-left:3px solid #8adac6}
+footer{margin:12px 0;color:#afbfba;font-size:13px}footer a{color:#eac88a}
+@media(max-width:800px){nav output{margin-left:0;width:100%}#view{overflow:auto}}
+</style>
+<main>
+<header><h1>전장 지휘 · 하단 명령</h1><small>조작 시안　/　RTC 08</small></header>
+<nav aria-label="시안 상황">
+<button data-case="siege" aria-pressed="true">공성전</button>
+<button data-case="kind" aria-pressed="false">병종 선택</button>
+<button data-case="deploy" aria-pressed="false">전투 전 배치</button>
+<output id="source">hud6 캡처 위에 표시한 시안</output>
+</nav>
+<div id="view"><div id="battle">
+<img id="scene" alt="">
+<div id="fallback" hidden><div>1 보병　149</div><div>2 궁병　119</div><div>3 기병　209</div><div>4　비어 있음</div><div>5　비어 있음</div><div>6　비어 있음</div><div>7　비어 있음</div><div>8　비어 있음</div><div>9　비어 있음</div></div>
+<div id="ro-tab" hidden>〉14종</div><div id="ro-roster" hidden></div>
+<!-- dock start -->
+<div id="rtc-orders" class="viz-dotted-background" lang="ko">
+<style>
+#rtc-orders{display:flex;align-items:flex-end;justify-content:center;min-height:222px;padding:14px 0;container-type:inline-size;font:14px/1.2 "Malgun Gothic",sans-serif;color-scheme:light dark}
+#rtc-orders *{box-sizing:border-box}
+#rtc-orders .ro-frame{--ink:light-dark(#f4f1e8,#f2eee4);--gold:light-dark(#ffda98,#f7d69a);--mint:light-dark(#9debd8,#93e2cf);--base:light-dark(#1b3035,#142428);--edge:light-dark(#5b7271,#465f60);--back:light-dark(#102024,#0d191b);width:min(100%,500px);color:var(--ink);letter-spacing:0;font-variant-numeric:tabular-nums}
+#rtc-orders .ro-sheet{width:76%;margin-left:auto;padding:4px;display:grid;gap:3px;background:var(--back);box-shadow:inset 0 0 0 1px #997c4d;margin-bottom:5px}
+#rtc-orders .ro-sheet[hidden]{display:none}
+#rtc-orders .ro-row,#rtc-orders .ro-groups{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+#rtc-orders button{min-width:0;background:var(--base);color:var(--ink);font:inherit;line-height:1;border:1px solid var(--edge);padding:0;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px;touch-action:manipulation}
+#rtc-orders .ro-item,#rtc-orders .ro-gap{height:34px}
+#rtc-orders .ro-base{background:var(--back)}
+#rtc-orders .ro-target{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 10px;height:30px;color:var(--mint);background:#15282b;font-size:13px;margin-bottom:4px}
+#rtc-orders .ro-feedback{font-size:13px;color:var(--gold)}
+#rtc-orders .ro-family{height:38px;display:grid;grid-template-columns:1fr auto 1fr;gap:0;font-weight:600}
+#rtc-orders .ro-key{font:600 12px Georgia,serif;color:#c7d4d1;justify-self:start;padding-left:10px}
+#rtc-orders .ro-arrow{width:9px;height:9px;border-top:2px solid currentColor;border-left:2px solid currentColor;transform:translateY(2px) rotate(45deg);justify-self:end;margin-right:13px;color:var(--gold)}
+#rtc-orders .ro-family[aria-expanded=true]{background:#584326;border-color:#e5bc78;color:var(--gold)}
+#rtc-orders .ro-family[aria-expanded=true] .ro-arrow{transform:translateY(-2px) rotate(225deg)}
+#rtc-orders .ro-gap{display:grid;place-items:center;background:#112225;color:var(--mint);font-size:13px}
+#rtc-orders .ro-item[data-danger]{color:#ffb397;border-color:#8d5745}
+#rtc-orders .ro-item[aria-pressed=true]{color:var(--mint);background:#164b43;border-color:#75c6b0}
+#rtc-orders .ro-item:disabled{color:#99a9ab;border-color:#364649;background:#182325;cursor:default}
+#rtc-orders button:enabled:hover{border-color:#f9d694;color:#fff3d3;background:#324446}
+#rtc-orders .ro-item:enabled:active{background:#196254}
+@container (max-width:459px){
+ #rtc-orders .ro-sheet{width:100%}
+ #rtc-orders .ro-item,#rtc-orders .ro-family{font-size:13px}
+ #rtc-orders .ro-key{padding-left:5px;font-size:11px}
+ #rtc-orders .ro-arrow{width:7px;height:7px;margin-right:8px}
+ #rtc-orders .ro-target{font-size:12px;padding:0 6px}
+ #rtc-orders .ro-feedback{font-size:12px}
+}
+@media(pointer:coarse){#rtc-orders .ro-family,#rtc-orders .ro-item,#rtc-orders .ro-gap{min-height:44px}}
+</style>
+<section class="ro-frame" aria-label="전장 명령">
+<div class="ro-sheet" id="ro-options" role="group" aria-label="진형 명령"></div>
+<div class="ro-base">
+<div class="ro-target" aria-live="polite"><span id="ro-who">3개 부대 · 477명</span><span id="ro-feedback" class="ro-feedback"></span></div>
+<div class="ro-groups" aria-label="명령 분류"></div>
+</div>
+</section>
+<script>
+(()=>{
+ const root=document.getElementById('rtc-orders');
+ const find=s=>root.querySelector(s), sheet=find('.ro-sheet'), groups=find('.ro-groups'), info=find('#ro-feedback');
+ const names=['이동','진형','사격','무장'];
+ const items=[
+  [['위치 지정','제자리 사수','따라와'],['10보 전진','10보 후퇴','돌격'],['말 타기','말 내리기','전장 퇴각']],
+  [['1열','2열','3열','4열','5열'],['밀집','간격','산개']],
+  [['사격 중지','자유 사격','지시 사격'],['전원 발사','좌익 발사','중앙 발사','우익 발사']],
+  [['무기 자유','둔기만'],['근접 무기','원거리 무기']]
+ ];
+ const options={keep:true,keys:true};
+ const start=()=>({group:1,rank:0,space:0,fire:'',gear:''});
+ let state=start(), mode='siege', pending='', notice='';
+ const save=()=>window.openai?.setWidgetState?.({modelContent:{menu:names[state.group]||'접힘'},privateContent:{...state}})?.catch(()=>{});
+ const restore=s=>{
+  const d=s?.privateContent;
+  if(!d||!Number.isInteger(d.group)||d.group< -1||d.group>3||!Number.isInteger(d.rank)||d.rank<0||d.rank>5||!Number.isInteger(d.space)||d.space< -1||d.space>3)return;
+  state={group:d.group,rank:d.rank,space:d.space,fire:items[2][0].includes(d.fire)?d.fire:'',gear:items[3].flat().includes(d.gear)?d.gear:''};
+  pending=notice='';draw();
+ };
+ const hint=()=>{
+  if(pending==='위치 지정')return '지면 선택 대기';
+  if(pending)return '퇴각을 한 번 더 눌러 확정';
+  if(notice)return notice;
+  if(mode==='deploy')return '배치 중 · 사격 중지';
+  if(mode==='kind')return state.group===2?'소속 1번 전체 · 149명':state.group===3?'부대 선택 필요':'선택 병종만';
+  if(state.group===2&&state.fire!=='지시 사격')return '지시 사격 선택 후 발사';
+  return ['이동 명령','진형 조정',state.fire||'사격 명령',state.gear||'무장 명령'][state.group]||'전체 선택';
+ };
+ function toggle(g){
+  pending=notice='';
+  state.group=state.group===g?-1:g;
+  draw();save();
+ }
+ function choose(a){
+  if(a==='전장 퇴각'&&pending!==a){pending=a;draw();return}
+  pending='';notice=a;
+  if(a==='위치 지정')pending=a;
+  if(state.group===1){
+   if(a==='밀집'||a==='산개')state.space+=a==='밀집'?-1:1;
+   else state.rank=parseInt(a);
+   notice=mode==='kind'?'선택 병종만':mode==='deploy'?'배치 중 · 사격 중지':'진형 조정';
+  }
+  if(state.group===2){
+   if(items[2][0].includes(a))state.fire=a;
+   if(mode==='kind')notice='1번 전체 · '+a;
+  }
+  if(state.group===3)state.gear=a;
+  const from=state.group;
+  if(!(from===1&&options.keep)&&a!=='지시 사격')state.group=-1;
+  draw();save();
+  if(state.group===-1)groups.children[from].focus({preventScroll:true});
+ }
+ names.forEach((name,i)=>{
+  const b=document.createElement('button');
+  b.className='ro-family cursor-interaction';
+  b.setAttribute('aria-controls','ro-options');
+  b.innerHTML='<span class="ro-key">F'+(i+1)+'</span>'+name+'<span class="ro-arrow" aria-hidden="true"></span>';
+  b.onclick=()=>toggle(i);groups.append(b);
+ });
+ function draw(){
+  const g=state.group, focus=document.activeElement?.dataset?.action;
+  [...groups.children].forEach((b,i)=>{
+   b.setAttribute('aria-expanded',String(i===g));
+   b.firstElementChild.style.visibility=options.keys?'visible':'hidden';
+  });
+  find('#ro-who').textContent={siege:'3개 부대 · 477명',kind:'1번 · 불사조 근위병 43명',deploy:'3개 부대 · 530명'}[mode];
+  info.textContent=hint();
+  sheet.hidden=g<0;sheet.replaceChildren();
+  if(g<0)return;
+  sheet.setAttribute('aria-label',names[g]+' 명령');
+  for(const list of items[g]){
+   const row=document.createElement('div');row.className='ro-row';sheet.append(row);
+   for(const a of list){
+    if(a==='간격'){
+     const label=document.createElement('span');label.className='ro-gap';
+     label.textContent='간격 '+(state.space>0?'+':'')+state.space;label.setAttribute('aria-live','polite');row.append(label);continue;
+    }
+    const b=document.createElement('button');b.className='ro-item cursor-interaction';b.dataset.action=a;
+    b.textContent=a==='전장 퇴각'&&pending===a?'퇴각 확정':a;
+    if(a==='전장 퇴각')b.dataset.danger='true';
+    const check=/^[1-5]열$/.test(a)||g===3||(g===2&&items[2][0].includes(a));
+    if(check){
+     const on=a===state.rank+'열'||a===state.fire||a===state.gear;
+     b.setAttribute('aria-pressed',String(on));if(on)b.textContent='✓ '+a;
+    }
+    b.disabled=(a==='밀집'&&state.space<=-1)||(a==='산개'&&state.space>=3)||
+      (mode==='deploy'&&g!==1&&a!=='위치 지정')||
+      (mode==='kind'&&(g===3||(g===0&&!['위치 지정','제자리 사수','돌격'].includes(a))))||
+      (g===2&&list===items[2][1]&&state.fire!=='지시 사격');
+    b.onclick=()=>choose(a);row.append(b);
+    if(focus===a&&!b.disabled)b.focus({preventScroll:true});
+   }
+  }
+ }
+ root.addEventListener('scenario',e=>{mode=e.detail;state=start();pending=notice='';draw()});
+ root.addEventListener('dismiss',()=>{if(state.group>=0||pending){state.group=-1;pending=notice='';draw();save()}});
+ root.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+   const group=state.group;
+   root.dispatchEvent(new Event('dismiss'));
+   if(group>=0)groups.children[group].focus({preventScroll:true});
+  }
+  if(e.key==='ArrowUp'&&groups.contains(e.target)){
+   e.preventDefault();
+   const g=[...groups.children].indexOf(e.target);
+   if(g<0)return;
+   if(state.group!==g)toggle(g);
+   sheet.querySelector('button:enabled')?.focus({preventScroll:true});
+  }
+ });
+ draw();restore(window.openai?.widgetState);
+ window.addEventListener('openai:set_globals',e=>restore(e.detail?.globals?.widgetState));
+ if(globalThis.Tweak){
+  const tweak=new Tweak({container:find('.ro-frame'),onChange:draw});
+  tweak.addToggle(options,'keep',{label:'진형 조정 후 펼침 유지'});
+  tweak.addToggle(options,'keys',{label:'F1~F4 표시'});
+ }
+})();
+</script>
+</div>
+<!-- dock end -->
+</div></div>
+<footer><span>분류 또는 화살표를 눌러 펼치기 · 배경을 눌러 닫기</span><a href="RTC_08_ORDERS.md">변경 계획 보기</a></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id), scene=el('scene'), hud=el('rtc-orders'), roster=el('ro-roster');
+const rows=[['1 Infantry','149명 · 14종'],['제국 군단병',2],['제국 프린켑스',3],['불사조 근위병',43],['제국 트리아리우스',1],['불사조 성기사',34],['제국 불멸자',1],['불사조 장벽 수호자',13],['영웅의 불사조 근위대',11],['불사조 수호병',16],['불사조 약탈자',18],['불사조 장벽 군주',3],['불사조 대검 검술병',1],['메텐하임의 프레데릭',1],['지기스문트 싱클레어',1],['대역 1명','']];
+roster.innerHTML=rows.map(([n,c],i)=>'<div class="'+(i===3?'chosen':'')+'"><span>'+(i===3?'V　':'')+n+'</span><span>'+c+(typeof c==='number'?'명':'')+'</span></div>').join('');
+function align(){
+ const s=hud.querySelector('.ro-sheet');
+ roster.style.bottom=(s.hidden?84:198)+'px';
+}
+new MutationObserver(align).observe(hud.querySelector('.ro-sheet'),{childList:true,attributes:true});
+function scenario(mode){
+ const deploy=mode==='deploy';
+ document.querySelectorAll('[data-case]').forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.case)));
+ roster.hidden=el('ro-tab').hidden=mode!=='kind';
+ hud.dispatchEvent(new CustomEvent('scenario',{detail:mode}));
+ scene.src='../../build/rtc_hud6_evidence/'+(deploy?'01_field':'07_siege')+'.jpeg';
+ el('fallback').children[0].textContent=deploy?'1 보병　159':'1 보병　149';
+ el('fallback').children[1].textContent=deploy?'2 궁병　150':'2 궁병　119';
+ el('fallback').children[2].textContent=deploy?'3 기병　221':'3 기병　209';
+ align();
+}
+scene.onerror=()=>{scene.hidden=true;el('fallback').hidden=false;el('source').textContent='캡처 없음 · 도식 배경'};
+scene.onload=()=>{scene.hidden=false;el('fallback').hidden=true;el('source').textContent='hud6 캡처 위에 표시한 시안'};
+for(const b of document.querySelectorAll('[data-case]'))b.onclick=()=>scenario(b.dataset.case);
+el('battle').onclick=e=>{if(!hud.contains(e.target)&&!e.composedPath().includes(hud))hud.dispatchEvent(new Event('dismiss'))};
+function resize(){
+ const v=el('view'),width=v.clientWidth,scale=Math.min(1,Math.max(.8,width/1000));
+ el('battle').style.zoom=scale;v.style.height=750*scale+'px';v.scrollLeft=(1000*scale-width)/2;
+}
+scenario('siege');resize();window.addEventListener('resize',resize);
+</script>
+</html>

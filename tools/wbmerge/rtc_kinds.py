@@ -1,6 +1,6 @@
 """전장 지휘의 병종별 고르기와 명령(4단계, docs/rtc/RTC_03_UNITS_PLAN.md 4-4절). rtc_patch.py(빌드 19단계)가 부른다. 따로 돌리지 않는다.
 
-- 부대 카드 왼쪽의 << 를 누르면 그 부대의 병종 목록이 열린다. 목록에서 병종을 고르면(Ctrl: 더하고 빼기) 엔진의 듣는 대형은 모두 풀고 고른 병종만 '병종 묶음'으로 적어 둔다.
+- 부대 카드 왼쪽의 병종 탭을 누르면 그 부대의 병종 목록이 열린다. 목록에서 병종을 고르면(Ctrl: 더하고 빼기) 엔진의 듣는 대형은 모두 풀고 고른 병종만 '병종 묶음'으로 적어 둔다.
 - 병종 묶음: (대형, 병종) 하나에 칸 하나(KMAX개까지). 배치·이동·줄 세우기·정지·돌격·대기열·줄 수·간격을 묶음마다 따로 받는다.
   새 대형을 만들지 않는다: 명령을 받은 병사는 병사마다 줄 자리(SLOT_TK = TK0 + 묶음)를 지정 목적지로 붙잡고, 나머지는 하던 일을 그대로 한다.
 - 돌격은 엔진의 명령이 대형에만 있어, 그 대형에 돌격을 내고 나머지 병사를 제자리에 붙잡는다(붙잡은 병사는 대형의 돌격 명령에 움직이지 않는다: RTC_03 X2).
@@ -28,16 +28,15 @@ FL_KN, FL_KS = 256, 512                   # rtc_fl 비트: 따로 명령을 받�
 Z_K, Z_L, Z_R = 60, 70, 71                # rtc_ui_zone: 카드 k의 << 면 Z_K + k, 목록 바탕이면 Z_L, 목록 줄 i면 Z_R + i
 Z_UP, Z_DN = 98, 99                       # rtc_kd_ui에 주는 휠(화면 구역이 아니다)
 FAR = 1000                                # 가는 중이던 대형을 붙잡을 때: 목표가 이보다(cm) 멀면 목표 쪽으로 옮긴 자리에 세운다
-NAMED = 2                                 # 아래 줄에 이름으로 적는 병종 수(넘으면 수만)
 
 NAMES = ['rtc_kd_find', 'rtc_kd_tidy', 'rtc_kd_sel', 'rtc_kd_unsel', 'rtc_kd_divs', 'rtc_kd_free', 'rtc_kd_place', 'rtc_kd_stand', 'rtc_kd_charge', 'rtc_kd_form', 'rtc_kd_click', 'rtc_kd_queue',
          'rtc_kd_tick', 'rtc_kd_watch', 'rtc_kd_names', 'rtc_kd_ui', 'rtc_kd_key']
 TEXTS = [     # 2026-12-14(끝에만): 병종 목록과 병종별 명령
-    ('k_open', '<<'), ('k_close', '>>'),
+    ('k_open', '<'), ('k_close', '>'),
     ('k_head', '{reg1} {s1}   {reg2}명  {reg3}종'),
     ('k_men', '{reg5}명'), ('k_meno', '{reg5}명 {s6}'), ('k_wait', '{s6} +{reg4}'),
     ('k_dep', '배치함'),
-    ('k_more', '휠/클릭: {reg6}~{reg7}번째 줄   '), ('k_foot', '{s6}{s7}'),
+    ('k_more', '{reg6}-{reg7} / {reg9}  다음   '), ('k_foot', '{s6}{s7}'),
     ('k_sel', '고른 병종:'), ('k_cat', '{s1}  {s5}'), ('k_num', '고른 병종: {reg1}종'),
     ('k_full', '전장 지휘: 따로 다루는 병종이 가득 찼습니다(16종까지). 부대 전체에 명령하면 비워집니다.'),
     ('k_moved', '전장 지휘: 고른 병종만 그 자리로 보냈습니다.'),
@@ -48,6 +47,21 @@ TEXTS = [     # 2026-12-14(끝에만): 병종 목록과 병종별 명령
     ('k_rows', '전장 지휘: 고른 병종만 {reg1}열 횡대'), ('k_closer', '전장 지휘: 고른 병종만 밀집'), ('k_spread', '전장 지휘: 고른 병종만 산개'),
     ('k_qadd', '전장 지휘: 고른 병종의 대기열에 더했습니다.'),
     ('k_fire', '전장 지휘: 사격 명령은 고른 병종이 속한 부대 전체에 내립니다.'),
+    ('k_join_tip', '{reg1}번으로 합칩니다. 해당 부대의 개별 명령과 대기열이 해제됩니다.'),
+    ('k_reset_tip', '이번 전투에서 나누거나 합친 부대를 처음 편성으로 되돌립니다.'),
+    ('k_first', '{reg6}-{reg7} / {reg9}  처음   '), ('k_over', '{s6}목록 밖 {reg8}명'),
+    ('k_active', '{reg3}종*'), ('k_checked', 'V  {s5}'),
+    ('k_scope', '이동은 고른 병종만  /  사격은 소속 부대 전체  /  나누기는 한 병종씩  /  * 개별 명령'),
+    ('k_all', '{reg1}개 부대 / {reg2}명'),
+    ('k_part', '{reg1} {s1} ({reg3}/{reg2})'),
+    ('k_part1', '{reg1} {s1} ({reg3}/{reg2}) (수동 사격)'),
+    ('k_part2', '{reg1} {s1} ({reg3}/{reg2}) (자동 사격)'),
+    ('k_single', '{reg4}번 / {s5} {reg2}명    개별 명령 {reg3}/16'),
+    ('k_multi', '{reg4}번 / {reg1}묶음 / {reg2}명    개별 명령 {reg3}/16'),
+    ('k_many', '{reg5}개 부대 / {reg1}묶음 / {reg2}명    개별 명령 {reg3}/16'),
+    ('u_single', '전장 지휘: 병종 하나나 부대 카드 하나를 고르세요.'),
+    ('u_hero', '전장 지휘: 동료는 따로 나눌 수 없습니다.'),
+    ('u_ratio_ok', '나누기 / 증원 포함'), ('u_count_ok', '나누기 / 증원 제외'),
 ]
 
 
@@ -95,11 +109,12 @@ def only(mask, trp):
 
 
 def find(R):
-    """reg0 = (인자 1 대형, 2 병종)의 묶음 번호, 없으면 -1. 인자 3이 1이면 없을 때 빈 칸에 만든다(가득 차면 -1). 새 묶음은 대형의 줄 수·간격을 받는다."""
+    """reg0 = (인자 1 대형, 2 병종)의 묶음 번호, 없으면 -1. 인자 3은 0 조회, 1 추가, 2 교체다. 교체만 명령 없는 칸을 재사용한다. 새 묶음은 대형의 줄 수·간격을 받는다."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'store_script_param :l2 3', 'assign :l10 -1', 'assign :l11 -1',
             *iff(*ME, f'try_for_range :l12 0 {KMAX}', *base(':l13', ':l12', KB, KW), *rd(':l14', ':l13', K_DIV),
-                 'try_begin', 'eq :l14 0', *iff('eq :l11 -1', 'assign :l11 :l12'), ELSE, 'val_sub :l14 1', 'eq :l14 :l0', *rd(':l14', ':l13', K_TRP), 'eq :l14 :l1', 'assign :l10 :l12', 'end_try', 'end_try',
-                 'eq :l10 -1', 'eq :l2 1', 'ge :l11 0', 'assign :l10 :l11', *base(':l13', ':l10', KB, KW),
+                 'try_begin', 'eq :l14 0', *iff('eq :l11 -1', 'assign :l11 :l12'), ELSE, *iff('eq :l2 2', 'eq :l11 -1', *rd(':l18', ':l13', K_ORD), 'eq :l18 0', 'assign :l11 :l12'),
+                 'val_sub :l14 1', 'eq :l14 :l0', *rd(':l14', ':l13', K_TRP), 'eq :l14 :l1', 'assign :l10 :l12', 'end_try', 'end_try',
+                 'eq :l10 -1', 'gt :l2 0', 'ge :l11 0', 'assign :l10 :l11', *base(':l13', ':l10', KB, KW),
                  f'store_add :l15 :l13 {KW}', 'try_for_range :l14 :l13 :l15', 'agent_set_slot :l9 :l14 0', 'end_try', 'store_add :l15 :l10 9', *R.q_base(':l14', ':l15'), 'agent_set_slot :l9 :l14 0',
                  'store_add :l14 :l0 1', *wr(':l13', K_DIV, ':l14'), *wr(':l13', K_TRP, ':l1'),
                  *chain(':l0', range(9), lambda k: [f'assign :l16 rtc_rw{k}', f'assign :l17 rtc_sl{k}']), *wr(':l13', K_RW, ':l16'), *wr(':l13', K_SL, ':l17')),
@@ -121,11 +136,11 @@ def unsel(R):
 def select(R):
     """병종 고르기: 인자 1 = 팀, 2 = 대형, 3 = 병종, 4 = Ctrl(1 더하거나 빼기). 엔진의 듣는 대형은 모두 푼다."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'store_script_param :l2 3', 'store_script_param :l3 4',
-            *iff(*ME, *iff('eq :l3 0', *each_g(':l10', ':l11', *wr(':l11', K_SEL, 0))),
-                 'call_script rtc_kd_find :l1 :l2 1', 'assign :l4 reg0',
+            *iff(*ME, 'store_sub :l7 2 :l3', 'call_script rtc_kd_find :l1 :l2 :l7', 'assign :l4 reg0',
                  'try_begin', '!ge :l4 0', f'display_message {R.Q["k_full"]}',
-                 ELSE, *base(':l5', ':l4', KB, KW), *rd(':l6', ':l5', K_SEL), 'store_sub :l6 1 :l6', *wr(':l5', K_SEL, ':l6'), 'end_try',
-                 'team_set_order_listener :l0 -1', 'call_script rtc_kd_tidy', 'assign rtc_selm -1', *put(UN.S_DIRTY, 1))]
+                 ELSE, *iff('eq :l3 0', *each_g(':l10', ':l11', *wr(':l11', K_SEL, 0))),
+                 *base(':l5', ':l4', KB, KW), *rd(':l6', ':l5', K_SEL), 'store_sub :l6 1 :l6', *wr(':l5', K_SEL, ':l6'),
+                 'team_set_order_listener :l0 -1', 'call_script rtc_kd_tidy', 'assign rtc_selm -1', *put(UN.S_DIRTY, 1), 'end_try')]
 
 
 def divs(R):
@@ -362,22 +377,29 @@ def watch(R):
     return ['store_script_param_1 :l0', *iff(*ME, *R.sel_mask(':l0', ':l1'),
             'try_begin', 'gt :l1 0', 'call_script rtc_kd_unsel',
             ELSE, 'eq rtc_mkf 0', 'assign :l2 0',
+            *[f'agent_set_slot :l9 {UN.HD + k * UN.HW + UN.H_PICK} 0' for k in range(9)],
             *each_g(':l10', ':l11', *rd(':l12', ':l11', K_SEL), 'eq :l12 1', *rd(':l13', ':l11', K_TRP), 'assign :l14 0', *base(':l15', ':l97', UN.HD, UN.HW), 'agent_get_slot :l16 :l9 :l15',
                     *base(':l17', ':l97', UN.LS, 2 * UN.TMAX), 'try_for_range :l18 0 :l16', 'agent_get_slot :l19 :l9 :l17', 'val_add :l17 1', 'agent_get_slot :l20 :l9 :l17', 'val_add :l17 1',
-                    'eq :l19 :l13', 'assign :l14 :l20', 'end_try', 'eq :l14 0', *wr(':l11', K_SEL, 0), 'assign :l2 1'),
+                    'eq :l19 :l13', 'assign :l14 :l20', 'end_try',
+                    f'val_add :l15 {UN.H_PICK}', 'agent_get_slot :l21 :l9 :l15', 'val_add :l21 :l14', 'agent_set_slot :l9 :l15 :l21',
+                    'eq :l14 0', *wr(':l11', K_SEL, 0), 'assign :l2 1'),
             'eq :l2 1', 'call_script rtc_kd_tidy', 'assign rtc_selm -1', *put(UN.S_DIRTY, 1), 'end_try')]
 
 
 def names(R):
-    """s1 = '고른 병종: …' 줄(NAMED개까지 이름, 넘으면 수만)."""
+    """watch가 모은 선택 인원과 명령 중인 칸까지 포함한 사용량을 적는다."""
     q = lambda k: R.Q[k]  # noqa: E731
-    return iff(*ME, 'assign reg1 0', *each_g(':l10', ':l11', *rd(':l12', ':l11', K_SEL), 'eq :l12 1', 'val_add reg1 1'),
-               'try_begin', f'gt reg1 {NAMED}', f'str_store_string 1 {q("k_num")}',
-               ELSE, f'str_store_string 1 {q("k_sel")}', *each_g(':l10', ':l11', *rd(':l12', ':l11', K_SEL), 'eq :l12 1', *rd(':l13', ':l11', K_TRP), 'str_store_troop_name 5 :l13', f'str_store_string 1 {q("k_cat")}'), 'end_try')
+    return iff(*ME, 'assign reg1 0', 'assign reg2 0', 'assign reg3 0', 'assign reg5 0',
+               *each_g(':l10', ':l11', 'val_add reg3 1', *rd(':l12', ':l11', K_SEL), 'eq :l12 1', 'val_add reg1 1',
+                       *rd(':l13', ':l11', K_TRP), 'store_add reg4 :l97 1'),
+               'try_for_range :l14 0 9', *base(':l15', ':l14', UN.HD + UN.H_PICK, UN.HW),
+               'agent_get_slot :l16 :l9 :l15', 'gt :l16 0', 'val_add reg2 :l16', 'val_add reg5 1', 'end_try',
+               'try_begin', 'eq reg1 1', 'str_store_troop_name 5 :l13', f'str_store_string 1 {q("k_single")}',
+               ELSE, 'gt reg5 1', f'str_store_string 1 {q("k_many")}', ELSE, f'str_store_string 1 {q("k_multi")}', 'end_try')
 
 
 def ui(R):
-    """목록의 조작: 인자 1 = 팀, 2 = 화면 구역(Z_K + k << 버튼, Z_R + i 목록 줄, Z_UP·Z_DN 휠), 3 = Ctrl. 나누기 창과 목록은 한 번에 하나만 열린다."""
+    """목록의 조작: 인자 1 = 팀, 2 = 화면 구역(Z_K + k 병종 탭, Z_R + i 목록 줄, Z_UP·Z_DN 휠), 3 = Ctrl. 나누기 창과 목록은 한 번에 하나만 열린다."""
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'store_script_param :l2 3',
             *iff(*ME, *put(UN.S_DIRTY, 1), *get(':l3', UN.S_TIP), *get(':l6', UN.S_LTOP),
                  'try_begin', f'is_between :l1 {Z_K} {Z_K + 9}', f'store_sub :l4 :l1 {Z_K - 1}', *put(UN.S_LTOP, 0),

@@ -218,6 +218,8 @@
 - (2026-12-14, 파일 대조) 장면 파일(`SceneObj\*.sco`) 끝에는 지형 덩이(크기, 높이 층, 칠 층 11개)가 있다. 칠 층은 0이 이어지는 수와 값 묶음을 번갈아 적은 1바이트 세기라, 풀밭 칠을 눈이나 초원으로 옮기면 지형 코드를 바꾸지 않고 땅 겉모습을 바꿀 수 있다(`tools/wbmerge/sco.py`의 `paint`. 게임 화면 확인은 아직). 지형 코드의 땅 종류 자리는 48자리 코드의 아홉째다.
 - (2026-12-14, 파일 대조) `Data\flora_kinds.txt`에서 나무(깃발 `0x400000`)는 모양마다 두 줄(메시·충돌체, 다른 나무 이름 두 개)이고 나머지는 한 줄이다. 줄 수가 어긋나면 뒤의 식물을 잘못 읽을 수 있다(추정). 거리 장면의 9~12번은 상인 자리(12는 말 상인)이고, 받은 맵 가운데 이 번호나 행인 번호(32~39)가 빠진 것이 있다. 문짝 소품 `castle_g_gate_house_door_b`는 열린 모양, `_a`는 닫힌 모양이다.
 
+- (2026-12-15, [psos7 실게임 검증](../docs/rtc/RTC_05_INGAME.md)) `p23` 불러오기 성공. 일곱 십자가 성채 안뜰에 진입할 때 `Ground paint is smaller than terrain for site castle_26_exterior` 경고가 남았다. 시작 지점에서 눈에 띄는 파손은 없었다. 부대 편성에서 쪽을 넘긴 직후 이전 쪽 병종이 남던 현상은 [후속 수정](../docs/rtc/RTC_07_HUD.md)으로 해결했다.
+
 ## 6. 관련 정리 문서
 
 - `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` — Nov 20, 2026
@@ -236,6 +238,7 @@
 - `reports/Mount & Blade Warband PoP 아이템 접두사 정리 (상태·강화·가격 배율).md`와 `... 상점 강화 단계 누락 장비 목록.csv` — 접두사 표와 상점 강화 누락 목록
 - `reports/Mount & Blade Warband PoP 병사 AI 개선 정리 (화기·공성·사기·근접 AI).md` — Dec 07, 2026 (AI 모드·OSP 20여 개 비교, 반영 후보 8개와 사용자 결정. 시작·진행·완결은 `docs/sai/`)
 - `reports/Mount & Blade Warband PoP 공성전 맵 교체 정리 (도시·성·호환성).md` — Dec 14, 2026 (맵 묶음 9종 비교, 도시 12곳·성 17곳 1차 후보. 배정표와 근거는 `docs/psos/`)
+- `reports/Mount & Blade Warband 조작과 기능 정리 (WSE2·PoP Complete·싱글 치트).md` — 2026-12-15. 지도 콘솔, 전투 조작, F10 하단 명령과 시험 후 해제 절차.
 - `reports/archive/INSTALL_LOG.md` — 이전 빌드 기록(해당 모듈들은 삭제됨, 참고용)
 - `HANDOFF.md` — 인계 문서(현재 상태·다시 만들기와 설치·시험·세이브와 백업·결정·남은 일). 2026-12-03까지의 단계별 기록은 `docs/archive/HANDOFF_2026-12-03.md`
 - `docs/FEATURES.md` — 자체 모드 9개의 기능 정의, `docs/final/COMPLETION.md` — 2026-12-05 최종 검수 완료 보고
