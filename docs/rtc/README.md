@@ -1,10 +1,21 @@
-# 전장 지휘(RTC) — RTS Camera 기능 이식 계획
+# 전장 지휘(RTC) 작업 기록
+
+2026-12-15 · 현재 설치본 `build/final2/orders2`
+
+| 찾는 내용 | 문서 | 확인 범위 |
+| --- | --- | --- |
+| 현재 조작과 복구 | [하단 명령과 휠](RTC_08_ORDERS.md) · [부대 카드와 병종 선택](RTC_07_HUD.md) | 야전 배치와 명령, 공성 중 선택 인원 갱신과 휠 입력 |
+| 수정 전 결함 | [12월 14일 변경 검토](RTC_04_UI_UX_REVIEW.md) · [해석기 재현](RTC_04_REPRO.md) · [실게임 재현](RTC_05_INGAME.md) | `psos7`과 그 이전의 동작 |
+| 설계 이력 | [카드 시안](RTC_06_HUD.html) · [명령 시안](RTC_08_ORDERS.html) | 브라우저용 시안이다. 실제 조작과 배치는 위의 설치본 문서를 따른다. |
+| 구현 배경 | [기본 구현과 시험](RTC_02_IMPLEMENTATION.md) · [편성 설계](RTC_03_UNITS_PLAN.md) | 19단계 생성기, 저장 편성, 병종별 명령 |
+
+## 최초 이식 계획과 진행 이력
 
 Dec 05, 2026 · @claude
 
 Bannerlord 모드 RTS Camera와 RTS Camera Command System(v5.5.5)의 기능을 코드·동봉 문서로 확인하고, 이 저장소의 Warband 모듈 `Prophesy of Pendor Complete`에 새 자체 모드 **전장 지휘(RTC, RTS-style Command)**로 넣는 계획이다. 기능 40개를 Warband·WSE2 연산으로 옮길 수 있는지 판정해 가능 20, 실측 뒤 판정 12, 불가·대체·넣지 않음 7, 해당 없음 1로 나눴고, 실측 10건(R0)부터 시작해 6묶음으로 진행한다.
 
-> **현재 상태(2026-12-14, 설치본 `final2\t5`)**: 명령 대기열, 부대 카드, 나누기·합치기·편성대로, 저장 편성, 병종별 고르기와 명령까지 넣었다([`RTC_02_IMPLEMENTATION.md`](RTC_02_IMPLEMENTATION.md) 3-9~3-14절, 설계는 [`RTC_03_UNITS_PLAN.md`](RTC_03_UNITS_PLAN.md)).
+> **2026-12-14 기록(설치본 `final2\t5`)**: 명령 대기열, 부대 카드, 나누기·합치기·편성대로, 저장 편성, 병종별 고르기와 명령까지 넣었다([`RTC_02_IMPLEMENTATION.md`](RTC_02_IMPLEMENTATION.md) 3-9~3-14절, 설계는 [`RTC_03_UNITS_PLAN.md`](RTC_03_UNITS_PLAN.md)).
 >
 > **2026-12-06(설치본 `fin30`)**: 기본 기능에 더해 대역 전용 병종(`trp_rtc_decoy`, 몸 대신 싸움), 넥서스 비교 1~4위(가운데 클릭 대형 고르기, 화면 표식, 일제 사격, 카메라 속도·가운데 끌기), 전투 전 배치 단계(2-2절, 배치 거리는 설정 화면)를 넣었다. 아래 2026-12-05 문단은 그때의 기록이다.
 >

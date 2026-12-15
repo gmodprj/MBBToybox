@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전장 지휘 · 부대 카드 시안</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#f3f1e6;--dim:#b4c1bd;--base:#10191bf5;--mint:#8ce6cd;--gold:#edca87;--edge:#586461}
+body{margin:0;background:#0d1315;color:var(--ink);font:14px/1.55 "Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{max-width:1064px;margin:auto;padding:24px 32px 36px}
+header,nav,.bar,footer,.head,.row,.foot,.tile,.strip{display:flex;align-items:center;justify-content:space-between}
+header{margin-bottom:17px;gap:12px}h1{margin:0;font-size:24px;letter-spacing:-1px}header small{font:600 11px Georgia,serif;letter-spacing:3px;color:var(--gold)}
+nav{gap:6px;flex-wrap:wrap;margin-bottom:12px}nav button{font-size:14px;padding:8px 15px}nav button:last-child{margin-left:auto}
+button{color:inherit;background:#162023;font:inherit;border:1px solid #425253;cursor:pointer}
+button:hover:not(:disabled){border-color:#f6d69a;color:#fff6d9}button:focus-visible{outline:2px solid white;outline-offset:-2px}
+button:disabled{cursor:default}nav [aria-pressed=true]{background:#233b38;border-color:#72b9a7;color:var(--mint)}
+#frame{position:relative;overflow:hidden;box-shadow:0 0 0 1px #54615b}
+#stage{position:relative;isolation:isolate;width:1000px;height:750px;transform-origin:0 0;overflow:hidden;font-size:13px;line-height:1.2;background:#354641}
+#terrain,#shade,#forces{position:absolute;inset:0;pointer-events:none}
+#terrain{background:radial-gradient(ellipse at 45% 43%,#59634b 0%,#414d3d 38%,#243633 82%);filter:brightness(.72) saturate(.7)}
+.day #terrain{filter:brightness(1.64) saturate(.82)}
+#shade{background:radial-gradient(ellipse,#0b191900 25%,#07151530 69%,#040e1370)}
+#forces b{position:absolute;transform:translateX(-50%);font-size:13px;padding:4px 9px;color:#e5eee6;background:#132126ea;border-bottom:2px solid #869697;white-space:nowrap}
+#forces .active{border-color:var(--mint);color:var(--mint)}
+#forces .enemy{color:#ffbeab;border-color:#da8169}
+.panel,.tile,.fold,.strip,.bar button{box-shadow:0 2px 5px #0003;background:var(--base);border:1px solid #68726b}
+.guide{position:absolute;top:10px;left:65px;width:690px;text-align:center;padding:4px 10px;line-height:20px;color:#d7dfdb}
+kbd{font:600 12px Arial;color:#fff4d4;margin:0 4px 0 12px}
+#scope{color:var(--gold);font-weight:bold;white-space:nowrap}
+.map{position:absolute;top:12px;right:12px;width:159px;height:138px;border:1px solid #ae9c74;box-shadow:inset 0 0 0 4px #10191b}
+.map svg{width:100%;height:100%;padding:5px}
+#cards{position:absolute;right:4px;bottom:14px;display:grid;grid-template-columns:24px 120px;gap:2px 4px;grid-auto-rows:36px}
+.tile{display:grid;grid-template-columns:22px 1fr 35px;grid-template-rows:17px 15px;padding:1px 4px 1px 2px;text-align:left;overflow:hidden}
+.tile i{grid-row:1/3;font:bold 17px Georgia;text-align:center;color:var(--gold)}
+.tile strong{grid-column:2/4;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:12px}
+.tile em{font:11px "Malgun Gothic",sans-serif;color:var(--dim);white-space:nowrap}
+.tile b{text-align:right;font:700 15px/15px Arial}
+.tile.empty,.fold:disabled{background:#131b1ddd;border-color:#485452;color:#9eaeaa}
+.empty strong{font-weight:400}.empty em{grid-column:2/4}.empty i,.empty em{color:#9eaeaa}
+.tile.sel,.row.sel{background:#153936fa;box-shadow:inset 3px 0 var(--mint);border-color:#57ab98}
+.sel i,.sel b,.sel em{color:var(--mint)}
+.fold{padding:0;line-height:14px;font:bold 12px Arial}
+.fold small{display:block;font:10px "Malgun Gothic",sans-serif}
+.fold.open{color:var(--gold);border-color:var(--gold);background:#423729}
+#actions{position:absolute;bottom:362px;right:4px;width:172px;height:30px;gap:3px}
+.bar button{height:100%;padding:0;flex:1;font-weight:bold;font-size:12px}
+#actions .blocked{color:#dbc59d;border:1px dashed #c4aa76;background:#302b24}
+#actions button:last-child{flex:1.2}
+#list{position:absolute;left:528px;width:290px;background:#101a1bfa;box-shadow:0 7px 25px #0005;border-color:#9a8d73}
+.head,.foot{height:25px;padding:0 9px;color:var(--gold);font-size:12px;gap:5px;white-space:nowrap}
+.head b{overflow:hidden;text-overflow:ellipsis}.head{border-bottom:1px solid #665e4e}
+.row{width:100%;height:24px;text-align:left;padding:0 9px;background:transparent;border:1px solid transparent;font-size:13px;gap:6px}
+.row:nth-child(even){background:#ffffff07}
+.row span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row i{width:11px;color:var(--mint);font-style:normal;font-weight:bold}
+.row b{min-width:38px;text-align:right}
+.row small{color:var(--gold);font-size:12px}
+.row.sel{background:#203f3c}
+.foot{width:100%;background:#1a2626;border:0;border-top:1px solid #445150;color:var(--dim)}
+.foot strong{color:var(--mint)}
+.strip,.orders{position:absolute;left:250px;width:500px}
+.strip{bottom:50px;height:24px;padding:0 10px;white-space:nowrap}
+#summary{color:var(--mint);overflow:hidden;text-overflow:ellipsis}
+#limit{font-size:12px;color:#e1d8bf}
+.orders{bottom:14px;height:30px;gap:5px}
+#hint{margin:14px 0;color:var(--mint);min-height:24px}
+footer{border-top:1px solid #33403f;padding-top:16px;color:#b1bdb9;align-items:start;gap:24px}footer div{flex:1}footer b{display:block;color:#eee8d8;margin-bottom:4px}
+@media(max-width:860px){#frame{overflow-x:auto}}@media(max-width:750px){main{padding:14px}footer,header{display:block}footer div{margin-bottom:10px}nav button{padding:6px 9px}nav button:last-child{margin-left:0}}
+</style>
+<main>
+<header><div><small>PENDOR &nbsp; / &nbsp; COMMAND</small><h1>전장 지휘 · 부대 카드 시안</h1></div><span>2026.12.15 &nbsp; / &nbsp; 화면 설계용 예시</span></header>
+<nav aria-label="검증 장면">
+<button data-mode="field">야전 · 34명 선택</button><button data-mode="siege">공성 · 전체 선택</button><button data-mode="full">한도 · 16묶음</button><button data-mode="queue">예약 · 43명</button><button id="light">낮 배경 보기</button>
+</nav>
+<div id="frame"><section id="stage" aria-label="전장 지휘 화면 예시">
+<svg id="terrain" viewBox="0 0 1000 750" width="1000" height="750" aria-hidden="true">
+<defs>
+<pattern id="mesh" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#cedbc0" opacity=".09"/></pattern>
+<pattern id="forest" width="46" height="41" patternUnits="userSpaceOnUse" patternTransform="rotate(12)"><path d="M12 2l-9 21h18ZM34 19l-8 19h16Z" fill="#192f29" opacity=".7"/><path d="M12 2L8 18M34 19l-4 17" stroke="#9eb492" opacity=".34"/></pattern>
+</defs>
+<g id="contours" fill="none" stroke="#c0c39a" opacity=".32"></g>
+<path d="M-20 300Q110 181 306 205T650 122T1020 155" stroke="#223f43" stroke-width="41" fill="none"/>
+<path d="M-20 300Q110 181 306 205T650 122T1020 155" stroke="#6d9893" stroke-width="28" fill="none"/>
+<path d="M220 800Q165 655 342 518T354 270Q320 183 432 113T502 -20" fill="none" stroke="#b7a077" stroke-width="18" opacity=".66"/>
+<path d="M220 800Q165 655 342 518T354 270Q320 183 432 113T502 -20" fill="none" stroke="#dec694" stroke-width="2" opacity=".7" stroke-dasharray="7 6"/>
+<path d="M0 0H348Q290 129 200 110T0 195ZM0 386Q110 315 181 440T110 571L0 681ZM1000 201Q680 191 726 404T591 610L535 750H1000Z" fill="url(#forest)"/>
+<path fill="url(#mesh)" d="M0 0H1000V750H0Z"/>
+<g id="dots"></g></svg>
+<div id="shade"></div><div id="forces"></div>
+<div class="panel guide"><div><kbd>W A S D</kbd>시점 이동 <kbd>← →</kbd>회전 <kbd>휠</kbd>높이 <kbd>Shift</kbd>빠르게 <kbd>F10</kbd>지휘 종료</div>
+<div><kbd>1–9</kbd>부대 선택 <kbd>0</kbd>전체 <kbd>Ctrl</kbd>추가 / 제외 <kbd>&lt;&lt;</kbd>병종 목록 <kbd>Shift + 클릭</kbd>예약</div>
+<div id="scope"></div></div>
+<div class="panel map" aria-label="작은 지도 자리 예시"><svg viewBox="0 0 150 130">
+<path fill="#384d42" d="M0 0H150V130H0Z"/><path d="M0 61Q18 29 57 38T99 26T150 27" fill="none" stroke="#789f9c" stroke-width="6"/>
+<path d="M33 130Q28 107 54 86T57 48Q52 33 80 0" fill="none" stroke="#b8a17a" stroke-width="3"/>
+<path d="M18 50H88L109 103H12Z" fill="#fff2" stroke="#e6dfbd" stroke-width="1"/>
+<path d="M26 77h16m8 15h15m8-25h11" stroke="#94ffe4" stroke-width="4"/><path d="M46 19h19m5 4h14" stroke="#e5937c" stroke-width="4"/>
+<text x="130" y="15" fill="#efe4c3" font-family="Georgia">N</text></svg></div>
+<div class="bar" id="actions"><button id="split">나누기</button><button id="merge">합치기</button><button id="restore">편성대로</button></div>
+<div id="cards"></div><div id="list" class="panel"></div>
+<div class="strip" aria-live="polite"><b id="summary"></b><span id="limit"></span></div>
+<div class="bar orders" id="orders"></div>
+</section></div>
+<div id="hint" role="status"></div>
+<footer>
+<div><b>청록색 선은 명령 대상</b>카드나 병종을 누르고 Ctrl로 추가합니다. 황동색 &gt;&gt;는 지금 열어 본 목록을 가리킵니다.</div>
+<div><b>별표는 개별 명령</b>예약 장면에서 다른 카드를 선택해 보세요. 선택을 바꿔도 기존 병종의 명령과 대기 건수는 남습니다.</div>
+<div><b>검증용 모형</b>배경과 병종 구성 일부는 예시입니다. 버튼은 적용 범위만 안내합니다. 실제 게임과 연결되지 않습니다.</div>
+</footer>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const names=['Infantry','Archers','Cavalry','Cav. Archers','Companions','Fodder','Unnamed 1','Unnamed 2','Unnamed 3']
+const base=['제국 군단병','제국 프린켑스','제국 트리아리우스','불사조 근위병','제국 불멸자','불사조 성기사','불사조 창벽 수호자','불사조 약탈자','불사조 수호병','영원의 불사조 근위대','불사조 창벽 군주','불사조 대검 검술병','메텐하임의 프레데릭','지기스문트 싱클레어']
+const ranged=['불사조 화염 궁수','불사조 장궁병','살레온 장궁병','제국 석궁병','불사조 궁수','불사조 척후병','제국 사수']
+const mounted=['카심','레살다이런','불사조 기사','불사조 정찰병','불사조 기병','살레온 기사','제국 기사','불사조 기마병','제국 기병','살레온 기병','불사조 기마 궁수','불사조 중기병','살레온 기마병','제국 근위 기병']
+function rows(labels,counts){return counts.map((n,i)=>({name:labels[i],n}))}
+function sum(arr){return arr.reduce((n,r)=>n+r.n,0)}
+let mode,groups,opened,chosen,divs,offset,queued,day
+function preset(next){
+  mode=next
+  const siege=mode==='siege',full=mode==='full'
+  const a=rows(base,siege?[1,2,3,43,1,34,13,18,16,11,3,1,1,1]:[1,2,3,43,1,46,13,18,16,10,3,1])
+  const b=rows(ranged,siege?[31,27,16,19,17,11]:[31,27,16,19,17,11,24])
+  const c=rows(mounted,[1,1,siege?18:38,24,21,14,19,14,16,18,12,14,17,18])
+  groups=full?[[...a,...c.slice(2,4),...c.slice(0,2),...b,...c.slice(4)]]:[a,b,c]
+  groups.flat().forEach((r,i)=>r.key=i)
+  opened=0
+  divs=new Set(siege?[0,1,2]:[])
+  chosen=new Set(full?groups[0].slice(0,16):siege?[]:mode==='queue'?[a[3]]:[a[7],a[8]])
+  queued=mode==='queue'?a[3]:null
+  offset=full?14:0
+  day=siege
+  draw()
+  note({field:'수호병 16명과 약탈자 18명을 골랐습니다. 나누기를 누르면 제한 사유가 표시됩니다.',
+    siege:'1번 목록을 열고 전체를 선택한 상태입니다. 2번 카드를 눌러 펼침과 선택을 비교하세요.',
+    full:'화염 궁수를 Ctrl로 추가하면 기존 16묶음이 유지됩니다. 일반 클릭으로 한 번에 교체해 보세요.',
+    queue:'근위병 43명에게만 이동 2건이 대기 중입니다. 목록의 별표와 대기 건수를 확인하세요.'}[mode])
+}
+function note(msg){$('hint').textContent=msg}
+function used(){return chosen.size+Number(queued!==null&&!chosen.has(queued))}
+function selected(i){return divs.has(i)||groups[i]?.some(r=>chosen.has(r))}
+function targeted(i){return divs.has(i)?size(i):sum(groups[i].filter(r=>chosen.has(r)))}
+function size(i){return sum(groups[i])+(i===0?1:0)}
+function chooseDiv(i,ctrl){
+  if(!groups[i])return
+  chosen.clear()
+  if(!ctrl)divs.clear()
+  if(divs.has(i))divs.delete(i)
+  else divs.add(i)
+  draw()
+  note('부대 선택을 바꿨습니다. 병종 목록은 왼쪽 화살표로 따로 열고 닫습니다.')
+}
+function chooseAll(){
+  chosen.clear()
+  divs=new Set(groups.map((g,i)=>i))
+  draw()
+  note('현재 병력이 있는 부대만 강조합니다. 빈 자리의 번호와 이름은 유지합니다.')
+}
+function chooseRow(r,ctrl){
+  const next=ctrl?new Set(chosen):new Set()
+  if(next.has(r))next.delete(r)
+  else next.add(r)
+  if(next.size+Number(queued!==null&&!next.has(queued))>16){
+    note('개별 명령 16개 사용 중입니다. 기존 선택을 유지했습니다. Ctrl로 한 묶음을 빼세요.')
+    $('scope').textContent='개별 명령 16개 사용 중  /  기존 선택 유지  /  Ctrl로 하나 빼기'
+    return
+  }
+  divs.clear()
+  chosen=next
+  draw()
+  note(block()||'나누기를 누르면 대상과 예상 이동 인원을 확인할 수 있습니다.')
+}
+function block(){
+  if(chosen.size>1||divs.size>1)return '나누려면 병종 하나 또는 부대 하나를 고르세요.'
+  if(!chosen.size&&!divs.size)return '먼저 부대나 병종을 고르세요.'
+  if(chosen.size&&[...chosen][0].n<2)return '나눌 인원이 부족합니다.'
+  return ''
+}
+function draw(){
+  $('stage').classList.toggle('day',day)
+  $('light').textContent=day?'밤 배경 보기':'낮 배경 보기'
+  document.querySelectorAll('[data-mode]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.mode===mode))
+  const num=chosen.size?sum([...chosen]):[...divs].reduce((n,i)=>n+size(i),0)
+  const summary=chosen.size===1?[...chosen][0].name:chosen.size?chosen.size+'묶음':divs.size===1?([...divs][0]+1)+'번 '+names[[...divs][0]]:divs.size?divs.size+'개 부대':'선택 없음'
+  const active=groups.map((g,i)=>selected(i)?i+1:0).filter(Boolean)
+  $('summary').textContent=(chosen.size?active.join(', ')+'번 / ':'')+summary+' / '+num+'명'+(chosen.size===1&&chosen.has(queued)?' / 대기 +2':'')
+  $('limit').textContent='개별 명령  '+used()+' / 16'
+  $('scope').textContent=chosen.size?'이동은 선택 병종만  /  사격은 소속 부대 전체'+(chosen.size>1?'  /  나누기는 한 병종씩':''):'카드로 부대 선택  /  왼쪽 화살표로 병종 보기  /  빈 부대는 강조하지 않음'
+  $('split').classList.toggle('blocked',!!block())
+  $('split').setAttribute('aria-label','나누기 '+block())
+  $('cards').innerHTML=names.map((name,i)=>{
+    const g=groups[i],sel=!!selected(i),open=i===opened
+    return '<button data-open="'+i+'" aria-label="'+(i+1)+'번 병종 목록" aria-expanded="'+open+'" class="fold '+(open?'open':'')+'" '+(!g?'disabled':'')+'>'+(g?(open?'&gt;&gt;':'&lt;&lt;')+'<small>'+g.length+'종'+(g.includes(queued)?'*':'')+'</small>':'–')+'</button>'+
+      '<button data-card="'+i+'" aria-pressed="'+sel+'" class="tile '+(sel?'sel':'')+(g?'':' empty')+'" '+(g?'':'disabled')+'><i>'+(i+1)+'</i><strong>'+name+'</strong><em>'+(g?(mode==='siege'||mode==='queue'?'고수':'배치 중'):'비어 있음')+'</em>'+(g?'<b>'+size(i)+'</b>':'')+'</button>'
+  }).join('')
+  const list=$('list'),g=groups[opened]
+  list.hidden=!g
+  if(g){
+    const next=offset+14<g.length
+    list.style.bottom=Math.max(84,354-Math.min(14,g.length)*24-52)+'px'
+    list.innerHTML='<div class="head"><b>'+(opened+1)+' '+names[opened]+' / '+size(opened)+'명</b><span>'+(g.includes(queued)?'* 개별 명령':g.length+'종')+'</span></div>'+
+      g.slice(offset,offset+14).map(r=>'<button data-row="'+r.key+'" aria-pressed="'+chosen.has(r)+'" class="row '+(chosen.has(r)?'sel':'')+'"><i>'+(chosen.has(r)?'V':'')+'</i><span>'+r.name+'</span>'+(queued===r?'<small>* 줄세움 +2</small>':'')+'<b>'+r.n+'명</b></button>').join('')+
+      '<button class="foot" '+(g.length<=14?'disabled':'')+'><span>'+(offset+1)+'-'+Math.min(g.length,offset+14)+' / '+g.length+(opened===0?'　대역 1명':'')+'</span><strong>'+(g.length<=14?'':next?'다음 &gt;':'처음 &lt;')+'</strong></button>'
+  }
+  $('forces').innerHTML='<b class="enemy" style="left:375px;top:114px">상대 부대</b>'+groups.map((g,i)=>'<b class="'+(selected(i)?'active':'')+'" style="left:'+ [233,351,446][i]+'px;top:'+ [431,557,339][i]+'px">'+(i+1)+' &nbsp; '+(selected(i)&&!divs.has(i)?targeted(i)+' / ':'')+size(i)+'</b>').join('')
+  $('dots').innerHTML=[[-1,375,158,18],[0,233,476,15],[1,351,601,16],[2,446,385,12]].filter(([i])=>i<groups.length).map(([i,x,y,n])=>{
+    const color=j=>i<0?'#ff997a':j<Math.round(4*n*targeted(i)/size(i))?'#8fffe3':'#d6ddd6'
+    return '<g transform="translate('+x+' '+y+') rotate('+(i<0?8:-14)+')">'+Array.from({length:n*4},(_,j)=>'<circle cx="'+((j%n-(n-1)/2)*8)+'" cy="'+Math.floor(j/n)*8+'" r="2.8" fill="'+color(j)+'"/>').join('')+'</g>'
+  }).join('')
+}
+$('cards').onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b||b.disabled)return
+  if(b.dataset.open!==undefined){
+    opened=opened===+b.dataset.open?-1:+b.dataset.open
+    offset=0
+    draw()
+    note('목록만 바꿨습니다. 하단에 표시된 명령 대상은 그대로입니다.')
+  }else chooseDiv(+b.dataset.card,e.ctrlKey)
+}
+$('list').onclick=e=>{
+  const b=e.target.closest('button')
+  if(!b||b.disabled)return
+  if(b.classList.contains('foot')){
+    const n=groups[opened].length
+    offset=offset+14<n?Math.min(n-14,offset+14):0
+    draw()
+  }else chooseRow(groups[opened].find(r=>r.key===+b.dataset.row),e.ctrlKey)
+}
+$('list').onwheel=e=>{
+  e.preventDefault()
+  offset=Math.max(0,Math.min(groups[opened].length-14,offset+3*Math.sign(e.deltaY)))
+  draw()
+}
+$('split').onclick=()=>{
+  const i=[...divs][0]
+  const msg=block()||'나누기 미리 보기 / '+Math.ceil((chosen.size?[...chosen][0].n:sum(groups[i]))/2)+'명 이동 / 50% / 증원 포함'
+  $('scope').textContent=msg
+  note(msg)
+}
+$('merge').onclick=()=>note(divs.size>=2?Math.min(...divs)+1+'번으로 합침 / 관련 명령 해제':'합치려면 부대 카드를 Ctrl로 두 개 이상 고르세요.')
+$('restore').onclick=()=>note('편성대로 / 이번 전투의 편성 변경을 취소합니다. 시안 초기화는 위의 장면을 다시 누르세요.')
+$('orders').innerHTML=['1열','2열','3열','4열','5열','밀집','산개'].map(x=>'<button>'+x+'</button>').join('')
+$('orders').onclick=e=>{if(e.target.tagName==='BUTTON')note(e.target.textContent+' / '+$('summary').textContent+' (명령 표시 예시)')}
+document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>preset(el.dataset.mode))
+$('light').onclick=()=>{day=!day;draw()}
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.key==='0')chooseAll()
+  if(/^[1-9]$/.test(e.key))chooseDiv(+e.key-1,false)
+})
+$('contours').innerHTML=[[18,98],[895,656],[414,433],[1035,-40]].map(([x,y],k)=>Array.from({length:23},(_,j)=>{
+  const points=Array.from({length:151},(_,i)=>{
+    const t=i*Math.PI/75,r=(j+1)*13*(1+.11*Math.sin(4*t+k+j*.044)+.05*Math.cos(7*t+k)+.03*Math.sin(13*t))
+    return (x+r*Math.cos(t)*1.29).toFixed(1)+','+(y+r*Math.sin(t)*.89).toFixed(1)
+  })
+  return '<path stroke-width="'+(j%5 ? .7 : 1.6)+'" d="M'+points.join('L')+'Z"/>'
+}).join('')).join('')
+function resize(){
+  const scale=$('frame').clientWidth<790?1:Math.min(1,$('frame').clientWidth/1000)
+  $('stage').style.transform='scale('+scale+')'
+  $('frame').style.height=Math.ceil(750*scale+($('frame').clientWidth<790?18:0))+'px'
+}
+window.addEventListener('resize',resize)
+resize()
+const initial=window.location?.hash.slice(1)
+preset(['siege','queue','full'].includes(initial)?initial:'field')
+</script>
+</html>

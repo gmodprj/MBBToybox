@@ -212,7 +212,9 @@ def un_split(R):
             *chain(':l25', range(9), lambda k: [f'assign rtc_{v}{k} :l{50 + i}' for i, v in enumerate(look)]),
             *iff('!eq rtc_dep 2', 'assign rtc_ofrm 3', 'team_get_hold_fire_order :l56 :l0 :l1', f'assign :l57 {R.ORD_FIRE}', *iff('eq :l56 1', f'assign :l57 {R.ORD_HOLD_FIRE}'),
                  *R.quiet('team_give_order :l0 :l25 :l57'))]
-    body = ['is_between :l1 0 9', 'is_between :l25 0 9', '!eq :l1 :l25', *ME, 'call_script rtc_un_new', 'set_fixed_point_multiplier 100', 'assign :l26 0', 'assign :l27 0',
+    body = ['is_between :l1 0 9', 'is_between :l25 0 9', '!eq :l1 :l25', *ME, 'call_script rtc_un_new',
+            *bit(':l29', ':l25', ':l30'), *get(':l31', S_RSV), 'store_and :l31 :l31 :l29', 'eq :l31 0',
+            'set_fixed_point_multiplier 100', 'assign :l26 0', 'assign :l27 0',
             'try_for_agents :l8', f'agent_set_slot :l8 {SLOT_UK} 0', *R.friend(':l8', ':l0'), '!eq :l8 :l9',
             'try_begin', 'eq :l3 :l25', 'val_add :l27 1',
             ELSE, 'eq :l3 :l1', *can_go(R, ':l8', ':l22'),
@@ -282,13 +284,22 @@ def next_empty(out, step, src):
             'eq :l45 -1', f'!eq :l46 {src}', *men(':l48', ':l46', ':l49'), 'eq :l48 0', *bit(':l49', ':l46', ':l50'), *get(':l48', S_RSV), 'store_and :l48 :l48 :l49', 'eq :l48 0', 'assign :l45 :l46', 'end_try', f'assign {out} :l45']
 
 
+def split_scope(R):
+    """picked 직후. :l80은 전체 0, 일반 병종 번호, 다중 -1, 동료 -2. 표시와 입력의 공통 판정."""
+    kd = R.KD
+    return ['assign :l80 0', *iff('eq :l18 1', 'assign :l80 -1', *kd.picked(':l81'), *kd.only(':l81', ':l82'),
+                                  'assign :l80 :l82', *iff('troop_is_hero :l82', 'assign :l80 -2'))]
+
+
 def un_click(R):
     """나누기 버튼과 창의 단추를 눌렀을 때: 인자 1 = 팀, 2 = 화면 구역."""
-    q, KD = lambda k: R.Q[k], R.KD
-    opening = [*picked(':l0', ':l20', ':l21'), 'try_begin', '!eq :l20 1', f'display_message {q("u_one")}',
+    q = lambda k: R.Q[k]  # noqa: E731
+    opening = [*picked(':l0', ':l20', ':l21'), *split_scope(R), 'try_begin',
+               'eq :l80 -2', f'display_message {q("u_hero")}', ELSE, 'eq :l80 -1', f'display_message {q("u_single")}',
+               ELSE, '!eq :l20 1', f'display_message {q("u_one")}',
                ELSE, 'assign :l22 -1', *next_empty(':l22', 1, ':l21'), 'try_begin', 'eq :l22 -1', f'display_message {q("u_full")}',
-               ELSE, 'val_add :l21 1', 'val_add :l22 1', *put(S_W, ':l21'), *put(S_WHO, 0), *put(S_MODE, 0), *put(S_PCT, 50), *put(S_NUM, 0), *put(S_DST, ':l22'), *put(UN.S_TIP, 0),      # 병종 목록과 창은 한 번에 하나만
-               *iff('eq :l18 1', *KD.picked(':l23'), *KD.only(':l23', ':l24'), '!troop_is_hero :l24', *put(S_WHO, ':l24')), 'end_try', 'end_try']
+               ELSE, 'val_add :l21 1', 'val_add :l22 1', *put(S_W, ':l21'), *put(S_WHO, ':l80'), *put(S_MODE, 0), *put(S_PCT, 50), *put(S_NUM, 0), *put(S_DST, ':l22'), *put(UN.S_TIP, 0),      # 병종 목록과 창은 한 번에 하나만
+               'end_try', 'end_try']
     # 병종 고르기: 전체(-1) → 그 대형에 사람이 있는 일반 병종들 → 전체
     who = ['store_mul :l23 :l3 2', 'val_sub :l23 1', *base(':l24', ':l21', UN.LS, 2 * UN.TMAX), *base(':l25', ':l21', UN.HD, UN.HW), 'agent_get_slot :l26 :l9 :l25', 'assign :l27 -1',
            'try_for_range :l28 0 :l26', 'store_mul :l29 :l28 2', 'val_add :l29 :l24', 'agent_get_slot :l30 :l9 :l29', 'eq :l30 :l22', 'gt :l22 0', 'assign :l27 :l28', 'end_try',
@@ -305,7 +316,7 @@ def un_click(R):
     go = [*get(':l39', S_DST), 'val_sub :l39 1', 'try_begin', 'eq :l35 0', *get(':l36', S_PCT), ELSE, *get(':l36', S_NUM), 'end_try',
           'try_begin', '!ge :l39 0', f'display_message {q("u_full")}',
           ELSE, 'call_script rtc_un_split :l0 :l21 :l22 :l35 :l36 :l39', 'assign reg1 reg0',
-          'try_begin', 'gt reg1 0', *put(S_W, 0), 'str_store_class_name 1 :l39', 'store_add reg2 :l39 1', f'display_message {q("u_split")}', ELSE, f'display_message {q("u_none")}', 'end_try', 'end_try']
+          'try_begin', 'gt reg1 0', *put(S_W, 0), 'str_store_class_name 1 :l39', 'store_add reg2 :l39 1', f'display_message {q("u_split")}', ELSE, *put(S_W, 0), f'display_message {q("u_none")}', 'end_try', 'end_try']
     ctl = [f'store_sub :l3 :l1 {Z_C}', f'is_between :l3 0 {len(CTL)}', *get(':l21', S_W), 'gt :l21 0', 'val_sub :l21 1', *get(':l22', S_WHO), *get(':l35', S_MODE),
            'try_begin', '!gt :l3 1', *who, ELSE, f'eq :l3 {C_MODE}', *mode, ELSE, f'is_between :l3 {C_AMT} {C_AMT + 4}', *amount, ELSE, f'is_between :l3 {C_DST} {C_DST + 2}', *dst,
            ELSE, f'eq :l3 {C_OK}', *go, ELSE, *put(S_W, 0), 'end_try']
@@ -352,7 +363,19 @@ def un_draw(R):
     나눌 수 있으면(사람이 있는 대형을 하나만 골랐고 빈 대형이 있음)·합칠 수 있으면(둘 이상)·되돌릴 것이 있으면 흰 글, 아니면 흐린 글.
     창이 열린 동안 다른 대형 하나를 고르면 그 대형으로 바꾸고, 하나가 아니게 되면 닫는다. 글은 병사를 센 프레임과 단추를 누른 뒤에 다시 쓴다."""
     q = lambda k: R.Q[k]  # noqa: E731
-    can = (('eq :l20 1', 'ge :l22 1'), ('ge :l20 2', 'eq :l18 0'), ('eq :l24 1',))
+    # 위쪽 셋째 안내 줄만 교체한다. 하단의 실제 선택 인원은 계속 보인다.
+    preview = ['assign :l37 0', 'try_begin',
+               f'eq :l1 {Z_U}', 'eq :l80 -2', f'str_store_string 6 {q("u_hero")}', 'assign :l37 1',
+               ELSE, f'eq :l1 {Z_U}', 'eq :l80 -1', f'str_store_string 6 {q("u_single")}', 'assign :l37 1',
+               ELSE, f'eq :l1 {Z_U + 1}', 'ge :l20 2', 'eq :l18 0',
+               *[x for k in reversed(range(9)) for x in iff(f'class_is_listening_order :l0 {k}', f'gt rtc_fn{k} 0', f'assign reg1 {k + 1}')],
+               f'str_store_string 6 {q("k_join_tip")}', 'assign :l37 1',
+               ELSE, f'eq :l1 {Z_U + 2}', 'eq :l24 1', f'str_store_string 6 {q("k_reset_tip")}', 'assign :l37 1', 'end_try',
+               'store_sub :l38 rtc_hint 2', 'try_begin', 'eq :l37 1', 'overlay_set_text :l38 6', f'overlay_set_color :l38 {UN.FIRE_INK}',
+               ELSE, f'agent_slot_eq :l9 {UN.S_HOV} 1', 'try_begin', *R.KD.flag(R.KD.FL_KS), f'str_store_string 6 {q("k_scope")}',
+               ELSE, 'call_script rtc_key_names', f'str_store_string 6 {q("h3")}', f'overlay_set_color :l38 {R.HINT_INK}', 'end_try',
+               'overlay_set_text :l38 6', 'end_try', *put(UN.S_HOV, ':l37')]
+    can = (('eq :l20 1', 'ge :l22 1', 'ge :l80 0'), ('ge :l20 2', 'eq :l18 0'), ('eq :l24 1',))
     btn = [x for i in range(len(BTNS)) for x in (
         f'assign :l5 {UN.CARD_INK[0]}', *iff(f'eq :l1 {Z_U + i}', f'assign :l5 {UN.HOVER_INK}'), *ov(R, 3 * i + 1), 'overlay_set_color :l40 :l5',
         f'assign :l5 {UN.DIM}', *iff(*can[i], f'assign :l5 {R.HINT_INK}'), *ov(R, 3 * i + 2), 'overlay_set_color :l40 :l5')]
@@ -362,15 +385,17 @@ def un_draw(R):
              'store_mul :l42 :l41 2', f'val_add :l42 {O_CTL}', *ov(R, ':l42'), 'overlay_set_color :l40 :l5', 'end_try']
     write = ['set_fixed_point_multiplier 1000', f'str_store_string 4 {q("c_ga")}',
              'store_sub :l25 :l23 1', 'str_store_class_name 1 :l25', 'assign reg1 :l23', f'str_store_string 2 {q("u_title")}', *ov(R, O_VAL), 'overlay_set_text :l40 2',
-             # 나눌 수 있는 인원. 고른 병종이 다 빠졌으면 전체로
+             # 대상이 사라져도 다른 병종으로 자동 확대하지 않는다.
              *get(':l26', S_WHO), 'call_script rtc_un_elig :l0 :l25 :l26', 'assign :l27 reg0',
-             *iff('eq :l27 0', 'gt :l26 0', 'assign :l26 0', *put(S_WHO, 0), 'call_script rtc_un_elig :l0 :l25 0', 'assign :l27 reg0'), 'assign reg2 :l27',
+             *iff('eq :l27 0', 'gt :l26 0', *put(S_W, 0), *put(S_VIS, 0), *show(0), *ov(R, 0), 'overlay_set_display :l40 0', f'display_message {q("u_none")}'),
+             'assign reg2 :l27',
              *ov(R, O_VAL + 1),
              'try_begin', 'eq :l26 0', f'str_store_string 2 {q("u_all")}', f'position_set_x 1 {VSZ}', f'position_set_y 1 {VSZ}', 'overlay_set_size :l40 1',
              ELSE, 'str_store_troop_name 5 :l26', f'str_store_string 2 {q("u_trp")}', *fit(5, ':l40', VAL_W, 70), 'end_try', 'overlay_set_text :l40 2',
              *get(':l28', S_MODE),
              'try_begin', 'eq :l28 0', *get('reg3', S_PCT), *part('reg4', ':l27', 'reg3'), f'str_store_string 2 {q("u_pct")}', f'str_store_string 3 {q("u_mpct")}',
              ELSE, *get('reg4', S_NUM), 'val_min reg4 :l27', f'str_store_string 2 {q("u_num")}', f'str_store_string 3 {q("u_mnum")}', 'end_try',
+             *ov(R, O_CTL + 2 * C_OK + 1), 'try_begin', 'eq :l28 0', *get(':l38', S_NR), f'!ge :l38 {RMAX}', f'str_store_string 6 {q("u_ratio_ok")}', ELSE, f'str_store_string 6 {q("u_count_ok")}', 'end_try', 'overlay_set_text :l40 6',
              *ov(R, O_VAL + 2), 'overlay_set_text :l40 2', *ov(R, O_CTL + 2 * C_MODE + 1), 'overlay_set_text :l40 3',
              # 보낼 대형. 그사이 사람이 생겼거나 나눌 대형과 같아졌으면 다음 빈 대형으로
              *get(':l29', S_DST), 'val_sub :l29 1', 'assign :l30 0', *iff('ge :l29 0', '!eq :l29 :l25', *men(':l31', ':l29', ':l32'), 'eq :l31 0', 'assign :l30 1'),
@@ -378,10 +403,10 @@ def un_draw(R):
              'try_begin', 'ge :l29 0', 'str_store_class_name 1 :l29', 'store_add reg1 :l29 1', f'str_store_string 2 {q("c_name")}', *fit(1, ':l40', VAL_W, 17),
              ELSE, f'str_store_string 2 {q("u_nodst")}', f'position_set_x 1 {VSZ}', f'position_set_y 1 {VSZ}', 'overlay_set_size :l40 1', 'end_try', 'overlay_set_text :l40 2']
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1',
-            *iff(*ME, *picked(':l0', ':l20', ':l21'), 'assign :l22 0', *get(':l35', S_RSV), *[x for k in range(9) for x in iff(f'eq rtc_fn{k} 0', f'store_and :l36 :l35 {1 << k}', 'eq :l36 0', 'val_add :l22 1')], *get(':l23', S_W), *get(':l24', S_ANY),
+            *iff(*ME, *picked(':l0', ':l20', ':l21'), *split_scope(R), 'assign :l22 0', *get(':l35', S_RSV), *[x for k in range(9) for x in iff(f'eq rtc_fn{k} 0', f'store_and :l36 :l35 {1 << k}', 'eq :l36 0', 'val_add :l22 1')], *get(':l23', S_W), *get(':l24', S_ANY),
                  *iff('gt :l23 0', 'store_sub :l25 :l23 1', 'try_begin', '!eq :l20 1', 'assign :l23 0', *put(S_W, 0),
                       ELSE, '!eq :l21 :l25', 'store_add :l23 :l21 1', *put(S_W, ':l23'), *put(S_WHO, 0), *put(S_DIRTY, 1), 'end_try'),
-                 *btn, *get(':l33', S_VIS),
+                 *btn, *preview, *get(':l33', S_VIS),
                  'try_begin', 'eq :l23 0', *iff('eq :l33 1', *show(0), *put(S_VIS, 0)),
                  ELSE, *iff('eq :l33 0', *show(1), *put(S_VIS, 1), *put(S_DIRTY, 1)), *hover, *get(':l34', S_DIRTY),
                  'or:eq :l34 1', 'eq rtc_mkf 0', *put(S_DIRTY, 0), *write, 'end_try')]
