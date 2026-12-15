@@ -23,7 +23,7 @@ SLOT_FD, SLOT_FP = 1227, SP.SLOT_FP
 # 플레이어 에이전트 슬롯: 저장 편성으로 정한 병사가 있음, 규칙 표의 줄 수, 예약(보낼 곳으로 잡은 대형의 비트), 처음 배정을 마침
 S_FO, S_FN, S_RSV, S_F1 = SP.S_FO, 3112, SP.S_RSV, 3114
 FB, FW, FMAX = 5000, 3 + 3 * NR, 120      # 규칙 표: 병종, 방식, 나온 수, (대형, 값, 보낸 수) x 4
-FL_NEW, FL_DUE = 64, 128                  # rtc_fl 비트: 병사가 나왔음, 다음 프레임에 배정할 것(더 큰 비트는 쓰지 않는다: 'ge rtc_fl 64' = 둘 가운데 하나)
+FL_NEW, FL_DUE = 64, 128                  # rtc_fl 비트: 병사가 나왔음, 다음 프레임에 배정할 것(병종 선택·명령은 상위 비트)
 IP_ON = 990                               # 원본 Immersive 배치: 줄 번호를 받았음(에이전트 슬롯)
 
 # ---- 화면의 상태: 대역 병종의 슬롯(전역 변수 자리가 없다). 머리, 복사한 규칙, 미리 보기, 오버레이 번호, 줄마다 EW칸
@@ -117,13 +117,15 @@ def deal(R):
 
 def pending():
     """남은 배정이 있으면 먼저 한다."""
-    return iff(f'ge rtc_fl {FL_NEW}', 'call_script rtc_fo_deal')
+    return iff(f'store_and :l99 rtc_fl {FL_NEW | FL_DUE}', 'gt :l99 0', 'call_script rtc_fo_deal')
 
 
 def triggers(R):
     """병사가 나오면 깃발만 세우고(원본 생성 트리거 뒤), 다음 프레임에 배정한다. 전투 시작은 시작 트리거가 깃발을 세운다."""
     return [((R.SPAWN_TRIGGER, '0.000000', '0.000000'), ['eq rtc_on 1'], [f'val_or rtc_fl {FL_NEW}']),
-            (('0.000000', '0.000000', '0.000000'), ['eq rtc_on 1', f'ge rtc_fl {FL_NEW}'], ['try_begin', f'ge rtc_fl {FL_DUE}', 'call_script rtc_fo_deal', ELSE, f'val_add rtc_fl {FL_DUE - FL_NEW}', 'end_try'])]
+            (('0.000000', '0.000000', '0.000000'), ['eq rtc_on 1', f'store_and :l1 rtc_fl {FL_NEW | FL_DUE}', 'gt :l1 0'],
+             ['try_begin', f'store_and :l1 rtc_fl {FL_DUE}', 'gt :l1 0', 'call_script rtc_fo_deal',
+              ELSE, f'val_sub rtc_fl {FL_NEW}', f'val_or rtc_fl {FL_DUE}', 'end_try'])]
 
 
 # ------------------------------------------------------------------ 편집 버퍼
@@ -311,7 +313,8 @@ def screen(R, mesh):
             f'display_message {Q["f_copied"]} {U.NOTE_ME}']
     paste = [*tget(R, ':l7', F_CP), 'store_add :l8 :l5 1', 'try_begin', 'eq :l7 0', f'display_message {Q["f_noclip"]} {U.NOTE_BAD}', ELSE, '!eq :l7 :l8', f'display_message {Q["f_kind"]} {U.NOTE_BAD}',
              ELSE, *[x for n in range(span) for x in (*tget(R, ':l8', F_CLIP + n), *eput(R, ':l2', E_MODE + n, ':l8'))], *mark, *again, 'end_try']
-    page = [*tget(R, ':l7', F_PAGE), 'store_add :l8 :l6 ' + str(ROWS - 1), f'val_div :l8 {ROWS}', 'try_begin', f'eq :l3 {U_PREV}', 'val_sub :l7 1', ELSE, 'val_add :l7 1', 'end_try', 'val_clamp :l7 0 :l8', *tput(R, F_PAGE, ':l7'), *again]
+    page = [*tget(R, ':l7', F_PAGE), 'assign :l10 :l7', 'store_add :l8 :l6 ' + str(ROWS - 1), f'val_div :l8 {ROWS}', 'try_begin', f'eq :l3 {U_PREV}', 'val_sub :l7 1', ELSE, 'val_add :l7 1', 'end_try', 'val_clamp :l7 0 :l8',
+            *iff('!eq :l7 :l10', *tput(R, F_PAGE, ':l7'), f'val_mul :l7 {ROWS}', *tput(R, F_SEL, ':l7')), *again]
     pick = [*tget(R, ':l7', F_PAGE), f'val_mul :l7 {ROWS}', 'val_add :l7 :l3', '!ge :l7 :l6', *tput(R, F_SEL, ':l7'), *again]
     need = [*tget(R, ':l7', F_SEL), *base(':l2', ':l7', EB, EW), *eget(R, ':l4', ':l2', E_MODE), *eget(R, ':l5', ':l2', E_HERO), *tget(R, ':l6', F_N)]
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', 'assign :l3 -1',
