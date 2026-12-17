@@ -307,9 +307,18 @@ def presentations(mesh, text, place):
     me = f'start_presentation {PRESETS}'
     back = ['try_begin', 'eq :l30 2', 'call_script oso_ps_ext 2', ELSE, 'eq :l31 1', f'start_presentation {OPATROL}', ELSE, f'start_presentation {HQ}', 'end_try']
     st = [*g(':l30', KIND), *g(':l31', MODE), *g(':l32', TGT), *g(':l33', SEL), *g(':l34', PAGE), 'val_clamp :l34 0 2']
+    # F04 현재 쪽의 ID만 상세와 실행 대상으로 허용한다. 70~74는 이 화면을 그릴 때만 쓴다.
+    st += [f'store_mul :l55 :l34 {ROWS}', f'store_add :l56 :l55 {ROWS}',
+           'try_begin', '!is_between :l33 :l55 :l56', 'assign :l33 -1', 'end_try']
+    drawn = tuple((70 + i, f':l{30 + i}') for i in range(5))
+    remember = [op for slot, value in drawn for op in s(slot, value)]
+    verify = ['try_begin', *[f'troop_slot_eq {E} {slot} {value}' for slot, value in drawn],
+              ELSE, 'assign :l33 -1', *s(SEL, -1), 'end_try']
     name_of = lambda idx: ['str_clear 1', 'try_begin', f'eq :l41 {MAGIC}', *key('ps_km', ':l30', idx), f'dict_get_str 1 :l40 {KS}', 'end_try',  # noqa: E731
                            'try_begin', 'str_is_empty 1', f'store_add reg1 {idx} 1', 'str_store_string 1 qstr_oso_ps_auto', 'end_try']
-    ld = [*clear, *st, *troop_of(':l30', ':l35'), *frame(mesh, place, 'preset', foot=True),
+    ld = [*clear, *st, *s(SEL, ':l33'),
+          'try_begin', '!ge :l33 0', 'assign oso_confirm 0', 'end_try',
+          *remember, *troop_of(':l30', ':l35'), *frame(mesh, place, 'preset', foot=True),
           'try_begin', 'eq :l30 2', *text('ps_t2', 500, 690, TF_CENTER | TF_OUTLINE), ELSE, *text('ps_t1', 500, 690, TF_CENTER | TF_OUTLINE), 'end_try',
           'try_begin', 'eq :l30 2', 'call_script oso_ps_ext 3', 'assign reg1 reg0', *text('ps_budget', 60, HEAD_Y), ELSE, 'assign reg1 oso_funds', *text('hq_funds', 60, HEAD_Y), 'end_try',
           'try_begin', 'eq :l31 1', 'try_begin', 'eq :l30 2', *text('ps_pick2', 695, 610, TF_CENTER), ELSE, 'store_add reg1 :l32 1', *text('ps_pick1', 695, 610, TF_CENTER), 'end_try',
@@ -352,7 +361,7 @@ def presentations(mesh, text, place):
            *icon(mesh, place, 'add', 62, 27, 34), *gbutton('ps_new', 175, 24, 23, 164, 42),
            *icon(mesh, place, 'edit', 273, 27, 34), *gbutton('ps_edit', 359, 24, 22, 110, 42),
            *icon(mesh, place, 'copy', 430, 27, 34), *gbutton('ps_copy', 516, 24, 25, 110, 42),
-           *icon(mesh, place, 'remove', 587, 27, 34, RED), *gbutton('ps_del', 673, 24, 26, 110, 42), *red,
+           *icon(mesh, place, 'remove', 587, 27, 34, RED), *gbutton('ps_del', 673, 24, 26, 110, 42), *color(0x610808),
            # DSN-21d: 본부에서 바로 여는 관리 모드의 복귀 버튼은 목적지 이름(순찰대 프리셋 = 본부로, 군대 프리셋 = 지휘 본부로). 고르기 모드는 뒤로 그대로
            'try_begin', 'eq :l30 2', *gbutton('op_sel', 857, 24, 24, 164, 42), ELSE, *gbutton('to_hq', 857, 24, 24, 164, 42), 'end_try', 'end_try',
            ELSE, 'call_script oso_ps_name :l30 :l33', *panel([*ptext('ps_cf_del'), *ptext('ps_cf_del2', 500, POPUP_TEXT_Y - 40)]), 'end_try']
@@ -360,10 +369,10 @@ def presentations(mesh, text, place):
     empty_slot = ['assign :l50 -1', f'try_for_range :l51 0 {NP}', 'eq :l50 -1', f'store_mul :l52 :l51 {PW}', 'troop_slot_eq :l35 :l52 0', 'assign :l50 :l51', 'end_try']
     has_sel = ['assign :l53 0', 'try_begin', 'ge :l33 0', f'store_mul :l52 :l33 {PW}', 'troop_get_slot :l54 :l35 :l52', 'gt :l54 0', 'assign :l53 1', 'end_try']
     need = lambda acts: [*has_sel, 'try_begin', 'eq :l53 1', *acts, ELSE, f'display_message qstr_oso_ps_need_sel {NOTE_BAD}', 'end_try']  # noqa: E731
-    ev = ['store_trigger_param_1 :l0', *st, *troop_of(':l30', ':l35'),
+    ev = ['store_trigger_param_1 :l0', *st, *verify, *troop_of(':l30', ':l35'),
           'try_begin', 'eq oso_confirm 0',
           *[x for r in range(ROWS) for x in on(r, [f'store_mul :l3 :l34 {ROWS}', f'val_add :l3 {r}', *s(SEL, ':l3'), me])],
-          *on(20, [*s(PAGE, 0), me]), *on(21, [*s(PAGE, 1), me]),
+          *on(20, [*s(SEL, -1), *s(PAGE, 0), me]), *on(21, [*s(SEL, -1), *s(PAGE, 1), me]),
           *on(22, ['try_begin', 'ge :l33 0', 'call_script oso_ps_edit :l30 :l33', ELSE, f'display_message qstr_oso_ps_need_sel {NOTE_BAD}', 'end_try']),
           *on(23, [*empty_slot, 'try_begin', 'ge :l50 0', *s(SEL, ':l50'), 'call_script oso_ps_edit :l30 :l50', ELSE, f'display_message qstr_oso_ps_full {NOTE_BAD}', 'end_try']),
           *on(24, back),

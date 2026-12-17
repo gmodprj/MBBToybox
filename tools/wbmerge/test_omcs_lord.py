@@ -198,11 +198,16 @@ def ui_tests(out):
 
     def esc(n):
         vm.key = 1; vm.opened = []; vm.ops(S[n][1]); vm.key = None
+    for count in (W, W + 1):
+        g = G(vm)
+        for i in range(1, count):
+            g.mk(i, 0)
+        TM.page_roundtrip(vm, '영주', count, W, L.LORDS, ul, ul + W + 1, L.LD, 'omcs_ld_page', load, click, ov)
     g = G(vm); w = g.w; c0 = w.c0
     for i in range(1, 13):
         g.mk(i, 0)
-    vm.s('omcs_ld_page', 0); vm.s('omcs_ld_flt', 0); t = load(L.LORDS); check('기사단 지휘관 13명, 국가 영주 0명, 영지 보유 0명' in t and '1/2쪽' in t and '보기: 전체' in t, f'목록 {t[:6]}'); click(L.LORDS, ul + W + 2); t = load(L.LORDS); check('2/2쪽' in t and ov(ul + W + 2) == -1 and ov(ul + 3) == -1, '다음 쪽'); click(L.LORDS, ul + W + 1); check(vm.g('omcs_ld_page') == 0, '이전 쪽')
-    load(L.LORDS); click(L.LORDS, ul + W); t = load(L.LORDS); check('보기: 영주' in t and '해당하는 지휘관이 없습니다.' in t, '거르기'); click(L.LORDS, ul + W); t = load(L.LORDS); check('보기: 임명할 수 있음' in t, '거르기 2'); click(L.LORDS, ul + W); check(vm.g('omcs_ld_flt') == 0, '거르기 되돌림'); load(L.LORDS); click(L.LORDS, ul + W + 3); check(vm.opened == [U.HQ], '본부로'); esc(L.LORDS); check(vm.opened == [U.HQ], 'Esc')
+    vm.s('omcs_ld_page', 0); vm.s('omcs_ld_flt', 0); t = load(L.LORDS); check('기사단 지휘관 13명, 국가 영주 0명, 영지 보유 0명' in t and '1/2쪽' in t and '보기: 전체' in t and any('지휘관을 누르면' in x for x in t), f'목록 {t[:6]}'); click(L.LORDS, ul + W + 2); t = load(L.LORDS); check('2/2쪽' in t and ov(ul + W + 2) == -1 and ov(ul + 3) == -1, '다음 쪽'); click(L.LORDS, ul + W + 1); check(vm.g('omcs_ld_page') == 0, '이전 쪽')
+    load(L.LORDS); click(L.LORDS, ul + W); t = load(L.LORDS); check('보기: 영주' in t and '해당하는 지휘관이 없습니다.' in t and not any('지휘관을 누르면' in x for x in t), '거르기와 빈 목록 안내'); click(L.LORDS, ul + W); t = load(L.LORDS); check('보기: 임명할 수 있음' in t, '거르기 2'); click(L.LORDS, ul + W); check(vm.g('omcs_ld_flt') == 0, '거르기 되돌림'); load(L.LORDS); click(L.LORDS, ul + W + 3); check(vm.opened == [U.HQ], '본부로'); esc(L.LORDS); check(vm.opened == [U.HQ], 'Esc')
     load(L.LORDS); click(L.LORDS, ul); check(vm.opened == [L.LORD] and vm.g('omcs_sel') == 0, '지휘관 열기'); t = load(L.LORD); check('영주 아님 (기사단 지휘관)' in t and '영주로 임명할 수 있습니다.' in t and '영주 임명' in t and '영주 해임' not in t and '가진 영지가 없습니다.' in t, f'영주 화면 {t}')
     click(L.LORD, uo + W); check(vm.g('oso_confirm') == L.CF_APPOINT, '임명 확인'); t = load(L.LORD); check(any('왕국의 영주로 임명합니다' in x for x in t), '확인 문구'); click(L.LORD, no); check(vm.g('oso_confirm') == 0 and w.c(0, C.C_LORD) == 0, '취소'); load(L.LORD); click(L.LORD, uo + W); load(L.LORD); esc(L.LORD); check(vm.g('oso_confirm') == 0 and vm.opened == [L.LORD], '확인 Esc'); load(L.LORD); click(L.LORD, uo + W); load(L.LORD); click(L.LORD, okb); check(w.c(0, C.C_LORD) == 1 and vm.g('oso_confirm') == 0, '임명')
     vm.parties[g.p]['battle'] = 4; t = load(L.LORD); check(any(x.startswith('국가 영주 (') for x in t) and '영지 배정' in t and '영주 임명' not in t, '영주'); click(L.LORD, uo + W + 5); check(vm.g('oso_confirm') == 0 and vm.overlays[ov(uo + W + 6)][1] == L.WHY[5], '전투 중 해임'); vm.parties[g.p]['battle'] = -1; load(L.LORD); click(L.LORD, uo + W + 4); check(vm.overlays[ov(uo + W + 6)][1] == L.WHY[12], '회수할 영지를 고르지 않음')

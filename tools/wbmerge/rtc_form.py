@@ -47,7 +47,7 @@ TEXTS = [     # 2026-12-14(끝에만): 저장 편성
     ('f_copy', '규칙 복사'), ('f_paste', '붙여넣기'), ('f_ok', '적용'), ('f_esc', 'Esc: 적용하지 않고 닫기'), ('f_close', '닫기'),
     ('f_s0', '모두 부대 창의 병과에 섭니다.'), ('f_sh', '이 동료가 설 부대를 고릅니다.'),
     ('f_s100', '합계 100%'), ('f_slow', '합계 {reg1}%: {reg2}%를 더 정하세요.'), ('f_shigh', '합계 {reg1}%: {reg2}%를 줄이세요.'), ('f_szero', '모두 0이면 나누지 않습니다.'),
-    ('f_sleft', '나머지 {reg1}명은 부대 창의 병과에 섭니다.'), ('f_sall', '지금 인원을 모두 보냅니다.'),
+    ('f_sleft', '나머지 {reg1}명은 부대 창의 병과에 섭니다.'), ('f_sall', '요청 {reg1}명, 보유 한도 {reg2}명 배치'),
     ('f_pv', '부대 카드 미리 보기 (지금 부대가 모두 나올 때)'), ('f_num', '{reg1}'), ('f_dash', '-'),
     ('f_chg', '적용하지 않은 병종 {reg1}개'),
     ('f_n1', '적용은 지금 게임의 값만 바꿉니다. 게임을 저장해야 남습니다.'),
@@ -209,7 +209,7 @@ def show(R):
     total = ['try_begin', 'eq :l5 1', *say('f_sh', U.MUTED), ELSE, 'eq :l3 0', *say('f_s0', U.MUTED),
              ELSE, f'eq :l3 {M_PCT}', 'try_begin', 'eq :l6 100', *say('f_s100', U.GREEN), ELSE, 'eq :l6 0', *say('f_szero', U.MUTED),
              ELSE, '!ge :l6 100', 'assign reg1 :l6', 'store_sub reg2 100 :l6', *say('f_slow', U.RED), ELSE, 'assign reg1 :l6', 'store_sub reg2 :l6 100', *say('f_shigh', U.RED), 'end_try',
-             ELSE, '!ge :l6 :l4', 'store_sub reg1 :l4 :l6', *say('f_sleft', U.MUTED), ELSE, *say('f_sall', U.MUTED), 'end_try']
+             ELSE, '!ge :l6 :l4', 'store_sub reg1 :l4 :l6', *say('f_sleft', U.MUTED), ELSE, 'assign reg1 :l6', 'assign reg2 :l4', *say('f_sall', U.MUTED), 'end_try']
     return ['call_script rtc_fo_preview', *tget(R, ':l0', F_N), *tget(R, ':l1', F_SEL),
             *iff(*ui(UI + U_SUM), *base(':l2', ':l1', EB, EW), *eget(R, ':l3', ':l2', E_MODE), *eget(R, ':l4', ':l2', E_CNT), *eget(R, ':l5', ':l2', E_HERO), 'call_script rtc_fo_sum :l2', 'assign :l6 reg0',
                  *total, 'overlay_set_text :l9 2', 'overlay_set_color :l9 :l8'),

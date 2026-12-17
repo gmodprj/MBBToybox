@@ -1233,6 +1233,11 @@ def screen(vm, d):
     # 선물
     vm.gold = 2000
     show(MAIN)
+    ruler = vm.fslots[(K2, 11)]
+    vm.fslots[(K2, 11)] = vm.trp[D.NATIONS[1]['heroes'][0][0]]
+    check(press(MAIN, 22) == [MAIN] and vm.gold == 2000, 'D03 표시 이후 군주가 바뀌면 지출 없음')
+    vm.fslots[(K2, 11)] = ruler
+    show(MAIN)
     check(press(MAIN, 22) == [MAIN] and vm.gold == 1000, '군주 선물')
     # 전령
     t0 = vm.trp[D.NATIONS[1]['heroes'][0][0]]
@@ -1250,6 +1255,15 @@ def screen(vm, d):
     check('Esc: 외교로' in t and 'Esc: 닫기' not in t, f'전령: Esc 안내 {[x for x in t if "Esc" in x]}')
     check(esc(LORDS) == [MAIN], '전령: Esc는 외교로')
     check(press(LORDS, 0) == [LORDS] and vm.tslots[(S0, U.LSEL)] == t0, '영주 고르기')
+    show(LORDS)
+    check(any(x.startswith('영주를 고르고') for x in t), 'D03 전령 대상이 있으면 조작 안내')
+    vm.tslots[(t0, 10)] = -1
+    empty = show(LORDS)
+    check('전령을 보낼 영주가 없습니다.' in empty and not any(x.startswith('영주를 고르고') for x in empty), 'D03 후보 0명은 빈 사유만 표시')
+    check(slot(31) == -1 and vm.tslots[(S0, U.LSEL)] == -1, 'D03 전령 대상 소멸 시 선택과 명령 해제')
+    vm.tslots[(t0, 10)] = 3001
+    show(LORDS)
+    press(LORDS, 0)
     show(LORDS)
     layout(vm, '전령 고름')
     at = [vm.ovpos[slot(30 + i)] for i in range(4)]
@@ -1336,6 +1350,7 @@ def screen(vm, d):
         got = lines(U.ROWUI, 20), slot(42) != -1, slot(43) != -1, '2 / 2쪽' in t
         check(got == (3, True, False, True), f'외교 19줄: 2쪽 3줄 {got}')
         layout(vm, '외교 2쪽')
+        check(vm.tslots[(S0, DD.SEL)] == -1 and slot(22) == slot(23) == -1, '쪽 변경 시 이전 선물 대상 없음')
         check(press(MAIN, U.ROWUI) == [MAIN] and vm.tslots[(S0, DD.SEL)] == nations[16], f'외교 2쪽: 줄을 고르면 그 나라 {vm.tslots[(S0, DD.SEL)]} {nations[16]}')
         show(MAIN)
         check(press(MAIN, 42) == [MAIN] and vm.tslots[(S0, DD.PAGE)] == 0, '외교: 이전 쪽')

@@ -202,6 +202,7 @@ X_DONE, X_OFF = 14350, 14351
 X_FILES = 30
 X_FILE, X_SEL = 14352, 14353
 X_MAP = 16360
+X_PENDING = X_MAP + X_FILES  # 같은 이름 확인용 임시 대상. X_SEL은 확정 전까지 유지한다.
 LEAF_VIEW, LEAF_BUSY = 14364, 14365   # 쌍둥이 사용 중인 부대 창(0 없음, 1 내 부대 보기, 2 교환), 승급 비용 콜백 안 변환 중
 LEAF_ON_VIEW, LEAF_ON_EXCHANGE = 1, 2  # LEAF_VIEW 값. 2이면 되돌릴 때 모든 부대를 훑는다(상대 부대로 넘어간 쌍둥이)
 WSE_JSON = dict(dict_create=3200, dict_free=3201, dict_has_key=3207, dict_get_str=3210, dict_get_int=3211,
@@ -213,6 +214,7 @@ K_SEARCH, K_SEARCH_GO, K_SEARCH_CLEAR = 35, 36, 37   # 편집기 검색창, 찾�
 WS_POOL, WS_TAB, WS_FTREE, WS_FTYPE, WS_FPROF, WS_PAGE = range(14000, 14006)   # 공방 선택(Pool+1)·탭·필터·쪽
 WS_EDIT_POOL, WS_TYPE_BUF, WS_NAME_SET, WS_DIALOG = range(14006, 14010)   # 적용 전 입력(대상 Pool+1, 유형+1, 이름 입력 여부), 확인창
 WS_OV = 14010                           # 공방 추가 겹침 ID
+WS_LEAVE = 3  # WS_DIALOG 1 붙여넣기, 2 초기화, 3 미적용 이름·유형 이탈
 WK_FTREE, WK_FTYPE, WK_FPROF, WK_SEARCH, WK_FIND, WK_CLEAR, WK_PREV, WK_NEXT, WK_OK, WK_CANCEL, WK_REVERT = range(11)
 WK_UCOST, WK_WAGE = 11, 12          # 승급 비용·주급 글자 상자(바로 저장)
 WK_LV, WK_LV_UP = 13, 14            # 레벨 숫자 상자(입력 보관), 레벨 올리기
@@ -314,7 +316,7 @@ QSTR = {
     'ws_reserve': '{!}완료',     # 옛 이름 그대로 다시 씀(번호 유지): 설정 화면의 복귀 버튼
     'ws_apply': '{!}이름/유형 적용',
     'ws_revert': '{!}입력 되돌리기',
-    'ws_dirty': '{!}* 적용하지 않은 변경이 있습니다(이름/유형)',
+    'ws_dirty': '{!}* 이름/유형 미적용. 다른 병종 선택 시 취소됩니다',
     'up_none': '{!}(승급 대상 없음)',
     'ws_ucost': '{!}승급 비용(1명)',
     'ws_ucost_hint': '{!}처음 값 {reg2} / 0 = 기본 {reg1}',
@@ -469,7 +471,7 @@ QSTR = {
     'v_item': '{!}{s3}: {s4}',
     **{f'slotname{j}': '{!}' + n for j, n in enumerate(SLOT_NAMES)},
     'h_title': '{!}병종 공방 도움말',
-    'h_text': '{!}트리 관리: 트리를 고르고 편집, 이름 변경, 활성 지정, 비우기, 복제를 합니다.^트리 편집기: 노드 추가 후 연결로 승급 대상을 정하고 적용합니다. 맨 위가 시작 병종입니다.^병종 편집: 필터와 검색으로 병종을 골라 이름, 유형, 비용, 주급, 경험치, 레벨, 장비, 능력치를 바꿉니다.^전용 승급: 부대 화면에서 첫째, 둘째 대상으로 바로 승급하며, 셋째, 넷째 대상은 여기서 승급합니다.^모집: 트리별로 모집을 켜고 비용을 정한 뒤 시작 병종을 모집합니다.^검증 센터: 트리 상태를 확인하고 문제 트리의 편집기로 이동합니다.^프리셋: 트리 구성을 슬롯 3개에 저장하고 빈 트리로 불러옵니다.^설정: 사용 켜기/끄기, 기본 모집 비용, 트리 수(1~20), 공용 파일과 자동 동기화를 관리합니다.^^검색은 글자 입력 후 이름 찾기를 눌러야 적용됩니다. 병종 자리는 미리 만든 병종 270개입니다.^적용한 변경은 게임을 저장해야 세이브에 남으며, 공용 파일 자동 동기화를 켜면 파일에도 저장됩니다.^최근 실행 결과는 화면 왼쪽 위에 한 번 표시됩니다.',
+    'h_text': '{!}트리 관리: 트리를 고르고 편집, 이름 변경, 활성 지정, 비우기, 복제를 합니다.^트리 편집기: 공방 병종의 계통은 여기서 확인합니다. 노드를 연결한 뒤 적용합니다. 맨 위가 시작 병종입니다.^병종 편집: 필터와 검색으로 병종을 골라 이름, 유형, 비용, 주급, 경험치, 레벨, 장비, 능력치를 바꿉니다.^전용 승급: 부대 화면에서 첫째, 둘째 대상으로 바로 승급하며, 셋째, 넷째 대상은 여기서 승급합니다.^모집: 트리별로 모집을 켜고 비용을 정한 뒤 시작 병종을 모집합니다.^검증 센터: 트리 상태를 확인하고 문제 트리의 편집기로 이동합니다.^프리셋: 트리 구성을 슬롯 3개에 저장하고 빈 트리로 불러옵니다.^설정: 사용 켜기/끄기, 기본 모집 비용, 트리 수(1~20), 공용 파일과 자동 동기화를 관리합니다.^^검색은 글자 입력 후 이름 찾기를 눌러야 적용됩니다. 병종 자리는 미리 만든 병종 270개입니다.^적용한 변경은 게임을 저장해야 세이브에 남으며, 공용 파일 자동 동기화를 켜면 파일에도 저장됩니다.^최근 실행 결과는 화면 왼쪽 위에 한 번 표시됩니다.',
     'e_title': '{!}트리 편집기: {s5}',
     'e_title_dirty': '{!}트리 편집기: {s5} * 적용 안 됨',
     'e_root_ok': '{!}시작 병종: {s1}   미연결 {reg2}개',
@@ -573,7 +575,7 @@ QSTR = {
     'r_err3': '{!}수량이 1 미만이거나 부대 빈자리가 부족합니다',
     'r_err4': '{!}소지금이 부족합니다',
     'c_title': '{!}검증 센터',
-    'c_summary': '{!}데이터 상태: {s1}, 손상 {reg1}개',
+    'c_summary': '{!}전체 {s1}, 손상 {reg1}개    이 쪽 미연결 {reg2}개',
     'c_valid': '{!}유효',
     'c_invalid': '{!}오류',
     'c_row': '{!}{s5}: 노드 {reg2}개, 시작 {s1}, 미연결 {reg3}개, 손상 {reg4}개',
@@ -642,6 +644,8 @@ QSTR = {
     'x_full': '{!}공용 파일은 최대 {reg1}개입니다. 목록에서 파일을 골라 덮어쓰거나 지우십시오',
     'x_noname': '{!}새 파일 이름을 넣으십시오',
     'x_nosel': '{!}먼저 목록에서 파일을 고르십시오',
+    'party_tree_path': '{!}공방 병종은 국가 계통도에 포함되지 않습니다.^전체 계통은 야영에서 병종 공방을 열고 트리 관리와 트리 편집을 차례로 누르십시오.',
+    'ws_leave': '{!}이름 또는 유형을 아직 적용하지 않았습니다.^변경을 버리고 병종 공방 메인으로 돌아갈까요?',
 }
 
 
@@ -669,7 +673,7 @@ def check_slot_ranges():
               ('v_ov', V_OV, V_OV + 1), ('status_ov', UI_STATUS_OV, UI_STATUS_OV + 1), ('presets', PS_BASE, PS_BASE + PRESETS * PS_STRIDE), ('presets_firearm', PSF_BASE, PSF_BASE + PRESETS * PRESET_NODES),
               ('old_r_base', OLD_R_BASE, OLD_R_BASE + TREES * R_STRIDE), ('ws', WS_POOL, WS_DIALOG + 1),
               ('ws_ov', WS_OV, WS_OV + WS_KEYS), ('ws_map', WS_MAP, WS_MAP + POOL),
-              ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_SEL + 1), ('x_map', X_MAP, X_MAP + X_FILES),
+              ('t_map', T_FILTER, T_MAP + MAX_TREES), ('t_ov', T_OV, T_OV + T_KEYS), ('shared', X_DONE, X_SEL + 1), ('x_map', X_MAP, X_PENDING + 1),
               ('equip_editor', EQX, X_END), ('leaf', LEAF_VIEW, LEAF_BUSY + 1), ('up_wage', UW_BASE, UW_BASE + POOL * UW_STRIDE),
               ('level', LV_BASE, LV_BASE + POOL), ('upgrade_xp', UXP_BASE, UXP_BASE + POOL), ('class', CLS_BASE, CLS_BASE + POOL), ('e_from', E_FROM, E_FROM + 1), ('ws_lv', WS_LV_BUF, WS_LV_POOL + 1)]
     ranges.sort(key=lambda r: r[1])

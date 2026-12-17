@@ -1,0 +1,64 @@
+﻿처리,묶음,분야,남은동작,상태수,직접변경,필수연결,상태ID
+기록 대조,C01,설정 통합,"기존 최대화 실측 중 커서·경계 표시 20행만 대조. Tweaks 4행, 요새 10행, 군사 6행",3,3,0,prsnt_ptw_settings@01 prsnt_oso_config@01 prsnt_omcs_config@01
+기록 대조,C02,병종 공방,미리보기 제목의 이름 길이와 잘림 여부를 원본에서 판정,1,1,0,prsnt_pctf_preview@02
+기록 대조,C03,기사단 요새,기사단별 쪽과 빈 파일 칸의 표시 재사용 범위 대조,3,3,0,prsnt_oso_gmq@01 prsnt_oso_gmq@02 prsnt_oso_sets@01
+기록 대조,C04,외교·국가화,국가화된 시험 자료의 지도 표식 겹침을 기존 원본과 기록으로 비교,1,1,0,prsnt_world_map@04
+기록 대조,C05,공통 UI,기존 사진 중 모드가 발생시킨 알림·팝업만 대조. 원본 환영창·업적 경고 제외,2,0,2,E12@04 E07@06
+추가 검증,D01,외교·국가화,추가 영주가 있을 때 사용 중인 깃발 제외와 관계 집계 반영만 비교. 일반 깃발 변경·은퇴 확정 생략,2,2,0,prsnt_banner_selection@02 prsnt_retirement@02
+추가 검증,D02,외교·국가화,국가 쇠퇴→멸망 전후 현황과 관계 목록의 상태·선택 정리,3,3,0,prsnt_dfes@05 prsnt_dfes_detail@04 prsnt_relations_with_factions_by_faction@04
+추가 검증,D03,외교·국가화,"군주 부재·19개국 목록, 긴 국가명, 영주 0명과 실제 최대 목록. 기존 21명 사례 재사용",5,5,0,prsnt_dpl@02 prsnt_dpl@05 prsnt_relations_with_factions@03 prsnt_relations_with_lords_by_faction@01 prsnt_relations_with_lords_by_faction@03
+추가 검증,D04,외교·국가화,강화 조건 수락·거절 결과와 영주 전령의 임무 유지·만료. 사절 대기 화면은 생략,4,3,1,prsnt_dpl_terms@04 prsnt_dpl_terms@05 prsnt_dpl_lords@05 E07@04
+추가 검증,D05,외교·지위,"영주·귀부인 선물 허용·거절, 영주 대화의 병영 선택과 복귀, 마을 기부 노출만 확인. 성문 진입은 생략",4,3,1,E08@02 E08@03 E08@07 E09@06
+추가 검증,D06,외교·지위,"실제 지위 변동 알림과 퀘스트 성공·실패 점수, 조약 일일 감소와 모집 한도 자연 주간 갱신. 시험 초기화와 구분",4,1,3,prsnt_nfr@05 E07@03 E07@05 E15@05
+추가 검증,D07,지위·병영,부대 빈자리 부족 시 처리와 무료 모집 확정 후 잔액. 기존 잠금·한도 소진 재촬영 생략,2,2,0,prsnt_nfr_recruit@04 prsnt_nfr_recruit@05
+변경 후 재검,F01,Pendor Tweaks,기본값 즉시 적용. 확인과 취소 경로가 생기면 두 동작과 값 보존을 한 번에 확인,2,2,0,prsnt_ptw_settings@05 prsnt_ptw_settings@06
+변경 후 재검,F02,병종 공방,"연결 후보가 없는데 선택을 요구하는 문구, 미연결 경고 대비와 요약",2,2,0,prsnt_pctf_editor@04 prsnt_pctf_check@02
+변경 후 재검,F03,병종 공방,빈자리 0인데도 모집 확인창과 최대 1명 표시,1,1,0,prsnt_pctf_recruit@02
+변경 후 재검,F04,병종 공방,공방과 요새의 페이지 이동 뒤 보이지 않는 이전 선택 대상 유지,3,3,0,prsnt_pctf_trees@03 prsnt_pctf_presets@02 prsnt_oso_presets@02
+변경 후 재검,F05,병종 공방,"이름 미적용 후 재진입, 중복 파일 취소 후 선택 대상 유지",2,2,0,prsnt_pctf_workshop@06 E16@03
+변경 후 재검,F06,지위·병영,한도 초과 견적과 실제 차감 차이 및 소진 후 모집 요구,2,2,0,prsnt_nfr_recruit@03 prsnt_nfr_recruit@06
+변경 후 재검,F07,외교·국가화,신규 국가 포함 정책 확인. 외교·노트 7개국과 고정 관계 그래프 6개국 차이,2,2,0,prsnt_relations_with_factions@02 prsnt_relations_with_factions_by_faction@03
+변경 후 재검,F08,군사 지휘,이동 금액 0의 확인 동작과 합계 101%에서 적용 가능 안내,2,2,0,prsnt_omcs_budget@03 prsnt_omcs_compose@02
+변경 후 재검,F09,군사 지휘,대상이 없는 영지·회의·검색·목표 목록의 선택 요구,4,4,0,prsnt_omcs_fief@01 prsnt_omcs_council@01 prsnt_omcs_list@03 prsnt_omcs_target@02
+변경 후 재검,F10,전체 상점,할인 전 툴팁과 할인 후 목록·결제 금액 구분,3,3,0,prsnt_uis_main@05 prsnt_uis_main@08 E13@04
+변경 후 재검,F11,야영 메뉴,공방·정렬 알림이 복귀한 메뉴의 마지막 행을 가리는 현상,1,1,0,E09@04
+변경 후 재검,F12,전장 지휘,입력 59와 실제 편성 11의 표시 구분,2,2,0,prsnt_rtc_form@03 E18@04
+변경 후 재검,F13,병종 공방,공방 병종에서 계통도로 진입할 때 본문 공백. 2차 관찰과 수정 내역 기준으로 재검,1,0,1,prsnt_faction_troop_trees@02
+변경 후 재검,F14,공통 UI,초기화·선행 조건·덮어쓰기 경고의 낮은 대비. 기존 측정값과 비교,3,3,0,prsnt_dfes_settings@03 prsnt_oso_facility@04 prsnt_pctf_presets@04
+추가 검증,G01,야영·거점,"폐허 이름 행의 진입과 야영 하위 메뉴 복귀, 후보가 없을 때 묶음 숨김, 소지품이 가득 찬 경우 보석 인출 제한",4,2,2,prsnt_name_old_ruins@01 prsnt_name_old_ruins@04 E09@09 prsnt_qgp_take_out@04
+추가 검증,G02,Pendor 기능,시작 주둔군 증가·모든 지부 선택 결과 및 이식한 머리 모양 식별. 기존 기본 선택·원본 얼굴 편집 제외,3,2,1,E01@01 E01@02 E01@04
+추가 검증,G03,Pendor 기능,"추가 부대 정렬 전후, 자동 포로 획득과 자리 부족 처리, 포로 영주 등용 분기",5,0,5,E04@01 E04@04 E04@05 E10@06 E08@05
+추가 검증,G04,Pendor 기능,이식한 동료의 합류 경로와 무게 페널티 옵션 반영에 한정,2,0,2,E06@02 E08@04
+추가 검증,G05,Pendor 기능,군사 동향·식량 소비 알림과 전투 후 추가 처치 통계 확인. 일반 보고서 제외,3,0,3,E15@03 E15@04 E10@05
+추가 검증,G06,공통 UI,"모드 확인창과 병사 AI의 Esc 처리, 팝업 직후 첫 클릭이 뒤로 전달되는지 확인",3,1,2,E12@07 E17@06 prsnt_sai_settings@06
+사용자 보류,H01,추가 영주,사용자 지시로 총사령관 선출 전체 미검증 유지,4,4,0,prsnt_marshall_selection@01 prsnt_marshall_selection@02 prsnt_marshall_selection@03 prsnt_marshall_selection@04
+추가 검증,M01,군사 지휘,설정 최대 입력과 시험 버튼 숨김 조건. 기존 기본값 경고·취소는 생략,2,2,0,prsnt_omcs_config@02 prsnt_omcs_settings@03
+추가 검증,M02,군사 지휘,"지휘관 실제 0명·60명, 영주 0명, 지휘관·군대·영주 다음 쪽 확인. 필터 결과 0과 분리",6,6,0,prsnt_omcs_list@01 prsnt_omcs_list@02 prsnt_omcs_list@05 prsnt_omcs_armies@03 prsnt_omcs_lords@01 prsnt_omcs_lords@04
+추가 검증,M03,군사 지휘,"부상·회복, 승급 성공·상한, 강등 외 충성도 사유와 하한 0",6,6,0,prsnt_omcs_detail@01 prsnt_omcs_detail@02 prsnt_omcs_rank@01 prsnt_omcs_rank@02 prsnt_omcs_loyal@01 prsnt_omcs_loyal@02
+추가 검증,M04,군사 지휘,원격 제한이 없는 상태에서 지휘관 지급과 되돌리기 전후 확인,2,2,0,prsnt_omcs_gear@04 prsnt_omcs_gear@05
+추가 검증,M05,군사 지휘,"자율 작전 항목 변경 후 유지, 지도상 전달 결과, 그룹 일부 실패와 회의 주간 갱신",8,8,0,prsnt_omcs_ai@01 prsnt_omcs_ai@02 prsnt_omcs_ai@03 prsnt_omcs_ai@04 prsnt_omcs_ai@05 prsnt_omcs_orders@05 prsnt_omcs_gorder@03 prsnt_omcs_council@03
+추가 검증,O01,기사단 요새,"재건 중·지부 건설 중 제한, 빈 주둔군과 빈 보고서, 주둔군 알림이 여러 건일 때 배치",5,5,0,prsnt_oso_hq@06 prsnt_oso_garrison@01 prsnt_oso_garrison@06 prsnt_oso_report@01 prsnt_oso_orders@04
+추가 검증,O02,기사단 요새,"훈련 진행과 일일 결과, 순찰 출발과 잠김, 기존 인원 선택 외 편성별 분기",5,5,0,prsnt_oso_training@03 prsnt_oso_training@04 prsnt_oso_patrol@02 prsnt_oso_orderpatrol@02 prsnt_oso_orderpatrol@03
+추가 검증,O03,기사단 요새,구매 제한 시 재고·잔액 유지와 자동 보충의 실제 반영,2,2,0,prsnt_oso_stock@04 prsnt_oso_recruit@05
+추가 검증,O04,기사단 요새,가져오기 횟수 제한이 켜진 상태의 일부 갈래·조건 부족·확정·취소. 무제한 표시는 기존 자료 사용,6,6,0,prsnt_oso_settings@03 prsnt_oso_eximp@03 prsnt_oso_eximp@04 prsnt_oso_eximp@05 prsnt_oso_eximp@06 prsnt_oso_eximp@07
+추가 검증,O05,기사단 요새,시험 설정 파일 저장·읽기·삭제 확인·취소. 초기화는 확인창 이후 현재 쪽과 전체 19쪽의 실제 적용 범위만 비교,6,6,0,prsnt_oso_sets@03 prsnt_oso_sets@04 prsnt_oso_sets@05 prsnt_oso_sets@06 prsnt_oso_config@04 prsnt_oso_config@05
+추가 검증,O06,기사단 요새,가득 찬 목록·이전 문화 자료·삭제 확인과 편성 비율 저장 후 재진입,5,5,0,prsnt_oso_presets@04 prsnt_oso_presets@05 prsnt_oso_presets@06 prsnt_oso_preset_edit@04 prsnt_oso_preset_edit@05
+추가 검증,P01,병종 공방,"격리한 공용 파일 0개에서 동기화 켬·끔, 실제 저장·재읽기와 오류 복구. 진입만 한 경우와 단가 변경·모집 후의 기술 값 22개 차이 분리",7,7,0,prsnt_pctf_main@01 prsnt_pctf_main@03 prsnt_pctf_settings@01 prsnt_pctf_settings@02 prsnt_pctf_settings@04 E16@01 E16@04
+추가 검증,P02,병종 공방,임시 병종에 붙여넣은 결과와 임시 프리셋 삭제 후 목록 확인. 취소 사진 재사용,2,2,0,prsnt_pctf_workshop@02 prsnt_pctf_presets@07
+추가 검증,P03,병종 공방,비용 부족 시 승급 차단과 손상 자료의 오류 안내. 잔액·자료 보존 확인,2,2,0,prsnt_pctf_upgrade@04 prsnt_pctf_check@03
+추가 검증,P04,병종 공방,기존 손·발과 첫 칸을 제외한 나머지 슬롯의 선택과 상세 연결,1,1,0,prsnt_pctf_equip@01
+추가 검증,R01,전장 지휘,시험 슬롯에 편성 적용 후 재실행하여 전투에서 동료 예약과 배치 확인. 저장 목록 자체는 생략,4,2,2,prsnt_rtc_form@09 E02@03 E02@04 E18@05
+추가 검증,R02,전장 지휘,배치 거리 상한 1000과 긴 키 이름·중복 지정 시 추가 조작의 표시 및 반응,3,2,1,prsnt_rtc_settings@02 prsnt_rtc_settings@03 E03@03
+추가 검증,R03,전장 지휘,"합류 시 전장 지휘 배치 메뉴, 계획 없음과 I~III에서 배치·시작 전환",4,4,0,prsnt_rtc_cam@01 E10@01 E10@02 E10@03
+추가 검증,R04,전장 지휘,"미니맵 꺼짐, F10 중 원본 명령 지도 진입·닫기 후 지휘 화면 자동 복귀와 시점 유지",7,3,4,prsnt_battle@01 prsnt_battle@02 prsnt_battle@03 prsnt_battle@04 prsnt_mini_map@02 prsnt_mini_map@03 E21@08
+추가 검증,R05,전장 지휘,"비율 단독과 통합 HUD 각각 F10 전·중·후, 원본 단축키 충돌과 재진입",8,0,8,prsnt_troop_ratio_bar@01 prsnt_troop_ratio_bar@02 prsnt_troop_ratio_bar@03 prsnt_killcount_and_troop_ratio_bar@01 prsnt_killcount_and_troop_ratio_bar@02 prsnt_killcount_and_troop_ratio_bar@03 E11@01 E11@06
+추가 검증,R06,전장 지휘,"대역 체력·퇴장 및 쓰러진 뒤 시점, 전투 종료 시 지휘 화면 정리와 대역 중복 집계 여부",5,1,4,prsnt_rtc_cam@09 E11@03 E11@04 E11@05 E10@07
+추가 검증,R07,전장 지휘,"0·1·9부대와 1·14·34종 경계, 휠 세 줄, Ctrl 16→17 및 일반 선택으로 교체. 15종 근거 재사용",5,5,0,E19@01 E19@03 E19@04 E19@05 E19@06
+추가 검증,R08,전장 지휘,"단일 확정·다중·동료 분리와 병합, 빈칸 없음·예약·증원 및 대상 소멸. 미리보기 제외",8,8,0,prsnt_rtc_cam@06 E20@01 E20@02 E20@03 E20@04 E20@05 E20@07 E20@08
+추가 검증,R09,전장 지휘,"클릭·드래그·Shift 대기열·깃발 순서, 오른쪽·가운데 버튼과 휠 입력 결과",7,7,0,E21@01 E21@02 E21@03 E21@04 E21@05 E21@06 E21@07
+추가 검증,R10,전장 지휘,명령 27개별 대상·비활성·전송 1회·반응을 구분하고 혼합·대상 없음·취소·상태 갱신을 함께 대조. 기존 표기 재촬영 생략,33,33,0,prsnt_rtc_cam@07 E22@03 E22@04 E22@05 E22@07 E22@08 ORD-00 ORD-01 ORD-02 ORD-11 ORD-05 ORD-06 ORD-14 ORD-22 ORD-23 ORD-24 ORD-25 ORD-26 ORD-07 ORD-08 ORD-12 ORD-13 ORD-17 ORD-18 ORD-19 ORD-20 ORD-21 ORD-15 ORD-16 ORD-09 ORD-10 ORD-03 ORD-04
+추가 검증,R11,전장 지휘,"밤·눈·실내의 지휘 화면, 긴 이름·다중 로그·표식 겹침. 실내와 출격은 모드 HUD 전환만 확인",8,6,2,E23@02 E23@03 E23@04 E23@06 E23@07 E23@08 E14@04 E14@05
+추가 검증,R12,병사 AI,들판에서 병사 AI 사기·패주 설정에 따른 결과만 확인. 기존 공성 퇴각은 비교 제외,1,0,1,E10@04
+추가 검증,S01,공성 장면,교체된 성·성벽·거리의 실제 진입·이동·수비 전환과 장면 경고. 장면 원장과 한 번만 대조,5,0,5,E14@01 E14@02 E14@03 E14@06 E14@08
+추가 검증,T01,Pendor Tweaks,본대 10·100·200% 표시와 실제 차감. 요새 예상 3218과 예산 3200 차이는 공방 병종 유무별로 비교,4,4,0,prsnt_budget_report@02 prsnt_budget_report@03 prsnt_budget_report@04 prsnt_budget_report@05
+추가 검증,T02,Pendor Tweaks,매매 배율 변경 효과와 기술 상한 15만 확인. 일반 재판매·속성 한계 안내 제외,2,0,2,E05@05 E06@01

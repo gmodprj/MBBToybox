@@ -1,0 +1,32 @@
+﻿검사,종료코드,판정,상대경로,SHA256
+audit13,0,통과,build/final3/r04/logs/audit13.log,11a941adf9f6fa88352af6f5db5a2784a51d375514cc8ba0ccd008020bbdb2d9
+audit14,0,통과,build/final3/r04/logs/audit14.log,7b903dc26efd71f511ac5a29dfda514cc4435de2e63887ad784859d3f276a7ea
+D03,0,통과,build/final3/r04/logs/D03.log,0ee45240b1465c2bfa939519083c68ab284b974eb8623a0341f9bd50b7e36b92
+detail14,0,통과,build/final3/r04/logs/detail14.log,f4adb51d7eebdc06ead1b84bc3013cf78c566a1b9bb07de7a89902ab293129bd
+F01-T01,0,통과,build/final3/r04/logs/F01-T01.log,0f2ad68da9feeaf1665b928b7ff17bcfef63202980c7eeef5c593cab634da332
+F03-F04-F05,0,통과,build/final3/r04/logs/F03-F04-F05.log,5cf793e874999b3bc3d122a12ab1993eaf495cb939febdc71a5f473e4da5a6e1
+F04-after,0,통과,build/final3/r04/logs/F04-after.log,d7ef69ccb8c8f2636579e74fcd874cbb51d44df177aaa44245ea1329b2362e7a
+F04-before,1,수정 전 실패,build/final3/r04/logs/F04-before.log,edaa897f71164d4d3a5a758d2fd8c8ec19102db5c6df3730a7b7fc88641a63d9
+F06-after,0,통과,build/final3/r04/logs/F06-after.log,3d62f19b62fb4fbbce45ea537c0dd1f9d843c49c4800dc1f992dfb9b356e6c82
+F06-before,1,수정 전 실패,build/final3/r04/logs/F06-before.log,c4604ce86dc6a8877b5d4b00dc752711e82a3c8a4c8dbe051f89f1ed95c54866
+F06-confirm-before,1,수정 전 실패,build/final3/r04/logs/F06-confirm-before.log,57a675d79726c7af22d46a2cadbfed12cf101c706a02521de2ccf5ae7950453b
+F06-confirm,0,통과,build/final3/r04/logs/F06-confirm.log,0597c752fbae808fe7289ff2545811cf7357372aa3c27cea44271fbc224bd4fb
+F06-D07,0,통과,build/final3/r04/logs/F06-D07.log,d8aa64dc24f377a0474470ee2f90c4ddceca5c39342ed696b310e8f54545d79d
+F08-after,0,통과,build/final3/r04/logs/F08-after.log,9fae8cdf2ec6a691312382e4adb41f6230106a8edaba4bacd346fcf58d892af2
+F08-before,1,수정 전 실패,build/final3/r04/logs/F08-before.log,37fa960b9d9f5f9735a3b8727735cd4e61bcce73296549d735c87e4647f34643
+F10,0,통과,build/final3/r04/logs/F10.log,b0d7ab083d9022bff6baab7d5e2fdb029b859d16a5fef50ce009110f1f047e41
+F11-after,0,통과,build/final3/r04/logs/F11-after.log,7396f8173c646c77eb15c47dd73152f837fb0fc19d95bd65443b6828e8e18f64
+F11-before,1,수정 전 실패,build/final3/r04/logs/F11-before.log,cdf08bd4945e324747bca8d2e7016896db684cbdce3f9a494c139f80a575aff5
+F12-after,0,통과,build/final3/r04/logs/F12-after.log,3f64e7f475360d04ee53832716f467303d0e2fa004e81b4052575f8b32d79775
+F12-before,1,수정 전 실패,build/final3/r04/logs/F12-before.log,8dce6828d9d906c12986c3511dcf275477a43acfad61a7066984ac085108c08e
+F13-core,1,수정 전 실패,build/final3/r04/logs/F13-core.log,8a9b7b02d2dc72112042789f55a60fe8cc94532f8b91c2f12d1d856a9adeacae
+F13-final,0,통과,build/final3/r04/logs/F13-final.log,5cf793e874999b3bc3d122a12ab1993eaf495cb939febdc71a5f473e4da5a6e1
+M02,0,통과,build/final3/r04/logs/M02.log,7ae3ae55e39dbad42843f95c4985e938053a69a09c7ab4817f9e6d3e37ef5675
+measure13,0,통과,build/final3/r04/logs/measure13.log,bcd031763664fa2678fb6aef23b3b532777ff970987e50182eb6cecb395604c9
+measure14,0,통과,build/final3/r04/logs/measure14.log,d68e560a8ccaa2b446052622f097b0628afab343244890bab4e7f5c558bfb627
+O04,0,통과,build/final3/r04/logs/O04.log,da3ca1ce6a7a0d58646dfd4f85116b20f5de11a5190f670b64de04fe6fb6006b
+O05,0,통과,build/final3/r04/logs/O05.log,b30f4051074f4da62c30c1c2e5b9ec950f7e64d4358f35f4bf5a0dc6539b5b04
+v13-tree,0,통과,build/final3/r04/logs/v13-tree.log,e404ca5fca45054569cc5e0ec225b26f6a406e71ad954d8333a4ae396ed5639b
+v13-validate,0,통과,build/final3/r04/logs/v13-validate.log,91be0b74c12877e6569b209dc72082d4d52d218ebeec297f008af7e10048dca9
+v14-tree,0,통과,build/final3/r04/logs/v14-tree.log,e404ca5fca45054569cc5e0ec225b26f6a406e71ad954d8333a4ae396ed5639b
+v14-validate,0,통과,build/final3/r04/logs/v14-validate.log,91be0b74c12877e6569b209dc72082d4d52d218ebeec297f008af7e10048dca9

@@ -1,0 +1,14 @@
+﻿함수,시작행,끝행,결과,초
+shared_tests,2004,2102,PASS,4.693
+multi_file_tests,2105,2285,PASS,10.681
+callback_tests,2288,2332,PASS,1.651
+workshop_tests,1641,1741,PASS,22.621
+screen_tests,1576,1638,PASS,0.598
+editor_tests,759,1034,PASS,5.519
+upgrade_tests,1454,1547,PASS,0.232
+preset_tests,1037,1105,PASS,1.081
+rest_tests,1108,1165,PASS,1.264
+tree_count_tests,1168,1314,PASS,3.648
+graph_tests,664,752,PASS,1.346
+status_now_tests,2358,2403,PASS,0.446
+layout_tests,3072,3778,PASS,24.164

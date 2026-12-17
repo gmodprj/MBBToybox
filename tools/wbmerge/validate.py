@@ -146,3 +146,7 @@ if len(sys.argv) > 2:
     for spec in sys.argv[2:]:
         k, nm_ = spec.split(':', 1)
         print(f'참조 {k} {nm_}: {refs[k][nm_]}회')
+
+# 두 빌드 경로는 종료 코드로 검증 실패를 판단한다. 경고만 있으면 계속한다.
+if errors:
+    sys.exit(1)

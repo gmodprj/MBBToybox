@@ -1,0 +1,4 @@
+﻿로그,경고와오류,스크립트오류,기준대비추가,SHA256
+v14-fort.log,1236,0,{},cb98464368eb60b8e82c3f5f4ff0749b3df3097418014a370cdeefc42987cc1f
+p1.log,1236,0,{},d36391297f4d703ff9a042a4ead6a15e8bc033cb28ac4e17c2aa105c76380d5d
+p2.log,1237,0,{'WARNING: Ground paint is smaller than terrain for site random_scene_plain_large': 1},65a2b8beb711c3738f78e812295d6a46beccc8998a2fb0c6fc34a6e085ac6bd7

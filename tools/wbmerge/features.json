@@ -284,7 +284,7 @@
      "type": "menu_option",
      "menu": "menu_camp_action",
      "id": "mno_pf_faction_relations",
-     "text": "세력 관계 보기 (막대 그래프)",
+     "text": "세력 관계 보기 (기본 6개국 막대 그래프)",
      "src_menu": "menu_faction_relations_report",
      "src_option": "mno_kingdoms",
      "before_last": true

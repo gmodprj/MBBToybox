@@ -534,12 +534,14 @@ def build_scripts(o, c):
         op('try_end'),
     ]
 
-    report = [op('call_script', sid['pctf_validate']), op('assign', reg(4), reg(0)),
+    # 메뉴에서 dialog_box는 즉시 표시되지 않는다. 마지막 검사 결과를 본문에 표시하고
+    # 사용자가 다시 검사를 고른 경우에만 메뉴에서 pctf_validate를 호출한다.
+    report = [op('troop_get_slot', reg(4), D, S_ERRORS),
               op('troop_get_slot', reg(0), D, S_VERSION), op('troop_get_slot', L(0), D, S_ENABLED),
               op('try_begin'), op('eq', L(0), 1), op('str_store_string', 1, q['st_on']),
               op('else_try'), op('str_store_string', 1, q['st_off']), op('try_end'),
               op('troop_get_slot', reg(2), D, S_TREES), op('troop_get_slot', reg(3), D, S_POOL),
-              op('display_message', q['status'], NOTE_NEWS)]
+              op('str_store_string', 116, q['status'])]
 
     inject = [op('troop_set_slot', D, b0 + F_NODE, 99), op('display_message', q['injected'])]
     toggle = [

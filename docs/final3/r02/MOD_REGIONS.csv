@@ -1,0 +1,21 @@
+﻿원본,행,문구키,항목,재검
+prsnt_omcs_config.p01_1920_1797316806046.jpg,9,qstr_omcs_cl_r0_p0,보병 비율 기본값 (%),경계 또는 커서 재검
+prsnt_omcs_config.p01_1920_1797316806046.jpg,10,qstr_omcs_cl_r0_p1,중장보병 비율 기본값 (%),경계 또는 커서 재검
+prsnt_omcs_config.p02_1920_1797316834683.jpg,1,qstr_omcs_cl_r1_base,기본 병력 (명),경계 또는 커서 재검
+prsnt_omcs_config.p04_1920_1797316866015.jpg,1,qstr_omcs_cl_r3_base,기본 병력 (명),경계 또는 커서 재검
+prsnt_omcs_config.p06_1920_1797316899443.jpg,1,qstr_omcs_cl_mul_gen,일반 병력 모집가 (주급의 배수),경계 또는 커서 재검
+prsnt_omcs_config.p08_1920_1797316933443.jpg,1,qstr_omcs_cl_lo_win,충성도 +: 전투 승리,경계 또는 커서 재검
+prsnt_oso_config.p01_1920_1797317122870.jpg,8,qstr_oso_cl_refund,건설 취소 환불 (%),경계 또는 커서 재검
+prsnt_oso_config.p02_1920_1797317142422.jpg,1,qstr_oso_cl_barracks_cost2,2등급 건설비 (디나르),경계 또는 커서 재검
+prsnt_oso_config.p04_1920_1797317221333.jpg,1,qstr_oso_cl_school_cost1,1등급 건설비 (디나르),경계 또는 커서 재검
+prsnt_oso_config.p06_1920_1797317243674.jpg,1,qstr_oso_cl_stable_cost1,1등급 건설비 (디나르),경계 또는 커서 재검
+prsnt_oso_config.p08_1920_1797317266442.jpg,1,qstr_oso_cl_admin_cost1,1등급 건설비 (디나르),경계 또는 커서 재검
+prsnt_oso_config.p10_1920_1797317331534.jpg,1,qstr_oso_cl_command_cost1,1등급 건설비 (디나르),경계 또는 커서 재검
+prsnt_oso_config.p12_1920_1797317359666.jpg,1,qstr_oso_cl_warhq_cost1,1등급 건설비 (디나르),경계 또는 커서 재검
+prsnt_oso_config.p14_1920_1797317391083.jpg,1,qstr_oso_cl_cko_cost1,1등급 건설비 (디나르),경계 또는 커서 재검
+prsnt_oso_config.p16_1920_1797317417510.jpg,1,qstr_oso_cl_ckb_k_str,기사 근력: 단계당 +n/10,경계 또는 커서 재검
+prsnt_oso_config.p18_1920_1797317444154.jpg,1,qstr_oso_cl_ckb_s_str,하사관 근력: 단계당 +n/10,경계 또는 커서 재검
+prsnt_ptw_settings.mid1_1920_1797317875880.jpg,12,qstr_ptw_trade_price_pct,"상점 구매 가격 % (기본 100, 1~20000, 다음 거래)",커서 재검
+prsnt_ptw_settings.mid1_1920_1797317875880.jpg,13,qstr_ptw_sell_price_pct,"상점 판매 가격 % (기본 100, 1~20000, 다음 거래)",커서 재검
+prsnt_ptw_settings.mid2_1920_1797317896519.jpg,19,qstr_ptw_attr_points_add,"레벨당 속성 포인트 가감 (기본 0, -1~100, 레벨업 뒤 1시간)",커서 재검
+prsnt_ptw_settings.mid2_1920_1797317896519.jpg,20,qstr_ptw_skill_points_add,"레벨당 기술 포인트 가감 (기본 0, -1~100, 레벨업 뒤 1시간)",커서 재검

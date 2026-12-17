@@ -189,6 +189,33 @@ def script_tests(out):
         w = world(vm); [vm.s(k, v) for k, v in kw.items()]; vm.s('omcs_amt', 100); f0 = vm.g('oso_funds'); vm.run('omcs_bg_move', 1); check(vm.regs[0] == 0 and vm.g('oso_funds') == f0, f'예산 {kw}')
 
 
+def page_roundtrip(vm, label, size, rows, name, base, nav, source, page, load, click, ov):
+    """M02 필터 없는 화면에서 실제 이전·다음 단추와 행별 원본 ID를 왕복 대조한다."""
+    end = max(0, (size - 1) // rows)
+    vm.s(page, 0)
+    pages = {}
+    for i in [*range(end + 1), *range(end - 1, -1, -1)]:
+        load(name)
+        assert vm.g(page) == i, (label, size, i, vm.g(page))
+        assert (ov(nav) >= 0) == (i > 0) and (ov(nav + 1) >= 0) == (i < end), (label, i, '이전·다음')
+        expected = min(rows, size - i * rows)
+        ids = []
+        for r in range(rows):
+            assert (ov(base + r) >= 0) == (r < expected), (label, i, r)
+            if r < expected:
+                ids.append(vm.tslots[(vm.trp[C.S3], source + i * rows + r)])
+        if i in pages:
+            assert ids == pages[i], (label, i, ids, pages[i])
+            if i:
+                click(name, nav)
+        else:
+            pages[i] = ids
+            if end:
+                click(name, nav + int(i < end))
+    assert sorted(v for part in pages.values() for v in part) == list(range(size)), (label, size, pages)
+    print('M02', label, size, '명, 왕복 ID 일치')
+
+
 def ui_tests(out):
     vm = TC.VM(out); load_items(out, vm); S = {}; T = vm.trp
     for f, name, ops in pa.walk(out):
@@ -233,6 +260,12 @@ def ui_tests(out):
     w = world(vm); [w.c(i, 0, 1) for i in range(60)]; vm.run('omcs_rc_open'); t = load(K.RECRUIT); check(K.RC_WHY[4] in t and '빈 자리 0/60' in t and vm.portrait is None and ov(R + 5) == -1, '빈 자리 없음 화면')
     # ---- 목록
     L = K.UL; w = world(vm); t = load(K.LIST); check('조건에 맞는 지휘관이 없습니다.' in t and '지휘관 0명 (1/1쪽)' in t, '빈 목록')
+    for count in (0, M.LIST_ROWS, M.LIST_ROWS + 1, C.N_CMD):
+        w = world(vm)
+        for i in range(count):
+            hire(vm, w, i % 5)
+        page_roundtrip(vm, '지휘관', count, M.LIST_ROWS, K.LIST, L, L + 15, M.LS_AT, 'omcs_ls_page', load, click, ov)
+    w = world(vm)
     for n in range(23):
         hire(vm, w, n % 5)
     vm.s('omcs_ls_sort', 0); t = load(K.LIST); check('지휘관 23명 (1/3쪽)' in t and len([x for x in t if '충성도 60' in x]) == 10 and ov(L + 15) == -1 and ov(L + 16) != -1, f'목록 1쪽 {t[:6]}')
@@ -294,6 +327,10 @@ def ui_tests(out):
     for k, (c, a) in enumerate([(K.CF_IN, x) for x in (*O.AMOUNTS, -1)] + [(K.CF_OUT, x) for x in (*O.AMOUNTS, -1)]):
         vm.s('oso_confirm', 0); load(K.BUDGET); click(K.BUDGET, B + k); check((vm.g('oso_confirm'), vm.g('omcs_amt')) == (c, a), f'예산 버튼 {k}')
     vm.s('omcs_amt', 1000); vm.s('oso_confirm', K.CF_IN); t = load(K.BUDGET); check(any('기사단 자금 50000 -> 49000' in x for x in t), f'배정 확인 {t}'); click(K.BUDGET, O.CONFIRM_SLOTS[0]); check((vm.g('omcs_budget'), vm.g('oso_funds')) == (3000, 49000), '배정'); vm.s('omcs_amt', -1); vm.s('oso_confirm', K.CF_OUT); load(K.BUDGET); click(K.BUDGET, O.CONFIRM_SLOTS[0]); check((vm.g('omcs_budget'), vm.g('oso_funds')) == (0, 52000), '회수')
+    load(K.BUDGET)
+    click(K.BUDGET, B + 9)
+    check(vm.g('oso_confirm') == 0 and vm.g('omcs_budget') == 0 and vm.g('oso_funds') == 52000,
+          'F08 잔액 0이면 회수 확인 없이 잔액 유지')
     # R2-C14: 받는 쪽이 상한이면 까닭을 말한다. 낼 돈이 없으면 그대로
     for bu, fu, cf, want in ((O.FUNDS_CAP, 1000, K.CF_IN, '군사 예산이 상한'), (O.FUNDS_CAP, 0, K.CF_IN, '옮길 금액이 없습니다.'), (1000, O.FUNDS_CAP, K.CF_OUT, '기사단 자금이 상한'), (0, O.FUNDS_CAP, K.CF_OUT, '옮길 금액이 없습니다.')):
         vm.s('omcs_budget', bu); vm.s('oso_funds', fu); vm.s('omcs_amt', 1000); vm.s('oso_confirm', cf); t = load(K.BUDGET); check(sum(1 for x in t if '상한(' in x or '옮길 금액이' in x) == 1 and any(x.startswith(want) for x in t), f'R2-C14 예산 {bu} 자금 {fu}: {t[-4:]}')

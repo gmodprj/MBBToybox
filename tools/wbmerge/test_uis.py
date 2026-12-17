@@ -583,7 +583,7 @@ def main():
         check(any(t.startswith('말 상점') for t in txts) and '분류: 말 (고정)' in txts, '말 상점 제목')
         h = horses[0]; vm.run('uis_price', h, 0); p0 = vm.regs[0]
         setslot('disc', 10); vm.run('uis_price', h, 0); check(vm.regs[0] == max(1, p0 * 90 // 100), f'할인 10% {vm.regs[0]} (원래 {p0})')
-        draw(); txts = [t for k_, t in vm.overlays.values() if k_ == 'text']; check('구매가 10% 할인' in txts, '할인 글자')
+        draw(); txts = [t for k_, t in vm.overlays.values() if k_ == 'text']; check('결제 10% 할인' in txts, '할인 글자')
         setslot('sel', h + 1); setslot('qty', 2); vm.gold[P] = 10 ** 6; vm.free = 20; vm.inv = {}; vm.run('uis_buy')
         check(vm.gold[P] == 10 ** 6 - 2 * max(1, p0 * 90 // 100) and vm.inv.get(P) == [h, h], '할인가로 구매')
         # P16 지불 선택·말 값 상한
@@ -735,6 +735,8 @@ def main():
                                             ('식량 상점', U.LOCK_FOOD, food[0] + 1, dict(funds=1, pay=1), '식량 상점'),
                                             ('무기고', U.LOCK_ARMS, 0, dict(cap=2000, funds=1), '무기고')):
             cells, bx = shop(lock, sel, **kw)
+            if kw.get('disc'):
+                check(any('툴팁은 할인 전, 결제 단가' in x for _, x in vm.overlays.values() if isinstance(x, str)), 'F10 원가와 결제 단가 구분')
             check(not in_zone(bx), f'{label}: 알림 구역 침범 {in_zone(bx)[:4]}')
             check(not clash(bx), f'{label}: 겹침 {clash(bx)[:4]}')
             # 수정 지시서 7 DSN-58: 공통 틀(하단 바 띠 1개, 제목 아래 선 1개)을 글자·버튼보다 먼저 만든다. 하단 버튼(이전·다음·닫기) y 24와 쪽 표시는 띠(x 36~964, y 14~74) 안,

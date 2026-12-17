@@ -9,6 +9,7 @@ MAIN, TERMS, LORDS, RULES = 'prsnt_dpl', 'prsnt_dpl_terms', 'prsnt_dpl_lords', '
 SCREENS = [MAIN, TERMS, LORDS, RULES]
 CAMP_OPT = 'mno_dpl_camp'
 UI = DD.UI                 # 400~: 화면 요소, 500~: 목록 줄의 세력·병종
+SHOWN, KING = UI + 90, UI + 91    # 실제 그린 대상. head가 매번 -1로 비운다.
 ROWF = 500
 ROWUI = 50                 # 외교 화면 나라 줄의 요소 자리 UI+50~(버튼 UI+10~41과 겹치지 않게)
 CX = (92, 262, 326, 384, 434)  # 나라 목록 열(이름, 상태, 남은 일, 관계, 영지). 줄은 x 58~492
@@ -124,8 +125,9 @@ def kit(mesh):
 
     def turn(slot, scr):
         """이전·다음 버튼의 이벤트."""
-        return [match(42, f'troop_get_slot :l3 {S} {slot}', 'val_sub :l3 1', 'val_max :l3 0', f'troop_set_slot {S} {slot} :l3', f'start_presentation {scr}'),
-                match(43, f'troop_get_slot :l3 {S} {slot}', 'val_add :l3 1', f'troop_set_slot {S} {slot} :l3', f'start_presentation {scr}')]
+        clear = f"troop_set_slot {S} {DD.SEL if scr == MAIN else LSEL} -1"
+        return [match(42, f'troop_get_slot :l3 {S} {slot}', 'val_sub :l3 1', 'val_max :l3 0', f'troop_set_slot {S} {slot} :l3', clear, f'start_presentation {scr}'),
+                match(43, f'troop_get_slot :l3 {S} {slot}', 'val_add :l3 1', f'troop_set_slot {S} {slot} :l3', clear, f'start_presentation {scr}')]
     return dict(place=place, text=text, keep=keep, btn=btn, ic=ic, frame=frame, head=head, match=match, row=row, popup=popup, pager=pager, turn=turn)
 
 
@@ -162,17 +164,18 @@ def main_screen(mesh):
     # 나라 목록
     draw = iff('store_sub :l67 :l0 :l66', f'is_between :l67 0 {PG}', 'store_mul :l3 :l67 26', 'store_sub :l4 604 :l3', 'store_sub :l5 :l4 5', *K['row'](58, ':l5', 434, ':l67'),
                                    f'store_add :l6 :l67 {UI + ROWUI}', f'troop_set_slot {S} :l6 reg20', f'store_add :l6 :l67 {ROWF}', f'troop_set_slot {S} :l6 :l1',
-                                   'str_store_faction_name 1 :l1', *text('v_s1', CX[0], ':l4', 800), *iff('eq :l1 :l61', *O.color(O.RED)),
+                                   'str_store_faction_name 1 :l1', *text('v_s1', CX[0], ':l4', 800), *iff('eq :l1 :l61', 'assign :l68 1', *O.color(O.RED)),
                                    *tri(['eq :l1 :l62', *text('st_me', CX[1], ':l4', 800, c=O.MUTED)],
                                         ['call_script dpl_status :l62 :l1', 'assign :l7 reg0', 'assign :l8 reg1', *st_text(':l7', CX[1], ':l4')(K),
                                          *tri(['gt :l8 0', 'assign reg1 :l8', *text('v_day', CX[2], ':l4', 800)], [*text('v_dash', CX[2], ':l4', 800)])]),
                                    'store_relation reg1 fac_player_faction :l1', *text('v_num', CX[3], ':l4', 800),
                                    'assign :l9 0', *loop(':l10', 'p_town_1', 'p_village_1', 'store_faction_of_party :l11 :l10', 'eq :l11 :l1', 'val_add :l9 1'),
                                    'assign reg1 :l9', *text('v_num', CX[4], ':l4', 800))
-    body += ['assign :l0 0', *realms(':l1', ':l2', *draw, 'val_add :l0 1'), *K['pager'](':l64', ':l65', PG, 398)]
+    body += ['assign :l68 0', 'assign :l0 0', *realms(':l1', ':l2', *draw, 'val_add :l0 1'), *K['pager'](':l64', ':l65', PG, 398)]
+    body += iff('eq :l68 0', 'assign :l61 -1', f'troop_set_slot {S} {DD.SEL} -1')
     # 오른쪽: 고른 나라
-    right = ['str_store_faction_name 1 :l61', *text('d_name', 530, 640, 1000), *ic('crown', 900, 638),
-             'faction_get_slot :l20 :l61 11', *tri(['gt :l20 0', 'str_store_troop_name 1 :l20', *text('d_king', 530, 606)],
+    right = [f'troop_set_slot {S} {SHOWN} :l61', 'str_store_faction_name 1 :l61', *text('d_name', 530, 640, 1000), *ic('crown', 900, 638),
+             'faction_get_slot :l20 :l61 11', f'troop_set_slot {S} {KING} :l20', *tri(['gt :l20 0', 'str_store_troop_name 1 :l20', *text('d_king', 530, 606)],
                                            ['eq :l61 fac_player_supporters_faction', 'eq :l60 1', 'str_store_troop_name 1 trp_player', *text('d_king', 530, 606)], [*text('d_king0', 530, 606)]),
              'assign :l21 0', *loop(':l22', 'p_town_1', 'p_village_1', 'store_faction_of_party :l23 :l22', 'eq :l23 :l61', 'val_add :l21 1'),
              'assign :l24 0', *loop(':l22', 1, DD.P1, 'troop_slot_eq :l22 2 2', 'store_faction_of_troop :l23 :l22', 'eq :l23 :l61', 'val_add :l24 1'),
@@ -199,21 +202,23 @@ def main_screen(mesh):
     body += [*tri(['gt :l61 0', 'faction_slot_eq :l61 21 0', *right], [*text('pick', 730, 380, 900, O.TF_CENTER, O.MUTED)])]
     body += [*iff('eq :l60 1', *btn('b_lords', 150, 22, 30, 180, 42)), *btn('b_rules', 360, 22, 31, 170, 42),
              *text('esc', 560, 34, 800, O.TF_CENTER, O.MUTED), *btn('done', 840, 22, 32, 160, 42)]
-    ld += tri(['eq :l63 1', f'overlay_set_alpha {O.FOOT_L} 0', 'str_store_faction_name 1 :l61', *K['popup']('pop_war', 40, 41)], body)
+    ld += tri(['eq :l63 1', f'overlay_set_alpha {O.FOOT_L} 0', f'troop_set_slot {S} {SHOWN} :l61', 'str_store_faction_name 1 :l61', *K['popup']('pop_war', 40, 41)], body)
     rn = iff('key_clicked 1', *tri([f'troop_slot_eq {S} {DD.POP} 1', f'troop_set_slot {S} {DD.POP} 0', f'start_presentation {MAIN}'], ['presentation_set_duration 0']))
     m = K['match']
+    selected = ['gt :l61 0', f'troop_slot_eq {S} {SHOWN} :l61', 'faction_slot_eq :l61 21 0']
     ev = ['store_trigger_param_1 :l0', f'troop_get_slot :l61 {S} {DD.SEL}', f'troop_get_slot :l63 {S} {DD.POP}',
           # 확인 창이 떠 있으면 확인·취소만 받는다. 확정은 그 순간에도 국왕이고 아직 전쟁 중이 아닐 때만
           *tri(['eq :l63 1', *tri(m(40, f'troop_set_slot {S} {DD.POP} 0', 'call_script dpl_ruler',
-                                    *iff('eq reg0 1', 'store_relation :l3 fac_player_supporters_faction :l61', 'ge :l3 0', 'call_script diplomacy_start_war_between_kingdoms fac_player_supporters_faction :l61 1'),
+                                    *iff('eq reg0 1', *selected, 'store_relation :l3 fac_player_supporters_faction :l61', 'ge :l3 0', 'call_script diplomacy_start_war_between_kingdoms fac_player_supporters_faction :l61 1'),
                                     f'start_presentation {MAIN}'),
                                   m(41, f'troop_set_slot {S} {DD.POP} 0', f'start_presentation {MAIN}'))],
                *[m(10 + i, f'call_script dpl_send :l61 {i} 0 -1 -1', f'start_presentation {MAIN}') for i in range(1, 5)],
                m(20, f'troop_set_slot {S} {DD.TERMS_FAC} :l61', f'troop_set_slot {S} {DD.TERMS_GOLD} 0', f'troop_set_slot {S} {DD.TERMS_WANT} -1', f'troop_set_slot {S} {DD.TERMS_GIVE} -1',
                  f'troop_set_slot {S} {DD.TERMS_FROM} 0', f'start_presentation {TERMS}'),
                m(21, f'troop_set_slot {S} {DD.POP} 1', f'start_presentation {MAIN}'),
-               m(22, 'faction_get_slot :l3 :l61 11', 'call_script dpl_gift :l3 1000', f'start_presentation {MAIN}'),
-               m(23, 'faction_get_slot :l3 :l61 11', 'call_script dpl_gift :l3 5000', f'start_presentation {MAIN}'),
+               *[m(slot, *iff(*selected, 'faction_get_slot :l3 :l61 11', 'gt :l3 0', '!eq :l3 trp_player',
+                               f'troop_slot_eq {S} {KING} :l3', f'call_script dpl_gift :l3 {gold}'),
+                   f'start_presentation {MAIN}') for slot, gold in ((22, 1000), (23, 5000))],
                m(30, f'troop_set_slot {S} {LSEL} -1', f'troop_set_slot {S} {DD.LPAGE} 0', f'start_presentation {LORDS}'),
                m(31, f'troop_set_slot {S} {FROM} 0', f'troop_set_slot {S} {DD.RPOP} 0', f'start_presentation {RULES}'),
                m(32, 'presentation_set_duration 0'),
@@ -285,23 +290,24 @@ def lords_screen(mesh):
     # :l63 영주 수, :l62 쪽, :l64 이 쪽의 첫 순번
     ld = [*K['head'](), f'troop_get_slot :l61 {S} {LSEL}', 'assign :l63 0', *loop(':l1', 1, DD.P1, *who(':l1'), 'val_add :l63 1'), *first(':l62', ':l63', LPG, DD.LPAGE, ':l64'),
           *K['frame']('knight'), *text('l_title', 500, 690, 1000, O.TF_CENTER | O.TF_OUTLINE),
-          *O.card(mesh, place, 50, 90, 900, 580), *iff('ge :l63 1', *well(62), 'store_sub :l65 :l63 :l64', f'gt :l65 {LPG // 2}', *well(512)), *text('l_hint', 70, 640, 850, c=O.MUTED), *O.rule(mesh, place, 58, 630, 884),
+          *O.card(mesh, place, 50, 90, 900, 580), *iff('ge :l63 1', *well(62), 'store_sub :l65 :l63 :l64', f'gt :l65 {LPG // 2}', *well(512)), *iff('gt :l63 0', *text('l_hint', 70, 640, 850, c=O.MUTED), *O.rule(mesh, place, 58, 630, 884)),
           'assign :l0 0',
           *loop(':l1', 1, DD.P1, *who(':l1'), *iff('store_sub :l65 :l0 :l64', f'is_between :l65 0 {LPG}',
                 f'store_div :l4 :l65 {LPG // 2}', f'store_mod :l5 :l65 {LPG // 2}', 'store_mul :l6 :l4 450', 'val_add :l6 62', 'store_mul :l7 :l5 38', 'store_sub :l8 600 :l7', 'store_sub :l9 :l8 5',
                 *K['row'](':l6', ':l9', 420, ':l65'), f'store_add :l10 :l65 {UI}', f'troop_set_slot {S} :l10 reg20', f'store_add :l10 :l65 {ROWF}', f'troop_set_slot {S} :l10 :l1',
-                'str_store_troop_name 1 :l1', 'store_add :l11 :l6 34', *text('l_row', ':l11', ':l8', 800), *iff('eq :l1 :l61', *O.color(O.RED)),
+                'str_store_troop_name 1 :l1', 'store_add :l11 :l6 34', *text('l_row', ':l11', ':l8', 800), *iff('eq :l1 :l61', f'troop_set_slot {S} {SHOWN} :l1', *O.color(O.RED)),
                 f'party_get_slot :l12 :l3 {O_}', f'party_get_slot :l13 :l3 {O_ + 2}', 'store_current_hours :l14', *iff('ge :l14 :l13', 'assign :l12 0'),
                 *tri(*[[f'eq :l12 {i}', f'str_store_string 2 qstr_dpl_o{i}'] for i in range(4)]), 'store_add :l11 :l6 260', *text('l_ord', ':l11', ':l8', 800, c=O.MUTED)),
                 'val_add :l0 1'),
           *K['pager'](':l62', ':l63', LPG, 400),
           *iff('eq :l0 0', *text('l_none', 500, 380, 900, O.TF_CENTER, O.MUTED)),
+          *iff(f'!troop_slot_eq {S} {SHOWN} :l61', f'troop_set_slot {S} {LSEL} -1', 'assign :l61 -1'),
           *iff('gt :l61 0', *[x for i, (cx, y) in enumerate(((660, 146), (850, 146), (660, 100), (850, 100))) for x in btn(f'o{i}', cx, y, 30 + i, 180)]),
           *btn('b_back', 160, 22, 40, 160, 42), *text('l_esc', 500, 34, 800, O.TF_CENTER, O.MUTED), *btn('done', 840, 22, 41, 160, 42)]
     rn = iff('key_clicked 1', f'start_presentation {MAIN}')
     m = K['match']
     ev = ['store_trigger_param_1 :l0', f'troop_get_slot :l61 {S} {LSEL}',
-          *tri(*[m(30 + i, f'call_script dpl_order :l61 {i}', f'start_presentation {LORDS}') for i in range(4)],
+          *tri(*[m(30 + i, *iff('gt :l61 0', f'troop_slot_eq {S} {SHOWN} :l61', *who(':l61'), f'call_script dpl_order :l61 {i}'), f'start_presentation {LORDS}') for i in range(4)],
                m(40, f'start_presentation {MAIN}'), m(41, 'presentation_set_duration 0'), *K['turn'](DD.LPAGE, LORDS),
                ['assign :l4 -1', *loop(':l3', 0, LPG, f'store_add :l2 :l3 {UI}', f'troop_get_slot :l2 {S} :l2', *iff('!eq :l2 -1', 'eq :l0 :l2', 'assign :l4 :l3')),
                 *iff('ge :l4 0', f'val_add :l4 {ROWF}', f'troop_get_slot :l5 {S} :l4', f'troop_set_slot {S} {LSEL} :l5', f'start_presentation {LORDS}')])]
