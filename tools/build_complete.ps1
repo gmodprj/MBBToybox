@@ -331,5 +331,12 @@ if ($NoPsos) {
   Invoke-TxtPatch '공성전 맵' "$toolDir\psos_patch.py" 'psos_build'
   foreach ($d in 'Data', 'SceneObj') { Copy-Item (Join-Path $buildRoot "psos_build\$d\*") (Join-Path $Dst $d) -Force }
 }
+if (-not ($NoOso -or $NoOmcs)) {
+  Step '26. 기사단 지도 깃발'
+  Invoke-TxtPatch '기사단 깃발' "$toolDir\order_banners.py" 'order_banners_build'
+  foreach ($d in 'Resource', 'Textures') {
+    Copy-Item (Join-Path $buildRoot "order_banners_build\$d\*") (Join-Path $Dst $d) -Force
+  }
+}
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

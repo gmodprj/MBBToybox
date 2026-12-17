@@ -1,6 +1,6 @@
 # 설치 계획(읽기 전용): 체인 빌드의 module 폴더와 게임 모듈 폴더를 해시로 견줘 바뀔 파일과 게임에만 있는 파일을 나열한다. 아무것도 복사하지 않는다.
 # 사용: pwsh -NoProfile -File tools\install_plan.ps1 -Build "E:\Toybox's\MBB Toybox\build\<폴더>" [-Game <게임 모듈 폴더>] [-Json <목록을 쓸 파일>]
-# 체인 출력의 module.ini는 설치용이 아니라서 뺀다(HANDOFF.md 2절).
+# 체인 module.ini는 복사하지 않는다. 설치본의 기사단 자원 등록 누락만 따로 비교한다(HANDOFF.md 2절).
 param(
     [Parameter(Mandatory)][string]$Build,
     [string]$Game = 'E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete',
@@ -27,7 +27,10 @@ $rows = foreach ($f in Get-ChildItem -LiteralPath $src -Recurse -File) {
         }
     }
 }
+. "$PSScriptRoot/order_banner_ini.ps1"
+$bannerIni = Get-OrderBannerIniChange $src $Game
 $rows = @($rows | Sort-Object state, file)
+if ($bannerIni) { $rows += $bannerIni.row }
 foreach ($r in $rows) {
     $tag = if ($r.state -eq 'new') { '새 파일' } else { '바뀜' }
     '{0}  {1}  ({2} -> {3} 바이트)' -f $tag, $r.file, $r.gameSize, $r.size

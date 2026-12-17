@@ -2475,7 +2475,11 @@ def kind_tests(mod, cam, run, trig):
     item(v, 14); check(not sent() and P(v, OD.S_CONFIRM) == 2, '퇴각은 한 번에 실행되지 않는다')
     press(v, *tab_at(4)); item(v, 14); check(not sent(), '다른 분류로 바꾸면 퇴각 확인 폐기')
     item(v, 14); check(sent() == [14], '두 번째 퇴각 클릭에 한 번 전송')
-    for o in (1, 2, 5, 6, 11):
+    # '따라와'는 살아 있는 대역이 목적지다. 대역 제외판은 명령을 보내지 않아야 한다.
+    v.calls = []
+    item(v, 1)
+    check(sent() == ([1] if R.DECOY else []), '따라와 한 번' if R.DECOY else '대역 없이 따라와 차단')
+    for o in (2, 5, 6, 11):
         v.calls = []; item(v, o); check(sent() == [o], f'이동 명령 {o} 한 번')
     v = scene(dep=True); item(v, 2); item(v, 13); item(v, 10)
     check(not v.orders and not sent(), '배치 중 돌격·사격·무장 차단')

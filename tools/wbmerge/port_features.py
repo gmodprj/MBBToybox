@@ -117,6 +117,11 @@ def menu_table(d):
     return rows
 
 
+SLOT_RESERVED['trp'].update(range(927, 940))  # 기사단 화면의 칸과 쪽 이동, 적용
+SLOT_RESERVED['trp'].update(range(985, 991))  # 지도 깃발 선택·일반 기 보관, 복귀와 미리보기
+SLOT_RESERVED['p'].update({906, 907, 908})  # 기사단기 이전 표시 + 1, 생성 기사단과 왕국
+
+
 def slot_usage_text(d):
     """모듈 txt 전체에서 상수 슬롯 번호 사용을 모은다(보수적: 연산처럼 보이는 숫자열 전부)."""
     rx = re.compile(r'(?<![\d.-])(\d+) 3 (-?\d+) (-?\d+) (-?\d+)(?=\s|$)'); used = {k: set() for k in SLOT_KINDS}
