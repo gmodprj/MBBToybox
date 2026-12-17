@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F10 전장 표식 · A 작은 점과 혼합 깃발</title>
+<link rel="stylesheet" href="preview.css">
+<body data-design="a">
+<main>
+<header><div><small>WARBAND　/　전장 지휘　 ·　승인 전 비교 시안</small>
+<h1>A　작은 점과 혼합 깃발</h1></div>
+<nav aria-label="시안"><a href="a.html" aria-current="page">A 작은 점</a><a href="b.html" >B 테두리 원</a><a href="c.html" >C 큰 원</a></nav></header>
+<section class="controls" aria-label="시안 상태">
+<div><button id="battle" aria-pressed="true">전투</button><button id="deploy" aria-pressed="false">배치</button></div>
+<div><button id="far" aria-pressed="true">최대 높이</button><button id="near" aria-pressed="false">최대 미만</button></div>
+<div><button id="five" aria-pressed="true">5부대</button><button id="nine" aria-pressed="false">9부대</button><button id="stack" aria-pressed="false">한곳에 9기</button></div>
+</section>
+<div id="stage"><img id="field" alt="사용자 제공 전장 배경"><canvas id="dots" aria-label="전장 병사별 색원 예시"></canvas>
+<canvas id="map" aria-label="고정 위치 깃발 예시"></canvas></div>
+<section class="legend" id="legend" aria-label="색 구분"></section>
+<section class="detail"><article><h2>교전 구역 확대　<span>5 px 기준</span></h2><canvas id="sample" width="900" height="246"></canvas>
+<p>원본 색을 그대로 쓴다. 어두운 보병과 동료 표식이 야간 지형에 묻히는지 본다.</p></article>
+<article><h2>미니맵 확대　<span id="state" aria-live="polite"></span></h2><canvas id="zoom" width="960" height="550"></canvas>
+<p>1~3번은 기존 그림을 기호로 근사했다. 4~9번은 숫자다.</p></article></section>
+<footer>첨부 화면 위에 표시 위치를 추정한 시안입니다. 적·우군과 지도는 예시이며 6~9번은 지도에만 추가한 가상 부대입니다. 높이 전환은 색원만 바꿉니다. 위 조작부와 확대도는 게임에 들어가지 않습니다.</footer>
+</main><script src="preview.js"></script></body></html>

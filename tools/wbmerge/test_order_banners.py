@@ -1,5 +1,6 @@
 """생성된 모듈의 연산, 기사단 식별자, 기존 ID, BRF와 DDS를 확인한다."""
 from pathlib import Path
+from copy import deepcopy
 from struct import unpack_from
 import sys
 
@@ -8,6 +9,8 @@ import brf
 import brfmesh
 import omcs_vm
 import order_banners as ob
+import oso_const as oso
+import oso_ckstat as ck
 from test_oso import VM, ORDERS
 from wbfmt import read_lines, load_names, parse_block
 from camp_menu import parse_opts
@@ -81,6 +84,175 @@ def resources(d):
     assert len(pixels) == 19
 
 
+def camp_checks(vm, lines, options, load, run, event):
+    """K03~09. 최종 모듈의 메뉴·표시·버튼 연산을 직접 실행한다."""
+    ui, names = ob.ui, vm.N
+    hero = vm.trp['trp_player']
+    main = names['p'].index('p_main_party')
+    town = names['p'].index('p_town_1')
+    q = names['qst'].index(oso.GM_QUEST)
+    dawn = names['fac'].index(ob.faction('dawn'))
+    knight = vm.trp['trp_dawn_knight']
+    other = names['fac'].index(ob.faction('ebony'))
+    support = names['fac'].index('fac_player_supporters_faction')
+    temp = {*range(ui.ROW, ui.APPLY + 1), ui.BACK, ui.RESET, ui.PICK, ui.SHOWN}
+
+    def snap():
+        slots = {k: v for k, v in vm.tslots.items() if k[0] != hero or k[1] not in temp}
+        return deepcopy((slots, vm.fslots, vm.qslots, vm.vars, vm.relation, vm.parties, vm.files))
+
+    def draw(block=load):
+        vm.next_ov = 0
+        vm.overlays.clear()
+        vm.ovmesh.clear()
+        vm.ops(block)
+        return [v[1].replace('{!}', '') for v in vm.overlays.values() if v[1]]
+
+    def press(slot):
+        n = vm.tslots[hero, slot]
+        assert n >= 0, slot
+        vm.ops(event, n)
+
+    def screen(name):
+        at, = [j for j, x in enumerate(lines) if x.startswith(name+' ')]
+        return [parse_block(lines[at+j].split(), 1)[0] for j in (1, 2, 3)]
+
+    # 편집 코드를 숨겨 두거나, 화면 진입 시 깃발을 자동 해제하지 않는다.
+    for block in (options['mno_ob_open'], load, run, event):
+        for op in block:
+            words = sym(op, names, KINDS).split()
+            if words[0] == 'call_script':
+                assert words[1] in ('ob_status', 'ob_player')
+                if words[1] == 'ob_player':
+                    assert block is event and words[2] in ('0', ':l11')
+            if words[0] == 'start_presentation':
+                assert words[1] == ui.SCREEN
+    for cheat in (0, 1):
+        vm.reset()
+        vm.s('oso_cheat', cheat)
+        vm.parties[main] = dict(slots={}, banner=155)
+        vm.tslots[hero, ui.CHOICE] = other
+        vm.tslots[hero, ui.PREVIOUS] = 42
+        vm.relation[other] = -10
+        for member, picked in ((0, other), (vm.trp['trp_player_knight'], other), (knight, dawn)):
+            vm.tslots[hero, oso.SLOT_ORDER] = member
+            before = snap()
+            vm.ops(options['mno_ob_open'])
+            assert vm.tslots[hero, ui.PICK] == picked
+            tx = draw()
+            assert ('현재 소속: 없음' in tx) == (member != knight)
+            assert snap() == before
+        vm.qslots[q, 6] = knight
+        vm.qslots[q, 12], vm.qslots[q, 1] = town, town+1
+        vm.relation[dawn, support] = -1
+        vm.relation[dawn] = 31
+        for rank in range(8):
+            vm.fslots[dawn, 72] = rank
+            tx = draw()
+            assert any(t.startswith('계급 ') and t.endswith(f'({rank})') for t in tx)
+            assert '관계 -1' in tx and '깃발 우호도 31' in tx and ui.TEXT['caution'] in tx
+            assert '소속 기사단' in tx and '깃발 적용' in tx
+        for score in (0, 29, 30, 59, 60, 99, 100, 149, 150, 219, 220, 299, 300, 1060):
+            vm.fslots[dawn, 71] = score
+            nxt = next((x for x in (30, 60, 100, 150, 220, 300) if x > score), None)
+            assert f'계급 점수 {score}' + (f' (다음까지 {nxt-score})' if nxt else '') in draw()
+        for count in (0, 1, 3):
+            for j in range(count):
+                vm.parties[town+j] = dict(slots={289: knight})
+            assert f'지부 거점 {count}곳' in draw()
+        for stage, label in enumerate(ui.gq.STAGES):
+            vm.qslots[q, 11] = stage
+            vm.s(oso.REBUILD_VAR, 18)
+            before = snap()
+            tx = draw()
+            assert f'{stage}/6단계: {label}' in tx
+            assert ('맡긴 기사단: fac_dawn_knights' in tx) == (stage > 0)
+            assert ('시작 거점  p_town_1' in tx) == (stage > 0)
+            assert ('요새 근처  p_town_2' in tx) == (stage >= 3)
+            if stage < 6:
+                assert f'다음({stage+1}단계): {ui.gq.STAGES[stage+1]}' in tx
+            else:
+                assert '요새 재건 18일 남음' in tx
+            assert snap() == before
+        vm.s(oso.REBUILD_VAR, 0)
+        before = snap()
+        press(ui.ROW+1)
+        tx = draw()
+        assert '맡긴 기사단: fac_dawn_knights' in tx and '요새 재건 끝' in tx
+        assert 'fac_ebony_knights' in tx and '소속 아님' in tx
+        assert not set(tx).intersection(('+10', '-10', '+1', '-1', '+50', '-50', '다음 단계로',
+                                         '처음으로', '재건 끝내기', '소속으로 정하기', '소속 해제'))
+        assert vm.tslots[hero, ui.ROW+9] == -1
+        press(ui.PREV)
+        vm.ops(event, vm.tslots[hero, ui.RESET])  # 이전 화면의 적용 가능 버튼
+        draw()
+        press(ui.NEXT)
+        draw()
+        press(ui.BACK)
+        assert vm.closed and snap() == before
+        vm.ops(options['mno_ob_open'])
+        draw()
+        vm.key = 1
+        vm.ops(run)
+        assert vm.closed and snap() == before
+        vm.key = None
+        for slot in (6, 12, 1):
+            vm.qslots[q, slot] = 99999
+        tx = draw()
+        assert '맡긴 기사단: 없음' in tx and not any('요새 근처' in t or '시작 거점' in t for t in tx)
+        assert not set(vm.calls).intersection(ui.gq.SCRIPTS)
+
+    # 설정의 세 입구에서 완료와 Esc, 하위 설정 및 치트 화면 복귀를 각각 확인한다.
+    settings = screen(oso.SETTINGS)
+    mod = screen(oso.HOOK_PRSNT)
+    # 16단계 뒤 RTC와 SAI도 메뉴 끝에 버튼을 붙인다.
+    load_at = ob.find(mod[0], ['create_game_button_overlay oso_ui_open qstr_oso_open'], names, KINDS, 'mod load')
+    click_at = ob.find(mod[2], ['try_begin', 'eq :l0 oso_ui_open'], names, KINDS, 'mod event')
+    store = vm.trp[oso.STORE]
+    vm.reset()
+    for origin in (1, 2, 0, 2, 1):
+        for esc in (False, True):
+            vm.s('oso_off', int(esc))
+            vm.s('oso_cheat', int(esc))
+            if origin == 0:
+                vm.next_ov = 50
+                vm.ops(mod[0][load_at:load_at+4])
+                vm.ops(mod[2][:2] + mod[2][click_at:click_at+5], 50)
+            else:
+                vm.ops(options['mno_oso_settings' if origin == 1 else 'mno_ob_settings'])
+            assert vm.opened[-1] == oso.SETTINGS and vm.tslots[store, oso.SET_FROM] == origin
+            tx = draw(settings[0])
+            assert ('치트' in tx) == esc
+            vm.ops(settings[2], vm.tslots[store, 33 if esc else 32])
+            child = oso.CHEAT if esc else oso.CONFIG
+            assert vm.opened[-1] == child
+            vm.key = 1
+            vm.ops(screen(child)[1])
+            vm.key = None
+            assert vm.opened[-1] == oso.SETTINGS
+            draw(settings[0])
+            vm.jumped.clear()
+            vm.opened.clear()
+            if esc:
+                vm.key = 1
+                vm.ops(settings[1])
+                vm.key = None
+            else:
+                vm.ops(settings[2], vm.tslots[store, 31])
+            if origin:
+                assert vm.closed and vm.jumped == [oso.MENU if origin == 1 else ob.CAMP] and not vm.opened
+            else:
+                assert vm.opened == [oso.HOOK_PRSNT] and not vm.jumped
+    # 장비 화면 뒤의 복귀 분기 자체를 최종 모듈에서 검사한다.
+    vm.ops(options['mno_ob_settings'])
+    script = vm.scripts['oso_ck_back']
+    at = ob.find(script, ['try_begin', f'troop_slot_eq {oso.STORE} {oso.SET_FROM} 1'], names, KINDS, 'ck_back')
+    vm.ops(script[at:at+8])
+    assert vm.jumped[-1] == ck.CAMP_MENU and vm.tslots[store, oso.RET_SLOT] == ck.RET_CKSTAT_CAMP
+    assert vm.tslots[store, oso.SET_FROM] == ob.CAMP_FROM
+    print('현황 읽기 전용, 퀘스트 0~6, 계급 0~7, 지부 및 설정 3경로 통과')
+
+
 def check(d, reference=None):
     resources(d)
     vm = World(d)
@@ -97,7 +269,7 @@ def check(d, reference=None):
     lines = read_lines(d / 'menus.txt')
     options, heads = {}, {}
     for i, line in enumerate(lines):
-        if not line.startswith(('menu_ob_', 'menu_camp_mods ')):
+        if not line.startswith(('menu_ob_', 'menu_camp_mods ', 'menu_stronghold ')):
             continue
         t = line.split()
         heads[t[0]], k = parse_block(t, 4)
@@ -105,11 +277,18 @@ def check(d, reference=None):
         assert int(t[k]) == len(opts)
         if t[0] in ob.PAGES:
             assert len(opts) <= 9
+        if t[0] == ob.CAMP:
+            keys = [o[0] for o in opts]
+            assert keys.count('mno_ob_settings') == keys.count('mno_ob_open') == 1
+            assert keys[keys.index('mno_omcs_camp')+1] == 'mno_ob_settings'
+            assert keys[-2:] == ['mno_ob_open', 'mno_camp_mods_back']
+            assert not any(o[1] for o in opts if o[0] in ('mno_ob_open', 'mno_ob_settings'))
         options.update({o[0]: o[3] for o in opts})
     ui = ob.ui
     lines = read_lines(d / 'presentations.txt')
     at, = [j for j,x in enumerate(lines) if x.startswith(ui.SCREEN+' ')]
     load, run, event = [parse_block(lines[at+j].split(),1)[0] for j in (1,2,3)]
+    camp_checks(vm, lines, options, load, run, event)
 
     def show():
         vm.overlays.clear()
@@ -201,9 +380,9 @@ def check(d, reference=None):
         for rel in (-1,79,80,81):
             vm.relation[fac] = rel
             show()
-            assert list(vm.ovmesh.values()).count('ob_'+key+'_ui') == 2
+            assert [m for m in vm.ovmesh.values() if m and m.startswith('ob_')] == ['ob_'+key+'_ui']
             assert (vm.tslots[hero,ui.APPLY]>=0) == (rel>=80)
-            assert any(o[1]=='우호도 '+str(rel) for o in vm.overlays.values())
+            assert any(o[1]=='깃발 우호도 '+str(rel) for o in vm.overlays.values())
             click(ui.APPLY)
             assert banner(main) == (139 if rel<80 else icon)
             if rel>=80:
