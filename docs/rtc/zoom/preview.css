@@ -1,0 +1,18 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--card:#15272f;--foreground:#eef4f2;--viz-series-1:#6ecef0;--viz-series-2:#e8c37b;--green:#7ba68a;--red:#ff897c}
+body{margin:0;background:#0e191e;color:var(--foreground);font:16px/1.6 "Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:980px;margin:3vw auto;padding:18px}
+h1{font:600 clamp(20px,4vw,32px)/1.4 "Malgun Gothic",sans-serif;margin:8px 0 12px}
+small{color:#89d4c6;letter-spacing:.06em}
+p{font-size:14px;color:#cfdbda;margin:10px 0 22px}
+a{color:#99dccd}
+.viz-row,nav{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;background:#192e37;color:#e6efed;border:1px solid #43565b;padding:8px 14px;border-radius:6px;min-height:44px;cursor:pointer}
+.btn[aria-pressed=true],.btn-primary{color:#0b2828;background:#9de1cf;font-weight:600}
+.btn:hover{border-color:#ddf4e5}
+#rtc-wheel .scope{border:1px solid #43565b}
+#rtc-wheel .scope canvas{height:clamp(220px,49vw,460px)}
+.reading{font-variant-numeric:tabular-nums;color:#bcd9d4}
+footer{margin-top:22px;border-top:1px solid #36505b;padding-top:15px}
+nav{gap:16px;font-size:14px}
+@media(max-width:480px){main{padding:12px}.btn{padding:7px 10px}}
