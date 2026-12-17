@@ -1,0 +1,12 @@
+﻿순서,묶음,확인대상,판정,확인상태수,전체상태수,상태ID
+P1,D07,병영 마지막 한 자리,확인,1,1,prsnt_nfr_recruit@04
+P1,F04,공방 트리 선택 소멸,확인,1,1,prsnt_pctf_trees@03
+P1,D03,외교 선물 대상 변경,미검증,0,1,prsnt_dpl@02
+P1,F05,공방 이름 변경과 중복 취소,부분 확인,1,2,prsnt_pctf_workshop@06 E16@03
+P1,O06,요새 프리셋 삭제 대상,미검증,0,1,prsnt_oso_presets@06
+P1,P02,공방 프리셋 삭제 대상,확인,1,1,prsnt_pctf_presets@07
+P1,F10,상점 할인 제외 품목,해당 없음,0,1,prsnt_uis_main@08
+P1,G06,모드 확인창 취소,미검증,0,1,E12@07
+P2,F09,군사 지휘 빈 목록 복귀,부분 확인,2,3,prsnt_omcs_list@03 prsnt_omcs_fief@01 prsnt_omcs_council@01
+P2,F11,정렬 메뉴 마지막 행,확인,1,1,E09@04
+P2,F12,실전 카드 배치 인원,확인,1,1,E18@04

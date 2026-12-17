@@ -3,7 +3,7 @@
 공통 틀(docs/final/10_design/RULES.md): 왼쪽 위 아이콘, 제목, 하단 바, 실행 버튼 맨 아래 줄(y 22), 왼쪽 아래 알림 구역(x 20~360, y 85~190) 비움."""
 import oso_patch as O
 import nfr_data as NF
-from nfr_logic import cfg, fget, fput, fac_of, rank_name, S
+from nfr_logic import cfg, fget, fput, fac_of, rank_name, S, quote_ops
 from dfes_dsl import tri, iff, loop
 
 STATUS, RECRUIT, SETTINGS, CHEAT = 'prsnt_nfr', 'prsnt_nfr_recruit', 'prsnt_nfr_settings', 'prsnt_nfr_cheat'
@@ -49,6 +49,10 @@ TEXTS2 = [
     ('pop_reset', '설정을 모두 기본값으로 되돌리고 치트 사용을 끕니다.'), ('pop_ok', '확인'), ('pop_cancel', '취소'),
     ('hd_name', '병종'), ('hd_lv', '레벨'), ('hd_cls', '병과'), ('hd_cost', '값(디나르)'), ('hd_n', '수'),
     ('rc_sum', '모든 탭에 넣은 수량의 합계입니다.'),
+    ('rc_quote', '모든 탭  요청 {reg1}명  가능 {reg2}명  제외 {reg3}명'),
+    ('rc_confirm', '{reg1}명 중 {reg2}명을 {reg3}디나르에 모집할까요?'),
+    ('rc_room', '부대에 빈자리가 없습니다.'),
+    ('rc_changed', '모집 조건이 바뀌었습니다. 수량과 비용을 다시 확인하십시오.'),
     ('st_on', '사용 중'), ('st_off', '사용 정지'), ('st_dfes', '중립 세력 국가화가 꺼져 있어 새 나라가 생기지 않습니다.^모드 기능의 중립 세력 국가화에서 규칙 설정을 열어 켭니다.'),
 ]
 
@@ -148,6 +152,48 @@ def rows_of():
     return out
 
 
+def read_quantities():
+    """현재 탭의 숫자만 읽는다. 다른 탭과 잠긴 행은 보존한다."""
+    return ['assign :l58 0',
+            *loop(':l51', 0, VROWS, f'store_add :l52 :l51 {UI + 10}', f'troop_get_slot :l52 {S} :l52',
+                  'ge :l52 0', 'overlay_get_val :l53 :l52', 'val_clamp :l53 0 100',
+                  f'store_add :l54 :l51 {VIS}', f'troop_get_slot :l54 {S} :l54', f'val_add :l54 {NF.ROWN}',
+                  f'!troop_slot_eq {S} :l54 :l53', f'troop_set_slot {S} :l54 :l53', 'assign :l58 1')]
+
+
+def draw_quote(kit):
+    """최초 화면과 입력 변경에 같은 판정 적용. 요소를 재사용해 입력 초점을 유지한다."""
+    text, btn, keep = kit['text'], kit['btn'], kit['keep']
+
+    def show(slot, q, create, colour=None):
+        return [f'troop_get_slot reg20 {S} {UI + slot}',
+                *tri(['eq reg20 -1', *create, *keep(slot)],
+                     [f'overlay_set_text reg20 qstr_nfr_{q}', 'overlay_set_display reg20 1']),
+                *(O.color(colour) if colour is not None else [])]
+
+    def hide(slot):
+        return [f'troop_get_slot :l55 {S} {UI + slot}', *iff('ge :l55 0', 'overlay_set_display :l55 0')]
+
+    def summary(q):
+        return show(42, q, text(q, 610, 78, 800, O.TF_CENTER, O.MUTED))
+
+    def message(q, c=O.RED):
+        return show(43, q, text(q, 610, 34, 800, O.TF_CENTER), c)
+
+    # UI+30은 실제로 누를 수 있는 버튼만 담는다. UI+44는 숨긴 버튼도 기억한다.
+    return ['set_fixed_point_multiplier 1000', 'assign :l0 :l61', *quote_ops(),
+            f'troop_set_slot {S} {UI + 40} :l4', f'troop_set_slot {S} {UI + 41} :l5',
+            *tri(['gt :l18 0', 'assign reg1 :l18', 'assign reg2 :l5', 'store_sub reg3 :l18 :l5', *summary('rc_quote')],
+                 [*summary('rc_sum')]),
+            *tri(['gt :l5 0', 'ge :l7 :l4', *hide(43), 'assign reg1 :l4',
+                  *show(44, 'b_buy', btn('b_buy', 610, 22, 30, 300, 42)), *keep(30)],
+                 [*hide(44), f'troop_set_slot {S} {UI + 30} -1',
+                  *tri(['eq :l17 0', *message('rc_room', 0x420400)],
+                       ['gt :l4 :l7', 'assign reg1 :l4', *message('nogold')],
+                       [f'troop_slot_ge {S} {UI + 10} 0', *message('none', O.MUTED)],
+                       [*hide(43)])])]
+
+
 def recruit(mesh):
     K = kit(mesh)
     text, btn, keep, place = K['text'], K['btn'], K['keep'], K['place']
@@ -165,7 +211,7 @@ def recruit(mesh):
           *O.card(mesh, place, 50, 250, 900, 280)]
     for t in range(4):
         cx = 200 + 200 * t
-        ld += [*btn(f't{t}', cx, 538, t, 150, 34), *iff(f'eq :l66 {t}', *O.color(O.RED))]
+        ld += [*btn(f't{t}', cx, 538, t, 150, 34), *iff(f'eq :l66 {t}', *O.color(0x610808))]
     def hdr(x0):
         """목록 열 머리(왼쪽 열 x0 64, 오른쪽 열 504)."""
         return [x for q, dx in (('hd_name', 0), ('hd_lv', 210), ('hd_cls', 255), ('hd_cost', 295), ('hd_n', 380)) for x in text(q, x0 + dx, 508, 800, c=O.MUTED)]
@@ -191,16 +237,39 @@ def recruit(mesh):
                                                                          [*cfg('rel', 'reg1'), *text('rc_c3', 500, 254, 850, O.TF_CENTER, O.MUTED)])],
                                      [*[x for t in range(4) for x in iff(f'eq :l66 {t}', f'str_store_string 3 qstr_nfr_rk{NEED[t]}')], *text('rc_locked', 500, 254, 850, O.TF_CENTER, O.MUTED)])],
                 ['eq :l67 0', *text('rc_full', 500, 254, 850, O.TF_CENTER, O.MUTED)]),
-           # 합계
-           'assign :l20 0', *loop(':l1', 0, ':l60', f'store_add :l2 :l1 {NF.ROWN}', f'troop_get_slot :l2 {S} :l2', 'gt :l2 0', f'store_add :l3 :l1 {NF.ROWT}', f'troop_get_slot :l3 {S} :l3',
-                                    'call_script nfr_cost :l3', 'val_mul :l2 reg0', 'val_add :l20 :l2'),
-           *text('rc_sum', 610, 78, 800, O.TF_CENTER, O.MUTED), 'assign reg1 :l20', *btn('b_buy', 610, 22, 30, 300, 42),
+           # 다른 탭의 유효한 선택은 현재 탭이 잠긴 경우에도 유지한다.
+           *draw_quote(K),
            *tri(*[[*c, *text(e, 400, 34, 800, O.TF_CENTER, O.MUTED), *btn(q, 860, 22, 31, 140, 42)] for c, e, q in (([f'troop_slot_eq {S} {NF.FROM} 0'], 'esc_back', 'back'), ([], 'esc', 'done'))])]
-    rn = iff('key_clicked 1', *back)
+    # FRESH 2는 일부만 모집 가능한 경우의 확인 단계다. 기존 입력·탭을 보존하고
+    # 본문을 만들지 않아 뒤에 숨은 수량 칸이나 탭이 입력을 받지 않는다.
+    pending = f'troop_slot_eq {S} {FRESH} 2'
+    resume = [f'troop_set_slot {S} {FRESH} 0', f'start_presentation {RECRUIT}']
+    popup = [f'troop_get_slot :l75 {S} {UI + 40}', f'troop_get_slot :l76 {S} {UI + 41}',
+             f'troop_get_slot :l77 {S} {UI + 45}', *K['head']('rc_title', 'recruit', foot=True),
+             f'overlay_set_alpha {O.FOOT_L} 0', f'troop_set_slot {S} {UI + 40} :l75',
+             f'troop_set_slot {S} {UI + 41} :l76', f'troop_set_slot {S} {UI + 45} :l77',
+             'assign reg1 :l77', 'assign reg2 :l76', 'assign reg3 :l75', *K['popup']('rc_confirm', 46, 47)]
+    ld = tri([pending, *popup], ld)
+    # 한도와 비용 계산은 수량이 달라진 프레임에만 한다. 화면을 다시 열지 않는다.
+    rn = tri(['key_clicked 1', *tri([pending, *resume], back)],
+             [f'troop_slot_ge {S} {UI + 10} 0', *read_quantities(), 'eq :l58 1',
+              f'troop_get_slot :l61 {S} {NF.SEL}', *draw_quote(K)])
     m = K['match']
+    valid = [f'troop_slot_eq {S} {UI + 40} :l4', f'troop_slot_eq {S} {UI + 41} :l5',
+             'gt :l5 0', 'ge :l7 :l4']
+    changed = [f'display_message qstr_nfr_rc_changed {O.NOTE_BAD}']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', f'troop_get_slot :l61 {S} {NF.SEL}',
+          *iff(f'troop_slot_eq {S} {UI + 30} :l0', 'ge :l0 0', *read_quantities()),
           *tri(*[m(t, f'troop_set_slot {S} {TAB} {t}', f'start_presentation {RECRUIT}') for t in range(4)],
-               m(30, 'call_script nfr_buy :l61', f'start_presentation {RECRUIT}'), m(31, *back),
+               m(30, 'assign :l0 :l61', *quote_ops(),
+                 *tri(['eq :l58 0', *valid,
+                       *tri(['gt :l18 :l5', f'troop_set_slot {S} {UI + 45} :l18', f'troop_set_slot {S} {FRESH} 2'],
+                            ['call_script nfr_buy :l61'])], changed),
+                 f'start_presentation {RECRUIT}'), m(31, *back),
+               m(46, pending, 'assign :l0 :l61', *quote_ops(),
+                 *tri([*valid, f'troop_slot_eq {S} {UI + 45} :l18', 'call_script nfr_buy :l61'], changed),
+                 *resume),
+               m(47, pending, *resume),
                [*loop(':l3', 0, VROWS, f'store_add :l2 :l3 {UI + 10}', f'troop_get_slot :l2 {S} :l2', '!eq :l2 -1', 'eq :l0 :l2', f'store_add :l4 :l3 {VIS}', f'troop_get_slot :l4 {S} :l4',
                       f'val_add :l4 {NF.ROWN}', 'val_max :l1 0', f'troop_set_slot {S} :l4 :l1', f'start_presentation {RECRUIT}')])]
     return ld, rn, ev
@@ -245,9 +314,9 @@ def cheat(mesh):
     text, btn, keep, place = K['text'], K['btn'], K['keep'], K['place']
     ld = [*K['head']('ch_title', 'cheat' if 'mesh_ic_cheat' in mesh else 'settings'), *iff('!eq nfr_cheat 1', 'presentation_set_duration 0'),
           f'troop_get_slot :l61 {S} {NF.CSEL}', 'val_clamp :l61 0 ' + str(NF.N), *fac_of(':l62', ':l61'),
-          *O.card(mesh, place, 50, 200, 410, 466), *O.card(mesh, place, 470, 160, 480, 506)]
+          *O.card(mesh, place, 50, 378, 410, 288), *O.card(mesh, place, 470, 146, 480, 520)]
     for k in range(NF.N):
-        cx, y = 150 + 210 * (k // 7), 620 - 44 * (k % 7)
+        cx, y = 150 + 210 * (k // 7), 620 - 38 * (k % 7)
         ld += [*fac_of(':l1', k), 'str_store_faction_name 1 :l1', *btn('v_s1', cx, y, k, 190, 34), *iff(f'eq :l61 {k}', *O.color(O.RED))]
     ld += ['str_store_faction_name 1 :l62', 'call_script nfr_can :l61', 'assign :l3 reg1', 'call_script dfes_of_fac :l62',
            *tri(['eq reg0 :l61', 'str_store_string 2 qstr_nfr_nat'], ['str_store_string 2 qstr_nfr_neu']),
@@ -255,11 +324,11 @@ def cheat(mesh):
            *fget(':l1', ':l61', NF.PTS), 'assign reg1 :l1', 'assign reg2 :l3', *text('ch_head', 490, 636, 800),
            *tri(['eq nfr_free 1', 'str_store_string 3 qstr_nfr_on'], ['str_store_string 3 qstr_nfr_off'])]
     for i, q in enumerate(ACTS):
-        ld += [*btn(q, 710, 586 - 38 * i, 20 + i, 300, 32), *(O.color(O.RED) if q in ('c_p0', 'c_week') else [])]
-    # 지위 버튼은 왼쪽 카드의 세력 목록 아래 두 줄(폭 40이면 엔진이 글자를 줄여 숫자가 안 보였다, 게임 확인 2026-12-09)
-    ld += [*text('c_rank', 70, 312, 850)]
+        ld += [*btn(q, 710, 586 - 36 * i, 20 + i, 300, 32), *(O.color(O.RED) if q in ('c_p0', 'c_week') else [])]
+    # 지위 버튼은 연속 알림을 피해 오른쪽 카드 아래 두 줄(폭 40이면 엔진이 글자를 줄여 숫자가 안 보였다, 게임 확인 2026-12-09)
+    ld += [*text('c_rank', 710, 233, 850, O.TF_CENTER)]
     for r in range(1, 8):
-        ld += btn(f'c_r{r}', 105 + 100 * ((r - 1) % 4), 266 - 46 * ((r - 1) // 4), 29 + r, 90, 32)
+        ld += btn(f'c_r{r}', 560 + 100 * ((r - 1) % 4), 194 - 39 * ((r - 1) // 4), 29 + r, 90, 32)
     ld += [*text('ch_note', O.NOTE_X, 120, 800, c=O.MUTED), *K['foot'](40, 'back', 'esc_back')]
     rn = iff('key_clicked 1', f'start_presentation {STATUS}')
     m = K['match']

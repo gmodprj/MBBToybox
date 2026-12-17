@@ -1,0 +1,32 @@
+﻿근거,범위,시험파일,조건,판정,로그,SHA256
+b-oso_preset,요새 프리셋 선택과 저장,tools/wbmerge/test_oso_preset.py,,통과,build/final3/r03/logs/b-oso_preset.log,d7ef69ccb8c8f2636579e74fcd874cbb51d44df177aaa44245ea1329b2362e7a
+c-oso_eximp,기사단 내보내기와 가져오기,tools/wbmerge/test_oso_eximp.py,,통과,build/final3/r03/logs/c-oso_eximp.log,da3ca1ce6a7a0d58646dfd4f85116b20f5de11a5190f670b64de04fe6fb6006b
+c-oso_orders,기사단 구성,tools/wbmerge/test_oso_orders.py,,통과,build/final3/r03/logs/c-oso_orders.log,2ebd9432c5f9471b38852ddadc725a9ba0bed40dab1601a00c772f650dbb3534
+c-oso_sets,기사단 설정 묶음,tools/wbmerge/test_oso_sets.py,,통과,build/final3/r03/logs/c-oso_sets.log,b30f4051074f4da62c30c1c2e5b9ec950f7e64d4358f35f4bf5a0dc6539b5b04
+d-omcs_army,군대 편성과 예산,tools/wbmerge/test_omcs_army.py,,통과,build/final3/r03/logs/d-omcs_army.log,2e772c11c40f2a149748399681f2d3db4a0f29a029d7e70ec107a8e60e9122de
+d-omcs_cmd,지휘관 화면과 예산 이동,tools/wbmerge/test_omcs_cmd.py,,통과,build/final3/r03/logs/d-omcs_cmd.log,9dd2647a3fe40225b73c462b6658f432c207411cbc5b070bdf1a4ee908d22808
+d-sai,병사 AI,tools/wbmerge/test_sai.py,,통과,build/final3/r03/logs/d-sai.log,d5e7daac320006707edea071d5d57d33063e2e283cfa50fa3b2eb3966fbdba82
+e-omcs_group,"그룹과 회의, 변이 391개",tools/wbmerge/test_omcs_group.py,,통과,build/final3/r03/logs/e-omcs_group.log,966f610b9c0df49d96ec9169994a1a54167e2e4b2ac7f6255b6798aade978be4
+e-omcs_ai,군사 지휘 AI,tools/wbmerge/test_omcs_ai.py,,통과,build/final3/r03/logs/e-omcs_ai.log,f71cd10f5356d460841b58d0c607c43a1eb23708cfbf9dcb42a41b1ed12d7af4
+e-uis,상점 할인 단가와 결제,tools/wbmerge/test_uis.py,,통과,build/final3/r03/logs/e-uis.log,5ea9e09a5ffad1991bed95817d1250b7980a18404f4197248feb929829537635
+f-rtc,전장 전체 시험과 실험판 및 대역 제외,tools/wbmerge/test_rtc.py,,통과,build/final3/r03/logs/f-rtc.log,2e77ea045da31c6823d411f9950a3272eaa67db2f9a5c2d429dab9304590bb0d
+f-omcs_lord,영주와 영지,tools/wbmerge/test_omcs_lord.py,,통과,build/final3/r03/logs/f-omcs_lord.log,3c85137c91e124760d21deb2d2f0ae980c18bdae27046d7062a23d4d525b7b5b
+h-omcs_order,군사 명령과 목표,tools/wbmerge/test_omcs_order.py,,통과,build/final3/r03/logs/h-omcs_order.log,0d75ce68e83676e2797e6f30d3761e30d67a5ceedcfa22f7f734a0a3bb8f6523
+v10-oso,"요새, 자동 보충, 재고와 보고서",tools/wbmerge/test_oso.py,,통과,build/final3/r03/logs/v10-oso.log,30b4faeb292ed3b926aa14a9776bfe1219aad52b17ba4c72333ca44f695a81e3
+h-ptw_tweaks,초기화 확인과 예산표 색,tools/wbmerge/test_ptw_tweaks.py,,통과,build/final3/r03/logs/h-ptw_tweaks.log,0f2ad68da9feeaf1665b928b7ff17bcfef63202980c7eeef5c593cab634da332
+i-camp_menu,야영 메뉴 연결,tools/wbmerge/test_camp_menu.py,,통과,build/final3/r03/logs/i-camp_menu.log,9c0e52d750d5d545de50f1596de66c7ea670f6ae75c33f196439fcee31041c1a
+i-menu_group,정렬과 보기의 복귀,tools/wbmerge/test_menu_group.py,,통과,build/final3/r03/logs/i-menu_group.log,2952a39b2d259c9431eb4be1274339f483e8b2e659362e94f2536ca6d6f7716f
+i-oso_gmq,기사단 관계·퀘스트 쪽 전환,tools/wbmerge/test_oso_gmq.py,,통과,build/final3/r03/logs/i-oso_gmq.log,bf9b8fe9e041423de2ea114e90a47fb59de89f058a68abe81fbc52844d570b3e
+i-psos,교체 장면 패치와 자료 검증,tools/wbmerge/test_psos.py,,통과,build/final3/r03/logs/i-psos.log,dd07531b1844746e198f984fe1dec18f3fdad459dd514f384f6c5f8f099445c9
+i-qualis_stack,보석 주머니,tools/wbmerge/test_qualis_stack.py,,통과,build/final3/r03/logs/i-qualis_stack.log,1a21560f67ff3b0f3e31f2ae347d864e9c24d7d24d5776b8b60c12263127fa0a
+j-pf,선택한 기능 이식과 배치 검사,tools/wbmerge/test_port_features.py,--quick,통과,build/final3/r03/logs/j-pf.log,635f70b375ad0a54fea4c0d20c17bc65487caf148360d91d76cc9c0c6796cd29
+v10-core,병종 공방과 파일 처리,tools/pctf/test_core.py,,통과,build/final3/r03/logs/v10-core.log,5cf793e874999b3bc3d122a12ab1993eaf495cb939febdc71a5f473e4da5a6e1
+v6-dpl,"외교, 전령, 군주 변경",tools/wbmerge/test_dpl.py,v3/base19,통과,build/final3/r03/logs/v6-dpl.log,0ee45240b1465c2bfa939519083c68ab284b974eb8623a0341f9bd50b7e36b92
+m-rtc,전장 해석기 재실행 1331건,build/final3/r03/rtc_vm.py,v3/base18에서 전장만 별도 생성,통과,build/final3/r03/logs/m-rtc.log,5eb07f86b138e0831f6d9b7ab423f4571ab9b497d0c61468f966ac310b12cd05
+v11-tree,공방 트리 명세와 완성 모듈,tools/pctf/test_tree_cfg.py,v11/module,통과,build/final3/r03/logs/v11-tree.log,e404ca5fca45054569cc5e0ec225b26f6a406e71ad954d8333a4ae396ed5639b
+n-dfes,중립 세력 국가화 기능,tools/wbmerge/test_dfes.py,NOMUT=1,통과,build/final3/r03/logs/n-dfes.log,0ee45240b1465c2bfa939519083c68ab284b974eb8623a0341f9bd50b7e36b92
+n-nfr,"모집 금액과 한도, 시험 메뉴",tools/wbmerge/test_nfr.py,v4/base22,통과,build/final3/r03/logs/n-nfr.log,3e1c3b1d30c263c712d58f5e84fd0b8f3bb8fc7da53cddbaadb02f3ac5d60a60
+n-omcs_growth,성장과 승급 기능,tools/wbmerge/test_omcs_growth.py,MUT_PART=-1,통과,build/final3/r03/logs/n-omcs_growth.log,267647c96c9c1eab0bb5beb86bdb8245cc8292d290c91f2a5189e94f40acdee9
+ui11,군사 지휘 화면 최종 배치 5종,build/final3/r03/ui1.py,,통과,build/final3/r03/logs/ui11.log,173e25fb43fab35ad99b8cf3f276d5db3599fb76efb0e2f7d845b04755bad12d
+v11-validate,v11 유효성 검사,tools/wbmerge/validate.py,v11/module,통과,build/final3/r03/logs/v11-validate.log,91be0b74c12877e6569b209dc72082d4d52d218ebeec297f008af7e10048dca9
+audit11,"이전 빌드와 비교, 빠른 문자열 이름으로 참조 대조",build/final3/r03/audit.py,r02/a1/module과 v11/module,통과,build/final3/r03/logs/audit11.log,f20617170bdc614b1eb5767b7eb3ecd883e744b437ef2d6a7034c530e0a3581a

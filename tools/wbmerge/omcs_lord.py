@@ -125,7 +125,8 @@ def presentations(mesh, place, text, keep, hq, detail):
           'try_begin', 'eq :l0 0', *text('omcs_ld_none', 500, 370, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try']
     for r in range(ROWS):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', LD, ':l4'), 'call_script omcs_names :l5', 'call_script omcs_army_ok :l5', 'assign :l6 0', 'try_begin', 'eq reg0 1', 'party_get_num_companions :l6 reg1', 'val_sub :l6 1', 'end_try', *C.addr(':l7', ':l5', C.CB, C.CW), *fget(':l9', S1, ':l7', M.C_LOYAL), 'call_script omcs_ld_fiefs :l5', 'assign reg3 reg0', 'assign reg1 :l6', 'assign reg2 :l9', *row('omcs_ld_row', 'l', 550 - 38 * r, UL + r, [f'eq :l5 {i_}', 'eq 0 1']), 'end_try']
-    ld += [*nav(UL, 130), *text('omcs_ld_hint', O.NOTE_X, 90), *O.size(850), *O.color(O.MUTED), *gbutton('omcs_ls_back', 500, 24, UL + ROWS + 3, 185, 42)]
+    ld += [*nav(UL, 130), 'try_begin', 'gt :l0 0', *text('omcs_ld_hint', O.NOTE_X, 90), *O.size(850), *O.color(O.MUTED), 'end_try',
+            *gbutton('omcs_ls_back', 500, 24, UL + ROWS + 3, 185, 42)]
     ev = ['store_trigger_param_1 :l0', *on(UL + ROWS, ['!eq :l2 -1', 'val_add omcs_ld_flt 1', 'val_mod omcs_ld_flt 3', 'assign omcs_ld_page 0', me[LORDS]]), *turn(UL, LORDS),
           *[x for r in range(ROWS) for x in on(UL + r, ['!eq :l2 -1', f'store_mul :l3 omcs_ld_page {ROWS}', f'val_add :l3 {r}', *A.at(i_, LD, ':l3'), 'assign omcs_ld_back 0', 'assign omcs_ld_sel -1', 'assign oso_confirm 0', me[LORD]])], *on(UL + ROWS + 3, [f'start_presentation {hq}'])]
     out[LORDS] = (ld, ['try_begin', 'key_clicked 1', f'start_presentation {hq}', 'end_try'], ev)
@@ -162,9 +163,10 @@ def presentations(mesh, place, text, keep, hq, detail):
           f'call_script omcs_ld_list {i_} 0', 'assign :l0 reg0', *pages(':l0'), 'assign reg1 :l0', 'store_add reg2 omcs_ld_page 1', 'assign reg3 :l1', *text('omcs_fd_n', 934, 632, O.TF_RIGHT), 'try_begin', 'eq :l0 0', *text('omcs_fd_none', 500, 390, O.TF_CENTER), *O.color(O.WELL_TEXT), 'end_try']
     for r in range(ROWS):
         ld += ['try_begin', f'store_add :l4 :l3 {r}', '!ge :l4 :l0', *A.at(':l5', FD, ':l4'), 'str_store_party_name 1 :l5', *owner(':l5', 2), *kind(':l5'), *row('omcs_fd_row', 'l', 572 - 41 * r, UF + r, ['eq :l5 omcs_ld_sel']), 'end_try']
-    ld += [*nav(UF, 138), 'str_store_string 1 qstr_oso_omcs_fd_pick', 'try_begin', 'gt omcs_ld_sel 0', f'call_script omcs_ld_fief {i_} omcs_ld_sel', 'eq reg0 1', 'str_store_party_name 1 omcs_ld_sel', 'str_store_string 1 qstr_oso_omcs_fd_sel', 'end_try',
-           *O.icon(mesh, place, 'warhq', 222, 27, 36), *gbutton('omcs_fd_go', 340, 24, UF + ROWS + 3, 170, 42),      # DSN-13: 배정은 늘 보이고, 고르지 않고 누르면 상태 줄에 알림만 띄운다
+    ld += [*nav(UF, 138), 'try_begin', 'gt :l0 0', 'str_store_string 1 qstr_oso_omcs_fd_pick', 'try_begin', 'gt omcs_ld_sel 0', f'call_script omcs_ld_fief {i_} omcs_ld_sel', 'eq reg0 1', 'str_store_party_name 1 omcs_ld_sel', 'str_store_string 1 qstr_oso_omcs_fd_sel', 'end_try',
+           *O.icon(mesh, place, 'warhq', 222, 27, 36), *gbutton('omcs_fd_go', 340, 24, UF + ROWS + 3, 170, 42),
            'create_text_overlay reg20 1 0', *place(O.NOTE_X, 96), *O.size(850), *keep(st), *gbutton('omcs_lo_back', 660, 24, UF + ROWS + 4, 170, 42),
+           ELSE, 'assign omcs_ld_sel -1', *gbutton('omcs_lo_back', 500, 24, UF + ROWS + 4, 170, 42), 'end_try',
            ELSE, 'gt :l9 0', 'str_store_troop_name 2 :l12', 'str_clear 1', 'str_clear 3', 'try_begin', 'gt omcs_ld_sel 0', 'str_store_party_name 1 omcs_ld_sel', *owner('omcs_ld_sel', 3), 'end_try', *panel(ptext('omcs_ld_cf4')), 'end_try']
     ev = ['store_trigger_param_1 :l0', 'try_begin', 'eq oso_confirm 0', *[x for r in range(ROWS) for x in on(UF + r, ['!eq :l2 -1', f'store_mul :l3 omcs_ld_page {ROWS}', f'val_add :l3 {r}', *A.at('omcs_ld_sel', FD, ':l3'), me[FIEF]])], *turn(UF, FIEF), *on(UF + ROWS + 3, ['!eq :l2 -1', 'assign :l6 13', 'try_begin', 'gt omcs_ld_sel 0', 'assign :l6 11', f'call_script omcs_ld_fief {i_} omcs_ld_sel', 'eq reg0 1', 'assign :l6 0', 'end_try',
                                                  'try_begin', 'eq :l6 0', f'assign oso_confirm {CF_GIVE}', me[FIEF], ELSE, *why(':l6', st), 'end_try']), *on(UF + ROWS + 4, ['assign omcs_ld_page 0', 'assign omcs_ld_sel -1', me[LORD]]),

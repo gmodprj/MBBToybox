@@ -274,11 +274,26 @@ def screen_tests(out):
     col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}
     check(col.get('trp_phoenix_squire 5명') == O.GREEN and col.get('trp_phoenix_knight 10명') is None, f'줄 색 {col.get("trp_phoenix_squire 5명")}')
     check(not TO.overlaps(vm), f'카드 겹침 {TO.overlaps(vm)}')
-    vm.ops(L[2], ov(21)); check(vm.tslots[(E, PS.PAGE)] == 1, '다음 쪽'); tx = load(L); check('11. (빈 자리)' in tx and '2/2쪽' in tx, '둘째 쪽'); vm.ops(L[2], ov(20))
+    vm.ops(L[2], ov(21)); check(vm.tslots[(E, PS.PAGE)] == 1, '다음 쪽'); tx = load(L); check('11. (빈 자리)' in tx and '2/2쪽' in tx, '둘째 쪽')
+    check(vm.tslots[(E, PS.SEL)] == -1, '쪽 이동 후 이전 선택 해제')
+    vm.ops(L[2], ov(20))
+    load(L); vm.ops(L[2], ov(0))
+    # F04 상세가 그려진 뒤 내부 선택이 바뀌어도 화면 밖 항목을 편집하지 않는다.
+    load(L); vm.opened = []
+    vm.tslots[(E, PS.PAGE)] = 1
+    vm.ops(L[2], ov(22))
+    check(PS.PEDIT not in vm.opened, 'F04 다른 쪽의 선택으로 편집 금지')
+    vm.tslots[(E, PS.PAGE)] = 0
+    vm.tslots[(E, PS.SEL)] = 0
     # 복제·삭제
     load(L); vm.ops(L[2], ov(25)); check(slots(vm, P1, PS.PW) == [(pk, 10), (ps_, 5)] and vm.tslots[(E, PS.SEL)] == 1, '복제 = 첫 빈 자리')
     vm.run('oso_ps_name', 1, 1); check(vm.strs[1] == '정찰대', '복제는 이름도')
     load(L); vm.ops(L[2], ov(26)); check(vm.g('oso_confirm') == PS.CF_DEL, '삭제 확인'); tx = load(L); check('정찰대 프리셋을 지웁니다.' in tx, f'삭제 패널 {tx}')
+    vm.tslots[(E, PS.SEL)] = 0
+    vm.ops(L[2], ov(O.CONFIRM_SLOTS[0]))
+    check(slots(vm, P1, 0) and slots(vm, P1, PS.PW), 'F04 확인창 대상 변경 시 양쪽 모두 보존')
+    vm.tslots[(E, PS.SEL)] = 1
+    load(L); vm.ops(L[2], ov(26)); load(L)
     vm.ops(L[2], ov(O.CONFIRM_SLOTS[0])); check(vm.tslots[(P1, PS.PW)] == 0 and vm.files['osopreset']['k1p1n'] == 0 and vm.g('oso_confirm') == 0, '삭제')
     # 새로 만들기 → 구성
     vm.opened = []; load(L); vm.ops(L[2], ov(23)); check(vm.opened[-1:] == [PS.PEDIT] and vm.tslots[(E, PS.EIDX)] == 1 and vm.tslots[(E, PS.COMP)] == 0, '새로 만들기 → 구성 화면')

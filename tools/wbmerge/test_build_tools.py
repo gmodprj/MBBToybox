@@ -14,6 +14,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import chain  # noqa: E402  (불러오기만으로는 아무것도 돌지 않는다)
+from wbfmt import write_lines  # noqa: E402
 
 TOOLS = os.path.normpath(os.path.join(HERE, '..'))
 RUNALL = os.path.join(HERE, 'runall.sh')
@@ -158,6 +159,67 @@ def chain_validate():
     check('copytree' not in text, '13단계가 languages\\en을 통째로 옮긴다(copytree)')
 
 
+# 전체 빌드는 시작하지 않고 실제 Python 호출 함수와 그 함수의 실패 처리만 시험한다.
+VALIDATE_PS = r"""
+$ErrorActionPreference = 'Stop'
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:BLD_PS1, [ref]$null, [ref]$null)
+foreach ($name in 'Need', 'Invoke-PyTool') {
+    $fn = $ast.Find({ param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $a.Name -eq $name }, $true)
+    . ([scriptblock]::Create($fn.Extent.Text))
+}
+Set-Alias -Name py.exe -Value $env:BLD_PYTHON
+Invoke-PyTool @($env:BLD_VALIDATOR, $env:BLD_MODULE)
+Write-Output 'NEXT_STAGE'
+"""
+
+
+def validation_exit_tests(tmp):
+    """BLD-01: 검증 오류는 빌드를 멈추고 경고만 있으면 계속한다."""
+    module = os.path.join(tmp, 'validation module')
+    os.makedirs(module)
+
+    def fixture(name, *lines):
+        write_lines(os.path.join(module, name + '.txt'), [*lines, ''])
+
+    for name in ('variables item_kinds1 troops factions quests party_templates parties scenes mission_templates '
+                 'particle_systems scene_props tableau_materials dialog_states').split():
+        fixture(name)
+    for name in 'scripts strings menus conversation presentations simple_triggers triggers'.split():
+        fixture(name, 'header', '0')
+    fixture('sounds', 'header', '0', '0')
+    fixture('quick_strings', '0')
+    validator = os.path.join(HERE, 'validate.py')
+
+    def expect(code, diagnostic):
+        rc, out = py(validator, module)
+        check(rc == code and diagnostic in out, f'validate.py 기대 {code} {diagnostic}, 실제 {rc} {out[:300]}')
+
+    def build_paths(ok):
+        try:
+            log = chain.py('wbmerge/validate.py', module)
+            check(ok and '오류 0건' in log, f'체인이 잘못된 모듈을 통과시킴: {log[:200]}')
+        except SystemExit as exc:
+            check(not ok and 'quick_strings 헤더 불일치' in str(exc), f'체인 검증 실패: {exc}')
+        rc, out = pwsh('-Command', VALIDATE_PS, env={
+            'BLD_PS1': BUILD, 'BLD_PYTHON': sys.executable, 'BLD_VALIDATOR': validator, 'BLD_MODULE': module})
+        check((rc == 0) == ok and ('NEXT_STAGE' in out) == ok and
+              ('오류 0건' if ok else 'quick_strings 헤더 불일치') in out, f'전체 빌드 검증 코드 {rc}: {out[:300]}')
+
+    expect(0, '오류 0건')
+    build_paths(True)
+    fixture('quick_strings', '1')
+    expect(1, 'quick_strings 헤더 불일치')
+    build_paths(False)
+    fixture('quick_strings', '0')
+    fixture('scripts', 'header', '1')
+    expect(1, 'scripts 헤더 1 / 실제 0')
+    # troop_set_slot의 첫 인자를 같은 값의 태그 있는 참조(오류)와 없는 참조(경고)로 비교한다.
+    fixture('scripts', 'header', '1', 'sample -1', f'1 500 3 {(5 << 56) | 7} 0 0')
+    expect(1, 'trp 인덱스 7 범위 밖')
+    fixture('scripts', 'header', '1', 'sample -1', '1 500 3 7 0 0')
+    expect(0, '경고 1건')
+
+
 def chain_compare(tmp):
     """BLD-C05: --compare는 txt·ini·languages 전체를 두 쪽에서 본다(루트 module.ini 제외)."""
     a = put(os.path.join(tmp, 'c05a'), 'x.txt', ('languages/en/y.csv', '1'), 'only_a.ini', ('module.ini', '1'))
@@ -287,6 +349,8 @@ def main():
         copy_tests(tmp)
         print('[5] chain.py(2차 BLD)')
         chain_input(tmp); chain_validate(); chain_compare(tmp); chain_order(); chain_folders(); chain_scope(tmp); chain_assets(tmp)
+        print('[5a] 검증기 종료 코드와 빌드 중단(BLD-01)')
+        validation_exit_tests(tmp)
         print('[6] runall.sh(2차 BLD-C08)')
         runall_tests()
         print('[7] 설치 스크립트(2차 BLD-C03·C04)')

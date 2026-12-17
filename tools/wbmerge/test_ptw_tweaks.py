@@ -216,6 +216,31 @@ def audit(cat, keys, tmp, o1, No, So, Mo, Po):
         else:
             check(f'create_number_box_overlay ptw_ui_{k} {s["min"]} {s["max"] + 1}' in ls, f'PTW-C01: {k} 숫자 상자 범위')
 
+    state = dict(ptw_ui_open=8, ptw_ui_reset=90, ptw_ui_done=91)
+    calls = []
+    def trigger(ops, clicked):
+        def world(n, a, val, put):
+            if n.startswith('store_trigger_param_'):
+                put(a[0], clicked if n.endswith('1') else 0)
+            elif n == 'call_script':
+                calls.append(No['script'][val(a[0])])
+            elif n == 'key_clicked':
+                return True
+            elif n != 'start_presentation':
+                raise AssertionError(n)
+        mini(ops, state, No['var'], world)
+    esc = parse_block(next(x for x in Po[pt.PRSNT][1:] if float(x.split()[0]) == -61.0).split(), 1)[0]
+    trigger(ev, 90)
+    check(state['ptw_ui_open'] == -1 and not calls, 'F01 첫 클릭에 변경 없음')
+    trigger(ev, 91)
+    check(state['ptw_ui_open'] == 0 and not calls, 'F01 취소')
+    trigger(ev, 90)
+    trigger(esc, 0)
+    check(state['ptw_ui_open'] == 0 and not calls, 'F01 Esc')
+    trigger(ev, 90)
+    trigger(ev, 90)
+    check(state['ptw_ui_open'] == 0 and calls == ['ptw_reset'], 'F01 확정에만 초기화 한 번')
+
     def type_in(k, text, before):
         """상자 k에 글자 text를 넣고 Enter. (저장된 값, 상자에 다시 쓴 글자) — 글자 상자가 아니면 숫자 상자 이벤트로 넣는다."""
         V = {x: 0 for x in No['var']}; V[f'ptw_ui_{k}'] = 77; V[f'ptw_{k}'] = before; shown = []
@@ -892,7 +917,14 @@ def main():
         for n in hooked_menus:
             check(cur[f'menu:{n}'] == [list(o) for o in Ms[n][4]], f'{n}: 메뉴 보정 블록을 빼도 원본과 다르다')
         for n in hooked_prsnt:
-            check(cur[f'prsnt:{n}'] == load_ops(Ps[n]), f'{n}: 화면 보정 블록을 빼도 원본과 다르다')
+            original = load_ops(Ps[n])
+            if n == 'prsnt_budget_report' and 'wage_pct' in keys:
+                palette = {0xFF0000: 0x861A12, 0x00AA00: 0x18522A}
+                inks = [args for code, args in original if code == pt.OPC['overlay_set_color'] and args[1] in palette]
+                check(len(inks) == 11, 'T01 지출 여섯 곳과 수입 다섯 곳')
+                for args in inks:
+                    args[1] = palette[args[1]]
+            check(cur[f'prsnt:{n}'] == original, f'{n}: 화면 보정과 지정 색 외 차이')
             check([x for x in Ps[n] if not x.startswith('-60')] == [x for x in Po[n] if not x.startswith('-60')], f'{n}: 다른 트리거가 바뀜')
         for k in hooked_simple:
             check(k != pt.TICK_TRIGGER and cur[f'simple:{k}'] == St0[k][1], f'단순 트리거 #{k}: 보정 블록을 빼도 원본과 다르다')
