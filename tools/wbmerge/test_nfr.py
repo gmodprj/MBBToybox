@@ -537,6 +537,12 @@ class SVM(VM):
         return super().run(name, *args)
 
     def extra(self, n, a, v, loc):
+        if n == 'overlay_get_val':
+            self.put(a[0], self.overlays[v(1)][2], loc)
+            return True
+        if n == 'overlay_set_display':
+            self.hidden.discard(v(0)) if v(1) else self.hidden.add(v(0))
+            return True
         if n == 'finish_mission':
             self.jumped.append(n)
             return True
@@ -719,6 +725,7 @@ def screen(out):
         for d in (vm.overlays, vm.ovpos, vm.ovsize, vm.ovflag, vm.ovcol, vm.ovalpha):
             d.clear()
         vm.opened, vm.closed = [], False
+        vm.hidden = set()
         vm.ops(P_[nm][0])
         for o in vm.overlays.values():
             for f, s in names:
@@ -811,14 +818,30 @@ def screen(out):
     def tabs(cur):
         k = [vm.overlays.get(slot(i), ('없음',))[0] for i in range(4)]
         c = [vm.ovcol.get(slot(i)) for i in range(4)]
-        check(k == ['create_game_button_overlay'] * 4 and c == [RED if i == cur else None for i in range(4)], f'탭 넷이 모두 버튼, 고른 탭만 붉은 글자 {k} {c}')
+        check(k == ['create_game_button_overlay'] * 4 and c == [0x610808 if i == cur else None for i in range(4)], f'탭 넷이 모두 버튼, 고른 탭만 짙은 붉은 글자 {k} {c}')
     heads(1)
     tabs(0)
     esc = find('Esc: ')[0]
     check('뒤로' in t and 'Esc: 뒤로' in t and '닫기' not in t, '현황에서 연 병영: 뒤로')
-    check(box(30) == (460, 760) and esc[1][0] + TP.TD.width('Esc: 뒤로', 800) // 2 < 460, f'모집 버튼 폭 300, Esc 글과 안 겹침 {box(30)} {esc}')
+    check(slot(30) == -1, '수량 0이면 결제 버튼 숨김')
     s_ = find('모든 탭에 넣은 수량의 합계입니다.')
     check(len(s_) == 1 and s_[0][0] == MUTED and s_[0][1][1] == 78 and s_[0][1][0] - TP.TD.width('모든 탭에 넣은 수량의 합계입니다.', 800) // 2 >= 493, f'합계가 모든 탭의 수량이라는 안내 {s_}')
+    # F06 같은 등급에서 39명과 3명을 요청해도 주간 한도는 40명이다.
+    vm.tslots[(St, NF.ROWN)], vm.tslots[(St, NF.ROWN + 1)] = 39, 3
+    vm.run('nfr_cost', vm.trp[gen[0]])
+    expected = 39 * vm.regs[0]
+    vm.run('nfr_cost', vm.trp[gen[1]])
+    expected += vm.regs[0]
+    t = show(RECRUIT)
+    check(box(30) == (460, 760) and esc[1][0] + TP.TD.width('Esc: 뒤로', 800) // 2 < 460, '모집 버튼 폭 300, Esc 간격')
+    check(f'모집 ({expected} 디나르)' in t and any('요청 42명' in x and '가능 40명' in x for x in t), 'F06 한도 초과 견적')
+    vm.free[g.main] = 0
+    press(RECRUIT, 30)
+    check(vm.gold == 100000 and sl(NF.ROWN) == 39, 'F06 확정 직전 정원 변경 시 결제 없음')
+    show(RECRUIT)
+    check(slot(30) == -1, 'F06 정원 0에서 모집 버튼 없음')
+    vm.free[g.main] = 50
+    vm.tslots[(St, NF.ROWN)], vm.tslots[(St, NF.ROWN + 1)] = 0, 0
     cls0 = dict(vm.cls)
     vm.cls.update({vm.trp[x]: 0 for x in gen})
     vm.cls.update({vm.trp[gen[0]]: 2, vm.trp[gen[1]]: 1, vm.trp[gen[2]]: 5})
@@ -855,10 +878,110 @@ def screen(out):
     t = show(RECRUIT)
     check(not kinds('create_number_box_overlay') and [c_ for c_, *_ in find('관계가 20 이상')] == [MUTED], '조건 미달: 상자 없음, 까닭(흐린 색)')
     vm.relation[(Fa, PFI)] = vm.relation[(PFI, Fa)] = 30
-    vm.tslots[(St, fb + NF.CNT0)] = 40
+    vm.tslots[(St, NF.ROWN)], vm.tslots[(St, NF.ROWN + 1)] = 39, 3
+    before = vm.gold
+    show(RECRUIT)
+    press(RECRUIT, 30)
+    check(vm.gold == before, 'F06 일부 모집은 확인 전 차감 없음')
+    show(RECRUIT)
+    if slot(46) >= 0:
+        press(RECRUIT, 46)
+    got = [vm.members[g.main].get(vm.trp[x], 0) for x in gen[:2]]
+    check(got == [39, 1] and sl(fb + NF.CNT0) == 40 and before - vm.gold == expected,
+          f'F06 표시 금액과 실제 차감, 한도, 순서 {expected} {before - vm.gold} {got}')
+    print(f'F06 39+3 → {got}, 견적 {expected}, 차감 {before - vm.gold}')
     t = show(RECRUIT)
     layout(vm, '모집 한도 다 씀')
+    check(slot(30) == -1, 'F06 소진 탭에 모집 버튼 없음')
     check(not kinds('create_number_box_overlay') and [c_ for c_, *_ in find('이번 주 이 등급의 한도를 다 썼습니다.')] == [MUTED], '한도 다 씀: 상자 없음, 까닭(흐린 색)')
+    # D246~255의 실제 단가 96·266을 별도 시험 데이터로 재현한다. 비용 스크립트는 그대로 실행한다.
+    t1, t2 = (vm.trp[x] for x in gen[:2])
+    old = vm.level[t1], vm.level[t2], vm.flags[t1], vm.flags[t2]
+    vm.level[t1], vm.level[t2] = 16, 20
+    vm.flags[t1] &= ~0x400
+    vm.flags[t2] |= 0x400
+    vm.members[g.main], vm.free[g.main], vm.gold = {}, 4406, 100000
+    vm.tslots[(St, fb + NF.CNT0)] = 0
+    vm.tslots[(St, NF.ROWN)], vm.tslots[(St, NF.ROWN + 1)] = 39, 3
+    t = show(RECRUIT)
+    # 같은 단가와 입력으로 초점 이탈 이벤트 이전의 매 프레임 표시를 검사한다.
+    vm.tslots[(St, NF.ROWN)], vm.tslots[(St, NF.ROWN + 1)] = 0, 0
+    show(RECRUIT)
+    def typing(q1, q2, count, cost):
+        vm.overlays[slot(10)][2], vm.overlays[slot(11)][2] = q1, q2
+        vm.ops(P_[RECRUIT][1])
+        visible = [o[1] for i, o in vm.overlays.items() if i not in vm.hidden and o[1]]
+        summary = f'요청 {q1 + q2}명  가능 {count}명  제외 {q1 + q2 - count}명'
+        check(not vm.opened and vm.gold == 100000 and not vm.members[g.main], 'F06 입력 중 화면과 잔액 유지')
+        if count:
+            check(any(summary in s for s in visible) and f'모집 ({cost} 디나르)' in visible and slot(30) >= 0,
+                  f'F06 즉시 갱신 {summary} 비용 {cost}')
+        else:
+            check(slot(30) == -1 and not any('모집 (' in s for s in visible), 'F06 수량을 지우면 결제 숨김')
+        return visible
+    typing(39, 0, 39, 3744)
+    typing(39, 1, 40, 4010)
+    typing(39, 3, 40, 4010)
+    count_ov = len(vm.overlays)
+    typing(0, 0, 0, 0)
+    typing(39, 3, 40, 4010)
+    check(len(vm.overlays) == count_ov, 'F06 연속 변경 때 요소 재사용')
+    # 같은 비용과 총원이어도 클릭 직전 입력 구성이 바뀌면 결제를 보류한다.
+    if slot(30) >= 0:
+        vm.overlays[slot(11)][2] = 2
+        press(RECRUIT, 30)
+        check(vm.gold == 100000 and sl(NF.ROWN + 1) == 2, 'F06 결제 직전 재확인')
+    vm.tslots[(St, NF.ROWN)], vm.tslots[(St, NF.ROWN + 1)] = 39, 3
+    t = show(RECRUIT)
+    check('모집 (4010 디나르)' in t and any('제외 2명' in x for x in t), 'F06 D246~255 표시 4010')
+    press(RECRUIT, 30)
+    t = show(RECRUIT)
+    check(vm.gold == 100000 and slot(30) == -1 and slot(10) == -1 and
+          any('42명 중 40명' in x and '4010디나르' in x for x in t), 'F06 일부 모집 확인창 수량·금액 일치')
+    if slot(47) >= 0:
+        layout(vm, '일부 모집 확인')
+        press(RECRUIT, 47)
+        for action in ('Esc', '정원 변경', '확인'):
+            show(RECRUIT)
+            check(sl(NF.ROWN) == 39 and sl(NF.ROWN + 1) == 3 and vm.gold == 100000 and
+                  not vm.members[g.main] and sl(fb + NF.CNT0) == 0, f'F06 {action} 전 입력·잔액·인원·한도 보존')
+            press(RECRUIT, 30)
+            show(RECRUIT)
+            if action == 'Esc':
+                vm.key = 1
+                vm.ops(P_[RECRUIT][1])
+                vm.key = 0
+            else:
+                if action == '정원 변경':
+                    vm.free[g.main] = 1
+                press(RECRUIT, 46)
+                vm.free[g.main] = 4406
+    check(vm.gold == 95990 and vm.members[g.main] == {t1: 39, t2: 1} and sl(fb + NF.CNT0) == 40,
+          f'F06 D246~255 차감 4010, 40명. 남은 금액 {vm.gold}')
+    for free in (0, 1):
+        vm.s('nfr_cheat', free)
+        vm.s('nfr_free', free)
+        for room in (0, 1):
+            vm.tslots[(St, fb + NF.CNT0)] = 39
+            vm.tslots[(St, NF.ROWN)], vm.tslots[(St, NF.ROWN + 1)] = 2, 0
+            vm.members[g.main], vm.free[g.main], vm.gold = {}, room, 100000
+            t = show(RECRUIT)
+            cost = 0 if free else 96
+            check((slot(30) >= 0) == bool(room) and (not room or f'모집 ({cost} 디나르)' in t),
+                  f'D07 무료 {free}, 자리 {room}, 결제 가능 여부')
+            if room:
+                press(RECRUIT, 30)
+                show(RECRUIT)
+                check(slot(46) >= 0 and vm.gold == 100000, 'D07 일부 모집은 확인 대기')
+                if slot(46) >= 0:
+                    press(RECRUIT, 46)
+            check(vm.gold == 100000 - cost * room and sum(vm.members[g.main].values()) == room and
+                  sl(fb + NF.CNT0) == 39 + room * (1 - free), f'D07 무료 {free}, 자리 {room}, 차감과 잔여')
+    vm.s('nfr_cheat', 0)
+    vm.s('nfr_free', 0)
+    vm.tslots[(St, NF.ROWN)] = 0
+    vm.members[g.main], vm.free[g.main], vm.gold = {}, 4406, 100000
+    vm.level[t1], vm.level[t2], vm.flags[t1], vm.flags[t2] = old
     vm.tslots[(St, fb + NF.CNT0)] = 0
     vm.s('nfr_off', 1)
     t = show(RECRUIT)
@@ -992,6 +1115,7 @@ def screen(out):
     layout(vm, '치트')
     check(not vm.closed and any(x.startswith('메텐하임 변절자: 국가') for x in t), f'치트 머리 {[x for x in t if ":" in x][:3]}')
     check('뒤로' in t and 'Esc: 뒤로' in t and '닫기' not in t, '치트: 뒤로')
+    check(all(470 <= box(i)[0] < box(i)[1] <= 950 for i in range(30, 37)), '지위 버튼은 왼쪽 연속 알림 밖')
     xs = [box(i) for i in range(NF.N)]
     check(min(x[0] for x in xs) >= 50 and max(x[1] for x in xs) <= 460, f'세력 버튼 13개가 왼쪽 카드(50~460) 안 {min(x[0] for x in xs)} {max(x[1] for x in xs)}')
     c = [vm.ovcol.get(slot(i)) for i in range(NF.N)]
@@ -1078,7 +1202,7 @@ def notes(out):
     """V035: 모집·치트 화면 위 알림은 어둡게, 어디서나 뜨는 지위 점수·지위 알림은 두 색을 다 가진다(가르는 것은 colors()가 본다)."""
     print('3-11-2 알림 색')
     TO = TP.TO
-    TO.note_check(check, out, 'nfr_', ['nfr_buy', 'nfr_cheat_found', 'nfr_cheat_move'], {'nfr_add': [D.COLOR_NEWS, D.COLOR_BAD, TO.O.NOTE_NEWS, TO.O.NOTE_BAD], 'nfr_tell': [D.COLOR_NEWS, D.COLOR_BAD]})
+    TO.note_check(check, out, 'nfr_', ['nfr_buy', 'nfr_cheat_found', 'nfr_cheat_move', 'prsnt_nfr_recruit'], {'nfr_add': [D.COLOR_NEWS, D.COLOR_BAD, TO.O.NOTE_NEWS, TO.O.NOTE_BAD], 'nfr_tell': [D.COLOR_NEWS, D.COLOR_BAD]})
     news = {'qstr_nfr_bought', 'qstr_nfr_c_moved', 'qstr_nfr_c_spawned', 'qstr_nfr_c_founded'}
     bad_ = [(w, q, c) for w, x in TO.note_colors(out, 'nfr_').items() if w not in ('nfr_add', 'nfr_tell') for q, c in x if c != (TO.O.NOTE_NEWS if q in news else TO.O.NOTE_BAD)]
     check(not bad_, f'알림 색: 한 일은 남색, 안 되는 까닭은 짙은 빨강 {bad_[:4]}')

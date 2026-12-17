@@ -1,0 +1,733 @@
+﻿상태ID,화면,검사할상태,직전판정,누적판정,최대화,이번검토사항,이번관찰,사진번호,이번최대,기존최대,기존관찰
+prsnt_game_credits@01,game_credits,호출·전환 확인,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_game_credits_1920_1797331845063.jpg,처음 화면에서 제작진 진입 후 클릭 복귀
+prsnt_game_profile_banner_selection@01,game_profile_banner_selection,호출·전환 확인,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_game_custom_battle_designer@01,game_custom_battle_designer,호출·전환 확인,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_tutorial_show_mouse_movement@01,tutorial_show_mouse_movement,호출·전환 확인,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_party@01,부대 이름,기존 이름,부분 관찰,부분 관찰,추가 확인,,빈이름 경고없이 복귀 재진입후 빈칸,366 367 368 377 378 379 380,366_names_1797340823009.jpg 367_party_1797340831091.jpg 368_cancel_1797340838508.jpg 377_blank_1797340913443.jpg 378_continue_1797340921510.jpg 379_reopen_1797340941407.jpg 380_close_1797340953977.jpg,prsnt_name_party_1920_1797330516781.jpg,기존 값 유지
+prsnt_name_party@02,부대 이름,빈칸,분류 대기,부분 관찰,신규 연결,빈 이름을 경고 없이 반영,빈이름 경고없이 복귀 재진입후 빈칸,366 367 368 377 378 379 380,366_names_1797340823009.jpg 367_party_1797340831091.jpg 368_cancel_1797340838508.jpg 377_blank_1797340913443.jpg 378_continue_1797340921510.jpg 379_reopen_1797340941407.jpg 380_close_1797340953977.jpg,,
+prsnt_name_party@03,부대 이름,긴 이름,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_party@04,부대 이름,취소,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_party@05,부대 이름,복귀,부분 관찰,부분 관찰,신규 연결,,빈이름 경고없이 복귀 재진입후 빈칸,366 367 368 377 378 379 380,366_names_1797340823009.jpg 367_party_1797340831091.jpg 368_cancel_1797340838508.jpg 377_blank_1797340913443.jpg 378_continue_1797340921510.jpg 379_reopen_1797340941407.jpg 380_close_1797340953977.jpg,,
+prsnt_name_old_ruins@01,폐허 이름,조건 전후,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_old_ruins@02,폐허 이름,입력,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_old_ruins@03,폐허 이름,취소,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_old_ruins@04,폐허 이름,복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_stronghold@01,요새 이름,진입 조건,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_stronghold@02,요새 이름,입력,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_stronghold@03,요새 이름,취소,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_kingdom@01,왕국 이름,무소속,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_kingdom@02,왕국 이름,군주,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_name_kingdom_1920_1797330537198.jpg,기존 값 유지
+prsnt_name_kingdom@03,왕국 이름,입력,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_name_kingdom_1920_1797330537198.jpg,기존 값 유지
+prsnt_name_kingdom@04,왕국 이름,복귀,부분 관찰,부분 관찰,기존 연결,,,,,menu_camp_names.kingdom_1920_1797330542466.jpg,
+prsnt_set_vassal_title@01,봉신 칭호,입력 전,부분 관찰,부분 관찰,추가 확인,,대문자W 11자추가 가로이동 접두부보존,381 385 386 387 388 389 390 391 392 393 394 395 396 397 398 399 400 401,381_title_1797340964275.jpg 385_wide_1797340999442.jpg 386_wide_1797341006993.jpg 387_wide_1797341014709.jpg 388_wide_1797341022145.jpg 389_wide_1797341029644.jpg 390_wide_1797341038612.jpg 391_wide_1797341047365.jpg 392_wide_1797341054661.jpg 393_wide_1797341061830.jpg 394_wide_1797341068211.jpg 395_wide_1797341076494.jpg 396_custom_1797341085532.jpg 397_persist_1797341093394.jpg 398_home_1797341100776.jpg 399_left_1797341110078.jpg 400_reveal_1797341118844.jpg 401_reveal_1797341127080.jpg,menu_vassal_1920_1797318075554.jpg,
+prsnt_set_vassal_title@02,봉신 칭호,긴 이름,미확인,부분 관찰,신규 연결,,대문자W 11자추가 가로이동 접두부보존,381 385 386 387 388 389 390 391 392 393 394 395 396 397 398 399 400 401,381_title_1797340964275.jpg 385_wide_1797340999442.jpg 386_wide_1797341006993.jpg 387_wide_1797341014709.jpg 388_wide_1797341022145.jpg 389_wide_1797341029644.jpg 390_wide_1797341038612.jpg 391_wide_1797341047365.jpg 392_wide_1797341054661.jpg 393_wide_1797341061830.jpg 394_wide_1797341068211.jpg 395_wide_1797341076494.jpg 396_custom_1797341085532.jpg 397_persist_1797341093394.jpg 398_home_1797341100776.jpg 399_left_1797341110078.jpg 400_reveal_1797341118844.jpg 401_reveal_1797341127080.jpg,,
+prsnt_set_vassal_title@03,봉신 칭호,기본값,미확인,부분 관찰,신규 연결,,닫기시 편집취소 문화권기본값은 영주와귀부인,397 398 399 400 401 402 403 404 405 406,397_persist_1797341093394.jpg 398_home_1797341100776.jpg 399_left_1797341110078.jpg 400_reveal_1797341118844.jpg 401_reveal_1797341127080.jpg 402_cancel_1797341136162.jpg 403_after_1797341144143.jpg 404_default_1797341151581.jpg 405_reset_1797341159677.jpg 406_return_1797341168931.jpg,,
+prsnt_set_vassal_title@04,봉신 칭호,닫고 재진입,미확인,부분 관찰,신규 연결,,닫기시 편집취소 문화권기본값은 영주와귀부인,397 398 399 400 401 402 403 404 405 406,397_persist_1797341093394.jpg 398_home_1797341100776.jpg 399_left_1797341110078.jpg 400_reveal_1797341118844.jpg 401_reveal_1797341127080.jpg 402_cancel_1797341136162.jpg 403_after_1797341144143.jpg 404_default_1797341151581.jpg 405_reset_1797341159677.jpg 406_return_1797341168931.jpg,,
+prsnt_name_order@01,기사단 이름,지부 전후,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_name_order@02,기사단 이름,입력,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_name_order_1920_1797330548866.jpg,다섯 칸. 값 유지
+prsnt_name_order@03,기사단 이름,복귀,부분 관찰,부분 관찰,기존 연결,,,,,menu_camp_names.order_1920_1797330564049.jpg menu_camp_names.orderback_1920_1797330569865.jpg,축하 문구를 거쳐 지도로 이동
+prsnt_banner_selection@01,깃발 선택,기본,부분 관찰,부분 관찰,추가 확인,,첫목록과 끝목록 확인,407 409,407_banners_1797341175797.jpg 409_last_1797341194532.jpg,prsnt_banner_selection_1920_1797318126730.jpg prsnt_banner_selection.rows5_1920_1797318141583.jpg prsnt_banner_selection.rows8_1920_1797318165532.jpg E01_decide_1920_1797332051083.jpg,새 게임 선택 3행 5열. 저장 방식으로 이동
+prsnt_banner_selection@02,깃발 선택,추가 영주 등장,미확인,미확인,최대화 미연결,,,,,,
+prsnt_banner_selection@03,깃발 선택,마지막 쪽,부분 관찰,부분 관찰,추가 확인,,첫목록과 끝목록 확인,407 409,407_banners_1797341175797.jpg 409_last_1797341194532.jpg,prsnt_banner_selection.end_1920_1797318173665.jpg,
+prsnt_banner_selection@04,깃발 선택,취소,부분 관찰,부분 관찰,최대화 미연결,,,,,,자동 키 입력 후 화면 유지
+prsnt_custom_banner@01,깃발 편집,단계별 진입,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_custom_banner@02,깃발 편집,미리보기,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_custom_banner@03,깃발 편집,취소,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_charge_positioning@01,문양 배치,이동,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_charge_positioning@02,문양 배치,경계,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_charge_positioning@03,문양 배치,복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_charge_selection@01,문양 고르기,페이지별,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_charge_selection@02,문양 고르기,선택,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_charge_selection@03,문양 고르기,복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_background_selection@01,배경 선택,선택,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_background_selection@02,배경 선택,복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_flag_type_selection@01,깃발 유형,유형별,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_flag_type_selection@02,깃발 유형,복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_flag_map_type_selection@01,지도 깃발,유형별,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_banner_flag_map_type_selection@02,지도 깃발,지도 반영,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_color_selection@01,색상,선택,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_color_selection@02,색상,취소,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_color_selection@03,색상,색 구별,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_marshall_selection@01,원수 선출,기존 후보,사용자 보류,사용자 보류,보류,,,,,,총사령관 선출 미검증 유지
+prsnt_marshall_selection@02,원수 선출,영주 추가,사용자 보류,사용자 보류,보류,,,,,,총사령관 선출 미검증 유지
+prsnt_marshall_selection@03,원수 선출,긴 명단,사용자 보류,사용자 보류,보류,,,,,,총사령관 선출 미검증 유지
+prsnt_marshall_selection@04,원수 선출,결과,사용자 보류,사용자 보류,보류,,,,,,총사령관 선출 미검증 유지
+prsnt_battle@01,명령 지도,진입,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_battle@02,명령 지도,닫기,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_battle@03,명령 지도,자동 복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_battle@04,명령 지도,시점,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_sliders@01,sliders,호출·전환 확인,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_arena_training@01,arena_training,호출·전환 확인,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_retirement@01,은퇴,명성·관계 집계,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_retirement_1920_1797329228137.jpg,총점 137720. 모험으로 복귀
+prsnt_retirement@02,은퇴,추가 영주,미확인,미확인,최대화 미연결,,,,,,
+prsnt_retirement@03,은퇴,확정 전 복귀 가능성,부분 관찰,부분 관찰,기존 연결,,,,,menu_retirement_verify_1920_1797325250775.jpg,확인에서 아니오로 야영 복귀. 다시 진입한 결과 화면에서도 모험을 계속해 지도 복귀
+prsnt_budget_report@01,주간 예산,본대 0%,미확인,미확인,최대화 미연결,,,,,,
+prsnt_budget_report@02,주간 예산,10%,미확인,미확인,최대화 미연결,,,,,,
+prsnt_budget_report@03,주간 예산,100%,미확인,미확인,최대화 미연결,,,,,,
+prsnt_budget_report@04,주간 예산,200%,미확인,미확인,최대화 미연결,,,,,,
+prsnt_budget_report@05,주간 예산,주둔군 비교,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_budget_report_1920_1797325331560.jpg,화면 3200과 요새 예상 3218. 실제 정산 확인 필요
+prsnt_budget_report@06,주간 예산,실제 차감,미확인,부분 관찰,신규 연결,,정산 1058증가 후 실제잔액 95736646 일치,006 010,006_arrive_1797337803559.jpg 010_cash_1797337830827.jpg,,
+prsnt_game_before_quit@01,종료 전,저장,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_game_before_quit@02,종료 전,취소,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_game_before_quit@03,종료 전,나가기,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_achievement_report@01,업적 보고,기록,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_achievement_report_1920_1797327300612.jpg prsnt_achievement_report.more_1920_1797327308276.jpg,
+prsnt_achievement_report@02,업적 보고,닫기,부분 관찰,부분 관찰,기존 연결,,,,,menu_reports.achback_1920_1797327316399.jpg,
+prsnt_achievement_notify@01,업적 알림,표시,부분 관찰,부분 관찰,기존 연결,,,,,E07_mapreturn_1920_1797325502060.jpg prsnt_achievement_notify.warning_1920_1797325537395.jpg,
+prsnt_achievement_notify@02,업적 알림,겹침,부분 관찰,부분 관찰,기존 연결,,,,,E07_mapreturn_1920_1797325502060.jpg prsnt_achievement_notify.warning_1920_1797325537395.jpg,
+prsnt_achievement_notify@03,업적 알림,닫힘,부분 관찰,부분 관찰,기존 연결,,,,,E07_after_notice_1920_1797325544397.jpg,
+prsnt_order_founded@01,기사단 창설,진입,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_order_founded@02,기사단 창설,닫기,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_order_founded@03,기사단 창설,복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_victory_screen_simple@01,승리,진입,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_victory_screen_simple@02,승리,다음 단계,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_group_photo@01,단체 장면,표시,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_group_photo@02,단체 장면,종료,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_world_map@01,지도,구세이브,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_world_map_1920_1797325385511.jpg,"기존 시험 슬롯, 11개 범례"
+prsnt_world_map@02,지도,새 게임,부분 관찰,부분 관찰,기존 연결,,,,,E15_more_1920_1797333952121.jpg prsnt_world_map.castle_1920_1797334037086.jpg prsnt_world_map.novillage_1920_1797334024724.jpg,싱갈 부족 신규 국가 분홍색 영역. 같은 성을 두 크기에서 선택
+prsnt_world_map@03,지도,국가별 라벨,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_world_map_1920_1797325385511.jpg E15_more_1920_1797333952121.jpg prsnt_world_map.castle_1920_1797334037086.jpg prsnt_world_map.novillage_1920_1797334024724.jpg,"기존 시험 슬롯, 11개 범례 / 싱갈 부족 신규 국가 분홍색 영역. 같은 성을 두 크기에서 선택"
+prsnt_world_map@04,지도,겹친 표식,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_world_map.castle_1920_1797334037086.jpg prsnt_world_map.novillage_1920_1797334024724.jpg,서로 가까운 마을과 성의 표시. 완전히 같은 좌표가 아님
+prsnt_world_map@05,지도,알림,미확인,미확인,최대화 미연결,,,,,,
+prsnt_mod_options@01,모드 설정,여섯 버튼,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mod_options_1920_1797316535658.jpg,
+prsnt_mod_options@02,모드 설정,스크롤 상단,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mod_options_1920_1797316535658.jpg,
+prsnt_mod_options@03,모드 설정,하단,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mod_options.end_1920_1797318032011.jpg,
+prsnt_mod_options@04,모드 설정,자식별 복귀,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mod_options.rtc_1920_1797316694542.jpg prsnt_mod_options.sai_done_1920_1797316763870.jpg prsnt_mod_options.after_oso_1920_1797317754295.jpg prsnt_mod_options.after_ptw_1920_1797318000633.jpg,
+prsnt_faction_troop_trees@01,병종 트리,기존,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_faction_troop_trees_1920_1797330589916.jpg E04_tree_1920_1797330301864.jpg E04_kingdom_1920_1797330320730.jpg E04_elite_1920_1797330343844.jpg E04_info_1920_1797330325665.jpg,병종 계통에서 본문 공백. 재선택하면 표시. 보고서에서는 살레온으로 시작
+prsnt_faction_troop_trees@02,병종 트리,추가 병종,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_faction_troop_trees@03,병종 트리,끝,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_faction_troop_trees.end_1920_1797330607277.jpg,살레온 맨 아래까지. 상단 일부 잘림
+prsnt_fade_from_black@01,화면 전환,시작,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_fade_from_black@02,화면 전환,완료,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_fade_from_black@03,화면 전환,검은 프레임,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_troop_ratio_bar@01,병력 비율,F10 전,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_troop_ratio_bar@02,병력 비율,중,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_troop_ratio_bar@03,병력 비율,복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_killcount@01,처치 수,F10 전,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg E10_prompt_1920_1797330201341.jpg,좌측 처치 수 표기. FPS와 중첩. 비율 막대 확인 안 됨
+prsnt_killcount@02,처치 수,중,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam_1920_1797329820375.jpg,지휘 화면 FPS만 보임
+prsnt_killcount@03,처치 수,복귀,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg E10_prompt_1920_1797330201341.jpg,좌측 처치 수 표기. FPS와 중첩. 비율 막대 확인 안 됨
+prsnt_killcount_and_troop_ratio_bar@01,통합 전투 정보,F10 전,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_killcount_and_troop_ratio_bar@02,통합 전투 정보,중,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_killcount_and_troop_ratio_bar@03,통합 전투 정보,복귀,분류 대기,분류 대기,최대화 미연결,,,,,,
+prsnt_pctf_workshop@01,병종 편집,복제,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_workshop@02,병종 편집,붙여넣기,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_workshop@03,병종 편집,초기화 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_workshop@04,병종 편집,레벨 62,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_workshop.next_1920_1797324836522.jpg,레벨 62
+prsnt_pctf_workshop@05,병종 편집,비용 100000,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_workshop@06,병종 편집,미적용 이탈,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_main@01,병종 공방,초기,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_main.fresh_1920_1797333418061.jpg,새 게임에서 공용 트리 13개와 96/270. 공용 파일 없는 초기 상태는 별도
+prsnt_pctf_main@02,병종 공방,사용 중,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_main_1920_1797324217797.jpg,
+prsnt_pctf_main@03,병종 공방,야영 복귀,부분 관찰,부분 관찰,기존 연결,,,,,menu_pctf_main.back_1920_1797325022003.jpg menu_camp_mods.pctf_1920_1797325030039.jpg prsnt_pctf_main.afterupgrade_1920_1797333692368.jpg menu_pctf_main.back_1920_1797333699099.jpg menu_camp_mods.pctfback_1920_1797333715135.jpg,뒤로 후 공용 파일 저장 알림과 자동 동기화. 22개 변화 별도 기록
+prsnt_pctf_trees@01,트리 관리,빈칸,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_trees@02,트리 관리,이름 입력,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_trees.rename_1920_1797325000619.jpg,
+prsnt_pctf_trees@03,트리 관리,전체 사용,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_trees_1920_1797324968607.jpg prsnt_pctf_trees.p02_1920_1797324975971.jpg prsnt_pctf_trees.last_1920_1797325007075.jpg,13개 트리
+prsnt_pctf_trees@04,트리 관리,초기화 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_trees@05,트리 관리,취소,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_trees.last_1920_1797325007075.jpg,이름 입력 취소
+prsnt_pctf_editor@01,트리 편집,선택 전,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_editor_1920_1797324604672.jpg prsnt_pctf_editor.leaf_1920_1797324613952.jpg,"기본 첫 행 선택, 말단 비교"
+prsnt_pctf_editor@02,트리 편집,루트 교체,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_editor@03,트리 편집,갈래 1~4,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_editor@04,트리 편집,잘못된 연결,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_editor@05,트리 편집,삭제 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_upgrade@01,전용 승급,미선택,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_upgrade_1920_1797324866655.jpg,
+prsnt_pctf_upgrade@02,전용 승급,갈래별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_upgrade.none_1920_1797324874421.jpg,
+prsnt_pctf_upgrade@03,전용 승급,수량 한계,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_upgrade.max_1920_1797324904254.jpg prsnt_pctf_upgrade.p02_1920_1797324910389.jpg prsnt_pctf_upgrade.denied_1920_1797333587514.jpg,승급 가능 0/80. 비용 부족과 구분
+prsnt_pctf_upgrade@04,전용 승급,비용 부족,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_upgrade@05,전용 승급,성공,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_stats@01,능력치 편집,속성,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_stats_1920_1797324692252.jpg,
+prsnt_pctf_stats@02,능력치 편집,숙련,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_stats.tab2_1920_1797324701040.jpg,
+prsnt_pctf_stats@03,능력치 편집,전투,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_stats.tab3_1920_1797324718408.jpg,
+prsnt_pctf_stats@04,능력치 편집,이동,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_stats.tab4_1920_1797324723625.jpg,
+prsnt_pctf_stats@05,능력치 편집,초과,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_stats@06,능력치 편집,적용,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_stats@07,능력치 편집,취소,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_recruit@01,모집,가능,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_recruit_1920_1797324933524.jpg prsnt_pctf_recruit.max_1920_1797324940357.jpg,10명과 최대 167명
+prsnt_pctf_recruit@02,모집,자리 없음,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_recruit.success_1920_1797333512349.jpg prsnt_pctf_recruit.full_1920_1797333519562.jpg prsnt_pctf_recruit.denied_1920_1797333542184.jpg prsnt_pctf_recruit.maxzero_1920_1797333550484.jpg,빈자리 0인데 170 → 250 제시 후 차단. 최대 누르면 1 표시
+prsnt_pctf_recruit@03,모집,자금 부족,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_recruit.poor_1920_1797333463896.jpg prsnt_pctf_recruit.refuse_1920_1797333471964.jpg,"19,280 > 17,482, 잔액 불변"
+prsnt_pctf_recruit@04,모집,여러 수량,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_recruit_1920_1797324933524.jpg prsnt_pctf_recruit.max_1920_1797324940357.jpg prsnt_pctf_recruit.success_1920_1797333512349.jpg,"10명과 최대 167명 / 80명 3,280 차감, 잔액 14,202"
+prsnt_pctf_recruit@05,모집,결과,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_recruit.success_1920_1797333512349.jpg,"80명 3,280 차감, 잔액 14,202"
+prsnt_pctf_check@01,검사,정상,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_check_1920_1797324575355.jpg prsnt_pctf_check.first_1920_1797324583536.jpg,"손상 0, 두 쪽 13개"
+prsnt_pctf_check@02,검사,경고,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_check@03,검사,오류,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_check@04,검사,긴 목록,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_check_1920_1797324575355.jpg prsnt_pctf_check.first_1920_1797324583536.jpg,"손상 0, 두 쪽 13개"
+prsnt_pctf_help@01,도움말,첫 문단,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_help_1920_1797324456471.jpg,
+prsnt_pctf_help@02,도움말,긴 문단,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_help_1920_1797324456471.jpg,
+prsnt_pctf_help@03,도움말,마지막 줄,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_help_1920_1797324456471.jpg,
+prsnt_pctf_help@04,도움말,복귀,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_main.helpback_1920_1797324478231.jpg,
+prsnt_pctf_presets@01,트리 프리셋,빈 목록,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_presets_1920_1797324531634.jpg prsnt_pctf_presets.last_1920_1797324544502.jpg prsnt_pctf_presets.p02_1920_1797324537099.jpg,
+prsnt_pctf_presets@02,트리 프리셋,선택,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_presets_1920_1797324531634.jpg prsnt_pctf_presets.last_1920_1797324544502.jpg prsnt_pctf_presets.p02_1920_1797324537099.jpg,
+prsnt_pctf_presets@03,트리 프리셋,저장,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_presets@04,트리 프리셋,덮어쓰기 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_presets@05,트리 프리셋,취소,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_presets@06,트리 프리셋,불러오기,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_presets@07,트리 프리셋,삭제,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_settings@01,공방 설정,파일 0·동기화 켬,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_settings@02,공방 설정,0·끔,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_settings@03,공방 설정,30개,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_settings_1920_1797324484923.jpg,"30/30, 동기화 끔"
+prsnt_pctf_settings@04,공방 설정,저장,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_settings@05,공방 설정,불러오기 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_settings@06,공방 설정,삭제 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_settings@07,공방 설정,한도 초과,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_preview@01,미리보기,최소,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_preview@02,미리보기,긴 이름,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_preview_1920_1797324641184.jpg,
+prsnt_pctf_preview@03,미리보기,장비·능력 비교,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_preview_1920_1797324641184.jpg,
+prsnt_pctf_preview@04,미리보기,복귀,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+prsnt_pctf_equip@01,장비 편집,슬롯별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_equip_1920_1797324750920.jpg,손 슬롯
+prsnt_pctf_equip@02,장비 편집,검색 0,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_equip.none_1920_1797324823821.jpg,
+prsnt_pctf_equip@03,장비 편집,첫·끝 쪽,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_equip_1920_1797324750920.jpg prsnt_pctf_equip.p02_1920_1797324759022.jpg prsnt_pctf_equip.p03_1920_1797324777672.jpg prsnt_pctf_equip.end_1920_1797324785121.jpg,
+prsnt_pctf_equip@04,장비 편집,강화,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_equip@05,장비 편집,툴팁,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_equip@06,장비 편집,해제,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_equip@07,장비 편집,적용,미확인,미확인,최대화 미연결,,,,,,
+prsnt_pctf_equip@08,장비 편집,취소,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pctf_workshop.equipback_1920_1797324828789.jpg,
+prsnt_mini_map@01,미니맵,켜짐,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg,일곱 십자가 성채 공성전의 일반 HUD 우상단
+prsnt_mini_map@02,미니맵,꺼짐,미확인,미확인,최대화 미연결,,,,,,
+prsnt_mini_map@03,미니맵,지도 전환,미확인,미확인,최대화 미연결,,,,,,
+prsnt_mini_map@04,미니맵,F10 진입·복귀,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg prsnt_rtc_cam_1920_1797329820375.jpg E10_prompt_1920_1797330201341.jpg,사용자 F10 및 Tab 후 카드가 사라지고 중앙 확인창과 미니맵 표시
+prsnt_relations_with_factions@01,세력 관계,기본,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_relations_with_factions_1920_1797327611985.jpg,
+prsnt_relations_with_factions@02,세력 관계,국가 추가,미확인,미확인,최대화 미연결,,,,,,
+prsnt_relations_with_factions@03,세력 관계,긴 이름,미확인,미확인,최대화 미연결,,,,,,
+prsnt_relations_with_factions@04,세력 관계,하위 이동,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_relations_with_factions_1920_1797327611985.jpg,
+prsnt_relations_with_lords_by_faction@01,세력별 영주,영주 없음,미확인,미확인,최대화 미연결,,,,,,
+prsnt_relations_with_lords_by_faction@02,세력별 영주,인물·깃발,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_relations_with_lords_by_faction_1920_1797327634951.jpg prsnt_relations_with_lords_by_faction.full_1920_1797327790365.jpg prsnt_relations_with_lords_by_faction.end_1920_1797327799282.jpg,
+prsnt_relations_with_lords_by_faction@03,세력별 영주,최대 목록,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_relations_with_lords_by_faction.full_1920_1797327790365.jpg prsnt_relations_with_lords_by_faction.end_1920_1797327799282.jpg,21명. 가능한 최댓값인지 미확인
+prsnt_relations_with_lords_by_faction@04,세력별 영주,복귀,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+prsnt_relations_with_factions_by_faction@01,세력 간 관계,선택 전,미확인,미확인,최대화 미연결,,,,,,
+prsnt_relations_with_factions_by_faction@02,세력 간 관계,타국 선택,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_relations_with_factions_by_faction_1920_1797327642750.jpg prsnt_relations_with_factions_by_faction.other_1920_1797327693235.jpg,
+prsnt_relations_with_factions_by_faction@03,세력 간 관계,건국,미확인,미확인,최대화 미연결,,,,,,
+prsnt_relations_with_factions_by_faction@04,세력 간 관계,멸망 후,미확인,미확인,최대화 미연결,,,,,,
+prsnt_faction_relations_report@01,관계 보고,기본,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_faction_relations_report.back_1920_1797327684017.jpg,
+prsnt_faction_relations_report@02,관계 보고,관계 양끝,미확인,미확인,최대화 미연결,,,,,,
+prsnt_faction_relations_report@03,관계 보고,여러 나라,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_faction_relations_report.back_1920_1797327684017.jpg,
+prsnt_faction_relations_report@04,관계 보고,보고서 복귀,미확인,미확인,최대화 미연결,,,,,,
+prsnt_set_lord_title@01,작위 칭호,다섯 등급 각각,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_set_lord_title.r1_1920_1797327468098.jpg prsnt_set_lord_title.r2_1920_1797327484430.jpg prsnt_set_lord_title.r3_1920_1797327516732.jpg prsnt_set_lord_title.r4_1920_1797327532265.jpg prsnt_set_lord_title.r5_1920_1797327561780.jpg,입력값 수정 없이 계속
+prsnt_set_lord_title@02,작위 칭호,선택,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_set_lord_title.r1_1920_1797327468098.jpg prsnt_set_lord_title.r2_1920_1797327484430.jpg prsnt_set_lord_title.r3_1920_1797327516732.jpg prsnt_set_lord_title.r4_1920_1797327532265.jpg prsnt_set_lord_title.r5_1920_1797327561780.jpg,입력값 수정 없이 계속
+prsnt_set_lord_title@03,작위 칭호,복귀,부분 관찰,부분 관찰,기존 연결,,,,,menu_lord_new_title_module.back1_1920_1797327476280.jpg menu_lord_new_title_module.back3_1920_1797327524667.jpg menu_lord_new_title_module.back5_1920_1797327570601.jpg,
+prsnt_pf_settings@01,Pendor 기능,기본,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pf_settings_1920_1797317762608.jpg,
+prsnt_pf_settings@02,Pendor 기능,31개 각 행,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pf_settings_1920_1797317762608.jpg prsnt_pf_settings.mid2_1920_1797317799465.jpg prsnt_pf_settings.end_1920_1797317807537.jpg,겹치는 행 포함. 클릭·토글 미실행
+prsnt_pf_settings@03,Pendor 기능,중간 스크롤,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pf_settings.mid2_1920_1797317799465.jpg,
+prsnt_pf_settings@04,Pendor 기능,끝,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_pf_settings.end_1920_1797317807537.jpg,
+prsnt_pf_settings@05,Pendor 기능,복귀,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+prsnt_ptw_settings@01,Pendor Tweaks,45개 각 행,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_ptw_settings_1920_1797317867699.jpg prsnt_ptw_settings.mid1_1920_1797317875880.jpg prsnt_ptw_settings.mid2_1920_1797317896519.jpg prsnt_ptw_settings.mid3_1920_1797317904573.jpg prsnt_ptw_settings.mid4_1920_1797317930291.jpg prsnt_ptw_settings.mid5_1920_1797317938724.jpg prsnt_ptw_settings.end_1920_1797317963453.jpg,겹치는 행 포함. 45개 입력값 변경 미실행
+prsnt_ptw_settings@02,Pendor Tweaks,중간 스크롤,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_ptw_settings.mid1_1920_1797317875880.jpg prsnt_ptw_settings.mid2_1920_1797317896519.jpg prsnt_ptw_settings.mid3_1920_1797317904573.jpg prsnt_ptw_settings.mid4_1920_1797317930291.jpg prsnt_ptw_settings.mid5_1920_1797317938724.jpg,
+prsnt_ptw_settings@03,Pendor Tweaks,끝,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_ptw_settings.end_1920_1797317963453.jpg,
+prsnt_ptw_settings@04,Pendor Tweaks,40000,미확인,미확인,최대화 미연결,,,,,,
+prsnt_ptw_settings@05,Pendor Tweaks,기본값 확인,경로 불일치,경로 불일치,최대화 미연결,,,,,,최종 -62 트리거에서 ptw_reset 직접 실행. 확인·취소 단계 없음. 클릭 보류
+prsnt_ptw_settings@06,Pendor Tweaks,취소,경로 불일치,경로 불일치,최대화 미연결,,,,,,최종 -62 트리거에서 ptw_reset 직접 실행. 확인·취소 단계 없음. 클릭 보류
+prsnt_uis_main@01,전체 아이템 상점,종류별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_uis_main_1920_1797324108512.jpg prsnt_uis_main.book_1920_1797333764336.jpg,무역품 / 책·무역품·말의 툴팁
+prsnt_uis_main@02,전체 아이템 상점,검색 0,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_uis_main.none_1920_1797324176461.jpg,
+prsnt_uis_main@03,전체 아이템 상점,강화,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_uis_main.horsemod_1920_1797333867586.jpg,"말 기본 1,141 → ×1.9 표시 2,168"
+prsnt_uis_main@04,전체 아이템 상점,마지막 쪽,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_uis_main.end_1920_1797324114994.jpg prsnt_uis_main.selected_1920_1797324132331.jpg prsnt_uis_main.tooltip_1920_1797324138246.jpg,
+prsnt_uis_main@05,전체 아이템 상점,툴팁,부분 관찰,부분 관찰,추가 확인,,10퍼센트할인 툴팁473 결제425 일반식량할인없음,244 245 246 247 248 249 250,244_horses_1797339679234.jpg 245_cart_1797339686766.jpg 246_poor_1797339695932.jpg 247_switch_1797339704182.jpg 248_buy_1797339711299.jpg 249_shopback_1797339720647.jpg 250_food_1797339730098.jpg,prsnt_uis_main.end_1920_1797324114994.jpg prsnt_uis_main.selected_1920_1797324132331.jpg prsnt_uis_main.tooltip_1920_1797324138246.jpg prsnt_uis_main.book_1920_1797333764336.jpg,책·무역품·말의 툴팁
+prsnt_uis_main@06,전체 아이템 상점,잔액 부족,부분 관찰,부분 관찰,추가 확인,,잔액부족거절후 결제수단교체 성공,245 246 247 248 249,245_cart_1797339686766.jpg 246_poor_1797339695932.jpg 247_switch_1797339704182.jpg 248_buy_1797339711299.jpg 249_shopback_1797339720647.jpg,prsnt_uis_main.short_1920_1797333772937.jpg prsnt_uis_main.blocked_1920_1797333793773.jpg prsnt_uis_main.one_1920_1797333800137.jpg prsnt_uis_main.buy_1920_1797333806659.jpg,"두 권 차단. 한 권 8,959 구매, 잔액 5,243. 빈칸 24 → 23"
+prsnt_uis_main@07,전체 아이템 상점,구매,부분 관찰,부분 관찰,추가 확인,,잔액부족거절후 결제수단교체 성공,245 246 247 248 249,245_cart_1797339686766.jpg 246_poor_1797339695932.jpg 247_switch_1797339704182.jpg 248_buy_1797339711299.jpg 249_shopback_1797339720647.jpg,prsnt_uis_main.short_1920_1797333772937.jpg prsnt_uis_main.blocked_1920_1797333793773.jpg prsnt_uis_main.one_1920_1797333800137.jpg prsnt_uis_main.buy_1920_1797333806659.jpg E05_read_1920_1797333888734.jpg E05_readresult_1920_1797333907068.jpg,한 권 구매 후 독서 목록과 조건 부족까지 확인
+prsnt_uis_main@08,전체 아이템 상점,할인 0·10%,미확인,부분 관찰,신규 연결,,10퍼센트할인 툴팁473 결제425 일반식량할인없음,244 245 246 247 248 249 250,244_horses_1797339679234.jpg 245_cart_1797339686766.jpg 246_poor_1797339695932.jpg 247_switch_1797339704182.jpg 248_buy_1797339711299.jpg 249_shopback_1797339720647.jpg 250_food_1797339730098.jpg,,
+prsnt_qgp_take_out@01,보석 꺼내기,0,미확인,미확인,최대화 미연결,,,,,,
+prsnt_qgp_take_out@02,보석 꺼내기,1,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_qgp_take_out_1920_1797324063760.jpg,
+prsnt_qgp_take_out@03,보석 꺼내기,전량,미확인,미확인,최대화 미연결,,,,,,
+prsnt_qgp_take_out@04,보석 꺼내기,소지품 가득,미확인,미확인,최대화 미연결,,,,,,
+prsnt_qgp_take_out@05,보석 꺼내기,취소,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+prsnt_qgp_take_out@06,보석 꺼내기,원위치 복귀,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+prsnt_oso_hq@01,기사단 본부,병력,부분 관찰,부분 관찰,추가 확인,,병력 선택과 복귀 주둔군 328→313→312,008 133 149 157,008_hq_1797337819527.jpg 133_people_1797338738641.jpg 149_gback_1797338871187.jpg 157_return_1797338929088.jpg,prsnt_oso_hq.troops_1920_1797326019833.jpg,
+prsnt_oso_hq@02,기사단 본부,재정,부분 관찰,부분 관찰,추가 확인,,재정 분류 복원,009 017 019,009_fin_1797337825008.jpg 017_fback_1797337875359.jpg 019_rback_1797337889562.jpg,prsnt_oso_hq_1920_1797325824035.jpg,
+prsnt_oso_hq@03,기사단 본부,군수,부분 관찰,부분 관찰,추가 확인,,창고 복귀후 군수 유지,161 180,161_tab_1797338958889.jpg 180_whback_1797339104607.jpg,prsnt_oso_hq.supply_1920_1797326571359.jpg,
+prsnt_oso_hq@04,기사단 본부,순찰,부분 관찰,부분 관찰,추가 확인,,순찰 복귀와 관리인 1→0,181 187 199 209,181_patrol_1797339162062.jpg 187_now_1797339211139.jpg 199_return_1797339316025.jpg 209_pback_1797339391397.jpg,prsnt_oso_hq.patrol_1920_1797326658609.jpg,
+prsnt_oso_hq@05,기사단 본부,잠김,부분 관찰,부분 관찰,신규 연결,,군사지휘 끄면 클릭시 꺼짐안내,331 332,331_locked_1797340434143.jpg 332_denied_1797340442824.jpg,,시설 미건설
+prsnt_oso_hq@06,기사단 본부,재건 중,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_hq@07,기사단 본부,군사 본부 왕복,부분 관찰,부분 관찰,신규 연결,,군사본부 왕복시 재정 유지,019 020 131 132,019_rback_1797337889562.jpg 020_mil_1797337896695.jpg 131_hq_1797338680503.jpg 132_back_1797338688003.jpg,,
+prsnt_oso_settings@01,요새 설정,치트 끔,미확인,부분 관찰,신규 연결,,시험사용끔→켬 버튼노출,211 212,211_settings_1797339407875.jpg 212_on_1797339422560.jpg,,
+prsnt_oso_settings@02,요새 설정,켬,부분 관찰,부분 관찰,추가 확인,,시험사용끔→켬 버튼노출,211 212,211_settings_1797339407875.jpg 212_on_1797339422560.jpg,prsnt_oso_settings_1920_1797316772254.jpg,"치트 켬, 가져오기 제한 없음 쪽만"
+prsnt_oso_settings@03,요새 설정,가져오기 제한 양쪽,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_settings_1920_1797316772254.jpg,"치트 켬, 가져오기 제한 없음 쪽만"
+prsnt_oso_settings@04,요새 설정,하위 복귀,부분 관찰,부분 관찰,추가 확인,,시험설정 복귀후 켬상태,223 224 225,223_testmenu_1797339507495.jpg 224_onsite_1797339514578.jpg 225_fort_1797339522511.jpg,prsnt_oso_settings.back_1920_1797317115584.jpg prsnt_oso_settings.after_files_1920_1797317615394.jpg prsnt_oso_settings.after_test_1920_1797317746459.jpg,
+prsnt_oso_recruit@01,모집소,기사,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_recruit_1920_1797326040054.jpg,
+prsnt_oso_recruit@02,모집소,하사관,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_recruit.second_1920_1797326047935.jpg,
+prsnt_oso_recruit@03,모집소,귀족,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_recruit.third_1920_1797326074103.jpg,
+prsnt_oso_recruit@04,모집소,주둔군,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_recruit_1920_1797326040054.jpg,
+prsnt_oso_recruit@05,모집소,자동 보충,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_recruit_1920_1797326040054.jpg,
+prsnt_oso_recruit@06,모집소,조건 부족,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_recruit.third_1920_1797326074103.jpg,
+prsnt_oso_finance@01,재정,입금,부분 관찰,부분 관찰,추가 확인,,전액 입금 100736646 소지금0,014 015 016 017,014_deposit_1797337856760.jpg 015_in_1797337863298.jpg 016_nocash_1797337869127.jpg 017_fback_1797337875359.jpg,prsnt_oso_finance_1920_1797325830881.jpg prsnt_oso_finance.in_1920_1797325853834.jpg prsnt_oso_finance.deposited_1920_1797325860998.jpg,
+prsnt_oso_finance@02,재정,출금,부분 관찰,부분 관찰,추가 확인,,전액 출금 5000000 기사단0,010 011 012 013,010_cash_1797337830827.jpg 011_all_1797337836359.jpg 012_taken_1797337842059.jpg 013_short_1797337847627.jpg,prsnt_oso_finance.out_1920_1797325869364.jpg,
+prsnt_oso_finance@03,재정,최대,미확인,부분 관찰,신규 연결,,양쪽 전액 거래 합계보존,010 011 012 013 014 015 016,010_cash_1797337830827.jpg 011_all_1797337836359.jpg 012_taken_1797337842059.jpg 013_short_1797337847627.jpg 014_deposit_1797337856760.jpg 015_in_1797337863298.jpg 016_nocash_1797337869127.jpg,,
+prsnt_oso_finance@04,재정,부족,미확인,부분 관찰,신규 연결,,양쪽 빈잔액 추가요청 차단,012 013 015 016,012_taken_1797337842059.jpg 013_short_1797337847627.jpg 015_in_1797337863298.jpg 016_nocash_1797337869127.jpg,,
+prsnt_oso_finance@05,재정,보고 비교,부분 관찰,부분 관찰,신규 연결,,입출금액과 최근보고 일치,010 012 015 018,010_cash_1797337830827.jpg 012_taken_1797337842059.jpg 015_in_1797337863298.jpg 018_report_1797337881576.jpg,,
+prsnt_oso_promote@01,승급소,귀족,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_promote_1920_1797326089917.jpg,해당 병력 없음
+prsnt_oso_promote@02,승급소,원본 계열,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_promote.base_1920_1797326113352.jpg,
+prsnt_oso_promote@03,승급소,하사관,부분 관찰,부분 관찰,추가 확인,,최대70 실행1 비용1550 인원합계312 주급5849,150 151 152 153 154 155 156 157 158 159,150_promote_1797338880356.jpg 151_source_1797338887439.jpg 152_promoteone_1797338894289.jpg 153_limit_1797338900674.jpg 154_one_1797338907809.jpg 155_execute_1797338914188.jpg 156_result_1797338920805.jpg 157_return_1797338929088.jpg 158_wages_1797338936339.jpg 159_totals_1797338943226.jpg,prsnt_oso_promote_1920_1797326089917.jpg,해당 병력 없음
+prsnt_oso_promote@04,승급소,조건 부족,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_promote_1920_1797326089917.jpg,해당 병력 없음
+prsnt_oso_promote@05,승급소,적용,미확인,부분 관찰,신규 연결,,최대70 실행1 비용1550 인원합계312 주급5849,150 151 152 153 154 155 156 157 158 159,150_promote_1797338880356.jpg 151_source_1797338887439.jpg 152_promoteone_1797338894289.jpg 153_limit_1797338900674.jpg 154_one_1797338907809.jpg 155_execute_1797338914188.jpg 156_result_1797338920805.jpg 157_return_1797338929088.jpg 158_wages_1797338936339.jpg 159_totals_1797338943226.jpg,,
+prsnt_oso_garrison@01,주둔군,비어 있음,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_garrison@02,주둔군,정렬,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_garrison.selected_1920_1797326171968.jpg,
+prsnt_oso_garrison@03,주둔군,선택,부분 관찰,부분 관찰,추가 확인,,전체100 해산취소 수량유지 / 레벨1~20필터0 전체주둔군은313,138 139 140 141 142 143 144,138_garrison_1797338779838.jpg 139_level_1797338788672.jpg 140_filter_1797338794972.jpg 141_selected_1797338802738.jpg 142_gall_1797338810186.jpg 143_gconf_1797338816687.jpg 144_gcancel_1797338828206.jpg,prsnt_oso_garrison.selected_1920_1797326171968.jpg,
+prsnt_oso_garrison@04,주둔군,해산 확인,미확인,부분 관찰,신규 연결,,전체100 해산취소 수량유지,141 142 143 144,141_selected_1797338802738.jpg 142_gall_1797338810186.jpg 143_gconf_1797338816687.jpg 144_gcancel_1797338828206.jpg,,
+prsnt_oso_garrison@05,주둔군,교환 복귀,미확인,부분 관찰,신규 연결,,주둔군313→312 주급5846→5834,145 146 147 148 149,145_swap_1797338838792.jpg 146_swaprow_1797338847277.jpg 147_ex_1797338854779.jpg 148_return_1797338861719.jpg 149_gback_1797338871187.jpg,,
+prsnt_oso_garrison@06,주둔군,다중 알림,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_facility@01,시설,13종 각각,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_facility.f01_1920_1797326275270.jpg prsnt_oso_facility.f02_1920_1797326297087.jpg prsnt_oso_facility.f03_1920_1797326393021.jpg prsnt_oso_facility.f04_1920_1797326414723.jpg prsnt_oso_facility.f05_1920_1797326421571.jpg prsnt_oso_facility.f06_1920_1797326444572.jpg prsnt_oso_facility.f07_1920_1797326451672.jpg prsnt_oso_facility.f08_1920_1797326476590.jpg prsnt_oso_facility.f09_1920_1797326483604.jpg prsnt_oso_facility.f10_1920_1797326504856.jpg prsnt_oso_facility.f11_1920_1797326511843.jpg prsnt_oso_facility.f12_1920_1797326533826.jpg prsnt_oso_facility.f13_1920_1797326262953.jpg,
+prsnt_oso_facility@02,시설,미건설,부분 관찰,부분 관찰,추가 확인,,마구간0→1→2 최대건설숨김 다른세시설1 즉시건설,227 228 229 230 231 232 233 234 235 236 237 238 239 240 241,227_facilities_1797339537159.jpg 228_stable_1797339545064.jpg 229_stablecost_1797339553829.jpg 230_stabled_1797339561647.jpg 231_second_1797339569395.jpg 232_maxstable_1797339578031.jpg 233_supply_1797339584780.jpg 234_supconfirm_1797339596011.jpg 235_supdone_1797339603983.jpg 236_third_1797339611377.jpg 237_thirdcf_1797339620080.jpg 238_thirdopen_1797339627116.jpg 239_training_1797339636363.jpg 240_trconfirm_1797339646316.jpg 241_trdone_1797339654481.jpg,prsnt_oso_facility.f02_1920_1797326297087.jpg prsnt_oso_facility.f03_1920_1797326393021.jpg prsnt_oso_facility.f05_1920_1797326421571.jpg prsnt_oso_facility.f06_1920_1797326444572.jpg prsnt_oso_facility.f07_1920_1797326451672.jpg prsnt_oso_facility.f08_1920_1797326476590.jpg prsnt_oso_facility.f10_1920_1797326504856.jpg prsnt_oso_facility.f12_1920_1797326533826.jpg,
+prsnt_oso_facility@03,시설,최대,부분 관찰,부분 관찰,추가 확인,,마구간0→1→2 최대건설숨김 다른세시설1 즉시건설,227 228 229 230 231 232 233 234 235 236 237 238 239 240 241,227_facilities_1797339537159.jpg 228_stable_1797339545064.jpg 229_stablecost_1797339553829.jpg 230_stabled_1797339561647.jpg 231_second_1797339569395.jpg 232_maxstable_1797339578031.jpg 233_supply_1797339584780.jpg 234_supconfirm_1797339596011.jpg 235_supdone_1797339603983.jpg 236_third_1797339611377.jpg 237_thirdcf_1797339620080.jpg 238_thirdopen_1797339627116.jpg 239_training_1797339636363.jpg 240_trconfirm_1797339646316.jpg 241_trdone_1797339654481.jpg,prsnt_oso_facility.f04_1920_1797326414723.jpg prsnt_oso_facility.f09_1920_1797326483604.jpg prsnt_oso_facility.f11_1920_1797326511843.jpg prsnt_oso_facility.f13_1920_1797326262953.jpg,
+prsnt_oso_facility@04,시설,선결 미달,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_facility.f03_1920_1797326393021.jpg,
+prsnt_oso_facility@05,시설,착공 확인,부분 관찰,부분 관찰,추가 확인,,마구간0→1→2 최대건설숨김 다른세시설1 즉시건설,227 228 229 230 231 232 233 234 235 236 237 238 239 240 241,227_facilities_1797339537159.jpg 228_stable_1797339545064.jpg 229_stablecost_1797339553829.jpg 230_stabled_1797339561647.jpg 231_second_1797339569395.jpg 232_maxstable_1797339578031.jpg 233_supply_1797339584780.jpg 234_supconfirm_1797339596011.jpg 235_supdone_1797339603983.jpg 236_third_1797339611377.jpg 237_thirdcf_1797339620080.jpg 238_thirdopen_1797339627116.jpg 239_training_1797339636363.jpg 240_trconfirm_1797339646316.jpg 241_trdone_1797339654481.jpg,prsnt_oso_facility.confirm_1920_1797326309320.jpg,
+prsnt_oso_facility@06,시설,진행 중,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_facility.progress_1920_1797326342405.jpg,
+prsnt_oso_facility@07,시설,취소·환불 확인,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_facility.refund_1920_1797326349368.jpg prsnt_oso_facility.refunded_1920_1797326384937.jpg,
+prsnt_oso_training@01,훈련,후보 없음,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_training_1920_1797326188449.jpg,훈련장 미건설
+prsnt_oso_training@02,훈련,선택,미확인,부분 관찰,신규 연결,,훈련장없음에도 기병과 담당자선택 / 완공후 훈련대상113→312 일일결과별도,134 135 136 256 257,134_train_1797338748606.jpg 135_trainclass_1797338755703.jpg 136_trainlead_1797338764518.jpg 256_trainon_1797339781333.jpg 257_trainingall_1797339788765.jpg,,
+prsnt_oso_training@03,훈련,진행,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_training@04,훈련,결과,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_storage@01,창고,빈칸,미확인,부분 관찰,신규 연결,,1쪽빈칸0→1→0,162 167 172,162_store_1797338965971.jpg 167_after_1797339004589.jpg 172_full_1797339040171.jpg,,
+prsnt_oso_storage@02,창고,가득 참,부분 관찰,부분 관찰,추가 확인,,1쪽빈칸0→1→0,162 167 172,162_store_1797338965971.jpg 167_after_1797339004589.jpg 172_full_1797339040171.jpg,prsnt_oso_storage_1920_1797326616907.jpg,빈칸 0/96 세 쪽
+prsnt_oso_storage@03,창고,보관,미확인,부분 관찰,신규 연결,,같은물품 원위치 복원,168 169 170 171 172,168_reopen_1797339011727.jpg 169_bag_1797339019124.jpg 170_restore_1797339025609.jpg 171_deposited_1797339032441.jpg 172_full_1797339040171.jpg,,
+prsnt_oso_storage@04,창고,회수,미확인,부분 관찰,신규 연결,,창고에서 소지품으로 이동 비용없음,163 164 165 166 167,163_chest_1797338973194.jpg 164_take_1797338981404.jpg 165_scroll_1797338990287.jpg 166_taken_1797338997178.jpg 167_after_1797339004589.jpg,,
+prsnt_oso_storage@05,창고,복귀,미확인,부분 관찰,신규 연결,,창고복귀와 군수탭유지,167 172 179 180,167_after_1797339004589.jpg 172_full_1797339040171.jpg 179_slots_1797339093359.jpg 180_whback_1797339104607.jpg,,
+prsnt_oso_patrol@01,순찰대,없음,부분 관찰,부분 관찰,추가 확인,,순찰대0 본부일치,186 187,186_pempty_1797339199592.jpg 187_now_1797339211139.jpg,prsnt_oso_patrol_1920_1797326665739.jpg,
+prsnt_oso_patrol@02,순찰대,출발,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_patrol@03,순찰대,귀환 확인,미확인,부분 관찰,신규 연결,,귀환 후 해산안내 취소 원상태,182 183 184,182_padmin_1797339169189.jpg 183_recall_1797339178392.jpg 184_rcancel_1797339186557.jpg,,
+prsnt_oso_patrol@04,순찰대,해산 확인,미확인,부분 관찰,신규 연결,,37명 포로2 해산후 이동알림 실제포로수별도,185 186 187,185_pconfirm_1797339192657.jpg 186_pempty_1797339199592.jpg 187_now_1797339211139.jpg,,
+prsnt_oso_config@01,수치 설정,각 쪽,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_config.p01_1920_1797317122870.jpg prsnt_oso_config.p02_1920_1797317142422.jpg prsnt_oso_config.p03_1920_1797317148025.jpg prsnt_oso_config.p04_1920_1797317221333.jpg prsnt_oso_config.p05_1920_1797317227185.jpg prsnt_oso_config.p06_1920_1797317243674.jpg prsnt_oso_config.p07_1920_1797317249311.jpg prsnt_oso_config.p08_1920_1797317266442.jpg prsnt_oso_config.p09_1920_1797317306186.jpg prsnt_oso_config.p10_1920_1797317331534.jpg prsnt_oso_config.p11_1920_1797317339415.jpg prsnt_oso_config.p12_1920_1797317359666.jpg prsnt_oso_config.p13_1920_1797317363535.jpg prsnt_oso_config.p14_1920_1797317391083.jpg prsnt_oso_config.p15_1920_1797317397169.jpg prsnt_oso_config.p16_1920_1797317417510.jpg prsnt_oso_config.p17_1920_1797317425508.jpg prsnt_oso_config.p18_1920_1797317444154.jpg prsnt_oso_config.p19_1920_1797317452071.jpg,19쪽 양쪽 창. 일부 이동 버튼·쪽 표시는 포인터와 겹쳐 재확인 필요
+prsnt_oso_config@02,수치 설정,긴 수치,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_config.p01_1920_1797317122870.jpg prsnt_oso_config.p04_1920_1797317221333.jpg prsnt_oso_config.p12_1920_1797317359666.jpg,화면에 보인 비용과 6자리. 상한 입력 미실행
+prsnt_oso_config@03,수치 설정,비용,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_config.p01_1920_1797317122870.jpg prsnt_oso_config.p04_1920_1797317221333.jpg prsnt_oso_config.p12_1920_1797317359666.jpg,화면에 보인 비용과 6자리. 상한 입력 미실행
+prsnt_oso_config@04,수치 설정,현재 쪽 초기화,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_config.page_confirm_1920_1797317498168.jpg,확인창까지만 열고 취소
+prsnt_oso_config@05,수치 설정,전체 초기화,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_config.all_confirm_1920_1797317517336.jpg,확인창까지만 열고 취소
+prsnt_oso_config@06,수치 설정,취소,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_config.page_cancel_1920_1797317509167.jpg,서로 다른 확인창에서 각각 취소하여 19쪽 복귀
+prsnt_oso_orderpatrol@01,기사단 순찰대,빈칸,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_orderpatrol.empty_1920_1797326791492.jpg,
+prsnt_oso_orderpatrol@02,기사단 순찰대,잠김,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_orderpatrol@03,기사단 순찰대,각 편성,미확인,부분 관찰,신규 연결,,인원선택 3→4 2종 출동요구50미달 다른편성별도,188 195 196 197 198 199,188_orderpatrol_1797339218242.jpg 195_edit_1797339277328.jpg 196_member_1797339284467.jpg 197_plus_1797339292463.jpg 198_four_1797339305309.jpg 199_return_1797339316025.jpg,,
+prsnt_oso_orderpatrol@04,기사단 순찰대,임무 변경,미확인,부분 관찰,신규 연결,,임무를 순찰로변경 취소복귀후유지,191 192 193 194,191_assigned_1797339240046.jpg 192_patrol_1797339252160.jpg 193_orderconfirm_1797339262860.jpg 194_ordercancel_1797339269843.jpg,,
+prsnt_oso_orderpatrol@05,기사단 순찰대,기지 선택,부분 관찰,부분 관찰,추가 확인,,후보2 마을선택 반영,188 189 190 191,188_orderpatrol_1797339218242.jpg 189_pick_1797339225407.jpg 190_picked_1797339232441.jpg 191_assigned_1797339240046.jpg,prsnt_oso_orderpatrol_1920_1797326735178.jpg prsnt_oso_orderpatrol.pickback_1920_1797326784460.jpg,
+prsnt_oso_orderpatrol@06,기사단 순찰대,해산 확인,미확인,부분 관찰,신규 연결,,해산취소 설정유지,193 194,193_orderconfirm_1797339262860.jpg 194_ordercancel_1797339269843.jpg,,
+prsnt_oso_report@01,보고서,내역 없음,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_report@02,보고서,각 쪽,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_report_1920_1797325935651.jpg prsnt_oso_report.p02_1920_1797325943147.jpg prsnt_oso_report.p03_1920_1797325963481.jpg,30건을 14+14+2행으로 대조
+prsnt_oso_report@03,보고서,긴 금액,부분 관찰,부분 관찰,추가 확인,,최근 두거래 9자리금액 확인,018,018_report_1797337881576.jpg,prsnt_oso_report_1920_1797325935651.jpg,입출금 각각 1000
+prsnt_oso_report@04,보고서,최근 변경 반영,부분 관찰,부분 관찰,추가 확인,,최근 두거래 9자리금액 확인,018,018_report_1797337881576.jpg,prsnt_oso_report_1920_1797325935651.jpg,입출금 각각 1000
+prsnt_oso_stock@01,재고,품절,미확인,부분 관찰,신규 연결,,말32→0 판매버튼숨김 39680증가,173 174 175 176,173_stock_1797339047189.jpg 174_stockfull_1797339053972.jpg 175_sale_1797339062559.jpg 176_sold_1797339069688.jpg,,
+prsnt_oso_stock@02,재고,보충,미확인,부분 관찰,신규 연결,,0→4 재입고중복없음 빈칸6+11+11,177 178 179,177_stocked_1797339077023.jpg 178_stockzero_1797339085740.jpg 179_slots_1797339093359.jpg,,
+prsnt_oso_stock@03,재고,수량,부분 관찰,부분 관찰,추가 확인,,판매불가항목과 수량변화 / 가득참 입고불가 구매제한별도,173 174 176 177,173_stock_1797339047189.jpg 174_stockfull_1797339053972.jpg 176_sold_1797339069688.jpg 177_stocked_1797339077023.jpg,prsnt_oso_stock_1920_1797326624909.jpg,총 288개
+prsnt_oso_stock@04,재고,구매 제한,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_eximp@01,내보내기와 가져오기,미리보기,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_eximp_1920_1797325978418.jpg,"첫 파일, 횟수 제한 없음"
+prsnt_oso_eximp@02,내보내기와 가져오기,없음,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_eximp.empty_1920_1797326001882.jpg,
+prsnt_oso_eximp@03,내보내기와 가져오기,일부 갈래,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_eximp@04,내보내기와 가져오기,조건 부족,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_eximp@05,내보내기와 가져오기,횟수 제한,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_eximp_1920_1797325978418.jpg,"첫 파일, 횟수 제한 없음"
+prsnt_oso_eximp@06,내보내기와 가져오기,확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_eximp@07,내보내기와 가져오기,취소,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_orders@01,기사단 관리,세력,부분 관찰,부분 관찰,추가 확인,,지부없음 개인지부건설후2종 버튼전환,259 260 261 262 263 264 265 266,259_orders_1797339810463.jpg 260_private_1797339818297.jpg 261_buildp_1797339827504.jpg 262_privatecf_1797339837002.jpg 263_buildpdone_1797339844433.jpg 264_hq_1797339852600.jpg 265_orders_1797339863398.jpg 266_private_1797339870398.jpg,prsnt_oso_orders_1920_1797326219667.jpg,
+prsnt_oso_orders@02,기사단 관리,개인,부분 관찰,부분 관찰,추가 확인,,지부없음 개인지부건설후2종 버튼전환,259 260 261 262 263 264 265 266,259_orders_1797339810463.jpg 260_private_1797339818297.jpg 261_buildp_1797339827504.jpg 262_privatecf_1797339837002.jpg 263_buildpdone_1797339844433.jpg 264_hq_1797339852600.jpg 265_orders_1797339863398.jpg 266_private_1797339870398.jpg,prsnt_oso_orders.personal_1920_1797326226754.jpg,
+prsnt_oso_orders@03,기사단 관리,지부 없음,미확인,부분 관찰,신규 연결,,지부없음 개인지부건설후2종 버튼전환,259 260 261 262 263 264 265 266,259_orders_1797339810463.jpg 260_private_1797339818297.jpg 261_buildp_1797339827504.jpg 262_privatecf_1797339837002.jpg 263_buildpdone_1797339844433.jpg 264_hq_1797339852600.jpg 265_orders_1797339863398.jpg 266_private_1797339870398.jpg,,
+prsnt_oso_orders@04,기사단 관리,건설 중,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_orders@05,기사단 관리,개명,미확인,부분 관찰,신규 연결,,빈이름거절 1글자허용 목록반영,267 268 269 270 271 272 273 274 275 276 277 278 279 280,267_names_1797339877297.jpg 268_edit_1797339884536.jpg 269_nameall_1797339892432.jpg 270_short_1797339899982.jpg 271_name_1797339907906.jpg 272_name_1797339916736.jpg 273_name_1797339923301.jpg 274_name_1797339930549.jpg 275_empty_1797339937884.jpg 276_emptycheck_1797339945183.jpg 277_focus_1797339954383.jpg 278_char_1797339962501.jpg 279_renamed_1797339969620.jpg 280_check_1797339976746.jpg,,
+prsnt_oso_orders@06,기사단 관리,미입력,미확인,부분 관찰,신규 연결,,빈이름거절 1글자허용 목록반영,267 268 269 270 271 272 273 274 275 276 277 278 279 280,267_names_1797339877297.jpg 268_edit_1797339884536.jpg 269_nameall_1797339892432.jpg 270_short_1797339899982.jpg 271_name_1797339907906.jpg 272_name_1797339916736.jpg 273_name_1797339923301.jpg 274_name_1797339930549.jpg 275_empty_1797339937884.jpg 276_emptycheck_1797339945183.jpg 277_focus_1797339954383.jpg 278_char_1797339962501.jpg 279_renamed_1797339969620.jpg 280_check_1797339976746.jpg,,
+prsnt_oso_orders@07,기사단 관리,장비 복귀,미확인,부분 관찰,신규 연결,,무변경 닫기 원탭과 1/42유지,281 282 283,281_personal_1797339985115.jpg 282_gear_1797339992313.jpg 283_gearexit_1797340000285.jpg,,
+prsnt_oso_cheat@01,요새 시험 설정,버튼 숨김,미확인,부분 관찰,신규 연결,,시험사용 체크에따라 버튼숨김과노출,211 212 213,211_settings_1797339407875.jpg 212_on_1797339422560.jpg 213_test_1797339429894.jpg,,
+prsnt_oso_cheat@02,요새 시험 설정,표시,부분 관찰,부분 관찰,추가 확인,,시험사용 체크에따라 버튼숨김과노출,211 212 213,211_settings_1797339407875.jpg 212_on_1797339422560.jpg 213_test_1797339429894.jpg,prsnt_oso_cheat_1920_1797317623453.jpg,
+prsnt_oso_cheat@03,요새 시험 설정,잠금 해제,미확인,부분 관찰,신규 연결,,즉시건설 본세션 상점진입,214 223 228 229 230,214_build_1797339438361.jpg 223_testmenu_1797339507495.jpg 228_stable_1797339545064.jpg 229_stablecost_1797339553829.jpg 230_stabled_1797339561647.jpg,,
+prsnt_oso_cheat@04,요새 시험 설정,원복,미확인,부분 관찰,신규 연결,,껐다 다시켠후 즉시건설체크해제 최종끔,308 309 310 311 319 320,308_setting_1797340231336.jpg 309_off_1797340239003.jpg 310_recheck_1797340245853.jpg 311_reset_1797340253771.jpg 319_menu_1797340321970.jpg 320_disable_1797340332138.jpg,,
+prsnt_oso_sets@01,설정 파일,빈칸,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_sets.empty_1920_1797317607380.jpg,"빈 10번 칸에서 작업 버튼 숨김, 이름 유지"
+prsnt_oso_sets@02,설정 파일,선택,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_sets_1920_1797317571163.jpg prsnt_oso_sets.selected_1920_1797317584670.jpg,1번 칸 선택
+prsnt_oso_sets@03,설정 파일,저장,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_sets@04,설정 파일,읽기,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_sets@05,설정 파일,삭제 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_sets@06,설정 파일,취소,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_gmq@01,관계·계급·퀘스트,기사단별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_gmq_1920_1797317650773.jpg prsnt_oso_gmq.member_1920_1797317682983.jpg,비소속 및 소속 예시
+prsnt_oso_gmq@02,관계·계급·퀘스트,각 쪽,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_gmq_1920_1797317650773.jpg prsnt_oso_gmq.p02_1920_1797317658539.jpg,
+prsnt_oso_gmq@03,관계·계급·퀘스트,단계 변경 전후,미확인,부분 관찰,신규 연결,,점수0→50→0 계급0→1→0 퀘스트6/6유지,312 313 314 315 316 317,312_relations_1797340260871.jpg 313_points_1797340270673.jpg 314_level_1797340278671.jpg 315_level_1797340287420.jpg 316_pts_1797340294772.jpg 317_back_1797340303737.jpg,,
+prsnt_oso_gmq@04,관계·계급·퀘스트,복귀,부분 관찰,부분 관찰,추가 확인,,점수0→50→0 계급0→1→0 퀘스트6/6유지,312 313 314 315 316 317,312_relations_1797340260871.jpg 313_points_1797340270673.jpg 314_level_1797340278671.jpg 315_level_1797340287420.jpg 316_pts_1797340294772.jpg 317_back_1797340303737.jpg,prsnt_oso_cheat.back_1920_1797317690854.jpg,
+prsnt_oso_pick@01,기지 선택,탭별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_pick_1920_1797326743021.jpg prsnt_oso_pick.empty_1920_1797326774206.jpg,
+prsnt_oso_pick@02,기지 선택,선택,부분 관찰,부분 관찰,신규 연결,,선택후 정하기 다른마을반영,189 190 191,189_pick_1797339225407.jpg 190_picked_1797339232441.jpg 191_assigned_1797339240046.jpg,,
+prsnt_oso_pick@03,기지 선택,탭 전환,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_pick_1920_1797326743021.jpg prsnt_oso_pick.empty_1920_1797326774206.jpg,
+prsnt_oso_pick@04,기지 선택,선택 무효,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_pick_1920_1797326743021.jpg prsnt_oso_pick.empty_1920_1797326774206.jpg,
+prsnt_oso_presets@01,프리셋 관리,선택 모드,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_presets.patrol_1920_1797326815444.jpg,
+prsnt_oso_presets@02,프리셋 관리,관리 모드,부분 관찰,부분 관찰,추가 확인,다른 쪽에서 선택한 대상을 편집,2쪽빈슬롯에서 1쪽선택이 남아 구성으로 이전항목열림,200 201 205 206 207 208,200_presets_1797339324045.jpg 201_psone_1797339332709.jpg 205_block_1797339362860.jpg 206_next_1797339369678.jpg 207_offpage_1797339376812.jpg 208_cancel_1797339383811.jpg,prsnt_oso_presets.remote_1920_1797323913359.jpg prsnt_oso_presets.invalid_1920_1797323919411.jpg prsnt_oso_presets.p02_1920_1797323957512.jpg,
+prsnt_oso_presets@03,프리셋 관리,빈칸,부분 관찰,부분 관찰,추가 확인,,2쪽빈슬롯에서 1쪽선택이 남아 구성으로 이전항목열림,200 201 205 206 207 208,200_presets_1797339324045.jpg 201_psone_1797339332709.jpg 205_block_1797339362860.jpg 206_next_1797339369678.jpg 207_offpage_1797339376812.jpg 208_cancel_1797339383811.jpg,prsnt_oso_presets.empty_1920_1797323979728.jpg,
+prsnt_oso_presets@04,프리셋 관리,가득 참,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_presets@05,프리셋 관리,옛 문화,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_presets@06,프리셋 관리,삭제 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_preset_edit@01,프리셋 편집,순찰대,미확인,부분 관찰,신규 연결,,순찰대60→61 불가안내 취소후 60명복원,201 202 203 204,201_psone_1797339332709.jpg 202_psedit_1797339340044.jpg 203_multi_1797339347378.jpg 204_cancel_1797339354477.jpg,,
+prsnt_oso_preset_edit@02,프리셋 편집,군대,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_oso_preset_edit.remote_1920_1797323938178.jpg,
+prsnt_oso_preset_edit@03,프리셋 편집,빈 이름,부분 관찰,부분 관찰,추가 확인,,비운이름 자동명안내 공용저장별도,202 203,202_psedit_1797339340044.jpg 203_multi_1797339347378.jpg,prsnt_oso_preset_edit.remote_1920_1797323938178.jpg,
+prsnt_oso_preset_edit@04,프리셋 편집,비율,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_preset_edit@05,프리셋 편집,저장,미확인,미확인,최대화 미연결,,,,,,
+prsnt_oso_preset_edit@06,프리셋 편집,취소,부분 관찰,부분 관찰,추가 확인,,순찰대60→61 불가안내 취소후 60명복원,201 202 203 204,201_psone_1797339332709.jpg 202_psedit_1797339340044.jpg 203_multi_1797339347378.jpg 204_cancel_1797339354477.jpg,prsnt_oso_presets.cancel_1920_1797323943743.jpg,
+prsnt_oso_ckstat@01,개인 기사단 능력치,기사,부분 관찰,부분 관찰,추가 확인,,두 탭 전환시 입력값 바뀜,215 222 284,215_personal_1797339445863.jpg 222_second_1797339500595.jpg 284_paid_1797340007851.jpg,prsnt_oso_ckstat_1920_1797317699240.jpg,
+prsnt_oso_ckstat@02,개인 기사단 능력치,하사관,부분 관찰,부분 관찰,추가 확인,,두 탭 전환시 입력값 바뀜,215 222 284,215_personal_1797339445863.jpg 222_second_1797339500595.jpg 284_paid_1797340007851.jpg,prsnt_oso_ckstat.second_1920_1797317723823.jpg,
+prsnt_oso_ckstat@03,개인 기사단 능력치,비용,미확인,부분 관찰,신규 연결,,10→11 비용10000 확인후 잔액일치,284 285 286 287,284_paid_1797340007851.jpg 285_fee_1797340017818.jpg 286_paycf_1797340024052.jpg 287_pay_1797340032651.jpg,,
+prsnt_oso_ckstat@04,개인 기사단 능력치,부족,미확인,부분 관찰,신규 연결,,비용10000부족 취소만가능 입력유지후 되돌리기,300 301 302 303 304,300_ckempty_1797340166869.jpg 301_partial_1797340175101.jpg 302_block_1797340182419.jpg 303_blockback_1797340190839.jpg 304_undo_1797340198889.jpg,,
+prsnt_oso_ckstat@05,개인 기사단 능력치,상승,미확인,부분 관찰,신규 연결,,10→11 비용10000 확인후 잔액일치,284 285 286 287,284_paid_1797340007851.jpg 285_fee_1797340017818.jpg 286_paycf_1797340024052.jpg 287_pay_1797340032651.jpg,,
+prsnt_oso_ckstat@06,개인 기사단 능력치,감소,미확인,부분 관찰,신규 연결,,11→10 환불없음 직접반영,288 289,288_lower_1797340045819.jpg 289_no_1797340053671.jpg,,
+prsnt_oso_ckstat@07,개인 기사단 능력치,무료,미확인,부분 관찰,신규 연결,,시험진입 무료 18→19→18,215 216 217 218 219,215_personal_1797339445863.jpg 216_plus_1797339455580.jpg 217_apply_1797339463314.jpg 218_lower_1797339471796.jpg 219_original_1797339479945.jpg,,
+prsnt_oso_ckstat@08,개인 기사단 능력치,확인,미확인,부분 관찰,신규 연결,,10→11 비용10000 확인후 잔액일치,284 285 286 287,284_paid_1797340007851.jpg 285_fee_1797340017818.jpg 286_paycf_1797340024052.jpg 287_pay_1797340032651.jpg,,
+prsnt_oso_ckstat@09,개인 기사단 능력치,갈래 처음과 끝,미확인,부분 관찰,신규 연결,,이전다음 1→42→1 순환,219 220 221,219_original_1797339479945.jpg 220_prev_1797339486881.jpg 221_next_1797339493578.jpg,,
+prsnt_omcs_hq@01,군사 지휘 본부,원격,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_hq_1920_1797323521805.jpg prsnt_omcs_hq.armiesback_1920_1797323872776.jpg,
+prsnt_omcs_hq@02,군사 지휘 본부,군대 없음,미확인,부분 관찰,신규 연결,,군대0 병력0 목록0,020 021,020_mil_1797337896695.jpg 021_empty_1797337903126.jpg,,
+prsnt_omcs_hq@03,군사 지휘 본부,군대 있음,부분 관찰,부분 관찰,추가 확인,,군대1 100명 정예15,076 084 131,076_balance_1797338285380.jpg 084_hq_1797338338968.jpg 131_hq_1797338680503.jpg,prsnt_omcs_hq_1920_1797323521805.jpg prsnt_omcs_hq.armiesback_1920_1797323872776.jpg prsnt_omcs_hq.local_1920_1797326840711.jpg,
+prsnt_omcs_hq@04,군사 지휘 본부,제한,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_hq.budget_1920_1797323530422.jpg,
+prsnt_omcs_hq@05,군사 지휘 본부,원위치 복귀,부분 관찰,부분 관찰,추가 확인,,본부복귀 수치반영,075 076 083 084 131,075_cback_1797338279260.jpg 076_balance_1797338285380.jpg 083_1k_1797338332119.jpg 084_hq_1797338338968.jpg 131_hq_1797338680503.jpg,menu_camp_mods.omcs_1920_1797323993277.jpg,
+prsnt_omcs_settings@01,군사 설정,켬,부분 관찰,부분 관찰,추가 확인,,꺼진상태 재진입 다시켜면 인원유지,321 322 328 329 335 336 337 338 339 340,321_cmdset_1797340339872.jpg 322_off_1797340347104.jpg 328_inactive_1797340411870.jpg 329_offback_1797340419319.jpg 335_reenter_1797340471439.jpg 336_enable_1797340479672.jpg 337_done_1797340486973.jpg 338_out_1797340494323.jpg 339_hq_1797340502225.jpg 340_kept_1797340510937.jpg,prsnt_omcs_settings_1920_1797316796622.jpg,켬 상태의 노출만
+prsnt_omcs_settings@02,군사 설정,끔,미확인,부분 관찰,신규 연결,,꺼진상태 재진입 다시켜면 인원유지,321 322 328 329 335 336 337 338 339 340,321_cmdset_1797340339872.jpg 322_off_1797340347104.jpg 328_inactive_1797340411870.jpg 329_offback_1797340419319.jpg 335_reenter_1797340471439.jpg 336_enable_1797340479672.jpg 337_done_1797340486973.jpg 338_out_1797340494323.jpg 339_hq_1797340502225.jpg 340_kept_1797340510937.jpg,,
+prsnt_omcs_settings@03,군사 설정,치트 노출 조건,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_settings_1920_1797316796622.jpg,켬 상태의 노출만
+prsnt_omcs_settings@04,군사 설정,복귀,부분 관찰,부분 관찰,추가 확인,,꺼진상태 재진입 다시켜면 인원유지,321 322 328 329 335 336 337 338 339 340,321_cmdset_1797340339872.jpg 322_off_1797340347104.jpg 328_inactive_1797340411870.jpg 329_offback_1797340419319.jpg 335_reenter_1797340471439.jpg 336_enable_1797340479672.jpg 337_done_1797340486973.jpg 338_out_1797340494323.jpg 339_hq_1797340502225.jpg 340_kept_1797340510937.jpg,prsnt_omcs_settings.back_1920_1797317104493.jpg,
+prsnt_omcs_config@01,군사 수치,각 쪽,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_config.p01_1920_1797316806046.jpg prsnt_omcs_config.p02_1920_1797316834683.jpg prsnt_omcs_config.p03_1920_1797316843188.jpg prsnt_omcs_config.p04_1920_1797316866015.jpg prsnt_omcs_config.p05_1920_1797316874766.jpg prsnt_omcs_config.p06_1920_1797316899443.jpg prsnt_omcs_config.p07_1920_1797316908013.jpg prsnt_omcs_config.p08_1920_1797316933443.jpg prsnt_omcs_config.p09_1920_1797316942263.jpg prsnt_omcs_config.p10_1920_1797316965538.jpg prsnt_omcs_config.p10_1920_1797316974205.jpg prsnt_omcs_config.p10_1920_1797317099877.jpg,10쪽 양쪽 창. 일부 이동 버튼·쪽 표시는 포인터와 겹쳐 재확인 필요
+prsnt_omcs_config@02,군사 수치,최대,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_config@03,군사 수치,기본값 확인,미확인,부분 관찰,신규 연결,,현재쪽과 전체10쪽 각각초기화경고 취소후 기존값유지,323 324 325 326 327,323_numbers_1797340354407.jpg 324_page_1797340381724.jpg 325_keep_1797340389023.jpg 326_all_1797340396522.jpg 327_unchanged_1797340403889.jpg,,
+prsnt_omcs_config@04,군사 수치,취소,미확인,부분 관찰,신규 연결,,현재쪽과 전체10쪽 각각초기화경고 취소후 기존값유지,323 324 325 326 327,323_numbers_1797340354407.jpg 324_page_1797340381724.jpg 325_keep_1797340389023.jpg 326_all_1797340396522.jpg 327_unchanged_1797340403889.jpg,,
+prsnt_omcs_list@01,지휘관 목록,0명,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_list@02,지휘관 목록,60명,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_list@03,지휘관 목록,검색 0,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_list.input_1920_1797327074776.jpg prsnt_omcs_list.none_1920_1797327083206.jpg,
+prsnt_omcs_list@04,지휘관 목록,정렬,미확인,부분 관찰,신규 연결,,계급→이름 정렬 순서변경 유지,022 023 085,022_waiting_1797337908695.jpg 023_sort_1797337914194.jpg 085_cmdlist_1797338348199.jpg,,
+prsnt_omcs_list@05,지휘관 목록,다음 쪽,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_list@06,지휘관 목록,대기,부분 관찰,부분 관찰,추가 확인,,대기목록 편성전후 비교,021 022 085,021_empty_1797337903126.jpg 022_waiting_1797337908695.jpg 085_cmdlist_1797338348199.jpg,prsnt_omcs_list_1920_1797323537255.jpg prsnt_omcs_list.filter_1920_1797323557318.jpg,대기 3명 → 작전 중 1명
+prsnt_omcs_recruit@01,지휘관 모집,계급별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_recruit_1920_1797326979995.jpg prsnt_omcs_recruit.r2_1920_1797326987194.jpg prsnt_omcs_recruit.r3_1920_1797327009960.jpg prsnt_omcs_recruit.r4_1920_1797327017895.jpg prsnt_omcs_recruit.r5_1920_1797327044380.jpg,
+prsnt_omcs_recruit@02,지휘관 모집,외모·이름 갱신,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_recruit.new_1920_1797327051694.jpg,성별 변경 시 이름과 얼굴 변화
+prsnt_omcs_recruit@03,지휘관 모집,예산 부족,미확인,부분 관찰,신규 연결,,예산1000 비용25000과500000 고용버튼숨김,085 086 087 088,085_cmdlist_1797338348199.jpg 086_hire_1797338355018.jpg 087_maxrank_1797338361050.jpg 088_list_1797338367898.jpg,,
+prsnt_omcs_recruit@04,지휘관 모집,고용 확인,미확인,부분 관찰,신규 연결,,고용60000 편성8960 총150명,342 343 344 345 346 347,342_hire_1797340528657.jpg 343_job_1797340537274.jpg 344_now_1797340544771.jpg 345_confirm_1797340554490.jpg 346_hired_1797340563041.jpg 347_check_1797340571340.jpg,,
+prsnt_omcs_detail@01,지휘관 상세,부상,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_detail@02,지휘관 상세,회복,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_detail@03,지휘관 상세,이름 변경,미확인,부분 관찰,신규 연결,,이름에 q추가 복귀후 유지,024 028 029 030 031 032 035 085,024_detail_1797337919661.jpg 028_edit_1797337943129.jpg 029_name_1797337948997.jpg 030_focus_1797337954995.jpg 031_key_1797337960896.jpg 032_rank_1797337968895.jpg 035_qreturn_1797337988896.jpg 085_cmdlist_1797338348199.jpg,,
+prsnt_omcs_detail@04,지휘관 상세,퇴역 확인,미확인,부분 관찰,신규 연결,,퇴역 경고 바깥클릭차단 취소후 4번째유지,024 025 026 027,024_detail_1797337919661.jpg 025_retire_1797337925532.jpg 026_modal_1797337931848.jpg 027_cancel_1797337937495.jpg,,
+prsnt_omcs_detail@05,지휘관 상세,취소,미확인,부분 관찰,신규 연결,,퇴역 경고 바깥클릭차단 취소후 4번째유지,024 025 026 027,024_detail_1797337919661.jpg 025_retire_1797337925532.jpg 026_modal_1797337931848.jpg 027_cancel_1797337937495.jpg,,
+prsnt_omcs_budget@01,군사 예산,군대별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_budget.local_1920_1797326867658.jpg,"예산 대상 군대 0, 본부 총 1"
+prsnt_omcs_budget@02,군사 예산,입출금,미확인,부분 관찰,신규 연결,,전액회수 1000배정 잔액대조,077 078 079 080 081 082 083 084,077_mbudget_1797338293282.jpg 078_recover_1797338299350.jpg 079_zero_1797338305266.jpg 080_short_1797338311929.jpg 081_accepted_1797338319799.jpg 082_allocate_1797338325598.jpg 083_1k_1797338332119.jpg 084_hq_1797338338968.jpg,,
+prsnt_omcs_budget@03,군사 예산,부족,미확인,부분 관찰,신규 연결,0원 알림에 확인·취소 노출,잔액0 금액없음에도 확인취소노출 확인후변화없음,079 080 081,079_zero_1797338305266.jpg 080_short_1797338311929.jpg 081_accepted_1797338319799.jpg,,
+prsnt_omcs_budget@04,군사 예산,주간 비용,부분 관찰,부분 관찰,추가 확인,,주급6300+유지비406=6706 유지148주→0주,077 079 083,077_mbudget_1797338293282.jpg 079_zero_1797338305266.jpg 083_1k_1797338332119.jpg,prsnt_omcs_budget.local_1920_1797326867658.jpg,"예산 대상 군대 0, 본부 총 1"
+prsnt_omcs_armies@01,군대 목록,없음,미확인,부분 관찰,신규 연결,,전체0개 대기지휘관 진입가능,020 021,020_mil_1797337896695.jpg 021_empty_1797337903126.jpg,,
+prsnt_omcs_armies@02,군대 목록,다수,미확인,부분 관찰,신규 연결,,군대100명과150명 본부합계250,348 349,348_two_1797340579470.jpg 349_sum_1797340587641.jpg,,
+prsnt_omcs_armies@03,군대 목록,다음 쪽,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_armies@04,군대 목록,상세 복귀,부분 관찰,부분 관찰,추가 확인,,목록에 100명 정예15 반영,129 130,129_ready_1797338664804.jpg 130_armies_1797338671502.jpg,prsnt_omcs_armies_1920_1797323865471.jpg prsnt_omcs_budget.byarmy_1920_1797326875721.jpg,
+prsnt_omcs_army@01,군대 상세,편성 전후,부분 관찰,부분 관찰,추가 확인,,없음→100명 정예15,037 044 045 076,037_lback_1797338005713.jpg 044_apply100_1797338057129.jpg 045_army100_1797338062965.jpg 076_balance_1797338285380.jpg,prsnt_omcs_army.local_1920_1797326884676.jpg,현지 편성 전과 취소 후. 편성 확정은 미검
+prsnt_omcs_army@02,군대 상세,보충,미확인,부분 관찰,신규 연결,,정원차단 결원1 보충60 주급405→406,046 050 051 052,046_refill_1797338072498.jpg 050_exchange_1797338099598.jpg 051_cost_1797338106247.jpg 052_refilled_1797338112260.jpg,,
+prsnt_omcs_army@03,군대 상세,넘기기,미확인,부분 관찰,신규 연결,,교환후 본대634→635 부대100→99,047 048 049 050,047_transfer_1797338079283.jpg 048_select_1797338086302.jpg 049_take_1797338093667.jpg 050_exchange_1797338099598.jpg,,
+prsnt_omcs_army@04,군대 상세,예산,미확인,부분 관찰,신규 연결,,1000000-6660-60=993280 / 고용및편성68960차감 주둔군312→274,020 045 052 076 344 345 346 347 348 349 360 361 362,020_mil_1797337896695.jpg 045_army100_1797338062965.jpg 052_refilled_1797338112260.jpg 076_balance_1797338285380.jpg 344_now_1797340544771.jpg 345_confirm_1797340554490.jpg 346_hired_1797340563041.jpg 347_check_1797340571340.jpg 348_two_1797340579470.jpg 349_sum_1797340587641.jpg 360_hq_1797340769845.jpg 361_check_1797340778476.jpg 362_back_1797340787375.jpg,,
+prsnt_omcs_army@05,군대 상세,해산 확인,미확인,부분 관찰,신규 연결,,해산 취소후 100명유지,053 054,053_disband_1797338118997.jpg 054_keep_1797338126997.jpg,,
+prsnt_omcs_compose@01,군대 편성,병력 출처별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_compose.local_1920_1797326892326.jpg prsnt_omcs_compose.source_1920_1797326919196.jpg prsnt_omcs_compose.source2_1920_1797326929894.jpg,병력 출처 변경 후 취소
+prsnt_omcs_compose@02,군대 편성,비율 경계,미확인,부분 관찰,신규 연결,편성 비율 101%의 적용 안내 모순,합계101 비용재계산시 가능안내 실제차단 재현,038 039 040 041 042 043,038_army_1797338011898.jpg 039_ratio_1797338018398.jpg 040_recalc_1797338025697.jpg 041_apply101_1797338031797.jpg 042_discard_1797338041315.jpg 043_reenter_1797338050680.jpg,,
+prsnt_omcs_compose@03,군대 편성,저장,미확인,부분 관찰,신규 연결,,자동보충 승인후로 변경 0원 부대상세반영 디스크저장별도,126 127 128 129 130,126_away_1797338644488.jpg 127_auto_1797338650786.jpg 128_save_1797338657219.jpg 129_ready_1797338664804.jpg 130_armies_1797338671502.jpg,,
+prsnt_omcs_compose@04,군대 편성,적용 확인,미확인,부분 관찰,신규 연결,,주둔군15 모집85 비용6660 확정,043 044 045,043_reenter_1797338050680.jpg 044_apply100_1797338057129.jpg 045_army100_1797338062965.jpg,,
+prsnt_omcs_compose@05,군대 편성,취소,부분 관찰,부분 관찰,신규 연결,,취소후 재진입 54와46 복원,041 042 043,041_apply101_1797338031797.jpg 042_discard_1797338041315.jpg 043_reenter_1797338050680.jpg,,
+prsnt_omcs_orders@01,명령,가능,미확인,부분 관찰,신규 연결,,추종 상태변경,122 123,122_order_1797338616749.jpg 123_sent_1797338623071.jpg,,
+prsnt_omcs_orders@02,명령,불가,미확인,부분 관찰,신규 연결,,군대없는 대상 진입거절,099,099_noarmy_1797338449767.jpg,,
+prsnt_omcs_orders@03,명령,대상 필요,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_orders_1920_1797323698908.jpg prsnt_omcs_orders.targetback_1920_1797323776911.jpg,
+prsnt_omcs_orders@04,명령,취소,미확인,부분 관찰,신규 연결,,취소후 대기 자율상태,123 124 125,123_sent_1797338623071.jpg 124_clear_1797338629438.jpg 125_ordback_1797338635839.jpg,,
+prsnt_omcs_orders@05,명령,전달 결과,미확인,부분 관찰,신규 연결,,발령 알림과 상태반영 지도이동별도,122 123 124,122_order_1797338616749.jpg 123_sent_1797338623071.jpg 124_clear_1797338629438.jpg,,
+prsnt_omcs_target@01,대상 선택,탭별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_target_1920_1797323725910.jpg prsnt_omcs_target.own_1920_1797323767639.jpg,
+prsnt_omcs_target@02,대상 선택,대상 없음,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_target.own_1920_1797323767639.jpg prsnt_omcs_target.empty_1920_1797323771607.jpg,
+prsnt_omcs_target@03,대상 선택,선택,부분 관찰,부분 관찰,신규 연결,,칼렌다인성 선택 하단표시,062 063,062_loc_1797338197482.jpg 063_choice_1797338203417.jpg,,
+prsnt_omcs_target@04,대상 선택,탭 변경,부분 관찰,부분 관찰,추가 확인,,전체60→도시18 선택해제 명령거절 시간경과소멸별도,063 064 065,063_choice_1797338203417.jpg 064_filter_1797338209864.jpg 065_invalid_1797338215598.jpg,prsnt_omcs_target_1920_1797323725910.jpg prsnt_omcs_target.own_1920_1797323767639.jpg,
+prsnt_omcs_target@05,대상 선택,무효화,미확인,부분 관찰,신규 연결,,전체60→도시18 선택해제 명령거절 시간경과소멸별도,063 064 065,063_choice_1797338203417.jpg 064_filter_1797338209864.jpg 065_invalid_1797338215598.jpg,,
+prsnt_omcs_ai@01,자율 작전,성향별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_ai_1920_1797323713841.jpg,표시값만 확인
+prsnt_omcs_ai@02,자율 작전,우선순위별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_ai_1920_1797323713841.jpg,표시값만 확인
+prsnt_omcs_ai@03,자율 작전,손실 한도,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_ai_1920_1797323713841.jpg,표시값만 확인
+prsnt_omcs_ai@04,자율 작전,보충,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_ai_1920_1797323713841.jpg,표시값만 확인
+prsnt_omcs_ai@05,자율 작전,후퇴,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_ai_1920_1797323713841.jpg,표시값만 확인
+prsnt_omcs_gear@01,지휘관 장비,슬롯별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_gear_1920_1797323615375.jpg prsnt_omcs_gear.body_1920_1797323622075.jpg prsnt_omcs_gear.preview_1920_1797323627960.jpg,야영 원격 제한과 툴팁
+prsnt_omcs_gear@02,지휘관 장비,미리보기,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_gear_1920_1797323615375.jpg prsnt_omcs_gear.body_1920_1797323622075.jpg prsnt_omcs_gear.preview_1920_1797323627960.jpg,야영 원격 제한과 툴팁
+prsnt_omcs_gear@03,지휘관 장비,구매 불가,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_gear_1920_1797323615375.jpg prsnt_omcs_gear.body_1920_1797323622075.jpg prsnt_omcs_gear.preview_1920_1797323627960.jpg,야영 원격 제한과 툴팁
+prsnt_omcs_gear@04,지휘관 장비,지급,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_gear@05,지휘관 장비,되돌리기,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_lords@01,영주 목록,빈칸,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_lords@02,영주 목록,후보,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_lords.local_1920_1797327122861.jpg,
+prsnt_omcs_lords@03,영주 목록,임명됨,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_lords.local_1920_1797327122861.jpg,
+prsnt_omcs_lords@04,영주 목록,다음 쪽,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_lord@01,영주 상세,군대 유무,부분 관찰,부분 관찰,추가 확인,,군대없음 안내와 100명 임명가능,097 102,097_lord_1797338436898.jpg 102_status_1797338469864.jpg,prsnt_omcs_lord_1920_1797323653890.jpg,
+prsnt_omcs_lord@02,영주 상세,임명 확인,미확인,부분 관찰,신규 연결,,임명후 영주상태 100명유지,102 103 104,102_status_1797338469864.jpg 103_appoint_1797338477535.jpg 104_lordyes_1797338486099.jpg,,
+prsnt_omcs_lord@03,영주 상세,해임 확인,미확인,부분 관찰,신규 연결,,해임후 지휘관복귀 보유0곳 100명유지,117 118 119 120 121,117_dismiss_1797338576871.jpg 118_stay_1797338583633.jpg 119_reopen_1797338591217.jpg 120_dismissed_1797338597481.jpg 121_exit_1797338609703.jpg,,
+prsnt_omcs_lord@04,영주 상세,취소,미확인,부분 관찰,신규 연결,,취소시 기존영지와 선택행 유지,115 116 117 118,115_revoke_1797338563068.jpg 116_revno_1797338570139.jpg 117_dismiss_1797338576871.jpg 118_stay_1797338583633.jpg,,
+prsnt_omcs_fief@01,영지 배정,빈칸,부분 관찰,부분 관찰,추가 확인,배정 가능한 영지 없이 선택 요구,후보0인데도 배정버튼과 선택요청,111 112,111_none_1797338533197.jpg 112_nonebutton_1797338540430.jpg,prsnt_omcs_fief_1920_1797323659887.jpg,"보유 0, 배정 후보 1. 후보 0 미검"
+prsnt_omcs_fief@02,영지 배정,배정 불가,미확인,부분 관찰,신규 연결,,미선택거부 목록0개도 같은안내,105 106 107 111 112,105_revokeempty_1797338491931.jpg 106_fief_1797338498279.jpg 107_noselection_1797338505116.jpg 111_none_1797338533197.jpg 112_nonebutton_1797338540430.jpg,,
+prsnt_omcs_fief@03,영지 배정,배정,미확인,부분 관찰,신규 연결,,보유0→1 충성도60→70,108 109 110,108_land_1797338512796.jpg 109_offer_1797338519484.jpg 110_owned_1797338526701.jpg,,
+prsnt_omcs_fief@04,영지 배정,회수 확인,미확인,부분 관찰,신규 연결,,회수창 취소시 선택유지,113 114 115 116,113_return_1797338549849.jpg 114_select_1797338556367.jpg 115_revoke_1797338563068.jpg 116_revno_1797338570139.jpg,,
+prsnt_omcs_groups@01,그룹 목록,없음,미확인,부분 관찰,신규 연결,,빈그룹 0/12,055 073,055_groups_1797338136193.jpg 073_remove_1797338266277.jpg,,
+prsnt_omcs_groups@02,그룹 목록,생성,미확인,부분 관찰,신규 연결,,첫부대선택과 동시에 생성,055 056 057,055_groups_1797338136193.jpg 056_create_1797338143644.jpg 057_group_1797338149443.jpg,,
+prsnt_omcs_groups@03,그룹 목록,다수,미확인,부분 관찰,신규 연결,,그룹2 부대수2 총원250,352 353 354 355 356 357,352_grp_1797340612107.jpg 353_one_1797340622105.jpg 354_other_1797340630037.jpg 355_next_1797340637440.jpg 356_result_1797340644940.jpg 357_council_1797340656139.jpg,,
+prsnt_omcs_groups@04,그룹 목록,복귀,부분 관찰,부분 관찰,추가 확인,,회의에서 복귀후 0개,073 074 075 076,073_remove_1797338266277.jpg 074_council_1797338272713.jpg 075_cback_1797338279260.jpg 076_balance_1797338285380.jpg,prsnt_omcs_groups.hq_1920_1797323879140.jpg,"기존 그룹 하나, 회의는 요새에서만"
+prsnt_omcs_group@01,그룹 상세,편입,부분 관찰,부분 관찰,추가 확인,,소속 1개 100명,056 057,056_create_1797338143644.jpg 057_group_1797338149443.jpg,prsnt_omcs_group_1920_1797323810943.jpg prsnt_omcs_gpick_1920_1797323806952.jpg,군대 추가 진입. 편입 후보 0. 실제 편입 미검
+prsnt_omcs_group@02,그룹 상세,제외,미확인,부분 관찰,신규 연결,,미선택거절 마지막부대제외 그룹0 군대1,071 072 073 074,071_unpicked_1797338254596.jpg 072_select_1797338260645.jpg 073_remove_1797338266277.jpg 074_council_1797338272713.jpg,,
+prsnt_omcs_group@03,그룹 상세,이름,미확인,부분 관찰,신규 연결,,북부방어군→동부원정군 복귀유지,057 058 059 060,057_group_1797338149443.jpg 058_gname_1797338155291.jpg 059_gpick_1797338161224.jpg 060_gback_1797338183045.jpg,,
+prsnt_omcs_group@04,그룹 상세,해산 확인,미확인,부분 관찰,신규 연결,,해산창 취소 유지,069 070,069_dgroup_1797338241215.jpg 070_cancelg_1797338248279.jpg,,
+prsnt_omcs_gpick@01,그룹 편입,대상 없음,부분 관찰,부분 관찰,추가 확인,,편입전1 후0 중복후보없음,056 057 058 059 060,056_create_1797338143644.jpg 057_group_1797338149443.jpg 058_gname_1797338155291.jpg 059_gpick_1797338161224.jpg 060_gback_1797338183045.jpg,prsnt_omcs_gpick_1920_1797323806952.jpg,
+prsnt_omcs_gpick@02,그룹 편입,여럿,미확인,부분 관찰,신규 연결,,편입대상2→1 다른그룹에 편입된부대숨김,351 352 353 354 355,351_both_1797340603504.jpg 352_grp_1797340612107.jpg 353_one_1797340622105.jpg 354_other_1797340630037.jpg 355_next_1797340637440.jpg,,
+prsnt_omcs_gpick@03,그룹 편입,이미 편입됨,미확인,부분 관찰,신규 연결,,편입전1 후0 중복후보없음,056 057 058 059 060,056_create_1797338143644.jpg 057_group_1797338149443.jpg 058_gname_1797338155291.jpg 059_gpick_1797338161224.jpg 060_gback_1797338183045.jpg,,
+prsnt_omcs_gpick@04,그룹 편입,확인,미확인,부분 관찰,신규 연결,,선택즉시 그룹생성 별도확인창없음,056 057,056_create_1797338143644.jpg 057_group_1797338149443.jpg,,
+prsnt_omcs_gorder@01,그룹 명령,대상 필요,부분 관찰,부분 관찰,추가 확인,,장소미선택시 목표선택안내,061 062 065,061_cmd_1797338191580.jpg 062_loc_1797338197482.jpg 065_invalid_1797338215598.jpg,prsnt_omcs_gorder_1920_1797323817208.jpg,"명령 종류 표시, 실제 전달 미실행"
+prsnt_omcs_gorder@02,그룹 명령,유효,미확인,부분 관찰,신규 연결,,추종 상태와 그룹임무 표시,066 067,066_gcancel_1797338222080.jpg 067_follow_1797338227896.jpg,,
+prsnt_omcs_gorder@03,그룹 명령,일부 실패,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_gorder@04,그룹 명령,취소,미확인,부분 관찰,신규 연결,,목표취소와 임무취소후 원상태,062 063 064 065 066 067 068,062_loc_1797338197482.jpg 063_choice_1797338203417.jpg 064_filter_1797338209864.jpg 065_invalid_1797338215598.jpg 066_gcancel_1797338222080.jpg 067_follow_1797338227896.jpg 068_end_1797338235014.jpg,,
+prsnt_omcs_council@01,군사 회의,보고 없음,미확인,부분 관찰,신규 연결,제안이 없을 때도 선택 요구,제안0 클릭시 선택요구,357 358,357_council_1797340656139.jpg 358_none_1797340664589.jpg,,
+prsnt_omcs_council@02,군사 회의,다수,부분 관찰,부분 관찰,추가 확인,,회의제안2 그룹없음,074,074_council_1797338272713.jpg,prsnt_omcs_council.local_1920_1797327147779.jpg,제안 3개
+prsnt_omcs_council@03,군사 회의,주간 전환,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_rank@01,계급,상한,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_rank@02,계급,승급,미확인,미확인,최대화 미연결,,,,,,
+prsnt_omcs_rank@03,계급,강등 확인,미확인,부분 관찰,신규 연결,,최저등급 강등거절 군단장→고위기사 충성60→50,033 089 090 091 092 093 094 095,033_ranklow_1797337973462.jpg 089_high_1797338374585.jpg 090_highrank_1797338380366.jpg 091_down_1797338387367.jpg 092_esc_1797338393799.jpg 093_reduced_1797338408348.jpg 094_downback_1797338415168.jpg 095_loyal_1797338421533.jpg,,
+prsnt_omcs_rank@04,계급,조건 부족,부분 관찰,부분 관찰,추가 확인,,조건부족 승급거절 성공미확인,032 033 034 035 090,032_rank_1797337968895.jpg 033_ranklow_1797337973462.jpg 034_promote_1797337979829.jpg 035_qreturn_1797337988896.jpg 090_highrank_1797338380366.jpg,prsnt_omcs_rank_1920_1797323592206.jpg,
+prsnt_omcs_loyal@01,충성도,사유별,부분 관찰,부분 관찰,추가 확인,,강등 감소항목 -10 다른사유별도,036 093 094 095,036_loyal_1797337995196.jpg 093_reduced_1797338408348.jpg 094_downback_1797338415168.jpg 095_loyal_1797338421533.jpg,prsnt_omcs_loyal_1920_1797323580439.jpg,"충성도 100, 0은 미검"
+prsnt_omcs_loyal@02,충성도,양끝,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_omcs_loyal_1920_1797323580439.jpg,"충성도 100, 0은 미검"
+prsnt_omcs_loyal@03,충성도,복귀,미확인,부분 관찰,신규 연결,,두 대상 상세로 복귀,036 037 095 096,036_loyal_1797337995196.jpg 037_lback_1797338005713.jpg 095_loyal_1797338421533.jpg 096_info_1797338430401.jpg,,
+prsnt_dfes@01,중립 세력 현황,기본 꺼짐,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes.fresh_1920_1797332958778.jpg,"기본 중립 13, 국가 0. 켠 뒤 첫 행 보충 0"
+prsnt_dfes@02,중립 세력 현황,켬,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_1920_1797323085670.jpg prsnt_dfes.back_1920_1797323175288.jpg prsnt_dfes.fresh_1920_1797332958778.jpg,"국가 5, 중립 8 / 기본 중립 13, 국가 0. 켠 뒤 첫 행 보충 0"
+prsnt_dfes@03,중립 세력 현황,건국,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_1920_1797323085670.jpg prsnt_dfes.back_1920_1797323175288.jpg,"국가 5, 중립 8"
+prsnt_dfes@04,중립 세력 현황,전쟁,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_1920_1797323085670.jpg prsnt_dfes.back_1920_1797323175288.jpg,"국가 5, 중립 8"
+prsnt_dfes@05,중립 세력 현황,멸망,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dfes@06,중립 세력 현황,외교 규칙,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+prsnt_dfes_detail@01,중립 세력 상세,거점 없음,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_detail.neutral_1920_1797323101231.jpg,
+prsnt_dfes_detail@02,중립 세력 상세,영주 목록,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_detail.prev_1920_1797323105165.jpg,첫 항목에서 이전으로 마지막 세력
+prsnt_dfes_detail@03,중립 세력 상세,전쟁,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_detail.prev_1920_1797323105165.jpg,첫 항목에서 이전으로 마지막 세력
+prsnt_dfes_detail@04,중립 세력 상세,쇠퇴,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dfes_detail@05,중립 세력 상세,변경 전후,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_detail.before_1920_1797333111910.jpg prsnt_dfes_detail.zero_1920_1797333118378.jpg,"싱갈 부족 하루 보충 1 → 0, 목록 반영"
+prsnt_dfes_settings@01,국가화 설정,기본,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_settings_1920_1797323125650.jpg prsnt_dfes_settings.fresh_1920_1797332965376.jpg prsnt_dfes_settings.min_1920_1797333010365.jpg prsnt_dfes_settings.max_1920_1797333059712.jpg,"활동 시작일 0, 1000. 초기화 후 60"
+prsnt_dfes_settings@02,국가화 설정,수치 양끝,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_settings.fresh_1920_1797332965376.jpg prsnt_dfes_settings.min_1920_1797333010365.jpg prsnt_dfes_settings.max_1920_1797333059712.jpg,"활동 시작일 0, 1000. 초기화 후 60"
+prsnt_dfes_settings@03,국가화 설정,기본값 확인,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_settings.confirm_1920_1797323138202.jpg,
+prsnt_dfes_settings@04,국가화 설정,취소,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dfes_settings.apply_confirm_1920_1797323165833.jpg prsnt_dfes_settings.apply_cancel_1920_1797323169700.jpg,전체 초기화 및 일괄 보충 각각 취소
+prsnt_rtc_cam@01,전장 지휘,전투 전,미확인,미확인,최대화 미연결,,,,,,
+prsnt_rtc_cam@02,전장 지휘,전투 중,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam_1920_1797329820375.jpg,공성 중 1~3번 161·147·222명. 4~9번은 빈 카드
+prsnt_rtc_cam@03,전장 지휘,공성,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam_1920_1797329820375.jpg,공성 중 1~3번 161·147·222명. 4~9번은 빈 카드
+prsnt_rtc_cam@04,전장 지휘,카드,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam_1920_1797329820375.jpg,공성 중 1~3번 161·147·222명. 4~9번은 빈 카드
+prsnt_rtc_cam@05,전장 지휘,목록,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.list_1920_1797329845233.jpg prsnt_rtc_cam.last_1920_1797329866130.jpg prsnt_rtc_cam.pick_1920_1797329943778.jpg,1~14/15 → 2~15/15. 한 병종 선택
+prsnt_rtc_cam@06,전장 지휘,나누기,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.split_1920_1797329956686.jpg,36명에서 50% 18명 미리보기 후 취소
+prsnt_rtc_cam@07,전장 지휘,명령,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg prsnt_rtc_cam.f2_1920_1797329892301.jpg prsnt_rtc_cam.f3_1920_1797329897513.jpg prsnt_rtc_cam.f4_1920_1797329918265.jpg prsnt_rtc_cam.fold_1920_1797329926057.jpg,네 분류 표기와 닫기. 개별 명령 전송은 미확인
+prsnt_rtc_cam@08,전장 지휘,지도 복귀,부분 관찰,부분 관찰,기존 연결,,,,,E10_prompt_1920_1797330201341.jpg E07_castleback_1920_1797330254977.jpg,퇴각 확인과 포위 포기 후 세계 지도. 명령 지도 왕복은 미검
+prsnt_rtc_cam@09,전장 지휘,대역 퇴장,미확인,미확인,최대화 미연결,,,,,,
+prsnt_rtc_settings@01,전장 지휘 설정,기본,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_settings_1920_1797316546145.jpg,
+prsnt_rtc_settings@02,전장 지휘 설정,최대 거리,미확인,미확인,최대화 미연결,,,,,,
+prsnt_rtc_settings@03,전장 지휘 설정,긴 키,미확인,미확인,최대화 미연결,,,,,,
+prsnt_rtc_settings@04,전장 지휘 설정,경고,미확인,미확인,최대화 미연결,,,,,,
+prsnt_rtc_settings@05,전장 지휘 설정,기본값 확인,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_settings.confirm_1920_1797316678840.jpg prsnt_rtc_settings.reset_cancel_1920_1797316686056.jpg,
+prsnt_rtc_settings@06,전장 지휘 설정,부대 편성 왕복,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_settings_1920_1797316546145.jpg,
+prsnt_rtc_form@01,부대 편성,병종,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form_1920_1797316569165.jpg prsnt_rtc_form.troop_1920_1797316608684.jpg,
+prsnt_rtc_form@02,부대 편성,동료,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form.companion_1920_1797316597016.jpg,
+prsnt_rtc_form@03,부대 편성,인원,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form.count_1920_1797316614186.jpg,
+prsnt_rtc_form@04,부대 편성,비율,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form.ratio_1920_1797316644529.jpg,
+prsnt_rtc_form@05,부대 편성,쪽 전환,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form.page2_1920_1797316636945.jpg,
+prsnt_rtc_form@06,부대 편성,복사,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form.camp_1920_1797324017762.jpg,복사 메시지 확인
+prsnt_rtc_form@07,부대 편성,미적용,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form.count_1920_1797316614186.jpg,
+prsnt_rtc_form@08,부대 편성,취소,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+prsnt_rtc_form@09,부대 편성,저장 후 재진입,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl@01,외교,선택 전,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl.vassal_1920_1797332692172.jpg,"봉신 첫 진입, 왼쪽 선택 안내"
+prsnt_dpl@02,외교,군주 유무,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_1920_1797323212236.jpg prsnt_dpl.war_1920_1797323271917.jpg prsnt_dpl.vassalown_1920_1797332699373.jpg prsnt_dpl.vassalwar_1920_1797332730207.jpg,군주 있음 / 자국과 교전국. 봉신은 조약과 선전포고 제한
+prsnt_dpl@03,외교,자국,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl.self_1920_1797323267903.jpg prsnt_dpl.vassalown_1920_1797332699373.jpg prsnt_dpl.vassalwar_1920_1797332730207.jpg,자국과 교전국. 봉신은 조약과 선전포고 제한
+prsnt_dpl@04,외교,사절 대기,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl@05,외교,19줄,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl@06,외교,선물,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl.vassalown_1920_1797332699373.jpg prsnt_dpl.giftpaid_1920_1797332724187.jpg,"자국 군주 1,000 선물. 확인 단계 없이 차감"
+prsnt_dpl@07,외교,선전포고 확인,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl@08,외교,취소,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl_terms@01,강화 조건,양 방향,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_terms.both_1920_1797323305019.jpg prsnt_dpl_terms.plus_1920_1797323294419.jpg prsnt_dpl_terms.minus_1920_1797323324668.jpg,
+prsnt_dpl_terms@02,강화 조건,공물,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_terms.both_1920_1797323305019.jpg prsnt_dpl_terms.plus_1920_1797323294419.jpg prsnt_dpl_terms.minus_1920_1797323324668.jpg,
+prsnt_dpl_terms@03,강화 조건,영지 변경,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_terms.fief_1920_1797323299635.jpg prsnt_dpl_terms.both_1920_1797323305019.jpg,
+prsnt_dpl_terms@04,강화 조건,수락,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl_terms@05,강화 조건,거절,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl_terms@06,강화 조건,복귀,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_terms.reopen_1920_1797323334019.jpg prsnt_dpl.cancel_1920_1797323328638.jpg,취소 후 재진입. 초기화 확인
+prsnt_dpl_lords@01,영주 전령,0명,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl_lords@02,영주 전령,미선택,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_lords_1920_1797323240967.jpg,
+prsnt_dpl_lords@03,영주 전령,선택,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_lords.selected_1920_1797323244950.jpg,선택 시 네 버튼 노출
+prsnt_dpl_lords@04,영주 전령,네 버튼,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_lords.selected_1920_1797323244950.jpg,선택 시 네 버튼 노출
+prsnt_dpl_lords@05,영주 전령,명령 유지,미확인,미확인,최대화 미연결,,,,,,
+prsnt_dpl_rules@01,외교 규칙,두 진입점,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_rules_1920_1797323218002.jpg prsnt_dpl_rules.dfes_1920_1797323183200.jpg,두 경로에서 각각 부모 화면으로 복귀
+prsnt_dpl_rules@02,외교 규칙,기본,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_rules_1920_1797323218002.jpg prsnt_dpl_rules.dfes_1920_1797323183200.jpg,두 경로에서 각각 부모 화면으로 복귀
+prsnt_dpl_rules@03,외교 규칙,최대,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_rules.max_1920_1797332786787.jpg,보충 간격 상한 30 유지
+prsnt_dpl_rules@04,외교 규칙,초기화 확인,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_rules.reset_1920_1797332760975.jpg prsnt_dpl_rules.cancel_1920_1797332767019.jpg prsnt_dpl_rules.keep_1920_1797332816391.jpg prsnt_dpl_rules.restored_1920_1797332837139.jpg,"취소 30 유지, 확인 후 3"
+prsnt_dpl_rules@05,외교 규칙,취소,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_dpl_rules.reset_1920_1797332760975.jpg prsnt_dpl_rules.cancel_1920_1797332767019.jpg prsnt_dpl_rules.keep_1920_1797332816391.jpg prsnt_dpl_rules.restored_1920_1797332837139.jpg,"취소 30 유지, 확인 후 3"
+prsnt_sai_settings@01,병사 AI,기본,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_sai_settings_1920_1797316702844.jpg,
+prsnt_sai_settings@02,병사 AI,8개 모두 해제,미확인,미확인,최대화 미연결,,,,,,
+prsnt_sai_settings@03,병사 AI,수치 최댓값,미확인,미확인,최대화 미연결,,,,,,
+prsnt_sai_settings@04,병사 AI,기본값 확인,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_sai_settings.confirm_1920_1797316726521.jpg,
+prsnt_sai_settings@05,병사 AI,취소,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_sai_settings.cancel_1920_1797316738910.jpg,
+prsnt_sai_settings@06,병사 AI,Esc,부분 관찰,부분 관찰,기존 연결,,,,,check_sai_esc_1920_1797316755184.jpg prsnt_mod_options.sai_1920_1797316747897.jpg,화면 유지. 키 이벤트 수신 미확인
+prsnt_nfr@01,중립 국가 지위,국가 없음,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr.fresh_1920_1797332858840.jpg,국가가 없는 상태에서 13행과 조건 안내
+prsnt_nfr@02,중립 국가 지위,건국,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_1920_1797323351389.jpg prsnt_nfr.limited_1920_1797323480922.jpg prsnt_nfr.ranklow_1920_1797333370629.jpg prsnt_nfr.rank7_1920_1797333217663.jpg,"모집 조건 해제 전후. 시험 버튼은 노출된 상태 / 관계 80. 협력자 20/0/0/0, 수호자 네 분류 무제한. 중간 지위는 시험 화면에서 별도 확인"
+prsnt_nfr@03,중립 국가 지위,7단계,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr.ranklow_1920_1797333370629.jpg prsnt_nfr.rank7_1920_1797333217663.jpg,"관계 80. 협력자 20/0/0/0, 수호자 네 분류 무제한. 중간 지위는 시험 화면에서 별도 확인"
+prsnt_nfr@04,중립 국가 지위,시험 버튼 숨김·표시,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_1920_1797323351389.jpg prsnt_nfr.limited_1920_1797323480922.jpg prsnt_nfr.fresh_1920_1797332858840.jpg prsnt_nfr.enabled_1920_1797332921690.jpg prsnt_nfr.hidden_1920_1797333397428.jpg,"모집 조건 해제 전후. 시험 버튼은 노출된 상태 / 꺼짐과 켜짐, 재설정 후 숨김"
+prsnt_nfr@05,중립 국가 지위,알림,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_cheat.found_1920_1797333166399.jpg prsnt_nfr_cheat.spawn_1920_1797333172618.jpg prsnt_nfr_cheat.founded_1920_1797333178649.jpg,시험 경로의 실패·성공·관계 알림. 일반 퀘스트 점수 알림은 미검
+prsnt_nfr_recruit@01,병영 모집,4탭 각각,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_recruit_1920_1797323374585.jpg prsnt_nfr_recruit.upper_1920_1797323396353.jpg prsnt_nfr_recruit.high_1920_1797323413187.jpg prsnt_nfr_recruit.special_1920_1797323417069.jpg prsnt_nfr_recruit.draft_1920_1797323386670.jpg,"무료, 탭 전환 후 1명 유지"
+prsnt_nfr_recruit@02,병영 모집,잠김,미확인,미확인,최대화 미연결,,,,,,
+prsnt_nfr_recruit@03,병영 모집,한도 소진,미확인,미확인,최대화 미연결,,,,,,
+prsnt_nfr_recruit@04,병영 모집,자리 부족,미확인,미확인,최대화 미연결,,,,,,
+prsnt_nfr_recruit@05,병영 모집,무료,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_recruit_1920_1797323374585.jpg prsnt_nfr_recruit.upper_1920_1797323396353.jpg prsnt_nfr_recruit.high_1920_1797323413187.jpg prsnt_nfr_recruit.special_1920_1797323417069.jpg prsnt_nfr_recruit.draft_1920_1797323386670.jpg prsnt_nfr_recruit.gate_1920_1797329412805.jpg,성문 병영에서 무료 표시와 닫기. 모집 확정은 생략
+prsnt_nfr_recruit@06,병영 모집,부분 성공,미확인,미확인,최대화 미연결,,,,,,
+prsnt_nfr_recruit@07,병영 모집,닫기,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_recruit.gate_1920_1797329412805.jpg,성문 병영에서 무료 표시와 닫기. 모집 확정은 생략
+prsnt_nfr_settings@01,모집 설정,수치별,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_settings_1920_1797323445336.jpg,
+prsnt_nfr_settings@02,모집 설정,기본값,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_settings.fresh_1920_1797332875292.jpg prsnt_nfr_settings.reset_1920_1797332882443.jpg prsnt_nfr_settings.cancel_1920_1797332908942.jpg prsnt_nfr_settings.confirmoff_1920_1797333385581.jpg prsnt_nfr_settings.after_1920_1797333391395.jpg,"취소 유지, 확정 후 끔"
+prsnt_nfr_settings@03,모집 설정,확인,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_settings.fresh_1920_1797332875292.jpg prsnt_nfr_settings.reset_1920_1797332882443.jpg prsnt_nfr_settings.cancel_1920_1797332908942.jpg prsnt_nfr_settings.confirmoff_1920_1797333385581.jpg prsnt_nfr_settings.after_1920_1797333391395.jpg,"취소 유지, 확정 후 끔"
+prsnt_nfr_settings@04,모집 설정,취소,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_settings.fresh_1920_1797332875292.jpg prsnt_nfr_settings.reset_1920_1797332882443.jpg prsnt_nfr_settings.cancel_1920_1797332908942.jpg prsnt_nfr_settings.confirmoff_1920_1797333385581.jpg prsnt_nfr_settings.after_1920_1797333391395.jpg,"취소 유지, 확정 후 끔"
+prsnt_nfr_settings@05,모집 설정,닫기,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr.settingsback_1920_1797323449372.jpg,
+prsnt_nfr_cheat@01,모집 시험,숨김,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr.fresh_1920_1797332858840.jpg prsnt_nfr.enabled_1920_1797332921690.jpg prsnt_nfr.hidden_1920_1797333397428.jpg,"설정으로 접근 제한, 복귀 확인"
+prsnt_nfr_cheat@02,모집 시험,세력 선택,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_cheat_1920_1797323454872.jpg,
+prsnt_nfr_cheat@03,모집 시험,지위 변경,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_cheat.level1_1920_1797333258548.jpg prsnt_nfr_cheat.level2_1920_1797333268667.jpg prsnt_nfr_cheat.level3_1920_1797333288282.jpg prsnt_nfr_cheat.level4_1920_1797333294216.jpg prsnt_nfr_cheat.level5_1920_1797333318149.jpg prsnt_nfr_cheat.level6_1920_1797333324415.jpg prsnt_nfr_cheat.rank7_1920_1797333210714.jpg,같은 세력에서 일곱 지위와 점수
+prsnt_nfr_cheat@04,모집 시험,한도 초기화,부분 관찰,부분 관찰,최대화 미연결,,,,,,사용 전 버튼 입력만. 소진 이후 한도 회복 미확인
+prsnt_nfr_cheat@05,모집 시험,해제,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_cheat.off_1920_1797323477056.jpg prsnt_nfr.fresh_1920_1797332858840.jpg prsnt_nfr.enabled_1920_1797332921690.jpg prsnt_nfr.hidden_1920_1797333397428.jpg,"조건 없이 모집 끔과 켬 / 설정으로 접근 제한, 복귀 확인"
+E01@01,새 게임,주둔군 선택,부분 관찰,부분 관찰,기존 연결,,,,,E01_setup_1920_1797331927684.jpg E01_garrison_1920_1797331933397.jpg E01_orders_1920_1797331953202.jpg,첫 선택지로 유지. 증가 분기는 별도
+E01@02,새 게임,기사단 지부,부분 관찰,부분 관찰,기존 연결,,,,,E01_orders_1920_1797331953202.jpg E01_role_1920_1797331959947.jpg,기본값 무작위 선택. 지부 전체 생성은 별도
+E01@03,새 게임,영주 시작,부분 관찰,부분 관찰,기존 연결,,,,,E01_startarea_1920_1797332265325.jpg E01_startarea.end_1920_1797332282290.jpg E01_lord_1920_1797332288337.jpg E01_lordlocation_1920_1797332303286.jpg E01_capital_1920_1797332310036.jpg E01_lordmap_1920_1797332329202.jpg,관계 조건을 만족하는 네 나라. 살레온 영주 시작
+E01@04,새 게임,얼굴·머리,부분 관찰,부분 관찰,기존 연결,,,,,E01_face_1920_1797332227625.jpg E01_faceedit_1920_1797332231852.jpg E01_faceend_1920_1797332252901.jpg E01_facereset_1920_1797332259117.jpg E01_bannerback_1920_1797332068934.jpg,깃발 선택 후 저장 방식에서 저장하지 않고 종료 허용 선택. 얼굴 편집·머리 변경·초기화
+E01@05,새 게임,진입과 복귀,부분 관찰,부분 관찰,기존 연결,,,,,E01_new_1920_1797331888296.jpg E01_origin_1920_1797331985985.jpg E01_youth_1920_1797331990182.jpg E01_adult_1920_1797332006436.jpg E01_reason_1920_1797332010719.jpg E01_skill_1920_1797332044149.jpg,첫 소개에서 돌아가기 후 다시 진입
+E02@01,저장·불러오기,세이브 목록,부분 관찰,부분 관찰,기존 연결,,,,,E02_slots_1920_1797331877982.jpg,저장 목록 다섯 칸 사용. 선택 없음
+E02@02,저장·불러오기,취소,부분 관찰,부분 관찰,기존 연결,,,,,E02_slots_1920_1797331877982.jpg E02_cancel_1920_1797331882181.jpg,불러오기 취소 후 첫 화면
+E02@03,저장·불러오기,신규 슬롯,미확인,미확인,최대화 미연결,,,,,,
+E02@04,저장·불러오기,재시작,미확인,미확인,최대화 미연결,,,,,,
+E02@05,저장·불러오기,호환 경고,미확인,미확인,최대화 미연결,,,,,,
+E03@01,조작 설정,모든 추가 키,부분 관찰,부분 관찰,기존 연결,,,,,E03_keys_1920_1797331808965.jpg E03_rtc_1920_1797331834369.jpg E03_bottom_1920_1797331817755.jpg,"전장 지휘 19행과 쓰지 않음 1행. 빈 키와 긴 표기 관찰, 재지정 없음"
+E03@02,조작 설정,빈 키,부분 관찰,부분 관찰,기존 연결,,,,,E03_keys_1920_1797331808965.jpg E03_rtc_1920_1797331834369.jpg E03_bottom_1920_1797331817755.jpg,"전장 지휘 19행과 쓰지 않음 1행. 빈 키와 긴 표기 관찰, 재지정 없음"
+E03@03,조작 설정,중복,미확인,미확인,최대화 미연결,,,,,,
+E03@04,조작 설정,긴 이름,부분 관찰,부분 관찰,기존 연결,,,,,E03_keys_1920_1797331808965.jpg E03_rtc_1920_1797331834369.jpg E03_bottom_1920_1797331817755.jpg,"전장 지휘 19행과 쓰지 않음 1행. 빈 키와 긴 표기 관찰, 재지정 없음"
+E03@05,조작 설정,초기화,미확인,미확인,최대화 미연결,,,,,,
+E03@06,조작 설정,복귀,부분 관찰,부분 관찰,기존 연결,,,,,E03_bottom_1920_1797331817755.jpg E03_return_1920_1797331838600.jpg,완료 후 처음 화면. 설정 자동 기록 별도 조사
+E04@01,부대와 교환,대열,부분 관찰,부분 관찰,기존 연결,,,,,E04_party_1920_1797330283148.jpg E04_hero_1920_1797330353269.jpg E04_return_1920_1797330349157.jpg,현재 부대 표시. 순서 변경 없음
+E04@02,부대와 교환,원본 승급 0·1·2갈래,부분 관찰,부분 관찰,기존 연결,,,,,E04_upgrade_1920_1797330296854.jpg,1갈래 2명 가능. 0·2갈래 별도
+E04@03,부대와 교환,교환,미확인,부분 관찰,신규 연결,,두 교환경로 각1명 복귀,047 048 049 050 145 146 147 148,047_transfer_1797338079283.jpg 048_select_1797338086302.jpg 049_take_1797338093667.jpg 050_exchange_1797338099598.jpg 145_swap_1797338838792.jpg 146_swaprow_1797338847277.jpg 147_ex_1797338854779.jpg 148_return_1797338861719.jpg,,
+E04@04,부대와 교환,전투 뒤 포로,미확인,미확인,최대화 미연결,,,,,,
+E04@05,부대와 교환,자리 부족,미확인,미확인,최대화 미연결,,,,,,
+E05@01,소지품과 거래,정렬 전후,미확인,미확인,최대화 미연결,,,,,,
+E05@02,소지품과 거래,개인 기사단 장비,미확인,부분 관찰,신규 연결,,원본교환화면 열고닫기 변경없음,281 282 283,281_personal_1797339985115.jpg 282_gear_1797339992313.jpg 283_gearexit_1797340000285.jpg,,
+E05@03,소지품과 거래,보관,미확인,부분 관찰,신규 연결,,회수와 같은칸 재보관,163 164 165 166 167 168 169 170 171 172,163_chest_1797338973194.jpg 164_take_1797338981404.jpg 165_scroll_1797338990287.jpg 166_taken_1797338997178.jpg 167_after_1797339004589.jpg 168_reopen_1797339011727.jpg 169_bag_1797339019124.jpg 170_restore_1797339025609.jpg 171_deposited_1797339032441.jpg 172_full_1797339040171.jpg,,
+E05@04,소지품과 거래,툴팁 네 모서리,부분 관찰,부분 관찰,기존 연결,,,,,E05_exchange_1920_1797330405168.jpg E05_exchange.tl_1920_1797330456482.jpg E05_exchange.tr_1920_1797330461722.jpg E05_exchange.bl_1920_1797330468800.jpg E05_exchange.br_1920_1797330472767.jpg,동료와 교환. 아래 툴팁이 소지금 가림
+E05@05,소지품과 거래,재판매,부분 관찰,부분 관찰,기존 연결,,,,,E05_market_1920_1797332520864.jpg E05_goods_1920_1797332539274.jpg E05_price_1920_1797332576610.jpg E05_sellprice_1920_1797332613788.jpg E05_sold_1920_1797332619506.jpg E05_balance_1920_1797332625373.jpg,양모 171 구매·153 재판매. 양측 잔액 검산
+E06@01,캐릭터와 기술,기술 한계,부분 관찰,부분 관찰,기존 연결,,,,,E01_create_1920_1797332075604.jpg E01_stats_1920_1797332156469.jpg E01_limit_1920_1797332187238.jpg,"상술 5, 매력 15일 때 한계 경고. 포인트 소진 안내"
+E06@02,캐릭터와 기술,장비 효과,미확인,미확인,최대화 미연결,,,,,,
+E06@03,캐릭터와 기술,병종 정보,부분 관찰,부분 관찰,기존 연결,,,,,E04_upgrade_1920_1797330296854.jpg E04_tree_1920_1797330301864.jpg E04_info_1920_1797330325665.jpg,
+E06@04,캐릭터와 기술,동료 얼굴,부분 관찰,부분 관찰,기존 연결,,,,,E08_hero_1920_1797330358351.jpg E06_companion_1920_1797330387646.jpg,동료 대화·노트·능력 화면
+E07@01,지도·기록,부대·거점 라벨,부분 관찰,부분 관찰,기존 연결,,,,,E07_world_1920_1797325278371.jpg E07_sarenmap_1920_1797325682329.jpg E01_lordmap_1920_1797332329202.jpg E07_readmap_1920_1797333923030.jpg,살레온과 90·170명 표식
+E07@02,지도·기록,조약,미확인,미확인,최대화 미연결,,,,,,
+E07@03,지도·기록,지위,미확인,미확인,최대화 미연결,,,,,,
+E07@04,지도·기록,전령,미확인,미확인,최대화 미연결,,,,,,
+E07@05,지도·기록,일일·주간 갱신,미확인,미확인,최대화 미연결,,,,,,
+E07@06,지도·기록,알림 겹침,부분 관찰,부분 관찰,기존 연결,,,,,fortress_check_1920_1797325294839.jpg menu_fortress_1920_1797325289005.jpg menu_stronghold_1920_1797325801045.jpg,
+E08@01,대화,첫 인사와 영지 유무,부분 관찰,부분 관찰,기존 연결,,,,,E08_hero_1920_1797330358351.jpg E08_guildstart_1920_1797332457788.jpg E08_guildend_1920_1797332464221.jpg E08_trade_1920_1797332497221.jpg E08_tradeback_1920_1797332502954.jpg E08_guildback_1920_1797332516155.jpg,"동료 첫 인사. 영주 영지 여부 미검 / 길드마스터와 대화. 교환 문의 후 취소, 도시로 복귀"
+E08@02,대화,선물 가능·불가,미확인,미확인,최대화 미연결,,,,,,
+E08@03,대화,병영 요청,미확인,미확인,최대화 미연결,,,,,,
+E08@04,대화,동료 합류,미확인,미확인,최대화 미연결,,,,,,
+E08@05,대화,포로,미확인,미확인,최대화 미연결,,,,,,
+E08@06,대화,해산,미확인,미확인,최대화 미연결,,,,,,
+E08@07,대화,지도와 거점 복귀,부분 관찰,부분 관찰,기존 연결,,,,,E08_end_1920_1797330483455.jpg E04_party.back_1920_1797330488188.jpg E07_partyback_1920_1797330493815.jpg E08_guildstart_1920_1797332457788.jpg E08_guildend_1920_1797332464221.jpg E08_trade_1920_1797332497221.jpg E08_tradeback_1920_1797332502954.jpg E08_guildback_1920_1797332516155.jpg,"동료 대화 종료 → 부대 → 지도 / 길드마스터와 대화. 교환 문의 후 취소, 도시로 복귀"
+E09@01,조건부 메뉴,야영 행동,부분 관찰,부분 관찰,추가 확인,,야영 행동 이름메뉴 복귀,363 364 365 366 367 378 379 380 381,363_map_1797340797439.jpg 364_camp_1797340805792.jpg 365_actions_1797340814376.jpg 366_names_1797340823009.jpg 367_party_1797340831091.jpg 378_continue_1797340921510.jpg 379_reopen_1797340941407.jpg 380_close_1797340953977.jpg 381_title_1797340964275.jpg,menu_camp_1920_1797318038131.jpg menu_camp_action_1920_1797318044116.jpg,
+E09@02,조건부 메뉴,이름,부분 관찰,부분 관찰,추가 확인,,야영 행동 이름메뉴 복귀,363 364 365 366 367 378 379 380 381,363_map_1797340797439.jpg 364_camp_1797340805792.jpg 365_actions_1797340814376.jpg 366_names_1797340823009.jpg 367_party_1797340831091.jpg 378_continue_1797340921510.jpg 379_reopen_1797340941407.jpg 380_close_1797340953977.jpg 381_title_1797340964275.jpg,menu_camp_name_1920_1797318067154.jpg,
+E09@03,조건부 메뉴,모드 기능 9줄,부분 관찰,부분 관찰,기존 연결,,,,,menu_camp_mods_1920_1797323078768.jpg menu_camp_mods.pctf_1920_1797325030039.jpg menu_camp_mods.omcs_1920_1797323993277.jpg menu_camp_mods.dpl_1920_1797323344888.jpg menu_camp_mods.vassal_1920_1797332684377.jpg,봉신 7줄. 기존 군주 9줄과 구분
+E09@04,조건부 메뉴,정렬과 보기,부분 관찰,부분 관찰,기존 연결,,,,,menu_camp_view_1920_1797324058462.jpg menu_camp_view.pfon_1920_1797327601952.jpg,
+E09@05,조건부 메뉴,도시 10줄,부분 관찰,부분 관찰,기존 연결,,,,,E09_sarleon_1920_1797332379838.jpg E09_sarleon.end_1920_1797332402404.jpg,"살레온 토너먼트와 연회 중 10줄, 끝까지 스크롤"
+E09@06,조건부 메뉴,성·마을,부분 관찰,부분 관찰,기존 연결,,,,,E09_gate_1920_1797329400392.jpg,일곱 십자가 성채에서 병영 왕복. 마을은 별도
+E09@07,조건부 메뉴,기부,부분 관찰,부분 관찰,기존 연결,,,,,E09_townmods_1920_1797332419755.jpg E09_donate_1920_1797332425519.jpg,"2천 기부, 주민 관계 0 → 2"
+E09@08,조건부 메뉴,요새,부분 관찰,부분 관찰,추가 확인,,요새 메뉴 주둔군수 동기화,007 210 225,007_weekly_1797337813893.jpg 210_fort_1797339400878.jpg 225_fort_1797339522511.jpg,menu_stronghold_1920_1797325801045.jpg,
+E09@09,조건부 메뉴,줄 없음,미확인,미확인,최대화 미연결,,,,,,
+E09@10,조건부 메뉴,스크롤 끝,부분 관찰,부분 관찰,기존 연결,,,,,E09_sarleon_1920_1797332379838.jpg E09_sarleon.end_1920_1797332402404.jpg,"살레온 토너먼트와 연회 중 10줄, 끝까지 스크롤"
+E10@01,조우와 전투 종료,합류,미확인,미확인,최대화 미연결,,,,,,
+E10@02,조우와 전투 종료,계획 0·1·2·3,미확인,미확인,최대화 미연결,,,,,,
+E10@03,조우와 전투 종료,전투 전 배치,미확인,미확인,최대화 미연결,,,,,,
+E10@04,조우와 전투 종료,패주,부분 관찰,부분 관찰,기존 연결,,,,,E10_prompt_1920_1797330201341.jpg E10_result_1920_1797330205626.jpg E10_back_1920_1797330222231.jpg E10_back.mid_1920_1797330245262.jpg E10_back.end_1920_1797330226264.jpg E10_back.end_1920_1797330231247.jpg,"퇴각 팝업과 최종 결산 구분. 패주 56, 상대 48"
+E10@05,조우와 전투 종료,전과,부분 관찰,부분 관찰,기존 연결,,,,,E10_prompt_1920_1797330201341.jpg E10_result_1920_1797330205626.jpg E10_back_1920_1797330222231.jpg E10_back.mid_1920_1797330245262.jpg E10_back.end_1920_1797330226264.jpg E10_back.end_1920_1797330231247.jpg,"퇴각 팝업과 최종 결산 구분. 패주 56, 상대 48"
+E10@06,조우와 전투 종료,포로,미확인,미확인,최대화 미연결,,,,,,
+E10@07,조우와 전투 종료,결산,부분 관찰,부분 관찰,기존 연결,,,,,E10_prompt_1920_1797330201341.jpg E10_result_1920_1797330205626.jpg E10_back_1920_1797330222231.jpg E10_back.mid_1920_1797330245262.jpg E10_back.end_1920_1797330226264.jpg E10_back.end_1920_1797330231247.jpg,"퇴각 팝업과 최종 결산 구분. 패주 56, 상대 48"
+E11@01,원본 지휘와 전투 표시,원본 F1~F4,미확인,미확인,최대화 미연결,,,,,,
+E11@02,원본 지휘와 전투 표시,미니맵,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg,전투 일반 HUD 우상단 지도와 우하단 체력
+E11@03,원본 지휘와 전투 표시,사망 시점,미확인,미확인,최대화 미연결,,,,,,
+E11@04,원본 지휘와 전투 표시,승패,부분 관찰,부분 관찰,기존 연결,,,,,E10_result_1920_1797330205626.jpg E10_back_1920_1797330222231.jpg,후퇴만 확인
+E11@05,원본 지휘와 전투 표시,체력,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg,전투 일반 HUD 우상단 지도와 우하단 체력
+E11@06,원본 지휘와 전투 표시,재진입,미확인,미확인,최대화 미연결,,,,,,
+E12@01,알림·확인,성공,부분 관찰,부분 관찰,추가 확인,,입출금 성공과 거부,012 013 015 016,012_taken_1797337842059.jpg 013_short_1797337847627.jpg 015_in_1797337863298.jpg 016_nocash_1797337869127.jpg,E07_mapreturn_1920_1797325502060.jpg prsnt_pctf_recruit.success_1920_1797333512349.jpg prsnt_uis_main.buy_1920_1797333806659.jpg,비용 차감과 성공 메시지
+E12@02,알림·확인,거부,부분 관찰,부분 관찰,추가 확인,,입출금 성공과 거부,012 013 015 016,012_taken_1797337842059.jpg 013_short_1797337847627.jpg 015_in_1797337863298.jpg 016_nocash_1797337869127.jpg,prsnt_pctf_recruit.refuse_1920_1797333471964.jpg prsnt_pctf_recruit.denied_1920_1797333542184.jpg prsnt_uis_main.blocked_1920_1797333793773.jpg,자금과 빈자리 부족
+E12@03,알림·확인,실패,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_nfr_cheat.found_1920_1797333166399.jpg E05_readresult_1920_1797333907068.jpg,건국 조건 미충족과 독서 불가
+E12@04,알림·확인,지도 팝업,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_achievement_notify.warning_1920_1797325537395.jpg E09_town_1920_1797332348785.jpg E01_capital_1920_1797332310036.jpg,시작 알림과 지도 위 환영 대화 상자
+E12@05,알림·확인,여러 줄,부분 관찰,부분 관찰,추가 확인,,확인창 뒤 목록위치 클릭무효 취소복귀,024 025 026 027,024_detail_1797337919661.jpg 025_retire_1797337925532.jpg 026_modal_1797337931848.jpg 027_cancel_1797337937495.jpg,prsnt_achievement_notify.warning_1920_1797325537395.jpg E10_result_1920_1797330205626.jpg E09_town_1920_1797332348785.jpg E01_capital_1920_1797332310036.jpg E01_bannerback_1920_1797332068934.jpg E01_create_1920_1797332075604.jpg E01_face_1920_1797332227625.jpg,두 번째 경고 문구. 제목 구분 필요 / 시작 튜토리얼과 지도 팝업. 저장 옵션 실제 쓰기 없음
+E12@06,알림·확인,취소,부분 관찰,부분 관찰,추가 확인,,확인창 뒤 목록위치 클릭무효 취소복귀,024 025 026 027,024_detail_1797337919661.jpg 025_retire_1797337925532.jpg 026_modal_1797337931848.jpg 027_cancel_1797337937495.jpg,prsnt_oso_config.page_cancel_1920_1797317509167.jpg prsnt_nfr_settings.reset_1920_1797332882443.jpg prsnt_nfr_settings.cancel_1920_1797332908942.jpg,기본 창에서 확인창 뒤 시험 체크박스 자리를 클릭한 뒤 취소. 꺼짐 유지
+E12@07,알림·확인,Esc,미확인,미확인,최대화 미연결,,,,,,
+E12@08,알림·확인,뒷면 클릭 차단,부분 관찰,부분 관찰,추가 확인,,확인창 뒤 목록위치 클릭무효 취소복귀,024 025 026 027,024_detail_1797337919661.jpg 025_retire_1797337925532.jpg 026_modal_1797337931848.jpg 027_cancel_1797337937495.jpg,prsnt_nfr_settings.reset_1920_1797332882443.jpg prsnt_nfr_settings.cancel_1920_1797332908942.jpg,기본 창에서 확인창 뒤 시험 체크박스 자리를 클릭한 뒤 취소. 꺼짐 유지
+E13@01,강제 분류 상점,마구간,미확인,부분 관찰,신규 연결,,마구간2 고정분류 168결과 5쪽,243 244 245 246 247 248 249,243_unlocked_1797339671080.jpg 244_horses_1797339679234.jpg 245_cart_1797339686766.jpg 246_poor_1797339695932.jpg 247_switch_1797339704182.jpg 248_buy_1797339711299.jpg 249_shopback_1797339720647.jpg,,
+E13@02,강제 분류 상점,보급창고,미확인,부분 관찰,신규 연결,,보급창고1 식량고정 15개1쪽,250 251,250_food_1797339730098.jpg 251_foodback_1797339739932.jpg,,
+E13@03,강제 분류 상점,무기고,미확인,부분 관찰,신규 연결,,2000상한 전체1208→분류131 분류변경가능,252 253 254,252_category_1797339748401.jpg 253_cycle_1797339757300.jpg 254_lastback_1797339765000.jpg,,
+E13@04,강제 분류 상점,할인,미확인,부분 관찰,신규 연결,할인 전후 구매가 표기 차이,10퍼센트 툴팁473과 목록425 실제차감425,244 245 246 247 248,244_horses_1797339679234.jpg 245_cart_1797339686766.jpg 246_poor_1797339695932.jpg 247_switch_1797339704182.jpg 248_buy_1797339711299.jpg,,
+E13@05,강제 분류 상점,개인·기사단 자금,미확인,부분 관찰,신규 연결,,개인0 거절 기사단결제 빈칸48→47 개인성공은기존표,245 246 247 248 249,245_cart_1797339686766.jpg 246_poor_1797339695932.jpg 247_switch_1797339704182.jpg 248_buy_1797339711299.jpg 249_shopback_1797339720647.jpg,,
+E13@06,강제 분류 상점,복귀,미확인,부분 관찰,신규 연결,,세상점에서 군수탭복귀,249 250 251 252 253 254,249_shopback_1797339720647.jpg 250_food_1797339730098.jpg 251_foodback_1797339739932.jpg 252_category_1797339748401.jpg 253_cycle_1797339757300.jpg 254_lastback_1797339765000.jpg,,
+E14@01,단계 전환,방문,부분 관찰,부분 관찰,기존 연결,,,,,E14_start_1920_1797334130542.jpg E14_visit_1920_1797334140579.jpg,"로그 town_6_center. 최대화는 거리 입구, 기본은 위쪽으로 시점 이동. 복귀 키 미반영"
+E14@02,단계 전환,성벽,미확인,미확인,최대화 미연결,,,,,,
+E14@03,단계 전환,거리,부분 관찰,부분 관찰,기존 연결,,,,,E14_start_1920_1797334130542.jpg E14_visit_1920_1797334140579.jpg,"로그 town_6_center. 최대화는 거리 입구, 기본은 위쪽으로 시점 이동. 복귀 키 미반영"
+E14@04,단계 전환,실내,미확인,미확인,최대화 미연결,,,,,,
+E14@05,단계 전환,출격,미확인,미확인,최대화 미연결,,,,,,
+E14@06,단계 전환,수비,미확인,미확인,최대화 미연결,,,,,,
+E14@07,단계 전환,결과,미확인,미확인,최대화 미연결,,,,,,
+E14@08,단계 전환,경고,미확인,미확인,최대화 미연결,,,,,,
+E15@01,문서·보고서,관계,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_E15_factions_1920_1797325424260.jpg menu_faction_relations_report.last_1920_1797325452400.jpg,
+E15@02,문서·보고서,통계,부분 관찰,부분 관찰,기존 연결,,,,,menu_reports_1920_1797325309592.jpg menu_reports.afterresize_1920_1797325487280.jpg menu_reports.achback_1920_1797327316399.jpg menu_reports.vassal_1920_1797333929500.jpg E15_companions_1920_1797334069335.jpg E15_foodback_1920_1797334108186.jpg,상단 통계와 삽화 중첩. 재진입 크기 의존 / 동료 임무 없음 → 보고서 삽화 중첩 → 사기 보고 후 정상
+E15@03,문서·보고서,식량,부분 관찰,부분 관찰,기존 연결,,,,,E15_food_1920_1797334098869.jpg,사기 보고의 식량 다양성 +228. 별도 식량 화면은 미확인
+E15@04,문서·보고서,동향,미확인,미확인,최대화 미연결,,,,,,
+E15@05,문서·보고서,퀘스트 성공·실패,미확인,미확인,최대화 미연결,,,,,,
+E15@06,문서·보고서,페이지 이동,부분 관찰,부분 관찰,기존 연결,,,,,menu_reports.more_1920_1797325378276.jpg menu_reports.end_1920_1797325348993.jpg,
+E15@07,문서·보고서,뒤로,부분 관찰,부분 관찰,기존 연결,,,,,menu_reports.more_1920_1797325378276.jpg menu_reports.end_1920_1797325348993.jpg menu_reports.vassal_1920_1797333929500.jpg E15_companions_1920_1797334069335.jpg E15_foodback_1920_1797334108186.jpg,동료 임무 없음 → 보고서 삽화 중첩 → 사기 보고 후 정상
+E16@01,공용 설정·파일,없음,미확인,미확인,최대화 미연결,,,,,,
+E16@02,공용 설정·파일,가득 참,미확인,미확인,최대화 미연결,,,,,,
+E16@03,공용 설정·파일,이름 중복,미확인,미확인,최대화 미연결,,,,,,
+E16@04,공용 설정·파일,불러오기 오류,미확인,미확인,최대화 미연결,,,,,,
+E16@05,공용 설정·파일,삭제 확인,미확인,미확인,최대화 미연결,,,,,,
+E16@06,공용 설정·파일,취소,미확인,미확인,최대화 미연결,,,,,,
+E16@07,공용 설정·파일,재진입,미확인,미확인,최대화 미연결,,,,,,
+E17@01,가림·툴팁,선택 전후,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.pick_1920_1797329932149.jpg prsnt_rtc_cam.pick_1920_1797329938134.jpg prsnt_rtc_cam.pick_1920_1797329943778.jpg prsnt_rtc_cam.split_1920_1797329949845.jpg,병종 단일 선택 전후 배경
+E17@02,가림·툴팁,호버,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.pick_1920_1797329932149.jpg prsnt_rtc_cam.pick_1920_1797329938134.jpg prsnt_rtc_cam.pick_1920_1797329943778.jpg prsnt_rtc_cam.split_1920_1797329949845.jpg,병종 단일 선택 전후 배경
+E17@03,가림·툴팁,스크롤,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.list_1920_1797329845233.jpg prsnt_rtc_cam.last_1920_1797329866130.jpg E08_guildend_1920_1797332464221.jpg E08_guildstart_1920_1797332457788.jpg,우측 병종 목록 휠 / 마지막 줄에서 위쪽 항목 일부 잘림
+E17@04,가림·툴팁,모서리,부분 관찰,부분 관찰,기존 연결,,,,,E05_exchange.tl_1920_1797330456482.jpg E05_exchange.tr_1920_1797330461722.jpg E05_exchange.bl_1920_1797330468800.jpg E05_exchange.br_1920_1797330472767.jpg,
+E17@05,가림·툴팁,팝업 닫힘,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.split_1920_1797329956686.jpg,나누기 취소 후 목록 닫힘
+E17@06,가림·툴팁,첫 클릭 누출,미확인,미확인,최대화 미연결,,,,,,
+E18@01,편성 분기,화면 열기 두 경로,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form.camp_1920_1797324017762.jpg prsnt_rtc_form_1920_1797316569165.jpg,
+E18@02,편성 분기,다음 쪽 첫 행,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_form.page2_1920_1797316636945.jpg,
+E18@03,편성 분기,이전 편집 유지,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+E18@04,편성 분기,총원 초과,미확인,미확인,최대화 미연결,,,,,,
+E18@05,편성 분기,동료 예약,미확인,미확인,최대화 미연결,,,,,,
+E18@06,편성 분기,적용,미확인,미확인,최대화 미연결,,,,,,
+E18@07,편성 분기,취소,부분 관찰,부분 관찰,최대화 미연결,,,,,,
+E19@01,카드와 목록,0·1·9부대,미확인,미확인,최대화 미연결,,,,,,
+E19@02,카드와 목록,빈 카드,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam_1920_1797329820375.jpg,
+E19@03,카드와 목록,1·14·15·34종,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.list_1920_1797329845233.jpg prsnt_rtc_cam.last_1920_1797329866130.jpg,15종에서 1줄 잔여. 3줄 이동량은 더 긴 목록 필요
+E19@04,카드와 목록,휠 3줄,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.list_1920_1797329845233.jpg prsnt_rtc_cam.last_1920_1797329866130.jpg,15종에서 1줄 잔여. 3줄 이동량은 더 긴 목록 필요
+E19@05,카드와 목록,Ctrl 16→17,미확인,미확인,최대화 미연결,,,,,,
+E19@06,카드와 목록,일반 교체,미확인,미확인,최대화 미연결,,,,,,
+E19@07,카드와 목록,열람과 선택 분리,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.list_1920_1797329845233.jpg prsnt_rtc_cam.last_1920_1797329866130.jpg,15종에서 1줄 잔여. 3줄 이동량은 더 긴 목록 필요
+E20@01,나누기와 합치기,단일,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.split_1920_1797329956686.jpg,선택과 미리보기. 확정 안 함
+E20@02,나누기와 합치기,다중,미확인,미확인,최대화 미연결,,,,,,
+E20@03,나누기와 합치기,동료,미확인,미확인,최대화 미연결,,,,,,
+E20@04,나누기와 합치기,빈칸 없음,미확인,미확인,최대화 미연결,,,,,,
+E20@05,나누기와 합치기,예약,미확인,미확인,최대화 미연결,,,,,,
+E20@06,나누기와 합치기,미리보기,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.split_1920_1797329956686.jpg,선택과 미리보기. 확정 안 함
+E20@07,나누기와 합치기,증원 전후,미확인,미확인,최대화 미연결,,,,,,
+E20@08,나누기와 합치기,대상 소멸,미확인,미확인,최대화 미연결,,,,,,
+E21@01,지면 입력,클릭,미확인,미확인,최대화 미연결,,,,,,
+E21@02,지면 입력,드래그,미확인,미확인,최대화 미연결,,,,,,
+E21@03,지면 입력,Shift 대기열,미확인,미확인,최대화 미연결,,,,,,
+E21@04,지면 입력,깃발 순서,미확인,미확인,최대화 미연결,,,,,,
+E21@05,지면 입력,우클릭,미확인,미확인,최대화 미연결,,,,,,
+E21@06,지면 입력,가운데 버튼,미확인,미확인,최대화 미연결,,,,,,
+E21@07,지면 입력,휠,미확인,미확인,최대화 미연결,,,,,,
+E21@08,지면 입력,지도 전환,미확인,미확인,최대화 미연결,,,,,,
+E22@01,명령 띠,분류 전환,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg prsnt_rtc_cam.f2_1920_1797329892301.jpg prsnt_rtc_cam.f3_1920_1797329897513.jpg prsnt_rtc_cam.f4_1920_1797329918265.jpg,27개 표기. F2 간격 0은 정보 표시
+E22@02,명령 띠,접기,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f4_1920_1797329918265.jpg prsnt_rtc_cam.fold_1920_1797329926057.jpg,
+E22@03,명령 띠,상세 27개 각각,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg prsnt_rtc_cam.f2_1920_1797329892301.jpg prsnt_rtc_cam.f3_1920_1797329897513.jpg prsnt_rtc_cam.f4_1920_1797329918265.jpg,27개 표기. F2 간격 0은 정보 표시
+E22@04,명령 띠,혼합,미확인,미확인,최대화 미연결,,,,,,
+E22@05,명령 띠,대상 없음,미확인,미확인,최대화 미연결,,,,,,
+E22@06,명령 띠,퇴각 재확인,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.confirm_1920_1797330124608.jpg,선택 부대 1명 재확인. 중앙의 전투 종료 팝업과 구분
+E22@07,명령 띠,취소,미확인,미확인,최대화 미연결,,,,,,
+E22@08,명령 띠,상태 갱신,미확인,미확인,최대화 미연결,,,,,,
+E23@01,화면별 배경,낮,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg prsnt_rtc_cam_1920_1797329820375.jpg,주간 공성. 지형과 표식 배경
+E23@02,화면별 배경,밤,미확인,미확인,최대화 미연결,,,,,,
+E23@03,화면별 배경,눈,미확인,미확인,최대화 미연결,,,,,,
+E23@04,화면별 배경,실내,미확인,미확인,최대화 미연결,,,,,,
+E23@05,화면별 배경,공성,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg prsnt_rtc_cam_1920_1797329820375.jpg,주간 공성. 지형과 표식 배경
+E23@06,화면별 배경,긴 한글·영문,미확인,미확인,최대화 미연결,,,,,,
+E23@07,화면별 배경,기록 다중,부분 관찰,부분 관찰,기존 연결,,,,,E01_lordlocation_1920_1797332303286.jpg E01_capital_1920_1797332310036.jpg,시작 보상·관계 알림 동시 노출
+E23@08,화면별 배경,아이콘과 표식 겹침,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_mini_map_1920_1797329573639.jpg,아군 표식과 미니맵 근접. 전장마다 대조 필요
+E24@01,접근 금지 경로,옵션 끔,부분 관찰,부분 관찰,추가 확인,,군사기능 해제후 버튼클릭시 재진입거절,331 332,331_locked_1797340434143.jpg 332_denied_1797340442824.jpg,prsnt_pf_settings.before_1920_1797327366133.jpg prsnt_pf_settings.titles_1920_1797327388464.jpg prsnt_pf_settings.bothoff_1920_1797328983482.jpg prsnt_pf_settings.verified_1920_1797329027681.jpg,
+E24@02,접근 금지 경로,시험 기능 숨김,부분 관찰,부분 관찰,추가 확인,,시험기능 숨김과 해제후 옵션값초기화,308 309 310 311 320,308_setting_1797340231336.jpg 309_off_1797340239003.jpg 310_recheck_1797340245853.jpg 311_reset_1797340253771.jpg 320_disable_1797340332138.jpg,prsnt_nfr.fresh_1920_1797332858840.jpg prsnt_nfr.hidden_1920_1797333397428.jpg,시험 메뉴 숨김
+E24@03,접근 금지 경로,재진입 차단,미확인,부분 관찰,신규 연결,,군사기능 해제후 버튼클릭시 재진입거절,331 332,331_locked_1797340434143.jpg 332_denied_1797340442824.jpg,,
+E24@04,접근 금지 경로,사유,부분 관찰,부분 관찰,추가 확인,,군사기능 해제후 버튼클릭시 재진입거절,331 332,331_locked_1797340434143.jpg 332_denied_1797340442824.jpg,prsnt_omcs_hq.budget_1920_1797323530422.jpg prsnt_omcs_compose_1920_1797323693039.jpg prsnt_pf_settings.before_1920_1797327366133.jpg prsnt_pf_settings.titles_1920_1797327388464.jpg prsnt_pf_settings.bothoff_1920_1797328983482.jpg prsnt_pf_settings.verified_1920_1797329027681.jpg prsnt_dpl.vassalwar_1920_1797332730207.jpg prsnt_nfr_cheat.found_1920_1797333166399.jpg,"봉신 권한 제한, 국가화 선행 조건"
+E24@05,접근 금지 경로,원상 복귀,부분 관찰,부분 관찰,추가 확인,,재활성화후 본부 인원보존,335 336 337 338 339 340,335_reenter_1797340471439.jpg 336_enable_1797340479672.jpg 337_done_1797340486973.jpg 338_out_1797340494323.jpg 339_hq_1797340502225.jpg 340_kept_1797340510937.jpg,prsnt_pf_settings.before_1920_1797327366133.jpg prsnt_pf_settings.titles_1920_1797327388464.jpg prsnt_pf_settings.bothoff_1920_1797328983482.jpg prsnt_pf_settings.verified_1920_1797329027681.jpg prsnt_nfr_settings.after_1920_1797333391395.jpg prsnt_nfr.hidden_1920_1797333397428.jpg,초기화 뒤 치트 꺼짐
+ORD-00,F1,위치 지정 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg,표시만. 개별 전송과 반응 미확인
+ORD-01,F1,따라와 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg,표시만. 개별 전송과 반응 미확인
+ORD-02,F1,돌격 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg,표시만. 개별 전송과 반응 미확인
+ORD-11,F1,제자리 사수 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg,표시만. 개별 전송과 반응 미확인
+ORD-05,F1,10보 전진 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg,표시만. 개별 전송과 반응 미확인
+ORD-06,F1,10보 후퇴 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg,표시만. 개별 전송과 반응 미확인
+ORD-14,F1,전장 퇴각 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f1_1920_1797329870529.jpg prsnt_rtc_cam.confirm_1920_1797330124608.jpg,선택 부대 퇴각 확정 표기까지. 확정 후 반응 미검
+ORD-22,F2,1열 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f2_1920_1797329892301.jpg,표시만. 개별 전송과 반응 미확인
+ORD-23,F2,2열 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f2_1920_1797329892301.jpg,표시만. 개별 전송과 반응 미확인
+ORD-24,F2,3열 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f2_1920_1797329892301.jpg,표시만. 개별 전송과 반응 미확인
+ORD-25,F2,4열 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f2_1920_1797329892301.jpg,표시만. 개별 전송과 반응 미확인
+ORD-26,F2,5열 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f2_1920_1797329892301.jpg,표시만. 개별 전송과 반응 미확인
+ORD-07,F2,밀집 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f2_1920_1797329892301.jpg,표시만. 개별 전송과 반응 미확인
+ORD-08,F2,산개 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f2_1920_1797329892301.jpg,표시만. 개별 전송과 반응 미확인
+ORD-12,F3,사격 중지 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f3_1920_1797329897513.jpg,표시만. 개별 전송과 반응 미확인
+ORD-13,F3,자유 사격 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f3_1920_1797329897513.jpg,표시만. 개별 전송과 반응 미확인
+ORD-17,F3,지시 사격 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f3_1920_1797329897513.jpg,표시만. 개별 전송과 반응 미확인
+ORD-18,F3,전원 발사 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f3_1920_1797329897513.jpg,표시만. 개별 전송과 반응 미확인
+ORD-19,F3,좌익 발사 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f3_1920_1797329897513.jpg,표시만. 개별 전송과 반응 미확인
+ORD-20,F3,중앙 발사 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f3_1920_1797329897513.jpg,표시만. 개별 전송과 반응 미확인
+ORD-21,F3,우익 발사 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f3_1920_1797329897513.jpg,표시만. 개별 전송과 반응 미확인
+ORD-15,F4,근접 무기 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f4_1920_1797329918265.jpg,표시만. 개별 전송과 반응 미확인
+ORD-16,F4,원거리 무기 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f4_1920_1797329918265.jpg,표시만. 개별 전송과 반응 미확인
+ORD-09,F4,둔기만 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f4_1920_1797329918265.jpg,표시만. 개별 전송과 반응 미확인
+ORD-10,F4,무기 자유 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f4_1920_1797329918265.jpg,표시만. 개별 전송과 반응 미확인
+ORD-03,F4,말 타기 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f4_1920_1797329918265.jpg,표시만. 개별 전송과 반응 미확인
+ORD-04,F4,말 내리기 · 표시/대상/비활성/전송 1회/반응,부분 관찰,부분 관찰,기존 연결,,,,,prsnt_rtc_cam.f4_1920_1797329918265.jpg,표시만. 개별 전송과 반응 미확인

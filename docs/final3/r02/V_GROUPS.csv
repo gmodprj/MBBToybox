@@ -1,0 +1,44 @@
+﻿묶음,대상,확인,부분확인,미검증,경로근거V,관련검사,관찰과제한,잔여ID
+D01,2,0,1,1,153-154,dfes,신규 13국 생성 뒤 우호 7·적대 2를 봤으나 개별 산입과 사용 중 깃발 제외는 비교 불가,prsnt_banner_selection@02 prsnt_retirement@02
+D02,3,0,0,3,135 148-149,dfes,"건국 13, 쇠퇴 0, 멸망 0. 영지 0인 싱갈도 존속해 쇠퇴·멸망 후 목록 정리는 관찰 불가",prsnt_relations_with_factions_by_faction@04 prsnt_dfes@05 prsnt_dfes_detail@04
+D03,5,1,1,3,141-146,dpl,외교 19개국 16+3행 확인. 군주 부재 및 관계 보고서의 긴 이름·0명·최대 인원은 별도 조건 필요,prsnt_relations_with_factions@03 prsnt_relations_with_lords_by_faction@01 prsnt_relations_with_lords_by_faction@03 prsnt_dpl@02
+D04,4,0,2,2,052-058,dpl,"바쿠스에 에토스 요구 후 2~4일 대기. 시험 중 응답 미도착, 영주 전령 대상 없음",prsnt_dpl_terms@04 prsnt_dpl_terms@05 prsnt_dpl_lords@05 E07@04
+D05,4,1,0,3,160-166 337-339,port_features,접촉한 영주 대화에 선물·병영 선택 미노출. 귀부인 조건 미확보. 외교 국가 선물은 제외,E08@02 E08@03 E08@07
+D06,4,0,0,4,084-097 135,nfr dfes,시험 건국은 자연 지위·퀘스트·조약·모집 갱신의 증거로 쓸 수 없음,prsnt_nfr@05 E07@03 E07@05 E15@05
+D07,2,1,0,1,136-139 155,nfr,빈자리 있는 상태. 부족 조건 미도달,prsnt_nfr_recruit@04
+G01,4,1,0,3,046 049,qualis_stack menu_group,후보 없는 야영 메뉴에서 이름 행 숨김. 개명 가능 폐허 및 소지품 만재 조건 미확보,prsnt_name_old_ruins@01 prsnt_name_old_ruins@04 prsnt_qgp_take_out@04
+G02,3,0,0,3,,port_features,설치 메뉴 두 키·머리 목록 58개 확인. 기존 세이브에서는 시작 선택 재실행 불가. 주둔군·지부 선택 결과 및 이식 머리 모양 식별 미확인,E01@01 E01@02 E01@04
+G03,5,1,0,4,029-035 039 049-050 155,port_features,정렬 전후 확인. 전투 종료·포로 초과·포로 영주 등용 분기 미도달,E04@04 E04@05 E08@05 E10@06
+G04,2,0,1,1,029-035,port_features,무게 옵션 켬. 착용 전후 수치와 이식 동료 합류 이벤트 미확인,E06@02 E08@04
+G05,3,1,1,1,029-035 329-332,port_features,이동 중 알림만 관찰. 전투 종료 전이라 추가 처치 결과 미확인,E10@05 E15@04
+G06,3,1,0,2,004-012,sai,Esc 입력에 화면 유지. 게임 수신 여부를 판별할 수 없음,prsnt_sai_settings@06 E12@07
+M01,2,1,0,1,317-320,omcs_cmd,치트 꺼짐. 10쪽 중 첫 쪽 상한 1000·10000000 등 표시. 모든 저장에 즉시 반영되어 최대 입력 미실행,prsnt_omcs_config@02
+M02,6,1,0,5,260-261 287-290,omcs_cmd omcs_army omcs_lord,"실제 지휘관 4명, 군대 0→1, 영주 0. 지휘관 양끝과 다음 쪽 조건 미달",prsnt_omcs_list@01 prsnt_omcs_list@02 prsnt_omcs_list@05 prsnt_omcs_armies@03 prsnt_omcs_lords@04
+M03,6,0,1,5,262 269 302,omcs_growth,"부상 없음. 복무 0/120, 승리 0/40, 경험 0/9000, 충성 60/80, 공성 0/3으로 승급 불가. 충성 하한 미도달",prsnt_omcs_detail@01 prsnt_omcs_detail@02 prsnt_omcs_rank@01 prsnt_omcs_rank@02 prsnt_omcs_loyal@01 prsnt_omcs_loyal@02
+M04,2,2,0,0,263-267 294-298 303-311,omcs_gear,창고 만재 거절 뒤 공간 확보. 요안에게 지급하고 동일 종류 재지급으로 원복,
+M05,8,6,0,2,271-288 325-336,omcs_ai omcs_order omcs_group,군대 하나로 그룹 일부 실패 구성 불가. 주간 회의 전환 미도달,prsnt_omcs_gorder@03 prsnt_omcs_council@03
+O01,5,1,0,4,236-246 257 292,oso oso_orders,"이미 재건 완료, 328→280→200명. 빈 보고서·주둔군 및 동시 주둔군 알림 미재현",prsnt_oso_hq@06 prsnt_oso_garrison@01 prsnt_oso_garrison@06 prsnt_oso_report@01
+O02,5,0,1,4,238 249-258,oso oso_preset,"훈련장 없음. 관리인 순찰대는 기존 1대, 신규는 대화 필요. 지휘부 3등급이라 잠금 미재현",prsnt_oso_training@03 prsnt_oso_training@04 prsnt_oso_patrol@02 prsnt_oso_orderpatrol@02 prsnt_oso_orderpatrol@03
+O03,2,0,1,1,294-298,oso,재고에는 넣기·팔기만 있음. 만재로 식량 6개 보류 및 잔액 유지. 구매 제한을 입증하지 못했고 자동 보충 주기 미확보,prsnt_oso_recruit@05 prsnt_oso_stock@04
+O04,6,0,0,6,317 321,oso_eximp,횟수 무제한. 제한 전환은 oso_patch.py 468행에서 공용 파일 즉시 저장. 제한 상태의 각 분기 미검증,prsnt_oso_settings@03 prsnt_oso_eximp@03 prsnt_oso_eximp@04 prsnt_oso_eximp@05 prsnt_oso_eximp@06 prsnt_oso_eximp@07
+O05,6,0,0,6,317 322,oso_sets oso,공용 설정 두 개 존재. 격리 슬롯 부재로 저장·읽기·삭제·초기화 실적용 생략,prsnt_oso_config@04 prsnt_oso_config@05 prsnt_oso_sets@03 prsnt_oso_sets@04 prsnt_oso_sets@05 prsnt_oso_sets@06
+O06,5,0,1,4,249-256,oso_preset,빈칸 있음. 사용 불가 2번은 모집·주둔 불가로 거절. 옛 문화 원인 불명. 공용 편집·삭제 미실행,prsnt_oso_presets@04 prsnt_oso_presets@05 prsnt_oso_presets@06 prsnt_oso_preset_edit@04 prsnt_oso_preset_edit@05
+P01,7,0,1,6,061-064 080-083,core,기존 공용 30개·동기화 끔. 파일 0·손상·동기화 쓰기와 기술 22개 전후 비교 미확인,prsnt_pctf_main@01 prsnt_pctf_main@03 prsnt_pctf_settings@01 prsnt_pctf_settings@02 prsnt_pctf_settings@04 E16@01 E16@04
+P02,2,1,0,1,063-070 080-081,core,임시 병종 복사 확인. 격리한 삭제용 프리셋 없음,prsnt_pctf_presets@07
+P03,2,0,0,2,065-069 080-081,core,"잔액 충분, 진단 오류 0. 비용 부족 및 손상 자료 조건 없음",prsnt_pctf_upgrade@04 prsnt_pctf_check@03
+P04,1,1,0,0,073-078,core,추가 여섯 칸을 순서대로 선택해 강조와 상세·빈칸 안내 대조,
+R01,4,1,1,2,015-021 037-038 169-172,rtc,"3번 226→225, 9번 0→1. 동료 배치 확인. 지도 Esc 미반응으로 새 슬롯 저장과 재시작 미확인",prsnt_rtc_form@09 E02@03 E02@04
+R02,3,0,0,3,014 171,rtc,현재 100m. 공용 설정 즉시 저장으로 거리 1000·장문·중복 지정 미실행,prsnt_rtc_settings@02 prsnt_rtc_settings@03 E03@03
+R03,4,2,1,1,166-168 220,rtc,전투 배치 메뉴의 네 선택 중 계획 없음으로 배치 후 시작. I~III 개별 결과 미확인,E10@01 E10@02
+R04,7,1,0,6,030 168 199 220 231,rtc,미니맵 끔. Backspace 미반응으로 원본 지도 전환·복귀·시점 비교 불가,prsnt_battle@01 prsnt_battle@02 prsnt_battle@03 prsnt_battle@04 prsnt_mini_map@03 E21@08
+R05,8,0,0,8,003 220 231-232,rtc,지휘 전후 F10 전환 미반응. 통합·단독 HUD와 원본 키 충돌 비교 불가,prsnt_troop_ratio_bar@01 prsnt_troop_ratio_bar@02 prsnt_troop_ratio_bar@03 prsnt_killcount_and_troop_ratio_bar@01 prsnt_killcount_and_troop_ratio_bar@02 prsnt_killcount_and_troop_ratio_bar@03 E11@01 E11@06
+R06,5,0,0,5,220 231-232,rtc,빈 대형 없음으로 분할 거절. 대역 퇴장·사망·결산과 승패 정리 미도달,prsnt_rtc_cam@09 E10@07 E11@03 E11@04 E11@05
+R07,5,1,2,2,169-177 192-193,rtc,"4→9부대, 동료 1종 확인. 34명은 34종이 아님. 0·1부대, 긴 목록·휠과 Ctrl 경계 미확인",E19@01 E19@03 E19@04 E19@05
+R08,8,3,1,4,169-193 201-203,rtc,"단일 분할과 동료·만석 차단. 한 부대로 병합 거절, 다중 선택 병합·증원·대상 소멸 미검증",prsnt_rtc_cam@06 E20@02 E20@05 E20@07 E20@08
+R09,7,2,2,3,194-199 202-203 218-219,rtc,클릭 뒤 표식과 휠 변화. 끌기 방향·Shift·깃발 순서·우클릭 효과 미확정,E21@02 E21@03 E21@04 E21@05 E21@07
+R10,33,2,13,18,205-230,rtc,배치 중 제한과 전투 중 피드백 비교. 혼합·대상 없음 및 게임 내부 전송 횟수 판정 불가,prsnt_rtc_cam@07 E22@03 E22@04 E22@05 ORD-00 ORD-01 ORD-02 ORD-11 ORD-05 ORD-06 ORD-14 ORD-22 ORD-23 ORD-24 ORD-25 ORD-26 ORD-07 ORD-08 ORD-12 ORD-13 ORD-17 ORD-18 ORD-19 ORD-20 ORD-21 ORD-15 ORD-16 ORD-09 ORD-10 ORD-03 ORD-04
+R11,8,1,1,6,171 193 220-232,rtc,야간 관찰. 눈·실내·출격·장문·다중 전투 기록 조건 미확보,E14@04 E14@05 E23@03 E23@04 E23@06 E23@07 E23@08
+R12,1,0,0,1,004-012 220-232,sai,야전 시작까지 확인. 실제 패주 및 병사 AI 설정별 차이 미확인,E10@04
+S01,5,0,0,5,,V_SCENES,설치 75개 해시 일치. 장면 이동·수비·경고는 진입 증거 없어 미검증,E14@01 E14@02 E14@03 E14@06 E14@08
+T01,4,2,1,1,023-025 155 159 162 235 344 350 354 356,ptw_tweaks oso,요새 6206으로 동일. 이전 3218 대 3200 조건과 공방 병종 유무별 비교 미확보,prsnt_budget_report@02 prsnt_budget_report@05
+T02,2,1,1,0,023-028 041-042,ptw_tweaks,구매 100→1000%. 거래 전후·재판매 배율 미확인,E05@05

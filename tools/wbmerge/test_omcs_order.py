@@ -214,8 +214,10 @@ def ui_tests(out):
         vm.overlays.clear(); vm.ovpos.clear(); vm.ovsize.clear(); vm.ovflag.clear(); vm.ovrow.clear(); vm.next_ov = 0; vm.opened = []; vm.closed = False; vm.ops(S[n][0]); x = TO.overlaps(vm); check(not x, f'{n} 겹침 {x[:4]}')
         for b in TO.boxes(vm):
             check(b[1] >= 0 and b[2] <= 1000 and b[3] >= 0 and b[4] <= 750, f'{n} 화면 밖 {b}')
-        if n == KO.TARGET and not vm.opened:      # 수정 지시서 3 DSN-13: 목표를 고르기 전에도 명령·뒤로 두 버튼이 x 500 기준 대칭으로 보인다
-            sym, fb = TO.foot_sym(vm); check(sym and [b[0] for b in fb] == ['명령', '뒤로'], f'DSN-13 목표 고르기 하단 바 {fb}')
+        if n == KO.TARGET and not vm.opened:
+            empty = any(o[1] == '고를 수 있는 목표가 없습니다.' for o in vm.overlays.values())
+            sym, fb = TO.foot_sym(vm)
+            check(sym and [b[0] for b in fb] == (['뒤로'] if empty else ['명령', '뒤로']), f'F09 목표 수별 하단 바 {fb}')
         return [o[1] for o in vm.overlays.values() if o[1]]
     click = lambda n, k, p2=0: vm.ops(S[n][2], ov(k), p2)  # noqa: E731
     say = lambda s: vm.overlays[ov(s)][1]  # noqa: E731
@@ -249,8 +251,17 @@ def ui_tests(out):
         vm.parties.setdefault(i, dict(pt=-1, slots={}, pris={})); vm.pos[i] = i; vm.party_fac[i] = g.w.psf
     g.out(0); vm.s('players_kingdom', g.w.psf); vm.fslots[(g.w.psf, 11)] = g.w.player; vm.fslots[(g.w.psf, 21)] = 0
     for n in KO.TARGETED:
-        load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.TARGET] and vm.g('omcs_od_cmd') == n and vm.g('omcs_od_sel') == -1, f'목표 화면 {n}'); t = load(KO.TARGET); check(f'목표 고르기: {D.NAMES_CMD[n]}' in t and ov(X + KO.ROWS + 4) != -1, f'목표 제목 {n}')
-        r0 = g.rec(); click(KO.TARGET, X + KO.ROWS + 4); check(g.rec() == r0 and vm.opened == [] and '목표를 고르' in say(X + KO.ROWS + 6), f'DSN-13 고르지 않고 명령 {n}: {g.rec()} {say(X + KO.ROWS + 6)}'); load(KO.TARGET); check((ov(X + KO.ROWS + 1) != -1) == (n == 3) and (ov(KO.TAB) != -1) == (n in (2, 3, 4)), f'목표 버튼 {n}')
+        load(KO.ORDERS); click(KO.ORDERS, B[n]); check(vm.opened == [KO.TARGET] and vm.g('omcs_od_cmd') == n and vm.g('omcs_od_sel') == -1, f'목표 화면 {n}')
+        t = load(KO.TARGET)
+        empty = '고를 수 있는 목표가 없습니다.' in t
+        check(f'목표 고르기: {D.NAMES_CMD[n]}' in t and (ov(X + KO.ROWS + 4) == -1) == empty, f'목표 제목과 명령 상태 {n}')
+        if empty:
+            check(vm.g('omcs_od_sel') == -1 and not say(X + KO.ROWS + 6), 'F09 빈 목록 선택 요구 없음')
+        else:
+            r0 = g.rec()
+            click(KO.TARGET, X + KO.ROWS + 4)
+            check(g.rec() == r0 and vm.opened == [] and '목표를 고르' in say(X + KO.ROWS + 6), f'DSN-13 고르지 않고 명령 {n}')
+        load(KO.TARGET); check((ov(X + KO.ROWS + 1) != -1) == (n == 3) and (ov(KO.TAB) != -1) == (n in (2, 3, 4)), f'목표 버튼 {n}')
     vm.s('omcs_od_cmd', 3); t = load(KO.TARGET); check(f'60개 (1/{-(-60 // KO.ROWS)}쪽)' in ' '.join(t) and f'순찰 반경: {D.RADII[vm.g("omcs_od_rad")]}' in t, f'목표 쪽 {t[:6]}')
     nn = [vm.ovpos[k] for k, o_ in vm.overlays.items() if o_[1] and '가까운 순서' in o_[1]]; check(TO.right_end(vm, '가까운 순서') == [934] and nn == [(934, 631)], f'DSN-35 목표 건수는 필터 상자 안 오른쪽 위에 오른쪽 정렬 {nn}')
     click(KO.TARGET, X + KO.ROWS + 3); check(vm.g('omcs_od_page') == 1, '다음 쪽'); load(KO.TARGET); click(KO.TARGET, X + 12 - KO.ROWS); check(vm.g('omcs_od_sel') == p0 + 12 and vm.opened == [KO.TARGET], '줄 고르기'); t = load(KO.TARGET); check(f'고른 목표: {p[p0 + 12]}' in t and ov(X + KO.ROWS + 4) != -1, '고른 목표')

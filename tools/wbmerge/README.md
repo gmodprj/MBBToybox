@@ -15,7 +15,7 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 | `diff3.py` | 시퀀스 3-way 병합(우선 측 I, 충돌 기록) |
 | `merge.py` | B(원본)·I(우선)·U 3-way 병합 → 통합 txt. `merge.py <출력> <U> <I> [<B>]` |
 | `assets.py` | 모듈 폴더 조립: 자산 3-way + module.ini 3-way |
-| `validate.py` | 정적 검증: 헤더 수, 태그/무태그 ID 범위, `call_script`, 화자 필드, 대화 상태 도달성 |
+| `validate.py` | 헤더 수, 태그/무태그 ID 범위, `call_script`, 화자 필드, 대화 상태 도달성을 검사한다. [BLD-01](../../docs/final3/r01/00_START.md)부터 검증 오류가 있으면 진단과 참조 횟수를 출력한 뒤 종료 코드 1로 체인과 전체 빌드를 중단한다. 경고만 있으면 종료 코드 0이다. |
 | `symdecode.py` | 모듈 레코드를 이름 기반 심볼로 해석(테스트용) |
 | `test_identity.py` | 항등 왕복 테스트: B·B·B=B, I·B·B=I, I·I·B=I (토큰 열 비교) |
 | `test_semantic.py` | 의미 보존 테스트: 한쪽만 바꾼 레코드가 결과에서 그 입력과 같은 의미인지 |

@@ -576,7 +576,7 @@ def _build_settings(K):
                 [*ic('reinforce', 482, 484, 36, AMBER)]),
         *ic('active', 244, O.POPUP_OK_Y + 9, 28, O.GREEN),
         *ic('cancel', 244, O.POPUP_CANCEL_Y + 9, 28, O.RED),
-        *DS.tri(['eq :l0 1', *dyn('pop_reset', 500, O.POPUP_TEXT_Y - 12, 950, O.TF_CENTER), *O.color(O.RED)],
+        *DS.tri(['eq :l0 1', *dyn('pop_reset', 500, O.POPUP_TEXT_Y - 12, 950, O.TF_CENTER), *O.color(O.NOTE_BAD)],
                 [f'troop_get_slot reg1 {D.S} {HEAL_TMP_SLOT}',
                  *dyn('pop_heal', 500, O.POPUP_TEXT_Y - 12, 950, O.TF_CENTER), *O.color(AMBER)]),
         *pbutton('ok', O.POPUP_OK_Y, 30),

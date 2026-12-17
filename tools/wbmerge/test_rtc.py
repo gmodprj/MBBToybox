@@ -1067,6 +1067,11 @@ def dec07_tests(mod, out, cam, run, trig, st):
     for _ in range(6):
         btn('b_spread')
     check(vm.g['rtc_sl3'] == R.SL_HI, f'[산개] 여러 번: 간격 단계 {R.SL_HI}에서 멈춤')
+    vm.calls = []
+    btn('b4')
+    check(vm.g['rtc_rw3'] == 4 and where(d3) == layout([d3], 10.0, 20.0, 0.0, rows=[4], sl=[R.SL_HI])
+          and vm.calls.count(('team_give_order_from_order_panel', vm.player, R.ORD_ROW1 + 3)) == 1,
+          '[4열]: 배치 중 22명 재정렬과 한 번 호출')
     btn('b1'); check(vm.g['rtc_rw3'] == 1 and where(d3) == layout([d3], 10.0, 20.0, 0.0, rows=[1], sl=[R.SL_HI]), '[1열]: 22명 한 줄')
     # 배치한 적 없는 대형: 지금 평균 자리에 배치 기본 방향으로
     vm.listen = {0}; vm.g['rtc_dyw0'] = 9000; btn('b2')
@@ -2470,7 +2475,7 @@ def kind_tests(mod, cam, run, trig):
     item(v, 14); check(not sent() and P(v, OD.S_CONFIRM) == 2, '퇴각은 한 번에 실행되지 않는다')
     press(v, *tab_at(4)); item(v, 14); check(not sent(), '다른 분류로 바꾸면 퇴각 확인 폐기')
     item(v, 14); check(sent() == [14], '두 번째 퇴각 클릭에 한 번 전송')
-    for o in (2, 5, 6, 11):
+    for o in (1, 2, 5, 6, 11):
         v.calls = []; item(v, o); check(sent() == [o], f'이동 명령 {o} 한 번')
     v = scene(dep=True); item(v, 2); item(v, 13); item(v, 10)
     check(not v.orders and not sent(), '배치 중 돌격·사격·무장 차단')
@@ -2695,9 +2700,15 @@ def form_tests(mod, out, cam, run, trig):
     v.run_script('rtc_fo_open', 0); v.exec(sc[-60.0]); check(cell(v, FO.U_SUM) == '합계 100%' and v.ovl[ui(v, FO.U_NUM)]['overlay_set_val'] == 60, '다시 열면 저장한 규칙이 보인다')
     for rows, mode, n in (([(0, 33), (2, 33), (5, 34)], 1, 157), ([(0, 1), (2, 98), (5, 1)], 1, 251), ([(3, 25), (2, 25), (5, 25), (7, 25)], 1, 99), ([(3, 10), (2, 200), (5, 25)], 2, 150), ([(3, 10)], 2, 4)):
         w = screen([(50, n)], {50: enc(rows, mode)}, cls={50: 1}); b = scene(); setrule(b, 50, enc(rows, mode)); ids = put(b, 50, 1, n); arrive(b); check(pv(w) == cnt(b, ids), f'미리 보기 = 실제 배정 {rows} {n}명 {pv(w)}')
+    # F12 문서 사례. 저장할 요청량과 병력 한도에 따른 카드 합계가 다르다.
+    w = screen([(50, 11)], cls={50: 8})
+    press(w, FO.U_MODE + 2); press(w, FO.U_NUM, 59)
+    check(cell(w, FO.U_SUM) == '요청 59명, 보유 한도 11명 배치' and sum(pv(w)) == 11, 'F12 59명 요청 시 제한 사유와 카드 11명')
+    press(w, FO.U_OK); w.run_script('rtc_fo_open', 0); w.exec(sc[-60.0])
+    check(cell(w, FO.U_SUM) == '요청 59명, 보유 한도 11명 배치' and sum(pv(w)) == 11, 'F12 다시 열어도 요청과 배치 구분')
     # 인원 방식, 값 0, 나누지 않음
     v = screen([(50, 20)], cls={50: 8}); press(v, FO.U_MODE + 2); check(v.ovl[ui(v, FO.U_NUM)]['overlay_set_val'] == 10 and pv(v)[0] == 10 and cell(v, FO.U_SUM) == '나머지 10명은 부대 창의 병과에 섭니다.', f'인원: 다음 병과(9번 다음은 1번)에 절반 {pv(v)}')
-    press(v, FO.U_NUM, 9999); check(pv(v)[0] == 20 and cell(v, FO.U_SUM) == TX['f_sall'], '있는 인원보다 많으면 모두'); press(v, FO.U_GT + 2); press(v, FO.U_NUM, 0); press(v, FO.U_NUM + 2, 7); press(v, FO.U_OK)
+    press(v, FO.U_NUM, 9999); check(pv(v)[0] == 20 and cell(v, FO.U_SUM) == '요청 9999명, 보유 한도 20명 배치', 'F12 초과 요청과 실제 배치 인원 구분'); press(v, FO.U_GT + 2); press(v, FO.U_NUM, 0); press(v, FO.U_NUM + 2, 7); press(v, FO.U_OK)
     check(saved(v, 50)[0] == 12 and saved(v, 50)[2:] == [0, 0, 0] and saved(v, 50)[1] % 10000 == 7, f'값이 0인 줄은 지우고 앞으로 당긴다 {saved(v, 50)}')
     press(v, FO.U_NUM, 0); press(v, FO.U_OK); check(saved(v, 50) == [0] * 5 and ui(v, FO.U_NUM) == -1, '모두 0이면 나누지 않음')
     press(v, FO.U_MODE + 1); press(v, FO.U_OK); check(saved(v, 50) == enc([(8, 100)]), '비율 100% 한 곳'); press(v, FO.U_MODE); press(v, FO.U_OK); check(saved(v, 50) == [0] * 5, '나누지 않음으로 되돌려 적용')

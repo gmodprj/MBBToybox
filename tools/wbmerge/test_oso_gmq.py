@@ -208,9 +208,12 @@ def screen_tests(out):
     # 줄 고르기·쪽 넘김
     vm.ops(S[2], ov(10 + 1)); check(vm.tslots[(S3, GQ.SEL)] == 1 and vm.opened[-1] == GQ.PRSNT, '줄 고르기')
     load(S); vm.ops(S[2], ov(2)); check(vm.tslots[(S3, GQ.PAGE)] == 1, '다음 쪽')
+    check(vm.tslots[(S3, GQ.SEL)] == GQ.PER_PAGE, 'C03 다음 쪽 첫 행을 대상으로 표시')
     tx = load(S); check('2/2쪽' in tx and sum(1 for t in tx if t.startswith('관계 ') and '급' in t) == GQ.N_ORD - GQ.PER_PAGE, '2쪽 줄 수')
     check('다음' not in tx and '이전' in tx, '마지막 쪽 버튼')
     vm.ops(S[2], ov(10)); check(vm.tslots[(S3, GQ.SEL)] == 10, '2쪽 첫 줄 = 11번째 기사단')
+    load(S); vm.ops(S[2], ov(1))
+    check(vm.tslots[(S3, GQ.SEL)] == vm.tslots[(S3, GQ.PAGE)] == 0, 'C03 이전 쪽 첫 행으로 복귀')
     # 관계 버튼(고른 기사단)
     vm.tslots[(S3, GQ.SEL)] = 0; vm.tslots[(S3, GQ.PAGE)] = 0; load(S); vm.ops(S[2], ov(23)); check(rel(vm, df)[1] == 10, '관계 +10 버튼')
     load(S); vm.ops(S[2], ov(26)); check(vm.fslots[(df, 71)] == 30, '점수 -50 버튼')

@@ -110,6 +110,24 @@ def cheat():
     return B
 
 
+def quote_ops():
+    # 견적과 결제는 같은 순서로 정원과 등급 한도를 적용한다.
+    # 입력 l0 국가, 출력 l4 견적, l5 가능 수, l7 소지금, l18 요청 수, ROWC 줄별 가능 수.
+    def rows(*body):
+        return loop(':l1', 0, ':l2', *body)
+    return [
+        f'troop_get_slot :l2 {S} {NF.NROW}', *[x for t in range(4) for x in ('call_script nfr_left :l0 ' + str(t), f'troop_set_slot {S} {NF.LEFT + t} reg0')],
+        'party_get_free_companions_capacity :l3 p_main_party', 'val_max :l3 0', 'assign :l17 :l3', 'assign :l18 0', 'assign :l4 0', 'assign :l5 0', 'assign :l6 0',
+        # 고르지 않은 줄에 지난 값이 남지 않게 ROWC를 먼저 비운다
+        *rows(f'store_add :l22 :l1 {NF.ROWC}', f'troop_set_slot {S} :l22 0', f'store_add :l10 :l1 {NF.ROWN}', f'troop_get_slot :l11 {S} :l10', 'gt :l11 0', 'val_add :l18 :l11', 'assign :l12 :l11',
+              f'store_add :l13 :l1 {NF.ROWG}', f'troop_get_slot :l13 {S} :l13', f'val_add :l13 {NF.LEFT}', f'troop_get_slot :l14 {S} :l13',
+              *iff('ge :l14 0', 'val_min :l11 :l14', 'val_sub :l14 :l11', f'troop_set_slot {S} :l13 :l14'),
+              'val_min :l11 :l3', 'val_sub :l3 :l11', *iff('!eq :l11 :l12', 'assign :l6 1'), f'troop_set_slot {S} :l22 :l11',
+              f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15', 'call_script nfr_cost :l15', 'store_mul :l16 reg0 :l11', 'val_add :l4 :l16', 'val_add :l5 :l11'),
+        'store_troop_gold :l7 trp_player'
+    ]
+
+
 def recruit():
     B = {}
     # 주 새로 시작 <k>: 168시간이 지났으면 시작 시각을 지금으로, 등급별 수 0
@@ -130,15 +148,7 @@ def recruit():
     # 모집 <k>: 화면 줄(ROWT 병종, ROWN 수, ROWG 등급, NROW 줄 수)을 한도·자리로 줄인 수(ROWC)로, 돈이 되면 더한다. reg0 = 모집한 수
     # 한 명도 모집하지 못하면 까닭 한 줄만 내고 수량 칸·돈·주간 수는 그대로다. 돈과 주간 수는 실제로 들어온 수(party_add_members의 reg0)로 뺀다
     rows = lambda *body: loop(':l1', 0, ':l2', *body)  # noqa: E731
-    B['nfr_buy'] = ['store_script_param_1 :l0', f'troop_get_slot :l2 {S} {NF.NROW}', *[x for t in range(4) for x in ('call_script nfr_left :l0 ' + str(t), f'troop_set_slot {S} {NF.LEFT + t} reg0')],
-                    'party_get_free_companions_capacity :l3 p_main_party', 'val_max :l3 0', 'assign :l17 :l3', 'assign :l18 0', 'assign :l4 0', 'assign :l5 0', 'assign :l6 0',
-                    # 고르지 않은 줄에 지난 값이 남지 않게 ROWC를 먼저 비운다
-                    *rows(f'store_add :l22 :l1 {NF.ROWC}', f'troop_set_slot {S} :l22 0', f'store_add :l10 :l1 {NF.ROWN}', f'troop_get_slot :l11 {S} :l10', 'gt :l11 0', 'assign :l18 1', 'assign :l12 :l11',
-                          f'store_add :l13 :l1 {NF.ROWG}', f'troop_get_slot :l13 {S} :l13', f'val_add :l13 {NF.LEFT}', f'troop_get_slot :l14 {S} :l13',
-                          *iff('ge :l14 0', 'val_min :l11 :l14', 'val_sub :l14 :l11', f'troop_set_slot {S} :l13 :l14'),
-                          'val_min :l11 :l3', 'val_sub :l3 :l11', *iff('!eq :l11 :l12', 'assign :l6 1'), f'troop_set_slot {S} :l22 :l11',
-                          f'store_add :l15 :l1 {NF.ROWT}', f'troop_get_slot :l15 {S} :l15', 'call_script nfr_cost :l15', 'store_mul :l16 reg0 :l11', 'val_add :l4 :l16', 'val_add :l5 :l11'),
-                    'store_troop_gold :l7 trp_player', 'assign :l9 0',
+    B['nfr_buy'] = ['store_script_param_1 :l0', *quote_ops(), 'assign :l9 0',
                     *tri(['eq :l5 0', 'eq :l18 0', f'display_message qstr_nfr_none {NOTE_BAD}'],
                          ['eq :l5 0', *tri(['eq :l17 0', f'display_message qstr_nfr_none_room {NOTE_BAD}'], [f'display_message qstr_nfr_none_week {NOTE_BAD}'])],
                          ['gt :l4 :l7', 'assign reg1 :l4', f'display_message qstr_nfr_nogold {NOTE_BAD}'],

@@ -17,6 +17,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pctf_const import *  # noqa: E402,F401,F403
+from wbfmt import parse_block  # noqa: E402
 from pctf_ui import *  # noqa: E402,F401,F403
 from pctf_scripts import *  # noqa: E402,F401,F403
 from pctf_screens import *  # noqa: E402,F401,F403
@@ -59,6 +60,30 @@ def saved_ops(o, data, sid, q):
             (o['troop_get_slot'], local(0), data, X_FILE),
             (o['call_script'], sid['pctf_x_export'], local(0)),
             (o['eq'], tagged('reg', 0), 0), (o['display_message'], q['e_list']), (o['try_end'],)]
+
+
+def patch_party_tree(lines, names, o, ctx):
+    """기존 닫기 버튼과 오른쪽 상세는 공통으로 남기고 계통도 본문만 분기한다."""
+    index = next(i for i, line in enumerate(lines) if line.startswith('prsnt_faction_troop_trees ')) + 1
+    tokens = lines[index].split()
+    ops, end = parse_block(tokens, 1)
+    seq = [(code, *args) for code, args in ops]
+
+    def var(key):
+        return (2 << 56) | names['var'].index(key)
+
+    selected, combo, count = map(var, ('g_selected_troop', 'g_presentation_obj_1', 'g_cur_slot_no'))
+    start = seq.index((o['create_combo_button_overlay'], combo))
+    close = seq.index((o['create_game_button_overlay'], var('g_presentation_obj_2'),
+                       tagged('qstr', names['qstr'].index('qstr_Close'))))
+    after = seq.index((o['overlay_set_position'], var('g_presentation_obj_2'), 1), close) + 1
+    detail = seq.index((o['set_container_overlay'], -1), after) + 1
+    if not (float(tokens[0]) == -60 and end == len(tokens) and start < close < after < detail
+            and seq[detail:detail + 2] == [(o['try_begin'],), (o['gt'], selected, 0)]
+            and (o['assign'], count, 0) in seq[after:detail]):
+        raise SystemExit('공방 계통도 분기 위치가 예상과 다릅니다.')
+    body = party_tree(o, ctx, selected, combo, count, seq[start:detail], seq[close:after])
+    lines[index] = tokens[0] + '  ' + block(seq[:start] + body + seq[detail:]) + ' '
 
 
 def patch(d):
@@ -309,6 +334,7 @@ def patch(d):
     pbase = int(P[1])
     if pbase != len(names['prsnt']) or P[-1] != '':
         raise SystemExit('presentations.txt 구조가 예상과 다르다.')
+    patch_party_tree(P, names, o, ctx)
     mesh = next(x for x in P if x.startswith('prsnt_name_party ')).split()[2]
     ctx['stats_prsnt'], ctx['main_prsnt'], ctx['preview_prsnt'] = pbase + 5, pbase + 1, pbase + 11
     ctx['equip_prsnt'] = pbase + 12
@@ -376,13 +402,15 @@ def patch(d):
     menu_confirm = tagged('menu', mbase + 2)
     options = [     # 시험용 항목(시험 병종·오류 넣기·바로 초기화)은 게임 메뉴에 두지 않는다.
         ('workshop', '{!}병종 공방 열기', [(o['start_presentation'], tagged('prsnt', pbase + 1))], usable),
-        ('status', '{!}상태 보기', call('pctf_report'), []),
+        ('status', '{!}상태 다시 검사', call('pctf_validate') + [(o['jump_to_menu'], menu_new)], []),
         ('enable', '{!}병종 공방 다시 켜기', call('pctf_toggle'), disabled),
         ('repair', '{!}데이터 오류: 전체 초기화', [(o['jump_to_menu'], menu_confirm)], broken),
         ('back', '{!}돌아가기', [(o['jump_to_menu'], tagged('menu', names['menu'].index('menu_camp_action')))], []),
     ]
     line = ' ' + ' '.join(f'mno_pctf_{a} {block(u)} {txt(b)} {block(c)} . ' for a, b, c, u in options)
-    M = M[:-1] + [f"menu_pctf_main 4096 {txt('{!}병종 공방 (PCTF)')} none {block(call('pctf_initialize'))} {len(options)}",
+    main_title = txt('{!}병종 공방 (PCTF)^^{s116}')
+    main_head = call('pctf_initialize') + call('pctf_report')
+    M = M[:-1] + [f"menu_pctf_main 4096 {main_title} none {block(main_head)} {len(options)}",
                   line, '']
     L = local
     eq_head = [

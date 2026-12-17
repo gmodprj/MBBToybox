@@ -160,7 +160,17 @@ def main(src):
         out = os.path.join(tmp, 'out'); log = MG.build(src, out); after, LA = menus(out)
         ti, vi = nm, nm + 1      # 새 메뉴 번호
         print('1. 도시 메뉴 묶기')
-        check(os.listdir(out) == ['menus.txt'], f'menus.txt만 쓴다: {os.listdir(out)}')
+        check(set(os.listdir(out)) == {'menus.txt', 'scripts.txt'}, 'F11 메뉴와 정렬 알림 스크립트만 출력')
+        old = read_lines(os.path.join(src, 'scripts.txt'))
+        new = read_lines(os.path.join(out, 'scripts.txt')) if os.path.exists(os.path.join(out, 'scripts.txt')) else old
+        row = next(i for i, line in enumerate(old) if line.startswith('pf_sort_troop_inventory_by_item_type ')) + 1
+        q = (22 << 56) | N['qstr'].index('qstr_sort_inventory')
+        check(len(old) == len(new) and [i for i, pair in enumerate(zip(old, new)) if pair[0] != pair[1]] == [row], 'F11 정렬 외 스크립트 불변')
+        a, _ = parse_block(old[row].split(), 0)
+        b, _ = parse_block(new[row].split(), 0)
+        check(sum(x[0] == 1105 and x[1][0] == q for x in a) == 1 and
+              [(x[0], list(x[1])) for x in b] == [(2320, [94, q]) if x[0] == 1105 and x[1][0] == q else (x[0], list(x[1])) for x in a],
+              'F11 정렬 알고리즘 보존, 성공 한 줄만 메뉴 본문으로')
         got = [x.split()[0] for x in LA if x.startswith('menu_')]
         check(int(LA[1]) == nm + 2 == len(got), f'메뉴 수 {LA[1]} != {nm + 2}')
         check(got[-2:] == ['menu_town_mods', 'menu_camp_view'] and got[:-2] == N['menu'], f'새 메뉴는 끝에, 기존 메뉴 순서는 그대로: 끝 {got[-2:]}')
@@ -216,10 +226,11 @@ def main(src):
         check(before[MG.CAMP_MODS][0][:-1] == after[MG.CAMP_MODS][0][:-1], '모드 기능 메뉴의 머리 줄은 선택지 수만 다르다')
         check(plain([o for o in ca if o[0] != 'mno_camp_view_open']) == plain([o for o in cb if o[0] not in MG.VIEW_OPTS]), '모드 기능 메뉴에 남은 줄의 내용이 바뀌었다')
         entry = next(o for o in ca if o[0] == 'mno_camp_view_open')
-        check(plain([entry])[0][2:] == (txt('정렬과 보기 기능을 연다. (소지품, 부대, 세력 관계, 보석)'), ((J, (TAG['menu'] | vi,)),), '.'), '보기 묶음 줄의 글·결과')
+        check(plain([entry])[0][2:] == (txt('정렬과 보기 기능을 연다. (소지품, 부대, 세력 관계, 보석)'), ((OPC['str_clear'], (94,)), (J, (TAG['menu'] | vi,))), '.'), 'F11 새 진입 시 이전 성공 문구 비움')
         cby = {o[0]: o for o in cb}; cond_checks(entry, [cby[n][1] for n in MG.VIEW_OPTS], '야영')
         hops = [[o[0], list(o[1])] for o in parse_block(before[MG.CAMP_MODS][0], 4)[0]]
-        sub_checks(cb, MG.VIEW_OPTS, after[MG.VIEW_MENU], 'mno_camp_view_back', at(MG.CAMP_MODS), '정렬과 보기 기능을 고르십시오.', '모드 기능으로 돌아간다.', hops, before[MG.CAMP_MODS][0][1], '보기 하위 메뉴')
+        expected_view = [(*o[:3], list(o[3]) + [[J, [TAG['menu'] | vi]]], o[4]) if o[0] == 'mno_pf_sort_inventory' else o for o in cb]
+        sub_checks(expected_view, MG.VIEW_OPTS, after[MG.VIEW_MENU], 'mno_camp_view_back', at(MG.CAMP_MODS), '정렬과 보기 기능을 고르십시오.^{s94}', '모드 기능으로 돌아간다.', hops, before[MG.CAMP_MODS][0][1], '보기 하위 메뉴')
         stops('보기 선택지 중복', '둘 이상', edit(MG.CAMP_MODS, twice('mno_pf_sort_party'), 'vdup'))
         stops('모드 기능 메뉴의 돌아가기 없음', 'mno_camp_mods_back가 0개', edit(MG.CAMP_MODS, drop(['mno_camp_mods_back']), 'vback'))
         d = edit(MG.CAMP_MODS, drop(MG.VIEW_OPTS[1:]), 'vone'); r = MG.build(d, d + '_out'); b, _ = menus(d); a, LM = menus(d + '_out')

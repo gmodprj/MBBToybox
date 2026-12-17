@@ -1,0 +1,14 @@
+﻿시험,검증내용,판정,로그,SHA256
+chain19,통합 빌드·검증기,통과,build/final3/r06/logs/chain19.log,6a5891e002766ba3f822794a8e24d08bf5ddc2528e5c3f7d5c7bb1ce4d05d2c1
+audit-final,변경 연산·문자열 참조 비교,통과,build/final3/r06/logs/audit-final.log,cb3359737c85a7aec8d4f9506345a8060c192d04f76ad069e2b563941704ba7d
+core-final,공방 전체 회귀,통과,build/final3/r06/logs/core-final.log,5cf793e874999b3bc3d122a12ab1993eaf495cb939febdc71a5f473e4da5a6e1
+esc,G06 키 조건과 다음 프레임,통과,build/final3/r06/logs/esc.log,d735622169f5d2b5c557d4ed070ffe3f9cc8334ff926add8ab42c90689560d27
+army19,편성·그룹 화면 및 위험 아이콘,통과,build/final3/r06/logs/army19.log,f366ef3413d75b47e849ea22e370262d3d3c1e8878c8b56b8798845eb0fe6411
+nfr-final,모집과 선택 탭,통과,build/final3/r06/logs/nfr-final.log,e6dcb00802394e499675aa00df6886e4e2553fd396bfe2c7cd33d2427a612fa6
+oso-final,요새 프리셋,통과,build/final3/r06/logs/oso-final.log,d7ef69ccb8c8f2636579e74fcd874cbb51d44df177aaa44245ea1329b2362e7a
+F05-final,공방 이탈·머무르기·버리기,통과,build/final3/r06/logs/F05-final.log,3f453d347ff5301888f789a157c93367cabe52234c9a88d468677f5d41c43551
+D03-final,선물 대상 재조회,통과,build/final3/r06/logs/D03-final.log,edd896aa2c9e72fd6132aa9f254a5aff96c0129a010f9f3eea2569fd294b81b4
+O06-final,삭제 대상과 이웃 보존,통과,build/final3/r06/logs/O06-final.log,ba8ceeccc2b885400d908ed8b70ad047d882837bc71ce5d3b1874133739d508c
+F09-final,회의 제안 0→1,통과,build/final3/r06/logs/F09-final.log,6fe6acc788a6aa556cb7a70a2f548866e0352a45849bf72f56c2907ca8191ceb
+P02-final,공방 저장 슬롯 분리,통과,build/final3/r06/logs/P02-final.log,a8a72d804fec1ee9049e8be3397e3d9befea470b2826a26c82bb12604facc533
+F10-final,할인 대상 전수,통과,build/final3/r06/logs/F10-final.log,74a974eaf488b78989cddd1ea59b3dfb93a058e3c2fff45e8082b1c7ef669f89

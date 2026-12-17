@@ -333,10 +333,16 @@ def ui_tests(out):
         return vm.overlays[ov(s)][1]
     ok, no = O.CONFIRM_SLOTS
     # ---- 군대 목록
-    L = KA.UA; g = G(vm); t = load(KA.ARMIES); check('조건에 맞는 군대가 없습니다.' in t and '군대 0개 (1/1쪽)' in t, '빈 목록')
+    L = KA.UA; g = G(vm); t = load(KA.ARMIES); check('조건에 맞는 군대가 없습니다.' in t and '군대 0개 (1/1쪽)' in t and not any('군대를 누르면' in x for x in t), '빈 목록과 선택 안내 숨김')
+    for count in (KA.ROWS, KA.ROWS + 1):
+        g = G(vm)
+        for i in range(count):
+            g.mk(i, i % 5)
+        TM.page_roundtrip(vm, '군대', count, KA.ROWS, KA.ARMIES, L, L + KA.ROWS + 1, A.AL_AT, 'omcs_al_page', load, click, ov)
+    g = G(vm)
     for i in range(12):
         g.mk(i, i % 5); vm.tnames[g.w.c0 + i] = f'불사조 이름{i}'
-    vm.s('omcs_budget', 10 ** 7); t = load(KA.ARMIES); check('군대 12개 (1/2쪽)' in t and any('), 병력 50/50, 정예 ' in x and '대기' in x for x in t) and ov(L + 11) == -1 and not TO.overlaps(vm), f'목록(DSN-39 병력 표기) {t[:8]} {TO.overlaps(vm)[:3]}'); click(KA.ARMIES, L + 12); check(vm.g('omcs_al_page') == 1, '다음 쪽'); load(KA.ARMIES); click(KA.ARMIES, L + 1); check(vm.g('omcs_sel') == 11 and vm.opened == [KA.ARMY], '줄 → 상세')
+    vm.s('omcs_budget', 10 ** 7); t = load(KA.ARMIES); check('군대 12개 (1/2쪽)' in t and any('군대를 누르면' in x for x in t) and any('), 병력 50/50, 정예 ' in x and '대기' in x for x in t) and ov(L + 11) == -1 and not TO.overlaps(vm), f'목록(DSN-39 병력 표기) {t[:8]} {TO.overlaps(vm)[:3]}'); click(KA.ARMIES, L + 12); check(vm.g('omcs_al_page') == 1, '다음 쪽'); load(KA.ARMIES); click(KA.ARMIES, L + 1); check(vm.g('omcs_sel') == 11 and vm.opened == [KA.ARMY], '줄 → 상세')
     load(KA.ARMIES); click(KA.ARMIES, L + 10); check(vm.g('omcs_al_flt') == 1 and vm.g('omcs_al_page') == 0, '보기 바꾸기'); vm.s('omcs_al_flt', 0); load(KA.ARMIES); click(KA.ARMIES, L + 13); check(vm.opened == [K.LIST] and vm.g('omcs_ls_state') == 2, '대기 지휘관'); load(KA.ARMIES); click(KA.ARMIES, L + 14); check(vm.opened == [U.HQ], '본부로')
     # ---- 군대 상세
     B = {b: KA.UM + k for k, (b, _) in enumerate(KA.BTN)}
@@ -360,7 +366,23 @@ def ui_tests(out):
     y0, y1, y2 = yof(lambda s: s.startswith('목표 병력 (')), yof(lambda s: ': ' in s and '/' in s and s.split(': ')[-1].replace('/', '').isdigit()), yof(lambda s: s.startswith('합계 '))
     check(len(y0) == 1 and y1 and len(y2) == 1 and max(y1) == y0[0] == 600 and 274 - (y2[0] + 24) == 636 - (y0[0] + 24), f'DSN-35 편성 화면 첫 줄 자리: 왼쪽 {y0} 오른쪽 위 {sorted(y1)[-2:]} 오른쪽 아래 {y2}')
     check((ov(Q + 2 + 3) == -1) == (not UN[15][2][3]), '없는 병과에는 숫자 상자가 없음'); click(KA.COMPOSE, Q, 150); click(KA.COMPOSE, Q + 1, 30); check((g.d(A.D_T), g.d(A.D_E)) == (150, 30), '숫자 상자'); click(KA.COMPOSE, Q + 13); t = load(KA.COMPOSE); check('합계 0/150명' in t, '미리보기')
-    click(KA.COMPOSE, Q + 2, 5); click(KA.COMPOSE, Q + 11); check(say(Q + 15) == '비율 합계가 100%가 아닙니다.' and vm.g('oso_confirm') == 0, '비율 합계'); click(KA.COMPOSE, Q + 12); load(KA.COMPOSE); check(sum(g.d(A.D_R + c) for c in range(5)) == 100 and g.d(A.D_E) == 25, '비율 초기화')
+    # F08 재계산을 누르기 전에도 합계와 적용 안내가 같은 비율을 가리켜야 한다.
+    old_ratio = g.d(A.D_R)
+    for delta in (-1, 1, 0):
+        click(KA.COMPOSE, Q + 2, old_ratio + delta)
+        texts = [o[1] for o in vm.overlays.values()]
+        check(f'비율 합계 {100 + delta}%' in texts, f'F08 입력 변경 직후 {100 + delta}%')
+        if delta:
+            check(say(Q + 15) == '비율 합계가 100%가 아닙니다.', 'F08 잘못된 비율은 재계산 전에도 경고')
+            click(KA.COMPOSE, Q + 11)
+            check(vm.g('oso_confirm') == 0, 'F08 99·101%에서 확인창 금지')
+        else:
+            check('다시 계산' in say(Q + 15), 'F08 100% 복구 후 갱신 전 금액을 확정값으로 표시하지 않음')
+    click(KA.COMPOSE, Q + 2, 5)
+    click(KA.COMPOSE, Q + 13)
+    t = load(KA.COMPOSE)
+    check('비율 합계가 100%가 아닙니다.' in t and '적용할 수 있습니다.' not in t, 'F08 재계산 뒤 비율 오류 안내')
+    click(KA.COMPOSE, Q + 11); check(say(Q + 15) == '비율 합계가 100%가 아닙니다.' and vm.g('oso_confirm') == 0, '비율 합계'); click(KA.COMPOSE, Q + 12); load(KA.COMPOSE); check(sum(g.d(A.D_R + c) for c in range(5)) == 100 and g.d(A.D_E) == 25, '비율 초기화')
     for j, (k, n) in enumerate(((A.D_SRC, 3), (A.D_AUTO, 3), (A.D_PRI, 4))):
         for _ in range(n):
             load(KA.COMPOSE); b = g.d(k); click(KA.COMPOSE, Q + 7 + j); check(g.d(k) == (b + 1) % n, f'바꾸기 {j}')

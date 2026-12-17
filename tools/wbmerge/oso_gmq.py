@@ -306,8 +306,8 @@ def presentation(mesh, text, place):
     sel = f'troop_get_slot :l30 {S3} {SEL}'
     fac = [sel, f'store_add :l35 {K0} :l30', 'store_faction_of_troop :l36 :l35']
     ev = ['store_trigger_param_1 :l0', 'store_trigger_param_2 :l1', *fac, f'troop_get_slot :l31 {S3} {PAGE}', f'troop_get_slot :l32 {S3} {CONFIRM}',
-          *on3(1, ['val_sub :l31 1', 'val_max :l31 0', *st(PAGE, ':l31'), me]),
-          *on3(2, ['val_add :l31 1', *st(PAGE, ':l31'), me]),
+          *on3(1, ['val_sub :l31 1', 'val_max :l31 0', *st(PAGE, ':l31'), f'store_mul :l3 :l31 {PER_PAGE}', *st(SEL, ':l3'), me]),
+          *on3(2, ['val_add :l31 1', *st(PAGE, ':l31'), f'store_mul :l3 :l31 {PER_PAGE}', *st(SEL, ':l3'), me]),
           *[x for i in range(PER_PAGE) for x in on3(10 + i, [f'store_mul :l3 :l31 {PER_PAGE}', f'val_add :l3 {i}', *st(SEL, ':l3'), me])],
           *[x for k, d in enumerate(REL_STEPS) for x in on3(20 + k, [f'call_script oso_gq_rel :l36 {d}', me])],
           *on3(24, ['call_script oso_gq_rank :l36 -1', me]), *on3(25, ['call_script oso_gq_rank :l36 1', me]),

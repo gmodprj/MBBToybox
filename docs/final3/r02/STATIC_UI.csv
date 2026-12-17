@@ -1,0 +1,123 @@
+﻿화면 ID,범위,생성 지점,직접 좌표,직접 크기,문자,게임 버튼,문자 버튼,그림 버튼,메시,아이템·초상,체크·수량·입력,폭 50 미만 게임 버튼 후보,직접 폭 지정 게임 버튼
+prsnt_game_credits,범위 확인,12,12,12,12,0,0,0,0,0,0,0,0
+prsnt_game_profile_banner_selection,범위 확인,4,3,1,1,0,2,1,0,0,0,0,0
+prsnt_game_custom_battle_designer,범위 확인,46,16,15,21,3,0,0,7,2,0,0,0
+prsnt_tutorial_show_mouse_movement,범위 확인,4,2,2,0,0,0,0,4,0,0,0,0
+prsnt_name_party,원본 연결 후보,3,3,0,1,0,1,0,0,0,1,0,0
+prsnt_name_old_ruins,원본 연결 후보,3,3,0,1,0,1,0,0,0,1,0,0
+prsnt_name_stronghold,원본 연결 후보,3,3,0,1,0,1,0,0,0,1,0,0
+prsnt_name_kingdom,원본 연결 후보,3,3,0,1,0,1,0,0,0,1,0,0
+prsnt_set_vassal_title,수정,11,11,6,3,3,0,0,3,0,2,0,3
+prsnt_name_order,원본 연결 후보,10,10,0,4,0,1,0,0,0,5,0,0
+prsnt_banner_selection,수정,3,2,1,2,0,0,1,0,0,0,0,0
+prsnt_custom_banner,원본 연결 후보,53,26,8,12,0,26,15,0,0,0,0,0
+prsnt_banner_charge_positioning,원본 연결 후보,2,1,0,1,0,0,1,0,0,0,0,0
+prsnt_banner_charge_selection,원본 연결 후보,2,1,0,1,0,0,1,0,0,0,0,0
+prsnt_banner_background_selection,원본 연결 후보,2,1,0,1,0,0,1,0,0,0,0,0
+prsnt_banner_flag_type_selection,원본 연결 후보,2,1,0,1,0,0,1,0,0,0,0,0
+prsnt_banner_flag_map_type_selection,원본 연결 후보,4,1,0,1,0,0,3,0,0,0,0,0
+prsnt_color_selection,원본 연결 후보,2,1,0,1,0,0,1,0,0,0,0,0
+prsnt_marshall_selection,수정,16,16,3,8,0,5,0,0,3,0,0,0
+prsnt_battle,원본 연결 후보,96,1,2,58,0,4,11,10,0,9,0,0
+prsnt_sliders,범위 확인,8,0,0,4,0,0,0,0,0,0,0,0
+prsnt_arena_training,범위 확인,2,2,0,2,0,0,0,0,0,0,0,0
+prsnt_retirement,수정,48,36,35,36,0,2,0,0,10,0,0,0
+prsnt_budget_report,수정,32,4,21,29,0,1,0,2,0,0,0,0
+prsnt_game_before_quit,원본 연결 후보,2,2,2,0,0,0,0,2,0,0,0,0
+prsnt_achievement_report,원본 연결 후보,8,3,1,5,0,2,0,0,1,0,0,0
+prsnt_achievement_notify,원본 연결 후보,4,4,1,2,0,1,0,0,1,0,0,0
+prsnt_order_founded,원본 연결 후보,4,3,1,2,0,1,0,0,1,0,0,0
+prsnt_victory_screen_simple,원본 연결 후보,4,3,1,2,0,1,0,0,1,0,0,0
+prsnt_group_photo,원본 연결 후보,4,3,1,2,0,1,0,0,1,0,0,0
+prsnt_world_map,수정,17,10,3,8,1,0,0,5,0,3,0,0
+prsnt_mod_options,수정,65,10,44,35,6,0,0,1,0,14,0,1
+prsnt_faction_troop_trees,원본 연결 후보,23,20,6,15,1,0,1,4,1,0,0,0
+prsnt_fade_from_black,원본 연결 후보,0,0,0,0,0,0,0,0,0,0,0,0
+prsnt_troop_ratio_bar,원본 연결 후보,6,1,0,0,0,0,0,6,0,0,0,0
+prsnt_killcount,원본 연결 후보,2,2,0,1,0,0,0,1,0,0,0,0
+prsnt_killcount_and_troop_ratio_bar,원본 연결 후보,8,3,0,1,0,0,0,7,0,0,0,0
+prsnt_pctf_workshop,추가,64,62,55,18,16,0,0,18,0,6,0,16
+prsnt_pctf_main,추가,31,31,31,6,10,0,0,15,0,0,0,10
+prsnt_pctf_trees,추가,89,89,89,28,40,0,0,19,0,2,0,40
+prsnt_pctf_editor,추가,84,78,79,29,32,0,0,22,0,1,0,27
+prsnt_pctf_upgrade,추가,31,27,29,13,9,0,0,9,0,0,0,7
+prsnt_pctf_stats,추가,107,107,87,24,50,0,0,13,0,20,0,50
+prsnt_pctf_recruit,추가,50,50,50,17,22,0,0,11,0,0,0,22
+prsnt_pctf_check,추가,44,44,44,12,12,0,0,20,0,0,0,12
+prsnt_pctf_help,추가,10,10,10,3,1,0,0,6,0,0,0,1
+prsnt_pctf_presets,추가,56,50,50,20,24,0,0,12,0,0,0,18
+prsnt_pctf_settings,추가,55,55,54,15,22,0,0,16,0,1,0,22
+prsnt_pctf_preview,추가,37,37,37,15,1,0,0,12,9,0,0,1
+prsnt_pctf_equip,추가,110,63,65,22,8,0,10,55,11,1,0,8
+prsnt_mini_map,추가,7,2,1,1,0,0,0,6,0,0,0,0
+prsnt_relations_with_factions,추가,9,5,2,4,2,0,1,2,0,0,0,0
+prsnt_relations_with_lords_by_faction,추가,9,4,3,4,2,0,0,2,1,0,0,0
+prsnt_relations_with_factions_by_faction,추가,8,4,1,3,2,0,0,2,1,0,0,0
+prsnt_faction_relations_report,추가,9,5,2,4,2,0,1,2,0,0,0,0
+prsnt_set_lord_title,추가,3,3,0,0,1,0,0,1,0,1,0,0
+prsnt_pf_settings,추가,69,69,35,34,1,0,0,3,0,31,0,0
+prsnt_ptw_settings,추가,114,114,86,64,2,0,0,3,0,45,0,0
+prsnt_uis_main,추가,59,51,36,32,7,0,1,11,2,2,0,2
+prsnt_qgp_take_out,추가,10,10,3,4,2,0,0,3,0,1,0,0
+prsnt_oso_hq,추가,79,79,64,17,23,0,0,39,0,0,0,23
+prsnt_oso_settings,추가,30,30,23,10,5,0,0,12,0,3,0,5
+prsnt_oso_recruit,추가,71,71,43,30,17,0,2,18,0,4,0,17
+prsnt_oso_finance,추가,51,51,32,19,11,0,4,17,0,0,0,11
+prsnt_oso_promote,추가,152,126,81,47,37,0,34,31,0,3,0,37
+prsnt_oso_garrison,추가,51,48,34,15,16,0,4,16,0,0,0,16
+prsnt_oso_facility,추가,107,81,47,44,3,0,30,30,0,0,0,3
+prsnt_oso_training,추가,51,51,29,19,9,0,0,19,0,4,0,9
+prsnt_oso_storage,추가,91,91,77,19,12,0,0,60,0,0,0,12
+prsnt_oso_patrol,추가,52,52,42,17,7,0,4,24,0,0,0,7
+prsnt_oso_config,추가,741,741,590,423,7,0,4,111,0,196,0,7
+prsnt_oso_orderpatrol,추가,177,157,51,113,15,0,22,24,0,3,0,15
+prsnt_oso_report,추가,750,750,17,733,3,0,0,14,0,0,0,3
+prsnt_oso_stock,추가,54,54,44,12,12,0,2,28,0,0,0,12
+prsnt_oso_eximp,추가,115,73,49,57,4,0,28,22,0,4,0,4
+prsnt_oso_orders,추가,164,148,95,69,27,0,25,40,0,3,0,27
+prsnt_oso_cheat,추가,44,44,33,13,5,0,0,18,0,8,0,5
+prsnt_oso_sets,추가,75,55,34,23,7,0,26,18,0,1,0,7
+prsnt_oso_gmq,추가,152,132,92,82,18,0,22,30,0,0,0,18
+prsnt_oso_pick,추가,65,49,44,18,13,0,16,18,0,0,0,13
+prsnt_oso_presets,추가,121,101,58,70,11,0,22,18,0,0,0,11
+prsnt_oso_preset_edit,추가,105,85,47,45,16,0,20,12,0,12,0,16
+prsnt_oso_ckstat,추가,118,118,86,58,13,0,3,24,0,20,0,13
+prsnt_omcs_hq,추가,48,48,33,17,9,0,0,22,0,0,0,9
+prsnt_omcs_settings,추가,28,28,20,8,4,0,2,12,0,2,0,4
+prsnt_omcs_config,추가,451,451,338,254,5,0,4,70,0,118,0,5
+prsnt_omcs_list,추가,59,39,22,18,8,0,20,12,0,1,0,8
+prsnt_omcs_recruit,추가,70,60,38,31,7,0,12,18,1,1,0,7
+prsnt_omcs_detail,추가,58,58,38,21,10,0,2,23,1,1,0,10
+prsnt_omcs_budget,추가,65,65,41,25,12,0,4,24,0,0,0,12
+prsnt_omcs_armies,추가,52,32,18,15,5,0,20,12,0,0,0,5
+prsnt_omcs_army,추가,63,63,40,24,8,0,4,27,0,0,0,8
+prsnt_omcs_compose,추가,107,79,53,65,12,0,4,19,0,7,0,12
+prsnt_omcs_orders,추가,55,55,48,8,15,0,0,32,0,0,0,15
+prsnt_omcs_target,추가,131,82,52,36,13,0,48,34,0,0,0,13
+prsnt_omcs_ai,추가,43,43,24,20,6,0,0,17,0,0,0,6
+prsnt_omcs_gear,추가,106,99,84,48,19,0,5,24,10,0,0,19
+prsnt_omcs_lords,추가,52,32,16,17,4,0,20,11,0,0,0,4
+prsnt_omcs_lord,추가,91,75,50,39,9,0,22,21,0,0,0,9
+prsnt_omcs_fief,추가,56,36,20,17,4,0,22,13,0,0,0,4
+prsnt_omcs_groups,추가,53,33,18,15,5,0,20,13,0,0,0,5
+prsnt_omcs_group,추가,61,49,34,16,11,0,14,20,0,0,0,11
+prsnt_omcs_gpick,추가,51,29,15,15,3,0,22,11,0,0,0,3
+prsnt_omcs_gorder,추가,33,33,30,5,10,0,0,18,0,0,0,10
+prsnt_omcs_council,추가,54,36,19,18,3,0,18,15,0,0,0,3
+prsnt_omcs_rank,추가,46,46,27,21,4,0,4,17,0,0,0,4
+prsnt_omcs_loyal,추가,37,37,17,21,1,0,0,15,0,0,0,1
+prsnt_dfes,추가,99,86,99,49,3,0,1,46,0,0,0,3
+prsnt_dfes_detail,추가,127,94,126,67,6,0,0,53,0,1,0,6
+prsnt_dfes_settings,추가,82,82,68,34,4,0,2,30,0,12,0,4
+prsnt_rtc_cam,추가,142,83,140,63,1,0,0,78,0,0,0,0
+prsnt_rtc_settings,추가,44,44,31,23,3,0,2,12,0,4,0,0
+prsnt_rtc_form,추가,110,94,100,64,19,0,2,17,0,8,0,19
+prsnt_dpl,추가,76,62,76,40,13,0,3,20,0,0,0,13
+prsnt_dpl_terms,추가,40,40,40,14,11,0,0,15,0,0,0,11
+prsnt_dpl_lords,추가,33,30,33,7,8,0,1,17,0,0,0,8
+prsnt_dpl_rules,추가,33,33,26,15,2,0,2,7,0,7,0,2
+prsnt_sai_settings,추가,46,46,21,19,2,0,2,12,0,11,0,0
+prsnt_nfr,추가,33,23,33,22,4,0,0,7,0,0,0,4
+prsnt_nfr_recruit,추가,44,36,43,30,7,0,0,6,0,1,0,7
+prsnt_nfr_settings,추가,51,51,39,28,2,0,2,7,0,12,0,2
+prsnt_nfr_cheat,추가,45,45,45,5,31,0,0,9,0,0,0,31

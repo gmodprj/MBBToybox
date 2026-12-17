@@ -2905,7 +2905,8 @@ def zone_sweep(check_, what, danger=()):
             check_(all(c == ICON_RED for _, c in ic), f'{what}: 위험 버튼 [{t}]의 왼쪽 아이콘이 붉은색이 아니다 {ic}')
     for t in danger:
         got = DANGER_LOG.get(t, set())
-        check_(any(c == DANGER and len(ic) == 1 and ic[0][1] == ICON_RED for c, ic in got), f'{what}: 위험 버튼 [{t}]의 글자색과 왼쪽 아이콘 {sorted(got, key=str)}')
+        expected = 0x610808 if t in ('비율 초기화', '그룹 해산', '임무 취소') else DANGER
+        check_(any(c == expected and len(ic) == 1 and ic[0][1] == ICON_RED for c, ic in got), f'{what}: 위험 버튼 [{t}]의 글자색과 왼쪽 아이콘 {sorted(got, key=str)}')
 
 
 def overlaps(vm):

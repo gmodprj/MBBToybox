@@ -102,15 +102,16 @@ def presentations(mesh, place, text, keep, army):
                'try_begin', *town, *row('omcs_ot_row', 'l', 498 - 38 * r, UT + r, ['eq :l6 omcs_od_sel']), ELSE, *siege, 'call_script omcs_sg_def :l6', 'assign reg2 reg1', *A.at('reg1', D.OD_KEY, ':l5'), *row('omcs_ot_rows', 'l', 498 - 38 * r, UT + r, ['eq :l6 omcs_od_sel']), ELSE, 'party_get_num_companions reg2 :l6', *row('omcs_ot_rowp', 'l', 498 - 38 * r, UT + r, ['eq :l6 omcs_od_sel']), 'end_try', *O.size(920), 'end_try']
     ld += ['try_begin', 'gt omcs_od_page 0', *tbutton('gs_prev', 394, 178, UT + ROWS + 2, 96), 'end_try', 'store_sub :l8 :l1 1', 'try_begin', '!ge omcs_od_page :l8', *tbutton('gs_next', 510, 178, UT + ROWS + 3, 96), 'end_try',
            'assign :l10 0', 'str_store_string 1 qstr_oso_omcs_ot_pick',
-           # DSN-13: 명령은 늘 보이고, 목표를 고르지 않고 누르면 상태 줄에 알림만 띄운다
+           'try_begin', 'gt :l0 0',
            *O.icon(mesh, place, 'order', 222, 27, 36), *gbutton('omcs_ot_go', 350, 24, UT + ROWS + 4, 190, 42), *gbutton('omcs_ot_back', 650, 24, UT + ROWS + 5, 190, 42),
+           ELSE, 'assign omcs_od_sel -1', 'str_clear 1', *gbutton('omcs_ot_back', 500, 24, UT + ROWS + 5, 190, 42), 'end_try',
            'try_begin', 'gt omcs_od_sel 0', 'party_is_active omcs_od_sel', 'assign :l10 1',
            'try_begin', *siege, f'call_script omcs_od_siege {i_} omcs_od_sel', 'try_begin', 'eq omcs_gr_mode 1', 'assign :l31 reg2', 'assign :l32 reg3', 'call_script omcs_gr_power omcs_gr_sel', 'assign reg1 reg0', 'assign reg2 :l31', 'assign reg3 :l32', 'end_try', *text('omcs_ot_pow', 412, 96), *O.size(880), *O.color(O.MUTED), 'end_try',
            'str_store_party_name 1 omcs_od_sel', 'str_store_string 1 qstr_oso_omcs_ot_sel', 'end_try',
            'create_text_overlay reg20 1 0', 'try_begin', 'eq :l10 1', 'try_begin', *siege, *place(412, 126), ELSE, *place(412, 114), 'end_try', *O.size(920), ELSE, *place(412, 114), *O.size(900), *O.color(O.MUTED), 'end_try', *keep(st)]
     ev = ['store_trigger_param_1 :l0', *[x for k in range(len(D.KINDS_)) for x in on(TAB + k, ['!eq :l2 -1', f'assign omcs_od_kind {k}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', me])],      # 탭을 바꾸면 선택도 비운다(최종 검수 OMCS-C04)
           *[x for k in range(len(D.OWNS_)) for x in on(TAB + 4 + k, ['!eq :l2 -1', f'troop_set_slot {S3} {D.OD_OWN} {k}', 'assign omcs_od_page 0', 'assign omcs_od_sel -1', me])], *on(UT + ROWS + 1, ['!eq :l2 -1', 'val_add omcs_od_rad 1', f'val_mod omcs_od_rad {len(D.RADII)}', me]),
-          *on(UT + ROWS + 2, ['!eq :l2 -1', 'val_sub omcs_od_page 1', me]), *on(UT + ROWS + 3, ['!eq :l2 -1', 'val_add omcs_od_page 1', me]),
+          *on(UT + ROWS + 2, ['!eq :l2 -1', 'val_sub omcs_od_page 1', 'assign omcs_od_sel -1', me]), *on(UT + ROWS + 3, ['!eq :l2 -1', 'val_add omcs_od_page 1', 'assign omcs_od_sel -1', me]),
           *[x for r in range(ROWS) for x in on(UT + r, ['!eq :l2 -1', f'store_mul :l3 omcs_od_page {ROWS}', f'val_add :l3 {r}', *A.at('omcs_od_sel', D.OD_AT, ':l3'), me])],
           *on(UT + ROWS + 4, ['!eq :l2 -1', 'try_begin', 'assign :l6 0', 'try_begin', 'gt omcs_od_sel 0', 'party_is_active omcs_od_sel', 'assign :l6 1', 'end_try', 'eq :l6 0',
                               f'troop_get_slot :l5 {O.STORE} {st}', 'overlay_set_text :l5 qstr_oso_omcs_gxw_11', ELSE,

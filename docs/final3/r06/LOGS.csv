@@ -1,0 +1,7 @@
+﻿로그,SHA256,경고수,스크립트오류수,판정
+build/final3/r06/game/qa1.log,66951af8a5505c9ee4bd03d2f9e4b6fbead12d9e827dae19161bfe5caee53d1c,1236,2,O06 오류 구간 제외
+build/final3/r06/game/qa2.log,e33cce2189e39cf1de87ddb9f5054ba6af1977ffbc7caadd99e0f6ef72de4b1d,1236,0,스크립트 오류 없음
+build/final3/r06/game/v16a.log,4345f9a849b10a27248e3d3bc5554547c600089a200ee86bc681c567b29396af,1236,0,스크립트 오류 없음
+build/final3/r06/game/v16b.log,782b48c81dab21243285e894607331b69c36e0470ba1e6d822787c4a8f707a63,1236,0,스크립트 오류 없음
+build/final3/r06/game/v18a.log,4fb3a43fd1682f98f473a8c6d69e39b08e4d8532c041bc7644a0ab7872fd5203,1236,0,스크립트 오류 없음
+build/final3/r06/game/v19.log,0b96346029cc6579842ea5baea0bc91ac14866aa38f1e812025350c8b84c5a7d,1236,0,스크립트 오류 없음

@@ -1,0 +1,7 @@
+﻿묶음,범위,종료코드,명령인수,로그,SHA256
+D03,v14 표시 후 군주 교체·소멸·불변 대조,0,build/final3/r05/verify.py D03,build/final3/r05/logs/D03.log,edd896aa2c9e72fd6132aa9f254a5aff96c0129a010f9f3eea2569fd294b81b4
+O06,v14 가상 사전의 복제본 삭제와 이웃 보존,0,build/final3/r05/verify.py O06,build/final3/r05/logs/O06.log,ba8ceeccc2b885400d908ed8b70ad047d882837bc71ce5d3b1874133739d508c
+P02,현재 공방 스크립트의 임시 2번 제거와 1번 1403개 값 보존,0,build/final3/r05/verify.py P02,build/final3/r05/logs/P02.log,a8a72d804fec1ee9049e8be3397e3d9befea470b2826a26c82bb12604facc533
+F10,"v14 상점 순회 상한과 일치하는 판매 품목 2770개, 일반 품질 10% 및 말 168개·식량 15개",0,build/final3/r05/verify.py F10,build/final3/r05/logs/F10.log,74a974eaf488b78989cddd1ea59b3dfb93a058e3c2fff45e8082b1c7ef669f89
+G06,공방 중복 확인창 키 수신 이후 분기만 모의 실행,0,build/final3/r05/verify.py G06,build/final3/r05/logs/G06.log,9200ab81f9903231109d790c846a56fc64d73eeb4faa5011ef918822022a7db4
+F09,v14 군사 회의 0→1건·유일한 제안 선택,0,build/final3/r05/verify.py F09,build/final3/r05/logs/F09.log,6fe6acc788a6aa556cb7a70a2f548866e0352a45849bf72f56c2907ca8191ceb

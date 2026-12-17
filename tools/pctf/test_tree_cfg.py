@@ -59,7 +59,7 @@ def note_colors():
 
 _c = note_colors()
 _dark = {f'prsnt_pctf_{x}' for x in 'editor main presets recruit settings stats trees upgrade workshop'.split()} | {
-    'pctf_report', 'pctf_toggle', 'menu_pctf_equip.mno_pctf_eq_default', 'menu_pctf_equip.mno_pctf_eq_cancel', 'menu_pctf_reset_confirm.mno_pctf_reset_ok'}
+    'pctf_toggle', 'menu_pctf_equip.mno_pctf_eq_default', 'menu_pctf_equip.mno_pctf_eq_cancel', 'menu_pctf_reset_confirm.mno_pctf_reset_ok'}
 _keep = {'pctf_initialize', 'pctf_sample_edit', 'pctf_inject_error', 'wse_savegame_loaded', 'wse_game_saved'}
 expect(f'V035 알림 색: 판정한 자리와 같음 {sorted(set(_c) ^ (_dark | _keep))}', set(_c) == _dark | _keep)
 expect('V035 알림 색: 어둡게 ' + str([(w, _c.get(w)) for w in sorted(_dark) if not _c.get(w, {0}) <= {0x1A2F6B, 0x8A1C00, 0x6E3400}]), all(_c.get(w, {0}) <= {0x1A2F6B, 0x8A1C00, 0x6E3400} for w in _dark))

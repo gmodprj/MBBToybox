@@ -1,0 +1,3 @@
+﻿장면ID,물체순번,위치,배율,원자료,원자료SHA256,레코드비교,설치시작바이트,끝제외
+scn_town_16_center,3505,"(nan, nan, nan)","(1.0, 1.0, 1.0)","download/scenes/nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_16_center.sco",313a0b0e9eec4314dee935450bce3bfd1cf5da815f23f25633e50171e1c6be3c,동일,334138,334238
+scn_town_16_walls,3506,"(nan, nan, nan)","(1.0, 1.0, 1.0)","download/scenes/nsrp/Swadian towns (All - Suno, Uxkhal, Praven, Dhirim)/scn_town_16_walls.sco",ce03550ad76f04d2cc688d724a7e2e7f9f3551e34aeae7c0c1055814d79de1e2,동일,334278,334378

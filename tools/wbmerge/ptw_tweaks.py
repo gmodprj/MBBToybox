@@ -390,7 +390,9 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
     # ---- 빠른 문자열
     texts = [('ptw_title', '{!}Pendor Tweaks 설정'),
              ('ptw_note', '{!}기본값은 원본 게임과 같은 동작입니다.'),
-             ('ptw_open', '{!}Pendor Tweaks'), ('ptw_reset', '{!}기본값')]
+             ('ptw_open', '{!}Pendor Tweaks'), ('ptw_reset', '{!}기본값'),
+             ('ptw_ask', '{!}Pendor Tweaks 설정을 모두 기본값으로 되돌리시겠습니까?'),
+             ('ptw_yes', '{!}초기화 확인'), ('ptw_no', '{!}취소')]
     cats = []
     for s in sets:
         if s['cat'] not in cats:
@@ -587,6 +589,14 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
                                 type=hk['type'], at=at, n=len(blk), hook=hno))
     if menus_changed:
         write_lines(os.path.join(out, 'menus.txt'), ML)
+    if prsnt_changed and 'wage_pct' in keys:
+        # 주간 예산의 양피지 위 수입·지출 색만 조정한다. 금액 계산과 다른 화면은 유지한다.
+        line, interval, draw = prsnt_ops('prsnt_budget_report', -60, '예산 대비')
+        palette = {0xFF0000: 0x861A12, 0x00AA00: 0x18522A}
+        for opcode, args in draw:
+            if opcode == OPC['overlay_set_color'] and args[1] in palette:
+                args[1] = palette[args[1]]
+        PLs[line] = f'{interval}  ' + ' '.join(block_tokens(draw)) + ' '
     if prsnt_changed:
         write_lines(os.path.join(out, 'presentations.txt'), PLs)
     if simple_changed:                       # 시간 추적(아래)이 같은 파일을 다시 읽으므로 먼저 쓴다
@@ -671,8 +681,26 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
              op('create_game_button_overlay', done, tg('str', Sx['str_done'])), op('position_set_x', 1, 750), op('position_set_y', 1, 24),
              op('overlay_set_position', done, 1)]
     back = op('start_presentation', tg('prsnt', P.index(HOOK_PRSNT)))
-    esc = [op('try_begin'), op('key_clicked', 1), back, op('end_try')]
-    ev = [op('store_trigger_param_1', l0), op('store_trigger_param_2', l1)]
+    # 부모 화면은 다시 열릴 때 open 버튼 ID를 새로 만든다. 자식 화면에서만 -1을 확인 상태로 사용한다.
+    state = var('ptw_ui_open')
+    reload_ui = op('start_presentation', tg('prsnt', pid))
+    cancel = [op('assign', state, 0), reload_ui]
+    ask = [op('create_text_overlay', r1, q['ptw_ask'], TF_CENTER),
+           op('position_set_x', 0, 500), op('position_set_y', 0, 450), op('overlay_set_position', r1, 0)]
+    for button, button_key, x in ((rst, 'ptw_yes', 350), (done, 'ptw_no', 650)):
+        ask += [op('create_game_button_overlay', button, q[button_key]),
+                op('position_set_x', 1, 220), op('position_set_y', 1, 42), op('overlay_set_size', button, 1),
+                op('position_set_x', 1, x), op('position_set_y', 1, 305), op('overlay_set_position', button, 1)]
+    ask += [op('overlay_set_color', rst, RED)]
+    load = load[:2] + [op('try_begin'), op('eq', state, -1), *ask,
+                       op('else_try_begin'), *load[2:], op('end_try')]
+    esc = [op('try_begin'), op('key_clicked', 1), op('try_begin'), op('eq', state, -1),
+           *cancel, op('else_try_begin'), back, op('end_try'), op('end_try')]
+    ev = [op('store_trigger_param_1', l0), op('store_trigger_param_2', l1),
+          op('try_begin'), op('eq', state, -1),
+          op('try_begin'), op('eq', l0, rst), op('call_script', tg('script', sid['ptw_reset'])), *cancel,
+          op('else_try_begin'), op('eq', l0, done), *cancel, op('end_try'),
+          op('else_try_begin')]
     for s in sets:
         v, nb = var(f'ptw_{s["key"]}'), var(f'ptw_ui_{s["key"]}')
         if wide(s):
@@ -683,9 +711,9 @@ def build(src, out, keys, catalog, layout=None, build_cfg=None):
                    op('assign', r1, v), op('overlay_set_text', nb, num_text), op('end_try')]
         else:
             ev += [op('try_begin'), op('eq', l0, nb), op('assign', v, l1), op('end_try')]
-    ev += [op('try_begin'), op('eq', l0, rst), op('call_script', tg('script', sid['ptw_reset'])),
-           op('start_presentation', tg('prsnt', pid)), op('end_try')]
-    ev += [op('try_begin'), op('eq', l0, done), op('call_script', tg('script', sid['ptw_validate'])), back, op('end_try')]
+    ev += [op('try_begin'), op('eq', l0, rst), op('assign', state, -1), reload_ui,
+           op('else_try_begin'), op('eq', l0, done), op('call_script', tg('script', sid['ptw_validate'])), back,
+           op('end_try'), op('end_try')]
     Pl = read_lines(os.path.join(out, 'presentations.txt')); pb, pt = split_tail(Pl)
     pb[1] = pb[1].replace(pb[1].strip(), str(pid + 1))
     pb += ['', f'{PRSNT} 0 {mesh["mesh_load_window"]} 3', ops_line(load, '-60.000000'), ops_line(esc, '-61.000000'), ops_line(ev, '-62.000000')]
