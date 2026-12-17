@@ -2,7 +2,12 @@
 
 마지막 갱신: 2026-12-17 · @claude, Codex
 
-**2026-12-17 현재 설치본은 Complete v19다.** [종료 기록](docs/final3/r06/02_COMPLETE.md) · [검수표와 게임 동작](docs/final3/r06/STATES.csv) · [남은 조건](docs/final3/r06/REMAINING.csv) · [복구 해시](docs/final3/r06/FILES.csv) · [트러블슈팅](docs/TROUBLESHOOTING.md#complete-v19).
+**2026-12-17 현재 설치본은 Complete v19 기반 기사단 깃발 r1b다.** [작업 계획](<docs/order_banners/Warband 기사단 깃발 작업 계획 정리 (순찰대·플레이어·요새).md>) · [진행 및 복구](<docs/order_banners/Warband 기사단 깃발 진행 정리 (기준선·추가 검토).md>) · [시험 결과](<docs/order_banners/Warband 기사단 깃발 테스트 정리 (자격·표시·복구).md>).
+
+- 26단계에서 불사조 포함 19종을 처리한다. 원본은 로컬 `build/order_banners/png/`에 있다. B안은 야영 → 행동을 취하기 → 모드 기능을 연다 → 기사단 깃발 변경으로 연다. p23 저장 없이 불사조 순찰대·요새·본대와 일반 기 복귀를 봤다. Esc 수신은 미확인이다.
+- 최종 모듈은 `build/order_banners/r1b/module/`이다. 작업 직전 b2로 돌아가려면 게임 종료 후 `backup/order_banners_r1_2026-12-17/install/module/`의 9개를 같은 경로에 복원한다. 해시는 `build/order_banners/r1b/installed.csv`에 있다. 설치본 ini를 유지한다.
+
+**기반판 Complete v19 기록** [종료 기록](docs/final3/r06/02_COMPLETE.md) · [검수표와 게임 동작](docs/final3/r06/STATES.csv) · [남은 조건](docs/final3/r06/REMAINING.csv) · [복구 해시](docs/final3/r06/FILES.csv) · [트러블슈팅](docs/TROUBLESHOOTING.md#complete-v19).
 
 - 11개 작업 14개 상태에서 일반 확인 9개, 시험 조건 확인 1개, 부분 확인 3개, 해당 없음 1개. 이름만 입력하고 나갈 때 경고 누락을 고쳤다.
 - 재개 시 D03 자연 교체, O06 격리된 삭제 확정, G06 실제 Esc 수신, F09 중간 제안 없이 0건에서 1건 복귀만 분리한다. F09는 군대가 없을 때 회의를 먼저 연 후 목표 병력을 처음부터 1명으로 편성해 그룹을 만든다. 원본 공용 프리셋에 삭제 시험을 하지 않는다.
@@ -20,7 +25,8 @@
 | --- | --- |
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나. `Modules\pandol`은 참고 원본 |
-| 현재 설치본 | `build/final3/r06/v19/module` · 2026-12-16 설치, 12월 17일 해시 재확인. [변경 내역](docs/final3/r06/BLOCKS.csv) |
+| 현재 설치본 | `build/order_banners/r1b/module` · 2026-12-17. WSE2 1.1.5.8 x64. [기사단 깃발 검증](<docs/order_banners/Warband 기사단 깃발 테스트 정리 (자격·표시·복구).md>) |
+| 기반판 v19 | `build/final3/r06/v19/module` · 2026-12-16 설치, 12월 17일 해시 재확인. [변경 내역](docs/final3/r06/BLOCKS.csv) |
 | 이전 기준 orders2 | `build\final2\orders2\module` (2026-12-15). F10 부대 카드·병종 선택과 하단 [이동·진형·사격·무장 및 휠 줌](docs/rtc/RTC_08_ORDERS.md)을 적용했다. 설치 계획에서 변경 0개. `module.ini`는 비교 대상에서 제외한다. |
 | 전장 지휘 복구 | 게임을 종료한 뒤 모듈 루트에 복사한다. 휠 변경만 되돌리려면 `backup\rtc_orders2_2026-12-15\module`의 `presentations.txt` 하나로 `orders1`을 복원한다. 하단 명령까지 되돌리려면 `backup\rtc_orders1_2026-12-15\module`의 6개로 `hud6`을 복원한다. |
 | 카드 수정본 | `build\final2\hud6\module` (2026-12-15). psos7에 전장 지휘 카드, 병종 선택·나누기, 야영 편성 수정을 적용했다. 안개산 군대 야전과 일곱 십자가 성채 공성전에서 확인했다. [검증과 복구](docs/rtc/RTC_07_HUD.md) 참고. psos7 복구용 파일 5개는 `backup\rtc_hud4_2026-12-15\module`에 있다. |
@@ -51,21 +57,27 @@
 | 22 | 병사 AI(SAI, 원거리 무기 고정·공성탑 밀기·사기·거리 유지·AI 일제 사격·공성 궁병·AI 창벽과 방패벽·근접 AI, 양쪽 편, 기본 켜짐) | 전투 중 자동, 설정은 야영 → 모드 설정 → `병사 AI` | `docs/sai/SAI_04_IMPL_START.md`~`SAI_06_IMPL_COMPLETE.md` |
 | 23 | 중립 국가 지위와 모집(NFR, DFES로 국가가 된 중립 세력의 영웅 상위~특수 보충·가신 정예 보충, 플레이어 지위 점수 7단계, 지위·관계에 따른 주간 한도 모집, NFR 설정에서 켜는 치트(시험) 화면, 기본 켜짐) | 현황은 야영 → 행동 → 모드 기능 → `중립 국가 지위와 모집`, 모집은 그 나라 도시 메뉴 → `모드 기능을 연다.` → `<나라> 병영`, 성 바깥 메뉴 `<나라> 병영`과 그 나라 영주 대화 | `docs/nfr/README.md`~`NFR_03_COMPLETE.md` |
 | 24 | 메뉴 묶기(2026-12-12, 도시 메뉴와 야영 모드 기능 메뉴의 자체 줄을 하위 메뉴로) | 도시 메뉴 → `모드 기능을 연다.`, 야영 → 행동 → 모드 기능 → `정렬과 보기 기능을 연다.` | `tools/wbmerge/README.md`(`menu_group.py`) |
+| 25 | 공성전 맵 교체 | 도시 18곳과 성 40곳 | [적용 기록](docs/psos/PSOS_06_IMPL_COMPLETE.md) |
+| 26 | 기사단 지도 깃발 19종 | 야영 → 행동을 취하기 → 모드 기능 → 기사단 깃발 변경 | [계획과 원본 대응표](<docs/order_banners/Warband 기사단 깃발 작업 계획 정리 (순찰대·플레이어·요새).md>) |
 
 ## 2. 다시 만들기와 설치
 
-1. 전체 빌드(1~24단계): PowerShell에서 `pwsh -File tools\build_complete.ps1 -Dst build\<폴더>`. `-Dst`를 빼면 기본값인 게임 모듈 폴더에 경고 없이 만든다. Git Bash에서 돌리면 GNU tar가 잡혀 1단계에서 실패한다. `download\`의 입력 압축과 `build\pandol_overlay`(약 1.16GB, 이 PC에만 있음)가 있어야 한다. 단계 구성과 스위치는 `tools/wbmerge/README.md`. `-NoOverlay`·`-NoTweaks`는 지금 세이브와 함께 쓸 수 없고 시작할 때 오류로 멈춘다. 전체 빌드는 공용 중간 폴더(`build\src`·`I`·`U`·`txt`·`*_build`)를 `-Dst`와 무관하게 다시 쓰므로 두 벌을 겹쳐 돌리지 않는다.
-2. 8·8b~24단계만 다시 만들기(보통의 작업): `py -I -X utf8 tools\wbmerge\chain.py "<Windows 절대 경로의 새 폴더>" --compare "<설치본>\module"`(약 2분). 8단계는 오버레이를 덮기만 하고 생성기는 8b단계부터 돈다. 입력은 `build\txt`(4b단계 txt), `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`(읽기만)다. 출력은 `<폴더>\module`과 단계 폴더(`09_pctf`, `10_features`, `11_tweaks`, `12_uis`, `base14`~`base18`, `16_oso`, `16b_oso_meshes`, `18_dfes`, `19_rtc`, `base19`, `20_dpl`, `base20`, `21_menu`, `base21`, `22_sai`, `base22`, `23_nfr`, `base23`, `24_group` 등)이고, 끝에 기준 빌드와 다른 파일을 알린다.
+25단계에는 `download/scenes/`, 26단계에는 `build/order_banners/png/<키>.png` 원본 19개가 필요하다. 저장소에는 이미지가 없다. [원본 대응표](<docs/order_banners/Warband 기사단 깃발 작업 계획 정리 (순찰대·플레이어·요새).md>)와 [생성기 해시](tools/wbmerge/order_banner_assets.py)를 대조한다. 26단계는 OSO와 OMCS를 사용한다.
+
+1. 전체 빌드(1~26단계): PowerShell에서 `pwsh -File tools\build_complete.ps1 -Dst build\<폴더>`. `-Dst`를 빼면 기본값인 게임 모듈 폴더에 경고 없이 만든다. Git Bash에서 돌리면 GNU tar가 잡혀 1단계에서 실패한다. `download\`의 입력 압축과 `build\pandol_overlay`(약 1.16GB, 이 PC에만 있음)가 있어야 한다. 단계 구성과 스위치는 `tools/wbmerge/README.md`. `-NoOverlay`·`-NoTweaks`는 지금 세이브와 함께 쓸 수 없고 시작할 때 오류로 멈춘다. 전체 빌드는 공용 중간 폴더(`build\src`·`I`·`U`·`txt`·`*_build`)를 `-Dst`와 무관하게 다시 쓰므로 두 벌을 겹쳐 돌리지 않는다.
+2. 8·8b~26단계만 다시 만들기(보통의 작업): `py -I -X utf8 tools\wbmerge\chain.py "<Windows 절대 경로의 새 폴더>" --compare "<비교할 모듈 폴더>"`. 8단계는 오버레이를 덮기만 하고 생성기는 8b단계부터 돈다. 입력은 `build\txt`(4b단계 txt), `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`(읽기만)다. 출력은 `<폴더>\module`과 단계 폴더(`09_pctf`, `10_features`, `11_tweaks`, `12_uis`, `base14`~`base18`, `16_oso`, `16b_oso_meshes`, `18_dfes`, `19_rtc`, `base19`, `20_dpl`, `base20`, `21_menu`, `base21`, `22_sai`, `base22`, `23_nfr`, `base23`, `24_group`, `base24`, `25_psos`, `26_banners` 등)이고, 끝에 기준 빌드와 다른 파일을 알린다.
 3. 설치(게임이 꺼져 있을 때, 사용자 확인 뒤): `pwsh -File tools\install_plan.ps1 -Build "<빌드의 절대 경로>"`로 게임 모듈 폴더와 해시가 다른 파일을 나열한다(읽기 전용) → `pwsh -File tools\install_apply.ps1 -Build "<빌드의 절대 경로>" -Backup "<저장소>\backup\<작업>_<날짜>"`가 그 파일의 지금 판을 백업하고 복사한 뒤 해시를 확인한다 → 설치 계획을 다시 돌려 차이 0 확인. `languages\en`과 `languages\ko`는 같은 내용이라 함께 복사한다.
-4. **체인 출력의 `module.ini`는 설치하지 않는다.** 설치 스크립트는 체인 출력 `module` 폴더의 파일만 견주고 `module.ini`는 건너뛴다. 체인에는 `oso_meshes.py` 단계(16b)가 있어 체인 출력의 `module.ini`에도 `load_mod_resource = oso_ui` 줄이 있지만, `ic_ui`·`ic_od` 줄의 자리가 설치본과 다르다(줄의 집합은 같다. 2026-12-05 `build\fin7`로 대조). `oso_ui.brf`는 `<빌드>\16b_oso_meshes\Resource\oso_ui.brf`에 생기고 게임 폴더의 것, `build\ps2\res`의 것과 해시가 같다. 체인 출력의 `module` 폴더에는 `Resource\`가 없으므로 리소스 파일과 새 리소스 줄은 설치 스크립트가 옮기지 않는다. 새 리소스 줄이 생기면 그 줄만 설치본 `module.ini`에 더하고 파일은 따로 복사한다.
+4. **체인의 `module.ini` 전체를 설치하지 않는다.** 설치 도구는 `module` 안의 공성전 자료와 기사단 BRF·DDS를 포함해 비교한다. `Resource/order_banners.brf`가 있고 설치본에 등록이 빠졌을 때만 `load_mod_resource = order_banners` 한 줄을 보충한다. 기존 b2 → r1b에서는 ini가 그대로였다. `oso_ui.brf`처럼 단계 폴더에만 있는 자원은 자동 복사 범위 밖이다.
 5. 오버레이(8단계)는 PCTF·pandol 기능 미적용 상태가 기준이다. 9단계 뒤가 바꾸는 파일은 Complete에서 직접 고치지 말고 생성기를 고쳐 다시 빌드한다. 오버레이를 다시 저장하는 절차는 보관 문서 2절 4항.
 
 ## 3. 시험
 
 | 시험 | 명령 | 최근 결과와 기준 빌드 |
 | --- | --- | --- |
-| 전장 지휘와 관련 단계 | `py -I -X utf8 tools/wbmerge/test_rtc.py build/final2/hud6/base18` | `orders2` 생성기 시험은 동일한 18단계 입력으로 기본·실험·대역 제외 모두 실패 0건. `orders2` 통합 빌드 검증과 빌드 도구·야영 메뉴·메뉴 묶기·병사 AI·공성 맵 시험도 통과했다. 전체 65건의 마지막 실행은 아래 `psos7`이다. |
-| 전체 묶음 | `bash tools/wbmerge/runall.sh <빌드>/logs <빌드>` | 65건 통과(`build\final2\psos7`, 공성전 맵 교체 4단계, 실패 0건, 로그 `build\final2\psos7\logs`, 2026-12-15). 그 전 64건 통과(`build\final2\t5`, 전장 지휘 병종별 고르기, 실패 0건, 로그 `build\final2\t5\logs`, 2026-12-14. 앞선 `t4`는 시험 코드의 기대값 1건을 고침). 그 전 64건 통과(`build\final2\t3`, 전장 지휘 저장 편성, 실패 0건, 로그 `build\final2\t3\logs`, 2026-12-14. 앞선 `t2`도 실패 0건, `t1`은 메뉴 묶기 1건 실패로 고침). 그 전 64건 통과(`build\final2\s5`, 전장 지휘 나누기, 실패 0건, 로그 `build\final2\s5\logs`, 2026-12-14. 앞선 `s2`·`s4`도 실패 0건). 그 전 64건 통과(`build\final2\r6`, 전장 지휘 화면 새 배치, 실패 0건, 로그 `build\final2\r6\logs`, 2026-12-14. 앞선 `r5`도 실패 0건). 그 전 64건 통과(`build\final2\r3`, 부대 카드 오른쪽 세로 줄, 실패 0건, 로그 `build\final2\r3\logs`, 2026-12-13. 그 전 `r1`도 실패 0건. `test_rtc.py`가 실험판 `RTC_PROBE=2`로도 자신을 한 번 더 돌린다). 그 전 `build\final2\q1`(명령 대기열) 64건 가운데 63건 통과, `test_rtc.py`는 시험 코드의 기대 인원(대역)을 고쳐 따로 다시 돌려 실패 0건(`build\final2\q1\logs`의 `summary.txt`·`rtc_2.log`, 2026-12-13). 그 전 64건 통과(`build\final2\fx6`, 실패 0건, 요약 `build\final2\fx6\logs\summary.txt`, 2026-12-13). 그 전 64건 통과(`build\final2\fx5`, 실패 0건, 로그 `build\final2\logs\runall_fx5`, 2026-12-12). 그 전 64건 통과(`build\final2\fx4`, 실패 0건, 요약 `build\final2\fx4log\summary.txt`, 2026-12-12). 그 전 60건 통과(`build\er2`, 실패 0건, 요약 `build\er2_log\summary.txt`, 2026-12-11. 앞 판 `build\er1`의 묶음 실행은 59건 통과, 개인 기사단 강화 시험의 변수 배치 끝 확인을 배치가 늘어도 되게 고친 `test_oso_ckstat.py`는 같은 빌드로 다시 돌려 통과). 그 전 60건 통과(`build\nb1`, 요약 `build\nb1_log\summary.txt`, 2026-12-10. 묶음 실행에서 58건 통과, 귀족 시험 기대를 고친 `test_oso_orders.py`·`test_oso_preset.py` 2건은 같은 빌드로 다시 돌려 통과). 그 전 60건 통과(`build\ol1`, 실패 0건, 요약 `build\ol1_log\summary.txt`, 2026-12-10. 같은 날 `test_tree_cfg.py`가 기사단 군단 18개와 장비·능력치 부합 대조를 더해 147건). 그 전 60건 통과(`build\nfr5`, 실패 0건, 요약 `build\nfr5_log\summary.txt`, 2026-12-09, `test_nfr.py` 281건). 그 전 60건 통과(`build\nfr3`, 실패 0건, 요약 `build\nfr3_log\summary.txt`, 2026-12-09). 같은 날 중립 국가 지위·모집 시험 `test_nfr.py`(입력 `base22`)를 더했다. 그 전 59건 통과(`build\sai5`, 실패 0건, 요약 `build\sai5\logs\summary.txt`, 2026-12-08). 그 전 59건 통과(`build\sai4`, 실패 0건, 요약 `build\sai4\logs\summary.txt`, 2026-12-08). 같은 날 병사 AI 시험 `test_sai.py`(입력 `base21`)를 더했다. 그 전 58건 통과(`build\fin42`, 실패 0건, 요약 `build\fin42\logs\summary.txt`, 2026-12-08). 그 전 58건 통과(`build\fin38`, 실패 0건, 요약 `build\fin38\logs\summary.txt`, 2026-12-07). 그 전 58건 통과(`build\fin36`, 실패 0건, 결과 `build\fin36\runall.out`, 2026-12-07). 그 전 58건 통과(`build\fin35`, 결과 `build\fin35\runall.out`). 그 전 58건 통과(`build\fin33`, 실패 0건, 요약 `build\test33\summary.txt`, 2026-12-07). 같은 날 야영 메뉴 시험 `test_camp_menu.py`(입력 `base20`)를 더했다. fin34는 fin33과 `presentations`·`quick_strings`.txt만 달라 전장 지휘·외교·야영 메뉴 시험만 다시 돌려 통과(`build\test34`). 그 전 57건 통과(`build\fin32`, 실패 0건, 로그 `build\fin32\logs`, 결과 `build\fin32\runall.out`. `build\fin31`도 57건 통과). 2026-12-06에 외교 시험 `test_dpl.py`(입력 `base19`)를 더했다. 그 전 56건 통과(`build\fin30`, 한 번의 묶음 실행에서 실패 0건. 로그 `build\fin30\logs`. 그 전 `build\fin29`, `build\fin27`(결과 `build\fin27\runall.out`)도 56건 통과. 그 전 `build\fin26`도 56건 통과, 약 21분). 요약 `<로그 폴더>\summary.txt`. 2026-12-06에 개인 기사단 강화 시험 `test_oso_ckstat.py`를 더했다. 전장 지휘 시험 `test_rtc.py`(입력 `base18`)는 대역 켬(기본)으로 돈 뒤 `RTC_DECOY=0`으로 자신을 한 번 더 돌린다 |
+| 기사단 깃발 r1b | `py -I -X utf8 tools/wbmerge/test_order_banners.py build/order_banners/r1b/module build/order_banners/b2/module` | b2와 v19 각각 통과. r1b는 최종 모듈만 있고 전체 묶음의 단계별 입력은 r1a에 있다. |
+| 전체 묶음 r1a | `bash tools/wbmerge/runall.sh <새 로그 폴더> <체인 폴더>` | 65/66 최초 통과, 전장 지휘 기대값 정정 후 같은 base18에서 해당 묶음 통과. r1b는 BRF 1개만 바뀌어 전용 시험과 검증기를 다시 실행했다. [결과](<docs/order_banners/Warband 기사단 깃발 테스트 정리 (자격·표시·복구).md>) |
+| 전장 지휘와 관련 단계 | `py -I -X utf8 tools/wbmerge/test_rtc.py build/final2/hud6/base18` | `orders2` 생성기 시험은 동일한 18단계 입력으로 기본·실험·대역 제외 모두 실패 0건. `orders2` 통합 빌드 검증과 빌드 도구·야영 메뉴·메뉴 묶기·병사 AI·공성 맵 시험도 통과했다.  |
+| 이전 전체 묶음 | `bash tools/wbmerge/runall.sh <빌드>/logs <빌드>` | 65건 통과(`build\final2\psos7`, 공성전 맵 교체 4단계, 실패 0건, 로그 `build\final2\psos7\logs`, 2026-12-15). 그 전 64건 통과(`build\final2\t5`, 전장 지휘 병종별 고르기, 실패 0건, 로그 `build\final2\t5\logs`, 2026-12-14. 앞선 `t4`는 시험 코드의 기대값 1건을 고침). 그 전 64건 통과(`build\final2\t3`, 전장 지휘 저장 편성, 실패 0건, 로그 `build\final2\t3\logs`, 2026-12-14. 앞선 `t2`도 실패 0건, `t1`은 메뉴 묶기 1건 실패로 고침). 그 전 64건 통과(`build\final2\s5`, 전장 지휘 나누기, 실패 0건, 로그 `build\final2\s5\logs`, 2026-12-14. 앞선 `s2`·`s4`도 실패 0건). 그 전 64건 통과(`build\final2\r6`, 전장 지휘 화면 새 배치, 실패 0건, 로그 `build\final2\r6\logs`, 2026-12-14. 앞선 `r5`도 실패 0건). 그 전 64건 통과(`build\final2\r3`, 부대 카드 오른쪽 세로 줄, 실패 0건, 로그 `build\final2\r3\logs`, 2026-12-13. 그 전 `r1`도 실패 0건. `test_rtc.py`가 실험판 `RTC_PROBE=2`로도 자신을 한 번 더 돌린다). 그 전 `build\final2\q1`(명령 대기열) 64건 가운데 63건 통과, `test_rtc.py`는 시험 코드의 기대 인원(대역)을 고쳐 따로 다시 돌려 실패 0건(`build\final2\q1\logs`의 `summary.txt`·`rtc_2.log`, 2026-12-13). 그 전 64건 통과(`build\final2\fx6`, 실패 0건, 요약 `build\final2\fx6\logs\summary.txt`, 2026-12-13). 그 전 64건 통과(`build\final2\fx5`, 실패 0건, 로그 `build\final2\logs\runall_fx5`, 2026-12-12). 그 전 64건 통과(`build\final2\fx4`, 실패 0건, 요약 `build\final2\fx4log\summary.txt`, 2026-12-12). 그 전 60건 통과(`build\er2`, 실패 0건, 요약 `build\er2_log\summary.txt`, 2026-12-11. 앞 판 `build\er1`의 묶음 실행은 59건 통과, 개인 기사단 강화 시험의 변수 배치 끝 확인을 배치가 늘어도 되게 고친 `test_oso_ckstat.py`는 같은 빌드로 다시 돌려 통과). 그 전 60건 통과(`build\nb1`, 요약 `build\nb1_log\summary.txt`, 2026-12-10. 묶음 실행에서 58건 통과, 귀족 시험 기대를 고친 `test_oso_orders.py`·`test_oso_preset.py` 2건은 같은 빌드로 다시 돌려 통과). 그 전 60건 통과(`build\ol1`, 실패 0건, 요약 `build\ol1_log\summary.txt`, 2026-12-10. 같은 날 `test_tree_cfg.py`가 기사단 군단 18개와 장비·능력치 부합 대조를 더해 147건). 그 전 60건 통과(`build\nfr5`, 실패 0건, 요약 `build\nfr5_log\summary.txt`, 2026-12-09, `test_nfr.py` 281건). 그 전 60건 통과(`build\nfr3`, 실패 0건, 요약 `build\nfr3_log\summary.txt`, 2026-12-09). 같은 날 중립 국가 지위·모집 시험 `test_nfr.py`(입력 `base22`)를 더했다. 그 전 59건 통과(`build\sai5`, 실패 0건, 요약 `build\sai5\logs\summary.txt`, 2026-12-08). 그 전 59건 통과(`build\sai4`, 실패 0건, 요약 `build\sai4\logs\summary.txt`, 2026-12-08). 같은 날 병사 AI 시험 `test_sai.py`(입력 `base21`)를 더했다. 그 전 58건 통과(`build\fin42`, 실패 0건, 요약 `build\fin42\logs\summary.txt`, 2026-12-08). 그 전 58건 통과(`build\fin38`, 실패 0건, 요약 `build\fin38\logs\summary.txt`, 2026-12-07). 그 전 58건 통과(`build\fin36`, 실패 0건, 결과 `build\fin36\runall.out`, 2026-12-07). 그 전 58건 통과(`build\fin35`, 결과 `build\fin35\runall.out`). 그 전 58건 통과(`build\fin33`, 실패 0건, 요약 `build\test33\summary.txt`, 2026-12-07). 같은 날 야영 메뉴 시험 `test_camp_menu.py`(입력 `base20`)를 더했다. fin34는 fin33과 `presentations`·`quick_strings`.txt만 달라 전장 지휘·외교·야영 메뉴 시험만 다시 돌려 통과(`build\test34`). 그 전 57건 통과(`build\fin32`, 실패 0건, 로그 `build\fin32\logs`, 결과 `build\fin32\runall.out`. `build\fin31`도 57건 통과). 2026-12-06에 외교 시험 `test_dpl.py`(입력 `base19`)를 더했다. 그 전 56건 통과(`build\fin30`, 한 번의 묶음 실행에서 실패 0건. 로그 `build\fin30\logs`. 그 전 `build\fin29`, `build\fin27`(결과 `build\fin27\runall.out`)도 56건 통과. 그 전 `build\fin26`도 56건 통과, 약 21분). 요약 `<로그 폴더>\summary.txt`. 2026-12-06에 개인 기사단 강화 시험 `test_oso_ckstat.py`를 더했다. 전장 지휘 시험 `test_rtc.py`(입력 `base18`)는 대역 켬(기본)으로 돈 뒤 `RTC_DECOY=0`으로 자신을 한 번 더 돌린다 |
 | pandol 이식 | `py -I -X utf8 tools/wbmerge/test_port_features.py "<빌드>\09_pctf"` | `build\final2\base\09_pctf`(`build\er2\09_pctf`와 같은 txt) 입력으로 통과(2026-12-12, 5분 36초) |
 | 빌드 도구 | `py -I -X utf8 tools/wbmerge/test_build_tools.py` | 통과 |
 | 묶음 밖 4건 | `test_identity`·`test_semantic`·`test_port_items`·`test_port_resources` | 체인 출력이 아닌 1~8단계 입력이 있어야 돈다. 준비 절차는 `tools/wbmerge/README.md`. 2026-12-11 2차 검수에서 넷 다 통과 |
@@ -78,6 +90,8 @@
 - 시험은 화면을 해석기로 그려 요소의 상자를 구한다. 글자 폭은 추정이라 화면 배치를 바꾸면 게임에서 다시 본다.
 
 ## 4. 세이브·백업·복구
+
+기사단 깃발 r1b에서 직전 b2로 돌아갈 때는 게임 종료 후 `backup/order_banners_r1_2026-12-17/install/module/`의 9개를 같은 상대 경로로 덮는다. `build/order_banners/r1b/installed.csv`의 `final`과 복구 전 해시, `original`과 복구 후 해시를 비교한다. `r1b/module/`이라는 이름의 추가 백업에는 중간판 BRF만 있다. p23은 저장하지 않았으며 복원할 필요가 없다.
 
 | 항목 | 내용 |
 | --- | --- |
@@ -93,9 +107,10 @@
 
 | 경로 | 내용 |
 | --- | --- |
-| `tools/build_complete.ps1` | 전체 빌드 1~24단계(`-NoRtc`로 19단계, `-NoDpl`로 20단계, `-NoSai`로 22단계, `-NoNfr`로 23단계 빼기). 생성기가 쓴 txt·`languages`·`module.ini`와 루트의 다른 ini(`module_controls_template.ini`)를 복사 |
-| `tools/wbmerge/chain.py`, `runall.sh` | 8b~24단계 재생성, 전체 시험 묶음 |
-| `tools/install_plan.ps1`, `install_apply.ps1` | 빌드와 게임 모듈 폴더를 해시로 견줘 바뀔 파일만 나열(읽기 전용, `module.ini` 제외), 그 파일을 백업한 뒤 복사하고 해시 확인(사용자 확인 뒤에만) |
+| `tools/build_complete.ps1` | 전체 빌드 1~26단계(`-NoRtc`로 19단계, `-NoDpl`로 20단계, `-NoSai`로 22단계, `-NoNfr`로 23단계 빼기). 생성기가 쓴 txt·`languages`·`module.ini`와 루트의 다른 ini(`module_controls_template.ini`)를 복사 |
+| `tools/wbmerge/chain.py`, `runall.sh` | 8·8b~26단계 재생성, 전체 시험 66개 |
+| `tools/wbmerge/order_banners.py`, `order_banner_ui.py`, `order_banner_assets.py`, `order_textures.ps1` | 기사단 부대·요새·플레이어의 깃발과 선택 화면, 전용 BRF·DDS 생성 |
+| `tools/install_plan.ps1`, `install_apply.ps1`, `order_banner_ini.ps1` | 설치 계획, 백업과 복사, 기사단 전용 등록 줄 보충, 해시 확인 |
 | `tools/pctf/` | 9단계 생성기(`core_patch.py`가 조립, `pctf_const.py`·`pctf_ui.py`·`pctf_screens.py`. 화면 공통 틀은 `Kit.frame`·`Kit.bar`), 논리 시험 `test_core.py`, 트리 명세 도구 `tree_cfg.py`와 `trees/`. `phase0_audit.py`는 OSO·OMCS·보석 주머니의 시험과 생성기도 불러 쓰는 공용 읽기 모듈이다(지우지 않는다) |
 | `tools/wbmerge/port_features.py`, `pf_hooks.py`, `pf_settings.py`, `features.json`, `features_selected.txt`, `features_layout.json` | 10단계 pandol 기능 이식기, 훅, 설정 화면, 기능 정의 47개, 선택 34개, 추가 변수·트리거·병종 순서 고정. 정의 형식은 `tools/wbmerge/README.md` |
 | `tools/wbmerge/port_skin_hair.py` | 10b단계(스킨 머리 모양) |
@@ -161,6 +176,7 @@
 
 | 항목 | 내용 |
 | --- | --- |
+| 기사단 깃발 r1b | p23에서 불사조를 확인했다. 나머지 18종의 지도 실물, 해금·재건 전환, Esc 수신, 새 저장 후 재로드는 [미확인](<docs/order_banners/Warband 기사단 깃발 테스트 정리 (자격·표시·복구).md>)이다. |
 | OSO 가져오기와 개인 기사단 지부 | 정해서 고쳤다(2026-12-12 사용자 결정 U9): 지부가 없는 게임에서 지부 등급이 든 파일을 가져올 때 건설 조건(명예·보석)을 보고, 모자라면 지부만 그대로 둔다. 미리보기와 상태 줄에 까닭이 나온다 |
 | 외교(DPL) 게임 확인 남은 것 | 2차 검수에서 마을 기부, 영주 대화 선물, 사절의 수락·거절, AI 조약, 예비 영주 보충, 새 영웅 출현을 게임에서 봤다. 자기 나라 영주가 있을 때의 전령 화면과 강화 조건을 거절당한 뒤의 메뉴도 `fx4`에서 봤다(2026-12-12). 돈이 모자란 선물의 답(`R2-WB12`)은 `fx5`에서 봤다. 남은 것은 귀부인 대화 선물, 새 가신 영주의 장비(`DPL-C20`)와 시험으로만 판정하는 네 가지다. 항목별 상태는 `docs/final2/work/G6_STATUS.md` |
 | 정리 후보 삭제 | 2026-12-13에 처리했다(`docs/final/COMPLETION.md` 9절). 남은 것은 에이전트가 쓰지 못하는 문서 폴더의 시험 잔재뿐이다: WSE 문서 폴더의 `dfesprobe*`·`dfesq*`·`omcsprobe*`·`omcsp34*`·`pctfproto.wsedict`와 `oso_wprobe`(탐색기로), 시험 세이브 `sg05`(`fin2a`)·`sg06`(`fx4p`)과 병종 공방 `G2T01`~`G2T07`(게임 안 삭제 버튼이나 탐색기로) |
@@ -265,7 +281,7 @@
 - 시험이 보지 않는 곳 세 가지는 `docs/FEATURES.md` 14절에 있다(DFES 변이 가운데 못 잡는 29개, 프리셋 순찰대의 `oso_ps_opfill`, 치트 `oso_ch_rank`·`oso_ch_state` 일부).
 - 묶음 밖 시험 4건(`test_identity`·`test_semantic`·`test_port_items`·`test_port_resources`)은 1~8단계 입력이 있어야 돈다. 2026-12-11 2차 검수에서 넷 다 통과했다(준비 절차는 `tools/wbmerge/README.md`).
 - 고치지 않고 둔 세 건은 6절 끝 항목.
-- 설치 스크립트는 `module.ini`와 `Resource\`를 옮기지 않는다(2절 4항). 리소스를 바꾸는 작업을 하면 그 파일과 `module.ini`의 줄을 따로 옮긴다.
+- 설치 계획에서 기사단 자원 및 `module.ini` 변경이 나오면 2절 4항과 대조한다. 다른 자원의 등록 누락을 이 절차가 처리하지는 않는다.
 - `main`에 들어간 뒤에도 `develop` 직접 커밋 2건(`77febea`, `beb9288`. 모두 문서)은 기록으로 남아 있다(DOC-D19).
 - 모드별 옛 남은 일은 보관 문서 5절에 있다. 최종 검수가 다시 판정한 항목은 `docs/final/<단위>/4_RESULT.md`가 우선한다.
 
@@ -317,5 +333,6 @@
 | 병사 AI 개선 | `docs/sai/`(조사·결정 `SAI_00`~`03`, 구현 `SAI_04`~`06`) |
 | 중립 국가 지위와 모집 | `docs/nfr/`(시작·결정 `README.md`, 병종 조사 `NFR_00`, 설계 `NFR_01`, 계획 `NFR_PLAN.md`, 진행 `NFR_02`, 완결 `NFR_03`) |
 | 공성전 맵 교체 | `docs/psos/`(시작·결정 `PSOS_00`, 적용 범위·배정표 `PSOS_01`, 진행 `PSOS_02`, 종료·다음 단계 `PSOS_03`, 구현 시작·진행·종료 `PSOS_04`~`PSOS_06`, 근거 `evidence/`) |
+| 기사단 깃발 | [계획](<docs/order_banners/Warband 기사단 깃발 작업 계획 정리 (순찰대·플레이어·요새).md>) · [진행과 복구](<docs/order_banners/Warband 기사단 깃발 진행 정리 (기준선·추가 검토).md>) · [시험](<docs/order_banners/Warband 기사단 깃발 테스트 정리 (자격·표시·복구).md>) · [시안](docs/order_banners/preview/index.html) |
 | 끝난 작업 계획 | `docs/ptw-build-time-plan.md`(Pendor Tweaks 건설 시간, 2026-11-29 완료) |
 | 배너로드 이식 원본 보관 | `docs/bannerlord/`(작업은 `E:\Toybox's\MB2B Toybox`) |

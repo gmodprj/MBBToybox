@@ -30,7 +30,10 @@ $plan = foreach ($f in Get-ChildItem -LiteralPath $src -Recurse -File) {
         if ($new -ne $old) { [pscustomobject]@{ state = 'changed'; file = $rel; sha256 = $new; gameSha256 = $old } }
     }
 }
+. "$PSScriptRoot/order_banner_ini.ps1"
+$bannerIni = Get-OrderBannerIniChange $src $Game
 $plan = @($plan | Sort-Object state, file)
+if ($bannerIni) { $plan += $bannerIni.row }
 # 게임 쪽에만 있는 파일(루트의 txt·ini와 languages 아래). 알리기만 하고 지우지 않는다(2차 BLD-C04)
 $extra = @(Get-ChildItem -LiteralPath $Game -File | Where-Object { $_.Extension -in '.txt', '.ini' -and $_.Name -ine 'module.ini' })
 $lang = Join-Path $Game 'languages'
@@ -56,7 +59,11 @@ foreach ($r in $plan | Where-Object state -eq 'changed') {
 foreach ($r in $plan) {
     $to = Join-Path $Game $r.file
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to) | Out-Null
-    Copy-Item -LiteralPath (Join-Path $src $r.file) -Destination $to -Force
+    if ($r.file -eq 'module.ini') {
+        [IO.File]::WriteAllBytes($to, $bannerIni.bytes)
+    } else {
+        Copy-Item -LiteralPath (Join-Path $src $r.file) -Destination $to -Force
+    }
 }
 
 # 3. 확인
