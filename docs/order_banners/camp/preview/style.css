@@ -1,0 +1,43 @@
+body{background:#261e18;margin:0;padding:12px}main{max-width:1080px;margin:auto}nav{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 14px}nav a{font:14px "Malgun Gothic",sans-serif;color:#efddb5;padding:5px}nav [aria-current]{font-weight:bold;color:#fff;background:#705432}
+#order-camp-review .oc{color-scheme:light;--ink:#301f13;--line:#93754a80;--green:#155333;--red:#852b1d;--paper:#ead9b5;container-type:inline-size;color:var(--ink);font:14px/1.5 "Malgun Gothic",sans-serif;word-break:keep-all;background:#3d2b1e;padding:5px;border:2px solid #1c140e;box-shadow:inset 0 0 0 2px #a58954;box-sizing:border-box}
+#order-camp-review .oc *{box-sizing:border-box}
+#order-camp-review .sheet{background:radial-gradient(ellipse at center,#f6ecd1aa 0%,transparent 66%),repeating-linear-gradient(37deg,#80562006 1px,transparent 2px,transparent 5px),var(--paper);box-shadow:inset 0 0 25px #603f1c66;min-height:590px;padding:17px 3%;display:flex;flex-direction:column;gap:12px}
+#order-camp-review .oc h2,#order-camp-review .oc h3{font-family:Batang,"Malgun Gothic",serif;line-height:1.35;margin:0;font-weight:700;color:var(--ink)}
+#order-camp-review .oc h2{text-align:center;font-size:clamp(18px,2.4cqw,24px);letter-spacing:.04em}
+#order-camp-review .oc h3{font-size:clamp(16px,2cqw,20px)}
+#order-camp-review .oc .band,#order-camp-review .oc .pair,#order-camp-review .oc .foot,#order-camp-review .oc .actions{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;justify-content:space-between}
+#order-camp-review .oc .band{padding:8px 4px;border-block:1px solid var(--line);color:var(--green);font-weight:700}
+#order-camp-review .oc .foot{padding:10px 2%;margin-top:auto;background:#70522a20}
+#order-camp-review .oc .layout{display:grid;grid-template-columns:minmax(260px,42%) minmax(0,1fr);gap:12px;flex:1}
+#order-camp-review .oc .gallery{grid-template-columns:minmax(0,56%) minmax(0,1fr)}
+#order-camp-review .oc button{font:inherit;font-size:13px;font-weight:600;line-height:1.35;color:var(--ink);cursor:pointer;background:linear-gradient(#fbefcc,#d0b283);border:1px solid #5f3b1f;border-radius:9px;padding:6px 14px;box-shadow:inset 0 0 0 2px #94693755,0 1px 1px #3a241980;min-height:32px;word-break:keep-all}
+#order-camp-review .oc button:enabled:hover{border-color:#0f5123;box-shadow:inset 0 0 0 2px #60833a}
+#order-camp-review .oc button[aria-pressed=true],#order-camp-review .oc .go{background:linear-gradient(#715333,#402c1c);color:#fff3cd;border-color:#382312}
+#order-camp-review .oc button:disabled{box-shadow:none;cursor:default;color:#69563e;background:#e4d4b5;border-color:#ae9975}
+#order-camp-review .plate{background:#8a6b3a0d;border-block:1px solid var(--line);padding:11px;display:flex;flex-direction:column;gap:9px}
+#order-camp-review .well{display:grid;gap:3px;padding:5px;background:#56412dc9;border:1px solid #392419;grid-template-rows:repeat(10,minmax(33px,1fr));flex:1}
+#order-camp-review .oc .row{display:flex;gap:5px;align-items:center;justify-content:space-between;border-radius:14px;padding:4px 8px;text-align:left}
+#order-camp-review .oc .row span:last-child{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#order-camp-review .oc .grid{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(148px,1fr));gap:5px}
+#order-camp-review .oc .tile{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:5px 2px;gap:3px;font-size:12px;overflow-wrap:anywhere}
+#order-camp-review .oc .tile span{font-weight:400;font-size:12px}
+#order-camp-review .oc .right{display:flex;flex-direction:column;gap:12px}
+#order-camp-review .oc .summary{display:flex;gap:12px;flex:1;align-items:center;background:#9d764510;border-block:1px solid var(--line);padding:10px}
+#order-camp-review .oc .facts{min-width:0;flex:1}
+#order-camp-review .oc .facts .pair{border-bottom:1px solid var(--line);padding:6px 0}
+#order-camp-review .oc .good{color:var(--green);font-weight:700}
+#order-camp-review .oc .bad{color:var(--red);font-weight:700}
+#order-camp-review .oc .muted{color:#60472e;font-size:13px}
+#order-camp-review .oc .quest{gap:7px;padding:13px;flex:1;justify-content:center}
+#order-camp-review .oc .quest h3{padding-bottom:7px;border-bottom:1px solid var(--line)}
+#order-camp-review .oc .mark{height:166px;width:76px;object-fit:contain;display:block;filter:drop-shadow(1px 3px 2px #44260e40)}
+#order-camp-review .oc .tile .mark{height:83px;max-width:84%}
+#order-camp-review .oc .large .mark{height:214px;width:125px;max-width:80%}
+#order-camp-review .oc .large,#order-camp-review .oc .menu{align-items:center;justify-content:center;flex:1;text-align:center}
+#order-camp-review .oc .menu button{min-width:min(245px,100%);padding:9px 20px}
+#order-camp-review .oc .hint{font-size:12px;text-align:center;color:#614627}
+#order-camp-review .oc .smalltitle{font-weight:700;color:#57432c}
+@container (max-width:790px){#order-camp-review .oc .sheet{padding:12px 1.5%;min-height:625px}#order-camp-review .oc .layout{gap:8px}#order-camp-review .oc .plate{padding:7px}#order-camp-review .oc .grid{gap:3px}#order-camp-review .oc .mark{width:56px;height:137px}#order-camp-review .oc .summary{gap:7px;padding:7px}#order-camp-review .oc .row{font-size:12px;padding:4px 6px}}
+@container (max-width:655px){#order-camp-review .oc .layout{display:flex;flex-direction:column}#order-camp-review .oc .right{order:-1}#order-camp-review .oc .sheet{min-height:965px}#order-camp-review .oc .band{font-size:13px}#order-camp-review .oc .foot{justify-content:center}#order-camp-review .oc .grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@container (max-width:438px){#order-camp-review .oc .grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto}#order-camp-review .oc .tile .mark{height:54px}#order-camp-review .oc .row{flex-wrap:wrap}#order-camp-review .oc .row span:last-child{font-size:11px}#order-camp-review .oc button{padding:6px 9px}#order-camp-review .oc .band{justify-content:center}#order-camp-review .oc .summary{font-size:13px}}
+@media(pointer:coarse){#order-camp-review .oc button{min-height:44px}}

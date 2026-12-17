@@ -41,6 +41,7 @@ import rtc_split as SP  # noqa: E402
 import rtc_form as FO  # noqa: E402
 import rtc_kinds as KD  # noqa: E402
 import rtc_probe as PB  # noqa: E402
+import rtc_markers as MK
 import ui_icons  # noqa: E402
 
 BASE = 2800
@@ -262,6 +263,9 @@ PITCH_LO, PITCH_HI = -8900, 1000         # 고개 숙임·듦 한계
 MIN_H, MAX_H = 150, 15000                # 지면 위 높이 범위
 SPEED0, SPEED_H, FAST = 800, 3, 3        # 초당 cm = SPEED0 + 높이 x SPEED_H / 2, Shift면 x FAST
 WHEEL_BASE, WHEEL_PCT = 200, 24          # 휠 한 칸 = 2 m + 현재 지상고의 24%
+ZOOM_MS = 180
+# 플레이어 에이전트에만 둔다. 거리 0이면 나머지 값은 읽지 않는다.
+Z_DIST, Z_FROM, Z_TIME, Z_DEP, Z_STAMP = range(4680, 4685)
 YAW_KEY = 9                              # Q·E: ms마다 도 x 100(초당 90도)
 DRAG_YAW, DRAG_PITCH = 18, 12            # 오른쪽 끌기: 화면 1000 단위당 180도, 120도
 EDGE = 3                                 # 화면 가장자리 이동 폭(1000 x 750 좌표)
@@ -716,13 +720,15 @@ def marks():
         f'position_move_z {P_PK} {LABEL_Z} 1', f'call_script rtc_mark_at rtc_ol{k} {W_LAB}',
         *iff('eq reg0 1', f'assign :l{40 + k} reg1', f'assign :l{50 + k} reg2', 'assign :l8 0', *(spread(k) if k else [])),
         ELSE, f'overlay_set_display rtc_ol{k} 0', 'end_try')]
+    draw += [x for k in range(9) for x in iff(f'ge :l{40 + k} 0', *MK.reserve(f':l{40 + k}', f':l{50 + k}', W_LAB))]
     draw += [x for k in range(9) for x in (
         'try_begin', f'gt rtc_fn{k} 0', f'team_get_movement_order :l1 :l0 {k}', f'store_and :l2 rtc_bh {1 << k}',   # 고수, 또는 붙잡은 줄(제자리 정지)
         f'or:eq :l1 {ORD_HOLD}', 'gt :l2 0', 'set_fixed_point_multiplier 100',
         f'team_get_order_position {P_PK} :l0 {k}', f'position_set_z_to_ground_level {P_PK}', f'position_move_z {P_PK} {ORDER_Z} 1',
         f'call_script rtc_mark_at rtc_om{k} {W_ORD}',
-        *iff('eq reg0 1', *[x for j in range(9) for x in iff(f'ge :l{40 + j} 0', f'store_sub :l10 reg1 :l{40 + j}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[0]}',
-             f'store_sub :l10 reg2 :l{50 + j}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[1]}', f'overlay_set_display rtc_om{k} 0')]),
+        *iff('eq reg0 1', 'assign :l11 1', *[x for j in range(9) for x in iff(f'ge :l{40 + j} 0', f'store_sub :l10 reg1 :l{40 + j}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[0]}',
+             f'store_sub :l10 reg2 :l{50 + j}', 'val_abs :l10', f'!ge :l10 {ORD_NEAR[1]}', f'overlay_set_display rtc_om{k} 0', 'assign :l11 0')],
+             'eq :l11 1', *MK.reserve('reg1', 'reg2', W_ORD)),
         ELSE, f'overlay_set_display rtc_om{k} 0', 'end_try')]
     return ['store_script_param_1 :l0', *iff('eq rtc_mkf 0', *texts), *draw]
 
@@ -1091,10 +1097,11 @@ def q_draw():
             *iff('eq rtc_mkf 0', 'store_add reg1 :l30 1', 'assign reg2 :l46',
                  'try_begin', f'eq :l47 {Q_CHARGE}', f'str_store_string 1 {Q["q_flagc"]}', ELSE, f'str_store_string 1 {Q["q_flag"]}', 'end_try', 'overlay_set_text :l50 1'),
             *at(':l48', ':l49'), f'call_script rtc_mark_at :l50 {W_FLAG}', 'eq reg0 1',
-            'assign :l51 :l41', *iff(f'eq :l47 {Q_CHARGE}', 'val_add :l51 1', 'val_mul :l51 -1'), '!eq :l51 0',
+            'assign :l51 :l41', *iff(f'eq :l47 {Q_CHARGE}', 'val_add :l51 1', 'val_mul :l51 -1'),
+            *iff('eq :l51 0', *MK.reserve('reg1', 'reg2', W_FLAG)), '!eq :l51 0',
             f'val_mul :l51 {LABEL_DY}', 'val_add :l51 reg2',
             'try_begin', f'is_between :l51 {MK_Y0} {MK_Y1}', f'call_script rtc_zone_hit reg1 :l51 {W_FLAG}', 'eq reg0 0', 'set_fixed_point_multiplier 1000', f'position_set_x {P_SCR} reg1', f'position_set_y {P_SCR} :l51', f'overlay_set_position :l50 {P_SCR}',
-            ELSE, 'overlay_set_display :l50 0', 'end_try',
+            *MK.reserve('reg1', ':l51', W_FLAG), ELSE, 'overlay_set_display :l50 0', 'end_try',
             'end_try',
             'assign :l44 :l48', 'assign :l45 :l49', 'val_add :l40 1', 'end_try', 'val_add :l41 1', 'end_try',
             # 지난번보다 적게 그렸으면 남은 묶음을 숨긴다
@@ -1181,10 +1188,10 @@ def form_btn():
 def minimap(mini_ops):
     """인자 1 = 0 만들기(자유 카메라 화면을 열 때), 1 다시 그리기(매 프레임). 화면은 한 번에 하나만 떠 있어 PoP 작은 지도(prsnt_mini_map)가
     닫히므로, 그 화면의 불러오기에서 지도 부분(병사 점 번호 슬롯 비우기, 크기 계산, 판·명령 깃발 만들기)을 떼어 와 자유 카메라 화면 안에서 그린다.
-    매 프레임 다시 그리기는 원본 전투 트리거와 같은 두 스크립트. PoP 작은 지도 옵션(pf_g_mini_map)이 꺼져 있으면 그리지 않는다."""
+    원본 병사 점은 그대로 다시 그린다. 명령 깃발만 RTC 9개 부대용으로 교체한다."""
     return ['store_script_param_1 :l30',
             'try_begin', 'eq :l30 0', 'assign rtc_mini 0', f'!eq {MINI_ON} 0', 'assign rtc_mini 1', *mini_ops,
-            ELSE, 'eq rtc_mini 1', *[f'call_script {s}' for s in MINI_SCRIPTS], 'end_try']
+            ELSE, 'eq rtc_mini 1', f'call_script {MINI_SCRIPTS[0]}', *MK.flags(sys.modules[__name__]), 'end_try']
 
 
 def ui_zone():
@@ -1342,10 +1349,52 @@ def wheel_input():
                    *[op for k in (':l38', ':l39') for op in (
                        'try_begin', f'or:eq {k} {K_WUP}', f'eq {k} {K_WDN}', f'assign :l40 {k}',
                        ELSE, f'gt {k} 0', f'key_is_down {k}', 'assign :l41 1', 'end_try')],
-                   'try_begin', 'gt :l36 0', 'or:eq :l36 :l38', 'eq :l36 :l39', f'assign :l37 {direction}',
+                   'try_begin', 'eq :l41 1', f'val_add :l9 {direction}',    # 실제 높이 키는 휠보다 우선
+                   ELSE, 'gt :l36 0', 'or:eq :l36 :l38', 'eq :l36 :l39', f'assign :l37 {direction}',
                    ELSE, 'eq :l36 0', 'gt :l40 0', 'eq :l41 0', 'assign :l36 :l40', f'assign :l37 {direction}',
                    ELSE, 'eq :l36 0', f'game_key_is_down {GK[g]}', f'val_add :l9 {direction}', 'end_try')
     return ops
+
+
+def zoom_reset():
+    return iff('get_player_agent_no :l80', 'ge :l80 0', f'agent_set_slot :l80 {Z_DIST} 0')
+
+
+def zoom_move():
+    """휠만 감속한다. :l80 플레이어, :l81 전체 변위, :l82 시작 z, :l83 경과 ms,
+    :l84 이번 z, :l85 기존 목표 z, :l86~87 임시, :l89 직전 프레임 시각."""
+    # 누적 변위를 cm 단위로 계산한다. 최대 곱은 (15000 - 150) * 180² < 2³¹.
+    advance = [
+        f'agent_get_slot :l82 :l80 {Z_FROM}', f'agent_get_slot :l83 :l80 {Z_TIME}',
+        'store_add :l85 :l82 :l81', 'val_add :l83 :l1', f'val_min :l83 {ZOOM_MS}',
+        f'store_sub :l86 {ZOOM_MS} :l83', 'val_mul :l86 :l86',
+        f'store_sub :l86 {ZOOM_MS**2} :l86', 'val_mul :l86 :l81', f'val_div :l86 {ZOOM_MS**2}',
+        'store_add :l84 :l82 :l86', f'position_set_z {P_MOVE} :l84',
+        f'agent_set_slot :l80 {Z_TIME} :l83', *iff('eq :l84 :l85', 'assign :l81 0')]
+    # 같은 방향은 직전 목표에서 누적한다. 이미 한계면 진행 중인 구간의 시간을 유지한다.
+    retarget = [
+        'store_sub :l86 :l85 :l11', f'val_clamp :l86 {MIN_H} {MAX_H+1}',
+        f'store_mul :l87 :l86 {WHEEL_PCT}', 'val_div :l87 100', f'val_add :l87 {WHEEL_BASE}',
+        'val_mul :l87 :l37', 'val_add :l86 :l87', f'val_clamp :l86 {MIN_H} {MAX_H+1}',
+        'val_add :l86 :l11', '!eq :l86 :l85', 'store_sub :l81 :l86 :l84',
+        f'agent_set_slot :l80 {Z_FROM} :l84', f'agent_set_slot :l80 {Z_TIME} 0',
+        f'agent_set_slot :l80 {Z_DEP} rtc_dep']
+    return [
+        'get_player_agent_no :l80', 'assign :l81 0',
+        'try_begin', 'ge :l80 0', f'agent_get_slot :l81 :l80 {Z_DIST}',
+        'or:gt :l81 0', 'or:gt 0 :l81', '!eq :l37 0',
+        'try_begin', '!eq :l9 0', 'assign :l81 0',
+        ELSE, f'or:key_clicked {K_LMB}', 'ge rtc_ldn 1', 'assign :l81 0',
+        ELSE, 'eq rtc_dep 2', f'game_key_clicked {GK["go"]}', 'assign :l81 0',
+        ELSE, '!eq :l37 0', '!eq :l32 0', 'assign :l81 0',
+        ELSE,
+        'assign :l84 :l10', 'assign :l85 :l10',
+        'try_begin', '!eq :l81 0', f'agent_slot_eq :l80 {Z_DEP} rtc_dep',
+        f'agent_slot_eq :l80 {Z_STAMP} :l89', 'store_mul :l86 :l81 :l37', 'ge :l86 0',
+        *advance, ELSE, 'assign :l81 0', 'end_try',    # 반전·장면 전환 시 남은 거리 폐기
+        *iff('!eq :l37 0', *retarget),
+        *iff('!eq :l81 0', f'agent_set_slot :l80 {Z_STAMP} rtc_t'),
+        'end_try', f'agent_set_slot :l80 {Z_DIST} :l81', 'end_try']
 
 
 def cam_screen(mesh):
@@ -1406,7 +1455,7 @@ def cam_screen(mesh):
             # 2026-12-13: 부대 카드와 병종 목록(대기열 점 바로 뒤에 이어 만든다)
             *UN.load(sys.modules[__name__], mesh),
             # 2026-12-14: 나누기 버튼과 창(병종 목록 바로 뒤에 이어 만든다)
-            *SP.load(sys.modules[__name__], mesh)]
+            *SP.load(sys.modules[__name__], mesh), *MK.reset(), *zoom_reset()]
     either = lambda a, b: ['try_begin', f'or:key_is_down {a}', f'key_is_down {b}']  # noqa: E731
     move = ['assign :l7 0', 'assign :l8 0', 'assign :l9 0',                       # 오른쪽, 앞, 위
             *iff(f'game_key_is_down {GK["fwd"]}', 'val_add :l8 1'), *iff(f'game_key_is_down {GK["back"]}', 'val_sub :l8 1'),
@@ -1426,9 +1475,8 @@ def cam_screen(mesh):
             # 가운데 끌기: 땅을 잡아 끌듯 마우스와 반대로(화면 1000 단위당 (높이 + PAN_BASE) x PAN_K)
             *iff('eq rtc_mdn 2', f'store_add :l15 :l12 {PAN_BASE}', f'val_mul :l15 {PAN_K}', 'store_mul :l21 :l18 :l15', 'val_div :l21 -1000', f'position_move_x {P_MOVE} :l21',
                  'store_mul :l21 :l19 :l15', 'val_div :l21 -1000', f'position_move_y {P_MOVE} :l21'),
-            *iff('!eq :l37 0', 'eq :l32 0', f'store_mul :l15 :l12 {WHEEL_PCT}', 'val_div :l15 100',
-                 f'val_add :l15 {WHEEL_BASE}', 'val_mul :l15 :l37', f'position_move_z {P_MOVE} :l15'),
-            f'copy_position {P_WANT} {P_MOVE}', 'call_script rtc_cam_apply']
+            *zoom_move(), f'copy_position {P_WANT} {P_MOVE}', 'call_script rtc_cam_apply',
+            *iff('!eq :l81 0', '!eq rtc_pz :l84', f'agent_set_slot :l80 {Z_DIST} 0')]
     # 부대 카드 위에서 누른 오른쪽 버튼은 뗄 때까지 시점을 돌리지 않는다
     turn = [*iff(f'key_clicked {K_RMB}', 'ge :l32 4', f'val_or rtc_fl {UN.FL_RMB}'), *iff(f'!key_is_down {K_RMB}', f'val_or rtc_fl {UN.FL_RMB}', f'val_sub rtc_fl {UN.FL_RMB}'),
             *iff(f'key_is_down {K_RMB}', f'store_and :l6 rtc_fl {UN.FL_RMB}', 'eq :l6 0', f'val_mul :l4 {DRAG_YAW}', 'val_sub rtc_yaw :l4', f'val_mul :l5 {DRAG_PITCH}', 'val_add rtc_pitch :l5'),
@@ -1487,15 +1535,15 @@ def cam_screen(mesh):
                            'call_script rtc_q_clear :l31', f'display_message {Q["stand"]}'))]
     run = ['show_hud 1',      # 전투 트리거가 같은 프레임 앞쪽에서 0으로 두었다(전투 정보만 숨는다). 여기서 되돌리지 않으면 화면이 통째로 비므로 조건 없이 맨 앞에 둔다(rtc_kinds.triggers)
            'set_fixed_point_multiplier 100',
-           'try_begin', '!eq rtc_cam 1', 'presentation_set_duration 0',      # 전투 트리거가 껐으면(대역이 쓰러짐) 닫는다
+           'try_begin', '!eq rtc_cam 1', *zoom_reset(), 'presentation_set_duration 0',      # 전투 트리거가 껐으면(대역이 쓰러짐) 닫는다
            ELSE,
            # 켠 직후 ARM_FRAMES 프레임 동안은 F10으로 끄지 않는다: 전투 트리거가 F10으로 화면을 연 그 프레임에 이 매 프레임 트리거도 돌아
            # 같은 F10 눌림을 보고 바로 닫았다(2026-12-05 게임 내 확인)
            'val_add rtc_t0 1',
            'try_begin', f'game_key_clicked {GK["toggle"]}', f'gt rtc_t0 {ARM_FRAMES}',
-           'call_script rtc_cam_off', 'presentation_set_duration 0',
+           *zoom_reset(), 'call_script rtc_cam_off', 'presentation_set_duration 0',
            ELSE,
-           'store_application_time :l0', 'store_sub :l1 :l0 rtc_t', 'assign rtc_t :l0', 'val_clamp :l1 0 101',     # 지난 프레임부터 ms(실제 시간)
+           'assign :l89 rtc_t', 'store_application_time :l0', 'store_sub :l1 :l0 rtc_t', 'assign rtc_t :l0', 'val_clamp :l1 0 101',     # 지난 프레임부터 ms(실제 시간)
            *iff('!gt :l1 0', f'assign :l1 {DT0}'),
            'set_fixed_point_multiplier 1000', f'mouse_get_position {P_MOUSE}', f'position_get_x :l2 {P_MOUSE}', f'position_get_y :l3 {P_MOUSE}',
            'set_fixed_point_multiplier 100', 'store_sub :l4 :l2 rtc_mx', 'store_sub :l5 :l3 rtc_my', 'assign rtc_mx :l2', 'assign rtc_my :l3',
@@ -1506,14 +1554,14 @@ def cam_screen(mesh):
                        f'agent_set_slot :l16 {OD.S_CONFIRM} 0', f'agent_set_slot :l16 {OD.S_POINT} 0'),
            *orders, 'call_script rtc_volley_keys',
            'call_script rtc_hint_update :l17 :l16',
-           f'store_and :l35 rtc_fl {UN.FL_CARD}', *iff('or:eq rtc_mark 1', 'gt :l35 0', 'call_script rtc_count :l17'),      # 표식과 카드가 함께 쓰는 세기
+           f'store_and :l35 rtc_fl {UN.FL_CARD}', *iff('or:eq rtc_mark 1', 'or:eq rtc_mini 1', 'gt :l35 0', 'call_script rtc_count :l17'),      # 지도·표식·카드가 집계 공유
            *iff(*KD.flag(KD.FL_KS), 'call_script rtc_kd_watch :l17', 'eq rtc_mkf 0', *KD.flag(KD.FL_KS),
                 'call_script rtc_kd_names', 'overlay_set_text rtc_hint 1'),
            *iff('eq rtc_mkf 0', *[f'class_is_listening_order :l17 {k}' for k in range(9)], 'assign reg1 0', 'assign reg2 0',
                 *[x for k in range(9) for x in iff(f'gt rtc_fn{k} 0', 'val_add reg1 1', f'val_add reg2 rtc_fn{k}')],
                 f'str_store_string 1 {Q["k_all"]}', 'overlay_set_text rtc_hint 1'),
            *iff('eq rtc_mark 1', 'call_script rtc_marks :l17', 'call_script rtc_q_draw :l17'), *iff('gt :l35 0', 'call_script rtc_cards :l17 :l32', 'call_script rtc_un_draw :l17 :l32'), 'call_script rtc_btns :l17 :l32', 'call_script rtc_minimap 1',
-           *order_seen(),
+           *MK.dots(sys.modules[__name__], mesh), *order_seen(),
            *[f'omit_key_once {k}' for k in FIXED_OMIT],      # 위에서 키를 읽은 뒤 이번 프레임의 원본 동작을 막는다
            *[x for g in GK.values() for alt in (0, 1) for x in (f'game_key_get_key :l29 {g} {alt}', *iff('gt :l29 0', 'omit_key_once :l29'))],
            'end_try', 'end_try']
@@ -1875,7 +1923,12 @@ def build(src, out):
     asm = lambda L_, w: assemble(L_, amod, w)  # noqa: E731
     blk = lambda L_, w: ' '.join(block_tokens(asm(L_, w)))  # noqa: E731
     map_ops = map_click_ops(src, N)
-    mini_ops = mini_map_ops(src, N)
+    mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
+    if not MK.ANCHOR + 9 <= Z_DIST <= Z_STAMP < FO.FB:
+        raise PortError('전장 줌 슬롯 충돌')
+    if UN.S_LS + UN.ROWS > MK.CAP or MK.RECTS + 3 * (18 + Q_SETS) > MK.ANCHOR or MK.ANCHOR + 9 > FO.FB or FO.FB + FO.FW * FO.FMAX > MK.POOL:
+        raise PortError('전장 표식 슬롯 충돌')
+    mini_ops = MK.mini_load(sys.modules[__name__], mini_map_ops(src, N), mesh)
 
     def qs(L):
         if int(L[0]) != len(N['qstr']):
@@ -1940,7 +1993,6 @@ def build(src, out):
     def pres(L):
         if int(L[1]) != len(N['prsnt']):
             raise PortError('presentations.txt 개수')
-        mesh = {n: k for k, n in enumerate(x.split()[0] for x in read_lines(path('meshes.txt')) if x.startswith('mesh_'))}
         for x in ('mesh_oso_popup', 'mesh_oso_button', 'mesh_oso_button_down', 'mesh_oso_row_s', 'mesh_oso_row_s_down'):      # 설정 화면의 확인 창, 부대 편성의 목록 줄
             if x not in mesh:
                 raise PortError(f'원본 메시 없음: {x}')

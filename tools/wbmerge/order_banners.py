@@ -6,6 +6,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import order_banner_assets as assets
 import order_banner_ui as ui
+import oso_const as oso
 from order_banner_ui import CHOICE, PREVIOUS, DISPLAY, faction
 from camp_menu import opt_line, parse_opts
 from pf_hooks import assemble, find, sym
@@ -17,6 +18,7 @@ FIRST, END = 'fac_dragon_knights', 'fac_player_knights'
 SH = 'p_snake_stronghold'
 PAGES = [f'menu_ob_{p}' for p in range(4)]
 CAMP = 'menu_camp_mods'
+CAMP_FROM = 2  # SET_FROM 0 모드 옵션, 1 요새, 2 야영지 모드 기능
 def scripts(base):
     # 주기 갱신과 생성 훅은 호출자의 reg0 등 결과를 보존한다.
     valid = f'is_between :l1 {FIRST} {END}'
@@ -110,14 +112,20 @@ def menus(src, out, asm):
     if opts[-1][0] != 'mno_camp_mods_back' or int(head[-1]) != len(opts):
         raise PortError('모드 기능 메뉴 구조 변경')
 
-    opts.insert(-1, ('mno_ob_open', [], text('기사단 깃발 변경'), asm(ui.open_screen()), '.'))
+    if any(o[0] in ('mno_ob_open', 'mno_ob_settings') for o in opts):
+        raise PortError('야영지 기사단 항목 중복')
+    command, = [j for j, o in enumerate(opts) if o[0] == 'mno_omcs_camp']
+    settings = [f'troop_set_slot {oso.STORE} {oso.SET_FROM} {CAMP_FROM}',
+                f'start_presentation {oso.SETTINGS}']
+    opts.insert(command+1, ('mno_ob_settings', [], text(dict(oso.TEXTS)['set_title']), asm(settings), '.'))
+    opts.insert(-1, ('mno_ob_open', [], text(ui.TEXT['title']), asm(ui.open_screen()), '.'))
     lines[i] = ' '.join(head[:-1] + [str(len(opts))])
     lines[i+1] = ' ' + ' '.join(map(opt_line, opts))
     # 기존 b2 메뉴 ID를 남기되 구형 즉시 적용 경로는 없앤다.
     lines[1] = str(int(lines[1]) + len(PAGES))
     for page, menu in enumerate(PAGES):
         back = (f'mno_ob_back_{page}', [], text('모드 기능으로 돌아간다.'), asm([f'jump_to_menu {CAMP}']), '.')
-        lines[-1:] = [f'{menu} {head[1]} {text("기사단 깃발 변경")} none 0 1', ' '+opt_line(back), '']
+        lines[-1:] = [f'{menu} {head[1]} {text(ui.TEXT["title"])} none 0 1', ' '+opt_line(back), '']
     for key in ('eventide', 'dawn', 'ebony'):
         i, = [j for j,x in enumerate(lines) if f'mno_camp_minor_{key} ' in x]
         opts = parse_opts(lines[i])
@@ -212,6 +220,21 @@ def hooks(src, out, mod, asm, bodies):
     write_lines(out / 'conversation.txt', lines)
 
     lines = read_lines(src / 'presentations.txt')
+    # 16단계에는 아직 없는 menu_camp_mods로 돌아가는 분기를 완료와 Esc 양쪽에 붙인다.
+    at, = [i for i, x in enumerate(lines) if x.startswith(oso.SETTINGS + ' ')]
+    anchor = ['try_begin', f'troop_slot_eq {oso.STORE} {oso.SET_FROM} 1',
+              f'jump_to_menu {oso.MENU}', 'presentation_set_duration 0',
+              'else_try_begin', f'start_presentation {oso.HOOK_PRSNT}', 'end_try']
+    for offset, trigger in ((2, '-61'), (3, '-62')):
+        i = at + offset
+        t = lines[i].split()
+        ops, end = parse_block(t, 1)
+        if t[0].split('.')[0] != trigger or end != len(t):
+            raise PortError('요새 설정 복귀 트리거 변경')
+        j = find(ops, anchor, mod.N, KINDS, oso.SETTINGS) + 4
+        ops[j:j] = asm(['else_try_begin', f'troop_slot_eq {oso.STORE} {oso.SET_FROM} {CAMP_FROM}',
+                        f'jump_to_menu {CAMP}', 'presentation_set_duration 0'])
+        lines[i] = ' '.join(t[:1] + block_tokens(ops)) + ' '
     for key, value in [('prsnt_banner_selection', ':l4'), ('prsnt_custom_banner', ':l5')]:
         i = next(i for i, x in enumerate(lines) if x.startswith(key + ' ')) + 2
         t = lines[i].split()
@@ -239,7 +262,7 @@ def build(src, out):
         raise PortError('중복 적용 또는 기사단 목록 오류')
     out.mkdir(parents=True)
     first, mesh = assets.build(src, out)
-    screen = ui.presentation(mesh, assets.ORDERS)
+    screen = ui.presentation(mesh)
     names['prsnt'].append(ui.SCREEN)
     bodies = scripts(first)
     strings = {'default': '일반 깃발', 'denied': '이 기사단에 가입하거나 우호도를 80 이상으로 올리십시오.', **assets.ORDERS, **ui.TEXT}

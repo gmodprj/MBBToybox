@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F10 휠 줌 · A · 100 ms</title>
+<link rel="stylesheet" href="preview.css">
+<body><main>
+<small>WARBAND　/　전장 지휘　·　움직임 비교용 모형</small>
+<h1>휠 줌 비교　A 안으로 시작</h1>
+<p>단발 입력에 빠르게 반응하지만 30 FPS에서는 전환이 약 세 프레임뿐입니다.</p>
+<div id="rtc-wheel" data-ms="100">
+  <div class="viz-row" role="group" aria-label="줌 전환 시간">
+    <button class="btn" data-ms="0" aria-pressed="false">현재</button>
+    <button class="btn" data-ms="100" aria-pressed="true">A · 100 ms</button>
+    <button class="btn" data-ms="180" aria-pressed="false">B · 180 ms</button>
+    <button class="btn" data-ms="280" aria-pressed="false">C · 280 ms</button>
+  </div>
+  <div class="scope">
+    <canvas aria-label="전장 모형. 높이가 올라갈수록 넓은 범위가 보입니다." role="img"></canvas>
+  </div>
+  <div class="viz-row">
+    <button class="btn" data-action="up">↑ 줌아웃</button>
+    <button class="btn" data-action="down">↓ 줌인</button>
+    <button class="btn btn-primary" data-action="play">연속 3칸 시연</button>
+  </div>
+  <div class="reading text-small tabular-nums">
+    <span>지상고 <b data-h>60.00</b> m</span><span data-target aria-live="polite">목표 60.00 m</span>
+  </div>
+</div>
+<style>
+#rtc-wheel .scope{margin:12px 0;overflow:hidden;border-radius:10px}
+#rtc-wheel canvas{display:block;width:100%;height:clamp(215px,38vw,320px)}
+#rtc-wheel .reading{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:10px}
+#rtc-wheel b{font-weight:500}
+</style>
+
+<footer>
+<nav aria-label="시작 시안"><a href="a.html">A 빠른 전환</a><a href="b.html">B 균형형</a><a href="c.html">C 긴 감속</a></nav>
+<p>전장 위에서 휠을 굴리거나 버튼을 누르세요. 위로 굴리면 카메라가 올라갑니다. 방식을 바꾸면 60 m에서 시작합니다. 연속 시연은 90 ms 간격으로 세 번 올라갑니다. 현재 방식과 세 시안 모두 마지막 목표는 121.94 m입니다.</p>
+<p>이 그림은 전환 속도를 비교하기 위한 도식입니다. 실제 지형·시야각·표식 크기와 게임 성능은 반영하지 않습니다. 도식과 조작부는 게임에 추가되지 않습니다.</p>
+</footer></main><script src="preview.js"></script></body></html>
