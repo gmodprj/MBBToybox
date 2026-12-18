@@ -1,3 +1,6 @@
+# Local renders include textures from the installed game.
+docs/armor_sets/preview/
+docs/armor_sets/compare.html
 backup/
 download/
 .omc/
