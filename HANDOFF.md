@@ -2,9 +2,11 @@
 
 마지막 갱신: 2026-12-18 · @claude, Codex
 
-**2026-12-18 현재 설치본은 Complete v19 → a3 → c1 → B4 → F10 지면 safe다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글, 셰이더 품질 2. [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>) · [전장 작업 색인](docs/rtc/README.md) · [문제별 안내](docs/TROUBLESHOOTING.md#f10-safe).
+**2026-12-18 현재 설치본은 Complete v19 → a3 → c1 → B4 → F10 지면 safe → 불사조 장비 B안 b3 → 기사단 장비 19세트와 PCTF 공용 20개다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글, 셰이더 품질 2. [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>) · [전장 작업 색인](docs/rtc/README.md) · [문제별 안내](docs/TROUBLESHOOTING.md#f10-safe).
 
-- 실사용 p23 월드맵 진입과 무저장 종료 후 모듈 5,940개, 엔진 5개, 사용자 파일 82개가 예상 해시와 일치했다. 격리판 Enter 시작과 F10 종료·재진입은 사용자가 확인했다. 실제 사망, 공성 F10, 빠른 이동의 색원 오차, 다른 품질의 외관과 프레임 시간 p95는 미확인이다.
+- [기사단 장비 제작·시착·복구](<docs/armor_sets/orders/Warband 기사단 재제작과 PCTF 시착 정리 (배정·검증·복구).md>) · 총 3,065개, 추가 장비 2837~3064. b3 전용 쌍 2835·2836의 외형도 갱신했다. 공용 3·4·10~27번 병종 1,627개에 배정했다. p23 공방 불사조 불러오기, 전체 검증 0건, 무저장 종료 후 모듈 6,017개와 사용자 파일 83개 일치. 기존 세이브는 자동 갱신되지 않는다. 직전 백업은 `backup/orders_fit_2026-12-18`이다. 아래 b3 복구보다 먼저 공용 파일과 기사단 장비를 복원한다.
+- b3 당시 [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>) · 야영지 → 장비와 물자 → 전체 아이템 상점 → 손과 발 6쪽에 2835 불사조 기사 건틀릿과 2836 그리브를 추가했다. p23 구매·착용 후 무저장 종료. 모듈 5,943개와 사용자 파일 83개 일치. 신규품 저장·재로드 미확인.
+- 지면 safe 설치 당시 실사용 p23 월드맵 진입과 무저장 종료 후 모듈 5,940개, 엔진 5개, 사용자 파일 82개가 예상 해시와 일치했다. 격리판 Enter 시작과 F10 종료·재진입은 사용자가 확인했다. 실제 사망, 공성 F10, 빠른 이동의 색원 오차, 다른 품질의 외관과 프레임 시간 p95는 미확인이다.
 - 야영지 → 기사단에서 현황과 깃발·요새 설정으로 이동한다. 전장 지휘는 야영지 → 설정과 규칙 → 펜도르 설정에 있다. 전장에서는 등고선과 높이색만 전환한다.
 
 **2026-12-17 당시 설치본은 Complete v19 기반 야영지 기사단 a3다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글. `build/order_camp/a3/module`에 r1b → b1 → b180 → a3 순으로 적용한 기능이 모두 있다.
@@ -41,7 +43,7 @@
 | --- | --- |
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나. `Modules\pandol`은 참고 원본 |
-| 현재 설치본 | B4와 build/rtc_surface/wse_b3/repair/safe의 8개 파일. [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)에서 재생성 입력과 검증 명세 확인. |
+| 현재 설치본 | B4 → build/rtc_surface/wse_b3/repair/safe 8개 → build/armor_sets/b3/module 9개 → [기사단 최종판](docs/armor_sets/README.md) 모듈 82개와 공방 20개. [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>). 지면판은 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)에서 재생성 입력과 검증 명세 확인. |
 | 이전 기준 a3 | `build/order_camp/a3/module` · 2026-12-17. WSE2 1.1.5.8 x64. `tools/install_plan.ps1 -Build build/order_camp/a3`로 대조한다. |
 | 이전 기준 r1b | `build/order_banners/r1b/module` · 2026-12-17. WSE2 1.1.5.8 x64. [기사단 깃발 검증](<docs/order_banners/Warband 기사단 깃발 테스트 정리 (자격·표시·복구).md>) |
 | 기반판 v19 | `build/final3/r06/v19/module` · 2026-12-16 설치, 12월 17일 해시 재확인. [변경 내역](docs/final3/r06/BLOCKS.csv) |
@@ -81,7 +83,7 @@
 
 ## 2. 다시 만들기와 설치
 
-**safe는 별도 적용한다.** 27단계까지의 기본 빌드는 B4다. chain.py는 26단계까지 수행한다. 27단계까지 필요하면 py -I -X utf8 tools/wbmerge/camp_layout.py --chain 뒤에 새 출력 경로를 지정한다. 아래 일반 설치 절차로 현재 모듈에 덮어쓰지 않는다. 지면판의 전용 module.ini와 효과·BRF·연결표는 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)의 8개 묶음으로만 취급한다. 공개 저장소 외에 로컬 중간 입력도 필요하다.
+**safe는 별도 적용한다.** 불사조 장비는 safe 적용 뒤 별도 [생성기](tools/wbmerge/phoenix_armor.py)로 만든다. 이어서 [기사단 제작기](tools/wbmerge/order_armor/build.py)로 b3에서 최종판을 만들고 [재현 검사](tools/wbmerge/order_armor/verify.py)를 통과한 장비와 공용 파일을 함께 적용한다. 27단계까지의 기본 빌드는 B4다. chain.py는 26단계까지 수행한다. 27단계까지 필요하면 py -I -X utf8 tools/wbmerge/camp_layout.py --chain 뒤에 새 출력 경로를 지정한다. 아래 일반 설치 절차로 현재 모듈에 덮어쓰지 않는다. 지면판의 전용 module.ini와 효과·BRF·연결표는 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)의 8개 묶음으로만 취급한다. 공개 저장소 외에 로컬 중간 입력도 필요하다.
 
 25단계에는 `download/scenes/`, 26단계에는 `build/order_banners/png/<키>.png` 원본 19개가 필요하다. 저장소에는 이미지가 없다. [원본 대응표](<docs/order_banners/Warband 기사단 깃발 작업 계획 정리 (순찰대·플레이어·요새).md>)와 [생성기 해시](tools/wbmerge/order_banner_assets.py)를 대조한다. 26단계는 OSO와 OMCS를 사용한다.
 
@@ -113,7 +115,7 @@
 
 ## 4. 세이브·백업·복구
 
-**현재 설치본 복구** · 게임 종료 후 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)의 restore로 backup/rtc_surface_safe_2026-12-18/module/에서 B4 파일 5개를 복원하고 추가 3개를 분리한다. B4 전체 5,937개를 대조한다. 그보다 이전 판이 필요할 때만 B4 → c1은 backup/rtc_terrain_b1_2026-12-17/install-b4/module/의 7개, c1 → a3는 backup/rtc_stability_c1_2026-12-17/install/module/의 presentations.txt와 scripts.txt를 순서대로 쓴다.
+**현재 설치본 복구** · 게임 종료 후 [기사단판 복구](docs/armor_sets/README.md#복구-방법)부터 진행한다. 공용 20개 복원 → 기존 모듈 8개 복원 및 신규 74개 격리 → b3 모듈 5,943개와 프로필 83개 대조 순서다. b3까지 제거하는 경우에만 [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>) 순서대로 `backup/armor_live_2026-12-18/`에서 6개 복원 및 신규 자원 3개 분리 후 5,940개를 대조한다. 지면판까지 되돌릴 때만 게임 종료 후 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)의 restore로 backup/rtc_surface_safe_2026-12-18/module/에서 B4 파일 5개를 복원하고 추가 3개를 분리한다. B4 전체 5,937개를 대조한다. 그보다 이전 판이 필요할 때만 B4 → c1은 backup/rtc_terrain_b1_2026-12-17/install-b4/module/의 7개, c1 → a3는 backup/rtc_stability_c1_2026-12-17/install/module/의 presentations.txt와 scripts.txt를 순서대로 쓴다.
 
 **a3부터의 이전 복구 기록** · 게임 종료 후 한 단계씩 복원하고 매번 해당 기준으로 설치 차이 0건과 백업의 `install/manifest.json` 해시를 확인한다. 세 변경이 모두 presentations.txt를 쓰므로 중간 단계를 건너뛰면 다른 화면의 코드와 맞지 않는다. 사용자 설정과 세이브는 그대로 둔다.
 

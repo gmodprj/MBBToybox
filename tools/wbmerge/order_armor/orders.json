@@ -1,0 +1,21 @@
+[
+  {"slug": "phoenix", "slot": 4, "name": "불사조 기사단", "version": "B", "colors": [[29, 23, 23], [71, 24, 18], [119, 68, 41]], "power": 20, "polish": 0.9077797647058822},
+  {"slug": "dragon", "slot": 10, "name": "용 기사단", "version": "B", "colors": [[51, 50, 46], [22, 35, 45], [105, 100, 86]], "power": 20, "polish": 1.531105882352941},
+  {"slug": "lion", "slot": 11, "name": "사자 기사단", "version": "C", "colors": [[87, 86, 82], [77, 16, 17], [116, 92, 50]], "power": 20, "polish": 1.8354823529411766},
+  {"slug": "immortal", "slot": 12, "name": "불멸자 군단", "version": "A", "colors": [[27, 32, 32], [106, 83, 50], [114, 114, 115]], "power": 20, "polish": 1.4419450980392157},
+  {"slug": "windrider", "slot": 13, "name": "바람기수", "version": "B", "colors": [[42, 23, 12], [76, 53, 43], [128, 88, 60]], "power": 16, "polish": 1.95},
+  {"slug": "valkyrie", "slot": 14, "name": "발키리", "version": "A", "colors": [[96, 96, 90], [107, 86, 51], [137, 113, 76]], "power": 20, "polish": 1.3804549019607846},
+  {"slug": "griffon", "slot": 15, "name": "그리폰 기사단", "version": "C", "colors": [[71, 72, 68], [20, 18, 17], [118, 98, 25]], "power": 20, "polish": 1.6940549019607845},
+  {"slug": "falcon", "slot": 16, "name": "매 기사단", "version": "B", "colors": [[104, 103, 104], [25, 58, 66], [128, 128, 128]], "power": 20, "polish": 1.95},
+  {"slug": "ravenspear", "slot": 17, "name": "까마귀 창 기사단", "version": "B", "colors": [[41, 40, 41], [17, 21, 34], [85, 84, 80]], "power": 20, "polish": 1.4001317647058824},
+  {"slug": "radiant", "slot": 18, "name": "광휘의 십자가", "version": "A", "colors": [[43, 42, 43], [148, 146, 111], [204, 200, 153]], "power": 20, "polish": 1.531105882352941},
+  {"slug": "clarion", "slot": 19, "name": "나팔부름", "version": "B", "colors": [[30, 38, 35], [48, 78, 52], [67, 105, 71]], "power": 20, "polish": 1.6110431372549021},
+  {"slug": "dawn", "slot": 20, "name": "새벽 기사단", "version": "A", "colors": [[98, 98, 98], [136, 111, 73], [140, 140, 140]], "power": 20, "polish": 1.5557019607843137},
+  {"slug": "ebony", "slot": 21, "name": "흑단 건틀릿", "version": "C", "colors": [[24, 28, 24], [79, 70, 46], [99, 93, 74]], "power": 20, "polish": 1.6547011764705883},
+  {"slug": "shadow", "slot": 22, "name": "그림자 군단", "version": "A", "colors": [[24, 28, 24], [70, 79, 99], [85, 84, 80]], "power": 20, "polish": 1.6417882352941175},
+  {"slug": "silvermist", "slot": 23, "name": "은빛안개", "version": "C", "colors": [[132, 134, 132], [53, 70, 81], [156, 154, 156]], "power": 18.95, "polish": 1.8465505882352942},
+  {"slug": "eventide", "slot": 24, "name": "황혼 기사단", "version": "A", "colors": [[32, 30, 32], [112, 81, 42], [143, 137, 117]], "power": 20, "polish": 1.95},
+  {"slug": "wolves", "slot": 25, "name": "그림자 늑대", "version": "C", "colors": [[41, 40, 41], [81, 68, 58], [117, 101, 87]], "power": 18.6, "polish": 1.2161223529411764},
+  {"slug": "scorpion", "slot": 26, "name": "전갈 암살자", "version": "A", "colors": [[21, 21, 21], [52, 44, 38], [81, 75, 69]], "power": 20, "polish": 0.981921568627451},
+  {"slug": "kraken", "slot": 27, "name": "크라켄", "version": "B", "colors": [[33, 35, 44], [50, 49, 69], [111, 109, 105]], "power": 18.6, "polish": 1.812730980392157}
+]
