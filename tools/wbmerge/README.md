@@ -5,6 +5,10 @@ Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모
 
 실행: `py -I -X utf8 <스크립트>` (Python 3.14 확인)
 
+## 기사단 장비 후속 제작
+
+2026-12-18 [제작·검사·복구 안내](../../docs/armor_sets/README.md). 지면 safe 다음에 [불사조 b3](phoenix_armor.py)를 만들고 [기사단 19세트](order_armor/build.py)를 추가한다. 일반 빌드나 불사조 b3에서 멈추면 신규 공용 군단의 2837~3064번을 처리할 수 없다.
+
 ## 구성
 
 | 파일 | 역할 |
