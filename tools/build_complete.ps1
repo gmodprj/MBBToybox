@@ -30,6 +30,9 @@ build\pandol_overlay가 있으면 8단계에서 한글화·pandol 이관 오버�
 #>
 param([string]$Dst = "E:\SteamLibrary\steamapps\common\MountBlade Warband\Modules\Prophesy of Pendor Complete", [switch]$NoOverlay, [switch]$NoPctf, [switch]$NoTweaks, [switch]$NoUis, [switch]$NoQualisStack, [switch]$NoOso, [switch]$NoOmcs, [switch]$NoDfes, [switch]$NoRtc, [switch]$NoDpl, [switch]$NoSai, [switch]$NoNfr, [switch]$NoPsos)
 $ErrorActionPreference = 'Stop'
+if (Test-Path -LiteralPath (Join-Path $Dst 'Resource\rtc_snow_probe.brf')) {
+  throw 'F10 지면 적용본입니다. 별도 -Dst에 B4를 만든 뒤 인계 문서의 지면 적용 절차를 따르세요.'
+}
 # 14단계(latefix.py)의 기준선은 오버레이와 Pendor Tweaks가 든 빌드다. 두 단계를 빼면 14단계에서 뜻 모를 중단이 나므로 아무것도 만들기 전에 멈춘다(수정 지시서 5 BLD-C02)
 if ($NoOverlay -or $NoTweaks) { throw '중단: 이 스위치는 14단계(후기 고정 수정)의 기준선 때문에 지원하지 않는다 (-NoOverlay, -NoTweaks)' }
 $repoRoot = Split-Path $PSScriptRoot -Parent
@@ -338,5 +341,7 @@ if (-not ($NoOso -or $NoOmcs)) {
     Copy-Item (Join-Path $buildRoot "order_banners_build\$d\*") (Join-Path $Dst $d) -Force
   }
 }
+Step '27. 야영지 기능별 정렬'
+Invoke-TxtPatch '야영지 기능별 정렬' "$toolDir\camp_layout.py" 'camp_layout_build'
 $files = Get-ChildItem $Dst -Recurse -File
 Write-Output ("  완료: {0} — 파일 {1}개, {2:N0} MB" -f $Dst, $files.Count, (($files | Measure-Object Length -Sum).Sum / 1MB))

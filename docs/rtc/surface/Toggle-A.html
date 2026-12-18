@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전장 지휘 · B안 연속 지형색</title>
+<link rel="stylesheet" href="field.css">
+<style>body{color-scheme:light dark;margin:0 auto;padding:clamp(8px,2vw,26px);background:light-dark(#f4f3ec,#15201f);max-width:1140px}nav{display:flex;gap:20px;flex-wrap:wrap;padding:16px 0;font:14px Malgun Gothic,sans-serif}a{color:light-dark(#185947,#a1e0c5)}</style>
+<style>
+#landform18 .tools{position:absolute;top:56px;left:12px;display:flex;gap:4px;color:#f4eed6;font-size:13px}
+#landform18 .tools label,#landform18 .tools summary{display:flex;gap:6px;align-items:center;background:#15282af2;border:1px solid #ad9b74;padding:7px 10px;cursor:pointer}
+#landform18 .tools label:has(:checked){background:#184d47f5;border-color:#99cec1}
+#landform18 .tools label:focus-within,#landform18 .tools summary:focus-visible{outline:2px solid #ffe5a7}
+#landform18 .tools label:hover,#landform18 .tools summary:hover{color:white;border-color:white}
+#landform18 .tools input{accent-color:#36675f;width:15px;height:15px;margin:0}
+#landform18 .tools label::after{content:'끔';color:#ddc9a7}
+#landform18 .tools label:has(:checked)::after{content:'켬';color:#a6ffe2}
+#landform18 .fold{top:auto;left:auto;right:12px;bottom:55%;display:block;min-width:122px}
+#landform18 summary{justify-content:space-between}
+#landform18 summary::after{content:'▴'}
+#landform18 details[open] summary::after{content:'▾'}
+#landform18 .hint{display:block;padding-top:12px}
+#landform18 .begin{position:absolute;left:50%;transform:translateX(-50%);top:12%;padding:6px 16px;background:#deb981;color:#2c2013;border-radius:15px;border:2px solid #4c3923;font-weight:bold}
+@container(max-width:700px){#landform18 .begin{top:14px;left:auto;right:10px;transform:none;font-size:11px;padding:5px 8px}#landform18 .tools{font-size:11px}#landform18 .fold{min-width:108px}#landform18 .tools label,#landform18 .tools summary{padding:5px}}
+</style>
+<main id="landform18" aria-label="F10 지형 표시 시안">
+<section data-variant="연속 지형색" aria-label="연속 지형색 전장" data-mode="1">
+<div class="head"><b>전환 A안 · 안내 아래 독립 버튼</b><small>조작 시안 · 게임에 미적용</small></div>
+<div class="field">
+<canvas class="land" aria-label="서쪽의 골짜기와 동쪽 능선, 양측 병력과 사면의 등고선"></canvas>
+<div class="hud">F10　전장 지휘　 ·　배치 중</div>
+<div class="begin">전투 시작</div>
+<div class="tools"><label><input type="checkbox" name="contour" checked>등고선</label>
+<label><input type="checkbox" name="tint" checked>높이색</label></div>
+<div class="unit"><div>1 보병 <span>37</span></div><div>2 궁병 <span>166</span></div><div>3 기병 <span>150</span></div><div>4 기마 궁수 <span>166</span></div></div>
+<div class="key"><span>시작점 기준 m</span><div class="bands"><div class="scale"></div><div class="values"><span>−10</span><span>0</span><span>10</span><span>20</span></div></div><span class="step">간격 10 m</span></div>
+<div class="strip">F1　이동　　 F2　진형　　 F3　사격　　 F4　무장</div>
+</div>
+<output hidden></output>
+<span class="hint" aria-live="polite"></span>
+<p>두 버튼을 바로 눌러 표시를 바꿀 수 있습니다. 시안은 비교를 위해 두 표시를 켠 상태로 시작합니다. 실제 전투의 초기값과 수치는 전장 지휘 설정을 따릅니다.</p>
+</section>
+</main>
+<nav><a href="Toggle-B.html">B안 · 접이식 메뉴 보기</a></nav>
+<script src="field.js"></script>
+</html>

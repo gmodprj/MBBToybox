@@ -281,7 +281,10 @@ def check(d, reference=None):
             keys = [o[0] for o in opts]
             assert keys.count('mno_ob_settings') == keys.count('mno_ob_open') == 1
             assert keys[keys.index('mno_omcs_camp')+1] == 'mno_ob_settings'
-            assert keys[-2:] == ['mno_ob_open', 'mno_camp_mods_back']
+            if 'menu_camp_army' in names['menu']:
+                assert keys == ['mno_ob_open','mno_omcs_camp','mno_ob_settings','mno_camp_mods_back']
+            else:
+                assert keys[-2:] == ['mno_ob_open', 'mno_camp_mods_back']
             assert not any(o[1] for o in opts if o[0] in ('mno_ob_open', 'mno_ob_settings'))
         options.update({o[0]: o[3] for o in opts})
     ui = ob.ui
