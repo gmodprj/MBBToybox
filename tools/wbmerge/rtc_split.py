@@ -112,7 +112,7 @@ def un_put(R):
                  ELSE, f'agent_get_slot :l3 :l0 {SLOT_FP}', f'agent_set_slot :l0 {SLOT_UN} :l3', f'agent_set_slot :l0 {SLOT_U0} 0', 'end_try',
                  'agent_set_division :l0 :l1', f'agent_set_slot :l0 {R.SLOT_DIV} :l1',
                  *iff(f'!agent_slot_eq :l0 {R.SLOT_TK} 0', *unline(R, ':l0')),
-                 *iff('eq rtc_dep 2', 'set_fixed_point_multiplier 100', f'agent_get_position {R.P_PK} :l0', f'agent_set_scripted_destination_no_attack :l0 {R.P_PK} 1'))]
+                 *iff('eq rtc_dep 2', 'set_fixed_point_multiplier 100', *R.dep_target(':l0'), f'agent_set_scripted_destination_no_attack :l0 {R.P_PK} 1'))]
 
 
 def un_clear(R):
@@ -133,7 +133,8 @@ def un_settle(R):
     배치 중이면 지금 선 자리를 새 배치 자리로 적는다: 평균 자리에 고수 명령, rtc_pk 1(전투가 시작되면 dep_end가 지금 선 자리로 줄을 붙잡는다),
     증원이 뒤에 설 수 있게 자리 번호와 한 줄 인원(줄 수가 정해졌으면 그것)을 다시 매긴다."""
     avg = ['assign :l10 0', 'assign :l11 0', 'assign :l12 0', 'try_for_agents :l8', *R.friend(':l8', ':l0'), 'eq :l3 :l5', '!eq :l8 :l9',
-           f'agent_get_position {R.P_PK} :l8', f'position_get_x :l4 {R.P_PK}', 'val_add :l11 :l4', f'position_get_y :l4 {R.P_PK}', 'val_add :l12 :l4', 'val_add :l10 1', 'end_try',
+           'try_begin', 'eq rtc_dep 2', *R.dep_target(':l8'), f'agent_set_slot :l8 {R.DEP_SET} 1',
+           ELSE, f'agent_get_position {R.P_PK} :l8', 'end_try', f'position_get_x :l4 {R.P_PK}', 'val_add :l11 :l4', f'position_get_y :l4 {R.P_PK}', 'val_add :l12 :l4', 'val_add :l10 1', 'end_try',
            'gt :l10 0', 'val_div :l11 :l10', 'val_div :l12 :l10']
     dep = [*chain(':l5', range(9), lambda k: [f'assign rtc_pk{k} 1', f'assign rtc_cx{k} :l11', f'assign rtc_cy{k} :l12', f'assign :l13 rtc_rw{k}']),
            f'init_position {R.P_R1}', f'position_set_x {R.P_R1} :l11', f'position_set_y {R.P_R1} :l12', f'position_set_z_to_ground_level {R.P_R1}',
