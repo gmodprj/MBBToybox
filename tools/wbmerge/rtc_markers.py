@@ -1,9 +1,12 @@
 """F10 전용 병사 색원과 위치 고정 깃발. RTC가 생성하는 화면 안에서만 사용한다."""
 from port_items import PortError
+import rtc_options as OPT
 
 # 플레이어 에이전트 슬롯. docs/rtc/markers/ 진행 기록의 M3 표.
 CAP, USED, FLAGS, COUNT = range(4500, 4504)
-PLATES, RECTS, POOL = 4510, 4530, 6800
+LAND = 4505
+TOP = 4504  # 0 미초기화, 1 상한 미도달, 2 도달. 수평 이동과 줌 명령을 구분한다.
+PLATES, RECTS, POOL = 4510, 4530, 7300
 COLORS = (0xEDAA64, 0x52DDF3, 0x91D950, 0xFFE500, 0xED70E8, 0x99FE80, 0x9DEFFE, 0xFECB9D, 0xCDBBBB)
 ALLY, ENEMY = 0x8398FF, 0xFF5858
 ELSE = 'else_try_begin'
@@ -12,17 +15,132 @@ ELSE = 'else_try_begin'
 def reset():
     # 새 presentation은 같은 전투여도 이전 오버레이 번호를 쓸 수 없다.
     return ['try_begin', 'get_player_agent_no :l90', 'ge :l90 0',
-            *[f'agent_set_slot :l90 {s} 0' for s in (CAP, USED, COUNT)], 'end_try']
+            *[f'agent_set_slot :l90 {s} 0' for s in (CAP, USED, COUNT, TOP, LAND, OUT_N, OUT_USED, *range(OUT_PTR, OUT_PTR+16), *range(LEAD, LEAD+9))], 'end_try']
 
 
-def reserve(x, y, half):
+def zoom_state(R):
+    # cam_apply 직후. :l10은 직전 절대 Z, :l12는 이동 전 지상고, :l88은 지형 보정 전 줌 변위다.
+    checks = []
+    for slot, key in ((TOP, 'dot_m'), (LAND, 'land_m')):
+        checks += [f'agent_get_slot :l90 :l80 {slot}', f'agent_get_slot :l92 :l80 {OPT.SLOT[key]}',
+                   'val_mul :l92 100', 'try_begin', 'eq :l90 0', 'assign :l90 1',
+                   *R.iff('ge :l12 :l92', 'assign :l90 2'), 'end_try',
+                   'try_begin', 'or:gt :l88 0', 'or:gt 0 :l88', 'or:gt :l9 0', 'gt :l37 0',
+                   'or:gt :l88 0', 'or:gt 0 :l88', f'eq :l91 {R.MAX_H}',
+                   'assign :l90 1', *R.iff('ge :l91 :l92', 'assign :l90 2'),
+                   'end_try', f'agent_set_slot :l80 {slot} :l90']
+    return ['try_begin', 'ge :l80 0', 'set_fixed_point_multiplier 100',
+            f'copy_position {R.P_GROUND} {R.P_CAM}', f'position_set_z_to_ground_level {R.P_GROUND}',
+            f'position_get_z :l91 {R.P_GROUND}', 'store_sub :l91 rtc_pz :l91', *checks, 'end_try']
+
+
+# 이름표가 사용할 임시 슬롯
+OV, LEFT, RIGHT, LEAD = 4685, 4730, 4805, 4880
+
+
+def reserve(x, y, half, overlay):
     """실제 글자 위치만 보호한다. 밀려난 이름표·대기열은 최종 위치를 넘긴다."""
     return ['try_begin', 'get_player_agent_no :l90', 'ge :l90 0',
             f'agent_get_slot :l91 :l90 {COUNT}', 'is_between :l91 0 45',
             'store_mul :l92 :l91 3', f'val_add :l92 {RECTS}',
             f'agent_set_slot :l90 :l92 {x}', 'val_add :l92 1',
             f'agent_set_slot :l90 :l92 {y}', 'val_add :l92 1',
-            f'agent_set_slot :l90 :l92 {half}', 'val_add :l91 1', f'agent_set_slot :l90 {COUNT} :l91', 'end_try']
+            f'agent_set_slot :l90 :l92 {half}', f'store_add :l92 :l91 {OV}',
+            f'agent_set_slot :l90 :l92 {overlay}', 'val_add :l91 1', f'agent_set_slot :l90 {COUNT} :l91', 'end_try']
+
+
+def occupy(row, left, right):
+    return [op for start, edge, fn in ((LEFT, left, 'min'), (RIGHT, right, 'max')) for op in (
+        f'store_add :l75 {row} {start}', 'agent_get_slot :l76 :l60 :l75',
+        f'val_{fn} :l76 {edge}', 'agent_set_slot :l60 :l75 :l76')]
+
+
+def move_labels(R, mesh):
+    # 가까운 위·아래, 좌·우 순. 띠 안에서는 양끝 사이도 점유한 것으로 보수적으로 본다.
+    # 긴 이름표를 놓기 어려우면 대형 번호와 원래 위치를 향한 점 셋을 표시한다.
+    compact = [x for k in range(9) for x in R.iff(
+        f'eq :l89 rtc_ol{k}', 'assign :l94 reg1', f'assign reg1 {k+1}',
+        f'str_store_string 2 {R.Q["mk_ord"]}', 'overlay_set_text :l89 2', 'assign reg1 :l94',
+        'assign rtc_mkf -1', f'agent_get_slot :l95 :l60 {LEAD+k}',
+        *R.iff('eq :l95 0', 'try_for_range :l96 0 3', f'create_mesh_overlay :l97 {mesh["mesh_white_dot"]}',
+               'position_set_x 1 80', 'position_set_y 1 115', 'overlay_set_size :l97 1',
+               *R.iff('eq :l96 0', 'assign :l95 :l97', f'agent_set_slot :l60 {LEAD+k} :l95'), 'end_try'),
+        'try_for_range :l96 1 4', 'store_sub :l97 :l70 :l80', 'val_mul :l97 :l96', 'val_div :l97 4',
+        'val_add :l97 :l80', 'position_set_x 1 :l97', 'store_sub :l97 :l71 :l81',
+        'val_mul :l97 :l96', 'val_div :l97 4', 'val_add :l97 :l81', 'position_set_y 1 :l97',
+        'overlay_set_position :l95 1', 'overlay_set_display :l95 1', 'val_add :l95 1', 'end_try')]
+    return ['set_fixed_point_multiplier 1000', 'try_for_range :l79 0 :l78',
+            f'store_add :l89 :l79 {OV}', 'agent_get_slot :l89 :l60 :l89',
+            'store_mul :l73 :l79 3', f'val_add :l73 {RECTS}', 'agent_get_slot :l80 :l60 :l73',
+            'val_add :l73 1', 'agent_get_slot :l81 :l60 :l73', 'val_add :l73 1', 'agent_get_slot :l82 :l60 :l73',
+            'assign :l83 0', 'try_for_range :l84 0 26', 'eq :l83 0',
+            *R.iff('eq :l84 13', f'!eq :l82 {R.W_LAB}', 'assign :l83 -1'), 'eq :l83 0',
+            'store_mod :l85 :l84 13', 'assign :l70 :l80', 'assign :l71 :l81', 'assign :l86 :l82',
+            *R.iff('ge :l84 13', f'assign :l86 {R.W_ORD}'),
+            'store_add :l87 :l85 1', 'val_div :l87 2', 'store_mod :l88 :l85 2',
+            *R.iff('eq :l88 0', 'val_mul :l87 -1'),
+            'try_begin', '!ge :l85 9', 'val_mul :l87 24', 'val_add :l71 :l87',
+            ELSE, 'val_mul :l87 20', 'val_add :l70 :l87', 'end_try',
+            'store_sub :l90 :l70 :l86', 'val_sub :l90 4', 'store_add :l91 :l70 :l86', 'val_add :l91 4',
+            'ge :l90 0', '!ge :l91 1000', f'is_between :l71 {R.MK_Y0} {R.MK_Y1-15}',
+            f'or:ge :l90 {R.MK_NX}', f'ge :l71 {R.MK_NY}', 'call_script rtc_zone_hit :l70 :l71 :l86', 'eq reg0 0',
+            'store_add :l72 :l71 15', 'call_script rtc_zone_hit :l70 :l72 :l86', 'eq reg0 0',
+            'store_sub :l92 :l71 4', 'val_div :l92 10', 'store_add :l93 :l71 27', 'val_div :l93 10',
+            'assign :l72 0', 'try_for_range :l74 :l92 :l93',
+            f'store_add :l75 :l74 {LEFT}', 'agent_get_slot :l76 :l60 :l75', '!gt :l76 :l91',
+            f'store_add :l75 :l74 {RIGHT}', 'agent_get_slot :l76 :l60 :l75', 'ge :l76 :l90',
+            'assign :l72 1', 'end_try', 'eq :l72 0', 'assign :l83 1',
+            'try_for_range :l74 :l92 :l93', *occupy(':l74', ':l90', ':l91'), 'end_try',
+            # 이동한 글자의 최종 위치를 이 프레임의 지형 고도 표시와 대조한다.
+            *R.iff('gt :l84 0', 'store_mul :l73 :l79 3', f'val_add :l73 {RECTS}',
+                   'agent_set_slot :l60 :l73 :l70', 'val_add :l73 1', 'agent_set_slot :l60 :l73 :l71'),
+            *R.iff('ge :l84 13', *compact),
+            'position_set_x 1 :l70', 'position_set_y 1 :l71', 'overlay_set_position :l89 1', 'end_try', 'end_try']
+
+
+# 대형별 왼쪽 끝(묶음 기준), 폭, 깊이. 병종 선택은 최대 16묶음.
+OUT_N, OUT_WIDTH, OUT_USED, OUT_PTR, OUT_DATA = 4890, 4891, 4892, 4900, 4920
+
+
+def outline_group(n, per, width, spacing, total):
+    """배치 계산의 읽기 전용 분기. :l9 플레이어, :l34~36 임시."""
+    return [f'agent_get_slot :l34 :l9 {OUT_N}', 'store_mul :l35 :l34 3', f'val_add :l35 {OUT_DATA}',
+            f'store_sub :l36 {total} {width}', 'agent_set_slot :l9 :l35 :l36', 'val_add :l35 1',
+            f'agent_set_slot :l9 :l35 {width}', 'val_add :l35 1', f'store_sub :l36 {n} 1',
+            f'val_div :l36 {per}', f'val_mul :l36 {spacing}', 'agent_set_slot :l9 :l35 :l36',
+            'val_add :l34 1', f'agent_set_slot :l9 {OUT_N} :l34', f'agent_set_slot :l9 {OUT_WIDTH} {total}']
+
+
+def outline(R, mesh):
+    """C안. 지면에 투영한 앞줄 13점, 뒷줄 9점, 양쪽 각 5점. 끝점 포함."""
+    return ['try_begin', 'ge :l16 0', 'assign :l40 0',
+            f'agent_get_slot :l41 :l16 {OUT_USED}', 'try_begin', 'eq rtc_ldn 2', 'eq rtc_lok 1', *OPT.on('outline'),
+            f'agent_get_slot :l40 :l16 {OUT_N}', f'agent_get_slot :l42 :l16 {OUT_WIDTH}', 'val_div :l42 -2',
+            *R.at_lg(R.P_R0), f'position_rotate_z_floating {R.P_R0} rtc_lyw',
+            'try_for_range :l43 0 :l40', f'store_add :l44 :l43 {OUT_PTR}', 'agent_get_slot :l45 :l16 :l44',
+            'try_begin', 'eq :l45 0', 'set_fixed_point_multiplier 1000', 'try_for_range :l46 0 32',
+            f'create_mesh_overlay :l47 {mesh["mesh_white_dot"]}',
+            *R.iff('eq :l46 0', 'assign :l45 :l47', 'agent_set_slot :l16 :l44 :l45'),
+            'try_begin', '!ge :l46 13', 'position_set_x 1 175', 'position_set_y 1 250',
+            f'overlay_set_color :l47 {R.SEL_INK}', ELSE, 'position_set_x 1 120', 'position_set_y 1 170',
+            f'overlay_set_color :l47 {R.HINT_INK}', 'end_try', 'overlay_set_size :l47 1', 'end_try', 'end_try',
+            'store_mul :l46 :l43 3', f'val_add :l46 {OUT_DATA}', 'agent_get_slot :l47 :l16 :l46',
+            'val_add :l47 :l42', 'val_add :l46 1', 'agent_get_slot :l48 :l16 :l46', 'val_add :l46 1',
+            'agent_get_slot :l49 :l16 :l46', 'val_mul :l49 -1',
+            'try_for_range :l50 0 32', 'store_add :l51 :l45 :l50', 'assign :l52 0', 'assign :l53 0',
+            'try_begin', 'or:eq :l50 0', 'or:gt :l48 0', 'ge :l50 13',
+            'or:gt 13 :l50', '!eq :l49 0', 'or:gt 14 :l50', 'or:gt :l48 0', 'is_between :l50 22 27',
+            'try_begin', '!ge :l50 13', 'store_mul :l52 :l48 :l50', 'val_div :l52 12',
+            ELSE, '!ge :l50 22', 'store_sub :l52 :l50 13', 'val_mul :l52 :l48', 'val_div :l52 8', 'assign :l53 :l49',
+            ELSE, 'store_sub :l53 :l50 22', 'store_mod :l53 :l53 5', 'val_add :l53 1', 'val_mul :l53 :l49', 'val_div :l53 6',
+            *R.iff('ge :l50 27', 'assign :l52 :l48'), 'end_try',
+            'set_fixed_point_multiplier 100', 'val_add :l52 :l47', f'copy_position {R.P_PK} {R.P_R0}',
+            f'position_move_x {R.P_PK} :l52', f'position_move_y {R.P_PK} :l53', f'position_set_z_to_ground_level {R.P_PK}',
+            f'position_move_z {R.P_PK} {R.ORDER_Z} 1', f'call_script rtc_mark_at :l51 {R.W_DOT}',
+            ELSE, 'overlay_set_display :l51 0', 'end_try', 'end_try', 'end_try', 'end_try',
+            'try_for_range :l43 :l40 :l41', f'store_add :l44 :l43 {OUT_PTR}', 'agent_get_slot :l45 :l16 :l44',
+            'try_for_range :l50 0 32', 'overlay_set_display :l45 0', 'val_add :l45 1', 'end_try', 'end_try',
+            f'agent_set_slot :l16 {OUT_USED} :l40', 'end_try']
 
 
 def dots(R, mesh):
@@ -39,10 +157,13 @@ def dots(R, mesh):
               ([ELSE] if k else []) + [f'eq :l68 {k}', f'assign :l69 {color}']]
     return ['try_begin', 'get_player_agent_no :l60', 'ge :l60 0', 'assign :l59 reg0',
             f'agent_get_slot :l61 :l60 {CAP}', f'agent_get_slot :l62 :l60 {USED}', 'assign :l63 0',
+            f'try_for_range :l73 {LEAD} {LEAD+9}', 'agent_get_slot :l74 :l60 :l73', 'gt :l74 0',
+            'try_for_range :l75 0 3', 'overlay_set_display :l74 0', 'val_add :l74 1', 'end_try', 'end_try',
             'try_begin', 'eq rtc_mark 1', 'set_fixed_point_multiplier 100',
-            f'copy_position {R.P_GROUND} {R.P_CAM}', f'position_set_z_to_ground_level {R.P_GROUND}',
-            f'position_get_z :l65 {R.P_GROUND}', 'store_sub :l65 rtc_pz :l65', f'eq :l65 {R.MAX_H}',
+            f'agent_slot_eq :l60 {TOP} 2', *OPT.on('dots',':l60'),
             f'agent_get_slot :l78 :l60 {COUNT}',
+            *R.iff('gt :l78 0', f'try_for_range :l73 {LEFT} {RIGHT}', 'agent_set_slot :l60 :l73 1001',
+                   'store_add :l74 :l73 75', 'agent_set_slot :l60 :l74 -1', 'end_try'),
             'try_for_agents :l64', 'agent_is_alive :l64', 'agent_is_human :l64', '!eq :l64 rtc_ag',
             'set_fixed_point_multiplier 100', f'agent_get_position {R.P_PK} :l64',
             'agent_get_horse :l65 :l64', 'assign :l66 200', *R.iff('ge :l65 0', 'assign :l66 285'),
@@ -51,29 +172,23 @@ def dots(R, mesh):
             f'position_get_screen_projection {R.P_SCR} {R.P_PK}',
             f'position_get_x :l70 {R.P_SCR}', f'position_get_y :l71 {R.P_SCR}',
             f'is_between :l70 {R.MK_X0 + 3} {R.MK_X1 - 3}', f'is_between :l71 {R.MK_Y0 + 4} {R.MK_Y1 - 4}',
-            f'or:ge :l70 {R.MK_NX + 3}', f'ge :l71 {R.MK_NY + 4}',
             'store_sub :l72 :l71 3', 'call_script rtc_zone_hit :l70 :l72 3', 'eq reg0 0',
             'store_add :l72 :l71 3', 'call_script rtc_zone_hit :l70 :l72 3', 'eq reg0 0',
-            # 글자 기준점은 줄 아래쪽이다.
-            'assign :l73 0', 'try_for_range :l74 0 :l78', 'store_mul :l75 :l74 3', f'val_add :l75 {RECTS + 1}',
-            'agent_get_slot :l72 :l60 :l75', 'store_sub :l72 :l71 :l72', 'is_between :l72 -3 17',
-            'val_sub :l75 1', 'agent_get_slot :l72 :l60 :l75', 'val_sub :l72 :l70', 'val_abs :l72',
-            'val_add :l75 2', 'agent_get_slot :l75 :l60 :l75', 'val_add :l75 3', '!gt :l72 :l75',
-            'assign :l73 1', 'end_try', 'eq :l73 0',
             # 원본 update_agent_position_on_map과 같은 순서. 도주 여부는 색원에 영향 없음.
             'agent_get_party_id :l67 :l64', 'assign :l69 -1',
             'try_begin', 'eq :l67 p_main_party', 'agent_get_division :l68 :l64',
             'try_begin', *colors, 'end_try', ELSE, 'agent_is_ally :l64', f'assign :l69 {ALLY}',
             ELSE, f'assign :l69 {ENEMY}', 'end_try', 'ge :l69 0',
+            *R.iff('gt :l78 0', 'store_div :l74 :l71 10', *occupy(':l74', ':l70', ':l70')),
             f'store_add :l76 :l63 {POOL}', *R.iff('ge :l63 :l61', *layers, 'val_add :l61 1'),
             'agent_get_slot :l77 :l60 :l76', f'overlay_set_position :l77 {R.P_SCR}',
             'overlay_set_display :l77 1', 'val_add :l77 1', 'overlay_set_color :l77 :l69',
             f'overlay_set_position :l77 {R.P_SCR}', 'overlay_set_display :l77 1', 'val_add :l63 1',
-            'end_try', 'end_try',
+            'end_try', *R.iff('gt :l63 0', *move_labels(R, mesh)), 'end_try',
             'try_for_range :l74 :l63 :l62', f'store_add :l76 :l74 {POOL}', 'agent_get_slot :l77 :l60 :l76',
             'overlay_set_display :l77 0', 'val_add :l77 1', 'overlay_set_display :l77 0', 'end_try',
             f'agent_set_slot :l60 {CAP} :l61', f'agent_set_slot :l60 {USED} :l63',
-            f'agent_set_slot :l60 {COUNT} 0', 'assign reg0 :l59', 'end_try', 'set_fixed_point_multiplier 1000']
+            *R.LAND.fit_heights(R), f'agent_set_slot :l60 {COUNT} 0', 'assign reg0 :l59', 'end_try', 'set_fixed_point_multiplier 1000']
 
 
 

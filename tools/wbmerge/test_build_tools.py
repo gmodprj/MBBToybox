@@ -117,7 +117,8 @@ def chain_order():
     """BLD-T04 (가): 체인의 단계 순서가 전체 빌드가 생성기를 부르는 순서와 같다. 이름 목록은 두 파일에서 뽑는다."""
     L = open(BUILD, encoding='utf-8-sig').read().splitlines(); k = next(i for i, x in enumerate(L) if x.startswith('function Invoke-TxtPatch'))
     calls = [m[1] for x in L[k:] if re.match(r'\s*(Invoke-PyTool|Invoke-TxtPatch)\b', x) and (m := re.search(r'(\w+\.py)', x)) and m[1] != 'validate.py']
-    steps = [os.path.basename(s or 'wbmerge/latefix.py') for _, s in chain.STEPS]
+    from camp_layout import steps as layout_steps
+    steps = [os.path.basename(s or 'wbmerge/latefix.py') for _, s in layout_steps(chain.STEPS)]
     check(calls and calls == steps, f'단계 순서가 다르다: 전체 빌드 {calls} / 체인 {steps}')
 
 

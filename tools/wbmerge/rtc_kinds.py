@@ -182,13 +182,15 @@ def place(R):
     R0, R1 = R.P_R0, R.P_R1
     head = [*base(':l14', ':l10', KB, KW), *rd(':l15', ':l14', K_DIV), 'gt :l15 0', 'val_sub :l15 1', *rd(':l16', ':l14', K_TRP)]
     count = per_g(':l10', ':l11', 'store_and :l12 :l1 :l11', 'gt :l12 0', *head, 'assign :l17 0',
-                  'try_for_agents :l8', *member(R, ':l8', ':l0', ':l15', ':l16'), 'val_add :l17 1', 'end_try', *wr(':l14', K_N, ':l17'), 'gt :l17 0',
+                  'try_for_agents :l8', *member(R, ':l8', ':l0', ':l15', ':l16'), 'val_add :l17 1', 'end_try', *iff('!eq :l7 3', *wr(':l14', K_N, ':l17')), 'gt :l17 0',
                   *rd(':l18', ':l14', K_SL), f'val_mul :l18 {R.SP_STEP}', f'val_add :l18 {R.SP_X}', *rd(':l19', ':l14', K_RW),
                   'try_begin', 'gt :l19 0', 'store_add :l20 :l17 :l19', 'val_sub :l20 1', 'val_div :l20 :l19', ELSE, 'assign :l20 :l17', f'val_min :l20 {R.ROW_N}', 'end_try',
-                  *wr(':l14', K_PR, ':l20'), 'store_sub :l21 :l20 1', 'val_mul :l21 :l18', *wr(':l14', K_W, ':l21'),
-                  *iff('gt :l31 0', f'val_add :l30 {R.DIV_GAP}'), 'val_add :l30 :l21', 'val_add :l31 1')
+                  'store_sub :l21 :l20 1', 'val_mul :l21 :l18', *iff('!eq :l7 3', *wr(':l14', K_PR, ':l20'), *wr(':l14', K_W, ':l21')),
+                  *iff('gt :l31 0', f'val_add :l30 {R.DIV_GAP}'), 'val_add :l30 :l21', 'val_add :l31 1',
+                  *iff('eq :l7 3', f'store_add :l22 :l18 {R.SP_Y - R.SP_X}',
+                       *R.MK.outline_group(':l17', ':l20', ':l21', ':l22', ':l30')))
     stand = ['try_begin', 'eq :l7 0', 'agent_get_horse :l26 :l8', 'try_begin', 'ge :l26 0', f'agent_set_position :l26 {R1}', ELSE, f'agent_set_position :l8 {R1}', 'end_try',
-             f'agent_set_scripted_destination_no_attack :l8 {R1} 1', f'agent_set_slot :l8 {R.SLOT_TK} 0',
+             f'agent_set_scripted_destination_no_attack :l8 {R1} 1', *R.dep_save(':l8', R1, ':l6'), f'agent_set_slot :l8 {R.SLOT_TK} 0',
              ELSE, 'agent_clear_scripted_mode :l8', f'agent_set_scripted_destination :l8 {R1} 1', *R.keep_slots(':l8', ':l27', R1, ':l26'), 'end_try']
     lay = per_g(':l10', ':l11', 'store_and :l12 :l1 :l11', 'gt :l12 0', *head, *rd(':l17', ':l14', K_N), 'gt :l17 0', *rd(':l20', ':l14', K_PR), *rd(':l21', ':l14', K_W),
                 'store_div :l22 :l21 2', 'val_add :l22 :l32', f'copy_position {R1} {R0}', f'position_move_x {R1} :l22', f'position_get_x :l23 {R1}', f'position_get_y :l24 {R1}',
@@ -203,7 +205,7 @@ def place(R):
                 'val_add :l32 :l21', f'val_add :l32 {R.DIV_GAP}')
     return ['store_script_param_1 :l0', 'store_script_param_2 :l1', 'store_script_param :l6 3', 'store_script_param :l7 4', 'assign :l33 0',
             *iff(*ME, 'set_fixed_point_multiplier 100', f'init_position {R0}', f'position_copy_origin {R0} 3', f'position_rotate_z_floating {R0} :l6',
-                 'assign :l30 0', 'assign :l31 0', *count, 'store_div :l32 :l30 -2', *lay, *iff('!eq :l7 2', f'val_or rtc_fl {FL_KN}', *put(UN.S_DIRTY, 1))),
+                 'assign :l30 0', 'assign :l31 0', *count, *iff('!eq :l7 3', 'store_div :l32 :l30 -2', *lay, *iff('!eq :l7 2', f'val_or rtc_fl {FL_KN}', *put(UN.S_DIRTY, 1)))),
             'assign reg0 :l33']
 
 

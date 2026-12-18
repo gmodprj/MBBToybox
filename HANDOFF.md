@@ -1,8 +1,13 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-17 · @claude, Codex
+마지막 갱신: 2026-12-18 · @claude, Codex
 
-**2026-12-17 현재 설치본은 Complete v19 기반 야영지 기사단 a3다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글. `build/order_camp/a3/module`에 r1b → b1 → b180 → a3 순으로 적용한 기능이 모두 있다.
+**2026-12-18 현재 설치본은 Complete v19 → a3 → c1 → B4 → F10 지면 safe다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글, 셰이더 품질 2. [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>) · [전장 작업 색인](docs/rtc/README.md) · [문제별 안내](docs/TROUBLESHOOTING.md#f10-safe).
+
+- 실사용 p23 월드맵 진입과 무저장 종료 후 모듈 5,940개, 엔진 5개, 사용자 파일 82개가 예상 해시와 일치했다. 격리판 Enter 시작과 F10 종료·재진입은 사용자가 확인했다. 실제 사망, 공성 F10, 빠른 이동의 색원 오차, 다른 품질의 외관과 프레임 시간 p95는 미확인이다.
+- 야영지 → 기사단에서 현황과 깃발·요새 설정으로 이동한다. 전장 지휘는 야영지 → 설정과 규칙 → 펜도르 설정에 있다. 전장에서는 등고선과 높이색만 전환한다.
+
+**2026-12-17 당시 설치본은 Complete v19 기반 야영지 기사단 a3다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글. `build/order_camp/a3/module`에 r1b → b1 → b180 → a3 순으로 적용한 기능이 모두 있다.
 
 | 적용 순서 | 변경 및 실게임 확인 | 작업 문서 |
 | --- | --- | --- |
@@ -36,7 +41,8 @@
 | --- | --- |
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나. `Modules\pandol`은 참고 원본 |
-| 현재 설치본 | `build/order_camp/a3/module` · 2026-12-17. WSE2 1.1.5.8 x64. `tools/install_plan.ps1 -Build build/order_camp/a3`로 대조한다. |
+| 현재 설치본 | B4와 build/rtc_surface/wse_b3/repair/safe의 8개 파일. [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)에서 재생성 입력과 검증 명세 확인. |
+| 이전 기준 a3 | `build/order_camp/a3/module` · 2026-12-17. WSE2 1.1.5.8 x64. `tools/install_plan.ps1 -Build build/order_camp/a3`로 대조한다. |
 | 이전 기준 r1b | `build/order_banners/r1b/module` · 2026-12-17. WSE2 1.1.5.8 x64. [기사단 깃발 검증](<docs/order_banners/Warband 기사단 깃발 테스트 정리 (자격·표시·복구).md>) |
 | 기반판 v19 | `build/final3/r06/v19/module` · 2026-12-16 설치, 12월 17일 해시 재확인. [변경 내역](docs/final3/r06/BLOCKS.csv) |
 | 이전 기준 orders2 | `build\final2\orders2\module` (2026-12-15). F10 부대 카드·병종 선택과 하단 [이동·진형·사격·무장 및 휠 줌](docs/rtc/RTC_08_ORDERS.md)을 적용했다. 설치 계획에서 변경 0개. `module.ini`는 비교 대상에서 제외한다. |
@@ -54,29 +60,32 @@
 | 단계 | 모드 | 여는 곳 | 문서 |
 | --- | --- | --- | --- |
 | 8b | UI 아이콘 | (다른 모드의 화면이 씀) | `docs/review/README.md` |
-| 9 | 병종 공방(PCTF, 커스텀 병종·승급 트리) | 야영 → 행동 → 모드 기능 → `병종 공방 열기` | `docs/ui/`, `reports/`의 PCTF 정리 문서 |
-| 10·10b | pandol 고유 기능 이식(정의 47개 가운데 34개 선택, 설정 화면 31개는 기본 꺼짐) | 야영 → 모드 설정 → `Pendor 기능` | `reports/`의 pandol 기능 정리 문서 2개 |
-| 11 | Pendor Tweaks(설정 45개 + 스킬 최대 15. 2026-12-07 전투·전투 외 경험치 %, 식량 소모 % 더함) | 야영 → 모드 설정 → `Pendor Tweaks` | `docs/pendor-tweaks-design.md` |
-| 12 | 전체 아이템 상점(UIS, 대상 2,770개) | 야영 → 행동 → 모드 기능 → `전체 아이템 상점` | `docs/uis-design.md` |
+| 9 | 병종 공방(PCTF, 커스텀 병종·승급 트리) | 야영지 → 부대 관리 → 병종 공방 | `docs/ui/`, `reports/`의 PCTF 정리 문서 |
+| 10·10b | pandol 고유 기능 이식(정의 47개 가운데 34개 선택, 설정 화면 31개는 기본 꺼짐) | 야영지 → 설정과 규칙 → 펜도르 설정 → `Pendor 기능` | `reports/`의 pandol 기능 정리 문서 2개 |
+| 11 | Pendor Tweaks(설정 45개 + 스킬 최대 15. 2026-12-07 전투·전투 외 경험치 %, 식량 소모 % 더함) | 야영지 → 설정과 규칙 → 펜도르 설정 → `Pendor Tweaks` | `docs/pendor-tweaks-design.md` |
+| 12 | 전체 아이템 상점(UIS, 대상 2,770개) | 야영지 → 장비와 물자 → 전체 아이템 상점 | `docs/uis-design.md` |
 | 14 | 후기 고정 수정(FIX-3 참수 머리 소품, FIX-4 변수 배치 이전) | (자동) | `tools/wbmerge/README.md` |
-| 15 | 쿠알리스 보석 주머니 | 야영 → 행동 → 모드 기능 → `정렬과 보기 기능을 연다.`, 도시 메뉴 → `모드 기능을 연다.` | `docs/qualis-stack-design.md` |
+| 15 | 쿠알리스 보석 주머니 | 야영지 → 장비와 물자 → 쿠알리스 보석 꺼내기, 도시 메뉴 → 모드 기능 | `docs/qualis-stack-design.md` |
 | 16 | 기사단 요새 통합 운영(OSO, 시설 13종, 수치 설정 157개(2026-12-11 가져오기 횟수 1개 더함) + 개인 기사단 강화 43개(2026-12-06)) | 기사단 요새 메뉴 → `기사단 본부` | `docs/oso/README.md` |
-| 17 | 기사단 군사 지휘(OMCS) | 기사단 본부 → 군사 지휘 본부 | `docs/omcs/README.md` |
-| 18 | 중립 세력 국가화(DFES, 기본 꺼짐) | 야영 → 행동 → 모드 기능 → `중립 세력 국가화 (현황과 설정)` | `docs/dfes/README.md` |
-| 19 | 전장 지휘(RTC, 자유 카메라·클릭 명령, 기본 켜짐) | 전투 중 F10(키는 `설정 > 조작 설정`), 설정은 야영 → 모드 설정 → `전장 지휘` | `docs/rtc/RTC_02_IMPLEMENTATION.md` |
-| 20 | 외교(DPL, Diplomacy 4.3의 조약·참전·강화 조건·선물·전령 이관과 DFES 세력 규칙·새 영웅 20·예비 영주 120) | 야영 → 행동 → 모드 기능 → `외교`, 규칙은 외교 화면·DFES 현황의 `외교 규칙`, 영주·귀부인 대화의 선물, 기부(도시 메뉴 → `모드 기능을 연다.`, 마을 메뉴) | `docs/dpl/README.md`, `docs/dpl/DPL_02_LOG.md` |
-| 21 | 야영 `행동을 취하기` 메뉴 정리(2026-12-07, 선택지가 늘어 잘리던 메뉴를 하위 메뉴 둘로) | 야영 → 행동 → `이름, 깃발, 복장을 바꾼다.`·`모드 기능을 연다.` | `tools/wbmerge/README.md`(`camp_menu.py`) |
-| 22 | 병사 AI(SAI, 원거리 무기 고정·공성탑 밀기·사기·거리 유지·AI 일제 사격·공성 궁병·AI 창벽과 방패벽·근접 AI, 양쪽 편, 기본 켜짐) | 전투 중 자동, 설정은 야영 → 모드 설정 → `병사 AI` | `docs/sai/SAI_04_IMPL_START.md`~`SAI_06_IMPL_COMPLETE.md` |
-| 23 | 중립 국가 지위와 모집(NFR, DFES로 국가가 된 중립 세력의 영웅 상위~특수 보충·가신 정예 보충, 플레이어 지위 점수 7단계, 지위·관계에 따른 주간 한도 모집, NFR 설정에서 켜는 치트(시험) 화면, 기본 켜짐) | 현황은 야영 → 행동 → 모드 기능 → `중립 국가 지위와 모집`, 모집은 그 나라 도시 메뉴 → `모드 기능을 연다.` → `<나라> 병영`, 성 바깥 메뉴 `<나라> 병영`과 그 나라 영주 대화 | `docs/nfr/README.md`~`NFR_03_COMPLETE.md` |
-| 24 | 메뉴 묶기(2026-12-12, 도시 메뉴와 야영 모드 기능 메뉴의 자체 줄을 하위 메뉴로) | 도시 메뉴 → `모드 기능을 연다.`, 야영 → 행동 → 모드 기능 → `정렬과 보기 기능을 연다.` | `tools/wbmerge/README.md`(`menu_group.py`) |
+| 17 | 기사단 군사 지휘(OMCS) | 기사단 본부 → 군사 지휘, 야영지 → 기사단 → 기사단 군사 지휘 | `docs/omcs/README.md` |
+| 18 | 중립 세력 국가화(DFES, 기본 꺼짐) | 야영지 → 외교와 세력 → 중립 세력 국가화 | `docs/dfes/README.md` |
+| 19 | 전장 지휘(RTC, 자유 카메라·클릭 명령, 기본 켜짐) | 전투 중 F10(키는 `설정 > 조작 설정`), 설정은 야영지 → 설정과 규칙 → 펜도르 설정 → `전장 지휘` | `docs/rtc/RTC_02_IMPLEMENTATION.md` |
+| 20 | 외교(DPL, Diplomacy 4.3의 조약·참전·강화 조건·선물·전령 이관과 DFES 세력 규칙·새 영웅 20·예비 영주 120) | 야영지 → 외교와 세력 → `외교`, 규칙은 외교 화면·DFES 현황의 `외교 규칙`, 영주·귀부인 대화의 선물, 기부(도시 메뉴 → `모드 기능을 연다.`, 마을 메뉴) | `docs/dpl/README.md`, `docs/dpl/DPL_02_LOG.md` |
+| 21 | 야영 `행동을 취하기` 메뉴 정리(2026-12-07, 선택지가 늘어 잘리던 메뉴를 하위 메뉴 둘로) | 27단계 전의 분류. 현재 이름과 외형은 야영지 → 야영 활동에서 연다. | `tools/wbmerge/README.md`(`camp_menu.py`) |
+| 22 | 병사 AI(SAI, 원거리 무기 고정·공성탑 밀기·사기·거리 유지·AI 일제 사격·공성 궁병·AI 창벽과 방패벽·근접 AI, 양쪽 편, 기본 켜짐) | 전투 중 자동, 설정은 야영지 → 설정과 규칙 → 펜도르 설정 → `병사 AI` | `docs/sai/SAI_04_IMPL_START.md`~`SAI_06_IMPL_COMPLETE.md` |
+| 23 | 중립 국가 지위와 모집(NFR, DFES로 국가가 된 중립 세력의 영웅 상위~특수 보충·가신 정예 보충, 플레이어 지위 점수 7단계, 지위·관계에 따른 주간 한도 모집, NFR 설정에서 켜는 치트(시험) 화면, 기본 켜짐) | 현황은 야영지 → 외교와 세력 → `중립 국가 지위와 모집`, 모집은 그 나라 도시 메뉴 → `모드 기능을 연다.` → `<나라> 병영`, 성 바깥 메뉴 `<나라> 병영`과 그 나라 영주 대화 | `docs/nfr/README.md`~`NFR_03_COMPLETE.md` |
+| 24 | 메뉴 묶기(2026-12-12, 도시 메뉴와 야영 모드 기능 메뉴의 자체 줄을 하위 메뉴로) | 도시 메뉴 → 모드 기능. 야영지의 정렬은 부대 관리와 장비와 물자, 세력 관계는 외교와 세력에서 연다. | `tools/wbmerge/README.md`(`menu_group.py`) |
 | 25 | 공성전 맵 교체 | 도시 18곳과 성 40곳 | [적용 기록](docs/psos/PSOS_06_IMPL_COMPLETE.md) |
-| 26 | 기사단 지도 깃발 19종 | 야영 → 행동을 취하기 → 모드 기능 → 기사단 깃발 변경 | [계획과 원본 대응표](<docs/order_banners/Warband 기사단 깃발 작업 계획 정리 (순찰대·플레이어·요새).md>) |
+| 26 | 기사단 지도 깃발 19종 | 야영지 → 기사단 → 기사단 현황과 깃발 | [계획과 원본 대응표](<docs/order_banners/Warband 기사단 깃발 작업 계획 정리 (순찰대·플레이어·요새).md>) |
+| 27 | 야영지 기능별 정렬 | 야영지 → 부대 관리·장비와 물자·기사단·외교와 세력·야영 활동·설정과 규칙 | [B4 진행](<docs/rtc/terrain/Warband 전장 지휘와 야영지 진행 정리 (지형·표식·설정·메뉴).md>) |
 
 ## 2. 다시 만들기와 설치
 
+**safe는 별도 적용한다.** 27단계까지의 기본 빌드는 B4다. chain.py는 26단계까지 수행한다. 27단계까지 필요하면 py -I -X utf8 tools/wbmerge/camp_layout.py --chain 뒤에 새 출력 경로를 지정한다. 아래 일반 설치 절차로 현재 모듈에 덮어쓰지 않는다. 지면판의 전용 module.ini와 효과·BRF·연결표는 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)의 8개 묶음으로만 취급한다. 공개 저장소 외에 로컬 중간 입력도 필요하다.
+
 25단계에는 `download/scenes/`, 26단계에는 `build/order_banners/png/<키>.png` 원본 19개가 필요하다. 저장소에는 이미지가 없다. [원본 대응표](<docs/order_banners/Warband 기사단 깃발 작업 계획 정리 (순찰대·플레이어·요새).md>)와 [생성기 해시](tools/wbmerge/order_banner_assets.py)를 대조한다. 26단계는 OSO와 OMCS를 사용한다.
 
-1. 전체 빌드(1~26단계): PowerShell에서 `pwsh -File tools\build_complete.ps1 -Dst build\<폴더>`. `-Dst`를 빼면 기본값인 게임 모듈 폴더에 경고 없이 만든다. Git Bash에서 돌리면 GNU tar가 잡혀 1단계에서 실패한다. `download\`의 입력 압축과 `build\pandol_overlay`(약 1.16GB, 이 PC에만 있음)가 있어야 한다. 단계 구성과 스위치는 `tools/wbmerge/README.md`. `-NoOverlay`·`-NoTweaks`는 지금 세이브와 함께 쓸 수 없고 시작할 때 오류로 멈춘다. 전체 빌드는 공용 중간 폴더(`build\src`·`I`·`U`·`txt`·`*_build`)를 `-Dst`와 무관하게 다시 쓰므로 두 벌을 겹쳐 돌리지 않는다.
+1. 전체 빌드(1~27단계): PowerShell에서 `pwsh -File tools\build_complete.ps1 -Dst build\<폴더>`. `-Dst`를 빼면 기본값인 게임 모듈 폴더에 만들려고 한다. 지면판 BRF가 있으면 시작 전에 중단한다. Git Bash에서 돌리면 GNU tar가 잡혀 1단계에서 실패한다. `download\`의 입력 압축과 `build\pandol_overlay`(약 1.16GB, 이 PC에만 있음)가 있어야 한다. 단계 구성과 스위치는 `tools/wbmerge/README.md`. `-NoOverlay`·`-NoTweaks`는 지금 세이브와 함께 쓸 수 없고 시작할 때 오류로 멈춘다. 전체 빌드는 공용 중간 폴더(`build\src`·`I`·`U`·`txt`·`*_build`)를 `-Dst`와 무관하게 다시 쓰므로 두 벌을 겹쳐 돌리지 않는다.
 2. 8·8b~26단계만 다시 만들기(보통의 작업): `py -I -X utf8 tools\wbmerge\chain.py "<Windows 절대 경로의 새 폴더>" --compare "<비교할 모듈 폴더>"`. 8단계는 오버레이를 덮기만 하고 생성기는 8b단계부터 돈다. 입력은 `build\txt`(4b단계 txt), `build\pandol_overlay`, 게임 모듈 폴더의 `module.ini`·`languages`·`Data`·`Resource`·`Textures`(읽기만)다. 출력은 `<폴더>\module`과 단계 폴더(`09_pctf`, `10_features`, `11_tweaks`, `12_uis`, `base14`~`base18`, `16_oso`, `16b_oso_meshes`, `18_dfes`, `19_rtc`, `base19`, `20_dpl`, `base20`, `21_menu`, `base21`, `22_sai`, `base22`, `23_nfr`, `base23`, `24_group`, `base24`, `25_psos`, `26_banners` 등)이고, 끝에 기준 빌드와 다른 파일을 알린다.
 3. 설치(게임이 꺼져 있을 때, 사용자 확인 뒤): `pwsh -File tools\install_plan.ps1 -Build "<빌드의 절대 경로>"`로 게임 모듈 폴더와 해시가 다른 파일을 나열한다(읽기 전용) → `pwsh -File tools\install_apply.ps1 -Build "<빌드의 절대 경로>" -Backup "<저장소>\backup\<작업>_<날짜>"`가 그 파일의 지금 판을 백업하고 복사한 뒤 해시를 확인한다 → 설치 계획을 다시 돌려 차이 0 확인. `languages\en`과 `languages\ko`는 같은 내용이라 함께 복사한다.
 4. **체인의 `module.ini` 전체를 설치하지 않는다.** 설치 도구는 `module` 안의 공성전 자료와 기사단 BRF·DDS를 포함해 비교한다. `Resource/order_banners.brf`가 있고 설치본에 등록이 빠졌을 때만 `load_mod_resource = order_banners` 한 줄을 보충한다. 기존 b2 → r1b에서는 ini가 그대로였다. `oso_ui.brf`처럼 단계 폴더에만 있는 자원은 자동 복사 범위 밖이다.
@@ -104,7 +113,9 @@
 
 ## 4. 세이브·백업·복구
 
-**현재 설치본 복구** · 게임 종료 후 한 단계씩 복원하고 매번 해당 기준으로 설치 차이 0건과 백업의 `install/manifest.json` 해시를 확인한다. 세 변경이 모두 presentations.txt를 쓰므로 중간 단계를 건너뛰면 다른 화면의 코드와 맞지 않는다. 사용자 설정과 세이브는 그대로 둔다.
+**현재 설치본 복구** · 게임 종료 후 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)의 restore로 backup/rtc_surface_safe_2026-12-18/module/에서 B4 파일 5개를 복원하고 추가 3개를 분리한다. B4 전체 5,937개를 대조한다. 그보다 이전 판이 필요할 때만 B4 → c1은 backup/rtc_terrain_b1_2026-12-17/install-b4/module/의 7개, c1 → a3는 backup/rtc_stability_c1_2026-12-17/install/module/의 presentations.txt와 scripts.txt를 순서대로 쓴다.
+
+**a3부터의 이전 복구 기록** · 게임 종료 후 한 단계씩 복원하고 매번 해당 기준으로 설치 차이 0건과 백업의 `install/manifest.json` 해시를 확인한다. 세 변경이 모두 presentations.txt를 쓰므로 중간 단계를 건너뛰면 다른 화면의 코드와 맞지 않는다. 사용자 설정과 세이브는 그대로 둔다.
 
 | 출발 → 복구 목표 | 백업 아래 원본 위치 | 복원 파일 | install_plan.ps1 -Build 인수 |
 | --- | --- | --- | --- |

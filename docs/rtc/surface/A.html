@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전장 지휘 · A안 삼각형 색대</title>
+<link rel="stylesheet" href="field.css">
+<style>body{color-scheme:light dark;margin:0 auto;padding:clamp(8px,2vw,26px);background:light-dark(#f4f3ec,#15201f);max-width:1140px}nav{display:flex;gap:20px;flex-wrap:wrap;padding:16px 0;font:14px Malgun Gothic,sans-serif}a{color:light-dark(#185947,#a1e0c5)}</style>
+<main id="landform18" aria-label="F10 지형 표시 시안">
+<section data-variant="삼각형 색대" aria-label="삼각형 색대 전장" data-mode="0">
+<div class="head"><b>A안 · 삼각형 색대</b><small>가상 전장 시안　·　삼각형 근사</small></div>
+<div class="field">
+<canvas class="land" aria-label="서쪽의 골짜기와 동쪽 능선, 양측 병력과 사면의 등고선"></canvas>
+<div class="hud">F10　전장 지휘　 ·　배치 중</div>
+<div class="unit"><div>1 보병 <span>37</span></div><div>2 궁병 <span>166</span></div><div>3 기병 <span>150</span></div><div>4 기마 궁수 <span>166</span></div></div>
+<div class="key"><span>시작점 기준 m</span><div class="bands"><div class="scale"></div><div class="values"><span>−10</span><span>0</span><span>10</span><span>20</span></div></div><span class="step">간격 10 m</span></div>
+<div class="strip">F1　이동　　 F2　진형　　 F3　사격　　 F4　무장</div>
+</div>
+<div class="controls">
+<label>높이 <output>150 m</output><input type="range" min="50" max="150" step="10" value="150" name="zoom" aria-label="카메라 높이"></label>
+<label>배경 <select name="scene"><option>초지</option><option>설원</option><option>야간</option></select></label>
+<label>간격 <select name="gap"><option value="5">5 m</option><option value="10" selected>10 m</option><option value="20">20 m</option></select></label>
+<label>농도 <select name="alpha"><option value="10">10%</option><option value="20">20%</option><option value="30" selected>30%</option><option value="40">40%</option><option value="50">50%</option></select></label>
+</div>
+<div class="switches">
+<label><input type="checkbox" name="contour" checked> 등고선</label>
+<label><input type="checkbox" name="tint" checked> 고저차 색상</label>
+<label><input type="checkbox" name="old"> 기존 B4 모사</label>
+<span class="hint" aria-live="polite"></span>
+</div>
+</section>
+</main>
+<nav><a href="B.html">B안 · 연속 지형색</a><a href="C.html">C안 · 능선 강조</a></nav>
+<script src="field.js"></script>
+</html>

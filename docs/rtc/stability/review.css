@@ -1,0 +1,14 @@
+#rtc-review .rv-field{max-width:1040px;margin:auto;display:block;font:14px/1.45 "Malgun Gothic",sans-serif;color:#f4edd6;background:#162321;border:1px solid #47574c;border-radius:9px;overflow:hidden}
+#rtc-review .rv-head,#rtc-review .rv-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:11px 15px}
+#rtc-review .rv-head{letter-spacing:.04em;background:linear-gradient(90deg,#1d312e,#202c30);border-bottom:1px solid #455a4e}
+#rtc-review strong{font-weight:600;color:#a0efda}
+#rtc-review .rv-head small{color:#e1d5b3;font-size:12px}
+#rtc-review canvas{display:block;box-sizing:border-box;width:100%;height:clamp(295px,51vw,460px)}
+#rtc-review .rv-bar{background:#1d2a2c;border-top:1px solid #43504b;padding:10px 12px}
+#rtc-review button{font:inherit;font-size:13px;min-height:40px;border-radius:4px;border:1px solid #63726b;color:#f6edd3;background:#2a3a3b;padding:6px 12px}
+#rtc-review button[aria-pressed=true]{background:#214d4a;color:#bcffec;border-color:#7bcfb9}
+#rtc-review button:hover{background:#365653}
+#rtc-review output{font-size:13px;font-variant-numeric:tabular-nums}
+#rtc-review .rv-buttons{display:flex;align-items:center;gap:6px}
+@media(max-width:500px){#rtc-review .rv-head{padding:10px;font-size:12px}#rtc-review .rv-bar{gap:6px;padding:8px}#rtc-review button{font-size:12px;padding:5px 8px}#rtc-review .rv-head small{font-size:11px}}
+@media(pointer:coarse){#rtc-review button{min-height:44px;min-width:44px}}
