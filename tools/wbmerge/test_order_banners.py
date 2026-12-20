@@ -37,7 +37,15 @@ def resources(d):
     assert data[end:] == brf.wlp('end')
     icons = [x.split() for x in read_lines(d / 'map_icons.txt')[2:] if x.startswith('ob_')]
     assert len(icons) == len(textures) == 19
-    assert len(materials) == 38 and len(meshes) == 40
+    labels = [x.split() for x in read_lines(d/'meshes.txt') if x.startswith('mesh_ob_') and '_badge ' in x]
+    assert len(materials) == 38 and len(meshes) == (59 if labels else 40)
+    if labels:
+        import order_battle
+        assert len(labels) == 19
+        for row, mesh, key in zip(labels, meshes[40:], ob.assets.ORDERS):
+            name = 'ob_'+key+'_badge'
+            assert row[:3] == ['mesh_'+name, '0', name] and mesh['name'] == name
+            assert data[mesh['start']:mesh['end']] == order_battle.badge(key)
     ob.assets.verify_png(ob.assets.PNG)
     for i, k in enumerate(ob.assets.ORDERS):
         key = 'ob_'+k
@@ -47,7 +55,7 @@ def resources(d):
         p = brfmesh.head_at(data,flat['start'])[3]
         assert unpack_from('<3I',data,p) == (0,0,4)
         assert [unpack_from('<2f',data,p+12+41*j+33) for j in range(4)] == [(0,1),(0,0),(1,1),(1,0)]
-    for tile in meshes[-2:]:
+    for tile in meshes[38:40]:
         end = brfmesh.head_at(data, tile['start'])[3]
         assert unpack_from('<I', data, end-196)[0] == 16
         for j in range(4):

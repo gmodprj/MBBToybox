@@ -1,8 +1,23 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-18 · @claude, Codex
+마지막 갱신: 2026-12-21 · @claude, Codex
 
-**2026-12-18 현재 설치본은 Complete v19 → a3 → c1 → B4 → F10 지면 safe → 불사조 장비 B안 b3 → 기사단 장비 19세트와 PCTF 공용 20개다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글, 셰이더 품질 2. [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>) · [전장 작업 색인](docs/rtc/README.md) · [문제별 안내](docs/TROUBLESHOOTING.md#f10-safe).
+**2026-12-21 마감 · AAFS 1.7은 격리 시험판**　실사용은 아래 ui8이다. [계획](<docs/aafs/Warband 궁병 곡사 작업 계획 정리 (AAFS·전장 지휘).md>) · [진행](<docs/aafs/Warband 궁병 곡사 진행 정리 (AAFS·전장 지휘).md>) · [시험](<docs/aafs/Warband 궁병 곡사 테스트 정리 (AAFS·전장 지휘).md>) · [실증과 남은 조건](<docs/aafs/Warband 궁병 곡사 실증 정리 (P3·야전).md>) · [R2](docs/aafs/arc/ribbon/R2.html).
+
+- **판정**　P1 관측과 P2 1.4 단발 통과. P3은 통과 보류다. field31의 300명 미리보기 p95 증가율 중앙값은 3.85%, 최대 갱신 시간은 7.912초다. field32의 300명 중 가림 4명을 제외한 296발이 모두 착탄했다. 최대 수평 오차는 0.6486 m다.
+- **종료·복구**　field33은 전투 전 정상 종료했다. 격리 사본 8개를 `build/aafs/03/field33/before`와 `fixture.json`으로 복구했다. 최초 백업은 `backup/aafs_01_2026-12-19`다. 모듈 6,017개와 프로필·세이브 86개의 차이는 0건이다. 게임 업데이트 후에는 해시가 달라질 수 있으니 기존 백업으로 덮어쓰지 않는다.
+- **재개 지점**　새 회차에서 실제 배치 잠금과 당김 중·첫 발 이후 아군 진입부터 확인한다. 일반 AI 피해·실제 입력·자연 교전·대역 제외판 검증이 남았다. P4 공성 미착수, P5 미설치, P6 설계 한정이다. [격리 생성기](tools/wbmerge/aafs_patch.py)의 화살 생성 확인용 `item_kinds1.txt`는 설치 허용 목록 밖이다. 일반 빌드나 설치에 넣지 않는다. 로컬 시험 로그·사진·백업은 Git에서 제외한다.
+
+**2026-12-19 현재 설치본은 Complete v19 기사단 장비판 + 전장 a3 + 같은 병종 분할 ui8이다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글. [P5 설치와 복구](<docs/rtc/intra/Warband 전장 진행 정리 (같은 병종 분할·안개).md>) · [T17 확인](<docs/rtc/intra/Warband 전장 테스트 정리 (같은 병종 분할·안개).md>)
+
+- [ui8 생성기](tools/wbmerge/rtc_intra.py)는 전장 a3 사본에 마지막으로 적용한다. 일반 체인만으로 현 설치를 덮지 않는다. 설치 후보는 `build/rtc_intra/01/ui8/module`이다. F10에서 같은 병종을 같은 부대와 다른 부대로 계속 나눈다. 최소 인원은 모든 병종 공통이며 기본 1명이다. 안개는 미재현으로 지면 safe를 유지했다.
+- **복구 순서**　게임 종료 후 `backup/rtc_intra_live_2026-12-19/manifest.json`의 after와 설치본, before와 백업을 대조한다. 이 백업의 `module`에서 scripts.txt, presentations.txt, quick_strings.txt만 먼저 복원하면 전장 a3다. 설정·세이브는 덮지 않는다. 다른 업데이트가 있으면 먼저 차이를 보존한다.
+
+**직전 전장 a3** · [당시 설치와 복구](<docs/rtc/battle-review/Warband 전장 진행 정리 (기사단 표식·지형 버튼·대형 양끝).md>) · [당시 시험 결과](<docs/rtc/battle-review/Warband 전장 테스트 정리 (기사단 표식·지형 버튼·대형 양끝).md>)
+
+- 기사단 본대 머리표·지형 버튼과 범례 A안·정지 후 재편성 R안을 설치했다. 전장 a3는 `build/rtc_battle/a3/module` 4개 파일이며 야영지 a3와 구분한다. 실사용 p23 지도 로드와 무저장 종료를 확인했다. 긴 대형 양끝 뭉침은 미재현이다. 장비판으로 되돌릴 때는 게임 종료 후 `backup/rtc_battle_live_2026-12-19/manifest.json`을 대조하고 같은 백업의 `module`에서 해당 네 파일만 먼저 복구한다.
+
+**2026-12-18 당시 설치본은 Complete v19 → a3 → c1 → B4 → F10 지면 safe → 불사조 장비 B안 b3 → 기사단 장비 19세트와 PCTF 공용 20개다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글, 셰이더 품질 2. [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>) · [전장 작업 색인](docs/rtc/README.md) · [문제별 안내](docs/TROUBLESHOOTING.md#f10-safe).
 
 - [기사단 장비 제작·시착·복구](<docs/armor_sets/orders/Warband 기사단 재제작과 PCTF 시착 정리 (배정·검증·복구).md>) · 총 3,065개, 추가 장비 2837~3064. b3 전용 쌍 2835·2836의 외형도 갱신했다. 공용 3·4·10~27번 병종 1,627개에 배정했다. p23 공방 불사조 불러오기, 전체 검증 0건, 무저장 종료 후 모듈 6,017개와 사용자 파일 83개 일치. 기존 세이브는 자동 갱신되지 않는다. 직전 백업은 `backup/orders_fit_2026-12-18`이다. 아래 b3 복구보다 먼저 공용 파일과 기사단 장비를 복원한다.
 - b3 당시 [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>) · 야영지 → 장비와 물자 → 전체 아이템 상점 → 손과 발 6쪽에 2835 불사조 기사 건틀릿과 2836 그리브를 추가했다. p23 구매·착용 후 무저장 종료. 모듈 5,943개와 사용자 파일 83개 일치. 신규품 저장·재로드 미확인.
@@ -43,7 +58,9 @@
 | --- | --- |
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나. `Modules\pandol`은 참고 원본 |
-| 현재 설치본 | B4 → build/rtc_surface/wse_b3/repair/safe 8개 → build/armor_sets/b3/module 9개 → [기사단 최종판](docs/armor_sets/README.md) 모듈 82개와 공방 20개. [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>). 지면판은 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)에서 재생성 입력과 검증 명세 확인. |
+| 현재 설치본 | 전장 a3 → [같은 병종 분할 ui8](<docs/rtc/intra/Warband 전장 진행 정리 (같은 병종 분할·안개).md>). scripts.txt·presentations.txt·quick_strings.txt 3개. AAFS 미설치. |
+| 직전 전장 a3 | 아래 기사단 장비판 → [전장 a3](<docs/rtc/battle-review/Warband 전장 진행 정리 (기사단 표식·지형 버튼·대형 양끝).md>)의 메시·BRF·화면·스크립트 4개. 생성기는 `tools/wbmerge/rtc_battle.py`이며 설치 전 장비판을 입력으로 쓴다. |
+| 이전 기사단 장비판 | B4 → build/rtc_surface/wse_b3/repair/safe 8개 → build/armor_sets/b3/module 9개 → [기사단 최종판](docs/armor_sets/README.md) 모듈 82개와 공방 20개. [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>). 지면판은 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)에서 재생성 입력과 검증 명세 확인. |
 | 이전 기준 a3 | `build/order_camp/a3/module` · 2026-12-17. WSE2 1.1.5.8 x64. `tools/install_plan.ps1 -Build build/order_camp/a3`로 대조한다. |
 | 이전 기준 r1b | `build/order_banners/r1b/module` · 2026-12-17. WSE2 1.1.5.8 x64. [기사단 깃발 검증](<docs/order_banners/Warband 기사단 깃발 테스트 정리 (자격·표시·복구).md>) |
 | 기반판 v19 | `build/final3/r06/v19/module` · 2026-12-16 설치, 12월 17일 해시 재확인. [변경 내역](docs/final3/r06/BLOCKS.csv) |
