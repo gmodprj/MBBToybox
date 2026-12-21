@@ -2,6 +2,15 @@
 
 마지막 갱신: 2026-12-21 · @claude, Codex
 
+**2026-12-21 천현열전 · P5 부분 통과, 실사용 ui8 유지**　[계획](<docs/tianxuan/Warband 천현열전 이관 작업 계획 정리 (장비·중립세력).md>) · [진행](<docs/tianxuan/Warband 천현열전 이관 진행 정리 (장비·중립세력).md>) · [시험](<docs/tianxuan/Warband 천현열전 이관 테스트 정리 (장비·중립세력).md>) · [도감 2A와 대안](docs/tianxuan/codex.html) · [문제별 조치](docs/TROUBLESHOOTING.md)
+
+- **범위**　Warband 1.174 · WSE2 1.1.5.8 x64 · PoP 3.9.5 Complete v19 ui8 한국어 오프라인. 세력 49개, 인물 993명, 병종 317개, 아이템 1,251개다. 중립 후보 19개 집단의 출현 경로 49개를 시험했다. 기존 13세력은 유지했다. 새 국가를 설치하지 않았다.
+- **재개 위치**　로컬 `build/tianxuan/01/r19/` 아래 p5k와 p5l이 동일하다. p5k 위에 ui20c의 `scripts.txt`, `presentations.txt`, `quick_strings.txt`를 적용한 조합이 최신 격리 후보다. ui20d와 일치한다. [생성기](tools/wbmerge/tianxuan/codex20.py)와 [검사](tools/wbmerge/tianxuan/codex20_test.py)를 참고한다. folio21은 검색값을 넣은 시험본이다.
+- **로컬 전제**　전체 생성에는 `download/Biographies_of_Tianxuan__.zip`과 `tools/wbmerge/tianxuan/`의 `factions.ko`, `items.ko`, `party_templates.ko`, `troops.ko`가 필요하다. UTF-8 공백 구분으로 각 49·1,251·113·1,310개이며 이름 안의 공백은 밑줄로 쓴다. 원본과 번역표, 빌드, 백업, 사용자 파일은 공개 저장소에서 제외한다.
+- **확인 범위**　야영지 → 외교와 세력 → 천현열전 도감에서 목록 12행과 상세를 함께 표시한다. 주점 76명의 등장·착의와 지도 49경로를 확인했다. 대화 분기 시험에는 상대를 지정했다. t19의 저장 3회·재로드 2회는 이전 후보 기록이다. 시험 모듈은 회수했고 원본 설정과 실사용 파일이 일치한다.
+- **남은 일**　실제 대화·전투 후 귀속, 보스별 승패와 세트 효과, 공성·성능, 2A 한글 직접 조합·Esc가 남았다. 새 저장 시험, 설정 복구, P6 실사용 설치는 각각 직전 확인을 받는다. 곡사는 계속 보류한다. 기준 백업은 `backup/tianxuan_01_2026-12-21`이다.
+- **실행 사본**　chronicle·folio20·folio21·normalClock에서 cleanK와 일치하는 중복 15.24 GiB를 정리했다. 네 폴더에는 변경분과 기록만 남아 있다. 다음 시험에서는 격리 실행 경로를 고정하고 공통 파일을 재사용한다.
+
 **2026-12-21 마감 · AAFS 1.7은 격리 시험판**　실사용은 아래 ui8이다. [계획](<docs/aafs/Warband 궁병 곡사 작업 계획 정리 (AAFS·전장 지휘).md>) · [진행](<docs/aafs/Warband 궁병 곡사 진행 정리 (AAFS·전장 지휘).md>) · [시험](<docs/aafs/Warband 궁병 곡사 테스트 정리 (AAFS·전장 지휘).md>) · [실증과 남은 조건](<docs/aafs/Warband 궁병 곡사 실증 정리 (P3·야전).md>) · [R2](docs/aafs/arc/ribbon/R2.html).
 
 - **판정**　P1 관측과 P2 1.4 단발 통과. P3은 통과 보류다. field31의 300명 미리보기 p95 증가율 중앙값은 3.85%, 최대 갱신 시간은 7.912초다. field32의 300명 중 가림 4명을 제외한 296발이 모두 착탄했다. 최대 수평 오차는 0.6486 m다.
