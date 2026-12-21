@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>천현열전 출현 규칙 B안</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#202b29;color:#f5e5be;font:16px/1.5 "Malgun Gothic",sans-serif}main{width:min(1000px,96%);margin:4vh auto}a{color:inherit}nav{display:flex;justify-content:space-between}
+article{background:radial-gradient(#f4ebd4,#d4be94);color:#352216;padding:3% 5%;margin:18px 0;border:5px double #6b4b2b;font-size:clamp(11px,1.55vw,16px)}
+header{font-size:1.3em;font-weight:bold;text-align:center}section{background:#735a3612;border:1px solid #71523555;padding:1em;margin:1em 0}div{display:grid;grid-template-columns:1fr 1fr;gap:2%}section section{margin:0;padding:0;border:none;background:none}
+h3{font-size:1em;margin:0 0 .4em;border-bottom:1px solid #65512c60;padding-bottom:.35em}p,label,footer{display:flex;justify-content:space-between;align-items:center;margin:.4em 0}
+label{gap:.4em}input[type=number]{width:5em;padding:2px 4px;background:#241e19;color:#ffeaba;border:1px solid #ae8c55;font:inherit}small{color:#6a4429}
+.new{background:#d5b27244;border:1px solid #916936;margin-bottom:0;padding:.6em 1em}.new h3{color:#782e14}
+footer{border-top:1px solid #896a45;padding-top:1em}output{color:#ffde92}
+@media(max-width:680px){div:not(.pair){display:block}article{font-size:13px}.pair{display:flex;flex-wrap:wrap}}
+</style>
+<main><nav><a href="rules-A.html">다른 배치 보기</a><b>규칙 설정 B안 · 세로 두 줄</b><a href="B.html">도감 B안</a></nav>
+<article><header>중립 세력 국가화 규칙 설정</header>
+<section><label><span><input id="enabled" type="checkbox" checked> 중립 세력 국가화 사용</span> <small>조절 예시 · 게임에 저장되지 않음</small></label></section>
+<div><section style="padding:0;background:none;border:none"><section style="padding:1em;background:#735a3612">
+<h3>건국과 군사</h3><p>활동 시작일 <b>60</b></p><p>필요 전력 <b>120%</b></p><p>공격 확률 <b>15%</b></p><p>국가 공격 전력 <b>120%</b></p><p>국가 부대 크기 <b>150%</b></p></section>
+<section class="new"><h3>천현열전 중립 부대 <small> · 0이면 중지</small></h3>
+<label>출현 주기 (일)<input id="days" type="number" min="0" max="100" value="7"></label>
+<label>한 번에 출현할 부대 수<input id="count" type="number" min="0" max="19" value="1"></label></section></section>
+<section style="padding:1em;background:#735a3612"><h3>외교</h3><p>강화 금지 <b>60일</b></p><p>선전포고 <b>15일</b></p><br><h3>기존 영웅 출현과 보충</h3><label>영웅 출현 간격 (일) <input id="base" type="number" value="7" min="0" max="100"></label><p>하루 보충 <b>1</b></p></section></div>
+<footer>기본값 복원 <span>세력 목록으로　 닫기</span></footer></article>
+<output id="result"></output><p>기존 화면 일부를 줄인 배치 시안입니다. 새 조절칸은 왼쪽 아래에 있습니다.</p></main>
+<script>
+const field=k=>document.getElementById(k)
+function update(){
+ const [on,b,d,n]=['enabled','base','days','count'].map(field)
+ field('result').textContent=![b,d,n].every(v=>v.value!==''&&v.validity.valid)?'주기 0~100일, 부대 수 0~19 사이의 정수를 입력하세요.':
+ !on.checked||[b,d,n].some(v=>v.valueAsNumber===0)?'천현열전 부대 출현 중지':d.value+'일마다 최대 '+n.value+'개 부대가 출현합니다.'
+}
+document.addEventListener('input',update);update()
+</script></html>
