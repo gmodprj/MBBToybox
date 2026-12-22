@@ -1,0 +1,7 @@
+main{width:min(100vw,calc((100dvh - 46px)*4/3))}
+nav{height:46px;display:flex;align-items:center;gap:16px;padding:0 14px;background:#152b29;color:#fff6de;font-size:14px}
+nav strong,nav a{color:#f4d89e}
+nav a{margin-left:auto}
+header output{margin-left:auto;max-width:36cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:#fff8e6;border:1px solid var(--hair);border-left:.4cqw solid var(--jade);
+  padding:.5cqw 1.1cqw;color:var(--jade);font-weight:700;font-size:1.75cqw}

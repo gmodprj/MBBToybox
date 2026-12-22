@@ -1,23 +1,43 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-21 · @claude, Codex
+마지막 갱신: 2026-12-23 · @claude, Codex
+
+**2026-12-23 격리 시험**　[국가화 A](<docs/tianxuan/Warband 천현열전 19세력 국가화 테스트 정리 (건국·관리).md>) · [지위와 모집 NFR-A](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 테스트 정리 (병영·보충).md>) · [생성기](tools/wbmerge/tianxuan/nation32_build.py)
+
+- 실사용은 P6 그대로다. 별도 후보는 `build/tianxuan/01/nation32/candidate`, 계측본은 같은 회차의 `runtime/Modules/TX32_Test`다. 기준 백업은 `backup/tianxuan_dfes32_01`이다. 일곱 번째 실행에서 원정 취소·강제 건국·일반 결제 각 19곳, 6왕조 첫 증원, 지위 경계 114건·한도 76건을 확인했다. Defender 1123으로 격리 저장과 장기 캠페인 확인은 남았다. 계측 시작 메뉴는 설치 대상에서 제외한다.
+
+| 구분 | 작업 계획 | 진행 | 테스트 | 승인 시안 |
+| --- | --- | --- | --- | --- |
+| 3.0 국가화 | [작업 계획](<docs/tianxuan/Warband 천현열전 19세력 국가화 작업 계획 정리 (건국·관리).md>) | [진행](<docs/tianxuan/Warband 천현열전 19세력 국가화 진행 정리 (건국·관리).md>) | [테스트](<docs/tianxuan/Warband 천현열전 19세력 국가화 테스트 정리 (건국·관리).md>) | [A](docs/tianxuan/dfes32-A.html) |
+| 3.1 지위·모집 | [작업 계획](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 작업 계획 정리 (병영·보충).md>) | [진행](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 진행 정리 (병영·보충).md>) | [테스트](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 테스트 정리 (병영·보충).md>) | [NFR-A](docs/tianxuan/nfr32-A.html) |
+
+- **재검사**　저장소 루트에서 `python -B -X utf8 tools/wbmerge/tianxuan/nation32_verify.py`로 후보·계측본과 두 빌드 명세를 대조한다. `nation32_base.py verify`는 실사용 P6와 보호 지문을 확인한다. 두 검사 모두 이 회차의 로컬 백업과 산출물이 필요하다.
+- **생성 범위**　`nation32_build.py`는 P6 사본을 읽어 후보의 10개 표를 갱신한다. `test` 인수는 별도 런타임의 계측판에만 사용했다. 공개 저장소에는 원본, 생성 표, 실게임 캡처, 저장과 백업을 포함하지 않는다. 시안 PNG와 게임 검증 기록은 구분한다.
+- **남은 검증**　원정은 보강 대기를 줄이고, 건국은 함락 처리를 직접 호출했다. 자연 원정·포위, 몰락·재건, 외교와 영주 반환, 기존 저장 변환·재로드와 장기 성능은 미검증이다. 이 회차의 보호 지문 86개와 P6 설치 당시 103개는 대상 범위가 다르다.
+
+**2026-12-22 현재 설치본 · Complete v19 ui8 + 천현열전 P6**　[설치와 복구](<docs/tianxuan/Warband 천현열전 이관 진행 정리 (장비·중립세력).md#txp6>) · [실측 결과](<docs/tianxuan/Warband 천현열전 이관 테스트 정리 (장비·중립세력).md#txp6>)
+
+- 기존 모듈에 25개를 교체하고 1287개를 추가했다. 실사용 7304개와 보호 파일 103개 대조 완료. 시작·종료는 정식 경로, p23은 동일 구성의 격리 사본에서 확인했다. 신규 저장과 공용 쓰기는 미검증이다.
+- 기준은 `backup/tianxuan_p6_2026-12-22/`의 installed.json이다. module은 직전 ui8이며 sources.json은 r19 기준 상대 경로다. p5k 위에 remaining/resume04/a의 mission_templates.txt와 ime22/mix25sa의 3개를 적용했다. 이전 격리판의 실사용 6017개 검사와 이전 설치 절차는 ui8 시점에만 맞는다. 일반 체인이나 ui8만으로 현 설치를 덮지 않는다.
+- [후속 격리 시험](<docs/tianxuan/Warband 천현열전 이관 테스트 정리 (장비·중립세력).md#txpost6>)에서 발톱벼랑 성 점령·칼렌다인 성 방어와 소유권을 확인했다. 새 입력 후보는 ime25.build_pair('mix25fast', ime25.LateMixed)로 만든 a·b다. 기존 출력 폴더를 덮지 않는다. 실사용 mix25sa와 구분한다. 다음 시험의 복원 기준은 r19/remaining/resume08/initial이다.
+- P5 잔여 전투·귀속·대화 및 표시 커서 불일치는 계속 구분한다. 곡사는 제외했다. 아래는 이전 회차의 이력이다.
 
 **2026-12-21 천현열전 · P5 부분 통과, 실사용 ui8 유지**　[계획](<docs/tianxuan/Warband 천현열전 이관 작업 계획 정리 (장비·중립세력).md>) · [진행](<docs/tianxuan/Warband 천현열전 이관 진행 정리 (장비·중립세력).md>) · [시험](<docs/tianxuan/Warband 천현열전 이관 테스트 정리 (장비·중립세력).md>) · [도감 2A와 대안](docs/tianxuan/codex.html) · [문제별 조치](docs/TROUBLESHOOTING.md)
 
 - **범위**　Warband 1.174 · WSE2 1.1.5.8 x64 · PoP 3.9.5 Complete v19 ui8 한국어 오프라인. 세력 49개, 인물 993명, 병종 317개, 아이템 1,251개다. 중립 후보 19개 집단의 출현 경로 49개를 시험했다. 기존 13세력은 유지했다. 새 국가를 설치하지 않았다.
-- **재개 위치**　로컬 `build/tianxuan/01/r19/` 아래 p5k와 p5l이 동일하다. p5k 위에 ui20c의 `scripts.txt`, `presentations.txt`, `quick_strings.txt`를 적용한 조합이 최신 격리 후보다. ui20d와 일치한다. [생성기](tools/wbmerge/tianxuan/codex20.py)와 [검사](tools/wbmerge/tianxuan/codex20_test.py)를 참고한다. folio21은 검색값을 넣은 시험본이다.
+- **당시 재개 위치**　로컬 `build/tianxuan/01/r19/` 아래 p5k와 p5l이 동일하다. p5k 위에 ui20c의 `scripts.txt`, `presentations.txt`, `quick_strings.txt`를 적용한 조합이 최신 격리 후보다. ui20d와 일치한다. [생성기](tools/wbmerge/tianxuan/codex20.py)와 [검사](tools/wbmerge/tianxuan/codex20_test.py)를 참고한다. folio21은 검색값을 넣은 시험본이다.
 - **로컬 전제**　전체 생성에는 `download/Biographies_of_Tianxuan__.zip`과 `tools/wbmerge/tianxuan/`의 `factions.ko`, `items.ko`, `party_templates.ko`, `troops.ko`가 필요하다. UTF-8 공백 구분으로 각 49·1,251·113·1,310개이며 이름 안의 공백은 밑줄로 쓴다. 원본과 번역표, 빌드, 백업, 사용자 파일은 공개 저장소에서 제외한다.
 - **확인 범위**　야영지 → 외교와 세력 → 천현열전 도감에서 목록 12행과 상세를 함께 표시한다. 주점 76명의 등장·착의와 지도 49경로를 확인했다. 대화 분기 시험에는 상대를 지정했다. t19의 저장 3회·재로드 2회는 이전 후보 기록이다. 시험 모듈은 회수했고 원본 설정과 실사용 파일이 일치한다.
 - **남은 일**　실제 대화·전투 후 귀속, 보스별 승패와 세트 효과, 공성·성능, 2A 한글 직접 조합·Esc가 남았다. 새 저장 시험, 설정 복구, P6 실사용 설치는 각각 직전 확인을 받는다. 곡사는 계속 보류한다. 기준 백업은 `backup/tianxuan_01_2026-12-21`이다.
 - **실행 사본**　chronicle·folio20·folio21·normalClock에서 cleanK와 일치하는 중복 15.24 GiB를 정리했다. 네 폴더에는 변경분과 기록만 남아 있다. 다음 시험에서는 격리 실행 경로를 고정하고 공통 파일을 재사용한다.
 
-**2026-12-21 마감 · AAFS 1.7은 격리 시험판**　실사용은 아래 ui8이다. [계획](<docs/aafs/Warband 궁병 곡사 작업 계획 정리 (AAFS·전장 지휘).md>) · [진행](<docs/aafs/Warband 궁병 곡사 진행 정리 (AAFS·전장 지휘).md>) · [시험](<docs/aafs/Warband 궁병 곡사 테스트 정리 (AAFS·전장 지휘).md>) · [실증과 남은 조건](<docs/aafs/Warband 궁병 곡사 실증 정리 (P3·야전).md>) · [R2](docs/aafs/arc/ribbon/R2.html).
+**2026-12-21 마감 · AAFS 1.7은 격리 시험판**　당시 실사용은 아래 ui8이었다. [계획](<docs/aafs/Warband 궁병 곡사 작업 계획 정리 (AAFS·전장 지휘).md>) · [진행](<docs/aafs/Warband 궁병 곡사 진행 정리 (AAFS·전장 지휘).md>) · [시험](<docs/aafs/Warband 궁병 곡사 테스트 정리 (AAFS·전장 지휘).md>) · [실증과 남은 조건](<docs/aafs/Warband 궁병 곡사 실증 정리 (P3·야전).md>) · [R2](docs/aafs/arc/ribbon/R2.html).
 
 - **판정**　P1 관측과 P2 1.4 단발 통과. P3은 통과 보류다. field31의 300명 미리보기 p95 증가율 중앙값은 3.85%, 최대 갱신 시간은 7.912초다. field32의 300명 중 가림 4명을 제외한 296발이 모두 착탄했다. 최대 수평 오차는 0.6486 m다.
 - **종료·복구**　field33은 전투 전 정상 종료했다. 격리 사본 8개를 `build/aafs/03/field33/before`와 `fixture.json`으로 복구했다. 최초 백업은 `backup/aafs_01_2026-12-19`다. 모듈 6,017개와 프로필·세이브 86개의 차이는 0건이다. 게임 업데이트 후에는 해시가 달라질 수 있으니 기존 백업으로 덮어쓰지 않는다.
 - **재개 지점**　새 회차에서 실제 배치 잠금과 당김 중·첫 발 이후 아군 진입부터 확인한다. 일반 AI 피해·실제 입력·자연 교전·대역 제외판 검증이 남았다. P4 공성 미착수, P5 미설치, P6 설계 한정이다. [격리 생성기](tools/wbmerge/aafs_patch.py)의 화살 생성 확인용 `item_kinds1.txt`는 설치 허용 목록 밖이다. 일반 빌드나 설치에 넣지 않는다. 로컬 시험 로그·사진·백업은 Git에서 제외한다.
 
-**2026-12-19 현재 설치본은 Complete v19 기사단 장비판 + 전장 a3 + 같은 병종 분할 ui8이다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글. [P5 설치와 복구](<docs/rtc/intra/Warband 전장 진행 정리 (같은 병종 분할·안개).md>) · [T17 확인](<docs/rtc/intra/Warband 전장 테스트 정리 (같은 병종 분할·안개).md>)
+**2026-12-19 당시 설치본은 Complete v19 기사단 장비판 + 전장 a3 + 같은 병종 분할 ui8이다.** Warband 1.174 + WSE2 1.1.5.8 x64 + PoP 3.9.5, 한국어 오프라인 싱글. [P5 설치와 복구](<docs/rtc/intra/Warband 전장 진행 정리 (같은 병종 분할·안개).md>) · [T17 확인](<docs/rtc/intra/Warband 전장 테스트 정리 (같은 병종 분할·안개).md>)
 
 - [ui8 생성기](tools/wbmerge/rtc_intra.py)는 전장 a3 사본에 마지막으로 적용한다. 일반 체인만으로 현 설치를 덮지 않는다. 설치 후보는 `build/rtc_intra/01/ui8/module`이다. F10에서 같은 병종을 같은 부대와 다른 부대로 계속 나눈다. 최소 인원은 모든 병종 공통이며 기본 1명이다. 안개는 미재현으로 지면 safe를 유지했다.
 - **복구 순서**　게임 종료 후 `backup/rtc_intra_live_2026-12-19/manifest.json`의 after와 설치본, before와 백업을 대조한다. 이 백업의 `module`에서 scripts.txt, presentations.txt, quick_strings.txt만 먼저 복원하면 전장 a3다. 설정·세이브는 덮지 않는다. 다른 업데이트가 있으면 먼저 차이를 보존한다.
