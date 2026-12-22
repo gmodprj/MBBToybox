@@ -9,3 +9,4 @@ __pycache__/
 tools/wbmerge/logs/module.ini.merged
 tools/wbmerge/logs/merge_log.json
 /tools/wbmerge/tianxuan/*.ko
+/debug.log

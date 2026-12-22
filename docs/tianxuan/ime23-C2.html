@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>C2 · 입력할 때만 도움말 | 천현열전 2.3</title>
+<link rel="stylesheet" href="ime22.css">
+<style>input{width:17cqw} form{gap:.6cqw} #hint{font-size:1.5cqw;font-weight:500}input:focus{outline:1px solid #94683a}</style>
+<body data-choice="2" data-design="2">
+<nav><strong>2.3　 /　 C2　 입력할 때만 도움말</strong>
+<a href="ime23-C1.html">C1안 보기</a>
+<button id="book">도감 2A</button><button id="shop">상점</button></nav>
+<main>
+<header><b id="mark">도</b><h1></h1><output id="hint"></output></header>
+<section id="controls">
+<div id="categories"></div>
+<form><label for="name">이름 검색</label><input id="name" maxlength="40" aria-label="이름 검색" spellcheck="false" autocomplete="off"><button id="find"></button><button id="clear" type="button"></button></form>
+</section>
+<section id="content"><section><div id="caption"></div><div id="results"></div></section><aside></aside></section>
+<footer><span id="state"></span><span>1　/　1</span><button id="back">뒤로</button></footer>
+</main>
+<section id="review"><b>시안 조작</b>　<span id="help"></span>
+<button id="example">한 키씩 보기</button><button id="undo">한 키 삭제</button>
+<p>두벌식 위치　<kbd>G</kbd> → <kbd>N</kbd> → <kbd>D</kbd> → <kbd>Shift + P</kbd>　·　대예 유민 관련 표본만 표시합니다. 구매와 저장 기능은 없습니다.</p></section>
+<script src="codex-sample.js"></script><script src="ime23.js"></script>
+</body></html>

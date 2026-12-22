@@ -1,0 +1,47 @@
+*{box-sizing:border-box}
+:root{--ink:#2e281f;--paper:#faf0d7;--jade:#214e49;--rim:#a8936d;--gold:#f2d699}
+body{margin:0;background:radial-gradient(ellipse at top,#37423c,#101b1a);font-family:"Malgun Gothic",sans-serif;color:var(--ink);min-height:100vh;padding:1vh 0}
+main,nav,#review{width:min(96vw,1000px,115vh);margin:auto;container-type:inline-size}
+nav,#review{color:#e8dabe;font-size:clamp(12px,1.6vh,16px)}
+nav,header,footer,form,#controls,#content{display:flex;align-items:center}
+nav{gap:.6em;padding-bottom:.65em}a{color:#efcf91;margin-left:auto;margin-right:1em}
+button,input{font:inherit;cursor:pointer;color:inherit;min-width:0}
+button{background:linear-gradient(#fdf1d4,#d9be8a);border:1px solid #92734b;box-shadow:inset 0 0 0 2px #ffeacb60;border-radius:.4em;padding:.3em .75em;font-weight:bold;color:#372a16}
+button:hover{filter:brightness(1.08)}
+button:disabled{opacity:.48;cursor:default}
+button[aria-pressed=true],#find{color:#fff7d8;background:#28534d;border-color:#173c37}
+button:focus-visible,input:focus{outline:2px solid #c48038;outline-offset:1px}
+main{background:repeating-linear-gradient(47deg,transparent 0 3px,#68480006 3px 4px),radial-gradient(ellipse at center,#fff8e8,#e9d9b7);border:5px double #7a593a;box-shadow:inset 0 0 30px #9b714055,0 14px 34px #060f1044}
+header{height:7cqw;border-bottom:.22cqw solid var(--jade);margin:0 3cqw;gap:1.2cqw}
+h1,h2{font-family:Batang,serif;font-size:2.8cqw;letter-spacing:.06em;margin:0}
+#mark{display:grid;place-content:center;background:#8d402e;color:#fff1cb;width:3.8cqw;height:3.8cqw;font:700 2.6cqw Batang,serif;transform:rotate(-4deg);outline:1px solid #8d402e;outline-offset:2px}
+output{margin-left:auto;font-weight:bold;color:var(--jade);font-size:1.85cqw;max-width:57cqw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#controls{height:8cqw;justify-content:space-between;margin:0 3cqw;font-weight:bold;font-size:1.55cqw}
+#categories{color:#564224}
+form{gap:.7cqw}
+input{background:#211f18;color:var(--light,#fff4d8);font-size:1.95cqw;padding:.32em .55em;border:2px inset #ae905e;width:20cqw;cursor:text;caret-color:var(--gold)}
+input::placeholder{color:#c5b596;font-size:1.5cqw}
+#controls button{height:4.05cqw}
+#content{align-items:stretch;margin:0 3cqw;gap:2cqw;font-size:1.65cqw;min-height:51cqw}
+#content>section{width:42cqw;border:1px solid #ac966e;background:#6a4c1e0a}
+#caption{background:var(--jade);color:#fbeac5;padding:.85cqw 1.4cqw;font-weight:bold}
+#results{padding:.5cqw}
+#results button{display:flex;width:100%;align-items:center;justify-content:space-between;padding:.45cqw 1.2cqw;height:3.75cqw;border-radius:0;border:0;border-bottom:1px solid #b9a27a;background:#fff3d74a;font-weight:500}
+#results button[aria-pressed=true]{background:#564028;color:#fff3d6}
+#results button:hover{background:#86653d;color:white}
+aside{flex:1;background:#fff4dd38;border:1px solid #ae906b;padding:2.2cqw;line-height:1.55}
+h2{color:var(--jade);border-bottom:1px solid #988359;padding-bottom:1.5cqw}
+aside p{margin:1.3cqw 0}
+aside p:last-child{color:#7c5030;font-size:1.43cqw}
+footer{margin:1.3cqw 3cqw;height:6cqw;background:#64543325;justify-content:space-between;padding:0 1.4cqw;font-size:1.6cqw}
+footer span:first-child{width:35cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer>button{margin-left:24cqw;width:11cqw}
+.store #controls{display:block;height:11cqw;padding:1cqw 0;line-height:2}
+.store #content{min-height:48cqw}
+.store #content>section{width:60cqw}
+.store #results{display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(5,8.4cqw);gap:.1cqw;background:repeating-linear-gradient(to right,#a2886050 0 .1cqw,transparent .1cqw 8.43cqw),repeating-linear-gradient(to bottom,#a2886050 0 .1cqw,transparent .1cqw 8.5cqw);background-position:.45cqw .45cqw}
+.store #results button{height:8.35cqw;justify-content:center;flex-direction:column;font-size:1.18cqw;gap:.18cqw;text-align:center;padding:.23cqw;background-color:#f0dec0;border:1px solid #9c825b}
+.store #results button[aria-pressed=true]{background-color:#674928}
+i{font:bold 1.26cqw Batang,serif;line-height:3cqw;border-bottom:1px solid #a09070}
+#review{padding:.7em 0}#review p{margin:.6em 0;font-size:.94em}#review button{margin-left:1em}
+kbd{background:#32433b;color:var(--gold);border:1px solid #827054;padding:.1em .38em}
