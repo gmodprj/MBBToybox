@@ -5,8 +5,9 @@ sys.path[:0]=[str(Path(__file__).resolve().parent),str(Path(__file__).resolve().
 from codex20 import *
 from folio import STORE
 assert not sys.flags.optimize
-dest=RUN/'ui20c'
-other=RUN/'ui20d'
+ime=sys.argv[1:]==['--ime21']
+dest=RUN/('ime21/a' if ime else 'ui20c')
+other=RUN/('ime21/b' if ime else 'ui20d')
 assert sorted(OPTIONS)==list(range(50))
 assert list(reversed(OPTIONS))[:len(PRIORITY)]==PRIORITY
 def diff(k):
@@ -22,7 +23,9 @@ def diff(k):
         assert changed==[i+1 for i,x in enumerate(old) if x.startswith('tx_sheet_')]
     else:
         j=old.index('prsnt_tx_folio 0 243 3')
-        assert changed==[j+1,j+3]
+        expected=[j+1,j+3]
+        if ime:expected.append(old.index('prsnt_uis_main 0 243 4')+3)
+        assert changed==sorted(expected)
 for k in FILES:diff(k)
 p=rows(dest,'presentations.txt')
 a=modify(p,p.index('prsnt_tx_folio 0 243 3')+3,True)
@@ -58,7 +61,7 @@ def event(button,page,total=218,pick=-1):
   elif n==33:active=v[1]<=v[0]<v[2]
   elif n==2105:env[args[0]]+=v[1]
   elif n==2106:env[args[0]]-=v[1]
-  elif n in [1,900,902,2319,4229]:effects.append((n,*v))
+  elif n in [1,900,902,2319,4217,4229]:effects.append((n,*v))
   else:raise ValueError(n)
  return st,effects
 for i in range(218):
@@ -77,6 +80,11 @@ for i in range(5):
  assert got[PAGE]==got[SEL]==0 and got[TAB]==i
 for k in [GO,QUERY,RESET]:
  got,fx=event(k,50)
+ if ime and k==QUERY:
+  assert (got[PAGE],got[SEL],fx)==(50,3,[])
+  continue
+ if ime and k==GO:
+  assert fx[:2]==[(4229,1,QUERY+100),(4217,57,1)] and len(fx)==3
  assert got[PAGE]==got[SEL]==0 and fx[-1][0]==900
 assert event(BACK,0)[1]==[(902,0)]
 print('2610 rows, 872 page transitions, 50 factions, 5 tabs, search and exit OK')

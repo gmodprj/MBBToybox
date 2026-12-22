@@ -12,7 +12,7 @@ from protect import MOD, read, sha
 
 
 def main(version):
-    check(version in ('p5c','p5e','p5g','p5h','p5k','p5l'),'candidate')
+    check(version in ('p5c','p5e','p5g','p5h','p5k','p5l','p6'),'candidate')
     check(sha(MOD/'scripts.txt')==read(WORK/version/'manifest.json')['scripts.txt'],'runtime version')
     with (WORK/'trade-test.csv').open(encoding='utf-8-sig') as f:
         data={int(r['item']):r for r in csv.DictReader(f)}
