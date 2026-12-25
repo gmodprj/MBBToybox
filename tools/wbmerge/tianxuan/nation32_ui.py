@@ -57,6 +57,16 @@ def paged(m,n):
         insert(c,f'troop_set_slot {st} {85 if df else 0} :l4',['val_add :l4 :l70','!ge :l4 32'])
     return [a,b,c] if df else list(map(address,[a,b,c]))
 
+def extend_dpl_lords(a,v,count):
+    # These three DPL loops use numeric bounds, so the tagged troop pass misses them.
+    starts=[i for i,x in enumerate(a) if x==f'try_for_range {v} 1 3383']
+    assert len(starts)==count and all(':l87' not in x.split() for x in a)
+    for i in reversed(starts):
+        assert a[i+1]==f'troop_slot_eq {v} 2 2'
+        # Append only registered roles (slots 500..716), preserving native order.
+        a[i:i+1]=['try_for_range :l87 1 3600',f'assign {v} :l87',
+                  *iff('ge :l87 3383',f'store_sub {v} :l87 2883',f'troop_get_slot {v} {E} {v}')]
+
 def screens(m):
     for i,(full,short) in enumerate(zip(['펜도르 13','천현열전 군세 13','천현열전 왕조 6'],['펜도르','군세','왕조'])):
         m.q('tx32_group'+str(i),full);m.q('tx32_short'+str(i),short)
@@ -67,6 +77,8 @@ def screens(m):
     ui['prsnt_nfr_recruit']=list(map(address,U.recruit(m.mesh)))
     for n in ('prsnt_dfes_detail','prsnt_dfes_settings','prsnt_dpl','prsnt_dpl_rules','prsnt_dpl_terms','prsnt_dpl_lords'):
         u=screen(m,n)
+        if n=='prsnt_dpl':extend_dpl_lords(u[0],':l22',1)
+        if n=='prsnt_dpl_lords':extend_dpl_lords(u[0],':l1',2)
         for a in u:
             a[:]=[x.replace('fac_dragon_knights','fac_tx_0035').replace('val_mod :l3 13','val_mod :l3 32').replace('val_add :l3 12','val_add :l3 31')
                   .replace('val_min :l3 12','val_min :l3 31').replace('val_min :l0 12','val_min :l0 31') if n.endswith('detail')

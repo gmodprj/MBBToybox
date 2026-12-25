@@ -1,21 +1,25 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-23 · @claude, Codex
+마지막 갱신: 2026-12-25 · @claude, Codex
 
-**2026-12-23 격리 시험**　[국가화 A](<docs/tianxuan/Warband 천현열전 19세력 국가화 테스트 정리 (건국·관리).md>) · [지위와 모집 NFR-A](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 테스트 정리 (병영·보충).md>) · [생성기](tools/wbmerge/tianxuan/nation32_build.py)
+**2026-12-23 현재 설치본 · Complete v19 ui8 + 천현열전 P6 기반 32세력**　[국가화 A](<docs/tianxuan/Warband 천현열전 19세력 국가화 테스트 정리 (건국·관리).md>) · [지위와 모집 NFR-A](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 테스트 정리 (병영·보충).md>) · [생성기](tools/wbmerge/tianxuan/nation32_build.py)
 
-- 실사용은 P6 그대로다. 별도 후보는 `build/tianxuan/01/nation32/candidate`, 계측본은 같은 회차의 `runtime/Modules/TX32_Test`다. 기준 백업은 `backup/tianxuan_dfes32_01`이다. 일곱 번째 실행에서 원정 취소·강제 건국·일반 결제 각 19곳, 6왕조 첫 증원, 지위 경계 114건·한도 76건을 확인했다. Defender 1123으로 격리 저장과 장기 캠페인 확인은 남았다. 계측 시작 메뉴는 설치 대상에서 제외한다.
+- **설치**　Warband 1.174 · WSE2 1.1.5.8 x64 · PoP 3.9.5. 정식 Complete에 후보 10개 표를 적용했다. 첫 실행에서 주 건국 직후 외교 영주가 0명으로 표시돼 상세 집계와 전령 두 순회를 고쳤다. presentations.txt만 다시 교체했다.
+- **실게임**　시험 저장 p23으로 두 차례 무저장 종료했다. 국가화는 저장에서 꺼져 있어 검증 중에만 켰다. 13·13·6 탭, 주 즉시 건국과 무료 2명 모집, 일반 한도 보존, 수정 후 희발과 영주 7명을 확인했다. 최종 파일 7,304개와 보호 파일 103개 일치. 스크립트 오류 0건.
+- **복구**　`backup/tianxuan_32_install_2026-12-23/`에 설치 명세·근거 화면·로그를 보관했다. 게임 종료 후 `after.json`과 현 상태를 비교하고, P6 복구에는 해당 폴더의 `module` 10개만 되돌려 `before.json`과 대조한다. 저장을 덮어쓰지 않는다.
+- **이전 격리 시험**　별도 후보는 `build/tianxuan/01/nation32/candidate`, 계측본은 같은 회차의 `runtime/Modules/TX32_Test`다. 기준 백업은 `backup/tianxuan_dfes32_01`이다. 일곱 번째 실행에서 원정 취소·강제 건국·일반 결제 각 19곳, 6왕조 첫 증원, 지위 경계 114건·한도 76건을 확인했다. Defender 1123으로 격리 저장과 장기 캠페인 확인은 남았다. 계측 시작 메뉴는 설치 대상에서 제외한다.
 
 | 구분 | 작업 계획 | 진행 | 테스트 | 승인 시안 |
 | --- | --- | --- | --- | --- |
 | 3.0 국가화 | [작업 계획](<docs/tianxuan/Warband 천현열전 19세력 국가화 작업 계획 정리 (건국·관리).md>) | [진행](<docs/tianxuan/Warband 천현열전 19세력 국가화 진행 정리 (건국·관리).md>) | [테스트](<docs/tianxuan/Warband 천현열전 19세력 국가화 테스트 정리 (건국·관리).md>) | [A](docs/tianxuan/dfes32-A.html) |
 | 3.1 지위·모집 | [작업 계획](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 작업 계획 정리 (병영·보충).md>) | [진행](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 진행 정리 (병영·보충).md>) | [테스트](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 테스트 정리 (병영·보충).md>) | [NFR-A](docs/tianxuan/nfr32-A.html) |
 
-- **재검사**　저장소 루트에서 `python -B -X utf8 tools/wbmerge/tianxuan/nation32_verify.py`로 후보·계측본과 두 빌드 명세를 대조한다. `nation32_base.py verify`는 실사용 P6와 보호 지문을 확인한다. 두 검사 모두 이 회차의 로컬 백업과 산출물이 필요하다.
+- **2026-12-25 재검사**　실사용 모듈 7,304개와 보호 파일 103개가 12월 23일 최종 명세와 일치했다. 후보의 명령 블록 19,818개와 실사용 외교 집계 1곳·전령 순회 2곳을 다시 검사했다. [설치와 복구](<docs/tianxuan/Warband 천현열전 19세력 국가화 진행 정리 (건국·관리).md#tx32-restore>) · [영주 집계와 설정 지문 문제](docs/TROUBLESHOOTING.md#tx32-issues)
+- **검사 방법**　저장소 루트에서 `python -B -X utf8 tools/wbmerge/tianxuan/nation32_verify.py`로 후보·계측본과 두 빌드 명세를 대조한다. 로컬 백업과 산출물이 필요하다. 현재 설치는 이번 `after.json`과 비교한다. `nation32_base.py verify`는 교체 전 P6만 대상으로 한다.
 - **생성 범위**　`nation32_build.py`는 P6 사본을 읽어 후보의 10개 표를 갱신한다. `test` 인수는 별도 런타임의 계측판에만 사용했다. 공개 저장소에는 원본, 생성 표, 실게임 캡처, 저장과 백업을 포함하지 않는다. 시안 PNG와 게임 검증 기록은 구분한다.
-- **남은 검증**　원정은 보강 대기를 줄이고, 건국은 함락 처리를 직접 호출했다. 자연 원정·포위, 몰락·재건, 외교와 영주 반환, 기존 저장 변환·재로드와 장기 성능은 미검증이다. 이 회차의 보호 지문 86개와 P6 설치 당시 103개는 대상 범위가 다르다.
+- **남은 검증**　격리판에서는 원정 보강 대기를 줄이고 함락 처리를 직접 호출했다. 정식판에서는 주 왕조만 내장 즉시 건국으로 확인했다. 자연 원정·포위, 몰락·재건, 조약 만료·전령 발송과 영주 반환, 기존 저장 변환·재로드와 장기 성능은 미검증이다. 격리 시험의 보호 지문 86개와 정식 설치의 103개는 대상 범위가 다르다.
 
-**2026-12-22 현재 설치본 · Complete v19 ui8 + 천현열전 P6**　[설치와 복구](<docs/tianxuan/Warband 천현열전 이관 진행 정리 (장비·중립세력).md#txp6>) · [실측 결과](<docs/tianxuan/Warband 천현열전 이관 테스트 정리 (장비·중립세력).md#txp6>)
+**2026-12-22 직전 설치본 · Complete v19 ui8 + 천현열전 P6**　[설치와 복구](<docs/tianxuan/Warband 천현열전 이관 진행 정리 (장비·중립세력).md#txp6>) · [실측 결과](<docs/tianxuan/Warband 천현열전 이관 테스트 정리 (장비·중립세력).md#txp6>)
 
 - 기존 모듈에 25개를 교체하고 1287개를 추가했다. 실사용 7304개와 보호 파일 103개 대조 완료. 시작·종료는 정식 경로, p23은 동일 구성의 격리 사본에서 확인했다. 신규 저장과 공용 쓰기는 미검증이다.
 - 기준은 `backup/tianxuan_p6_2026-12-22/`의 installed.json이다. module은 직전 ui8이며 sources.json은 r19 기준 상대 경로다. p5k 위에 remaining/resume04/a의 mission_templates.txt와 ime22/mix25sa의 3개를 적용했다. 이전 격리판의 실사용 6017개 검사와 이전 설치 절차는 ui8 시점에만 맞는다. 일반 체인이나 ui8만으로 현 설치를 덮지 않는다.

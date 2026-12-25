@@ -2,6 +2,25 @@
 from nation32_build import *
 from wbfmt import TAG_SHIFT,IDX_MASK
 import omcs_ranges as rg
+from types import SimpleNamespace
+from nation32_ui import screen
+
+def verify_dpl(dst,cand):
+    m=SimpleNamespace(pr=read_lines(dst/'presentations.txt'),
+        decode=lambda x:[sym(o,cand,KINDS) for o in parse_block(x.split(),0)[0]])
+    for n,v,count in [('prsnt_dpl',':l22',1),('prsnt_dpl_lords',':l1',2)]:
+        a=screen(m,n)[0]
+        starts=[i for i,x in enumerate(a) if x=='try_for_range :l87 1 3600']
+        assert len(starts)==count,(n,starts)
+        for i in starts:
+            assert a[i+1:i+8]==[f'assign {v} :l87','try_begin','ge :l87 3383',
+                f'store_sub {v} :l87 2883',f'troop_get_slot {v} {E} {v}','end_try',f'troop_slot_eq {v} 2 2']
+            if count==1:
+                assert a[i+8:i+10]==['store_faction_of_troop :l23 :l22','eq :l23 :l61']
+            else:
+                assert a[i+8:i+13]==['!eq :l1 trp_player','store_faction_of_troop :l2 :l1',
+                    'eq :l2 fac_player_supporters_faction','troop_get_slot :l3 :l1 10','gt :l3 0']
+    print('Diplomatic lord count, messenger page and rows OK')
 
 def verify_registry(dst,cand):
     # Read back assembled records. Compare to the P6 faction table, not source offsets.
@@ -30,7 +49,8 @@ def verify_registry(dst,cand):
             expected=D.KIN[k][j] if max(k,j)<13 else round(float(values[g])*100)
             assert int(cells[R,32*k+j])==expected,(k,j)
     assert len(set(troops))==57
-    assert len({cells[E,i] for i in range(500,717)})==217
+    roles={cand['trp'].index(cells[E,i]) for i in range(500,717)}
+    assert len(roles)==217 and min(roles)>=3383  # no duplicates with DPL's native loop
     assert 'assign :l14 -1' in ops('dpl_pool_day')
     assert 'call_script tx32_next_notice' in ops('nfr_tell')
     print('Registered factions 32, roles 217, initial relations 1024, reinforcement templates 114')
@@ -46,6 +66,7 @@ def verify():
     assert 'tx32_probe' not in cand['script']
     assert 'tx32_rows' not in cand['script'] and 'tx32_more' not in cand['script']
     verify_registry(dst,cand)
+    verify_dpl(dst,cand)
     assert 'tx32_probe' in load_names(MOD32)['script']
     for n in files:
         assert sha(dst/(n+'.txt'))==files[n],n
