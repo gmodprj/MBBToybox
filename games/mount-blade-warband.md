@@ -4,6 +4,10 @@
 
 마지막 갱신: 2026-12-29
 
+## 물자·성채·군대 · 2026-12-29
+
+Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32와 공방 보호·교환판 위에 [운영 후처리](<../docs/supply/Warband 운영 종료 정리 (물자·성채·군대).md>)를 적용했다. 설치 명세는 `backup/supply_2026-12-29/after.json`이다. 전체 7,325개 중 scripts.txt, presentations.txt, quick_strings.txt 3개가 바뀌었다. OSO 이관 머리는 4,779개, 내부 상태용 병종의 시작 번호는 4,775다. 격리 WSE2가 문서 쓰기 차단을 만난 PC에서 설치된 WSE2와 별도 모듈로 실행하면 `WSE/Supply_QA/osopreset.json`이 생성됐다. 실사용 Complete의 사전과는 분리된다.
+
 ## 공방 파일 보호와 교환 · 2026-12-29
 
 Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32 + 외교·중립기·장비와 승급 경로 위에 [공방 검사](<../docs/complete_checks/Warband 후속 검증 종료 정리 (빌드·공방).md>)를 적용했다. 파일 7,325개 중 scripts.txt, quick_strings.txt, presentations.txt가 바뀌었다. 스크립트 1685번 pctf_x_preflight와 문구 28개가 추가됐다. 보호 상태는 기존 X_DONE의 값 2다. 화면상 파일 2번의 내부 이름은 pctfshared1.json이다. 기존 파일과 저장 및 설치 전 모듈은 `backup/complete_checks_2026-12-29`에 있다.

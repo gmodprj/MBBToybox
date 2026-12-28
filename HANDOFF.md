@@ -2,13 +2,19 @@
 
 마지막 갱신: 2026-12-29 · @claude, Codex
 
-**2026-12-29 현재 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로 + 공방 보호와 OMCS 교환**
+**2026-12-29 현재 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로 + 공방 보호와 OMCS 교환 + 물자·성채·군대 정산**
+
+- [계획](<docs/supply/Warband 운영 계획 정리 (물자·성채·군대).md>) · [시작](<docs/supply/Warband 운영 시작 정리 (물자·성채·군대).md>) · [진행](<docs/supply/Warband 운영 진행 정리 (물자·성채·군대).md>) · [종료](<docs/supply/Warband 운영 종료 정리 (물자·성채·군대).md>) · [재현](tools/wbmerge/README.md) · [설정과 주급](docs/supply/ptw.md) · [상점과 보석](docs/supply/shop.md) · [군대](docs/supply/army.md)
+- 최신 기준은 `backup/supply_2026-12-29/after.json` 7,325개다. 직전 공방판 위에 [운영 조립](tools/wbmerge/supply_release.py)을 적용했다. scripts.txt, presentations.txt, quick_strings.txt만 변경했다. 복구는 게임을 끄고 같은 백업의 module에서 이 세 파일만 되돌린 뒤 module.json으로 대조한다. 이후 저장·사용자 공용 파일을 과거 사본으로 덮지 않는다.
+- 격리 WSE2의 O06 재시작과 F09 명령·목표를 확인했다. 실사용 p23에서 구매 취소·보석·계산 예시와 기능 선택을 확인하고 저장 없이 종료했다. 설치 명세와 보호 파일 101개가 동일하다. 새 OSO 이관 파일은 3,124개 한도의 구판에서 읽을 수 없다. Supply_QA는 회수한 시험 모듈이다. 다음은 [고도화 순서 3절](<docs/advance/Warband 모드별 고도화 계획 정리 (PCTF·천현열전).md>)이다.
+
+**2026-12-29 직전 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로 + 공방 보호와 OMCS 교환**
 
 - [계획](<docs/complete_checks/Warband 후속 검증 계획 정리 (빌드·공방).md>) · [시작](<docs/complete_checks/Warband 후속 검증 시작 정리 (빌드·공방).md>) · [진행](<docs/complete_checks/Warband 후속 검증 진행 정리 (빌드·공방).md>) · [종료](<docs/complete_checks/Warband 후속 검증 종료 정리 (빌드·공방).md>) · [재현](tools/wbmerge/README.md) · [파일 검사](docs/complete_checks/guard.md) · [화면](docs/complete_checks/guard_ui.md) · [교환](docs/complete_checks/transfer.md)
-- 최신 기준은 `backup/complete_checks_2026-12-29/after.json` 7,325개다. 직전판에서 scripts.txt, presentations.txt, quick_strings.txt 3개만 바뀌었다. 자동 읽기 실패 시 원본을 보호한다. 기존 두 번째 공용 파일의 미연결 3개는 원본을 유지하고 별도 복구 사본만 작성했다. 사용자가 만든 공용 파일을 과거 자료로 덮지 않는다.
+- 당시 기준은 `backup/complete_checks_2026-12-29/after.json` 7,325개다. 직전판에서 scripts.txt, presentations.txt, quick_strings.txt 3개만 바뀌었다. 자동 읽기 실패 시 원본을 보호한다. 기존 두 번째 공용 파일의 미연결 3개는 원본을 유지하고 별도 복구 사본만 작성했다. 사용자가 만든 공용 파일을 과거 자료로 덮지 않는다.
 - [일관성 검사](tools/wbmerge/complete_lineage.py) 출력은 위 3개 교체 **직전판**이다. 재현 후 [공방 조립](tools/wbmerge/pctf_checks_release.py)을 이어서 적용한다. 설치기 재실행과 격리 시험용 PCTF_Checks 복사를 금한다.
 
-**2026-12-28 직전 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로**
+**2026-12-28 설치 이력 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로**
 
 - [계획](<docs/order_ux/Warband 기사단 장비와 화면 계획 정리 (문장·승급).md>) · [시작](<docs/order_ux/Warband 기사단 장비와 화면 시작 정리 (문장·승급).md>) · [진행](<docs/order_ux/Warband 기사단 장비와 화면 진행 정리 (문장·승급).md>) · [종료](<docs/order_ux/Warband 기사단 장비와 화면 종료 정리 (문장·승급).md>) · [장비 검사](docs/order_ux/verification.md) · [PCTF 경로](docs/order_ux/PCTF.md) · [자체 화면 88개](docs/order_ux/screens.csv)
 - 기사단 선택에 따라 본인·본대의 문장 방패 48개와 몸통 17개가 다음 착용·전투부터 바뀐다. 공방 네 화면에서 승급 경로를 연다. 34개 화면의 확인 버튼 55개에 행동을 명시했다. 격리에서 대표 장비·복귀와 분기형 트리, 실사용 p23에서 불사조 보병대 7단계를 확인했다. 실사용 저장은 건드리지 않았다.

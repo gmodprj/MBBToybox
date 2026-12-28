@@ -1,5 +1,14 @@
 # wbmerge — Warband 컴파일 모듈 병합 도구
 
+## 운영 후처리 6종 (2026-12-29)
+
+Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32 + 공방 보호·교환. [계획](<../../docs/supply/Warband 운영 계획 정리 (물자·성채·군대).md>) · [결과와 복구](<../../docs/supply/Warband 운영 종료 정리 (물자·성채·군대).md>). 아래 공방까지의 명령을 먼저 실행한다. 로컬 원본과 백업 명세가 있어야 한다.
+
+1. 직전 후보 build/complete_checks/candidate의 34개 txt를 비어 있는 build/supply/base에 복사하고 [조립기](supply_release.py)를 `python -I -B -X utf8 tools/wbmerge/supply_release.py stage`로 실행한다. 직전 after.json과 backup/supply_2026-12-29/module.json이 같은지 확인한다. 기존 candidate가 있으면 새 작업 폴더의 생성 결과와 비교한다. [주급](supply_ptw.py) → [상점과 보석](supply_shop.py) → [요새](supply_fort.py) → [군사 지휘](supply_army.py) 순서다.
+2. test_supply_ptw.py, test_supply_shop.py, test_supply_fort.py, test_supply_army.py, test_pctf_transfer.py, validate.py의 인수는 build/supply/candidate다. 기존 공방 전용 시험은 build/supply/base에서 실행한다. [통합 시험](test_supply_release.py)은 추가 변경의 허용 범위까지 대조한다.
+3. [게임 시험](supply_trial.py)은 실사용과 분리한 build/supply/runtime/Modules/Supply_QA용이다. 메뉴와 한국어 파일, [F09](supply_army_probe.py)의 임시 세력·군대는 배포하지 않는다. O06 시험용 사전을 만드는 선택지는 WSE/Supply_QA에 기존 사전이 없을 때만 넣는다. 실제 실행과 재시작 기록은 로컬 백업에 둔다. 시험 복제본을 원위치로 회수한 뒤 test_supply_release.py를 인수 없이 실행한다.
+4. install은 위 회차에 한해 실행한 단회 적용이다. verify-live는 해당 시점의 설치와 보호 파일을 대조한다. 이후 새로 진행한 세이브가 있으면 변경을 따로 확인한다. 이 검사를 통과시키기 위해 사용자 파일을 되돌리지 않는다.
+
 ## Complete 재현과 공방 보호 (2026-12-29)
 
 [계획](<../../docs/complete_checks/Warband 후속 검증 계획 정리 (빌드·공방).md>) · [결과와 복구](<../../docs/complete_checks/Warband 후속 검증 종료 정리 (빌드·공방).md>). 입력은 ui8과 P6 자원, 32세력·외교 보정·깃발·장비 후처리와 각 설치 명세다. Warband 1.174, WSE2 1.1.5.9 x64, Python 3.14.3과 기존 Pillow 환경에서 확인했다. 공개 저장소에는 모듈·공용 파일·백업·텍스처가 없다.
