@@ -1,0 +1,48 @@
+<!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width"><title>병종 공방 · 승급 경로 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#271f19;color:#29180b;font:17px "Malgun Gothic",sans-serif}
+main{width:1000px;height:750px;margin:auto;background:radial-gradient(ellipse,#fff4d1,#dec798);position:relative}
+nav{padding:8px;text-align:center}a{color:#eadab2;padding:7px}
+h1,h2{font-size:24px;text-align:center;margin:0}h1{padding:19px;border-bottom:2px solid #715733;margin:0 35px}h2{font-size:18px;margin:8px}
+section{position:absolute;text-align:center;background:#5d361910;border-block:2px solid #84603d;left:35px;top:148px;width:300px;height:404px}
+button{font:inherit;color:#271a0f;background:linear-gradient(#f9edc5,#e9cd8d);border:2px ridge #a18352;border-radius:6px;height:36px;width:244px;margin:4px 0}
+b,.on{color:#8b2417;font-weight:bold}.on{background:#fff1af;border-color:#8b2417}
+small{display:inline-block;width:44px;font-size:15px}
+header{position:absolute;top:93px;text-align:center;width:100%;font-size:20px}
+aside{position:absolute;left:380px;top:598px;color:#54432c}
+footer{position:absolute;inset:auto 36px 14px;height:60px;background:#41250c44;padding:8px;text-align:right}
+footer button{width:150px;margin-inline:6px}
+p{text-align:center;font-size:16px}
+#b{display:none}#b:target{display:block}#b:target+#a{display:none}#b section{width:930px;height:400px}#b button{margin:6px}
+</style>
+<nav><a href="#a">A · 계열 / 최단 경로 / 직전과 다음</a><a href="#b">B · 갈래별 전체 경로 표</a></nav>
+<main id=b>
+<h1>승급 경로</h1><header>트리 3 불사조 군단 / 선택 6 불사조 수호병</header>
+<section><h2>갈래별 전체 경로</h2>
+<div><button>불사조 신병</button> &gt; <button>불사조 보병</button> &gt; <button>불사조 검병</button></div>
+<div><button>불사조 신병</button> &gt; <button>불사조 보병</button> &gt; <button class=on>불사조 수호병</button></div>
+<div><button>불사조 신병</button> &gt; <button>불사조 궁병</button> &gt; <button class=on>불사조 수호병</button></div>
+<div><button>불사조 신병</button> &gt; <button>불사조 궁병</button> &gt; <button>불사조 장궁병</button></div>
+<p>다음 단계 &gt; 불사조 근위병 / 불사조 기사</p></section>
+<footer><button>뒤로</button></footer></main>
+<main id=a>
+<h1>승급 경로</h1><header>트리 3 불사조 군단 &nbsp; / &nbsp; <b>6 불사조 수호병</b> &nbsp; / &nbsp; 레벨 22</header>
+<section><h2>같은 트리 8종 / 단계순</h2>
+<div><small>1</small><button>1 불사조 신병</button></div>
+<div><small>2</small><button>2 불사조 보병</button></div>
+<div><small>2</small><button>3 불사조 궁병</button></div>
+<div><small>3</small><button>4 불사조 검병</button></div>
+<div><small>3</small><button class=on>6 불사조 수호병</button></div>
+<div><small>3</small><button>5 불사조 장궁병</button></div>
+<div><small>4</small><button>7 불사조 근위병</button></div>
+<div><small>4</small><button>8 불사조 기사</button></div></section>
+<section style="left:350px"><h2>시작부터 최단 경로</h2>
+<div><small>1</small><button>1 불사조 신병</button></div>
+<div><small>2</small><button>2 불사조 보병</button></div>
+<div><small>3</small><button class=on>6 불사조 수호병</button></div>
+<p>다른 경로는 직전 병종을 선택하십시오.</p></section>
+<section style="left:665px"><h2>승급 전 2종</h2>
+<div><button>2 불사조 보병</button></div><div><button>3 불사조 궁병</button></div>
+<h2>승급 후 2종</h2><div><button>7 불사조 근위병</button></div><div><button>8 불사조 기사</button></div></section>
+<aside>병종을 누르면 그 병종을 기준으로 다시 표시합니다.</aside>
+<footer><button>처음 선택</button><button>편집기에서 선택</button><button>뒤로</button></footer></main></html>

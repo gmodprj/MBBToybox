@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기사단과 전장 · 화면 시안 비교</title>
+<style>
+*{box-sizing:border-box}body{background:#1d201e;color:#f4e6c5;font-family:"Malgun Gothic",sans-serif;margin:0 auto;padding:24px;max-width:1450px}h1{font-size:26px}p{color:#c3b797}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:24px}article{min-width:0}section{container-type:inline-size}.sheet{background:radial-gradient(ellipse at 50% 45%,#edd6a6,#baa273 83%,#856439);color:#2a1d07;box-shadow:inset 0 0 0 1px #806640,inset 0 0 0 4px #ddcba4;position:relative;width:100%;aspect-ratio:100/75;font-size:1.8cqw;overflow:hidden}.panel{position:absolute;left:14%;bottom:22%;width:72%;height:53.33%;background:radial-gradient(#e7d3a5,#c6aa7b);border:.6cqw double #674722;box-shadow:1px 4px 8px #0005,inset 0 0 8px #87612c}.label{position:absolute;text-align:center;bottom:55%;left:0;right:0;line-height:1.6}.button{position:absolute;display:grid;place-items:center;text-align:center;width:46%;height:6.13%;bottom:34.93%;left:27%;border:.4cqw double #442711;border-radius:5cqw;background:linear-gradient(#ae9159,#dac399,#c1a87a 65%,#af8e5f);box-shadow:1px 2px 3px #4e340e80;font-weight:700}.cancel{bottom:26.93%}.alt .button{width:29%;left:19%}.alt .cancel{left:52%;bottom:34.93%}.danger{color:#66150c}.head{text-align:center;padding:3% 0;border-bottom:1px solid #896c3d;font-size:2.2cqw}.caption{text-align:center;background:#49352420;position:absolute;left:0;right:0;bottom:5%;padding:1%}.foot{aspect-ratio:100/34;margin-top:13px}.foot .button{bottom:7.06%;height:11.76%}.foot .reset{left:53.1%;width:22%}.foot .apply{left:77.55%;width:16.5%}.foot .back{left:5.25%;width:14.5%}.guide{position:absolute;left:37%;width:58%;text-align:center;bottom:23.8%;font-size:1.5cqw;line-height:1.45}.layout{position:absolute;text-align:left;padding:1.5%;top:0;right:5%;width:50.8%;height:61.76%;background:#3d240d17;border-bottom:1px solid #684720}.layout p{color:#49321d}.foot aside{position:absolute;left:5%;top:0;width:37.5%;padding:3% 2%;background:#49352444}.legend{padding:12px;color:#edd6a6}select{font:inherit;max-width:100%;padding:10px;background:#f6e5bf;color:#2e2013}
+</style>
+<h1>확인창과 기사단기 안내</h1>
+<p>1000 × 750 기준 근사 시안. 아래 목록에서 동작을 바꾸면 양쪽에 반영됩니다. 본문은 비교용 예문입니다.</p>
+<label>화면과 동작 <select id="items"></select></label>
+<main id="samples"></main>
+<script>
+const cases=[["86","병력 모집"],["87","기사단 자금 입금 확인"],["87","기사단 자금 인출 확인"],["88","병종 변환 확인"],["88","승급 확인"],["88","승급 확인"],["88","일괄 승급 확인"],["89","!선택 병력 해산"],["90","시설 건설"],["90","!공사 취소 확정"],["93","!순찰대 즉시 해산"],["93","!귀환 후 해산"],["94","!이 쪽만 초기화"],["94","!모든 쪽 초기화"],["95","!순찰대 해산 및 편성 삭제"],["97","!창고 물품 판매"],["98","!파일에 내보내기"],["98","!선택 항목 가져오기"],["99","전투력 강화"],["99","장비 주문"],["99","!장비 제거"],["99","이름 변경"],["101","!설정 불러오기"],["101","!설정 파일 덮어쓰기"],["101","!설정 파일 삭제"],["102","!선택한 변경 적용"],["104","!공용 프리셋 삭제"],["106","능력치 변경"],["108","!군사 지휘 전체 정리"],["109","!이 쪽만 초기화"],["109","!모든 쪽 초기화"],["111","지휘관 모집"],["112","!지휘관 퇴역"],["113","군사 예산 배정 확인"],["113","군사 예산 회수 확인"],["115","!군대 해산"],["115","병력 보충"],["116","편성 변경"],["116","군대 편성"],["120","장비 변경"],["120","계급 장비 일괄 교체"],["122","영주 임명"],["122","!영주 해임"],["122","!영지 회수"],["123","영지 배정"],["125","!그룹 해산"],["129","지휘관 승급"],["129","!지휘관 강등"],["133","!설정 일괄 적용 (32세력 포함)"],["135","!전장 지휘 설정 초기화"],["137","!선전포고"],["140","!외교 규칙 초기화"],["141","!병사 AI 설정 초기화"],["143","가능 인원만 모집"],["144","!모집 설정 초기화 및 치트 끄기"]],guide=["가입 또는 우호도 80 이상 / 본대 지도 깃발과 전장 머리표","본인·본대 문장 방패와 갑옷은 다음 착용·전투부터 / 동료 개인 문장 유지"],items=document.getElementById('items');
+cases.forEach(([n,a],i)=>items.add(new Option(n+' / '+a.replace('!',''),i)));
+items.value='24';
+function draw(){
+ const [n,a]=cases[+items.value], verb=a.replace('!','');
+ document.getElementById('samples').innerHTML=[0,1].map(i=>`
+ <article><h2>${i?'B · 동작과 대상을 버튼에 표시':'A · 본문 강조와 가로 선택'}</h2>
+ <section><div class="sheet ${i?'':'alt'}">
+ <div class="head">화면 ${n}</div><div class="panel"><div class="label">${i?'':'<strong class="danger">'+verb+'</strong><br>'}${verb=='이름 변경'?(i?'이름마다 1~20자. 입력한 뒤 이름 변경을 누르세요.':'이름마다 1~20자. 입력한 뒤 확인을 누르십시오.'):verb=='설정 파일 삭제'?'원정용 설정 파일을 지웁니다.<br>지운 파일은 되돌릴 수 없습니다.':verb+' 여부를 결정하세요.'}</div></div>
+ <div class="button ${i&&a.startsWith('!')?'danger':''}">${i?verb:'확인'}</div><div class="button cancel">취소</div>
+ <div class="caption">현재 동작 &nbsp; ${verb}</div></div>
+ <div class="sheet foot">
+ <aside>불사조 기사단<br>용 기사단<br>사자 기사단</aside>
+ <div class="layout"><strong>기사단장 퀘스트</strong><p>소속 기사단 &nbsp; 불사조 기사단</p>${i?'':'본대 깃발과 머리표, 문장 지원 장비에 적용'}</div>
+ <div class="guide">${i?guide.join('<br>'):'가입 또는 우호도 80 이상'}</div>
+ <div class="button back">뒤로</div><div class="button reset">일반 깃발로 복귀</div><div class="button apply">깃발 적용</div>
+ </div></section></article>`).join('')
+}
+items.onchange=draw;draw()
+</script></html>

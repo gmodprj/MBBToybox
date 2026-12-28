@@ -1,5 +1,13 @@
 # wbmerge — Warband 컴파일 모듈 병합 도구
 
+## 중립기 이후 기사단 장비와 승급 경로 (2026-12-28)
+
+Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32 + 중립기가 입력이다. [장비](order_equipment.py) → [PCTF](order_ux_pctf.py) → [확인창과 기사단기 안내](order_ux_screens.py) 순으로 [통합 도구](order_ux_release.py)가 조립한다. [설치·복구 기록](<../../docs/order_ux/Warband 기사단 장비와 화면 종료 정리 (문장·승급).md>)에 이 회차의 경로가 있다.
+
+- 저장소 루트, Python 3.14.3에서 `python -I -B -X utf8 tools/wbmerge/order_ux_release.py verify`로 백업 module을 입력으로 7개를 다시 생성해 build/order_ux/module과 비교한다. 출력 모듈이 처음부터 없을 때는 reproduce로 만들 수 있다. verify-live는 설치 결과·실사용·보호 파일을 대조한다. install은 승인된 이 회차의 일회용 동작이며 after.json이 있으면 거부한다.
+- [격리 장면](order_equipment_trial.py)은 복사한 runtime/Modules/Order_UX에서만 사용한다. prepare(True)는 비교용 도안을 쓰며 prepare()는 설치 후보와 같은 도안을 사용한다. 격리 시작 메뉴·번역·미션은 배포하지 않는다. [장비 검사](test_order_equipment.py), [승급 검사](test_order_ux_pctf.py), [표시 변경 검사](test_order_ux_screens.py)와 기존 validate, 지도기, 전장 F 검사를 함께 한다.
+- 공유 표 번호 보존을 위해 전체 체인·중립기·먼저 나온 후처리의 출력으로 실사용을 덮지 않는다. 복구도 이 단계를 먼저 되돌린다.
+
 ## 천현열전 P6/32 외교 수정 이후 중립 지도기 (2026-12-28)
 
 [neutral_flags.py](tianxuan/neutral_flags.py)는 일반 체인과 분리된 32세력 후처리다. [이번 회차](<../../docs/advance/Warband 작업 종료 정리 (문장·중립기·고도화).md>)의 백업 module과 같은 새 사본을 build/tx_flags/module에 준비한 뒤 Python 3.14.3, Pillow 12.1.1과 catalog.SOURCE 원본으로 실행한다. 이미 생성된 후보에 중복 적용하지 않는다. 재검사만 할 때 저장소 루트에서 `python -B -X utf8 tools/wbmerge/tianxuan/neutral_flags_test.py`를 실행한다. 검사에는 로컬 P6 백업도 필요하다.

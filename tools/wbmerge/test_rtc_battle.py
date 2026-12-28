@@ -69,7 +69,10 @@ def flag_tests(m):
     v = Battle(m)
     v.body[28] = t.Pos()
     ops = m.sym(m.scripts()[flags.HOOK][2])
-    first = int((Path(m.d)/'meshes.txt').read_bytes().splitlines()[0])-19
+    rows = (Path(m.d)/'meshes.txt').read_bytes().splitlines()[1:]
+    ids = [row.split()[0].decode() for row in rows if row.strip()]
+    first = ids.index('mesh_ob_dragon_badge')
+    assert ids[first:first+19] == ['mesh_ob_'+key+'_badge' for key in flags.ORDERS]
     def case(idx,expected,rel=80,member=False,party='p_main_party',team=1,
              trp=23,multi=False,quick=False,active=True,human=True,alive=True):
         v.g['g_is_quick_battle'] = int(quick)
