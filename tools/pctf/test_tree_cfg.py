@@ -10,6 +10,8 @@ import os
 import shutil
 import sys
 import tempfile
+from pathlib import Path
+from unittest.mock import patch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -60,6 +62,12 @@ def note_colors():
 _c = note_colors()
 _dark = {f'prsnt_pctf_{x}' for x in 'editor main presets recruit settings stats trees upgrade workshop'.split()} | {
     'pctf_toggle', 'menu_pctf_equip.mno_pctf_eq_default', 'menu_pctf_equip.mno_pctf_eq_cancel', 'menu_pctf_reset_confirm.mno_pctf_reset_ok'}
+# 승급 경로가 있는 판은 미리보기에서, 파일 보호판은 검증 센터에서도 안내한다.
+_release = T.load_names(T.MODULE)
+if 'prsnt_pctf_routes' in _release['prsnt']:
+    _dark.add('prsnt_pctf_preview')
+if 'qstr_pctf_guard_repair' in _release['qstr']:
+    _dark.add('prsnt_pctf_check')
 _keep = {'pctf_initialize', 'pctf_sample_edit', 'pctf_inject_error', 'wse_savegame_loaded', 'wse_game_saved'}
 expect(f'V035 알림 색: 판정한 자리와 같음 {sorted(set(_c) ^ (_dark | _keep))}', set(_c) == _dark | _keep)
 expect('V035 알림 색: 어둡게 ' + str([(w, _c.get(w)) for w in sorted(_dark) if not _c.get(w, {0}) <= {0x1A2F6B, 0x8A1C00, 0x6E3400}]), all(_c.get(w, {0}) <= {0x1A2F6B, 0x8A1C00, 0x6E3400} for w in _dark))
@@ -537,14 +545,46 @@ try:
            and os.path.exists(os.path.join(other, 'pctfshared3.json')) and os.path.exists(os.path.join(other, 'pctfshared5.json'))
            and not os.path.exists(os.path.join(wse, 'pctfshared3.json')))
 
-    # PCTF2-C18: 도중에 막히면 코드 1과 쓴 수(있는 폴더 안에서 한 파일만 못 쓰는 꼴: 그 이름의 폴더를 미리 둔다)
+    # PCTF2-C18: 이름이 겹치는 폴더는 교체 전에 검출한다.
     out, wse = fresh()
     os.makedirs(os.path.join(wse, 'pctfshared4.json'))
     code, text = cli('install', spec_file('x', 3), spec_file('y', 4))
     stage = os.path.join(out, 'install')
-    expect('install 쓰다가 막힘: 코드 1과 쓴 수', code == 1 and 'WSE 폴더 쓰기 실패' in text and '1 / 2' in text
+    expect('install 대상 폴더 충돌: 쓰기 전 거절', code == 1 and 'WSE 폴더 쓰기 실패' in text
            and sorted(os.listdir(stage)) == ['pctfindex.json', 'pctfshared3.json', 'pctfshared4.json']
+           and not os.path.exists(os.path.join(wse, 'pctfshared3.json'))
            and not os.path.exists(os.path.join(wse, 'pctfindex.json')))
+
+    for blocked in ('pctfshared3.json', 'pctfshared4.json', 'pctfindex.json', None):
+        out, wse = fresh({'f3': '옛 이름', 'f5': '유지'})
+        root = Path(wse)
+        (root / 'pctfshared3.json').write_bytes(b'{"version":"5"}\r\n')
+        (root / 'pctfshared5.json').write_bytes(b'{}')
+        original = {p.name: p.read_bytes() for p in root.iterdir()}
+        replace = os.replace
+        writes = []
+
+        def simulate(src, dst):
+            writes.append(dst.name)
+            if dst.name == blocked:
+                raise PermissionError('교체 실패 주입')
+            replace(src, dst)
+
+        with patch.object(T.os, 'replace', simulate):
+            code, text = cli('install', spec_file('x', 3), spec_file('y', 4))
+        actual = {p.name: p.read_bytes() for p in root.iterdir()}
+        saved, = Path(out).glob('before-*')
+        expect(f'install 백업 {blocked}', all((saved / k).read_bytes() == original[k] for k in
+               ('pctfindex.json', 'pctfshared3.json'))
+               and json.loads((saved / 'new-files.json').read_bytes()) == ['pctfshared4.json'])
+        if blocked:
+            expect(f'install 중단 후 원복 {blocked}', code == 1 and '복구 완료' in text
+                   and blocked in writes and actual == original)
+        else:
+            expect('install 마지막에 목록 반영', code == 0 and writes == [
+                   'pctfshared3.json', 'pctfshared4.json', 'pctfindex.json']
+                   and json.loads(actual['pctfindex.json']) == {'f3': 'x', 'f4': 'y', 'f5': '유지'}
+                   and actual['pctfshared5.json'] == original['pctfshared5.json'])
 
     # PCTF2-X01: 준비 폴더에는 이번에 준비한 파일만 있다
     out, wse = fresh()

@@ -1,5 +1,14 @@
 # wbmerge — Warband 컴파일 모듈 병합 도구
 
+## Complete 재현과 공방 보호 (2026-12-29)
+
+[계획](<../../docs/complete_checks/Warband 후속 검증 계획 정리 (빌드·공방).md>) · [결과와 복구](<../../docs/complete_checks/Warband 후속 검증 종료 정리 (빌드·공방).md>). 입력은 ui8과 P6 자원, 32세력·외교 보정·깃발·장비 후처리와 각 설치 명세다. Warband 1.174, WSE2 1.1.5.9 x64, Python 3.14.3과 기존 Pillow 환경에서 확인했다. 공개 저장소에는 모듈·공용 파일·백업·텍스처가 없다.
+
+1. 저장소 루트에서 `python -I -B -X utf8 tools/wbmerge/complete_lineage.py rebuild`. [조립기](complete_lineage.py)는 B4 이전 부분 기록과 전수 명세 11개를 대조하고 ui8 및 P6 원본을 지문으로 확인한다. 국가화와 외교 → 중립기 → 장비와 승급 경로를 같은 프로세스에서 두 번 생성한다. `build/complete_checks/module`이 있으면 내용만 확인한다. verify는 기존 재현판 검사다. stages.json과 lineage.csv는 단계와 경로별 마지막 변경 주체다. B4 이전의 출처 미상은 pre-B4로 묶는다.
+2. `python -I -B -X utf8 tools/wbmerge/pctf_checks_release.py stage`. [공용 파일](pctf_guard.py) → [병력 교환](pctf_transfer.py) → [화면](pctf_guard_ui.py) 순서로 격리한 후보 표를 만든다. `build/complete_checks/candidate`는 검사할 표가 있는 폴더다. 전체 게임 모듈로 사용하지 않는다.
+3. [재현 시험](test_complete_lineage.py)은 인수 없이 실행한다. [파일](test_pctf_guard.py)·[교환](test_pctf_transfer.py)·[화면](test_pctf_guard_ui.py)·[승급](test_order_ux_pctf.py)·[구조](validate.py) 검사의 인수는 후보 폴더다. [격리 시험](pctf_checks_trial.py)은 복제한 runtime/Modules/PCTF_Checks에서만 사용한다. 시작 메뉴와 시험 계측은 후보 세 표와 분리한다.
+4. [설치기](pctf_checks_release.py)의 install은 이 회차의 사전 검증·백업·격리 실행 및 사용자 적용 승인에 따른 단회 동작이다. verify-live는 같은 입력으로 재생성해 설치와 보호 대상을 비교한다. 이후 새 저장이 생기면 차이가 나는 것이 정상이다. 기존 저장을 과거 백업으로 맞추지 않는다.
+
 ## 중립기 이후 기사단 장비와 승급 경로 (2026-12-28)
 
 Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32 + 중립기가 입력이다. [장비](order_equipment.py) → [PCTF](order_ux_pctf.py) → [확인창과 기사단기 안내](order_ux_screens.py) 순으로 [통합 도구](order_ux_release.py)가 조립한다. [설치·복구 기록](<../../docs/order_ux/Warband 기사단 장비와 화면 종료 정리 (문장·승급).md>)에 이 회차의 경로가 있다.
