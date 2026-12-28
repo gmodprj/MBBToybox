@@ -1,5 +1,11 @@
 # wbmerge — Warband 컴파일 모듈 병합 도구
 
+## 천현열전 P6/32 외교 수정 이후 중립 지도기 (2026-12-28)
+
+[neutral_flags.py](tianxuan/neutral_flags.py)는 일반 체인과 분리된 32세력 후처리다. [이번 회차](<../../docs/advance/Warband 작업 종료 정리 (문장·중립기·고도화).md>)의 백업 module과 같은 새 사본을 build/tx_flags/module에 준비한 뒤 Python 3.14.3, Pillow 12.1.1과 catalog.SOURCE 원본으로 실행한다. 이미 생성된 후보에 중복 적용하지 않는다. 재검사만 할 때 저장소 루트에서 `python -B -X utf8 tools/wbmerge/tianxuan/neutral_flags_test.py`를 실행한다. 검사에는 로컬 P6 백업도 필요하다.
+
+neutral_flags_trial.py는 별도 런타임 전용 계측 모듈을 만든다. neutral_flags_install.py는 회차별 기준 지문과 실게임 확인 후에만 사용하는 설치기다. 기존 after.json이 있으면 재설치를 거부한다. 시험 메뉴·번역은 배포 대상에서 제외한다.
+
 Prophesy of Pendor 3.9.5처럼 소스가 공개되지 않은 모듈의 서브모드를 **컴파일된 txt 수준에서** 합치는 도구.
 방식과 근거는 `reports/Mount & Blade Warband 모드 통합 빌드 방식 정리 (PoP 서브모드·VC 장비).md` 참고.
 
