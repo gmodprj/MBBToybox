@@ -173,8 +173,21 @@ def fixture(m):
     a[j+1]=a[j+1].replace('{!}nfr','{!}NFR__{reg44}_{reg45}_{reg46}__{reg50}_{reg51}_{reg52}_{reg53}_{reg54}_{reg58}__{reg65}_{reg66}_{reg67}')
     m.out['menus']=a
 
-def build(test):
-    m=Build(BASE);init(m);recruit(m);patrols(m);extra(m)
+def build(test, *, src=BASE, output=None):
+    if test and (src != BASE or output is not None):
+        raise ValueError('Use the original fixture module')
+    # roster() extends the 13 Pendor factions in place. Keep that view local
+    # to one run, even if generation fails halfway through the new roster.
+    original = NF.KEYS, NF.TIERS, NF.KEY, NF.N
+    NF.KEYS, NF.TIERS = NF.KEYS.copy(), NF.TIERS.copy()
+    try:
+        _build(test, src, output)
+    finally:
+        NF.KEYS, NF.TIERS, NF.KEY, NF.N = original
+
+
+def _build(test, src, output):
+    m=Build(src);init(m);recruit(m);patrols(m);extra(m)
     from nation32_ranges import codex,convert
     codex(m);convert(m)
     u=screens(m)
@@ -182,6 +195,6 @@ def build(test):
     for d in [m.b,m.added]:
         for n,a in d.items():d[n]=separate(a)
     for n,t in u.items():u[n]=list(map(separate,t))
-    m.finish(MOD32 if test else W/'candidate',u)
+    m.finish(MOD32 if test else (output or W/'candidate'),u)
     print('fixture' if test else 'candidate',len(m.lords),len(m.N['pt']),len(m.N['trp']))
 if __name__=='__main__':build(sys.argv[1:]==['test'])

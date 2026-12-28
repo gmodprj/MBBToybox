@@ -22,13 +22,13 @@ UI = ('quick_strings.txt', 'presentations.txt')
 PATCH = (*FILES[:-1], *UI)
 
 
-def generate():
+def generate(src=BASE, scratch=WORK):
     """Rebuild against the backup each time. No trial assets or UI hooks as input."""
-    product = build(BASE)
-    with TemporaryDirectory(dir=WORK) as tmp:
+    product = build(src)
+    with TemporaryDirectory(dir=scratch) as tmp:
         stage = Path(tmp)
         for key in UI + ('troops.txt',):
-            shutil.copyfile(BASE/key, stage/key)
+            shutil.copyfile(src/key, stage/key)
         for key in ('meshes.txt', 'scripts.txt'):
             (stage/key).write_bytes(product[key])
         order_ux_pctf.apply(stage)

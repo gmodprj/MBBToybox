@@ -18,6 +18,8 @@ import json
 import os
 import re
 import sys
+import tempfile
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -626,6 +628,71 @@ def write_shared(d, path):
         f.write('{\r\n' + body + '\r\n}\r\n')
 
 
+def _snapshot(p):
+    if p.is_symlink() or (hasattr(p, 'is_junction') and p.is_junction()):
+        raise OSError(f'연결된 파일은 교체할 수 없다: {p}')
+    try:
+        return p.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _replace(p, body, expected):
+    # 기존 파일을 열어 잘라내지 않는다. 같은 파일 시스템에서 닫은 뒤 교체한다.
+    with tempfile.NamedTemporaryFile(dir=p.parent, prefix='.pctf-', delete=False) as f:
+        temp = Path(f.name)
+    try:
+        temp.write_bytes(body)
+        if temp.read_bytes() != body or _snapshot(p) != expected:
+            raise OSError(f'준비 후 내용이 달라졌다: {p}')
+        os.replace(temp, p)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def install_batch(wse, stage, names, index_before):
+    """목록을 마지막에 교체하고, 실패하면 이 실행에서 바꾼 파일만 되돌린다."""
+    paths = [Path(wse) / name for name in [*names, 'pctfindex.json']]
+    old = {p: _snapshot(p) for p in paths}
+    if old[paths[-1]] != index_before:
+        raise OSError('준비 중 공용 목록이 변경됐다')
+    new = {p: (Path(stage) / p.name).read_bytes() for p in paths}
+    backup = Path(tempfile.mkdtemp(prefix='before-', dir=OUT_DIR))
+    print('설치 전 백업:', backup)
+    for p, body in old.items():
+        if body is not None:
+            saved = backup / p.name
+            saved.write_bytes(body)
+            if saved.read_bytes() != body:
+                raise OSError(f'백업 불일치: {saved}')
+    (backup / 'new-files.json').write_text(json.dumps([p.name for p in paths if old[p] is None]), encoding='utf-8')
+    changed = []
+    try:
+        for p in paths:
+            _replace(p, new[p], old[p])
+            changed.append(p)
+        if any(_snapshot(p) != new[p] for p in paths):
+            raise OSError('설치 검증 실패')
+    except BaseException:
+        failed = []
+        for p in reversed(changed):
+            try:
+                if old[p] is None:
+                    if _snapshot(p) != new[p]:
+                        raise OSError('다른 변경이 있다')
+                    p.unlink()
+                else:
+                    _replace(p, old[p], new[p])
+                if _snapshot(p) != old[p]:
+                    raise OSError('복구 검증 실패')
+            except OSError as error:
+                failed.append(f'{p.name} ({error})')
+        if failed:
+            raise OSError(f'복구 미완료 {failed}, 백업: {backup}')
+        print(f'교체한 파일 {len(changed)}개 복구 완료')
+        raise
+
+
 def catalog(m):
     L = ['# PCTF 장비 후보 (설치 모듈 기준)', '', '`*` 표시 = 아이템 설명에 [효과] 줄이 있는 스킬 장비', '']
     def row(i):
@@ -678,6 +745,15 @@ def main(argv, m=None):
             specs = found
             if not os.path.isdir(wse):      # 아무것도 쓰기 전에 멈춘다(빠진 목록이 준비 폴더로 복사되지 않게)
                 raise SystemExit(f'WSE 폴더가 없다: {wse}. --wse <폴더>로 준다')
+            if not specs or Path(wse).resolve() in (Path(OUT_DIR).resolve(), (Path(OUT_DIR) / 'install').resolve()):
+                raise SystemExit('설치할 명세와 준비 폴더와 다른 WSE 폴더를 지정한다')
+            try:
+                index_before = _snapshot(Path(wse) / 'pctfindex.json')
+                ix = {} if index_before is None else json.loads(index_before.decode('utf-8-sig'))
+                if not isinstance(ix, dict):
+                    raise ValueError('공용 목록은 사전이어야 한다')
+            except (OSError, ValueError) as e:
+                raise SystemExit(f'WSE 목록 읽기 실패: {e}')
         built = []
         for sp in specs:
             spec = json.load(open(sp, encoding='utf-8'))
@@ -706,10 +782,7 @@ def main(argv, m=None):
             built.append((slot, fname, d, spec['file']['name']))
         if cmd == 'install':
             ix_path = os.path.join(wse, 'pctfindex.json')
-            if os.path.exists(ix_path):
-                ix = json.load(open(ix_path, encoding='utf-8'))
-            else:
-                ix = {}
+            if index_before is None:
                 print(f'경고: 목록 파일이 없어 새로 만든다({ix_path})')
             for slot, fname, d, name in built:
                 old = ix.get(f'f{slot}')
@@ -730,16 +803,12 @@ def main(argv, m=None):
                 write_shared(d, os.path.join(stage, fname))
             write_shared(ix, os.path.join(stage, 'pctfindex.json'))     # 기존 목록 + 이 자리들
             print('준비한 파일:', ', '.join(mine + ['pctfindex.json']))
-            done = 0
             try:
-                for slot, fname, d, name in built:
-                    write_shared(d, os.path.join(wse, fname))
-                    done += 1
-                write_shared(ix, ix_path)
+                install_batch(wse, stage, mine, index_before)
                 print('설치:', wse, '/ 목록 이름:', ', '.join(b[3] for b in built))
-            except OSError as e:     # 문서 폴더 쓰기가 막힌 환경(2026-11-27 실측): 준비한 파일을 사용자가 복사
-                print(f'WSE 폴더 쓰기 실패: {e} (공용 파일 {done} / {len(built)}개를 썼다. 목록은 쓰지 않았다)')
-                print('준비 폴더:', stage, f'(공용 파일 {len(built)}개와 pctfindex.json을 WSE 폴더에 복사)')
+            except OSError as e:
+                print(f'WSE 폴더 쓰기 실패: {e}')
+                print('준비 폴더:', stage, '(목록과 백업 확인 후 다시 설치)')
                 raise SystemExit(1)
         return
     if cmd == 'check':

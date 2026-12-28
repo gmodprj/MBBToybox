@@ -2,7 +2,11 @@
 
 > 사실만 적는다. 규칙은 `CLAUDE.md`에 둔다.
 
-마지막 갱신: 2026-12-28
+마지막 갱신: 2026-12-29
+
+## 공방 파일 보호와 교환 · 2026-12-29
+
+Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32 + 외교·중립기·장비와 승급 경로 위에 [공방 검사](<../docs/complete_checks/Warband 후속 검증 종료 정리 (빌드·공방).md>)를 적용했다. 파일 7,325개 중 scripts.txt, quick_strings.txt, presentations.txt가 바뀌었다. 스크립트 1685번 pctf_x_preflight와 문구 28개가 추가됐다. 보호 상태는 기존 X_DONE의 값 2다. 화면상 파일 2번의 내부 이름은 pctfshared1.json이다. 기존 파일과 저장 및 설치 전 모듈은 `backup/complete_checks_2026-12-29`에 있다.
 
 ## 기사단 장비와 PCTF · 2026-12-28
 

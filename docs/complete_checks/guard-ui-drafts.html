@@ -1,0 +1,29 @@
+<!doctype html><html lang=ko><meta charset=utf-8><title>공방 검증과 공용 파일</title><style>
+body{background:#25241f;color:#faeed6;font-family:"Malgun Gothic",sans-serif;margin:20px}main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}section{container-type:inline-size}article{font-size:2cqw;padding:3cqw;box-shadow:inset 0 0 0 2px #856028,inset 0 0 0 5px #f3dda0;background:radial-gradient(ellipse,#eddcb5,#c6ae80);color:#312119;text-align:center;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:.8cqw 1cqw}.row:nth-child(odd){background:#63481419}button{font:inherit;border-radius:10px;border:2px solid #896231;background:linear-gradient(#eddaaf,#c6aa73);padding:1cqw 3cqw;color:#311d12}
+strong,.risk{color:#771c0e;font-weight:bold}h2{font-size:2.7cqw}small{color:#d8be84}.popup{height:43cqw}.popup p{margin:2.5cqw}.popup button{width:19cqw;margin:3cqw 5cqw}span{color:#704018}select{font-size:16px;padding:5px;background:#f0deac}
+</style>
+<h1>공방 검증과 파일 확인창</h1><label>비교할 동작 <select id=choice></select></label> <small>배치용 축약 예시 · 가운데 세 줄만 표시</small>
+<main id=views></main>
+<main><section><h3>A · 상태만 표시</h3><article>동기화 켬 · 파일 30<br><strong>파일 오류</strong></article><article>트리 17 · 시작 없음 · 손상 1 <button>편집</button></article></section><section><h3>B · 보호와 조치 표시</h3><article><strong>자동 기록 중지 · 파일 30 · 기사단</strong><br>대상 파일을 확인하세요. 보호 중에는 자동으로 덮어쓰지 않습니다.</article><article>트리 17 · 시작 없음 · 손상 1 <button>복구 안내</button><p>손상된 승급 연결입니다. 설정에서 검증된 공용 파일을 불러오세요.</p></article></section></main>
+<main><section><h3>A · 복구 안내, 기존 연한 황토색</h3><article style="background:#ddcfb6;color:#e8c86f">시작 번호 손상 / 공방 설정에서 검증된 공용 파일을 불러오세요.</article></section>
+<section><h3>B · 복구 안내, 공방 오류색</h3><article style="background:#ddcfb6;color:#8a1c00">시작 번호 손상 / 공방 설정에서 검증된 공용 파일을 불러오세요.</article></section></main>
+<script>
+const cases=[
+['불러오기','공용 파일 → 현재 공방','병종·트리·모집·설정·프리셋을 바꿉니다. 병력 수는 유지합니다.'],
+['동기화 켜기','공용 파일 → 현재 공방 → 이후 양방향','지금 불러옵니다. 성공하면 저장할 때 이 파일에 기록합니다.'],
+['덮어쓰기','현재 공방 → 공용 파일','동기화 중인 다른 저장도 다음에 불러올 때 바뀝니다.'],
+['덮어쓰기','현재 공방 → 같은 이름의 공용 파일','입력한 이름이 이미 있습니다. 기존 파일을 덮어씁니다.'],
+['파일 삭제','공용 파일 삭제','다른 저장에서 동기화하면 이 자리에 다시 생길 수 있습니다.'],
+['전체 초기화','현재 공방 → 초기 상태','프리셋과 부대 인원은 유지합니다.'],
+['덮어쓰기','트리 8 불사조 보병대 → 프리셋 2','이전 프리셋을 되돌릴 수 없습니다.'],
+['슬롯 삭제','프리셋 2 삭제','트리와 병종은 유지합니다.']];
+cases.forEach((x,i)=>choice.add(new Option(x[1],i)));choice.value=3;
+function show(){const [ok,head,body]=cases[+choice.value];
+views.innerHTML=[0,1].map(i=>`<section><h3>${i?'B · 문제 병종에서 편집 / 이동 방향과 영향 분리':'A · 요약 경고 / 본문 중심 확인'}</h3>
+<article><h2>공방 메인</h2>활성 트리 · 불사조 기사단<br><strong>${i?'오류 1개 · 먼저 트리 3 확인 / 검증 센터':'오류 1개 · 검증 센터에서 상세 확인'}</strong></article>
+<article><h2>검증 센터</h2><p>${i?'미연결은 승급을 잇고 손상은 시작과 연결을 점검하세요.':'문제 트리를 고르고 연결을 확인하세요.'}</p>
+${['불사조','불사조','용 기사단'].map((n,k)=>`<div class="row ${k===2?'risk':''}">${i?k+1+'. ':''}${n} / 8종 / 시작 신병 / 미연결 ${k===1?1:0} / 손상 ${k===2?1:0}<button>${i&&k===1?'12번 편집':'편집'}</button></div>`).join('')}</article>
+<article class=popup><h2>공방 설정</h2><p><strong>${i?head:'작업 확인'}</strong></p><p>${+choice.value<5?'공용 파일 04 · 불사조 기사단과 근위대':head}</p><p>${body}</p><span>${i?'Esc · 변경 없이 취소':''}</span><div><button class=risk>${i?ok:'확인'}</button><button>취소</button></div></article></section>`).join('')}
+choice.onchange=show;show()
+</script></html>

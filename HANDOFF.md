@@ -1,12 +1,18 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-28 · @claude, Codex
+마지막 갱신: 2026-12-29 · @claude, Codex
 
-**2026-12-28 현재 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로**
+**2026-12-29 현재 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로 + 공방 보호와 OMCS 교환**
+
+- [계획](<docs/complete_checks/Warband 후속 검증 계획 정리 (빌드·공방).md>) · [시작](<docs/complete_checks/Warband 후속 검증 시작 정리 (빌드·공방).md>) · [진행](<docs/complete_checks/Warband 후속 검증 진행 정리 (빌드·공방).md>) · [종료](<docs/complete_checks/Warband 후속 검증 종료 정리 (빌드·공방).md>) · [재현](tools/wbmerge/README.md) · [파일 검사](docs/complete_checks/guard.md) · [화면](docs/complete_checks/guard_ui.md) · [교환](docs/complete_checks/transfer.md)
+- 최신 기준은 `backup/complete_checks_2026-12-29/after.json` 7,325개다. 직전판에서 scripts.txt, presentations.txt, quick_strings.txt 3개만 바뀌었다. 자동 읽기 실패 시 원본을 보호한다. 기존 두 번째 공용 파일의 미연결 3개는 원본을 유지하고 별도 복구 사본만 작성했다. 사용자가 만든 공용 파일을 과거 자료로 덮지 않는다.
+- [일관성 검사](tools/wbmerge/complete_lineage.py) 출력은 위 3개 교체 **직전판**이다. 재현 후 [공방 조립](tools/wbmerge/pctf_checks_release.py)을 이어서 적용한다. 설치기 재실행과 격리 시험용 PCTF_Checks 복사를 금한다.
+
+**2026-12-28 직전 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로**
 
 - [계획](<docs/order_ux/Warband 기사단 장비와 화면 계획 정리 (문장·승급).md>) · [시작](<docs/order_ux/Warband 기사단 장비와 화면 시작 정리 (문장·승급).md>) · [진행](<docs/order_ux/Warband 기사단 장비와 화면 진행 정리 (문장·승급).md>) · [종료](<docs/order_ux/Warband 기사단 장비와 화면 종료 정리 (문장·승급).md>) · [장비 검사](docs/order_ux/verification.md) · [PCTF 경로](docs/order_ux/PCTF.md) · [자체 화면 88개](docs/order_ux/screens.csv)
 - 기사단 선택에 따라 본인·본대의 문장 방패 48개와 몸통 17개가 다음 착용·전투부터 바뀐다. 공방 네 화면에서 승급 경로를 연다. 34개 화면의 확인 버튼 55개에 행동을 명시했다. 격리에서 대표 장비·복귀와 분기형 트리, 실사용 p23에서 불사조 보병대 7단계를 확인했다. 실사용 저장은 건드리지 않았다.
-- [조립·검사](tools/wbmerge/order_ux_release.py)는 아래 중립기판을 입력으로 6개를 교체하고 BRF 하나를 추가한다. 현재 기준은 `backup/order_ux_2026-12-28/after.json` 7,325개다. 무저장 종료 후 재생성과 전체 지문, 보호 파일 101개가 일치했다. 구판이나 격리 시험 모듈로 덮지 않는다.
+- [조립·검사](tools/wbmerge/order_ux_release.py)는 아래 중립기판을 입력으로 6개를 교체하고 BRF 하나를 추가한다. 당시 기준은 `backup/order_ux_2026-12-28/after.json` 7,325개다. 무저장 종료 후 재생성과 전체 지문, 보호 파일 101개가 일치했다. 구판이나 격리 시험 모듈로 덮지 않는다.
 
 **같은 날 직전판 · 천현열전 중립 지도기**
 
@@ -99,13 +105,13 @@
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 2026-12-04~05 최종 검수(`docs/final/`)를 마친 뒤 이 문서를 다시 썼고, 2026-12-11~12 2차 최종 검수(`docs/final2/`) 결과를 반영했다. 2026-12-03까지의 단계별 인계 기록(설치본 이력, 모드별 '당시' 상태, 게임 확인 기록)은 `docs/archive/HANDOFF_2026-12-03.md`에 그대로 있다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 기능 정의는 `docs/FEATURES.md`다.
 
-## 1. 설치 기준과 이전 이력 (2026-12-28 기준)
+## 1. 설치 기준과 이전 이력 (2026-12-29 기준)
 
 | 항목 | 내용 |
 | --- | --- |
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나. `Modules\pandol`은 참고 원본 |
-| 현재 설치본 | WSE2 1.1.5.9 x64 · ui8 → 천현열전 P6 → 32세력과 외교 수정 → 중립 지도기 19종 → 장비 문장과 승급 경로. [검증·복구](<docs/order_ux/Warband 기사단 장비와 화면 종료 정리 (문장·승급).md>) |
+| 현재 설치본 | WSE2 1.1.5.9 x64 · ui8 → 천현열전 P6 → 32세력과 외교 수정 → 중립 지도기 19종 → 장비 문장과 승급 경로 → 공방 보호와 교환. [검증·복구](<docs/complete_checks/Warband 후속 검증 종료 정리 (빌드·공방).md>) |
 | 12월 19일 설치본 | 전장 a3 → [같은 병종 분할 ui8](<docs/rtc/intra/Warband 전장 진행 정리 (같은 병종 분할·안개).md>). scripts.txt·presentations.txt·quick_strings.txt 3개. AAFS 미설치. |
 | 직전 전장 a3 | 아래 기사단 장비판 → [전장 a3](<docs/rtc/battle-review/Warband 전장 진행 정리 (기사단 표식·지형 버튼·대형 양끝).md>)의 메시·BRF·화면·스크립트 4개. 생성기는 `tools/wbmerge/rtc_battle.py`이며 설치 전 장비판을 입력으로 쓴다. |
 | 이전 기사단 장비판 | B4 → build/rtc_surface/wse_b3/repair/safe 8개 → build/armor_sets/b3/module 9개 → [기사단 최종판](docs/armor_sets/README.md) 모듈 82개와 공방 20개. [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>). 지면판은 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)에서 재생성 입력과 검증 명세 확인. |
@@ -179,6 +185,8 @@
 - 시험은 화면을 해석기로 그려 요소의 상자를 구한다. 글자 폭은 추정이라 화면 배치를 바꾸면 게임에서 다시 본다.
 
 ## 4. 세이브·백업·복구
+
+**2026-12-29 공방과 교환 복구** · 게임 종료 후 현재 모듈과 저장·설정을 별도 보존한다. [이번 복구 방법](<docs/complete_checks/Warband 후속 검증 종료 정리 (빌드·공방).md>)에 따라 최신 after.json과 대조하고 `backup/complete_checks_2026-12-29/module/`에서 scripts.txt·presentations.txt·quick_strings.txt만 복원한다. module.json 7,325개와 일치하면 아래 장비·승급 경로판이다. 두 판은 개수가 같다.
 
 **2026-12-28 장비와 화면 복구** · [종료 보고서](<docs/order_ux/Warband 기사단 장비와 화면 종료 정리 (문장·승급).md>) 순서대로 게임 종료와 현재 파일 보존 후 `backup/order_ux_2026-12-28/after.json`을 대조한다. module에서 module.ini, scripts.txt, meshes.txt, tableau_materials.txt, presentations.txt, quick_strings.txt 여섯 개만 복구한다. 지문이 일치하는 Resource/order_equipment.brf를 모듈 밖으로 옮긴다. before.json 7,324개와 일치하면 중립기판이다. 저장·설정은 유지한다.
 
