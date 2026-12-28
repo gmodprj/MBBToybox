@@ -1,8 +1,16 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-25 · @claude, Codex
+마지막 갱신: 2026-12-28 · @claude, Codex
 
-**2026-12-23 현재 설치본 · Complete v19 ui8 + 천현열전 P6 기반 32세력**　[국가화 A](<docs/tianxuan/Warband 천현열전 19세력 국가화 테스트 정리 (건국·관리).md>) · [지위와 모집 NFR-A](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 테스트 정리 (병영·보충).md>) · [생성기](tools/wbmerge/tianxuan/nation32_build.py)
+**2026-12-28 현재 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종**
+
+- [계획](<docs/advance/Warband 작업 계획 정리 (문장·중립기·고도화).md>) · [시작](<docs/advance/Warband 작업 시작 정리 (문장·중립기·고도화).md>) · [시안과 진행](<docs/advance/Warband 작업 진행 정리 (문장·중립기·고도화).md>) · [종료·복구](<docs/advance/Warband 작업 종료 정리 (문장·중립기·고도화).md>)
+- [기사단 장비 문장 65개 계획](<docs/advance/Warband 기사단 문장 적용 계획 정리 (방패·갑옷).md>) · [전체 32개 고도화 과제](<docs/advance/Warband 모드별 고도화 계획 정리 (PCTF·천현열전).md>). [검토 대장](docs/advance/reading.csv) 497건 완독 후 계획을 확정했다. 장비 문장과 후속 고도화는 설치 범위 밖이다.
+- [생성기](tools/wbmerge/tianxuan/neutral_flags.py)가 직전 설치에 3개 교체와 20개 추가를 적용한다. 새 기준은 `backup/tx_flags_2026-12-28/after.json` 7,324개다. 이전 7,304개와 보호 파일 101개는 같은 백업의 module과 profile이다. 기존 설치나 일반 체인으로 덮지 않는다. 시험용 TX_Flags를 설치하지 않는다.
+- 격리 WSE2에서 순찰 49/49, 지휘관 57/57, 기 재배정 49/49, 형천 부대의 보라색 기를 확인했다. 지난 1.1.5.8 버전과 보호 파일 103개는 12월 23일 시점의 이력이다.
+- 실사용 p23(29일째) 지도 진입과 무저장 종료를 확인했다. 종료 뒤 모듈 7,324개와 보호 파일 101개의 지문 차이는 0개다.
+
+**2026-12-23 직전 설치본 · Complete v19 ui8 + 천현열전 P6 기반 32세력**　[국가화 A](<docs/tianxuan/Warband 천현열전 19세력 국가화 테스트 정리 (건국·관리).md>) · [지위와 모집 NFR-A](<docs/tianxuan/Warband 천현열전 19세력 지위와 모집 테스트 정리 (병영·보충).md>) · [생성기](tools/wbmerge/tianxuan/nation32_build.py)
 
 - **설치**　Warband 1.174 · WSE2 1.1.5.8 x64 · PoP 3.9.5. 정식 Complete에 후보 10개 표를 적용했다. 첫 실행에서 주 건국 직후 외교 영주가 0명으로 표시돼 상세 집계와 전령 두 순회를 고쳤다. presentations.txt만 다시 교체했다.
 - **실게임**　시험 저장 p23으로 두 차례 무저장 종료했다. 국가화는 저장에서 꺼져 있어 검증 중에만 켰다. 13·13·6 탭, 주 즉시 건국과 무료 2명 모집, 일반 한도 보존, 수정 후 희발과 영주 7명을 확인했다. 최종 파일 7,304개와 보호 파일 103개 일치. 스크립트 오류 0건.
@@ -19,7 +27,7 @@
 - **생성 범위**　`nation32_build.py`는 P6 사본을 읽어 후보의 10개 표를 갱신한다. `test` 인수는 별도 런타임의 계측판에만 사용했다. 공개 저장소에는 원본, 생성 표, 실게임 캡처, 저장과 백업을 포함하지 않는다. 시안 PNG와 게임 검증 기록은 구분한다.
 - **남은 검증**　격리판에서는 원정 보강 대기를 줄이고 함락 처리를 직접 호출했다. 정식판에서는 주 왕조만 내장 즉시 건국으로 확인했다. 자연 원정·포위, 몰락·재건, 조약 만료·전령 발송과 영주 반환, 기존 저장 변환·재로드와 장기 성능은 미검증이다. 격리 시험의 보호 지문 86개와 정식 설치의 103개는 대상 범위가 다르다.
 
-**2026-12-22 직전 설치본 · Complete v19 ui8 + 천현열전 P6**　[설치와 복구](<docs/tianxuan/Warband 천현열전 이관 진행 정리 (장비·중립세력).md#txp6>) · [실측 결과](<docs/tianxuan/Warband 천현열전 이관 테스트 정리 (장비·중립세력).md#txp6>)
+**2026-12-22 당시 설치본 · Complete v19 ui8 + 천현열전 P6**　[설치와 복구](<docs/tianxuan/Warband 천현열전 이관 진행 정리 (장비·중립세력).md#txp6>) · [실측 결과](<docs/tianxuan/Warband 천현열전 이관 테스트 정리 (장비·중립세력).md#txp6>)
 
 - 기존 모듈에 25개를 교체하고 1287개를 추가했다. 실사용 7304개와 보호 파일 103개 대조 완료. 시작·종료는 정식 경로, p23은 동일 구성의 격리 사본에서 확인했다. 신규 저장과 공용 쓰기는 미검증이다.
 - 기준은 `backup/tianxuan_p6_2026-12-22/`의 installed.json이다. module은 직전 ui8이며 sources.json은 r19 기준 상대 경로다. p5k 위에 remaining/resume04/a의 mission_templates.txt와 ime22/mix25sa의 3개를 적용했다. 이전 격리판의 실사용 6017개 검사와 이전 설치 절차는 ui8 시점에만 맞는다. 일반 체인이나 ui8만으로 현 설치를 덮지 않는다.
@@ -85,13 +93,14 @@
 
 이 저장소는 Mount & Blade: Warband용 Prophesy of Pendor(PoP) 통합 모듈을 **컴파일 txt 수준 병합**으로 만들고 기록한다. 2026-12-04~05 최종 검수(`docs/final/`)를 마친 뒤 이 문서를 다시 썼고, 2026-12-11~12 2차 최종 검수(`docs/final2/`) 결과를 반영했다. 2026-12-03까지의 단계별 인계 기록(설치본 이력, 모드별 '당시' 상태, 게임 확인 기록)은 `docs/archive/HANDOFF_2026-12-03.md`에 그대로 있다. 작업 규칙은 `CLAUDE.md`, 게임별 사실은 `games/mount-blade-warband.md`, 기능 정의는 `docs/FEATURES.md`다.
 
-## 1. 설치 기준과 이전 이력 (2026-12-17 기준)
+## 1. 설치 기준과 이전 이력 (2026-12-28 기준)
 
 | 항목 | 내용 |
 | --- | --- |
 | 기준점 | Warband 1.174 (Steam) + PoP 3.9.5 (Workshop 875202420), 실행은 WSE2 x64(`mb_warband_wse2_x64.exe --module "Prophesy of Pendor Complete" --no-intro`) |
 | 게임에 설치된 모듈 | `Modules\Prophesy of Pendor Complete` 하나. `Modules\pandol`은 참고 원본 |
-| 현재 설치본 | 전장 a3 → [같은 병종 분할 ui8](<docs/rtc/intra/Warband 전장 진행 정리 (같은 병종 분할·안개).md>). scripts.txt·presentations.txt·quick_strings.txt 3개. AAFS 미설치. |
+| 현재 설치본 | WSE2 1.1.5.9 x64 · ui8 → 천현열전 P6 → 32세력과 외교 수정 → 중립 지도기 19종. [검증·복구](<docs/advance/Warband 작업 종료 정리 (문장·중립기·고도화).md>) |
+| 12월 19일 설치본 | 전장 a3 → [같은 병종 분할 ui8](<docs/rtc/intra/Warband 전장 진행 정리 (같은 병종 분할·안개).md>). scripts.txt·presentations.txt·quick_strings.txt 3개. AAFS 미설치. |
 | 직전 전장 a3 | 아래 기사단 장비판 → [전장 a3](<docs/rtc/battle-review/Warband 전장 진행 정리 (기사단 표식·지형 버튼·대형 양끝).md>)의 메시·BRF·화면·스크립트 4개. 생성기는 `tools/wbmerge/rtc_battle.py`이며 설치 전 장비판을 입력으로 쓴다. |
 | 이전 기사단 장비판 | B4 → build/rtc_surface/wse_b3/repair/safe 8개 → build/armor_sets/b3/module 9개 → [기사단 최종판](docs/armor_sets/README.md) 모듈 82개와 공방 20개. [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>). 지면판은 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)에서 재생성 입력과 검증 명세 확인. |
 | 이전 기준 a3 | `build/order_camp/a3/module` · 2026-12-17. WSE2 1.1.5.8 x64. `tools/install_plan.ps1 -Build build/order_camp/a3`로 대조한다. |
@@ -165,7 +174,11 @@
 
 ## 4. 세이브·백업·복구
 
-**현재 설치본 복구** · 게임 종료 후 [기사단판 복구](docs/armor_sets/README.md#복구-방법)부터 진행한다. 공용 20개 복원 → 기존 모듈 8개 복원 및 신규 74개 격리 → b3 모듈 5,943개와 프로필 83개 대조 순서다. b3까지 제거하는 경우에만 [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>) 순서대로 `backup/armor_live_2026-12-18/`에서 6개 복원 및 신규 자원 3개 분리 후 5,940개를 대조한다. 지면판까지 되돌릴 때만 게임 종료 후 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)의 restore로 backup/rtc_surface_safe_2026-12-18/module/에서 B4 파일 5개를 복원하고 추가 3개를 분리한다. B4 전체 5,937개를 대조한다. 그보다 이전 판이 필요할 때만 B4 → c1은 backup/rtc_terrain_b1_2026-12-17/install-b4/module/의 7개, c1 → a3는 backup/rtc_stability_c1_2026-12-17/install/module/의 presentations.txt와 scripts.txt를 순서대로 쓴다.
+**2026-12-28 중립기만 복구** · 게임을 종료하고 모듈과 저장을 따로 보존한다. [종료 보고서 복구 방법](<docs/advance/Warband 작업 종료 정리 (문장·중립기·고도화).md#복구-방법>)에 따라 backup/tx_flags_2026-12-28/after.json과 대조한다. module에서 module.ini·map_icons.txt·scripts.txt 세 파일을 복원하고 patch.json에서 이번에 추가한 20개 중 지문이 일치하는 것만 분리한다. before.json 7,304개와 일치하면 12월 23일 외교 수정판이다. 새 지도기 번호가 저장된 세이브는 구판에서 열지 않는다.
+
+**더 이전으로 복구할 때** · 위 단계 이후에만 [32세력 → P6](<docs/tianxuan/Warband 천현열전 19세력 국가화 진행 정리 (건국·관리).md#tx32-restore>) → [P6 → ui8](<docs/tianxuan/Warband 천현열전 이관 진행 정리 (장비·중립세력).md#txp6>) → [ui8 → 전장 a3](<docs/rtc/intra/Warband 전장 진행 정리 (같은 병종 분할·안개).md>) → [전장 a3 → 기사단 장비판](<docs/rtc/battle-review/Warband 전장 진행 정리 (기사단 표식·지형 버튼·대형 양끝).md>) 순으로 필요한 지점까지만 복원하고 각 회차의 명세와 대조한다.
+
+**12월 18일 기사단 장비판에서 더 이전으로 복구** · 게임 종료 후 [기사단판 복구](docs/armor_sets/README.md#복구-방법)부터 진행한다. 공용 20개 복원 → 기존 모듈 8개 복원 및 신규 74개 격리 → b3 모듈 5,943개와 프로필 83개 대조 순서다. b3까지 제거하는 경우에만 [불사조 설치와 복구](<docs/armor_sets/Warband 갑옷 세트 진행 정리 (전수 조사·색상).md#실사용-복구-순서>) 순서대로 `backup/armor_live_2026-12-18/`에서 6개 복원 및 신규 자원 3개 분리 후 5,940개를 대조한다. 지면판까지 되돌릴 때만 게임 종료 후 [설치와 복구](<docs/rtc/surface/Warband F10 실사용 설치 정리 (지면·검증·복구).md>)의 restore로 backup/rtc_surface_safe_2026-12-18/module/에서 B4 파일 5개를 복원하고 추가 3개를 분리한다. B4 전체 5,937개를 대조한다. 그보다 이전 판이 필요할 때만 B4 → c1은 backup/rtc_terrain_b1_2026-12-17/install-b4/module/의 7개, c1 → a3는 backup/rtc_stability_c1_2026-12-17/install/module/의 presentations.txt와 scripts.txt를 순서대로 쓴다.
 
 **a3부터의 이전 복구 기록** · 게임 종료 후 한 단계씩 복원하고 매번 해당 기준으로 설치 차이 0건과 백업의 `install/manifest.json` 해시를 확인한다. 세 변경이 모두 presentations.txt를 쓰므로 중간 단계를 건너뛰면 다른 화면의 코드와 맞지 않는다. 사용자 설정과 세이브는 그대로 둔다.
 
@@ -377,7 +390,7 @@
 - 새 모듈 폴더를 만들지 않는다(사용자 지시: 단일 모듈만. 중간 조립은 `build\`).
 - 새 레코드는 각 목록 끝에만 더한다. ID가 위치 기반이라 중간 삽입은 참조와 세이브를 깨뜨린다. 16단계에 레코드를 더하면 17·18단계의 번호가 밀리므로, 문구가 더 필요하면 안 쓰는 레코드를 다시 쓰거나 조건 치환(`{reg?가:나}`)으로 푼다.
 - 병종 목록 끝 순서는 `features_layout.json`의 `trp`로 고정이다(2차 검수 수정 빌드 3,385개, 2026-12-12). 부대 틀·지도 트리거도 같은 파일. 새 전역 변수는 Pendor Tweaks 채움 칸(`tweaks_layout.json`의 `pad_vars` 끝)에 둔다(채움 67칸 가운데 남은 것 45, 2026-12-07). 다 쓰면 `base`를 세이브 호환을 따져 다시 정하고 14단계 FIX-4의 기준선과 표식 판 번호를 올린다. 18~20단계는 따로 변수 목록 끝을 채움 칸으로 정해진 번호(DFES 2700, 전장 지휘 2800, 외교 3000, 병사 AI 3100)까지 채운 뒤 더한다. 외교 변수가 3100을 넘으면 22단계가 멈춘다(`sai_patch.BASE`). 병사 AI 변수가 3200을 넘으면 23단계가 멈춘다(`nfr_data.BASE`). NFR 보관 병종·부대 틀은 외교 뒤 목록 끝에 있다. 그래서 전장 지휘·외교 변수를 늘릴 때는 `rtc_patch.VARS`·`dpl_data.VARS` 끝에만 더한다. 전장 지휘 변수는 외교가 시작하는 3000번 앞(`rtc_patch.VAR_END`)까지만 더할 수 있고 2026-12-12 기준 2998번까지 써서 남은 칸은 1이다(넘으면 19단계가 멈춘다. 오버레이 번호는 첫 번호 하나만 변수로 둔다). 외교는 병종 목록 끝(3243~3383)에 새 영웅·예비 영주·보관 병종을 더하므로, 그 뒤 순서를 바꾸면 세이브가 깨진다.
-- 쓰이는 슬롯: 병종 슬롯 180~189(Pendor Tweaks)·299·906~909(909는 OSO 정렬), 파티 슬롯 790~792(DFES 거점)·900(OMCS 군대를 만든 시각)·901(OMCS 전투 합류 시각 + 1)·902(OSO 지부 공사에 쓴 보석 수 + 1)·903~905(외교 전령의 명령·대상 거점·끝 시각), UIS 200~386, PCTF 16389까지(`check_slot_ranges`의 구역표가 기준. 16351~16359는 비어 있고 빈 슬롯은 16390부터. 화면 상태 줄의 겹침 번호는 14341 `UI_STATUS_OV`). 전투 동안만 쓰는 슬롯: 에이전트 1210~1215(전장 지휘. 1213 줄 자리 번호 + 1, 1214 그 줄의 한 줄 인원, 1215 대역이 처음 탄 말의 에이전트 번호 + 1), 1300~1311(병사 AI), 1400~1760(전장 지휘 명령 대기열, 플레이어 에이전트만), 1216·1217(부대 카드: 병사의 병종 목록 자리·무장), 1800~3079(부대 카드의 집계, 플레이어 에이전트만), 3099~3104(하단 명령 상태, 플레이어 에이전트만). 실험판(`RTC_PROBE=2`)만 1218~1222와 4200~4400, 팀 100~248(병사 AI). 새 슬롯은 `port_features.slot_usage_text`로 안 쓰는 번호인지 확인하고 `SLOT_RESERVED`에 넣는다.
+- 쓰이는 슬롯: 병종 슬롯 180~189(Pendor Tweaks)·299·906~909(909는 OSO 정렬), 파티 슬롯 790~792(DFES 거점)·900(OMCS 군대를 만든 시각)·901(OMCS 전투 합류 시각 + 1)·902(OSO 지부 공사에 쓴 보석 수 + 1)·903~905(외교 전령의 명령·대상 거점·끝 시각), UIS 200~386, PCTF 16390까지([구역표](tools/pctf/pctf_const.py)가 기준. 16350은 E_FROM, 16360~16389는 X_MAP, 16390은 동명 확인용 X_PENDING이다. 새 구역은 check_slot_ranges로 재검사한다. 화면 상태 줄의 겹침 번호는 14341 `UI_STATUS_OV`). 전투 동안만 쓰는 슬롯: 에이전트 1210~1215(전장 지휘. 1213 줄 자리 번호 + 1, 1214 그 줄의 한 줄 인원, 1215 대역이 처음 탄 말의 에이전트 번호 + 1), 1300~1311(병사 AI), 1400~1760(전장 지휘 명령 대기열, 플레이어 에이전트만), 1216·1217(부대 카드: 병사의 병종 목록 자리·무장), 1800~3079(부대 카드의 집계, 플레이어 에이전트만), 3099~3104(하단 명령 상태, 플레이어 에이전트만). 실험판(`RTC_PROBE=2`)만 1218~1222와 4200~4400, 팀 100~248(병사 AI). 새 슬롯은 `port_features.slot_usage_text`로 안 쓰는 번호인지 확인하고 `SLOT_RESERVED`에 넣는다.
 - 화면에서 원본 스크립트를 부를 때 그 스크립트가 `set_fixed_point_multiplier`를 바꾸는지 본다(PoP `get_item_upgrade_cost_and_time`은 100으로 바꾸고 되돌리지 않는다).
 - 화면의 오버레이를 만드는 순서나 개수를 바꿀 때는 이벤트 트리거가 오버레이를 번호 상수로 견주는지 먼저 확인한다.
 - PCTF 화면의 버튼 크기는 종류별 단위로 정한다(게임 버튼 50~300 x 30~48, 숫자 상자는 크기를 바꾸지 않는다. `tools/pctf/pctf_ui.py`, `docs/ui/00-ui-principles.md`).

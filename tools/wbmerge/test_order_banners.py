@@ -268,9 +268,14 @@ def check(d, reference=None):
     if reference:
         for kind, old in load_names(reference).items():
             assert names[kind][:len(old)] == old, kind
-        old = read_lines(reference / 'map_icons.txt')
-        assert read_lines(d / 'map_icons.txt')[2:len(old)] == old[2:]
-    base = int(read_lines(d / 'map_icons.txt')[1]) - 19
+        old = (reference / 'map_icons.txt').read_bytes().split(b'\r\n', 2)[2]
+        assert (d / 'map_icons.txt').read_bytes().split(b'\r\n', 2)[2].startswith(old)
+    # Later patches can append icons. Order flags remain one contiguous block.
+    lines = read_lines(d / 'map_icons.txt')
+    icons = [x.split()[0] for x in lines[2:] if x.strip() and x.split()[0][0].isalpha()]
+    assert len(icons) == int(lines[1])
+    base = icons.index('ob_dragon')
+    assert icons[base:base+19] == ['ob_'+key for key in ob.assets.ORDERS]
     main, hero = names['p'].index('p_main_party'), vm.trp['trp_player']
     sh = names['p'].index(ob.SH)
     q = names['qst'].index('qst_order_grandmaster')
