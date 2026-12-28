@@ -1,0 +1,29 @@
+<!doctype html><html lang=ko><meta charset=utf-8><title>Pendor 설정 시안 비교</title>
+<style>
+*{box-sizing:border-box}body{background:#232526;color:#e5dfcd;font:16px 'Malgun Gothic',sans-serif;margin:28px auto;width:min(100%,1100px)}h1{font-size:25px}h2{margin:22px 0 8px;font-size:18px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+article{position:relative;padding:18px 22px 56px;color:#241b13;background:#e0cfb0;box-shadow:inset 0 0 28px #876f4591;min-height:280px}
+h3{text-align:center;margin:2px 0 7px;padding-bottom:7px;border-bottom:1px solid #8e6e43;font-size:18px}
+p{font-size:13px;text-align:center;margin:8px 0;color:#263e59}footer{position:absolute;display:flex;justify-content:space-around;bottom:14px;left:20px;right:20px}button{font:15px 'Malgun Gothic';border:1px solid #866845;background:#c7af86;padding:4px 15px;color:#201811}button.warn{color:#74170c}
+table{width:100%;font-size:13px;border-collapse:collapse}td,th{padding:7px 4px;text-align:left;border-bottom:1px solid #bdab8d}th{color:#74170c}i{display:inline-block;background:#eee4cf;border:1px solid #897251;min-width:46px;padding:2px;text-align:right;font-style:normal}small{font-size:12px}
+</style><h1>모드 옵션에서 연 두 설정의 시안</h1>
+<main>
+<section><h2>A · 주석을 위에 모은 목록</h2><article><h3>Pendor 기능 설정</h3>
+<p>처음에는 모두 꺼짐 / 사수와 무기 교체는 병사 AI가 우선<br>시장 판매는 동료 가방을 사용합니다.</p>
+<table><tr><td>기병창 파손</td><td>☑</td></tr><tr><td>사수 AI</td><td>☑</td></tr><tr><td>전리품 자동 판매</td><td>☐</td></tr></table>
+<footer><button>완료</button></footer></article></section>
+<section><h2>B · 선택 수와 행별 적용 조건</h2><article><h3>Pendor 기능 설정</h3>
+<p>선택 2 / 31　 처음에는 모두 꺼짐　 체크하면 바로 저장</p>
+<table><tr><td>기병창 파손</td><td>☑</td><td>생존한 기수만</td></tr><tr><td>사수 AI</td><td>☑</td><td>병사 AI 우선</td></tr><tr><td>전리품 자동 판매</td><td>☐</td><td>시장 / 동료 가방</td></tr></table>
+<footer><button>완료</button></footer></article></section>
+<section><h2>A · 수치 입력과 예시를 한 행에 표시</h2><article><h3>Pendor Tweaks 설정</h3><p>각 배율은 101을 기준으로 비교합니다.</p>
+<table><tr><td>본대 임금 (기본 100, 1~40000, 주간)</td><td><i>150</i></td><td>151 버림</td></tr><tr><td>전투 경험치 (기본 100, 1~40000, 다음 시간)</td><td><i>200</i></td><td>202 버림</td></tr><tr><td>식량 소모 (기본 100, 1~1000, 소비)</td><td><i>50</i></td><td>50 누적</td></tr></table>
+<footer><button class=warn>기본값</button><button>완료</button></footer></article></section>
+<section><h2>B · 수치 입력과 계산 예시 전환</h2><article><h3>Pendor Tweaks 설정</h3><p>변경값은 바로 반영 / 계산 예시에서 적용 시점 확인</p>
+<table><tr><th>경제</th><th>값</th></tr><tr><td>본대 주급 합계 % (기본 100, 1~40000, 주간 정산)</td><td><i>150</i></td></tr><tr><td>식량 소모 % (기본 100, 1~1000, 식량 소모 때)</td><td><i>50</i></td></tr></table>
+<footer><button class=warn>기본값</button><button>계산 예시</button><button>완료</button></footer></article></section>
+</main>
+<h2>B · 계산 예시 상세 화면</h2>
+<article><h3>Pendor Tweaks 계산 예시</h3><p>배율은 101 기준, 누적 잔량은 0으로 가정합니다. 실제 금액과 별개입니다.</p>
+<table><tr><th>항목</th><th>설정값</th><th>기준</th><th>결과</th><th>처리</th><th>적용 시점</th></tr><tr><td>본대 주급 합계 %</td><td>150</td><td>101</td><td>151</td><td>버림 / 기납 전</td><td>주간 정산</td></tr><tr><td>식량 소모 %</td><td>50</td><td>101</td><td>50</td><td>잔량 누적</td><td>식량 소모 때</td></tr><tr><td>도시 건설 시간 %</td><td>50</td><td>101</td><td>51</td><td>올림</td><td>새 건설부터</td></tr></table>
+<footer><button>설정으로</button></footer></article></html>
