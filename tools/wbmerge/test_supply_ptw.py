@@ -121,9 +121,10 @@ def ui(t):
         action(pf, -62, button, 0)
         assert vals[setting] == 0
     assert action(pf, -62, "pf_ui_done") == action(pf, -61) == [55]
-    for ov in overlays.values():
-        if ov.get("xy", (0,))[0] == 534:
-            assert PF.text_w(ov["text"], ov["size"][0]) + 534 < 760
+    hints = [ov for ov in overlays.values() if ov.get("xy", (0,))[0] in (534, 441)]
+    assert len(hints) == 31
+    for ov in hints:
+        assert PF.text_w(ov["text"], ov["size"][0]) + ov["xy"][0] < 760
 
     def current():
         return [vals["ptw_"+s["key"]] for s in SETTINGS]
@@ -134,20 +135,25 @@ def ui(t):
     T.run_ops(t.script("ptw_validate"), vals, t.n["var"])
     assert current() == defaults
     action(pt, -60)
-    assert overlays[vals["ptw_ui_open"]]["xy"] == (500, 22)
+    inline = "store_sub ptw_ui_open reg20 1" in t.sym(t.screen(pt))
+    assert overlays[vals["ptw_ui_open"]]["xy"] == ((841, 2016) if inline else (500, 22))
     assert action(pt, -62, "ptw_ui_wage_pct", txt="40001") == []
     assert vals["ptw_wage_pct"] == 40000
     action(pt, -62, "ptw_ui_wage_pct", txt="abc")
     assert vals["ptw_wage_pct"] == 40000
     action(pt, -62, "ptw_ui_wage_pct", txt="0")
     assert vals["ptw_wage_pct"] == 1
-    assert action(pt, -62, "ptw_ui_reset") == [81]
-    action(pt, -60)
-    assert action(pt, -61) == [81] and vals["ptw_wage_pct"] == 1
-    action(pt, -60)
-    action(pt, -62, "ptw_ui_reset")
-    action(pt, -60)
-    assert action(pt, -62, "ptw_ui_reset") == [81] and current() == defaults
+    if inline:
+        from test_campaign_ptw import check_inline
+        check_inline(action, vals, overlays, current, defaults)
+    else:
+        assert action(pt, -62, "ptw_ui_reset") == [81]
+        action(pt, -60)
+        assert action(pt, -61) == [81] and vals["ptw_wage_pct"] == 1
+        action(pt, -60)
+        action(pt, -62, "ptw_ui_reset")
+        action(pt, -60)
+        assert action(pt, -62, "ptw_ui_reset") == [81] and current() == defaults
     for key in ("min", "max", "default", "custom"):
         for s in SETTINGS:
             v = s[key] if key != "custom" else min(s["max"], max(s["min"], 50))
@@ -155,18 +161,26 @@ def ui(t):
         vals["ptw_acc_food_use_pct"] = 71
         action(pt, -60)
         snap = current()
-        assert action(pt, -62, "ptw_ui_open") == [81]
-        assert vals["ptw_ui_open"] == -2
-        action(pt, -60)
         rows = {}
-        for ov in overlays.values():
-            if ov["kind"] != "create_text_overlay" or ov.get("size") != (750, 750):
-                continue
-            ox, oy = ov["xy"]
-            assert ox not in rows.setdefault(oy, {})
-            rows[oy][ox] = ov["text"]
-        assert len(rows) == 45 and all(len(cols) == 6 for cols in rows.values())
         ordered = [s for cat in dict.fromkeys(s["cat"] for s in SETTINGS) for s in SETTINGS if s["cat"] == cat]
+        if inline:
+            for i, s in enumerate(ordered):
+                raw, result = [overlays[vals["ptw_ui_open"]+2*i+j] for j in (0, 1)]
+                y = raw["xy"][1]
+                assert raw["xy"] == (841, y) and result["xy"] == (892, y)
+                assert y not in rows
+                rows[y] = {340: vals["ptw_"+s["key"]], 430: raw["text"], 525: result["text"]}
+        else:
+            assert action(pt, -62, "ptw_ui_open") == [81]
+            assert vals["ptw_ui_open"] == -2
+            action(pt, -60)
+            for ov in overlays.values():
+                if ov["kind"] != "create_text_overlay" or ov.get("size") != (750, 750):
+                    continue
+                ox, oy = ov["xy"]
+                assert ox not in rows.setdefault(oy, {})
+                rows[oy][ox] = ov["text"]
+            assert len(rows) == 45 and all(len(cols) == 6 for cols in rows.values())
         for oy, setting in zip(sorted(rows, reverse=True), ordered):
             row = rows[oy]
             k = setting["key"]
@@ -188,7 +202,9 @@ def ui(t):
                     expected = min(99, max(0, expected))
             assert final == expected, (key, k, row, expected)
         assert current() == snap and vals["ptw_acc_food_use_pct"] == 71
-        if key == "max":
+        if inline:
+            assert action(pt, -61) == [55]
+        elif key == "max":
             assert action(pt, -61) == [81]
         else:
             assert action(pt, -62, "ptw_ui_done") == [81]

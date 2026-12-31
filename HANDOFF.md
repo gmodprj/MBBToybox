@@ -1,12 +1,18 @@
 # HANDOFF — MBB Toybox 인계 문서
 
-마지막 갱신: 2026-12-29 · @claude, Codex
+마지막 갱신: 2026-12-31 · @claude, Codex
 
-**2026-12-29 현재 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로 + 공방 보호와 OMCS 교환 + 물자·성채·군대 정산**
+**2026-12-31 현재 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32 운영판 + 국가·외교·모집·이관 및 이전 화면 보완**
+
+- [계획](<docs/campaign/Warband 국가와 이관 계획 정리 (외교·모집·전투).md>) · [시작](<docs/campaign/Warband 국가와 이관 시작 정리 (외교·모집·전투).md>) · [진행](<docs/campaign/Warband 국가와 이관 진행 정리 (외교·모집·전투).md>) · [종료](<docs/campaign/Warband 국가와 이관 종료 정리 (외교·모집·전투).md>) · [전체 화면 대조](docs/campaign/screens.csv) · [재현](tools/wbmerge/README.md)
+- 현재 기준은 `backup/campaign_2026-12-31/contrast.json` 7,325개다. [설치](tools/wbmerge/campaign_release.py) 전 통합 15개 시험군과 WSE2 격리 조작을 확인했다. 복구할 때 게임을 종료하고 같은 백업의 module에서 scripts.txt, presentations.txt, menus.txt, quick_strings.txt 네 파일만 복원한 뒤 module.json과 대조한다. 이후의 세이브·공용 파일은 보존한다.
+- 이전 고도화 51개 화면을 재검수했다. 이번 변경 18개는 전부 기존 화면이다. 모두 격리 게임에서 열고 명령 시험과 구분해 기록했다. 공방의 경유지와 쪽 보존, Pendor 설정과 기준 비교, 상점 확인창, 요새 동명 취소, 중립국 이름 선택을 먼저 확인한다. 단순 확인과 선택은 현재 화면에서 처리한다. 실게임과 명령 시험은 구분한다. 격리 새 게임에서 61일이 경과했고 자연 건국은 0개였다. 강제 건국 19개와 고정 조건 60일 모사는 별개다.
+
+**2026-12-29 당시 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로 + 공방 보호와 OMCS 교환 + 물자·성채·군대 정산**
 
 - [계획](<docs/supply/Warband 운영 계획 정리 (물자·성채·군대).md>) · [시작](<docs/supply/Warband 운영 시작 정리 (물자·성채·군대).md>) · [진행](<docs/supply/Warband 운영 진행 정리 (물자·성채·군대).md>) · [종료](<docs/supply/Warband 운영 종료 정리 (물자·성채·군대).md>) · [재현](tools/wbmerge/README.md) · [설정과 주급](docs/supply/ptw.md) · [상점과 보석](docs/supply/shop.md) · [군대](docs/supply/army.md)
-- 최신 기준은 `backup/supply_2026-12-29/after.json` 7,325개다. 직전 공방판 위에 [운영 조립](tools/wbmerge/supply_release.py)을 적용했다. scripts.txt, presentations.txt, quick_strings.txt만 변경했다. 복구는 게임을 끄고 같은 백업의 module에서 이 세 파일만 되돌린 뒤 module.json으로 대조한다. 이후 저장·사용자 공용 파일을 과거 사본으로 덮지 않는다.
-- 격리 WSE2의 O06 재시작과 F09 명령·목표를 확인했다. 실사용 p23에서 구매 취소·보석·계산 예시와 기능 선택을 확인하고 저장 없이 종료했다. 설치 명세와 보호 파일 101개가 동일하다. 새 OSO 이관 파일은 3,124개 한도의 구판에서 읽을 수 없다. Supply_QA는 회수한 시험 모듈이다. 다음은 [고도화 순서 3절](<docs/advance/Warband 모드별 고도화 계획 정리 (PCTF·천현열전).md>)이다.
+- 당시 기준은 `backup/supply_2026-12-29/after.json` 7,325개다. 직전 공방판 위에 [운영 조립](tools/wbmerge/supply_release.py)을 적용했다. scripts.txt, presentations.txt, quick_strings.txt만 변경했다. 복구는 게임을 끄고 같은 백업의 module에서 이 세 파일만 되돌린 뒤 module.json으로 대조한다. 이후 저장·사용자 공용 파일을 과거 사본으로 덮지 않는다.
+- 격리 WSE2의 O06 재시작과 F09 명령·목표를 확인했다. 실사용 p23에서 구매 취소·보석·계산 예시와 기능 선택을 확인하고 저장 없이 종료했다. 설치 명세와 보호 파일 101개가 동일하다. 새 OSO 이관 파일은 3,124개 한도의 구판에서 읽을 수 없다. Supply_QA는 회수한 시험 모듈이다. 이어서 [고도화 순서 3절](<docs/advance/Warband 모드별 고도화 계획 정리 (PCTF·천현열전).md>)을 진행했다.
 
 **2026-12-29 직전 설치본 · Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + 천현열전 P6/32 및 외교 보정 + 중립 지도기 19종 + 장비 문장과 승급 경로 + 공방 보호와 OMCS 교환**
 

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1530" font-family="Malgun Gothic, sans-serif" font-size="17" text-anchor="middle">
+<rect x="1" y="1" width="997" height="507" fill="#f2e5c8" stroke="#927147" rx="3"/>
+<text x="500" y="34" fill="#41301c">A   직전 병종으로 이동한 뒤 승급 후 목록에서 목표를 다시 선택</text>
+<rect x="30" y="60" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="183" y="89" fill="#41301c">같은 트리 7종 / 단계순</text>
+<rect x="347" y="60" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="500" y="89" fill="#41301c">시작부터 선택 경로</text>
+<rect x="664" y="60" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="817" y="89" fill="#41301c">승급 전 1종</text>
+<rect x="77.0" y="108" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="132" fill="#41301c">1  병종 1</text>
+<rect x="77.0" y="151" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="175" fill="#41301c">4  병종 4</text>
+<rect x="77.0" y="194" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="218" fill="#41301c">2  병종 2</text>
+<rect x="77.0" y="237" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="261" fill="#41301c">3  병종 3</text>
+<rect x="77.0" y="280" width="250" height="36" fill="#ffedc4" stroke="#927147" rx="3"/>
+<text x="202" y="304" fill="#94280e">5  병종 5</text>
+<rect x="77.0" y="323" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="347" fill="#41301c">6  병종 6</text>
+<rect x="77.0" y="366" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="390" fill="#41301c">7  병종 7</text>
+<rect x="394.0" y="108" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="519" y="132" fill="#41301c">1  병종 1</text>
+<rect x="394.0" y="151" width="250" height="36" fill="#ffedc4" stroke="#927147" rx="3"/>
+<text x="519" y="175" fill="#94280e">5  병종 5</text>
+<rect x="692.0" y="108" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="817" y="132" fill="#41301c">1   신병</text>
+<text x="817" y="298" fill="#41301c">승급 후 1종</text>
+<rect x="692.0" y="318" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="817" y="342" fill="#41301c">6  기사단장</text>
+<text x="600" y="466" fill="#41301c">승급 후 병종을 눌러 경로를 이어 보십시오.</text>
+<rect x="1" y="511" width="997" height="507" fill="#f2e5c8" stroke="#927147" rx="3"/>
+<text x="500" y="544" fill="#41301c">B   목표 고정 · 직전의 경유 버튼으로 경로 변경</text>
+<rect x="30" y="570" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="183" y="599" fill="#41301c">같은 트리 7종 / 단계순</text>
+<rect x="347" y="570" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="500" y="599" fill="#41301c">시작부터 선택 경로</text>
+<rect x="664" y="570" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="817" y="599" fill="#41301c">승급 전 4종</text>
+<rect x="77.0" y="618" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="642" fill="#41301c">1  병종 1</text>
+<rect x="77.0" y="661" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="685" fill="#41301c">4  병종 4</text>
+<rect x="77.0" y="704" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="728" fill="#41301c">2  병종 2</text>
+<rect x="77.0" y="747" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="771" fill="#41301c">3  병종 3</text>
+<rect x="77.0" y="790" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="814" fill="#41301c">5  병종 5</text>
+<rect x="77.0" y="833" width="250" height="36" fill="#ffedc4" stroke="#927147" rx="3"/>
+<text x="202" y="857" fill="#94280e">6  병종 6</text>
+<rect x="77.0" y="876" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="900" fill="#41301c">7  병종 7</text>
+<rect x="394.0" y="618" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="519" y="642" fill="#41301c">1  병종 1</text>
+<rect x="394.0" y="661" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="519" y="685" fill="#41301c">5  병종 5</text>
+<rect x="394.0" y="704" width="250" height="36" fill="#ffedc4" stroke="#927147" rx="3"/>
+<text x="519" y="728" fill="#94280e">6  병종 6</text>
+<rect x="685.0" y="618" width="180" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="775" y="642" fill="#41301c">5   기사단 근위대</text>
+<rect x="873.0" y="618" width="78" height="36" fill="#ffedc4" stroke="#927147" rx="3"/>
+<text x="912" y="642" fill="#94280e">경유</text>
+<rect x="674.0" y="741" width="84" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="716" y="765" fill="#41301c">이전</text>
+<text x="817" y="763" fill="#41301c">2 / 2</text>
+<text x="817" y="808" fill="#41301c">승급 후 1종</text>
+<rect x="692.0" y="828" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="817" y="852" fill="#41301c">7  전설의 근위대</text>
+<text x="600" y="976" fill="#41301c">이름은 이동 · 경유는 목표를 유지하고 경로만 변경</text>
+<g transform="translate(0 510)">
+<rect x="1" y="511" width="997" height="507" fill="#f2e5c8" stroke="#927147" rx="3"/>
+<text x="500" y="544" fill="#41301c">C   직전 이름 폭 보존 · 아래에서 병종 번호로 경유 지정</text>
+<rect x="30" y="570" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="183" y="599" fill="#41301c">같은 트리 7종 / 단계순</text>
+<rect x="347" y="570" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="500" y="599" fill="#41301c">시작부터 선택 경로</text>
+<rect x="664" y="570" width="306" height="365" fill="#ede0c2" stroke="#927147" rx="3"/>
+<text x="817" y="599" fill="#41301c">승급 전 4종</text>
+<rect x="77.0" y="618" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="642" fill="#41301c">1  병종 1</text>
+<rect x="77.0" y="661" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="685" fill="#41301c">4  병종 4</text>
+<rect x="77.0" y="704" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="728" fill="#41301c">2  병종 2</text>
+<rect x="77.0" y="747" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="771" fill="#41301c">3  병종 3</text>
+<rect x="77.0" y="790" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="814" fill="#41301c">5  병종 5</text>
+<rect x="77.0" y="833" width="250" height="36" fill="#ffedc4" stroke="#927147" rx="3"/>
+<text x="202" y="857" fill="#94280e">6  병종 6</text>
+<rect x="77.0" y="876" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="202" y="900" fill="#41301c">7  병종 7</text>
+<rect x="394.0" y="618" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="519" y="642" fill="#41301c">1  병종 1</text>
+<rect x="394.0" y="661" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="519" y="685" fill="#41301c">5  병종 5</text>
+<rect x="394.0" y="704" width="250" height="36" fill="#ffedc4" stroke="#927147" rx="3"/>
+<text x="519" y="728" fill="#94280e">6  병종 6</text>
+<rect x="692.0" y="618" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="817" y="642" fill="#41301c">5   북부 발키리 천벌 저격수</text>
+<rect x="666.0" y="925" width="96" height="36" fill="#ffedc4" stroke="#927147" rx="3"/>
+<text x="714" y="949" fill="#94280e">5 선택</text>
+<rect x="674.0" y="741" width="84" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="716" y="765" fill="#41301c">이전</text>
+<text x="817" y="763" fill="#41301c">2 / 2</text>
+<text x="817" y="808" fill="#41301c">승급 후 1종</text>
+<rect x="692.0" y="828" width="250" height="36" fill="#e7cda0" stroke="#927147" rx="3"/>
+<text x="817" y="852" fill="#41301c">7  전설의 근위대</text>
+<text x="600" y="976" fill="#41301c">승급 전 병종의 번호로 경유지를 선택하세요.</text>
+</g>
+</svg>

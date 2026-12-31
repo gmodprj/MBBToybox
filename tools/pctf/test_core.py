@@ -232,7 +232,9 @@ class VM:
             elif n == 'troop_set_plural_name':
                 self.names[(v(0), 'pl')] = self.strs.get(a[1])
             elif n == 'str_store_string':     # 태그 없는 작은 수는 문자열 레지스터 복사
-                if self.qname.get(a[1], '').startswith('xk_'):     # 공용 파일 키는 {reg1}을 채운다
+                if self.qname.get(a[1]) == 'abbr':
+                    self.strs[a[0]] = C.QSTR['abbr'].replace('{!}', '').replace('{s56}', self.strs[56]).replace('{s57}', self.strs[57])
+                elif self.qname.get(a[1], '').startswith('xk_'):     # 공용 파일 키는 {reg1}을 채운다
                     self.strs[a[0]] = C.QSTR[self.qname[a[1]]].replace('{!}', '').replace('{reg1}', str(self.regs.get(1, 0)))
                 elif a[1] in self.qname:
                     self.strs[a[0]] = '' if self.qname[a[1]] == 'blank' else self.qname[a[1]]

@@ -1,5 +1,18 @@
 # wbmerge — Warband 컴파일 모듈 병합 도구
 
+## 국가·이관과 화면 재검수 (2026-12-31)
+
+Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32. [계획](<../../docs/campaign/Warband 국가와 이관 계획 정리 (외교·모집·전투).md>) · [화면 대장](../../docs/campaign/screens.csv) · [결과와 복구](<../../docs/campaign/Warband 국가와 이관 종료 정리 (외교·모집·전투).md>). 오프라인 싱글 전용이다. 저장소 루트에서 Python 3.14로 실행했다. 원본·게임·사전·로그와 아래 기준 백업은 로컬에만 둔다.
+
+1. 아래 운영 후처리까지 마친 뒤 그 34개 txt만 비어 있는 build/campaign/base에 복사한다. 직전 after.json과 backup/campaign_2026-12-31/module.json이 같아야 한다. [조립기](campaign_release.py)는 `python -I -B -X utf8 tools/wbmerge/campaign_release.py stage`로 실행한다. [국가](campaign_dfes.py) → [외교](campaign_dpl.py) → [중립](campaign_nfr.py) → [도감·상점](campaign_tx.py) → [가독성](campaign_readability.py) → [요새](campaign_fort.py) → [설정](campaign_ptw.py) → [승급 경로](campaign_routes.py) 순서다. 기존 candidate가 있으면 새 결과와 비교한다.
+2. [시험 메뉴](campaign_trial.py)는 별도 실행 폴더 build/campaign/runtime의 Modules/Campaign_QA에 준비한 전체 사본에서만 쓴다. 사본에는 적용 전 언어 파일이 있어야 한다. `python -I -B -X utf8 tools/wbmerge/campaign_trial.py` 실행 후 전용 설정과 독립 WSE2로 띄운다. [조작 순서](<../../docs/campaign/Warband 국가와 이관 진행 정리 (외교·모집·전투).md>)대로 모듈 이름, 전용 메뉴, 건국·모집 숫자와 그림 겹침, 취소·복귀를 직접 확인한다. 자동 시험은 화면이 가려졌는지 판정하지 않는다.
+3. 종료 직후 다른 기동으로 로그가 바뀌기 전에 `python -I -B -X utf8 tools/wbmerge/test_campaign_release.py`를 실행한다. [통합 시험](test_campaign_release.py)은 표별 변경 범위와 로그·보호 파일 대조 뒤 15개 시험군을 실행한다. [가독성 시험](test_campaign_readability.py)은 운영판의 보존 검사와 현행판의 31행, 공방·거래·보석 조작을 나눠 실행한다. 과거 단일 회차용 보존 검사는 각각 그 회차 산출물에 적용한다.
+4. install은 게임이 닫혔고, 그때 승인한 원본과 백업·설치 상태·통과 파일·시험 로그가 모두 일치할 때 한 번만 한다. 중간 실패 시 기록한 순서의 역순으로 되돌린다. `python -I -B -X utf8 tools/wbmerge/campaign_release.py verify-live`로 설치와 재생성 결과 및 당시 보호 파일을 대조한다. 세이브가 이후 갱신되면 차이를 따로 확인한다. 시험 스크립트·번역은 설치하지 않는다.
+5. [어두운 목록 4개](campaign_slots.py)는 1차 적용 후의 명세 after.json에서 시작한다. 같은 Python 옵션으로 campaign_slots.py stage와 verify를 차례로 실행한다. slots-d에서 표 34개 중 presentations.txt의 네 화면 로드 명령만 바뀐다. 기존 격리 프로필과 연결된 독립 실행 폴더의 RTC_Surface_B1에 첫 설치본을 복제하고 해당 표만 후보로 바꾼다. 실사용 p23과 내용이 같은 격리 저장으로 빈 자리 선택을 검사한다. 게임 종료 후 명세와 로그 비교, 직전 표 보존이 확인된 회차에 한해 install이 중간 명세 final.json을 만든다. 이 단계 이후에도 위 verify-live 명령을 쓴다.
+6. 별도 장기 시험에는 campaign_trial.py rest를 사용한다. 전용 새 게임의 Map으로 들어간 뒤 휴식이 사건으로 멈추면 야영의 Map으로 재개한다. 강제 건국 선택지는 누르지 않는다. 이때 바꾼 시험 메뉴와 로그를 원래의 배포 판정 자료와 섞지 않는다.
+7. final.json을 대조한 뒤 campaign_trial.py views를 쓰면 별도 새 게임에서 선택지 다섯 개로 전령·순찰대·이관·프리셋·도감을 연다. 전령 표본은 영주를 최대 26명 임시로 재배정한다. 저장하거나 전송·이관하지 않는다. 게임 종료 후 인자 없이 campaign_trial.py를 실행하면 기본 시험용 메뉴로 돌아간다.
+8. 두 가지 배경에서 [목록 H안](../../docs/campaign/slots.html)을 대조한다. campaign_slots.py check-contrast는 slots-h 사본과 15개 시험군을 검사한다. views 시험 후 campaign_slots.py record-views로 실행 로그와 해당 표의 지문을 남긴다. before-edge에 직전 표를 보존하고 RTC_Surface_B1의 같은 표만 H로 바꿔 29일차의 5·10번과 종료 로그를 확인한다. 승인된 회차의 apply-contrast는 두 로그·표·백업·설치 지문 검사를 거쳐 contrast.json을 만든다. 마지막에 campaign_release.py verify-live를 실행한다.
+
 ## 운영 후처리 6종 (2026-12-29)
 
 Warband 1.174 · WSE2 1.1.5.9 x64 · Complete v19 ui8 + P6/32 + 공방 보호·교환. [계획](<../../docs/supply/Warband 운영 계획 정리 (물자·성채·군대).md>) · [결과와 복구](<../../docs/supply/Warband 운영 종료 정리 (물자·성채·군대).md>). 아래 공방까지의 명령을 먼저 실행한다. 로컬 원본과 백업 명세가 있어야 한다.

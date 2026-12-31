@@ -322,8 +322,8 @@ def screen_tests(out):
     # 수정 지시서 3 DSN-32: 쓸 수 없는 프리셋 줄은 빈 자리 줄과 같은 흐린 색(고른 줄만 고른 색). '사용 불가' 표기는 그대로
     sel_ = vm.tslots[(E, PS.SEL)]; vm.tslots[(E, PS.SEL)] = 5; tx = load(L); col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}
     bad_ = [t for t in tx if re.fullmatch(r'\d+\. .* \(사용 불가\)', t)]; emp_ = [t for t in tx if re.fullmatch(r'\d+\. \(빈 자리\)', t) and not t.startswith('6.')]
-    check(bad_ and emp_ and all(col[t] == O.MUTED for t in bad_ + emp_), f'DSN-32 쓸 수 없는 줄과 빈 자리 줄의 색 {[(t, col[t]) for t in bad_ + emp_[:2]]}')
-    vm.tslots[(E, PS.SEL)] = 0; load(L); col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}; check(bad_ and all(col[t] == O.ROW_SEL for t in bad_ if t.startswith('1.')), f'DSN-32 고른 줄은 고른 색 {[(t, col[t]) for t in bad_]}')
+    check(bad_ and emp_ and all(col[t] == TO.slot_ink(L[0]) for t in bad_ + emp_), f'DSN-32 쓸 수 없는 줄과 빈 자리 줄의 색 {[(t, col[t]) for t in bad_ + emp_[:2]]}')
+    vm.tslots[(E, PS.SEL)] = 0; load(L); col = {o[1]: vm.ovcol.get(k) for k, o in vm.overlays.items()}; check(bad_ and all(col[t] == TO.selected_ink(L[0]) for t in bad_ if t.startswith('1.')), f'DSN-32 고른 줄은 고른 색 {[(t, col[t]) for t in bad_]}')
     vm.tslots[(E, PS.SEL)] = sel_; load(L)
     vm.ops(L[2], ov(24)); check(vm.opened[-1:] == [O.OPATROL], '고르기 뒤로 = 순찰대 화면')
     vm.run('oso_ps_open', 1, 0, 0); load(L); vm.ops(L[2], ov(24)); check(vm.opened[-1:] == [O.HQ], '관리 뒤로 = 본부')
