@@ -1,0 +1,21 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>기존 화면 보완 시안</title>
+<style>
+body{background:#241e17;color:#f6ebce;font:17px 'Malgun Gothic';margin:24px;display:flex;gap:24px}
+section{width:48%}article{background:#e6d5b2;color:#24170c;padding:16px;margin:12px 0}h3{text-align:center;font-size:17px}
+table{border-collapse:collapse;width:100%;font-size:15px}td{height:32px;border-bottom:1px solid #a79269}
+td:first-child{text-align:right;width:58%}td+td{padding-left:18px}td:last-child{color:#243951;font-size:13px}
+.b td:first-child{text-align:left;width:48%;padding-left:32px}.b td:last-child{font-size:15px}
+.grid{display:flex;justify-content:center}.cell{text-align:center;width:82px;border:1px solid #7d6f58;background:#2a2119;color:#e4dfca}
+.b .cell{background:#ae9871;color:#fff2d2;border-color:#4c3829}
+b{display:block;background:#211912;font-size:14px}.cell:nth-child(3){outline:3px solid #d5a641;outline-offset:-3px}
+svg{height:52px;width:60px;fill:#150f0e}p{font-size:16px;line-height:1.8}
+</style>
+<body><script>
+for(const b of [false,true]){
+const w=document.createElement('section');if(b)w.className='b';
+w.innerHTML=(b?'B · 이름 끝 보존과 목록 정렬':'A · 이름 앞 보존과 가운데 정렬')+
+'<article><h3>공방 검증 센터</h3><p>3. '+(b?'불사조기사단...북부대':'불사조기사단정예근위...')+'　12종　시작 기사 후보생</p><p>4. '+(b?'불사조기사단...남부대':'불사조기사단정예근위...')+'　12종　시작 기사 후보생</p></article>'+
+'<article><h3>Pendor 기능 설정</h3><table>'+[['소지품 정렬','야영 / 장비와 물자'],['자동 포로 구출, 획득','전투 후 구출과 포획'],['기병창 파손','기수와 말 생존 시'],['보병 사격 AI','병사 AI 우선']].map(([n,v])=>'<tr><td>'+n+'</td><td>■</td><td>'+v+'</td></tr>').join('')+'</table></article>'+
+'<article><h3>상점 장비와 가격</h3><div class="grid">'+[240,10000,1548,84,212].map((n,i)=>'<div class="cell"><svg viewBox="0 0 60 50"><path d="'+(i%2?'M16 4L25 9H35L44 4L57 20L48 25L43 20V46H17V20L12 25L3 20Z':'M7 34Q10 5 30 4Q50 5 53 34H39L44 46H16L21 34Z')+'"/></svg><b>'+n+'</b></div>').join('')+'</div></article>';
+document.body.appendChild(w)}
+</script></html>

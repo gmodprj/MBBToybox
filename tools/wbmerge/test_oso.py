@@ -2863,7 +2863,7 @@ def mesh_boxes(vm):
             continue
         (x, y), (sx, sy) = vm.ovpos[k], vm.ovsize[k]
         if m == 'white_plane':
-            well = vm.ovcol.get(k) == O.INK_WELL[0]
+            well = vm.ovcol.get(k) in (O.INK_WELL[0], 0xB99B75)
             out.append((f'{"목록 바탕" if well else "판"} ({x}, {y}, {sx // 50} x {sy // 50})', x, x + sx / 50, y, y + sy / 50))
         elif m.startswith('ic_'):
             out.append((f'아이콘 {m[3:]} ({x}, {y})', x, x + sy * 0.07, y, y + sy / 10))
@@ -2962,6 +2962,19 @@ def title_text(vm):
     return [o[1] for k, o in vm.overlays.items() if o[0] == 'create_text_overlay' and vm.ovpos.get(k) == (500, 690)]
 
 
+def slot_ink(ops):
+    # The lighter well uses dark text in both in-game rendering orders.
+    if any(op == 921 and a[1] == 0xB99B75 for op, a in ops):
+        return 0x2C1C10
+    return 0xDEEBEE if any(op == 921 and a[1] == 0xFFDC82 for op, a in ops) else O.MUTED
+
+
+def selected_ink(ops):
+    if any(op == 921 and a[1] == 0xB99B75 for op, a in ops):
+        return 0x610D04
+    return 0xFFDC82 if any(op == 921 and a[1] == 0xDEEBEE for op, a in ops) else O.ROW_SEL
+
+
 def text_color(vm, t):
     """문구가 t인 글자·버튼의 색 목록(색을 정하지 않았으면 None)."""
     return [vm.ovcol.get(k) for k, o in vm.overlays.items() if o[1] == t]
@@ -3056,7 +3069,7 @@ def vm_p19_tests(src, out, cfg):
             vm.tslots[(T[O.STORE], O.OP_SEL_SLOT)] = k; load(O.OPATROL)
             check((ov(O.OP_UI + 13) != -1) == (not susp and k < n_), f'R9 편성 버튼 {lv} x {per} 정지 {susp} 순찰대 {k}')
             tc = [tile_col(j) for j in range(O.OP_MAX)]      # 칸 0~k는 기본 인원이 있다(편성된 칸), k가 고른 칸, 그 뒤는 (빈 자리)나 잠김
-            if tc != [[O.ROW_SEL] if j == k else [None] if j < k else [O.MUTED] for j in range(O.OP_MAX)]:
+            if tc != [[selected_ink(P[O.OPATROL][0])] if j == k else [None] if j < k else [slot_ink(P[O.OPATROL][0])] for j in range(O.OP_MAX)]:
                 bad46.append((lv, per, susp, k, tc))
     check(not bad46, f'DSN-46 순찰대 칸의 (빈 자리)·잠김 글 색: 어긋난 상태 {len(bad46)}개 {bad46[:1]}')
     # 수정 지시서 7 DSN-47: 임무 버튼 줄(지역 방어·약탈군 추적·원정 등)의 아래 끝과 그 아래 고르기 버튼의 위 끝 사이 6 이상. 겹침·구역 침범 없음, 임무 아이콘은 자기 버튼 줄과 함께(버튼 아래 끝 + 3)

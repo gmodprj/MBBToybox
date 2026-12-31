@@ -117,7 +117,13 @@ def shop(d):
     assert vm.get('res') == 4 and vm.resources() == initial
     quote = vm.draw()
     assert all(s in quote for s in ('고정가 500','할인 10%','개당 450','수량 2개','기사단 자금에서 900','2100','빈칸 8칸')), quote
-    assert vm.pos[vm.button('buy')] == (400,24)
+    if '쪽' in quote:
+        # Campaign popup keeps the non-interactive grid visible, away from the first click.
+        assert vm.pos[vm.button('buy')] == (603,186)
+        assert vm.pos[vm.button('close')] == (809,186)
+        assert vm.get('cells') == 0
+    else:
+        assert vm.pos[vm.button('buy')] == (400,24)
     vm.trig(vm.event, first)
     assert vm.get('res') == 4 and vm.resources()==initial
     vm.click('close')

@@ -77,6 +77,10 @@ def check(dst):
             assert a.startswith("-") and name in {"prsnt_pctf_"+k for k in SCREENS}
     q0, q1 = [C.read_lines(d/"quick_strings.txt") for d in (SRC, dst)]
     assert q0[1:-1] == q1[1:len(q0)-1]
+    exercise(dst)
+
+
+def exercise(dst):
     vm = VM(dst)
     long = "불사조기사단근위대와정예수호대" * 3
     vm.graph(12, {i:[i+1] for i in range(1,11)})
@@ -97,7 +101,8 @@ def check(dst):
     vm.slots[C.UI_T_PAGE] = 0
     lines = vm.view("check")
     assert "12번 편집" in lines and any("미연결 1" in s for s in lines)
-    assert any(s.startswith("1. "+long[:12]+"   12종   시작 "+long[:12]+"   ") for s in lines), lines
+    short = long[:7]+"..."+long[-3:] if "abbr" in vm.qname.values() else long[:12]
+    assert any(s.startswith("1. "+short+"   12종   시작 "+short+"   ") for s in lines), lines
     wide = G.WORDS["row"].format(reg1=20, s8="가"*12, reg2=270, s9="가"*12, reg3=270, reg4=9999)
     assert 60 + T.glyph_w(wide, 18, 8, 9)*.88 < 802
     vm.hit("check", C.C_OV, "editor")

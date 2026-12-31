@@ -1,0 +1,19 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>기존 상점의 확인창 · 두 배치</title>
+<style>
+body{background:#24231f;color:#f8ebd2;font:16px "Malgun Gothic";margin:20px} main{display:flex;flex-wrap:wrap;gap:22px} article{width:49%}
+svg{width:100%;background:#e8d9b2;color:#392817}text{font-family:"Malgun Gothic";text-anchor:middle;font-size:19px;fill:#392817}
+section{background:#e8d9b2;color:#392817;padding:20px;line-height:1.6}
+</style><main></main><script>
+const label=(x,y,t)=>`<text x="${x}" y="${y}">${t}</text>`;
+const box=(x,y,w,h,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+for(const [title,x,qa] of [["A · 중앙 확인","500","49 19 19 19 19 19 19 19 19 19 19 19 19 19 19 19 19 114 76 6 7"],["B · 오른쪽 확인","706","출현 49　원정 19　복구 19　건국 19　군주 19<br>모집 19　공제 19　한도 19　갱신 19<br>지위 114　관계 76　예비 6　영주 7"],["C · 왼쪽 폭 축소","228","오른쪽 두 열을 원래 위치에 둔다"],["D · 왼쪽 동일 폭","294","목록을 오른쪽으로 옮겨 다섯 열을 둔다"]]){
+const center=Number(x);
+const flip=center<400, narrow=center===228, half=narrow?211:267;
+let content=label(500,56,"전체 아이템 상점")+label(330,125,"전체 장비　　　　　이름 찾기　　　　　검색 지우기");
+for(let i=0;i<35;i++){let a=30+i%7*84,b=168+Math.floor(i/7)*80;
+if(flip){if(i%7<(narrow?5:2))continue;if(!narrow)a+=366}content+=box(a,b,81,76,i===(flip?6:2)?"#ce9229":"#a89778")+box(a+4,b+4,73,68,"#d9c79f")+label(a+40,b+31,"방패")+label(a+40,b+62,42+i)}
+content+=label(320,711,"4,098개    1 / 118")+box(0,0,1000,750,"#1f130c61")+box(center-half,137,half*2,468,"#462b19")+box(center-half+4,141,half*2-8,460,"#f3e5bf");
+for(const [i,t] of ["구매 확인","투기장 방패","할인 0%","개당 44 디나르, 수량 1개","소지금에서 44 디나르 결제","결제 후 잔액 95735544 디나르, 소지품 빈칸 43칸","취소하면 선택한 물품으로 돌아갑니다."].entries())content+=label(center,[197,263,308,344,399,442,505][i],t);
+for(let i=0;i<2;i++){let a=center+(i?103:-103);content+=box(a-80,530,160,46,"#dfc18b")+label(a,560,i?"취소":"결제")}
+document.querySelector('main').insertAdjacentHTML("beforeend",`<article><h3>${title}</h3><svg viewBox="0 0 1000 750">${content}</svg><h3>격리 시험 표시</h3><section>${qa}</section></article>`)
+}</script></html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><title>요새 목록 대비 검토</title>
+<style>
+body{margin:26px;background:#eadec1;color:#35251a;font:17px "Malgun Gothic",sans-serif}
+h1{font-size:22px}section{width:46%;display:inline-block;margin-right:3%;vertical-align:top}
+h2{font-size:18px}ol{padding:3px;background:#453426;border:2px inset #907453}
+li{position:relative;background:#6b5949;color:#e6d1af;list-style:none;text-align:center;line-height:38px;border:1px solid #4b3b2a;border-radius:10px;box-shadow:inset 0 1px 4px #4b3b2a}
+section+section li{color:#deebee}li.sel{background:#524231;color:#fff0c8}
+section:nth-of-type(2) .sel:before{content:"";position:absolute;top:6px;left:18px;height:26px;width:5px;background:#fff0c8}
+#c li,#d li{color:#deebee}#c li.sel,#d li.sel{color:#ffdc82}#d .sel:before{content:">";background:none;position:absolute;top:0;left:-20px;color:#4b321d;font-weight:bold;font-size:22px}
+#d ol{margin-left:24px}.tiles{display:flex}.tiles li{flex:auto;font-size:14px}.tiles li.sel:before{display:none}
+#e li,#f li{background:linear-gradient(#ddc59c,#ad9169);color:#392819}
+#e li.dark,#f li.dark{background:#655343}#f li{color:#f2fbff;text-shadow:1px 1px 1px #241908,-1px -1px 1px #241908,-1px 1px 1px #241908,1px -1px 1px #241908}
+#e li.sel,#f li.sel{color:#ffdc82;background:#8c724d}
+#g ol{background:#36291d}#g li{background:#534635;color:#deebee}#g li.full{color:#241709}#g li.sel{color:#ffdc82;background:#473625}
+#h ol{background:#ae9576}#h li{background:linear-gradient(#dbc39f,#b59775);color:#2c1c10}
+#h li.sel{background:linear-gradient(#94744e,#c2a47e,#987a54);color:#610d04;font-weight:bold}
+#h .sel:before{content:">";position:absolute;left:-16px;color:#4b321d}
+</style>
+<h1>어두운 목록 위 빈 자리와 선택 구별</h1>
+<section><h2>A　따뜻한 글자색</h2>
+<ol><li>1. (빈 자리)</li><li>2. (빈 자리)</li><li class="sel">3. (빈 자리)</li><li>4. (빈 자리)</li></ol>
+<ol><li>파일 1. (빈 자리)</li><li>순찰대 2　잠김</li><li>3. 서부 순찰대　사용 불가</li></ol></section>
+<section><h2>B　청회색 글자와 선택 표식</h2>
+<ol><li>1. (빈 자리)</li><li>2. (빈 자리)</li><li class="sel">3. (빈 자리)</li><li>4. (빈 자리)</li></ol>
+<ol><li>파일 1. (빈 자리)</li><li>순찰대 2　잠김</li><li>3. 서부 순찰대　사용 불가</li></ol></section>
+</html>
+
+<section id="c"><h2>C　눌림과 금색 글자</h2>
+<ol><li>1. (빈 자리)</li><li class="sel">2. (빈 자리)</li><li>3. 서부 경비대</li></ol>
+<ol class="tiles"><li>1. (빈 자리)</li><li class="sel">2. 서부 순찰대</li><li>3. 잠김</li><li>4. 잠김</li><li>5. 잠김</li></ol></section>
+<section id="d"><h2>D　줄은 여백에 화살표, 작은 칸은 색과 눌림</h2>
+<ol><li>1. (빈 자리)</li><li class="sel">2. (빈 자리)</li><li>3. 서부 경비대</li></ol>
+<ol class="tiles"><li>1. (빈 자리)</li><li class="sel">2. 서부 순찰대</li><li>3. 잠김</li><li>4. 잠김</li><li>5. 잠김</li></ol></section>
+
+<section id="e"><h2>E　황토색에 맞춰 글자를 어둡게</h2>
+<ol><li>1. (빈 자리)</li><li class="sel">2. (빈 자리)</li><li class="dark">3. (빈 자리)</li></ol></section>
+<section id="f"><h2>F　글자에 어두운 경계 추가</h2>
+<ol><li>1. (빈 자리)</li><li class="sel">2. (빈 자리)</li><li class="dark">3. (빈 자리)</li></ol></section>
+
+<section id="g"><h2>G　짙은 버튼과 밝은 빈자리</h2>
+<ol><li>1. (빈 자리)</li><li class="sel">2. (빈 자리)</li><li class="full">3. 저장한 파일</li></ol></section>
+<section id="h"><h2>H　밝은 홈과 짙은 글자</h2>
+<ol><li>1. (빈 자리)</li><li class="sel">2. (빈 자리)</li><li class="full">3. 저장한 파일</li></ol></section>
